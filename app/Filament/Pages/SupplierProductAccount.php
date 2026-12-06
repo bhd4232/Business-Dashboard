@@ -68,6 +68,12 @@ class SupplierProductAccount extends Page
         ]);
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-report-detail-page', 'zz-supplier-account-page'];
+    }
+
     public static function urlFor(int $supplierId, int $productId, string $asOf): string
     {
         return static::getUrl(['supplier' => $supplierId, 'product' => $productId, 'as_of' => $asOf]);

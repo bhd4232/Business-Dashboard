@@ -9861,5 +9861,9 @@
     "No return request found.": "কোনো রিটার্ন অনুরোধ পাওয়া যায়নি।",
     "Refresh :courier balance": ":courier-এর ব্যালেন্স রিফ্রেশ করুন",
     "Bookings, delivery performance and settlements at a glance.": "বুকিং, ডেলিভারি পারফরম্যান্স ও সেটেলমেন্ট এক নজরে।",
-    "No bookings in this status yet.": "এই স্ট্যাটাসে এখনো কোনো বুকিং নেই।"
+    "No bookings in this status yet.": "এই স্ট্যাটাসে এখনো কোনো বুকিং নেই।",
+    "Pick a supplier and a date range. The report updates as you choose.": "একজন সাপ্লায়ার আর তারিখের সীমা বেছে নিন। আপনি বেছে নিলেই রিপোর্ট হালনাগাদ হবে।",
+    "Entry date": "এন্ট্রির তারিখ",
+    "Moved to trash": "ট্র্যাশে সরানো হয়েছে",
+    "Untitled product": "শিরোনামহীন প্রোডাক্ট"
 }

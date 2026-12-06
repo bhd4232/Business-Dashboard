@@ -13,8 +13,10 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\SupplierImportService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -24,13 +26,13 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
 
 /**
  * Captures posted by the paired Alibaba/1688 browser extension, reviewed and
@@ -72,15 +74,17 @@ class SupplierImportResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->latest())
             ->poll('15s')
             ->columns([
-                TextColumn::make('source')
-                    ->label(__('Site'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => Lang::map(SupplierImport::SOURCES)[$state] ?? strtoupper($state)),
-
                 TextColumn::make('title')
                     ->label(__('Product'))
                     ->wrap()
-                    ->searchable(),
+                    ->searchable()
+                    ->icon('heroicon-o-shopping-bag'),
+
+                TextColumn::make('source')
+                    ->label(__('Site'))
+                    ->badge()
+                    ->visibleFrom('xl')
+                    ->formatStateUsing(fn (string $state): string => Lang::map(SupplierImport::SOURCES)[$state] ?? strtoupper($state)),
 
                 TextColumn::make('payload')
                     ->label(__('Items'))
@@ -104,7 +108,13 @@ class SupplierImportResource extends Resource
                 TextColumn::make('created_at')
                     ->label(__('Captured'))
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.supplier-imports.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -118,7 +128,8 @@ class SupplierImportResource extends Resource
                 Action::make('review')
                     ->label(__('Review & import'))
                     ->icon('heroicon-o-arrow-down-tray')
-                    ->color('success')
+                    ->color('primary')
+                    ->button()
                     ->visible(fn (SupplierImport $record): bool => $record->status === SupplierImport::STATUS_PENDING)
                     ->modalHeading(__('Import this supplier product'))
                     ->modalDescription(fn (SupplierImport $record): string => $record->source_url)
@@ -255,14 +266,19 @@ class SupplierImportResource extends Resource
                         redirect(PurchaseResource::getUrl('view', ['record' => $purchase]));
                     }),
 
-                Action::make('discard')
-                    ->label(__('Discard'))
-                    ->icon('heroicon-o-x-mark')
-                    ->color('danger')
-                    ->visible(fn (SupplierImport $record): bool => $record->status === SupplierImport::STATUS_PENDING)
-                    ->requiresConfirmation()
-                    ->modalHeading(__('Discard this supplier capture?'))
-                    ->action(fn (SupplierImport $record) => app(SupplierImportService::class)->discard($record)),
+                ActionGroup::make([
+                    Action::make('discard')
+                        ->label(__('Discard'))
+                        ->icon('heroicon-o-x-mark')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Discard this supplier capture?'))
+                        ->action(fn (SupplierImport $record) => app(SupplierImportService::class)->discard($record)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (SupplierImport $record): bool => $record->status === SupplierImport::STATUS_PENDING),
             ]);
     }
 

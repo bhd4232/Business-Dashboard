@@ -687,6 +687,17 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-06 — Purchasing + Reports batch.** The last four small Purchasing and
+  Reports surfaces joined the rollout. Supplier imports and Account entries now
+  use the shared ink-rail ledger with record icon tiles, two-line rows, a single
+  primary row action and phone cards; Account Entries moved its create action to
+  the page header. Supplier report and Supplier product account moved to the warm
+  report surface: a compact filter bar, quiet stat and fact tiles, uppercase card
+  headings and hairline report tables, with the dense report tables keeping every
+  column and scrolling horizontally on narrow screens. No count, filter, search,
+  permission, money definition, export, destination or Tier A KPI changed.
+  Screenshots at 1440/1024/390, dark and Bangla are in
+  `docs/design/purchasing-reports-pilot/`.
 - **2026-11-30 — Courier dashboard ledger rails.** Owner feedback marked the
   Delivery performance table, Desk and both recent-record cards. The dashboard
   now uses the shared ink rail, tracked labels and 2px brand edge on the

@@ -6,16 +6,16 @@
 @endphp
 
 <x-filament-panels::page>
-    <div class="space-y-6">
-        <div>
+    <div class="zz-sa-page">
+        <div class="zz-sa-toolbar">
             <x-filament::button tag="a" color="gray" size="sm" icon="heroicon-m-arrow-left" :href="$this->backUrl()">
                 {{ __('Back to supplier account') }}
             </x-filament::button>
         </div>
 
         {{-- This product's part of the account --}}
-        <x-filament::section icon="heroicon-o-scale" :heading="__('This product in the account')">
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <x-filament::section icon="heroicon-o-scale" :heading="__('This product in the account')" compact>
+            <div class="zz-sa-facts">
                 @foreach ([
                     [__('Received (pcs)'), $this->number($row['received'] ?? 0)],
                     [__('Short (pcs)'), $this->number($row['short'] ?? 0)],
@@ -30,9 +30,9 @@
                     [__('Customer advance'), $this->money($row['advance'] ?? 0)],
                     [__('Value after deductions'), $this->money(($row['value_received'] ?? 0) - ($row['goods_taken'] ?? 0) - ($row['advance'] ?? 0))],
                 ] as [$label, $value])
-                    <div>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ $label }}</p>
-                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $value }}</p>
+                    <div class="zz-sa-fact">
+                        <span>{{ $label }}</span>
+                        <b>{{ $value }}</b>
                     </div>
                 @endforeach
             </div>

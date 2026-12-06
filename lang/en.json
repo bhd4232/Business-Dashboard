@@ -9861,5 +9861,9 @@
     "No return request found.": "No return request found.",
     "Refresh :courier balance": "Refresh :courier balance",
     "Bookings, delivery performance and settlements at a glance.": "Bookings, delivery performance and settlements at a glance.",
-    "No bookings in this status yet.": "No bookings in this status yet."
+    "No bookings in this status yet.": "No bookings in this status yet.",
+    "Pick a supplier and a date range. The report updates as you choose.": "Pick a supplier and a date range. The report updates as you choose.",
+    "Entry date": "Entry date",
+    "Moved to trash": "Moved to trash",
+    "Untitled product": "Untitled product"
 }

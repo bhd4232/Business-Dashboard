@@ -6,11 +6,30 @@
         $td = 'py-1.5 ps-3 pe-3 text-right';
     @endphp
 
-    <div class="space-y-6">
-        <x-filament::section :heading="__('Choose a supplier')">
-            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Supplier') }}</span>
+    <div class="zz-sr-page">
+        <section class="zz-sr-filter">
+            <div class="zz-sr-filter-head">
+                <div>
+                    <h2 class="zz-sr-eyebrow">{{ __('Report Filters') }}</h2>
+                    <p class="zz-sr-sub">{{ __('Pick a supplier and a date range. The report updates as you choose.') }}</p>
+                </div>
+
+                @if ($this->pdfUrl())
+                    <x-filament::button
+                        tag="a"
+                        :href="$this->pdfUrl()"
+                        icon="heroicon-o-document-arrow-down"
+                        color="gray"
+                        size="sm"
+                    >
+                        {{ __('Download PDF') }}
+                    </x-filament::button>
+                @endif
+            </div>
+
+            <div class="zz-sr-filter-grid">
+                <label class="zz-sr-field">
+                    <span>{{ __('Supplier') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="supplierId">
                             <option value="">{{ __('Select a supplier') }}</option>
@@ -21,8 +40,8 @@
                     </x-filament::input.wrapper>
                 </label>
 
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Product') }}</span>
+                <label class="zz-sr-field">
+                    <span>{{ __('Product') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="productId">
                             <option value="">{{ __('All products') }}</option>
@@ -33,50 +52,52 @@
                     </x-filament::input.wrapper>
                 </label>
 
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Purchased from') }}</span>
+                <label class="zz-sr-field">
+                    <span>{{ __('Purchased from') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input type="date" wire:model.live="dateFrom" />
                     </x-filament::input.wrapper>
                 </label>
 
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Purchased to') }}</span>
+                <label class="zz-sr-field">
+                    <span>{{ __('Purchased to') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input type="date" wire:model.live="dateTo" />
                     </x-filament::input.wrapper>
                 </label>
             </div>
-
-            @if ($this->pdfUrl())
-                <div class="mt-4">
-                    <x-filament::button tag="a" :href="$this->pdfUrl()" icon="heroicon-o-document-arrow-down">
-                        {{ __('Download PDF') }}
-                    </x-filament::button>
-                </div>
-            @endif
-        </x-filament::section>
+        </section>
 
         @if (! $report)
             {{-- info-tip:keep (prompt: nothing to show yet) --}}
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Select a supplier to see the report.') }}</p>
+            <div class="zz-sr-empty">
+                <span class="zz-sr-empty-icon" aria-hidden="true">
+                    <x-filament::icon icon="heroicon-o-chart-bar" />
+                </span>
+                <p>{{ __('Select a supplier to see the report.') }}</p>
+            </div>
         @else
-            <x-filament::section :heading="__('Supplier info')">
-                <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Supplier') }}</dt><dd class="font-medium">{{ $report['supplier']['name'] }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Company') }}</dt><dd>{{ $report['supplier']['company_name'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Phone') }}</dt><dd>{{ $report['supplier']['phone'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Email') }}</dt><dd>{{ $report['supplier']['email'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Address') }}</dt><dd>{{ $report['supplier']['address'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Payable to supplier') }}</dt><dd class="font-medium">{{ $this->money($report['supplier']['payable']) }}</dd></div>
+            <x-filament::section :heading="__('Supplier info')" compact>
+                <dl class="zz-sr-facts">
+                    <div><dt>{{ __('Supplier') }}</dt><dd>{{ $report['supplier']['name'] }}</dd></div>
+                    <div><dt>{{ __('Company') }}</dt><dd>{{ $report['supplier']['company_name'] ?: '—' }}</dd></div>
+                    <div><dt>{{ __('Phone') }}</dt><dd>{{ $report['supplier']['phone'] ?: '—' }}</dd></div>
+                    <div><dt>{{ __('Email') }}</dt><dd>{{ $report['supplier']['email'] ?: '—' }}</dd></div>
+                    <div><dt>{{ __('Address') }}</dt><dd>{{ $report['supplier']['address'] ?: '—' }}</dd></div>
+                    <div><dt>{{ __('Payable to supplier') }}</dt><dd class="zz-sr-strong">{{ $this->money($report['supplier']['payable']) }}</dd></div>
                 </dl>
             </x-filament::section>
 
             @if ($summary['purchase_count'] === 0)
                 {{-- info-tip:keep (empty state) --}}
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No received purchases from this supplier match these filters.') }}</p>
+                <div class="zz-sr-empty">
+                    <span class="zz-sr-empty-icon" aria-hidden="true">
+                        <x-filament::icon icon="heroicon-o-inbox" />
+                    </span>
+                    <p>{{ __('No received purchases from this supplier match these filters.') }}</p>
+                </div>
             @else
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="zz-sr-kpis">
                     @foreach ([
                         [__('Purchases'), $this->number($summary['purchase_count']), $summary['first_date']?->localFormat('d M Y').' – '.$summary['last_date']?->localFormat('d M Y')],
                         [__('Total landed cost'), $this->money($summary['landed_cost']), __('Purchase :purchase + import :import', ['purchase' => $this->money($summary['purchase_value']), 'import' => $this->money($summary['import_cost'])])],
@@ -87,13 +108,13 @@
                         [__('Gross profit'), $this->money($summary['gross_profit']), null],
                         [__('Net profit'), $this->money($summary['net_profit']), null],
                     ] as [$label, $value, $hint])
-                        <x-filament::section>
-                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $label }}</p>
-                            <p class="mt-1 text-2xl font-semibold tracking-tight">{{ $value }}</p>
+                        <div class="zz-sr-kpi">
+                            <span>{{ $label }}</span>
+                            <b>{{ $value }}</b>
                             @if ($hint)
-                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $hint }}</p>
+                                <small>{{ $hint }}</small>
                             @endif
-                        </x-filament::section>
+                        </div>
                     @endforeach
                 </div>
 
@@ -215,7 +236,7 @@
                         ];
                     @endphp
 
-                    <x-filament::section :heading="$page['product']" :description="$page['sku'] ? __('SKU').': '.$page['sku'] : null" id="product-{{ $page['product_id'] }}">
+                    <x-filament::section class="zz-sr-product" :heading="$page['product']" :description="$page['sku'] ? __('SKU').': '.$page['sku'] : null" id="product-{{ $page['product_id'] }}">
                         <div class="grid gap-6 lg:grid-cols-2">
                             <div>
                                 <h3 class="mb-2 text-sm font-semibold">{{ __('Units account') }}</h3>

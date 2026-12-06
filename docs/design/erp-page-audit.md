@@ -276,8 +276,17 @@ No page code is changed by this audit. The next implementation step is the share
   bar. Queue and Consignment were added to both language files. No count,
   filter, permission, money definition, destination or Tier A KPI changed.
   Screenshots recaptured in `docs/design/courier-ops-pilot/`.
+- **2026-12-06 — Purchasing + Reports batch.** The two remaining Purchasing
+  lists (Supplier imports, Account entries) now use the shared ink-rail ledger
+  and phone cards; New Account Entry moved to the page header and the entry
+  row actions are Edit plus Delete under the `⋯` menu. Supplier report and
+  Supplier product account moved to the warm report surface: compact filter
+  bar, quiet stat and fact tiles, uppercase card rails and hairline report
+  tables, with the dense tables scrolling horizontally on phones. No count,
+  filter, permission, money definition, export or destination changed. Notes
+  and screenshots: `docs/design/purchasing-reports-pilot/`.
 
-## Remaining after the Courier batch (40 pages)
+## Remaining after the Purchasing/Reports batch (36 pages)
 
 Settings/System is the largest block; the rest are small list/view/form
 surfaces. Tier C pages get compact filter-first rows and section cards, not
@@ -289,8 +298,6 @@ decorative KPIs.
 | Site | 4 | Incomplete checkouts, Checkout attempts, Storefront meta events, Storefront payments. |
 | Shipping | 2 | Containers, Shipments. |
 | Company | 2 | Companies, Company settings. |
-| Purchasing | 2 | Supplier imports, Account entries. |
-| Reports | 2 | Supplier report, Supplier product account. |
 | General | 2 | Admin Dashboard, Investments view. |
 | Documentation | 1 | Documentation. |
 

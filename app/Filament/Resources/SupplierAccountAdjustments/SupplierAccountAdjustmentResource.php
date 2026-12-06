@@ -7,8 +7,10 @@ use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\SupplierAccountAdjustments\Pages\ManageSupplierAccountAdjustments;
 use App\Filament\Resources\SupplierAccountAdjustments\Pages\TrashedSupplierAccountAdjustments;
 use App\Models\SupplierAccountAdjustment;
+use App\Support\BanglaDigits;
+use App\Support\Lang;
 use BackedEnum;
-use Filament\Actions\CreateAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -19,11 +21,11 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
-use App\Support\Lang;
 
 /**
  * Cash, shipping and ad cost of a supplier account that live outside the
@@ -58,7 +60,7 @@ class SupplierAccountAdjustmentResource extends Resource
 
         return filled($record->external_reference)
             ? (string) $record->external_reference
-            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? (string) $record->type).' · '.\App\Support\BanglaDigits::numberFormat((float) $record->amount, 2));
+            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? (string) $record->type).' · '.BanglaDigits::numberFormat((float) $record->amount, 2));
     }
 
     public static function getNavigationLabel(): string
@@ -114,14 +116,28 @@ class SupplierAccountAdjustmentResource extends Resource
         return $table
             ->defaultSort('entry_date', 'desc')
             ->columns([
-                TextColumn::make('entry_date')->label(__('Date'))->date()->sortable(),
-                TextColumn::make('supplier.name')->label(__('Supplier'))->searchable()->sortable(),
+                TextColumn::make('supplier.name')
+                    ->label(__('Supplier'))
+                    ->searchable()
+                    ->sortable()
+                    ->icon('heroicon-o-building-storefront')
+                    ->description(fn (SupplierAccountAdjustment $record): string => __('Entry date').': '.($record->entry_date?->localFormat('d M Y') ?? '—')),
+
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierAccountAdjustment::TYPES)[$state] ?? $state)),
+
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT')->alignEnd()->sortable(),
-                TextColumn::make('note')->label(__('Note'))->wrap()->limit(80)->toggleable(),
+
+                TextColumn::make('entry_date')->label(__('Date'))->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('note')->label(__('Note'))->wrap()->limit(80)->toggleable()->visibleFrom('xl'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.supplier-account-adjustments.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('supplier_id')
@@ -135,11 +151,13 @@ class SupplierAccountAdjustmentResource extends Resource
                         ->all()),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->headerActions([
-                CreateAction::make(),
+                EditAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ]);
     }
 

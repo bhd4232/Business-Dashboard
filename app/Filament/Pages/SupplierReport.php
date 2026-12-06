@@ -45,6 +45,12 @@ class SupplierReport extends Page
         return __('Supplier Report');
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-report-detail-page', 'zz-supplier-report-page'];
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->canAccessReports() ?? false;

@@ -1,5 +1,39 @@
 # Update Notes
 
+## 2026-12-06 — Purchasing + Reports: the last four admin surfaces
+
+This batch changes the visual surface only; every count, filter, search,
+permission, money definition, export, destination and Tier A KPI is unchanged.
+
+What changed:
+- Supplier Imports joins the shared ledger list: product-first rows with a record icon tile, site, item count, dotted status and captured time. Review & import is the one visible action; Discard sits under `⋯`. Phones get capture cards with a two-line product title.
+- Account Entries uses the same ledger: supplier plus entry date, type chip, amount and note; Edit is the row action and Delete is under `⋯`. New Account Entry moved to the page header, and the Trash page gets Restore plus permanent delete under `⋯`.
+- Supplier Report has a compact Report Filters bar with the existing Download PDF action, eight quiet stat tiles in place of the old big cards, and one warm card rhythm for supplier facts, the profit working, purchase dates, products overview and each product page. Report tables use hairline rows and keep every column.
+- Supplier Product Account gets a back toolbar, twelve compact fact tiles, and the seven numbered sections on the same warm report cards and tables.
+- New strings are in both language files: report help text, Entry date, Moved to trash and Untitled product.
+
+Important files:
+- `app/Filament/Resources/SupplierImports/` and `app/Filament/Resources/SupplierAccountAdjustments/`
+- `resources/views/filament/supplier-imports/list-card.blade.php`
+- `resources/views/filament/supplier-account-adjustments/list-card.blade.php`
+- `resources/views/filament/pages/supplier-report.blade.php` and `supplier-product-account.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `docs/design/purchasing-reports-pilot/`
+
+Verification:
+- `php artisan test tests/Feature/PurchasingReportsPilotTest.php` — 5 passed, 29 assertions.
+- Affected suite (PurchasingReportsPilot, SupplierReport, SupplierImport, SupplierAccountStatement, SupplierRecordsTrash, ReportDownloadLinks, MultiCompanyIsolation, BladePagesInfoTip, TranslationParity) — 88 passed, 40,229 assertions.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Browser checks at 1440px, 1024px and 390px in light, dark and Bangla; no horizontal page overflow on phones.
+
+Known limits:
+- The two dense report tables keep all columns and scroll horizontally inside their cards below 1024px, as the Reports pilot does.
+- The supplier report keeps its existing native date inputs and has no extra clear-filters button.
+- The app's fixed phone dock is part of the shell; the `-phone-full` documentation screenshots hide it.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-11-30 — Courier dashboard: the marked lists get the ledger rails
 
 Owner feedback: the Delivery performance table, Desk and the two recent-record
