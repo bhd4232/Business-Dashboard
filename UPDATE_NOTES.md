@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-12-06 — Migration row-size fix
+
+Owner request: 12 migrations stayed pending on the new server because `2026_11_22_100000_add_website_content_to_storefront_settings` failed with SQLSTATE 1118. Its 8 `string` columns and `quote_alert_emails` are now `text`. The clone app's post-deployment command already starts with `php artisan deploy:migrate` (checked 2026-12-06); that command reports a failed migration instead of failing the deploy, so the failure showed as a green deploy. Verification: `php -l` on both files; not run against MySQL here.
+Commit status: committed on `fix/migration-row-size` and pushed to `main` on the owner's instruction 2026-12-06.
+
 ## 2026-12-04 — Code provides the default, ERP overrides (zamzamint.com redesign)
 
 Owner brief: the website redesign (website PR #1, merged and deployed 2026-12-04 18:40) did not show its pictures because they waited for an ERP upload, and the solar redirect never fired because the live ERP has no `solar` category. Rule asked for: the website's code provides the default, the ERP overrides; no manual ERP upload step.
