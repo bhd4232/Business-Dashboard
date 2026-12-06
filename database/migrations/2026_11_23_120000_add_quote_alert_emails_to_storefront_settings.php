@@ -14,7 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->string('quote_alert_emails', 500)->nullable();
+            $table->text('quote_alert_emails')->nullable(); // text: keeps the wide storefront_settings row under MySQL's limit
         });
     }
 
