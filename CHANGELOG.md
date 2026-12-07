@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.156.0] - 2026-12-07
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **The inbox settings page walks through the Cloudflare Worker variables, with one-click copy.** Owner request 2026-11-22. Under Connection, a **Worker variables** card first says "Step 1: make the forwarding address" (press New token). Once the address exists it lists `INBOX_URL` (Secret), `FALLBACK` (Text) and `COPY_TO` (Text, optional) with the steps to add them in the Worker's Settings → Variables and Secrets, a **Copy name** button for each and a **Copy value** button for `INBOX_URL` (the other two are the owner's own addresses, so only their names are copied). The address is still shown once; after that the card goes back to Step 1.
@@ -434,7 +438,6 @@
 - `GET /site` gained `content` (`Support\StorefrontApi\StorefrontWebsiteContent`), `contact.address` / `phone_display` / `whatsapp_display` / `lines` (`Support\StorefrontApi\PhoneDisplay`) and `hero.secondary_cta_label`; `contact.hours` is now in the visitor's language. All additive: the old keys are unchanged. Contract in `docs/api/storefront-api.md` §3. Form: `Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections` (tab key `nextjs_content`, Next.js row only).
 - `ProductDocument` kinds are now `datasheet`, `manual`, `warranty`, `certificate`, `test_report`, `packing_sheet`, `other` (the old site had six document links per product).
 - Tests: `StorefrontApiSiteContentTest` (8), `NextjsWebsiteContentFormTest` (8).
-
 ## [2.155.0] - 2026-11-18
 
 **Release type:** Minor Feature Update
