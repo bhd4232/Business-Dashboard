@@ -38,6 +38,12 @@ Copy everything below the line into a new session.
 - App (`ims-app/`, Kotlin + Compose): login (স্টাফ two-factor সহ), SMS কোডে sign in (C4), পাসওয়ার্ড ভুলে গেছি (C5), CEO home, Investment Center, Office work, Investors, Projects, Money to confirm (টাকা পেয়েছি / বাদ দিন), Notifications, ইনভেস্টর home, My projects, Profit history, Statement, Documents। Debug build-এ "Open as CEO / Investor" sample mode।
 - App-এর নাম অস্থায়ীভাবে "ZamZam Invest" / "জমজম ইনভেস্ট", package `com.zamzamint.invest`।
 
+## ⚠️ এখন থেকে Git copy-তে কাজ করো (2026-12-07)
+
+- সব IMS app কাজ commit হয়েছে: branch **`feature/ims-mobile-app`**, repo `bhd4232/Business-Dashboard`, local Git copy **`C:\Users\bird\Documents\Code\Business-Dashboard-git`**। `vendor` ও `node_modules` সেখানে `Business-Dashboard-main`-এর folder-এর junction (lock file একই)।
+- পুরোনো `Business-Dashboard-main` folder-এ git নেই, আর কিছু file `main`-এর চেয়ে পুরোনো (mail-app, workflows, CHANGELOG)। সেখানে আর কাজ করো না।
+- এখনও `main`-এ merge হয়নি → server-এ (`https://zamzaminv.app`) `/api/v1/app` 404। Merge-এর আগে মালিকের স্পষ্ট অনুমতি লাগবে (`docs/rules/git-and-commits.md`)।
+
 ## 2026-12-07-এর অবস্থা (scheduled run)
 
 - ✅ ১ (failing test যাচাই — সব মেশিনের ঘাটতি, বিস্তারিত `UPDATE_NOTES.md`), ✅ ২ (C10 Profile + পাসওয়ার্ড বদল, ৫টা নতুন API টেস্ট), ✅ ৩ (নিচের bar), ✅ ৫ (Keystore)।
