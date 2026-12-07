@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.156.0] - 2026-12-07
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS Android app "ZamZam Invest" (`ims-app/`) and its API `/api/v1/app`.** Owner requests 2026-12-06 and 2026-12-07 (brief, decisions and page plan: `docs/mobile-app/`, start with `CONTEXT.md`). A native Kotlin + Jetpack Compose app with one sign-in for everyone: an e-mail signs staff in to the CEO/office side (with the staff two-factor code), a phone number signs investors in to the investor side. Office side: CEO home, Investment Center, Investors, Projects, Office work, **Money to confirm** (confirm / remove through `MoneyConfirmationService`, permission `ims.investments.confirm`), Notifications. Investor side: home, My projects, Profit history, Statement, Documents (download), Notifications. Both sides: sign-in by SMS code and forgot password (investors, the portal's own code rules), Profile and password change (`GET profile`, `POST profile/password`: investors with the portal Profile rules, staff with the website's Edit profile rules), a bottom bar and a Bangla/English switch. Every figure comes from the ERP's existing services (`AllCompaniesFigures`, `InvestorPortfolio`, …); the app does no money maths. Investor sign-up stays invite-only, as on the web. The app is not part of the server deploy (`.dockerignore`).
@@ -441,7 +445,6 @@
 - `GET /site` gained `content` (`Support\StorefrontApi\StorefrontWebsiteContent`), `contact.address` / `phone_display` / `whatsapp_display` / `lines` (`Support\StorefrontApi\PhoneDisplay`) and `hero.secondary_cta_label`; `contact.hours` is now in the visitor's language. All additive: the old keys are unchanged. Contract in `docs/api/storefront-api.md` §3. Form: `Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections` (tab key `nextjs_content`, Next.js row only).
 - `ProductDocument` kinds are now `datasheet`, `manual`, `warranty`, `certificate`, `test_report`, `packing_sheet`, `other` (the old site had six document links per product).
 - Tests: `StorefrontApiSiteContentTest` (8), `NextjsWebsiteContentFormTest` (8).
-
 ## [2.155.0] - 2026-11-18
 
 **Release type:** Minor Feature Update
