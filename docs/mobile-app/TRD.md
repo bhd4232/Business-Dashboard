@@ -1,0 +1,81 @@
+# IMS Android App — TRD (কোডে কীভাবে)
+
+> Status: খসড়া (2026-12-06)। গঠন: `ARCHITECTURE.md`। লুক: `DESIGN.md`।
+
+## ১. Technology
+
+| অংশ | যা | কেন |
+|---|---|---|
+| ভাষা ও UI | Kotlin 2.3 + Jetpack Compose (Material 3, BOM 2026.01) | Android-এর আধুনিক native পদ্ধতি, হালকা, মসৃণ animation |
+| Build | Gradle 9.3, AGP 9.0.1, compileSdk 36, targetSdk 35, minSdk 26 | এই কম্পিউটারে আগে থেকে পরীক্ষিত |
+| Network | Retrofit 3 + OkHttp 5 + kotlinx.serialization | ছোট, দ্রুত |
+| সেভ | DataStore (token: Android Keystore দিয়ে encrypted, Play Store-এর আগে) | |
+| ছবি | WebP (`drawable-nodpi`) | PNG-এর চেয়ে ৭০–৮০% ছোট |
+| Push | Firebase Cloud Messaging (ফেজ ২) | পুরনো `android/` app-এ আগে থেকেই ব্যবহার হয় |
+
+## ২. API (ERP দিকে, `routes/api.php`)
+
+- Prefix: `/api/v1/app`। সব উত্তর JSON-এ, আর টাকা decimal string হিসেবে (যেমন `"2500000.00"`)।
+- **Token:** Laravel Sanctum দিয়ে personal access token (নতুন package `laravel/sanctum`, Laravel-এর অফিসিয়াল)। দুই ধরনের মালিক: `User` (office) আর `InvestorPortalAccount` (investor)।
+  - বিকল্প হলো নতুন package ছাড়া নিজের token table। প্রস্তাব: Sanctum।
+- **অনুমতি:** office endpoint-এ `ims.office.access` আর প্রতিটা কাজের নিজস্ব permission (web-এর মতোই)। Investor endpoint শুধু নিজের তথ্য দেয়।
+- **Company:** office-এ `ImsOfficeCompanies::choose()`, investor-এ `InvestorPortfolio` (প্রতিটা company নিজের context-এ)। প্রতিটা request-এ `CompanyContext` বসানো আর শেষে মুছে ফেলা হবে।
+- **Rate limit:** login, register আর OTP-তে throttle।
+
+| Method | Path | কাজ | ফেজ |
+|---|---|---|---|
+| POST | `auth/login` | {login, password, device_name} → {token, user{id,name,role}} | ১ |
+| GET | `auth/code-options` | {sms, email}: ERP এখন কোন পথে কোড পাঠাতে পারে ✅ | ১ |
+| POST | `auth/code/send` | {phone} → SMS-এ sign-in কোড (ফোন মিলুক বা না মিলুক, উত্তর একই) ✅ | ১ |
+| POST | `auth/code/verify` | {phone, code, device_name} → token ✅ | ১ |
+| POST | `auth/password/send` | {by: sms\|email, contact} → reset কোড ✅ | ১ |
+| POST | `auth/password/reset` | {by, contact, code, password, password_confirmation, device_name} → নতুন পাসওয়ার্ড + token ✅ | ১ |
+| POST | `auth/logout` | token মুছে ফেলা | ১ |
+| GET | `me` | কে, কোন role, কোন company, অনুমতির তালিকা | ১ |
+| GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
+| POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
+| GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
+| GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
+| GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত; অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর; অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/todo` | অপেক্ষার কাজ ও সংখ্যা | ✅ ১ |
+| GET | `office/money` | যে টাকা নিশ্চিত হওয়ার অপেক্ষায় (web-এর `PendingMoney`-এর একই নিয়মে দেখা) | ✅ ১ |
+| POST | `office/money/{company}/{deposit\|investment}/{id}/confirm`, `…/remove` {reason} | টাকা এসেছে / বাদ (`MoneyConfirmationService`, অনুমতি `ims.investments.confirm`) | ✅ ১ |
+| GET | `office/notifications` | স্টাফের নিজের notification | ✅ ১ |
+| GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
+| GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
+| GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |
+| GET | `investor/documents/{company}/{id}/download` | ফাইল, শুধু নিজের document scope থেকে; app-এর private cache-এ রাখা হয়, sign out করলে মুছে যায় | ✅ ১ |
+| GET | `investor/notifications` | তালিকা | ✅ ১ |
+| GET | `investor/statement/{period}/pdf`, payout slip PDF, প্রজেক্ট রিপোর্ট PDF | ফাইল | ২ |
+| … | KYC, proposals, settlement, returns, batches, requests, drafts, support, feed | ফেজ ২ | ২ |
+
+**Office home-এর সংখ্যা কোথা থেকে আসবে:**
+- `investment_pool` আসবে `OfficeFigures::capitalAtWork()` থেকে।
+- `office_pending` হলো Office Home-এর to-do গণনার যোগফল।
+- `warehouse_*` আর `website_online` ফেজ ৩ পর্যন্ত `null` থাকবে। App তখন tile-এ "শীঘ্রই" দেখাবে।
+
+## ৩. নিরাপত্তা
+
+- শুধু HTTPS (`usesCleartextTraffic=false`)।
+- Token ফোনে encrypted থাকে (✅ 2026-12-07: `data/TokenCipher.kt`, Android Keystore-এর AES-256-GCM key; DataStore-এ শুধু IV + ciphertext; পুরোনো plain token প্রথম চালুতেই encrypted হয়ে যায়; key হারালে আবার sign in)। Sign out করলে server-এ token বাতিল হয়।
+- যেকোনো ফাইল (PDF, NID) পাওয়া যাবে শুধু অল্প সময়ের signed URL দিয়ে, আর web-এর মতো একই policy-তে (`ImsFiles`)।
+- Release build-এ sample mode থাকবে না (`BuildConfig.SAMPLE_MODE=false`), আর R8 code ছোট করবে।
+- অ্যাপ lock (ফেজ ২): BiometricPrompt।
+
+## ৪. Test
+
+- **ERP:** প্রতিটা endpoint-এর feature test:
+  - login ঠিক/ভুল;
+  - অনুমতি ছাড়া 403;
+  - এক company-র তথ্য অন্যটায় যায় না;
+  - investor শুধু নিজেরটা দেখে।
+- Test চালানো হবে `php artisan test` দিয়ে, কোনো `--env` flag ছাড়া (CLAUDE.md-এর নিয়ম)।
+- **App:** `Money` formatter-এর unit test। Release-এর আগে আসল ফোনে প্রতিটা screen-এর ছবি তুলে চেক।
+
+## ৫. Build ও প্রকাশ
+
+- Debug: `cd ims-app; .\gradlew.bat assembleDebug`।
+- Server-এর ঠিকানা থাকবে `ims-app/local.properties`-এ (`imsApiBaseUrl=`), git-এ থাকবে না।
+- Release: AAB (`bundleRelease`)। Signing key থাকবে environment variable-এ, পুরনো `android/` app-এর মতো।
+- পরে CI (GitHub Actions) দিয়ে প্রতি push-এ debug APK বানানো যাবে।

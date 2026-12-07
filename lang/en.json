@@ -10207,5 +10207,14 @@
     "Copy value": "Copy value",
     "Required. The forwarding address of this mailbox.": "Required. The forwarding address of this mailbox.",
     "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.",
-    "Optional. A verified address that also gets a copy of every mail.": "Optional. A verified address that also gets a copy of every mail."
+    "Optional. A verified address that also gets a copy of every mail.": "Optional. A verified address that also gets a copy of every mail.",
+    "This part of the app is not for your account.": "This part of the app is not for your account.",
+    "Please sign in again.": "Please sign in again.",
+    "Set up two-factor sign-in on the website first, then sign in to the app.": "Set up two-factor sign-in on the website first, then sign in to the app.",
+    "Enter the 6-digit code from your authenticator app.": "Enter the 6-digit code from your authenticator app.",
+    "That code is not right. Please try again.": "That code is not right. Please try again.",
+    "Your account cannot open the IMS office. Ask the office to give you access.": "Your account cannot open the IMS office. Ask the office to give you access.",
+    "Phone/email or password is wrong.": "Phone/email or password is wrong.",
+    "You do not have permission to open this.": "You do not have permission to open this.",
+    "Your account cannot open the app yet. Please sign in on the investor website.": "Your account cannot open the app yet. Please sign in on the investor website."
 }

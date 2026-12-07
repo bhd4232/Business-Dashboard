@@ -1,0 +1,111 @@
+# IMS Android App — Owner Brief & Context
+
+> Started 2026-12-06. This file is the single home for this project's context.
+> Every agent working on the IMS mobile app reads this file first, and adds new
+> owner decisions here (with the date) instead of anywhere else.
+
+## Documents of this project
+
+| File | What |
+|---|---|
+| `ARCHITECTURE.md` | Big picture, **every page** (common / CEO-office / investor) with its ERP source and phase, code layout, why one repo |
+| `PRD.md` | What and why: goals, users, requirements, open questions |
+| `TRD.md` | How: stack, API endpoints, security, tests, build |
+| `DESIGN.md` | Final lime design system: colours, type, shapes, components, motion |
+| `IMAGE-PROMPTS.md` | Prompts for the 3D illustrations; drop files in `illustrations/source/` |
+| `NEXT-SESSION.md` | Hand-over prompt with the remaining work (2026-12-06) |
+
+**Rule (owner, 2026-12-06): these documents come first.** No new page is coded before the owner approves the page structure in `ARCHITECTURE.md`.
+
+## 0. Working rules for this project (owner, 2026-12-06)
+
+- **Do not save anything to Claude memory** (the `~/.claude/.../memory/` folder). Other teammates use the same Claude account; context must stay inside this code base only.
+- All context, decisions and notes live in this repository — this file and `docs/mobile-app/`.
+- Work locally in this code base. Do not put this project's context in cloud sessions, shared artifacts or other outside services.
+- Several agents may work on this project; each one starts by reading this file.
+
+## 1. What we are building
+
+An **Android app** for the ERP's **IMS (Investment Management System)**, to be published on the **Google Play Store**.
+
+- Built with the most modern Android technology (proposal: Kotlin + Jetpack Compose, Material 3 — see §5; not decided yet).
+- **Very lightweight, easy, non-tech-friendly.** The owner (called "CEO সাহেব" for now) is very busy and not technical; every screen must be understandable at a glance.
+
+## 2. Who uses it — two sides in one app
+
+| Side | Who | Permissions |
+|---|---|---|
+| **CEO / Office** | The CEO (owner) — the main side, most of the work — and office employees | Office staff have the **same position/permissions as the CEO side** (per owner). |
+| **Investor Portal** | Investors who invest with us | Completely separate permissions: an investor sees only their own data. |
+
+- **Login and registration screens are the same for everyone.** Each person signs in with their own credentials and lands on the portal that matches their account (CEO/Office or Investor).
+- The investor portal already exists on the web (`/investor` panel); in the app it must look much better.
+
+## 3. Design system — FINAL (owner, 2026-12-06)
+
+**The final look is `docs/mobile-app/references/final-ceo-home-lime.webp`.** The four earlier images (moved to `references/old-samples/`) were only samples; the owner said to forget them. The layout idea is the same, but the colours change and the look is more modern.
+
+- **Colours:** bright lime accent on a soft near-white background, with black/charcoal as the strong colour. Lime is used as a *fill* (pills, glow, avatar) with black text on it, and lime text only on black (the "Go to Dashboard" button). Never lime text on white (unreadable).
+- **Elements:** big octagon-shaped white tiles with soft shadows, a 3D-style illustration in each, a status pill under it; a round "Business Command" hub in the centre with a lime glow ring and crown; a bottom card with "Business Health" and a black pill button with lime text.
+- **CEO home tiles (final):** Investment, Warehouse, Website, Office (pending count).
+- **Feel:** very modern, attractive, "you want to touch it", yet very easy for a non-technical owner.
+- Code: `ims-app/app/src/main/java/com/zamzamint/ims/ui/theme/` holds the tokens; components in `ui/components/`.
+- 3D illustrations: the app draws icon placeholders until real illustration files (PNG/WebP, transparent) are supplied; they go in `ims-app/app/src/main/res/drawable-nodpi/`.
+
+### Old sample images (superseded)
+
+Stored in `docs/mobile-app/references/old-samples/`:
+
+| File | Screen |
+|---|---|
+| `01-ceo-executive-command-center.webp` | CEO home: "Executive Command Center" — four big tiles (Investment, Supply Chain, Website Control, Approvals with "3 Pending") around a "Business Command" hub; "Business Health: Active" + "Go to Dashboard". |
+| `02-ceo-investment-center.webp` | CEO Investment Center: Total Capital, Active Investors, Monthly Payout; tiles Investor List / Profit Distribution / Documents & Agreements; Recent Investors; "Manage Investments". |
+| `03-operations-command.webp` | Operations Command (ERP): company tabs (Tasneem Knit, Noor Solar, Commerce); tiles Inventory, Orders, Import Shipment, Payments; Today Status (Sales, Collections, Deliveries). |
+| `04-investor-portal-home.webp` | Investor Portal home: Invested Amount, Current Return, Status; tiles My Projects / Profit History / Documents; Upcoming Payout; "View Full Statement". |
+
+Look: soft light background, 3D-style illustrated tiles, navy primary button, teal/green accents, coloured status pills, ৳ (BDT) amounts. Numbers in the images are **examples only** — the app shows real data from the ERP.
+
+## 4. What already exists in the code base (checked 2026-12-06)
+
+- **IMS v2** is built into this Laravel/Filament ERP: `/office` panel (staff back office) and `/investor` panel (investor portal). Map: `docs/codebase-map/investments-ims.md`; plans in `IMS-V2/`.
+- Key services the app must reuse (never re-implement money rules): `app/Ims/Capital/CapitalCalculator.php`, `app/Ims/Office/OfficeFigures.php`, `app/Ims/Office/AllCompaniesFigures.php`, `app/Services/InvestorPortfolio.php`, `app/Ims/Reports/StatementService.php`, `app/Services/Investment/SettlementService.php`.
+- Office access: `ims.office.access` + `ImsOfficeCompanies` (which companies a staff member may open). Investor auth: `InvestorPortalAccount`; one phone = one person across companies (`InvestorBusinessSwitchService`).
+- **No mobile API for IMS yet.** `routes/api.php` has storefront / purchase-import APIs only; the old IMS sync API was retired 2026-10-19.
+- `android/` holds an existing **Capacitor WebView shell** (`com.zamzamint.erp`, flavours `erp` and `mail`) that wraps the web ERP — not a native app.
+
+## 5. Open questions for the owner
+
+1. Technology: native **Kotlin + Jetpack Compose** (recommended: fastest, lightest, most modern) vs Flutter vs extending the existing Capacitor shell.
+2. Scope of the CEO side: only IMS (image 2), or also the wider ERP tiles from images 1 and 3 (Supply Chain, Website Control, Operations)?
+3. ~~Registration~~ — settled by the IMS rules, not a question (see the 2026-12-06 log entry).
+4. Which company's Play Store account publishes it. (Name and package: see the log.)
+5. Language: Bangla + English toggle like the web panels?
+
+## 7. The app code (`ims-app/`)
+
+- **Stack (owner said "start building", 2026-12-06):** native Kotlin + Jetpack Compose + Material 3. AGP 9.0.1, Kotlin 2.3.0, Gradle 9.3.0, Compose BOM 2026.01.00, Retrofit 3 + kotlinx.serialization, DataStore. compileSdk 36, targetSdk 35, minSdk 26. Separate from the old Capacitor shell in `android/`.
+- **Build:** `cd ims-app; .\gradlew.bat assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`. Server address: `imsApiBaseUrl=https://…/` in `ims-app/local.properties` (not in git).
+- **Layout:** `data/` (API contract `Api.kt`, `Repository.kt`, `Money.kt`), `ui/theme/` (tokens), `ui/components/` (octagon tile, hub, pills, buttons), `ui/auth/` (one login + register for everyone), `ui/home/` (CEO home, Investor home), `MainActivity.kt` (navigation: role `office` → CEO side, `investor` → Investor side).
+- **Sample mode:** debug builds only show "Open as CEO / Open as Investor" on the login screen to view the screens with example numbers and a "SAMPLE DATA" badge. Release builds never have it.
+- **API the app expects (to build next in Laravel, `routes/api.php`):** `POST api/v1/app/auth/login` {login, password, device_name} → {token, user{id,name,role}}; `POST api/v1/app/auth/register` (investor); `POST api/v1/app/auth/logout`; `GET api/v1/app/office/home` (investment_pool, warehouse_in_stock, warehouse_in_transit, website_online, office_pending, business_active); `GET api/v1/app/investor/home` (invested_amount, current_return, active, active_projects, upcoming_payout). Money as decimal strings. Figures must come from the existing services (`OfficeFigures`, `InvestorPortfolio`, …). Office side requires `ims.office.access`; investors authenticate as `InvestorPortalAccount`.
+- **Before Play Store:** ~~encrypt the stored token (Android Keystore)~~ done 2026-12-07; release signing; final app name/package; real 3D illustrations; privacy policy.
+
+## 6. Owner decisions log
+
+- 2026-12-07 — Owner gave the live addresses: `https://zamzaminv.app/investor/login` (investor portal), `https://zamzaminv.app/office/login` (IMS office), `https://app.zamzamint.com/admin` (main ERP admin). The app uses **`https://zamzaminv.app/`** (set in `ims-app/local.properties`, not in git). Checked the same day: `/api/v1/app/*` answers **404 on both servers** — the app API (built 2026-12-06/07 in this folder) is not deployed yet, so the app can only run in sample mode until this work is put in git, merged and deployed (owner approval needed for `main`).
+
+- 2026-12-07 — Owner: "all proceed" — allowed downloading Google's libwebp (cwebp) to make the WebP illustrations. Done: 14 × 512 px WebP, 328 KB in total, in `ims-app/app/src/main/res/drawable-nodpi/`; release APK 2.40 MB. The tool stays outside the repo.
+
+- 2026-12-07 — Scheduled run of NEXT-SESSION.md (owner asked 2026-12-06: "NEXT-SESSION.md পড়ে implement শুরু করো"). Built: C10 Profile + password change (API `GET profile`, `POST profile/password`, both sides, the web's own rules; this phone gets a new token, others are signed out), the "More" tab (Profile, language, sign out), the bottom bar (office: Home · Approvals with count · Notifications · More; investor: Home · Projects · Notifications · More), the token encrypted with the Android Keystore, and the 3D illustrations wired by name (each shows as soon as its `ill_*.webp` is in `res/drawable-nodpi/`). **Not done:** the PNG → 512 px WebP conversion — this machine has no WebP encoder (no cwebp / ImageMagick / Python), and starting a local Node + browser converter was declined in the unattended run; the owner must allow either downloading Google's `libwebp` (`cwebp.exe`, ~5 MB, from developers.google.com/speed/webp) or the browser-based conversion. Language: Android 13+ per-app language (no new library); older phones follow the phone's language. Failing test files checked one by one: all machine-caused (see UPDATE_NOTES 2026-12-07).
+
+- 2026-12-06 — Owner: "OTP আর forgot password পেজ বানাও". Built C4 + C5 for investors, copying the web portal's rules (no new rules): sign in with an SMS code (link shown only when SMS works) and forgot password by SMS or e-mail, then signed in. The app finds the account in every company whose portal is on, lowest id first. Staff forgot-password stays on the website. Still to do in phase 1: C10 Profile / password change.
+
+- 2026-12-06 — Owner: "বাকি phase 1-এর পেজগুলো বানানো শুরু করো". Built (API + app): office Investors (search, detail), Projects (list, detail with its investors), Office work (to-do), **Money to confirm** ("Money received" / "Remove" with a reason — the web's own `MoneyConfirmationService` and permission `ims.investments.confirm`), Notifications (both sides); investor My projects + project detail (only what `InvestorProjectSummary` shows), Profit history, Statement, Documents (download into the app's private cache, deleted on sign-out). Investment Center now has 4 tiles (Investors, Projects, Profit distribution, Documents). Notifications open from Settings until the bottom bar comes. Still to do in phase 1: OTP, forgot password, Profile (C4, C5, C10). Phase 2 work (KYC, proposals, …) on the "Office work" list shows "do it on the website for now". Investor detail leaves out NID and bank details on purpose (phone screen); add only if the owner asks.
+
+- 2026-12-06 — **Sign-up follows the IMS rules, never an owner question** (owner: "এটা তো IMS-এর নিয়মের মধ্যেই আছে"). The rule today: no open sign-up. An investor joins only by (a) an office invite + one-time code (`invite_registration_enabled` in IMS Settings, off by default) or (b) a partner's invite link, which makes an application (`STATUS_PENDING`) that staff review before the account opens. The app follows whatever the ERP allows; do not ask the owner about rules the ERP already has — read the code first.
+- 2026-12-06 — Owner asked for a name recommendation; provisional name **"ZamZam Invest" / "জমজম ইনভেস্ট"**, Play Store package (`applicationId`) **`com.zamzamint.invest`** (the Kotlin code package stays `com.zamzamint.ims`). The package can never change after the first Play Store upload — confirm before that upload.
+
+- 2026-12-06 — Owner approved the page structure (ARCHITECTURE.md) and said start phase 1. Built: API `/api/v1/app` (sign-in, office home/investment/todo, investor home/projects) + app sign-in with staff two-factor, CEO home on real figures, Investment Center, investor home. Found: the web allows investor sign-up **only by invite link**, so the app's Register screen explains that; open sign-up needs the owner's decision. Backend tests written but not run (no PHP on this machine, no `vendor/`).
+- 2026-12-06 — Final design = lime/black image (§3); earlier images were samples only. Build started in native Kotlin + Compose (§7).
+- 2026-12-06 — Tooling: Context7 MCP added for this project only (`.mcp.json`, hosted `https://mcp.context7.com/mcp`, no API key yet) to get current library docs (Compose, Kotlin, Laravel, Filament). Owner accepted that library names and doc questions go to Context7's server; never put business data, customer/investor data or code in a Context7 query. Reviewed and **not** installed: Gravitas, Graphify, TokenEconomizer, Agent Reach, agent-desktop, ai-design-skills, mailflare, kimi-k3-in-c. Possible later: Cloudflare security-audit-skill (before big releases), Google modern-web-guidance (telemetry off).
+- 2026-12-06 — Project started; rules in §0; two sides (CEO/Office same permissions, Investor separate); shared login/registration UI; Play Store target; lightweight and non-tech-friendly.

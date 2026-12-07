@@ -99,6 +99,8 @@ class UserTrashService
         'audit_logs.user_id',
         'company_user.user_id',
         'email_mailbox_user.user_id',
+        // IMS app sign-ins (docs/mobile-app/TRD.md): a device token, like push_devices, not something the user did.
+        'mobile_app_tokens.user_id',
         'push_devices.user_id',
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.

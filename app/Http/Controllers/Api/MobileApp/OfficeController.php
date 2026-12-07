@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers\Api\MobileApp;
+
+use App\Http\Controllers\Controller;
+use App\Ims\Office\AllCompaniesFigures;
+use App\Models\User;
+use App\Services\ImsOfficeCompanies;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * The office side of the IMS Android app (docs/mobile-app/ARCHITECTURE.md
+ * §3.2). Every figure comes from AllCompaniesFigures, the same reader as the
+ * office's "All companies" page: company by company under that company's own
+ * context, over the companies this person may open (ImsOfficeCompanies), and
+ * added up per currency, never across currencies. Money is sent as decimal
+ * strings; the app does no money maths.
+ */
+class OfficeController extends Controller
+{
+    public function __construct(
+        protected ImsOfficeCompanies $companies,
+        protected AllCompaniesFigures $figures,
+    ) {}
+
+    /** O1 CEO home: the four tiles and the to-do count. */
+    public function home(Request $request): JsonResponse
+    {
+        [$rows, $totals, $currency] = $this->read($request);
+        $todo = $this->todo($rows);
+
+        return response()->json([
+            'ok' => true,
+            'currency' => $currency,
+            'investment_pool' => $this->money($totals[$currency]['capital_at_work'] ?? 0),
+            'office_pending' => array_sum(array_column($todo, 'count')),
+            'todo' => $todo,
+            // Warehouse and Website are phase 3 (ARCHITECTURE.md §4); the app shows "soon" while these are null.
+            'warehouse_in_stock' => null,
+            'warehouse_in_transit' => null,
+            'website_online' => null,
+            'companies' => count($rows),
+        ]);
+    }
+
+    /** O2 Investment Center. */
+    public function investment(Request $request): JsonResponse
+    {
+        [$rows, $totals] = $this->read($request);
+
+        $profitPaid = [];
+
+        foreach ($rows as $row) {
+            $profitPaid[$row['currency']] = ($profitPaid[$row['currency']] ?? 0) + (float) $row['profit_paid_this_month'];
+        }
+
+        $byCurrency = [];
+
+        foreach ($totals as $currency => $sum) {
+            $byCurrency[] = [
+                'currency' => $currency,
+                'invested' => $this->money($sum['invested']),
+                'capital_at_work' => $this->money($sum['capital_at_work']),
+                'received_this_month' => $this->money($sum['received_this_month']),
+                'profit_paid_this_month' => $this->money($profitPaid[$currency] ?? 0),
+                'payouts_due' => $this->money($sum['payouts_due']),
+                'payouts_due_count' => (int) $sum['payouts_due_count'],
+            ];
+        }
+
+        return response()->json([
+            'ok' => true,
+            'totals' => $byCurrency,
+            'companies' => array_map(fn (array $row): array => [
+                'id' => (int) $row['company']->getKey(),
+                'name' => (string) $row['company']->name,
+                'currency' => $row['currency'],
+                'capital_at_work' => $this->money($row['capital_at_work']),
+                'new_investors' => (int) $row['new_investors'],
+                'waiting' => array_sum(array_column($row['waiting'], 'count')),
+            ], $rows),
+        ]);
+    }
+
+    /** O7 the to-do list, all companies together. */
+    public function todoList(Request $request): JsonResponse
+    {
+        [$rows] = $this->read($request);
+
+        return response()->json(['ok' => true, 'items' => $this->todo($rows)]);
+    }
+
+    /** C8 Notifications: the staff member's own (the bell of the web panels), newest first. */
+    public function notifications(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+
+        return response()->json([
+            'ok' => true,
+            'items' => $user->notifications()->latest()->limit(100)->get()->map(fn ($notification): array => [
+                'id' => (string) $notification->getKey(),
+                'title' => (string) ($notification->data['title'] ?? ''),
+                'body' => (string) ($notification->data['body'] ?? ''),
+                'read' => $notification->read_at !== null,
+                'created_at' => $notification->created_at?->toIso8601String(),
+            ])->values()->all(),
+        ]);
+    }
+
+    /** @return array{0: list<array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: string} */
+    protected function read(Request $request): array
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $rows = $this->figures->perCompany($this->companies->for($user));
+        $totals = $this->figures->totals($rows);
+
+        // The main currency: taka when any company uses it, else the first one.
+        $currency = array_key_exists('BDT', $totals) ? 'BDT' : (array_key_first($totals) ?? 'BDT');
+
+        return [$rows, $totals, $currency];
+    }
+
+    /**
+     * The "what to do today" lines of every company, the same keys added together.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{key: string, label: string, count: int, tone: string}>
+     */
+    protected function todo(array $rows): array
+    {
+        $items = [];
+
+        foreach ($rows as $row) {
+            foreach ($row['waiting'] as $line) {
+                $key = (string) $line['key'];
+                $items[$key] ??= ['key' => $key, 'label' => (string) $line['label'], 'count' => 0, 'tone' => (string) $line['tone']];
+                $items[$key]['count'] += (int) $line['count'];
+            }
+        }
+
+        return array_values($items);
+    }
+
+    protected function money(float|int|string $value): string
+    {
+        return number_format((float) $value, 2, '.', '');
+    }
+}

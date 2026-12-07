@@ -17,7 +17,14 @@ use App\Http\Controllers\Api\V1\StorefrontReviewController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
 use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
+use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController;
+use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
+use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
+use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
+use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
+use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
+use App\Http\Middleware\AuthenticateMobileApp;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
 use App\Http\Middleware\AuthenticateSupplierImportToken;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
@@ -90,6 +97,68 @@ Route::prefix('v1/purchase-import')
         Route::middleware(AuthenticateSupplierImportToken::class)->group(function (): void {
             Route::post('items', [SupplierImportController::class, 'store']);
             Route::post('media', [SupplierImportMediaController::class, 'store']);
+        });
+    });
+
+/*
+|--------------------------------------------------------------------------
+| IMS Android app API (v1) — owner request 2026-12-06
+|--------------------------------------------------------------------------
+|
+| The native IMS app (ims-app/) talks to the ERP only here. One sign-in for
+| everyone: e-mail = staff (office side), phone = investor (investor side).
+| Bearer token from MobileAppToken; AuthenticateMobileApp re-checks on every
+| request that the person may still sign in. Figures come from the same
+| services as the web /office and /investor panels.
+| See docs/mobile-app/TRD.md §2.
+*/
+
+Route::prefix('v1/app')
+    ->middleware(['throttle:120,1', ForceJsonResponse::class])
+    ->group(function (): void {
+        Route::post('auth/login', [MobileAppAuthController::class, 'login'])->middleware('throttle:10,1');
+        // Investor one-time codes: sign in by SMS code, forgot password (docs/mobile-app/TRD.md §2).
+        // The group's throttle counts on the same key, so 6 here is about 3 sends a minute;
+        // a repeat within a minute re-uses the code already sent anyway.
+        Route::get('auth/code-options', [MobileAppCodeController::class, 'options']);
+        Route::post('auth/code/send', [MobileAppCodeController::class, 'sendSignInCode'])->middleware('throttle:6,1');
+        Route::post('auth/code/verify', [MobileAppCodeController::class, 'signInWithCode'])->middleware('throttle:10,1');
+        Route::post('auth/password/send', [MobileAppCodeController::class, 'sendResetCode'])->middleware('throttle:6,1');
+        Route::post('auth/password/reset', [MobileAppCodeController::class, 'resetPassword'])->middleware('throttle:10,1');
+
+        Route::middleware(AuthenticateMobileApp::class)->group(function (): void {
+            Route::post('auth/logout', [MobileAppAuthController::class, 'logout']);
+            Route::get('me', [MobileAppAuthController::class, 'me']);
+            // Profile and password change, both sides (C10). Guessing is stopped by the
+            // web's own per-account limiter in the controller; no extra route throttle,
+            // which would share the IP key with sign-in and lock sign-in out.
+            Route::get('profile', [MobileAppProfileController::class, 'show']);
+            Route::post('profile/password', [MobileAppProfileController::class, 'changePassword']);
+        });
+
+        Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {
+            Route::get('home', [MobileAppOfficeController::class, 'home']);
+            Route::get('investment', [MobileAppOfficeController::class, 'investment']);
+            Route::get('todo', [MobileAppOfficeController::class, 'todoList']);
+            Route::get('notifications', [MobileAppOfficeController::class, 'notifications']);
+            Route::get('investors', [MobileAppOfficeRecordsController::class, 'investors']);
+            Route::get('investors/{company}/{investor}', [MobileAppOfficeRecordsController::class, 'investor'])->whereNumber(['company', 'investor']);
+            Route::get('projects', [MobileAppOfficeRecordsController::class, 'projects']);
+            Route::get('projects/{company}/{project}', [MobileAppOfficeRecordsController::class, 'project'])->whereNumber(['company', 'project']);
+            Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
+            Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
+            Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
+        });
+
+        Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {
+            Route::get('home', [MobileAppInvestorController::class, 'home']);
+            Route::get('projects', [MobileAppInvestorController::class, 'projects']);
+            Route::get('projects/{company}/{project}', [MobileAppInvestorController::class, 'project'])->whereNumber(['company', 'project']);
+            Route::get('payouts', [MobileAppInvestorController::class, 'payouts']);
+            Route::get('statement', [MobileAppInvestorController::class, 'statement']);
+            Route::get('documents', [MobileAppInvestorController::class, 'documents']);
+            Route::get('documents/{company}/{document}/download', [MobileAppInvestorController::class, 'downloadDocument'])->whereNumber(['company', 'document']);
+            Route::get('notifications', [MobileAppInvestorController::class, 'notifications']);
         });
     });
 

@@ -1,0 +1,308 @@
+package com.zamzamint.ims.data
+
+import android.content.Context
+import android.os.Build
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.zamzamint.ims.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+import java.io.File
+import java.io.IOException
+
+private val Context.sessionStore by preferencesDataStore(name = "session")
+
+/** Who is signed in. `sample` is true only for the debug-build sample preview. */
+data class Session(val token: String, val user: AppUser, val sample: Boolean = false)
+
+sealed interface AppError {
+    data object NoServer : AppError
+    data object Network : AppError
+    data object BadCredentials : AppError
+    data object TwoFactorRequired : AppError
+    data object TwoFactorInvalid : AppError
+    data object TwoFactorSetup : AppError
+    data object NoOfficeAccess : AppError
+    data class TooMany(val seconds: Int) : AppError
+    data object SignedOut : AppError
+    data object NoPermission : AppError
+    /** The one-time code was wrong, used, or expired. */
+    data object CodeInvalid : AppError
+    /** The ERP said no, with its own reason (e.g. "The investor's KYC is not verified yet"). */
+    data class Refused(val message: String) : AppError
+    data class Server(val code: Int) : AppError
+}
+
+class AppException(val error: AppError) : Exception(error.toString())
+
+class Repository(private val context: Context) {
+    // The token is stored encrypted with a key kept in the Android Keystore (TokenCipher, TRD.md §3).
+    private val keyTokenEncrypted = stringPreferencesKey("token_enc")
+    /** Plain token written by builds before 2026-12-07; moved to [keyTokenEncrypted] on the next start. */
+    private val keyTokenLegacy = stringPreferencesKey("token")
+    private val keyUser = stringPreferencesKey("user")
+
+    @Volatile private var token: String? = null
+
+    private val api: ImsApi? = BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }
+        ?.let { ApiFactory.create(it) { token } }
+
+    private val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+
+    suspend fun restore(): Session? {
+        val prefs = context.sessionStore.data.first()
+        val u = prefs[keyUser]?.let { runCatching { ApiFactory.json.decodeFromString<AppUser>(it) }.getOrNull() }
+        val legacy = prefs[keyTokenLegacy]
+        val t = prefs[keyTokenEncrypted]?.let { withContext(Dispatchers.IO) { TokenCipher.decrypt(it) } } ?: legacy
+        if (t == null || u == null) {
+            // Nothing saved, or the Keystore key is gone: start from the sign-in screen.
+            if (prefs.asMap().isNotEmpty()) context.sessionStore.edit { it.clear() }
+            return null
+        }
+        if (legacy != null) storeToken(t)
+        token = t
+        return Session(t, u)
+    }
+
+    private suspend fun storeToken(plain: String) {
+        val sealed = withContext(Dispatchers.IO) { TokenCipher.encrypt(plain) }
+        context.sessionStore.edit {
+            it[keyTokenEncrypted] = sealed
+            it.remove(keyTokenLegacy)
+        }
+    }
+
+    // ---- Profile (C10) ----
+    suspend fun profile(session: Session): ProfileInfo =
+        if (session.sample) SampleData.profile(session.user) else call { it.profile() }.profile
+
+    /** Changes the password; every other phone is signed out and this one keeps going with the new token. */
+    suspend fun changePassword(session: Session, current: String, new: String, confirm: String): Session {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val r = call { it.changePassword(ChangePasswordRequest(current, new, confirm)) }
+        token = r.token
+        storeToken(r.token)
+        return session.copy(token = r.token)
+    }
+
+    /** E-mail = office staff, phone = investor; [code] is the staff authenticator code when asked for. */
+    suspend fun login(login: String, password: String, code: String?): Session =
+        save(call { it.login(LoginRequest(login.trim(), password, code?.trim()?.ifBlank { null }, deviceName)) })
+
+    // ---- One-time codes (investors; ARCHITECTURE.md C4, C5) ----
+    suspend fun codeOptions(): CodeOptions = call { it.codeOptions() }
+
+    suspend fun sendSignInCode(phone: String): CodeSent = call { it.sendSignInCode(SendSignInCodeRequest(phone.trim())) }
+
+    suspend fun signInWithCode(phone: String, code: String): Session =
+        save(call { it.signInWithCode(SignInWithCodeRequest(phone.trim(), code.trim(), deviceName)) })
+
+    suspend fun sendResetCode(by: String, contact: String): CodeSent = call { it.sendResetCode(SendResetCodeRequest(by, contact.trim())) }
+
+    suspend fun resetPassword(by: String, contact: String, code: String, password: String, confirm: String): Session =
+        save(call { it.resetPassword(ResetPasswordRequest(by, contact.trim(), code.trim(), password, confirm, deviceName)) })
+
+    suspend fun ceoHome(session: Session): CeoHome =
+        if (session.sample) SampleData.ceoHome else call { it.ceoHome() }
+
+    suspend fun investmentCenter(session: Session): InvestmentCenter =
+        if (session.sample) SampleData.investmentCenter else call { it.investmentCenter() }
+
+    suspend fun investorHome(session: Session): InvestorHome =
+        if (session.sample) SampleData.investorHome else call { it.investorHome() }
+
+    // ---- Office ----
+    suspend fun investors(session: Session, q: String): List<InvestorRow> =
+        if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
+
+    suspend fun investor(session: Session, company: Long, id: Long): InvestorDetail =
+        if (session.sample) SampleData.investorDetail else call { it.investor(company, id) }
+
+    suspend fun projects(session: Session): List<ProjectRow> =
+        if (session.sample) SampleData.projects else call { it.projects() }.items
+
+    suspend fun project(session: Session, company: Long, id: Long): ProjectDetail =
+        if (session.sample) SampleData.projectDetail else call { it.project(company, id) }
+
+    suspend fun money(session: Session): List<MoneyRow> =
+        if (session.sample) SampleData.money else call { it.money() }.items
+
+    suspend fun confirmMoney(session: Session, row: MoneyRow) {
+        if (!session.sample) call { it.confirmMoney(row.companyId, row.kind, row.id) }
+    }
+
+    suspend fun removeMoney(session: Session, row: MoneyRow, reason: String) {
+        if (!session.sample) call { it.removeMoney(row.companyId, row.kind, row.id, RemoveRequest(reason.trim())) }
+    }
+
+    suspend fun notifications(session: Session): List<NotificationRow> = when {
+        session.sample -> SampleData.notifications
+        session.user.role == AppRole.Office -> call { it.officeNotifications() }.items
+        else -> call { it.investorNotifications() }.items
+    }
+
+    // ---- Investor ----
+    suspend fun myProjects(session: Session): List<MyProject> =
+        if (session.sample) SampleData.myProjects else call { it.myProjects() }.items
+
+    suspend fun myProject(session: Session, company: Long, id: Long): MyProjectDetail =
+        if (session.sample) SampleData.myProjectDetail else call { it.myProject(company, id) }
+
+    suspend fun payouts(session: Session): List<PayoutRow> =
+        if (session.sample) SampleData.payouts else call { it.payouts() }.items
+
+    suspend fun statement(session: Session): List<StatementLine> =
+        if (session.sample) SampleData.statement else call { it.statement() }.items
+
+    suspend fun documents(session: Session): List<DocumentRow> =
+        if (session.sample) SampleData.documents else call { it.documents() }.items
+
+    /** Saves the document in the app's private cache (never shared storage) and returns the file. */
+    suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val response = call { it.downloadDocument(doc.companyId, doc.id) }
+        if (!response.isSuccessful) throw AppException(if (response.code() == 401) AppError.SignedOut else AppError.Server(response.code()))
+        val body = response.body() ?: throw AppException(AppError.Server(response.code()))
+        val name = response.headers()["Content-Disposition"]
+            ?.substringAfter("filename=", "")?.trim('"', ' ')?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: "document-${doc.id}"
+        val dir = File(context.cacheDir, "documents").apply { mkdirs() }
+        val file = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+        return withContext(Dispatchers.IO) {
+            body.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+            file
+        }
+    }
+
+    suspend fun signOut(session: Session) {
+        if (!session.sample) runCatching { call { it.logout() } }
+        clear()
+    }
+
+    suspend fun clear() {
+        token = null
+        context.sessionStore.edit { it.clear() }
+        // Downloaded papers belong to the person who signed out.
+        File(context.cacheDir, "documents").deleteRecursively()
+    }
+
+    private suspend fun save(r: AuthResponse): Session {
+        token = r.token
+        storeToken(r.token)
+        context.sessionStore.edit { it[keyUser] = ApiFactory.json.encodeToString(AppUser.serializer(), r.user) }
+        return Session(r.token, r.user)
+    }
+
+    private suspend fun <T> call(block: suspend (ImsApi) -> T): T {
+        val a = api ?: throw AppException(AppError.NoServer)
+        return try {
+            block(a)
+        } catch (e: HttpException) {
+            throw AppException(mapError(e))
+        } catch (e: IOException) {
+            throw AppException(AppError.Network)
+        }
+    }
+
+    private fun mapError(e: HttpException): AppError {
+        val body = runCatching {
+            e.response()?.errorBody()?.string()?.let { ApiFactory.json.decodeFromString<ApiErrorBody>(it) }
+        }.getOrNull()
+        return when (body?.error) {
+            "invalid_credentials" -> AppError.BadCredentials
+            "two_factor_required" -> AppError.TwoFactorRequired
+            "two_factor_invalid" -> AppError.TwoFactorInvalid
+            "two_factor_setup_required" -> AppError.TwoFactorSetup
+            "no_office_access" -> AppError.NoOfficeAccess
+            "too_many_attempts" -> AppError.TooMany(body.retryAfter ?: 60)
+            "unauthenticated" -> AppError.SignedOut
+            "no_permission", "wrong_side" -> AppError.NoPermission
+            "refused", "unavailable" -> AppError.Refused(body.message.orEmpty())
+            "code_invalid" -> AppError.CodeInvalid
+            else -> when {
+                e.code() == 401 -> AppError.SignedOut
+                // A Laravel form check (e.g. the password rule) answers with its own, translated reason.
+                e.code() == 422 && body?.error == null && !body?.message.isNullOrBlank() -> AppError.Refused(body.message.orEmpty())
+                else -> AppError.Server(e.code())
+            }
+        }
+    }
+}
+
+/**
+ * Example figures for looking at the screens in a DEBUG build without a server.
+ * Release builds never use this (BuildConfig.SAMPLE_MODE is false there), and every
+ * screen filled from it shows a "SAMPLE DATA" badge.
+ */
+object SampleData {
+    val ceoUser = AppUser(0, "CEO", AppRole.Office)
+    val investorUser = AppUser(0, "Investor", AppRole.Investor)
+    val ceoHome = CeoHome(
+        investmentPool = "5000000.00",
+        officePending = 3,
+        todo = listOf(
+            TodoItem("pending_money", "Money to confirm (investments waiting)", 2, "warning"),
+            TodoItem("kyc", "KYC waiting for review", 1, "warning"),
+        ),
+        warehouseInStock = true,
+        warehouseInTransit = true,
+        websiteOnline = true,
+    )
+    val investmentCenter = InvestmentCenter(
+        totals = listOf(CurrencyTotals("BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4)),
+        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3)),
+    )
+    val investorHome = InvestorHome(
+        name = "Investor",
+        capitalAtWork = "2500000.00",
+        totalInvested = "2500000.00",
+        profitReceived = "240000.00",
+        profitPending = "80000.00",
+        paidOut = "240000.00",
+        active = true,
+        activeProjects = 3,
+        projects = 3,
+    )
+
+    val investors = listOf(
+        InvestorRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", "verified", "active", "500000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01700000002", "pending", "pending", "250000.00"),
+    )
+    val investorDetail = InvestorDetail(
+        1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", null, "verified", "active", "500000.00", "60000.00",
+        listOf(InvestorInvestment(1, "P-001 — Sample project", "500000.00", "active", "2026-09-01")),
+    )
+    val projects = listOf(
+        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Sample project", "running", null, null, "1500000.00", "2026-09-01", "2026-12-31"),
+        ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Second sample", "open", null, "2000000.00", "400000.00", "2027-01-01", null),
+    )
+    val projectDetail = ProjectDetail(
+        1, "Sample Company", "BDT", 1, "P-001", "Sample project", "running", null, null, "1500000.00", "2026-09-01", "2026-12-31",
+        listOf(ProjectInvestor(1, "Rahim Uddin", "500000.00", "active")),
+    )
+    val money = listOf(
+        MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Second sample", "250000.00", "bank", "TXN-123", "pending", null, true),
+    )
+    val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
+    val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))
+    val myProjectDetail = MyProjectDetail(
+        1, ProjectPlan("P-001", "Sample project", null, "running", "2026-09-01", "2026-12-31"), true,
+        listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
+        listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
+        ProjectFigures(true, "500000.00", "40000.00", "1800000.00", "300000.00", 120, 40),
+    )
+    val payouts = listOf(PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"))
+    val statement = listOf(
+        StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Sample project", "Sample Company", "BDT", "500000.00"),
+        StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
+    )
+    val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
+    fun profile(user: AppUser) = ProfileInfo(
+        user.name, user.role,
+        phone = if (user.role == AppRole.Investor) "01700000000" else null,
+        email = if (user.role == AppRole.Office) "ceo@example.com" else null,
+    )
+}

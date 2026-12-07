@@ -10207,5 +10207,14 @@
     "Copy value": "মান কপি",
     "Required. The forwarding address of this mailbox.": "আবশ্যক। এই মেইলবক্সের ফরওয়ার্ডিং ঠিকানা।",
     "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "প্রস্তাবিত। আপনার যাচাই করা ফলব্যাক ঠিকানা (যেমন আপনার Gmail), যা Cloudflare Email Routing → Destination addresses-এ দেওয়া।",
-    "Optional. A verified address that also gets a copy of every mail.": "ঐচ্ছিক। একটি যাচাই করা ঠিকানা, যেখানে প্রতিটি মেইলের একটি কপিও যায়।"
+    "Optional. A verified address that also gets a copy of every mail.": "ঐচ্ছিক। একটি যাচাই করা ঠিকানা, যেখানে প্রতিটি মেইলের একটি কপিও যায়।",
+    "This part of the app is not for your account.": "অ্যাপের এই অংশ আপনার অ্যাকাউন্টের জন্য নয়।",
+    "Please sign in again.": "আবার সাইন ইন করুন।",
+    "Set up two-factor sign-in on the website first, then sign in to the app.": "আগে ওয়েবসাইটে টু-ফ্যাক্টর সাইন-ইন চালু করুন, তারপর অ্যাপে সাইন ইন করুন।",
+    "Enter the 6-digit code from your authenticator app.": "আপনার অথেনটিকেটর অ্যাপের ৬ অঙ্কের কোড দিন।",
+    "That code is not right. Please try again.": "কোডটি সঠিক নয়। আবার চেষ্টা করুন।",
+    "Your account cannot open the IMS office. Ask the office to give you access.": "আপনার অ্যাকাউন্ট দিয়ে IMS অফিস খোলা যায় না। অফিসকে অনুমতি দিতে বলুন।",
+    "Phone/email or password is wrong.": "ফোন/ইমেইল বা পাসওয়ার্ড ভুল।",
+    "You do not have permission to open this.": "এটি খোলার অনুমতি আপনার নেই।",
+    "Your account cannot open the app yet. Please sign in on the investor website.": "আপনার অ্যাকাউন্ট দিয়ে এখনো অ্যাপ খোলা যাচ্ছে না। ইনভেস্টর ওয়েবসাইটে sign in করুন।"
 }

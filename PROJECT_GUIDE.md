@@ -873,6 +873,15 @@ Test note:
 - **Bangla/English:** follow `docs/i18n-bangla-english-plan.md`. Every new visible string goes through `__()` with keys in both `lang/en.json` and `lang/bn.json`. `TranslationParityTest` enforces this.
 - **Verify:** `php artisan test --filter='StorefrontThemeTest|StorefrontVatAndDeliveryTimeTest|TranslationParityTest'`.
 
+### IMS Android app (2026-12-06, phase 1 in progress)
+
+- **What:** a native Android app (`ims-app/`, Kotlin + Jetpack Compose) for the IMS. One sign-in screen: an e-mail signs staff in to the CEO/office side, a phone number signs investors in to the investor side. Final design: lime + black (`docs/mobile-app/DESIGN.md`). Start with `docs/mobile-app/CONTEXT.md`; the page plan is `docs/mobile-app/ARCHITECTURE.md`.
+- **API:** `/api/v1/app/*` in `routes/api.php`; `MobileAppToken` + `AuthenticateMobileApp`; controllers in `app/Http/Controllers/Api/MobileApp/`. The app does no money maths: figures come from `AllCompaniesFigures` (office) and `InvestorPortfolio` (investor), so the app and the web `/office` / `/investor` panels always show the same numbers.
+- **Pages so far:** office — CEO home, Investment Center, Investors (search, detail), Projects (list, detail), Office work (to-do), Money to confirm (confirm / remove through `MoneyConfirmationService`), Notifications; investor — home, My projects (+ detail via `InvestorProjectSummary`), Profit history, Statement, Documents (download), Notifications; both sides — Profile + password change (`ProfileController`, the web's own password rules; a change signs other phones out and returns a new token for this one), a "More" tab (profile, Bangla/English on Android 13+, sign out) and a bottom bar (2026-12-07). Permissions are the web's: `investments.view` to look, `ims.investments.confirm` to confirm money. The phone keeps the token encrypted with the Android Keystore (`data/TokenCipher.kt`); the 14 3D illustrations are `res/drawable-nodpi/ill_*.webp` (512 px, 328 KB in total), looked up by name.
+- **Rules kept:** LoginGate on both sides, staff two-factor code, office access re-checked on every request, one company's data never shown to someone who may not open it, tokens revoked on a new password or a disabled account. Investor sign-up stays invite-only, as on the web.
+- **Build the app:** `cd ims-app; .\gradlew.bat assembleDebug` (server address in `ims-app/local.properties` as `imsApiBaseUrl=`).
+- **Verify:** `php artisan test --filter=MobileAppApiTest`; deploy runs `php artisan migrate` (table `mobile_app_tokens`).
+
 ## 2. Important Folders
 
 ```text
