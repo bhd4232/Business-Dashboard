@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-07 (latest) — IMS Android app: design pass on every page, narrow-screen fix (NEXT-SESSION §3 ক)
+
+Owner request (Bangla, 2026-12-07): continue the IMS app from `docs/mobile-app/NEXT-SESSION.md`, §3 in order. This is part ক (the small things found on the phone).
+
+- **Warehouse pills under the hub (§3 ক 1):** `HomeScreens.kt` `CeoBody` uses `BoxWithConstraints`; below 400 dp the hub is 104 dp (was 128), tiles are 0.82 tall, illustrations 66 dp, and the two warehouse pills are `compact` and stacked. `Components.kt`: `CommandTile(awayFromHub = …, illustrationSize = …)` puts each tile's title and status on the side away from the hub; `CommandHub(size = …)` (smaller text when small); `HubConnectors(ringRadius = …)`; `StatusPill(compact = …)`.
+- **Unused illustrations (§3 ক 2):** `ill_approvals` on the Office work page header and its empty state; `ill_statement` on the Statement page header and a new Statement card on the investor home (above "View Full Statement").
+- **Design pass (§3 ক 3):** `Pages.kt` `PageFrame(art = …)` — round white back button with shadow, big black title (2 lines allowed), 3D illustration on the right; tabs without back get a lime bar. Rows that open something end in a lime circle with a black arrow. Every list page passes its illustration.
+- No new strings, no server change.
+- Verified on the owner's Nokia G10 (720×1600, 360 dp), sample mode: CEO home (pills fully visible, nothing under the hub), Office work, Money to confirm, investor home (Statement card), Statement. One `assembleDebug` plus one fix build (a PowerShell rewrite had broken the "·" characters in two files; repaired and re-checked on the phone).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-06 (latest) — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
 
 Owner report: the imported Nuport orders do not adjust against the total stock he entered; the earlier fix "does not work properly" and stock still shows pieces that should be gone.

@@ -92,6 +92,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-07 — Owner: continue NEXT-SESSION.md §3 in order. Done §3 ক: Warehouse pills no longer under the hub on 360 dp, `ill_approvals` + `ill_statement` in use, every list/detail page has the lime/black header with its illustration. Checked on the Nokia G10 in sample mode.
+
 - 2026-12-07 — Owner gave the live addresses: `https://zamzaminv.app/investor/login` (investor portal), `https://zamzaminv.app/office/login` (IMS office), `https://app.zamzamint.com/admin` (main ERP admin). The app uses **`https://zamzaminv.app/`** (set in `ims-app/local.properties`, not in git). Checked the same day: `/api/v1/app/*` answers **404 on both servers** — the app API (built 2026-12-06/07 in this folder) is not deployed yet, so the app can only run in sample mode until this work is put in git, merged and deployed (owner approval needed for `main`).
 
 - 2026-12-07 — Owner: "all proceed" — allowed downloading Google's libwebp (cwebp) to make the WebP illustrations. Done: 14 × 512 px WebP, 328 KB in total, in `ims-app/app/src/main/res/drawable-nodpi/`; release APK 2.40 MB. The tool stays outside the repo.

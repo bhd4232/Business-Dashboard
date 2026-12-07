@@ -34,7 +34,7 @@
 
 ## ৩. কাজের তালিকা (এই ক্রমে)
 
-### ক. এখনই ঠিক করার মতো ছোট জিনিস (ফোনে পাওয়া)
+### ক. এখনই ঠিক করার মতো ছোট জিনিস (ফোনে পাওয়া) — ✅ হয়ে গেছে 2026-12-07 (UPDATE_NOTES দেখো)
 1. CEO Home-এর Warehouse tile-এ সরু স্ক্রিনে "In-Stock / In-Transit" pill দুটো মাঝের hub-এর নিচে ঢাকা পড়ে। 360dp চওড়ায় যেন না ঢাকে (ছোট pill, বা একটা pill, বা stack)।
 2. দুটো illustration এখনো কোথাও ব্যবহার হয়নি: `ill_approvals` (Office work / অনুমোদন পেজের উপরে বা খালি অবস্থায়) আর `ill_statement` (Statement পেজ + investor home-এর "পুরো স্টেটমেন্ট")। `illustrationId("ill_…")` দিয়ে বসাও।
 3. প্রতিটা পেজের design `final-ceo-home-lime.webp`-এর সাথে মিলিয়ে দেখো (তালিকা পেজগুলো এখন সাধারণ সাদা card)। একই lime/black লুক, বড় লেখা, এক চাপে কাজ।

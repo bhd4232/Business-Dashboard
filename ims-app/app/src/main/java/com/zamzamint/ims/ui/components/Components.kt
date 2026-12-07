@@ -54,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -170,7 +171,7 @@ fun ScreenHeader(
 enum class PillTone { Lime, Amber, Red, Neutral }
 
 @Composable
-fun StatusPill(text: String, tone: PillTone = PillTone.Lime, dot: Boolean = false, big: Boolean = false) {
+fun StatusPill(text: String, tone: PillTone = PillTone.Lime, dot: Boolean = false, big: Boolean = false, compact: Boolean = false) {
     val (bg, dotColor) = when (tone) {
         PillTone.Lime -> Ims.Lime to Ims.Green
         PillTone.Amber -> Ims.AmberSoft to Ims.Amber
@@ -182,18 +183,21 @@ fun StatusPill(text: String, tone: PillTone = PillTone.Lime, dot: Boolean = fals
             .shadow(if (tone == PillTone.Lime) 8.dp else 0.dp, CircleShape, ambientColor = Ims.Lime, spotColor = Ims.Lime)
             .clip(CircleShape)
             .background(bg)
-            .padding(horizontal = if (big) 18.dp else 10.dp, vertical = if (big) 7.dp else 4.dp),
+            .padding(
+                horizontal = if (big) 18.dp else if (compact) 8.dp else 10.dp,
+                vertical = if (big) 7.dp else if (compact) 3.dp else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (dot) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-            Spacer(Modifier.width(6.dp))
+            Box(Modifier.size(if (compact) 7.dp else 8.dp).clip(CircleShape).background(dotColor))
+            Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
         }
         Text(
             text,
             color = Ims.Ink,
             fontWeight = FontWeight.Bold,
-            fontSize = if (big) 17.sp else 12.sp,
+            fontSize = if (big) 17.sp else if (compact) 11.sp else 12.sp,
             maxLines = 1,
         )
     }
@@ -296,7 +300,11 @@ fun IllustrationPuck(icon: ImageVector, size: Dp = 92.dp, art: String? = null) {
     }
 }
 
-/** One big octagon tile: title row, illustration, status line. */
+/**
+ * One big octagon tile: title row, illustration, status line.
+ * [awayFromHub] pushes the title and the status to the tile's outer side, so the
+ * round centre hub never covers them on a narrow (360 dp) phone.
+ */
 @Composable
 fun CommandTile(
     title: String,
@@ -305,6 +313,8 @@ fun CommandTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     art: String? = null,
+    awayFromHub: Alignment.Horizontal = Alignment.CenterHorizontally,
+    illustrationSize: Dp = 78.dp,
     status: @Composable () -> Unit,
 ) {
     val shape = remember { RoundedOctagonShape() }
@@ -321,27 +331,27 @@ fun CommandTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.align(awayFromHub).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(titleIcon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IllustrationPuck(illustration, size = 78.dp, art = art)
-            status()
+            IllustrationPuck(illustration, size = illustrationSize, art = art)
+            Box(Modifier.align(awayFromHub).padding(horizontal = 2.dp)) { status() }
         }
     }
 }
 
 /** The round centre hub with a lime glow ring and a crown. */
 @Composable
-fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Box(modifier.size(128.dp), contentAlignment = Alignment.Center) {
+fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, size: Dp = 128.dp, onClick: () -> Unit = {}) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.55f), Color.Transparent)), radius = size.minDimension / 2f)
+            drawCircle(Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.55f), Color.Transparent)), radius = this.size.minDimension / 2f)
         }
         Box(
             Modifier
-                .size(112.dp)
+                .size(size * 0.875f)
                 .shadow(14.dp, CircleShape, ambientColor = Ims.Shadow, spotColor = Ims.Shadow)
                 .clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Ims.Surface, Ims.SurfaceDim)))
@@ -349,11 +359,12 @@ fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, onCl
                 .pressable(onClick),
             contentAlignment = Alignment.Center,
         ) {
+            val hubText = if (size < 120.dp) 12.sp else 14.sp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Crown(Modifier.size(width = 34.dp, height = 24.dp))
                 Spacer(Modifier.height(4.dp))
-                Text(line1, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Ims.Ink, textAlign = TextAlign.Center, lineHeight = 15.sp)
-                Text(line2, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Ims.Ink, textAlign = TextAlign.Center, lineHeight = 15.sp)
+                Text(line1, fontWeight = FontWeight.ExtraBold, fontSize = hubText, color = Ims.Ink, textAlign = TextAlign.Center, lineHeight = hubText * 1.08f, maxLines = 1)
+                Text(line2, fontWeight = FontWeight.ExtraBold, fontSize = hubText, color = Ims.Ink, textAlign = TextAlign.Center, lineHeight = hubText * 1.08f, maxLines = 1)
             }
         }
     }
@@ -381,7 +392,7 @@ fun Crown(modifier: Modifier = Modifier) {
 
 /** Glowing lime connectors drawn behind the 2×2 tile grid, meeting at the hub. */
 @Composable
-fun HubConnectors(modifier: Modifier = Modifier) {
+fun HubConnectors(modifier: Modifier = Modifier, ringRadius: Dp = 66.dp) {
     Canvas(modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -390,7 +401,7 @@ fun HubConnectors(modifier: Modifier = Modifier) {
             drawLine(col, Offset(cx - size.width * 0.3f, cy), Offset(cx + size.width * 0.3f, cy), strokeWidth = wdt)
             drawLine(col, Offset(cx, cy - size.height * 0.25f), Offset(cx, cy + size.height * 0.25f), strokeWidth = wdt)
         }
-        drawCircle(Ims.Lime.copy(alpha = 0.5f), radius = 66.dp.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
+        drawCircle(Ims.Lime.copy(alpha = 0.5f), radius = ringRadius.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
     }
 }
 

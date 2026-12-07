@@ -6,6 +6,7 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -95,19 +96,37 @@ import java.io.File
 // ---------------------------------------------------------------- frame
 
 @Composable
-fun PageFrame(title: String, session: Session, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
+fun PageFrame(title: String, session: Session, onBack: (() -> Unit)?, art: String? = null, content: @Composable () -> Unit) {
+    val artId = illustrationId(art)
     ImsBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Same header as the home screens: a round white back button, a big black
+            // title, and the page's 3D illustration on the right (final-ceo-home-lime.webp).
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // A tab of the bottom bar has no back arrow (onBack = null).
                 if (onBack != null) {
-                    IconButton(onClick = onBack) {
+                    Box(
+                        Modifier
+                            .size(46.dp)
+                            .shadow(8.dp, CircleShape, ambientColor = Ims.Shadow, spotColor = Ims.Shadow)
+                            .clip(CircleShape)
+                            .background(Ims.Surface)
+                            .border(1.dp, Ims.Outline, CircleShape)
+                            .pressable(onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Ims.Ink)
                     }
+                    Spacer(Modifier.width(14.dp))
                 } else {
-                    Spacer(Modifier.width(12.dp).height(48.dp))
+                    Box(Modifier.size(width = 6.dp, height = 46.dp).clip(CircleShape).background(Ims.Lime))
+                    Spacer(Modifier.width(12.dp))
                 }
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                if (artId != 0) Image(painterResource(artId), contentDescription = null, modifier = Modifier.size(64.dp))
             }
             if (session.sample) Box(Modifier.padding(start = 20.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
             content()
@@ -149,7 +168,12 @@ private fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Un
     SoftCard(Modifier.fillMaxWidth().let { if (onClick != null) it.pressable(onClick) else it }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { content() }
-            if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+            if (onClick != null) {
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
+                }
+            }
         }
     }
 }
@@ -218,9 +242,9 @@ fun projectPill(status: String) = when (status) {
 fun OfficeWorkScreen(session: Session, load: suspend () -> List<TodoItem>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onMoney: () -> Unit) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
-    PageFrame(stringResource(R.string.office_work_title), session, onBack) {
+    PageFrame(stringResource(R.string.office_work_title), session, onBack, art = "ill_approvals") {
         Loadable(load, onSignedOut) { items ->
-            CardList(items) { item ->
+            CardList(items, emptyArt = "ill_approvals") { item ->
                 RowCard(onClick = { if (item.key == "pending_money") onMoney() else Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show() }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -237,7 +261,7 @@ fun OfficeWorkScreen(session: Session, load: suspend () -> List<TodoItem>, onSig
 fun InvestorsScreen(session: Session, load: suspend (String) -> List<InvestorRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestorRow) -> Unit) {
     var query by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf("") }
-    PageFrame(stringResource(R.string.investors_title), session, onBack) {
+    PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
@@ -265,7 +289,7 @@ fun InvestorsScreen(session: Session, load: suspend (String) -> List<InvestorRow
 /** O4 One investor (view only in phase 1). */
 @Composable
 fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.investors_title), session, onBack) {
+    PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut) { d ->
             CardList(d.investments, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -295,7 +319,7 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 /** O5 Projects: running first, then open, closed, settled. */
 @Composable
 fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ProjectRow) -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack) {
+    PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows) { p ->
                 RowCard(onClick = { onOpen(p) }) {
@@ -313,7 +337,7 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
 /** O6 One project and who has money in it. */
 @Composable
 fun ProjectDetailScreen(session: Session, load: suspend () -> ProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack) {
+    PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { p ->
             CardList(p.investors, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -368,7 +392,7 @@ fun MoneyScreen(
         }
     }
 
-    PageFrame(stringResource(R.string.money_title), session, onBack) {
+    PageFrame(stringResource(R.string.money_title), session, onBack, art = "ill_investment_safe") {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows) { m ->
                 SoftCard(Modifier.fillMaxWidth()) {
@@ -439,7 +463,7 @@ fun MoneyScreen(
 /** C8 Notifications (list only; push comes in phase 2). */
 @Composable
 fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?) {
-    PageFrame(stringResource(R.string.notifications_title), session, onBack) {
+    PageFrame(stringResource(R.string.notifications_title), session, onBack, art = "ill_notifications") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, emptyArt = "ill_notifications") { n ->
                 RowCard {
@@ -471,7 +495,7 @@ private fun Badge(icon: ImageVector) {
 /** I2 My projects. */
 @Composable
 fun MyProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: (MyProject) -> Unit) {
-    PageFrame(stringResource(R.string.tile_my_projects), session, onBack) {
+    PageFrame(stringResource(R.string.tile_my_projects), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows) { p ->
                 RowCard(onClick = { onOpen(p) }) {
@@ -487,7 +511,7 @@ fun MyProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSi
 /** I3 One of my projects: my money, my share, the steps and the updates. */
 @Composable
 fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -> MyProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.tile_my_projects), session, onBack) {
+    PageFrame(stringResource(R.string.tile_my_projects), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { d ->
             CardList(d.updates, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -541,7 +565,7 @@ fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -
 /** I4 Profit history (payouts). */
 @Composable
 fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.tile_profit_history), session, onBack) {
+    PageFrame(stringResource(R.string.tile_profit_history), session, onBack, art = "ill_profit_coins") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows) { p ->
                 RowCard {
@@ -563,7 +587,7 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
 /** I5 Statement: money in is plus, money out or lost is minus. */
 @Composable
 fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.statement_title), session, onBack) {
+    PageFrame(stringResource(R.string.statement_title), session, onBack, art = "ill_statement") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows) { l ->
                 RowCard {
@@ -594,7 +618,7 @@ fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, dow
     var error by remember { mutableStateOf<Throwable?>(null) }
     val noApp = stringResource(R.string.no_app_to_open)
 
-    PageFrame(stringResource(R.string.tile_documents), session, onBack) {
+    PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows) { d ->
                 RowCard(onClick = {

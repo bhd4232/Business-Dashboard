@@ -3,6 +3,7 @@ package com.zamzamint.ims.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -144,24 +145,39 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
     val soon = stringResource(R.string.soon)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            HubConnectors(Modifier.matchParentSize())
+        // On a narrow phone (Nokia G10: 360 dp) the hub is smaller, each tile's title and
+        // status sit on the side away from the hub, and the two warehouse pills stack.
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val narrow = maxWidth < 400.dp
+            val hub = if (narrow) 104.dp else 128.dp
+            val ratio = if (narrow) 0.82f else 0.9f
+            val art = if (narrow) 66.dp else 78.dp
+            HubConnectors(Modifier.matchParentSize(), ringRadius = hub / 2 + 2.dp)
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     CommandTile(
                         stringResource(R.string.tile_investment), Icons.AutoMirrored.Rounded.TrendingUp, Icons.Rounded.Lock,
-                        onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).aspectRatio(0.9f), art = "ill_investment_safe",
-                    ) { StatusPill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), PillTone.Lime, big = true) }
+                        onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_investment_safe",
+                        awayFromHub = Alignment.Start, illustrationSize = art,
+                    ) { StatusPill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), PillTone.Lime, big = !narrow) }
                     CommandTile(
                         stringResource(R.string.tile_warehouse), Icons.Rounded.Warehouse, Icons.Rounded.Warehouse,
-                        onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).aspectRatio(0.9f), art = "ill_warehouse",
+                        onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_warehouse",
+                        awayFromHub = Alignment.End, illustrationSize = art,
                     ) {
                         if (home.warehouseInStock == null) {
                             StatusPill(soon, PillTone.Neutral)
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                StatusPill(stringResource(R.string.in_stock), if (home.warehouseInStock) PillTone.Lime else PillTone.Neutral, dot = true)
-                                StatusPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) PillTone.Amber else PillTone.Neutral, dot = true)
+                            val inStock: @Composable () -> Unit = {
+                                StatusPill(stringResource(R.string.in_stock), if (home.warehouseInStock) PillTone.Lime else PillTone.Neutral, dot = true, compact = narrow)
+                            }
+                            val inTransit: @Composable () -> Unit = {
+                                StatusPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) PillTone.Amber else PillTone.Neutral, dot = true, compact = narrow)
+                            }
+                            if (narrow) {
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { inStock(); inTransit() }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { inStock(); inTransit() }
                             }
                         }
                     }
@@ -169,7 +185,8 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     CommandTile(
                         stringResource(R.string.tile_website), Icons.Rounded.Storefront, Icons.Rounded.Storefront,
-                        onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).aspectRatio(0.9f), art = "ill_website_store",
+                        onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_website_store",
+                        awayFromHub = Alignment.Start, illustrationSize = art,
                     ) {
                         val online = home.websiteOnline
                         if (online == null) StatusPill(soon, PillTone.Neutral)
@@ -177,16 +194,17 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                     }
                     CommandTile(
                         stringResource(R.string.tile_office), Icons.Rounded.Checklist, Icons.Rounded.MeetingRoom,
-                        onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).aspectRatio(0.9f), art = "ill_office_room",
+                        onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_office_room",
+                        awayFromHub = Alignment.End, illustrationSize = art,
                     ) {
                         StatusPill(
                             if (home.officePending > 0) stringResource(R.string.pending_count, home.officePending) else stringResource(R.string.all_done),
-                            if (home.officePending > 0) PillTone.Lime else PillTone.Neutral, big = true,
+                            if (home.officePending > 0) PillTone.Lime else PillTone.Neutral, big = !narrow,
                         )
                     }
                 }
             }
-            CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), onClick = { onOpen(CeoArea.Dashboard) })
+            CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) })
         }
         Spacer(Modifier.height(22.dp))
         SoftCard(Modifier.fillMaxWidth()) {
@@ -355,7 +373,16 @@ private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
             Text(Money.full(home.profitPending, home.currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
         }
         Spacer(Modifier.height(20.dp))
-        InkButton(stringResource(R.string.view_full_statement), onClick = { onOpen(InvestorArea.Statement) }, modifier = Modifier.fillMaxWidth())
+        SoftCard(Modifier.fillMaxWidth().pressable { onOpen(InvestorArea.Statement) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IllustrationPuck(Icons.Rounded.Description, size = 64.dp, art = "ill_statement")
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.statement_title), style = MaterialTheme.typography.titleLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
+                }
+                InkButton(stringResource(R.string.view_full_statement), onClick = { onOpen(InvestorArea.Statement) }, modifier = Modifier.fillMaxWidth())
+            }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
