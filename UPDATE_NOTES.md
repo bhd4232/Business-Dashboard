@@ -1,5 +1,29 @@
 # Update Notes
 
+## 2026-12-06 (latest) — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
+
+Owner report: the imported Nuport orders do not adjust against the total stock he entered; the earlier fix "does not work properly" and stock still shows pieces that should be gone.
+
+What the investigation found (live ERP read through the owner's logged-in Chrome, preview only, nothing saved): the button **Stock for imported orders** had never been applied there (preview: 0 orders already taken out, 1,095 orders / 70,854 pieces / 88 products waiting, 60 products would go below zero), so the phantom stock is simply still there. Applying it blindly would be wrong too: the ERP stock is a mix. Some products still hold the old total (the movement ledger has the received lots, so old sales must come off); others were counted or corrected after the sales (606 / 608 Solar Fan equal the owner's sheet `Shahin Vai - Product Details v29.xlsx` "Total Stock History With Shahin"), and taking the orders off again would count them twice.
+
+What changed (worktree `zz-main-stockfix`, branch `fix/nuport-stock-adjust`):
+- `NuportHistoryStockService`: `skipping()` / `skippedSkus()` (products or colours to leave alone), `plan()` / `apply()` line-by-line check (an order with one sale line no longer counts as done for the others), `unsplit` lines (product has colours, the order line has none: not taken out, listed), `listRows()` for the CSV, website told about pool members too.
+- `StockMovement` / `ProductVariantWarehouseStock`: `$allowNegativeVariantStock` so a colour and its warehouse row may go below zero for this job (and undo gives back exactly what was taken); removing a pool pass-through pair deletes the stock-taking leg first.
+- `StockMovementService::maybeCreatePoolTransfer`: the pass-through legs follow the sale's `allowNegativeStock` / `skipWebsiteWebhook` (the "Insufficient shared pool stock" refusal on Mini Quran, Love Pearl, 606 / 608 Solar...).
+- `ListOrders::deductNuportStockAction()`: box "Stock already counted (leave these products alone)" (remembered in `nuport_stock_skip_<company id>`), notification button "Download the full list (CSV)".
+- New `NuportStockListController` + route `orders.nuport-stock-list`; command option `--skip=`.
+- Docs: `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`.
+
+Not done on purpose: nothing was applied to the live database. The owner must decide which products' ERP stock is already the net figure (see the CSV after deploy), then run preview, fill the box, apply (undo stays available).
+
+Open points for the owner: (1) products going negative after the deduction mean purchases are missing in the ERP (Nuport also holds other suppliers' sales; e.g. Mini Quran: sheet received 13,200, ERP only 5,244 + 4,800); (2) Turbo fan purchases entered at product level (+2,000, +4,954) on a product with colours changed nothing, they must be entered per colour; (3) the stock figures that equal the sheet (606 / 608 Solar) belong in the "already counted" box.
+
+Verified: `NuportHistoryStockTest` 22 tests pass (7 new: skip list, remembered list, unsplit lines, colour below zero + undo, pool shortage, per-line idempotency, CSV); 54 related tests (stock movements, pool, orders list, `TranslationParityTest`) pass; Pint clean. Full suite (run twice locally): 3,271 passed, 64 failed, all from this PC's missing tools (mPDF, MySQL client, `zbateson/mail-mime-parser`, OpenSSL) in the Email*, Backup*, `OrderSummaryCardPdfTest` and `AnekBanglaPdfFontTest` files; no Nuport, stock, pool, movement or translation test failed. The run then stops at `PublicMediaUploadPreviewTest` (PHP memory exhausted on this PC), so the files after it did not run locally.
+
+Needs Bangla review: the 12 new keys in `lang/bn.json` (Stock already counted (leave these products alone) and its tip, Download the full list (CSV), the CSV headers Stock now / Pieces in the old orders / Stock after / What happens, the three CSV outcomes Taken out of stock / Left alone (already counted) / Not taken out (colour missing on the order), and the two preview lines for pieces left alone / not taken out).
+
+Commit status: committed on `fix/nuport-stock-adjust` and merged to `main` on the owner's instruction 2026-12-07.
+
 ## 2026-12-07 — IMS Android app: Profile and password change (C10), bottom bar, encrypted token
 
 Owner request (2026-12-06, Bangla, run by the scheduled task): "read docs/mobile-app/NEXT-SESSION.md and start implementing it".

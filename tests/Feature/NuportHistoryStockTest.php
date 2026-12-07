@@ -11,10 +11,12 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
+use App\Models\StockPool;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\NuportHistoryStockService;
+use App\Services\StockPoolMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
@@ -355,5 +357,188 @@ class NuportHistoryStockTest extends TestCase
         $this->artisan('orders:deduct-nuport-stock', ['company' => 'no-such-company'])
             ->expectsOutputToContain("Company 'no-such-company' not found.")
             ->assertFailed();
+    }
+
+    /** A product with colours: its stock is the sum of its colours' stock. */
+    private function colours(int ...$stocks): array
+    {
+        $this->skus++;
+        $product = Product::query()->create([
+            'name' => 'Coloured '.$this->skus, 'sku' => 'CL-'.$this->skus, 'price' => 100, 'sale_price' => 100, 'cost_price' => 60,
+            'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 1, 'vat_rate' => 0, 'is_active' => true, 'status' => Product::STATUS_AVAILABLE, 'has_variants' => true,
+        ]);
+        $variants = [];
+
+        foreach ($stocks as $index => $stock) {
+            $variants[$index] = ProductVariant::query()->create(['product_id' => $product->getKey(), 'sku' => 'CL-'.$this->skus.'-'.$index, 'options' => ['Colour' => 'C'.$index], 'stock' => 0, 'is_active' => true]);
+
+            if ($stock > 0) {
+                StockMovement::query()->create(['product_id' => $product->getKey(), 'product_variant_id' => $variants[$index]->getKey(), 'type' => 'purchase', 'quantity' => $stock]);
+            }
+        }
+
+        return [$product->refresh(), $variants];
+    }
+
+    public function test_a_stock_pool_that_is_short_does_not_stop_the_deduction(): void
+    {
+        $gadget = Company::query()->create(['name' => 'Gadget Co', 'slug' => 'gadget-co', 'invoice_prefix' => 'GDC', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true]);
+        app(CompanyContext::class)->set($gadget);
+        $source = $this->product(100);
+        app(CompanyContext::class)->set($this->company);
+        $member = $this->product(0);
+        $pool = StockPool::query()->create(['source_product_id' => $source->getKey()]);
+        app(StockPoolMembership::class)->sync($pool, [$member->getKey()]);
+        $this->assertSame(100, (int) $member->refresh()->stock);
+
+        $first = $this->order(Order::STATUS_COMPLETED, [[$member, 60, 0, null]], date: '2026-09-01 10:00:00');
+        $second = $this->order(Order::STATUS_COMPLETED, [[$member, 70, 0, null]], date: '2026-09-02 10:00:00');
+
+        $result = app(NuportHistoryStockService::class)->apply();
+
+        $this->assertSame([], $result['failed'], 'An order that takes the shared stock below zero is still taken out.');
+        $this->assertSame(2, $result['orders']);
+        $this->assertSame(1, $this->sales($second)->count());
+        $this->assertSame(-30, (int) $member->refresh()->stock);
+        $this->assertSame(-30, (int) $source->refresh()->stock);
+
+        $removed = app(NuportHistoryStockService::class)->undo();
+
+        $this->assertSame(2, $removed['movements']);
+        $this->assertSame(100, (int) $member->refresh()->stock, 'Taking it back works from below zero too.');
+        $this->assertSame(100, (int) $source->refresh()->stock);
+        $this->assertSame(0, StockMovement::query()->withoutGlobalScopes()->where('type', 'transfer')->count(), 'The pass-through legs are gone with it.');
+        $this->assertSame(0, $this->sales($first)->count() + $this->sales($second)->count());
+    }
+
+    public function test_a_colour_goes_below_zero_instead_of_forgetting_the_pieces_it_could_not_cover(): void
+    {
+        [$product, $colours] = $this->colours(5, 40);
+        $this->order(Order::STATUS_COMPLETED, [[$product, 8, 0, $colours[0]]]);
+
+        $plan = app(NuportHistoryStockService::class)->plan();
+        $this->assertSame([['sku' => $colours[0]->sku, 'name' => $product->name, 'stock' => 5, 'quantity' => 8, 'after' => -3]], $plan['negative']);
+
+        app(NuportHistoryStockService::class)->apply();
+
+        $this->assertSame(-3, (int) $colours[0]->refresh()->stock);
+        $this->assertSame(40, (int) $colours[1]->refresh()->stock);
+        $this->assertSame(37, (int) $product->refresh()->stock);
+
+        app(NuportHistoryStockService::class)->undo();
+
+        $this->assertSame(5, (int) $colours[0]->refresh()->stock, 'Exactly what was taken comes back.');
+        $this->assertSame(45, (int) $product->refresh()->stock);
+    }
+
+    public function test_a_line_with_no_colour_on_a_product_with_colours_is_listed_not_posted_as_a_movement_that_changes_nothing(): void
+    {
+        [$product, $colours] = $this->colours(30, 30);
+        $plain = $this->product(10);
+        $this->order(Order::STATUS_COMPLETED, [[$product, 20, 0, null], [$plain, 2, 0, null]]);
+
+        $plan = app(NuportHistoryStockService::class)->plan();
+
+        $this->assertSame(2, $plan['pieces'], 'Only the plain product is taken out.');
+        $this->assertCount(1, $plan['unsplit']);
+        $this->assertSame(20, array_values($plan['unsplit'])[0]['quantity']);
+        $this->assertSame(60, array_values($plan['unsplit'])[0]['stock']);
+        $this->assertStringContainsString('NOT taken out', implode(' ', app(NuportHistoryStockService::class)->summary($plan, true)));
+
+        $result = app(NuportHistoryStockService::class)->apply();
+
+        $this->assertSame(1, $result['movements']);
+        $this->assertSame(60, (int) $product->refresh()->stock);
+        $this->assertSame(0, StockMovement::query()->where('product_id', $product->getKey())->where('type', 'sale')->count());
+    }
+
+    public function test_products_the_owner_says_are_already_counted_are_left_alone_and_can_be_taken_out_later(): void
+    {
+        $counted = $this->product(155);
+        $total = $this->product(500);
+        [$coloured, $colours] = $this->colours(10, 10);
+        $order = $this->order(Order::STATUS_COMPLETED, [[$counted, 100, 0, null], [$total, 100, 0, null], [$coloured, 4, 0, $colours[1]]]);
+
+        $service = app(NuportHistoryStockService::class)->skipping(strtoupper($counted->sku)."\n".$colours[1]->sku);
+        $plan = $service->plan();
+
+        $this->assertSame(100, $plan['pieces']);
+        $this->assertSame([100, 4], array_values(array_column($plan['skipped'], 'quantity')));
+        $this->assertStringContainsString('left alone', implode(' ', $service->summary($plan, true)));
+
+        $service->apply();
+
+        $this->assertSame(155, (int) $counted->refresh()->stock);
+        $this->assertSame(400, (int) $total->refresh()->stock);
+        $this->assertSame(10, (int) $colours[1]->refresh()->stock);
+
+        // The owner changes their mind: the order's other lines are not taken out twice, the skipped ones now are.
+        $later = app(NuportHistoryStockService::class)->skipping('');
+        $this->assertSame(104, $later->plan()['pieces']);
+        $this->assertSame(1, $later->plan()['deduct_orders']);
+        $this->assertSame(0, $later->plan()['already']);
+
+        $later->apply();
+
+        $this->assertSame(55, (int) $counted->refresh()->stock);
+        $this->assertSame(400, (int) $total->refresh()->stock);
+        $this->assertSame(6, (int) $colours[1]->refresh()->stock);
+        $this->assertSame(1, $this->sales($order)->where('product_id', $total->getKey())->count());
+        $this->assertSame(1, app(NuportHistoryStockService::class)->skipping('')->plan()['already']);
+    }
+
+    public function test_the_full_list_has_stock_now_pieces_in_old_orders_and_what_is_left(): void
+    {
+        $low = $this->product(2);
+        $fine = $this->product(50);
+        $this->order(Order::STATUS_COMPLETED, [[$low, 5, 0, null], [$fine, 4, 0, null]]);
+        $this->withSession(['current_company_id' => $this->company->id]);
+
+        $response = $this->get(route('orders.nuport-stock-list'))->assertOk();
+        $csv = $response->streamedContent();
+
+        $this->assertStringStartsWith("\u{FEFF}", $csv, 'A byte-order mark, so a spreadsheet reads the Bangla product names right.');
+        $rows = array_map('str_getcsv', array_values(array_filter(preg_split('/\r?\n/', substr($csv, 3)))));
+        $this->assertSame(['SKU', 'Product', 'Stock now', 'Pieces in the old orders', 'Stock after', 'What happens'], $rows[0]);
+        $this->assertSame([$low->sku, $low->name, '2', '5', '-3', 'Taken out of stock'], $rows[1], 'The product that goes lowest comes first.');
+        $this->assertSame([$fine->sku, $fine->name, '50', '4', '46', 'Taken out of stock'], $rows[2]);
+        $this->assertSame(2, (int) $low->refresh()->stock, 'The list saves nothing.');
+
+        $this->actingAs(User::factory()->create(['role' => 'viewer', 'is_active' => true]));
+        $this->get(route('orders.nuport-stock-list'))->assertForbidden();
+    }
+
+    public function test_the_orders_list_action_remembers_the_list_and_offers_the_full_list(): void
+    {
+        $counted = $this->product(155);
+        $total = $this->product(500);
+        $this->order(Order::STATUS_COMPLETED, [[$counted, 100, 0, null], [$total, 100, 0, null]]);
+        $this->withSession(['current_company_id' => $this->company->id]);
+
+        Livewire::test(ListOrders::class)
+            ->callAction('deductNuportStock', ['preview_only' => false, 'gross' => false, 'undo' => false, 'skip_skus' => $counted->sku.', '.$counted->sku])
+            ->assertNotified('Stock for imported orders updated');
+
+        $this->assertSame(155, (int) $counted->refresh()->stock);
+        $this->assertSame(400, (int) $total->refresh()->stock);
+
+        Livewire::test(ListOrders::class)
+            ->mountAction('deductNuportStock')
+            ->assertActionDataSet(['skip_skus' => $counted->sku]);
+    }
+
+    public function test_the_command_can_skip_products_whose_stock_is_already_counted(): void
+    {
+        $counted = $this->product(155);
+        $total = $this->product(500);
+        $this->order(Order::STATUS_COMPLETED, [[$counted, 100, 0, null], [$total, 100, 0, null]]);
+        app(CompanyContext::class)->clear();
+
+        $this->artisan('orders:deduct-nuport-stock', ['company' => 'nuport-stock-co', '--apply' => true, '--skip' => $counted->sku])
+            ->expectsOutputToContain('left alone')
+            ->assertSuccessful();
+
+        $this->assertSame(155, (int) Product::query()->withoutGlobalScopes()->find($counted->getKey())->stock);
+        $this->assertSame(400, (int) Product::query()->withoutGlobalScopes()->find($total->getKey())->stock);
     }
 }

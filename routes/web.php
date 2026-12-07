@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
-use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
@@ -16,6 +15,7 @@ use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
+use App\Http\Controllers\Admin\NuportStockListController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
 use App\Http\Controllers\Admin\VoucherShareController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -773,6 +774,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/products/export/csv', [ProductCsvController::class, 'export'])
         ->name('products.export.csv');
+
+    Route::get('/admin/orders/nuport-stock-list.csv', NuportStockListController::class)
+        ->name('orders.nuport-stock-list');
 
     Route::get('/admin/products/import/sample', [ProductCsvController::class, 'sample'])
         ->name('products.import.sample');
