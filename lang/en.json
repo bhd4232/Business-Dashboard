@@ -10219,5 +10219,14 @@
     "What happens": "What happens",
     "Stock already counted (leave these products alone)": "Stock already counted (leave these products alone)",
     "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.": "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.",
-    "Download the full list (CSV)": "Download the full list (CSV)"
+    "Download the full list (CSV)": "Download the full list (CSV)",
+    "This part of the app is not for your account.": "This part of the app is not for your account.",
+    "Please sign in again.": "Please sign in again.",
+    "Set up two-factor sign-in on the website first, then sign in to the app.": "Set up two-factor sign-in on the website first, then sign in to the app.",
+    "Enter the 6-digit code from your authenticator app.": "Enter the 6-digit code from your authenticator app.",
+    "That code is not right. Please try again.": "That code is not right. Please try again.",
+    "Your account cannot open the IMS office. Ask the office to give you access.": "Your account cannot open the IMS office. Ask the office to give you access.",
+    "Phone/email or password is wrong.": "Phone/email or password is wrong.",
+    "You do not have permission to open this.": "You do not have permission to open this.",
+    "Your account cannot open the app yet. Please sign in on the investor website.": "Your account cannot open the app yet. Please sign in on the investor website."
 }

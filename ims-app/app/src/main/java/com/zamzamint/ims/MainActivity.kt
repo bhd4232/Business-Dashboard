@@ -1,0 +1,407 @@
+package com.zamzamint.ims
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.Repository
+import com.zamzamint.ims.data.SampleData
+import com.zamzamint.ims.data.Session
+import com.zamzamint.ims.ui.auth.CodeSignInScreen
+import com.zamzamint.ims.ui.auth.ForgotPasswordScreen
+import com.zamzamint.ims.ui.auth.LoginScreen
+import com.zamzamint.ims.ui.auth.RegisterScreen
+import com.zamzamint.ims.ui.components.ImsBackground
+import com.zamzamint.ims.ui.home.CeoArea
+import com.zamzamint.ims.ui.home.CeoHomeScreen
+import com.zamzamint.ims.ui.home.ComingSoonScreen
+import com.zamzamint.ims.ui.home.InvestmentArea
+import com.zamzamint.ims.ui.home.InvestmentCenterScreen
+import com.zamzamint.ims.ui.home.InvestorArea
+import com.zamzamint.ims.ui.home.InvestorHomeScreen
+import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.InvestorDetailScreen
+import com.zamzamint.ims.ui.pages.InvestorsScreen
+import com.zamzamint.ims.ui.pages.MoneyScreen
+import com.zamzamint.ims.ui.pages.MoreScreen
+import com.zamzamint.ims.ui.pages.MyProjectDetailScreen
+import com.zamzamint.ims.ui.pages.MyProjectsScreen
+import com.zamzamint.ims.ui.pages.NotificationsScreen
+import com.zamzamint.ims.ui.pages.OfficeWorkScreen
+import com.zamzamint.ims.ui.pages.PayoutsScreen
+import com.zamzamint.ims.ui.pages.ProfileScreen
+import com.zamzamint.ims.ui.pages.ProjectDetailScreen
+import com.zamzamint.ims.ui.pages.ProjectsScreen
+import com.zamzamint.ims.ui.pages.StatementScreen
+import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.ImsTheme
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { ImsTheme { ImsApp() } }
+    }
+}
+
+private object Routes {
+    const val Splash = "splash"
+    const val Login = "login"
+    const val Register = "register"
+    const val CodeSignIn = "sign-in-code"
+    const val Forgot = "forgot-password"
+    const val Ceo = "ceo"
+    const val Investor = "investor"
+    const val Investment = "investment"
+    const val More = "more"
+    const val Profile = "profile"
+    const val Soon = "soon/{title}"
+    const val OfficeWork = "office-work"
+    const val Investors = "investors"
+    const val InvestorOne = "investors/{company}/{id}"
+    const val Projects = "projects"
+    const val ProjectOne = "projects/{company}/{id}"
+    const val Money = "money"
+    const val Notifications = "notifications"
+    const val MyProjects = "my-projects"
+    const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
+    const val Payouts = "payouts"
+    const val Statement = "statement"
+    const val Documents = "documents"
+    fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
+}
+
+/** Pages that need no signed-in person. */
+private val publicRoutes = setOf(Routes.Splash, Routes.Login, Routes.Register, Routes.CodeSignIn, Routes.Forgot)
+
+/** One button of the bottom bar (ARCHITECTURE.md §3.4): at most four, big icon + word. */
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+
+private val officeTabs = listOf(
+    Tab(Routes.Ceo, R.string.nav_home, Icons.Rounded.Home),
+    Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Rounded.Checklist),
+    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
+    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+)
+
+private val investorTabs = listOf(
+    Tab(Routes.Investor, R.string.nav_home, Icons.Rounded.Home),
+    Tab(Routes.MyProjects, R.string.projects_title, Icons.Rounded.Work),
+    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
+    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+)
+
+@Composable
+fun ImsApp() {
+    val context = LocalContext.current
+    val repo = remember { Repository(context.applicationContext) }
+    val nav = rememberNavController()
+    var session by remember { mutableStateOf<Session?>(null) }
+    // The Approvals badge: the office's waiting count from the last home / to-do load.
+    var pending by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    // One login screen for everyone; the account's role decides which side opens.
+    fun open(s: Session) {
+        session = s
+        pending = 0
+        val home = if (s.user.role == AppRole.Office) Routes.Ceo else Routes.Investor
+        nav.navigate(home) { popUpTo(0) { inclusive = true } }
+    }
+
+    fun signOut() {
+        val s = session ?: return
+        scope.launch {
+            repo.signOut(s)
+            session = null
+            nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
+        }
+    }
+
+    // The server no longer accepts the token (password changed elsewhere, access removed): back to sign-in.
+    fun signedOut() {
+        scope.launch {
+            repo.clear()
+            session = null
+            nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
+        }
+    }
+
+    val back: () -> Unit = { nav.popBackStack() }
+    val idArgs = listOf(navArgument("company") { type = NavType.LongType }, navArgument("id") { type = NavType.LongType })
+
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val tabs = when (session?.user?.role) {
+        AppRole.Office -> officeTabs
+        AppRole.Investor -> investorTabs
+        null -> emptyList()
+    }
+    val showBar = tabs.any { it.route == route }
+
+    // The screen was rebuilt (language changed, app restored by Android) on a signed-in page
+    // but the in-memory session is gone: go through the splash, which restores a saved
+    // sign-in from storage or shows the sign-in screen (a sample session is not saved).
+    LaunchedEffect(route, session) {
+        if (session == null && route != null && route !in publicRoutes) {
+            nav.navigate(Routes.Splash) { popUpTo(0) { inclusive = true } }
+        }
+    }
+
+    Scaffold(
+        containerColor = Ims.Background,
+        bottomBar = { if (showBar) BottomBar(tabs, route, pending) { nav.goTab(it, tabs.first().route) } },
+    ) { inner ->
+        NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
+            composable(Routes.Splash) {
+                LaunchedEffect(Unit) {
+                    val s = repo.restore()
+                    if (s != null) open(s) else nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
+                }
+                ImsBackground { CircularProgressIndicator(color = Ims.Ink, modifier = Modifier.align(Alignment.Center)) }
+            }
+            composable(Routes.Login) {
+                LoginScreen(
+                    onLogin = repo::login,
+                    onSignedIn = ::open,
+                    onRegister = { nav.navigate(Routes.Register) },
+                    onForgot = { nav.navigate(Routes.Forgot) },
+                    onCodeSignIn = { nav.navigate(Routes.CodeSignIn) },
+                    loadOptions = repo::codeOptions,
+                    onSample = { asCeo ->
+                        open(Session("", if (asCeo) SampleData.ceoUser else SampleData.investorUser, sample = true))
+                    },
+                )
+            }
+            composable(Routes.Register) {
+                RegisterScreen(onBackToLogin = { nav.popBackStack() })
+            }
+            composable(Routes.CodeSignIn) {
+                CodeSignInScreen(sendCode = repo::sendSignInCode, signIn = repo::signInWithCode, onSignedIn = ::open, onBack = back)
+            }
+            composable(Routes.Forgot) {
+                ForgotPasswordScreen(
+                    loadOptions = repo::codeOptions,
+                    sendCode = repo::sendResetCode,
+                    reset = repo::resetPassword,
+                    onSignedIn = ::open,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Ceo) {
+                val s = session ?: return@composable
+                val titles = mapOf(
+                    CeoArea.Warehouse to stringResource(R.string.tile_warehouse),
+                    CeoArea.Website to stringResource(R.string.tile_website),
+                )
+                CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut) { area ->
+                    when (area) {
+                        CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
+                        CeoArea.Profile -> nav.navigate(Routes.Profile)
+                        CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
+                        CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
+                        else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                    }
+                }
+            }
+            composable(Routes.Investment) {
+                val s = session ?: return@composable
+                val titles = mapOf(
+                    InvestmentArea.Profit to stringResource(R.string.tile_profit_distribution),
+                    InvestmentArea.Documents to stringResource(R.string.tile_documents_agreements),
+                )
+                InvestmentCenterScreen(s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back) { area ->
+                    when (area) {
+                        InvestmentArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
+                        InvestmentArea.Profile -> nav.navigate(Routes.Profile)
+                        InvestmentArea.Investors -> nav.navigate(Routes.Investors)
+                        InvestmentArea.Projects -> nav.navigate(Routes.Projects)
+                        else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                    }
+                }
+            }
+            composable(Routes.Investor) {
+                val s = session ?: return@composable
+                InvestorHomeScreen(s, load = { repo.investorHome(s) }, onSignedOut = ::signedOut) { area ->
+                    when (area) {
+                        InvestorArea.Settings -> nav.goTab(Routes.More, Routes.Investor)
+                        InvestorArea.Projects -> nav.goTab(Routes.MyProjects, Routes.Investor)
+                        InvestorArea.ProfitHistory -> nav.navigate(Routes.Payouts)
+                        InvestorArea.Documents -> nav.navigate(Routes.Documents)
+                        InvestorArea.Statement -> nav.navigate(Routes.Statement)
+                        InvestorArea.Profile -> nav.navigate(Routes.Profile)
+                    }
+                }
+            }
+            composable(Routes.More) {
+                val s = session ?: return@composable
+                MoreScreen(s, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::signOut, onBack = null)
+            }
+            composable(Routes.Profile) {
+                val s = session ?: return@composable
+                ProfileScreen(
+                    s,
+                    load = { repo.profile(s) },
+                    changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
+                    onPasswordChanged = { session = it },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.OfficeWork) {
+                val s = session ?: return@composable
+                OfficeWorkScreen(
+                    s,
+                    load = { repo.ceoHome(s).also { pending = it.officePending }.todo },
+                    onSignedOut = ::signedOut,
+                    onBack = null,
+                    onMoney = { nav.navigate(Routes.Money) },
+                )
+            }
+            composable(Routes.Investors) {
+                val s = session ?: return@composable
+                InvestorsScreen(s, load = { q -> repo.investors(s, q) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("investors/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.InvestorOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                InvestorDetailScreen(s, load = { repo.investor(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Projects) {
+                val s = session ?: return@composable
+                ProjectsScreen(s, load = { repo.projects(s) }, onSignedOut = ::signedOut, onBack = back) { p -> nav.navigate("projects/${p.companyId}/${p.id}") }
+            }
+            composable(Routes.ProjectOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ProjectDetailScreen(s, load = { repo.project(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Money) {
+                val s = session ?: return@composable
+                MoneyScreen(
+                    s,
+                    load = { repo.money(s) },
+                    confirm = { row -> repo.confirmMoney(s, row) },
+                    remove = { row, reason -> repo.removeMoney(s, row, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Notifications) {
+                val s = session ?: return@composable
+                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
+            }
+            composable(Routes.MyProjects) {
+                val s = session ?: return@composable
+                MyProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onBack = null) { p ->
+                    nav.navigate("my-projects/${p.companyId}/${p.id}/${android.net.Uri.encode(p.currency)}")
+                }
+            }
+            composable(Routes.MyProjectOne, arguments = idArgs + navArgument("currency") { type = NavType.StringType }) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                val currency = e.arguments?.getString("currency") ?: "BDT"
+                MyProjectDetailScreen(s, currency, load = { repo.myProject(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Payouts) {
+                val s = session ?: return@composable
+                PayoutsScreen(s, load = { repo.payouts(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Statement) {
+                val s = session ?: return@composable
+                StatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Documents) {
+                val s = session ?: return@composable
+                DocumentsScreen(s, load = { repo.documents(s) }, download = { d -> repo.downloadDocument(s, d) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Soon) { entry ->
+                ComingSoonScreen(entry.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
+            }
+        }
+    }
+}
+
+/** Switches to a tab: one copy of each tab, Home at the bottom of the stack, so Back from a tab goes Home. */
+private fun NavHostController.goTab(route: String, home: String) {
+    if (currentDestination?.route == route) return
+    navigate(route) {
+        popUpTo(home) { inclusive = route == home }
+        launchSingleTop = true
+    }
+}
+
+@Composable
+private fun BottomBar(tabs: List<Tab>, current: String?, pending: Int, onSelect: (String) -> Unit) {
+    NavigationBar(containerColor = Ims.Surface, tonalElevation = 0.dp) {
+        tabs.forEach { tab ->
+            val label = stringResource(tab.label)
+            NavigationBarItem(
+                selected = current == tab.route,
+                onClick = { onSelect(tab.route) },
+                icon = {
+                    if (tab.route == Routes.OfficeWork && pending > 0) {
+                        BadgedBox(badge = { Badge(containerColor = Ims.Ink, contentColor = Ims.Lime) { Text(if (pending > 99) "99+" else pending.toString()) } }) {
+                            Icon(tab.icon, contentDescription = label)
+                        }
+                    } else {
+                        Icon(tab.icon, contentDescription = label)
+                    }
+                },
+                label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Ims.Ink,
+                    selectedTextColor = Ims.Ink,
+                    indicatorColor = Ims.Lime,
+                    unselectedIconColor = Ims.TextMuted,
+                    unselectedTextColor = Ims.TextMuted,
+                ),
+            )
+        }
+    }
+}
+
+private fun NavBackStackEntry.ids(): Pair<Long, Long> =
+    (arguments?.getLong("company") ?: 0L) to (arguments?.getLong("id") ?: 0L)

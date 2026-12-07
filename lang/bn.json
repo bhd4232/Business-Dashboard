@@ -10219,5 +10219,14 @@
     "What happens": "কী হবে",
     "Stock already counted (leave these products alone)": "স্টক আগেই গোনা (এই প্রোডাক্টগুলো ছেড়ে দিন)",
     "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.": "ERP-তে কিছু প্রোডাক্টের স্টক আগেই পুরাতন বিক্রির পরের হিসাব (যেমন আপনি গুনে বা আপনার শিটের সাথে মিলিয়ে বসিয়েছেন)। এদের SKU এখানে লিখুন, প্রতি লাইনে একটা বা কমা দিয়ে। পুরাতন অর্ডার এদের থেকে আবার কাটা হবে না। বাকি সব প্রোডাক্ট থেকে কাটা হবে। রঙের (ভ্যারিয়েশন) SKU দিলে শুধু ওই রঙ বাদ থাকবে। পরের বারের জন্য মনে রাখা হয়।",
-    "Download the full list (CSV)": "পুরো তালিকা ডাউনলোড (CSV)"
+    "Download the full list (CSV)": "পুরো তালিকা ডাউনলোড (CSV)",
+    "This part of the app is not for your account.": "অ্যাপের এই অংশ আপনার অ্যাকাউন্টের জন্য নয়।",
+    "Please sign in again.": "আবার সাইন ইন করুন।",
+    "Set up two-factor sign-in on the website first, then sign in to the app.": "আগে ওয়েবসাইটে টু-ফ্যাক্টর সাইন-ইন চালু করুন, তারপর অ্যাপে সাইন ইন করুন।",
+    "Enter the 6-digit code from your authenticator app.": "আপনার অথেনটিকেটর অ্যাপের ৬ অঙ্কের কোড দিন।",
+    "That code is not right. Please try again.": "কোডটি সঠিক নয়। আবার চেষ্টা করুন।",
+    "Your account cannot open the IMS office. Ask the office to give you access.": "আপনার অ্যাকাউন্ট দিয়ে IMS অফিস খোলা যায় না। অফিসকে অনুমতি দিতে বলুন।",
+    "Phone/email or password is wrong.": "ফোন/ইমেইল বা পাসওয়ার্ড ভুল।",
+    "You do not have permission to open this.": "এটি খোলার অনুমতি আপনার নেই।",
+    "Your account cannot open the app yet. Please sign in on the investor website.": "আপনার অ্যাকাউন্ট দিয়ে এখনো অ্যাপ খোলা যাচ্ছে না। ইনভেস্টর ওয়েবসাইটে sign in করুন।"
 }

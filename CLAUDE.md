@@ -9,6 +9,11 @@ These rules are mandatory for any AI agent working in this repository.
 - To find code, read `CODEBASE_MAP.md` first, then open only the module file in `docs/codebase-map/` for the area you work on, instead of scanning the repository. Skip the map when the task already names the files to change. The code wins when the map disagrees — fix the map.
 - A change that adds, moves or removes a model, service, panel page, route, job, command or table updates the matching `docs/codebase-map/*.md` file (and its "Last checked" line) in the same commit.
 
+## IMS Android app (owner request 2026-12-06)
+
+- **Before any work on the IMS mobile app, read `docs/mobile-app/CONTEXT.md`** (owner brief, design references, decisions log). New owner decisions for the app are added there, with the date.
+- **Never save anything from this project to Claude memory.** Teammates share the same Claude account; all context stays in this repository.
+
 ## Release notes are part of every commit
 
 - **Before any `git commit` / `git push`, write the release note first:** an entry in `CHANGELOG.md` under the matching `Unreleased` section (`Added`, `Changed`, `Fixed`, `Security`, `Technical Notes`), in the same task as the change. A commit without one is not allowed.
