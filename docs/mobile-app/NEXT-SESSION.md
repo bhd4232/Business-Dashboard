@@ -1,92 +1,78 @@
-# Prompt for the next session (IMS Android app) — written 2026-12-06
+# IMS Android app — পরের session-এর পুরো কাজের পরিকল্পনা (লেখা 2026-12-07)
 
-Copy everything below the line into a new session.
+> এই ফাইল পরের agent-এর জন্য। আগের সব কাজ শেষ এবং **live**: `main` = commit `6ac02d99`, দুই সাইটেই deploy হয়েছে
+> (`https://zamzaminv.app`, `https://app.zamzamint.com`), `/api/v1/app/*` চালু, live database-এ `mobile_app_tokens` আছে।
 
 ---
 
-তুমি ZamZam ERP-এর IMS Android app ("ZamZam Invest") নিয়ে কাজ চালিয়ে যাবে। আগের session যেখানে থেমেছে, সেখান থেকে শুরু করো।
+## ০. শুরুর আগে বাধ্যতামূলক
 
-## আগে পড়ো (বাধ্যতামূলক)
+1. `CLAUDE.md` পড়ো এবং প্রতিটা নিয়ম মানো। তারপর `docs/mobile-app/CONTEXT.md` (মালিকের সিদ্ধান্তের log), `ARCHITECTURE.md` (সব page ও অবস্থা), `TRD.md` (API), `DESIGN.md` (lime/black design), `IMAGE-PROMPTS.md`।
+2. **Design-এর মূল ছবি:** `docs/mobile-app/references/final-ceo-home-lime.webp`। এটা খুলে দেখো। প্রতিটা নতুন স্ক্রিন এই লুকেই হবে: soft near-white background, lime fill + black text, black pill button with lime text, octagon/soft card, 3D illustration।
+3. **Claude memory-তে কিছুই save করবে না।** নতুন সিদ্ধান্ত `CONTEXT.md`-এর log-এ তারিখসহ।
+4. ERP-তে যে নিয়ম আছে সেটা মালিককে জিজ্ঞেস করবে না, আগে code পড়ো। web `/office` আর `/investor` যা করে, app-ও তাই করবে। নতুন business rule বানাবে না। টাকার হিসাব app-এ হবে না, সব সংখ্যা server-এর পুরোনো service থেকে।
+5. নতুন user-visible string: server-এ `lang/en.json` + `lang/bn.json`, app-এ `values/strings.xml` + `values-bn/strings.xml`, দুটোতেই একসাথে।
+6. মালিকের সাথে কথা **শুধু বাংলায়**, ছোট আর সহজ ভাষায় (মালিক অ-টেকনিক্যাল)।
 
-1. `CLAUDE.md` (repo-র নিয়ম)।
-2. `docs/mobile-app/CONTEXT.md` — মালিকের brief, নিয়ম, সিদ্ধান্তের log। **এটাই এই project-এর একমাত্র context-এর জায়গা।**
-3. `docs/mobile-app/ARCHITECTURE.md` (সব page আর তাদের অবস্থা), `TRD.md` (API), `DESIGN.md` (lime/black design)।
-4. `UPDATE_NOTES.md`-এর উপরের ৪টা section (আজকের কাজ)।
+## ১. কোথায় কাজ করবে (মেশিনের setup, Windows + PowerShell)
 
-## কঠোর নিয়ম
+- **Git copy:** `C:\Users\bird\Documents\Code\Business-Dashboard-git`। Branch: `feature/ims-mobile-app` (একই topic, নিয়ম অনুযায়ী একই branch)। শুরুতে `git fetch origin` তারপর `git merge origin/main` (rebase না)।
+- পুরোনো folder `Business-Dashboard-main`-এ git নেই, **সেখানে কাজ করবে না।** Git copy-র `vendor` আর `node_modules` সেই folder-এর junction (lock file একই)।
+- PHP: `C:\Users\bird\php84\php.exe` · Composer: `C:\Users\bird\composer\composer.phar` · Node: `C:\Users\bird\nodejs` (PATH-এ যোগ করো) · JDK: `$env:JAVA_HOME='C:\Users\bird\jdk-21\jdk-21.0.6+7'`
+- GitHub CLI (login করা, account `bhd4232`): `C:\Users\bird\gh-cli\bin\gh.exe`। CI দেখতে: `gh run list --repo bhd4232/Business-Dashboard --branch feature/ims-mobile-app`।
+- ADB: `C:\Users\bird\AppData\Local\Android\Sdk\platform-tools\adb.exe`। মালিকের ফোন: **Nokia G10, Android 13, 720×1600** (সরু স্ক্রিন)।
+- App build: `cd ims-app; .\gradlew.bat assembleDebug`। Server ঠিকানা `ims-app/local.properties`-এ `imsApiBaseUrl=https://zamzaminv.app/` (git-এ যায় না, আছে)।
+- টেস্ট: শুধু `php artisan test` বা `--filter=...`, **কখনো `--env` না**, কখনো seeder/`migrate:fresh`/`demo:refresh` না।
+- এই PC-তে জানা fail (ঠিক করার চেষ্টা কোরো না): Backup* 8, R2BackupTest 1, OrderSummaryCardPdfTest 1, SesTrackingTest 5, ReleaseCutterTest 1, ReleaseNotesTest 4, EmailInboxPageTest 1, EmailInboxSettingsPageTest 1 (শেষ দুটো `main`-এও fail করে)।
+- কিছু download/install করার আগে মালিকের অনুমতি (কী, কোথা থেকে, কত বড়)। Password, token, API key কখনো নিজে টাইপ করবে না; মালিক নিজে দেবেন।
 
-- **Claude memory-তে কিছুই save করবে না** (teammates একই account ব্যবহার করে)। সব context এই repo-তে, নতুন সিদ্ধান্ত `CONTEXT.md`-এর log-এ তারিখসহ।
-- Cloud session, shared artifact বা বাইরের কোনো service-এ এই project-এর context দেবে না।
-- ERP-তে যে নিয়ম আগে থেকেই আছে, সেটা মালিককে প্রশ্ন করবে না — আগে code পড়ো, web portal যা করে app-ও তাই করবে। নতুন business rule বানাবে না।
-- টাকার হিসাব app-এ হবে না; সব সংখ্যা server-এর পুরোনো service থেকে (`AllCompaniesFigures`, `InvestorPortfolio`, …)।
-- নতুন user-visible string: server-এ `lang/en.json` + `lang/bn.json` দুটোতেই; app-এ `values/strings.xml` + `values-bn/strings.xml` দুটোতেই।
-- Download/install করার আগে মালিকের অনুমতি নাও (কী, কোথা থেকে, কত বড়)।
-- মালিক অ-টেকনিক্যাল, ব্যস্ত; উত্তর বাংলায়, ছোট আর সহজ।
+## ২. Build বাঁচানোর নিয়ম (মালিকের অনুরোধ 2026-12-07)
 
-## এই মেশিনের setup (Windows, PowerShell)
+- **সব code আগে লিখে শেষ করো, তারপর একবার build।** প্রতিটা ছোট বদলের পর build করবে না।
+- ধাপ: (ক) সব server API + টেস্ট লিখো, `--filter` দিয়ে চালাও → (খ) সব app স্ক্রিন লিখো → (গ) **একবার** `assembleDebug`, compile error থাকলে সব ঠিক করে আবার একবার → (ঘ) ফোনে একবার install করে সব স্ক্রিন একসাথে দেখো (`adb exec-out screencap -p`), সব সমস্যা লিখে রাখো → (ঙ) সব একসাথে ঠিক করে শেষ build।
+- পুরো `php artisan test` (প্রায় ১ ঘণ্টা) শুধু কাজের শেষে একবার।
 
-- PHP 8.4: `C:\Users\bird\php84\php.exe` (PATH-এ নেই, পুরো path দিয়ে চালাও)। Composer: `C:\Users\bird\composer\composer.phar`, `$env:COMPOSER_HOME='C:\Users\bird\composer\home'`।
-- Node v20.18.0: `C:\Users\bird\nodejs` (PATH-এ যোগ করে চালাও)। `npm ci` + `npm run build` হয়ে গেছে, `public/build/manifest.json` আছে।
-- JDK 21: `$env:JAVA_HOME='C:\Users\bird\jdk-21\jdk-21.0.6+7'`; app build: `cd ims-app; .\gradlew.bat assembleDebug`।
-- টেস্ট: সবসময় শুধু `php artisan test` বা `--filter=...` (কখনো `--env` না)। `--parallel` চলবে না (ParaTest নেই)।
-- এই folder git repo না, `CHANGELOG.md` নেই — commit/push সম্ভব না; CHANGELOG-এর লেখা `UPDATE_NOTES.md`-এ রাখা হয়।
-- PowerShell 5.1-এ `Get-Content -Raw` + `WriteAllText` দিয়ে UTF-8 ফাইল লিখবে না — বাংলা/বিশেষ অক্ষর নষ্ট হয় (আগে একবার `routes/api.php`-এ হয়েছিল, ঠিক করা হয়েছে)। ফাইল বদলাতে Edit tool ব্যবহার করো।
+## ৩. কাজের তালিকা (এই ক্রমে)
 
-## এখন পর্যন্ত যা হয়ে গেছে
+### ক. এখনই ঠিক করার মতো ছোট জিনিস (ফোনে পাওয়া)
+1. CEO Home-এর Warehouse tile-এ সরু স্ক্রিনে "In-Stock / In-Transit" pill দুটো মাঝের hub-এর নিচে ঢাকা পড়ে। 360dp চওড়ায় যেন না ঢাকে (ছোট pill, বা একটা pill, বা stack)।
+2. দুটো illustration এখনো কোথাও ব্যবহার হয়নি: `ill_approvals` (Office work / অনুমোদন পেজের উপরে বা খালি অবস্থায়) আর `ill_statement` (Statement পেজ + investor home-এর "পুরো স্টেটমেন্ট")। `illustrationId("ill_…")` দিয়ে বসাও।
+3. প্রতিটা পেজের design `final-ceo-home-lime.webp`-এর সাথে মিলিয়ে দেখো (তালিকা পেজগুলো এখন সাধারণ সাদা card)। একই lime/black লুক, বড় লেখা, এক চাপে কাজ।
 
-- Server API `/api/v1/app/*` (`app/Http/Controllers/Api/MobileApp/`: Auth, Code, Office, OfficeRecords, Investor) + `MobileAppToken` + `AuthenticateMobileApp`। টেস্ট `tests/Feature/Api/MobileAppApiTest.php` — 25টা, সব পাস।
-- App (`ims-app/`, Kotlin + Compose): login (স্টাফ two-factor সহ), SMS কোডে sign in (C4), পাসওয়ার্ড ভুলে গেছি (C5), CEO home, Investment Center, Office work, Investors, Projects, Money to confirm (টাকা পেয়েছি / বাদ দিন), Notifications, ইনভেস্টর home, My projects, Profit history, Statement, Documents। Debug build-এ "Open as CEO / Investor" sample mode।
-- App-এর নাম অস্থায়ীভাবে "ZamZam Invest" / "জমজম ইনভেস্ট", package `com.zamzamint.invest`।
+### খ. আসল server-এ পরীক্ষা (মালিক ফোন connect করলে)
+- আসল server-এ build install করো। **মালিক নিজে** ফোনে login করবেন (staff e-mail + authenticator code, আর একজন investor-এর phone)। প্রতিটা স্ক্রিনের সংখ্যা web `/office` ও `/investor`-এর সাথে মিলিয়ে দেখো। "Money to confirm"-এ আসল টাকা নিশ্চিত/বাদ **মালিকের সামনে ও অনুমতিতে** ছাড়া চাপবে না।
 
-## ⚠️ এখন থেকে Git copy-তে কাজ করো (2026-12-07)
+### গ. ফেজ ২-এর page (ARCHITECTURE.md §৩, প্রতিটার উৎস সেখানে লেখা)
+অফিস দিক: O9 KYC যাচাই · O10 লাভ প্রস্তাব · O11 Settlement / লাভ বণ্টন · O12 মূলধন ফেরত · O13 Payout batch · O14 ইনভেস্টরের অনুরোধ · O15 নতুন আবেদন (Drafts) · O16 Support বার্তা · O17 প্রজেক্ট আপডেট (ক্যামেরা) · O18 ইনভেস্টর আমন্ত্রণ (WhatsApp/SMS share) · O19 সব company।
+ইনভেস্টর দিক: I3-এর ছবি ও রিপোর্ট PDF · I4 slip PDF · I5 মাসিক PDF · I6 নতুন চুক্তি গ্রহণ · I7 অনুরোধ · I8 ফিড · I9 Support · I10 Profile / ব্যাংক / নমিনি · I11 KYC জমা (ক্যামেরা) · I12 আমার ব্যবসাগুলো।
+সাধারণ: C6 invite link app-এ খোলা · C7 অংশ বাছাই · C11 company picker · C8 push notification · C9 অ্যাপ লক (আঙুলের ছাপ)।
+- প্রতিটা: web-এর একই service/permission (Resource/Page ফাইল আগে পড়ো), প্রতিটা নতুন endpoint-এর feature test (অনুমতি ছাড়া 403, অন্য company-র তথ্য না পাওয়া, investor শুধু নিজেরটা), `TRD.md`-তে endpoint, `ARCHITECTURE.md`-তে ✅।
+- পরিমাণ অনেক। ছোট ছোট অংশে কাজ করো (যেমন প্রথমে O9 + O14 + O15, যেগুলো "Office work"-এ সংখ্যা দেখায়)। প্রতিটা অংশ শেষে commit + push (feature branch)।
 
-- সব IMS app কাজ commit হয়েছে: branch **`feature/ims-mobile-app`**, repo `bhd4232/Business-Dashboard`, local Git copy **`C:\Users\bird\Documents\Code\Business-Dashboard-git`**। `vendor` ও `node_modules` সেখানে `Business-Dashboard-main`-এর folder-এর junction (lock file একই)।
-- পুরোনো `Business-Dashboard-main` folder-এ git নেই, আর কিছু file `main`-এর চেয়ে পুরোনো (mail-app, workflows, CHANGELOG)। সেখানে আর কাজ করো না।
-- এখনও `main`-এ merge হয়নি → server-এ (`https://zamzaminv.app`) `/api/v1/app` 404। Merge-এর আগে মালিকের স্পষ্ট অনুমতি লাগবে (`docs/rules/git-and-commits.md`)।
+### ঘ. Professional app হিসেবে যা লাগবে
+- **App icon ও splash:** lime/black adaptive icon (এখন placeholder), Android 12+ SplashScreen API।
+- **ব্যবহারে সহজ:** pull-to-refresh, তালিকায় pagination, খালি/error/no-internet অবস্থা সব পেজে একরকম, বড় font-এ (system font scale) ভাঙে না, TalkBack-এর জন্য contentDescription।
+- **গতি:** শেষ দেখা home ডেটা অল্প সময়ের জন্য cache (offline-এ পুরোনো সংখ্যা "শেষ আপডেট: …" সহ), Baseline Profile।
+- **মান যাচাই:** `Money` formatter-এর unit test, মূল স্ক্রিনের Compose UI test, release build (`assembleRelease`) R8-সহ চলে কিনা।
+- **CI:** `ims-app`-এর জন্য GitHub Actions workflow (self-hosted runner `vm13057053`, label `[self-hosted, linux, X64, zamzam]`) যা প্রতি push-এ debug APK বানায়। Runner-এ Android SDK আছে (ERP-র build-android সেখানে চলে)। Workflow বদলানোর আগে `.github/workflows/deploy.yml`-এর build-android দেখো।
+- **নিরাপত্তা:** টাকার স্ক্রিনে screenshot বন্ধ (`FLAG_SECURE`) — মালিকের সিদ্ধান্ত লাগবে, জিজ্ঞেস করো; token Keystore-এ আছে (হয়ে গেছে)।
+- **Play Store-এর প্রস্তুতি (code-এর অংশ):** `targetSdk` Play-এর সর্বশেষ চাহিদা অনুযায়ী (Context7/অফিসিয়াল ডক দেখে), versionCode/versionName নিয়ম, privacy policy পেজের লিংক (বিষয়বস্তু মালিক দেবেন), store screenshot।
 
-## 2026-12-07-এর অবস্থা (scheduled run)
-
-- ✅ ১ (failing test যাচাই — সব মেশিনের ঘাটতি, বিস্তারিত `UPDATE_NOTES.md`), ✅ ২ (C10 Profile + পাসওয়ার্ড বদল, ৫টা নতুন API টেস্ট), ✅ ৩ (নিচের bar), ✅ ৫ (Keystore)।
-- ✅ ৪: ১৪টা ছবি 512 px WebP (মোট 328 KB) `res/drawable-nodpi/`-এ বসানো; প্রতিটা স্ক্রিন নাম দিয়ে খোঁজে (`illustrationId("ill_…")`)। Release APK 2.40 MB। (মালিকের অনুমতিতে Google-এর libwebp 1.5.0 দিয়ে convert, শুধু scratch folder-এ রাখা।) আসল ফোনে দেখা বাকি।
-- ৬ (আসল ফোন) ও ৭ (মালিকের সিদ্ধান্ত) আগের মতোই বাকি।
-
-## বাকি কাজ (এই ক্রমে করো)
-
-### 1. পুরো টেস্ট স্যুটের ফল যাচাই
-- আগের session-এ পুরো স্যুট চলেছে (৫৬ মিনিট): 5528 pass, 8 skip, 22 fail। একটা আমাদের ছিল (`UserTrashTest` — `mobile_app_tokens.user_id`), ঠিক করা হয়েছে, এখন পাস।
-- বাকি ২১টা দেখে মনে হয় এই Windows মেশিনের ঘাটতি, তবে একটা একটা করে প্রমাণ করা হয়নি: Backup* (8, mysql/mysqldump নেই), `OrderSummaryCardPdfTest` (Imagick নেই), `SesTrackingTest` (5, Windows OpenSSL test certificate বানাতে পারে না), `ReleaseNotesTest` (4) + `ReleaseCutterTest` (এই copy-তে `CHANGELOG.md`/git নেই), `R2BackupTest` (1), `CompanyEmailSetupTest` (random `invoice_prefix` মিলে যাওয়া — flaky মনে হয়)।
-- এই failing test file-গুলো `--filter` দিয়ে আলাদা চালিয়ে প্রত্যেকটার কারণ নিশ্চিত করো (পুরো স্যুট আবার চালাতে হবে না)। আমাদের কাজের সাথে কোনোটার সম্পর্ক থাকলে ঠিক করো; মেশিনের ঘাটতি হলে ঠিক করার চেষ্টা না করে মালিককে জানাও। ফল `UPDATE_NOTES.md`-এ লেখো।
-
-### 2. ফেজ ১-এর শেষ page: C10 Profile ও পাসওয়ার্ড বদল
-- `ARCHITECTURE.md`-এর C10 দেখো। দুই দিকেই: নাম, ফোন/ই-মেইল (শুধু দেখা), ভাষা, sign out, পাসওয়ার্ড বদল (পুরোনো + নতুন + আবার)।
-- ইনভেস্টর: web portal-এর password বদলের নিয়ম (`InvestorPortalAccountService::updatePassword`, `ImsPassword::rule()`)। স্টাফ: web-এর profile/password নিয়ম খুঁজে সেটাই ব্যবহার করো। পাসওয়ার্ড বদলালে অন্য সব ফোনের login বন্ধ হয় (model hook আছে) — এই ফোনে নতুন token দাও।
-- এখন `CeoArea.Profile`, `InvestmentArea.Profile`, `InvestorArea.Profile` "শীঘ্রই আসছে" পেজে যায় — আসল পেজে যুক্ত করো।
-- API টেস্ট যোগ করো (ভুল পুরোনো পাসওয়ার্ড, দুর্বল পাসওয়ার্ড, অন্য token বন্ধ হওয়া)।
-
-### 3. নিচের navigation bar
-- পরিকল্পনা: Home · Approvals · Notifications · More (`ARCHITECTURE.md` দেখো)। Notifications এখন Settings থেকে খোলে — bar আসার পর সেখানে সরাও। ইনভেস্টর দিকের bar-এ কী থাকবে ARCHITECTURE অনুযায়ী ঠিক করো।
-
-### 4. 3D illustration app-এ বসানো
-- GPT দিয়ে ১৪টা ছবি তৈরি হয়ে গেছে: `docs/mobile-app/illustrations/source/ill_*.png` (প্রতিটা ~1–1.6 MB, transparent PNG; `generation-manifest.json` আর `README.md` সাথে আছে)।
-- প্রতিটাকে 512 px WebP (transparent রেখে) বানিয়ে `ims-app/app/src/main/res/drawable-nodpi/`-এ রাখো। কোন tool দিয়ে convert করবে ঠিক করো; নতুন কিছু download করতে হলে আগে মালিকের অনুমতি নাও।
-- এখন app-এ icon placeholder (`IllustrationPuck`) আছে — CEO home tiles, Investment Center, investor home, login hero, empty state, notifications ইত্যাদিতে আসল ছবি বসাও। ছবির নাম আর কোন স্ক্রিনে যাবে `IMAGE-PROMPTS.md` আর manifest-এ আছে।
-- APK-এর আকার আগে-পরে মিলিয়ে দেখো (app হালকা রাখতে হবে)।
-
-### 5. Release-এর আগের নিরাপত্তা
-- Token Android Keystore দিয়ে encrypt করে রাখা (`Repository.kt`-এর TODO)।
-
-### 6. আসল ফোনে টেস্ট (মালিক ফোন connect করবেন)
-- উপরের কাজ শেষ হলে মালিককে বলো app প্রায় ready; তিনি ADB দিয়ে ফোন connect করবেন। তখন: `adb devices`, debug APK install, sample mode আর আসল server দুই ভাবেই সব স্ক্রিন দেখা। আসল server-এর ঠিকানা `ims-app/local.properties`-এ `imsApiBaseUrl=` (git-এ যায় না)।
-- ফোন connect না হওয়া পর্যন্ত এই ধাপ শুরু করবে না।
-
-### 7. মালিকের সিদ্ধান্ত দরকার (নিজে ঠিক করবে না, সময় হলে জিজ্ঞেস করো)
+## ৪. মালিকের সিদ্ধান্ত দরকার (নিজে ঠিক করবে না, সময় হলে বাংলায় জিজ্ঞেস করো)
 - কোন company-র Play Store account থেকে publish হবে।
-- প্রথম upload-এর আগে package `com.zamzamint.invest` চূড়ান্ত (পরে আর বদলানো যায় না)।
-- Warehouse / Website tile কবে আসবে (ফেজ ৩)।
-- Release signing key আর privacy policy (Play Store-এর আগে)।
+- Package `com.zamzamint.invest` চূড়ান্ত কিনা (প্রথম upload-এর পর বদলানো যায় না)।
+- Release signing key (নতুন বানানো ও নিরাপদে রাখা) আর privacy policy-র লেখা।
+- Warehouse / Website tile কবে (ফেজ ৩), কোন ডেটা দেখাবে।
+- টাকার স্ক্রিনে screenshot বন্ধ করা হবে কিনা।
+- Push notification-এর জন্য Firebase project (পুরোনো ERP app-এরটা নাকি নতুন)।
 
-## প্রতিটা কাজ শেষে
+## ৫. জানা বাইরের বিষয় (app-এর বাইরে, শুধু মনে রাখো)
+- Coolify-তে একই ERP-র দুটো app; মালিক বলেছেন **"clone-of-Business Dashboard" আসল**। পুরোনো "Business Dashboard" (localhost) থামানোর কাজ টনি (VPS agent) করছেন।
+- ERP Android app-এর আসল release signing key পাওয়া যায়নি (server-এ শুধু debug key)। এটা IMS app-কে প্রভাবিত করে না।
+- `main`-এ push-এর পর Coolify নিজে deploy করে, তবে আগে একবার কিছু push deploy হয়নি। প্রতিটা push-এর পর `https://zamzaminv.app/health/version`-এর `commit` মিলিয়ে দেখো।
 
-- সংশ্লিষ্ট টেস্ট + `--filter=TranslationParity` + `assembleDebug` চালাও।
-- `CONTEXT.md` (log), `ARCHITECTURE.md` (✅), `TRD.md` (নতুন endpoint), `UPDATE_NOTES.md`, `docs/codebase-map/investments-ims.md` আপডেট করো।
-- মালিককে বাংলায় ছোট করে জানাও কী হলো, কী যাচাই হলো, কী হয়নি।
+## ৬. প্রতিটা অংশ শেষে
+- সংশ্লিষ্ট টেস্ট + `--filter=TranslationParity`, শেষে একবার পুরো suite; app `assembleDebug`।
+- `CHANGELOG.md` (`## [Unreleased]`-এর নিচে), `UPDATE_NOTES.md`, `CONTEXT.md` log, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/investments-ims.md`, `PROJECT_GUIDE.md` আপডেট।
+- Commit + push **শুধু `feature/ims-mobile-app`-এ**। `main`-এ merge/push শুধু মালিকের স্পষ্ট অনুমতিতে, `docs/rules/git-and-commits.md` মেনে (কখনো force না)।
+- মালিককে বাংলায় ছোট করে জানাও: কী হলো, কী যাচাই হলো, কী বাকি।
