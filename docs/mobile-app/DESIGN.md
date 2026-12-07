@@ -41,7 +41,8 @@
 | bodyLarge / bodyMedium | 16 / 14sp | সাধারণ লেখা |
 | labelLarge | 16sp Bold | বোতাম |
 
-- Font: সিস্টেম font (বাংলায় Noto Sans Bengali আপনা থেকে আসে)। পরে চাইলে ব্র্যান্ড font বসানো যাবে।
+- Font: **Plus Jakarta Sans** (2026-12-07, মালিকের অনুমতিতে; SIL Open Font License, `ims-app/licenses/PlusJakartaSans-OFL.txt`), একটা variable file `res/font/plus_jakarta_sans.ttf` (176 KB), সব ওজন। বাংলা অক্ষর ফোনের নিজের বাংলা font-এ আসে।
+- 3D তল: প্রতিটা tile ও card `Plate3D` — সাদা উপরের তল, নিচে ধূসর পাশ (tile 9 dp, card 5 dp), উপরের কিনারায় উজ্জ্বল রেখা, নরম ছায়া। CEO home-এর tile-এ hub-এর দিকের কোণ বেশি কাটা (`CutOctagonShape`), hub তার মধ্যে বসে। Hub = চকচকে সাদা গম্বুজ, নিচে lime আলোর রিং, 3D মুকুট। Pill-এ উপরের অর্ধেকে চকচকে আলো।
 
 ## ৪. আকার ও গভীরতা
 

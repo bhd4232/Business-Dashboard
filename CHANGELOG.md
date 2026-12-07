@@ -7,6 +7,7 @@
 
 ### Changed
 
+- **IMS app: real 3D look, as in the owner's reference image.** Owner comparison 2026-12-07 ("mine is 3D and real, yours is flat"). Every tile and card is now a raised plate (white top face over a grey side band, bright top rim, soft shadow); the CEO home tiles are octagons whose inner corner is cut deep so the hub nests in it; the "Business Command" hub is a glossy white dome on a glowing lime rim with a 3D crown; the illustrations fill about 60% of a tile; pills and black buttons are glossy; the hard lime cross behind the hub is replaced by a soft glow. The app now uses the Plus Jakarta Sans font (SIL Open Font License, one 176 KB variable file; Bangla letters use the phone's Bangla font).
 - **IMS app: every page now has the final lime/black look.** List and detail pages (Office work, Money to confirm, Investors, Projects, Notifications, My projects, Profit history, Statement, Documents) get the home screens' header — a round white back button, a big black title and the page's 3D illustration — and a lime arrow on rows that open something. The Office work page and an empty to-do list show the `ill_approvals` illustration; the Statement page and a new Statement card on the investor home show `ill_statement`.
 
 ### Fixed

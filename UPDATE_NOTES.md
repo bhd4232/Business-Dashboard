@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-07 (latest) — IMS Android app: 3D look like the reference image, Plus Jakarta Sans font
+
+Owner (Bangla, 2026-12-07) put the reference `final-ceo-home-lime.webp` next to the phone screenshot: the reference is 3D and real, ours flat. Causes named to the owner: flat-drawn hub and tiles, straight lime bars, small illustrations, system font. Owner said "start" (font download allowed).
+
+- **Font:** Plus Jakarta Sans variable TTF from `github.com/google/fonts` (`ofl/plusjakartasans/PlusJakartaSans[wght].ttf`, 176,288 bytes, SHA-256 `89B3FB38…9FF68BC8`), checked as a TrueType file, put in `ims-app/app/src/main/res/font/plus_jakarta_sans.ttf`; licence `ims-app/licenses/PlusJakartaSans-OFL.txt`. `Theme.kt`: `ImsFont` (weights 400–800 through `FontVariation`), applied to all 15 typography styles.
+- **`Components.kt`:** new `Plate3D` (raised plate) and `CutOctagonShape` (one cut per corner); `CommandTile` uses both, deep cut on the hub corner, illustration = `artShare` of the tile width; `CommandHub` redrawn as a glossy dome on a lime rim; 3D `Crown`; `HubConnectors` = soft horizontal glow only; `SoftCard` = low `Plate3D` (so every card in the app is raised); glossy `StatusPill`, `SwitchPill`, `InkButton(compact)`.
+- **`HomeScreens.kt`:** CEO grid sizes follow the tile width (hub 0.82, hub-corner cut 0.33); "Today's work" on one line, compact button.
+- Verified on the Nokia G10 (360 dp), sample mode: CEO home, Office work, investor home, sign-in. One build plus two small tuning builds (corner cut, glow, gloss).
+- Still different from the reference: the illustration files themselves are dark-metal style, the reference's are lighter silver. That is the images, not the code (`IMAGE-PROMPTS.md`).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-07 (latest) — IMS Android app: design pass on every page, narrow-screen fix (NEXT-SESSION §3 ক)
 
 Owner request (Bangla, 2026-12-07): continue the IMS app from `docs/mobile-app/NEXT-SESSION.md`, §3 in order. This is part ক (the small things found on the phone).
