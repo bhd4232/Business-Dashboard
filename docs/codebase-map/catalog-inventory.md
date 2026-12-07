@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-07 (product cost prices, stock value and the cost report/CSV columns need `inventory.view_cost_price`; Super Admin always; `User::currentCanSeeCostPrice()`)
 > Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product website fields: `ProductSpec`, `ProductDocument`, `ProductWebsiteSections`, `availability_mode`, `show_price`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Media Hub uses a responsive 5/2-card gallery; per-card Delete removed in favour of header bulk actions; permanent file deletion, upload, picker reuse, scoping and permissions unchanged)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)

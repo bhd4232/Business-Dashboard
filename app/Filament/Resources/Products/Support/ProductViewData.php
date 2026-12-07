@@ -74,6 +74,7 @@ class ProductViewData
             'variants' => $variants,
             'imageUrl' => $image,
             'gallery' => $gallery,
+            'canSeeCost' => \App\Models\User::currentCanSeeCostPrice(),
             'costPrice' => MoneyFormatter::screenCurrency((float) $product->cost_price, 'BDT'),
             'salePrice' => MoneyFormatter::screenCurrency((float) $product->selling_price, 'BDT'),
             'stock' => (int) $product->stock,

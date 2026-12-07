@@ -8,19 +8,23 @@
         <b>{{ $d['salePrice'] }}</b>
         <small>{{ __('Customer price') }}</small>
     </div>
+    @if ($d['canSeeCost'])
     <div class="zz-pd-fact">
         <span>{{ __('Cost price') }}</span>
         <b>{{ $d['costPrice'] }}</b>
         <small>{{ __('Purchase cost') }}</small>
     </div>
+    @endif
     <div class="zz-pd-fact {{ $d['isLowStock'] ? 'is-low' : '' }}">
         <span>{{ __('Stock') }}</span>
         <b>{{ $d['stock'] }}</b>
         <small>{{ __('Reorder at :count', ['count' => $d['reorderLevel']]) }}</small>
     </div>
+    @if ($d['canSeeCost'])
     <div class="zz-pd-fact">
         <span>{{ __('Stock value') }}</span>
         <b>{{ $d['stockValue'] }}</b>
         <small>{{ __('Cost × stock') }}</small>
     </div>
+    @endif
 </div>

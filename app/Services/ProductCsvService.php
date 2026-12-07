@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
 use App\Support\CsvSafe;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -305,7 +306,10 @@ class ProductCsvService
             'barcode' => $this->nullableString($data['barcode'] ?? null),
             'unit' => $this->nullableString($data['unit'] ?? null) ?: 'pcs',
             'brand' => $this->nullableString($data['brand'] ?? null),
-            'cost_price' => $this->decimal($data['cost_price'] ?? 0) ?? 0,
+            // Someone who may not see cost prices neither changes nor reads them: a row keeps the cost it has.
+            'cost_price' => User::currentCanSeeCostPrice()
+                ? ($this->decimal($data['cost_price'] ?? 0) ?? 0)
+                : ($product->exists ? $product->cost_price : 0),
             'sale_price' => $salePrice,
             'price' => $salePrice,
             'reorder_level' => $this->integer($data['reorder_level'] ?? 0, 'Reorder level'),
@@ -364,7 +368,7 @@ class ProductCsvService
             $product->barcode,
             $product->brand,
             $product->unit,
-            $product->cost_price,
+            User::currentCanSeeCostPrice() ? $product->cost_price : null,
             $product->selling_price,
             $product->stock,
             $product->reorder_level,

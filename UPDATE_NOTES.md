@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-07 — Product cost price permission
+
+Owner (Bangla): add a permission so that only people given it see a product's cost price; everyone is unticked by default and a Super Admin always sees it.
+
+- New permission `inventory.view_cost_price` ("Inventory: See product cost price", `User::CUSTOM_PERMISSION_OPTIONS`; Bangla in `lang/bn.json`). `User::canSeeCostPrice()` is true for a Super Admin or a role holding it; `User::currentCanSeeCostPrice()` is the signed-in check. No built-in role lists it.
+- Hidden without it: cost fields on `ProductForm` (saving never overwrites the stored cost), the `ProductsTable` cost column, `ProductViewData` / `view-facts.blade.php` cost and stock-value facts, the Products list Stock value card (`ProductListData`), Total Stock Value and Total Purchase Cost in `ProductStatsOverview`, the stock report's cost column and the CSV export's cost column; a CSV import by such a user keeps existing costs.
+- Not covered (asked, not changed): purchase unit costs, order item costs and profit screens. Say if those should follow the same permission.
+- Tests: `ProductCostPricePermissionTest` (6); `ProductStatsOverviewTest` now signs in as a Super Admin.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-11-28 — Five owner requests: Save bar, sample record, description views and import, order popup draft, popup buttons
 
 Owner (Bangla): (1) the user edit page shows no Save bar after choosing an e-mail mailbox; (2) a wholesale customer who confirms an order and pays an advance can take a sample, with nowhere to record it; (3) description fields need a `.md` / `.html` upload and a switch between the visual view and the HTML / Markdown source; (4) the order popup of the phone navigation saves itself as a draft once a customer and a product are added; (5) the popup's buttons go under the navigation bar on a phone.

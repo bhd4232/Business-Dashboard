@@ -326,6 +326,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'inventory.create' => 'Inventory: Create',
         'inventory.update' => 'Inventory: Update',
         'inventory.delete' => 'Inventory: Delete',
+        'inventory.view_cost_price' => 'Inventory: See product cost price',
         'accounts.view' => 'Accounts: View',
         'accounts.create' => 'Accounts: Create',
         'accounts.update' => 'Accounts: Update',
@@ -478,6 +479,23 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         $permissions = $this->rolePermissions();
 
         return in_array('*', $permissions, true) || in_array($permission, $permissions, true);
+    }
+
+    /**
+     * Product cost prices (and the stock value worked out from them) are shown only to a Super Admin and to roles that
+     * were given "Inventory: See product cost price" (owner request 2026-12-07). No built-in role has it by default.
+     */
+    public function canSeeCostPrice(): bool
+    {
+        return $this->isSuperAdmin() || $this->hasPermission('inventory.view_cost_price');
+    }
+
+    /** The signed-in user may see product cost prices (false for guests). */
+    public static function currentCanSeeCostPrice(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof self && $user->canSeeCostPrice();
     }
 
     public static function roleOptions(): array
