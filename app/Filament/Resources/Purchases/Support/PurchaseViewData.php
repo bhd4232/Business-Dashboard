@@ -141,7 +141,7 @@ class PurchaseViewData
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => $transition->created_at?->localFormat('d M Y, H:i'),
+                    'when' => $transition->created_at?->copy()->timezone($purchase->company?->timezone ?: 'Asia/Dhaka')->localFormat('d M Y, H:i'),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

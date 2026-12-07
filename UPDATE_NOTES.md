@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-12-07 — Purchase status history time
+
+Owner (Bangla): the time in the purchase's history is not right. Cause: `PurchaseViewData` printed `created_at` in the app timezone (UTC). It now converts to the company's timezone (`Asia/Dhaka` fallback). Test: `PurchaseViewPageTest::test_the_status_history_shows_the_time_in_the_company_timezone`. Other screens that print a time by hand may have the same offset; none were changed here.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-07 — Product cost price permission
 
 Owner (Bangla): add a permission so that only people given it see a product's cost price; everyone is unticked by default and a Super Admin always sees it.
