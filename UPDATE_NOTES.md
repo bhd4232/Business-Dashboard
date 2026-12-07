@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-12-07 — Purchase wizard Review glitch; product create and draft-purchase stock reports
+
+Owner report (3 items). (3) Fixed: Review step showed "No supplier chosen yet": the supplier / date / number fields are now live. Test: `PurchaseCreateWizardTest::test_the_supplier_date_and_number_are_live_so_the_review_step_sees_them`.
+(2) Not reproduced: `PurchaseEditPageTest::test_saving_the_edit_page_of_an_unreceived_purchase_puts_nothing_in_stock` (new, passes) shows that saving a Draft or "Chittagong arrived" purchase adds no stock; stock movements of a purchase exist only while its status is Received, and any save in another status removes them (`PurchaseWorkflowService::sync()`). The screenshot of that purchase shows status "Chittagong arrived", so the "In transit" list tab is correct for it. Needs the purchase's real status history and `stock_movements` rows from production.
+(1) Not reproduced locally (Create Product with every field of the screenshot, with and without images, passes). The server's `storage/logs/laravel.log` is needed; this environment cannot read it.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-07 — Purchase status history time
 
 Owner (Bangla): the time in the purchase's history is not right. Cause: `PurchaseViewData` printed `created_at` in the app timezone (UTC). It now converts to the company's timezone (`Asia/Dhaka` fallback). Test: `PurchaseViewPageTest::test_the_status_history_shows_the_time_in_the_company_timezone`. Other screens that print a time by hand may have the same offset; none were changed here.

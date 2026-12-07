@@ -312,4 +312,15 @@ class PurchaseCreateWizardTest extends TestCase
         $this->assertSame($product->id, (int) $items[0]['product_id']);
         $this->assertEquals(12, $items[0]['unit_cost']);
     }
+
+    public function test_the_supplier_date_and_number_are_live_so_the_review_step_sees_them(): void
+    {
+        $fields = $this->wizard()->instance()->getSchema('form')->getFlatFields(withHidden: true);
+
+        foreach (['supplier_id', 'purchase_date', 'purchase_number'] as $name) {
+            $field = collect($fields)->first(fn ($candidate): bool => $candidate->getName() === $name);
+            $this->assertNotNull($field, "{$name} is on the form");
+            $this->assertTrue($field->isLive(), "{$name} must be live");
+        }
+    }
 }
