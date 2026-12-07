@@ -283,8 +283,25 @@ No page code is changed by this audit. The next implementation step is the share
   Supplier product account moved to the warm report surface: compact filter
   bar, quiet stat and fact tiles, uppercase card rails and hairline report
   tables, with the dense tables scrolling horizontally on phones. No count,
-  filter, permission, money definition, export or destination changed. Notes
-  and screenshots: `docs/design/purchasing-reports-pilot/`.
+  filter, permission, money definition, export or destination changed. The
+  visual surface was superseded on 2026-12-07 by the Atlas pass below; the
+  create/trash and ledger behaviour stays. Notes and screenshots from this
+  pass: `docs/design/purchasing-reports-pilot/`.
+- **2026-12-07 — Purchasing + Reports redo in Atlas Operations.** The owner
+  rejected the 2026-12-06 visual surface and picked Atlas Operations. Supplier
+  imports and Account entries now open with the Courier dashboard's dark pulse
+  band; each status/type in the legend is a button that moves the big figure,
+  its caption and the pipe emphasis and filters the table (`?status=`,
+  `?type=`), and the big figure clears back to all. The company-colour panel
+  is the review queue on imports and the latest entry plus new-entry shortcut
+  on entries. Both lists keep the shared ink-rail ledger, identity tiles and
+  phone cards. Supplier report gets a dark supplier band (chosen range,
+  purchases, net profit, Download PDF), one quiet stat strip and ink-rail
+  section headings; Supplier product account gets a hairline fact strip and
+  the same rails. The duplicate status/type SelectFilters moved into the pulse
+  band; no filter, count, permission, money definition, export, destination or
+  Tier A KPI changed. Notes and screenshots:
+  `docs/design/purchasing-atlas-pilot/`.
 
 ## Remaining after the Purchasing/Reports batch (36 pages)
 

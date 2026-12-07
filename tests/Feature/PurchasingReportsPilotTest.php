@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\SupplierAccountAdjustments\Pages\ManageSupplierAccountAdjustments;
+use App\Filament\Resources\SupplierImports\Pages\ListSupplierImports;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -14,6 +16,7 @@ use App\Models\SupplierImport;
 use App\Models\User;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PurchasingReportsPilotTest extends TestCase
@@ -56,6 +59,54 @@ class PurchasingReportsPilotTest extends TestCase
             ->assertSee('zz-list-page')
             ->assertSee('zz-si-card', false)
             ->assertSee('Review &amp; import', false);
+    }
+
+    public function test_supplier_import_hero_moves_the_highlight_and_filters_the_list(): void
+    {
+        $this->capture('Pilot waiting capture', SupplierImport::STATUS_PENDING, 'alibaba');
+        $this->capture('Pilot imported capture', SupplierImport::STATUS_IMPORTED, '1688');
+
+        Livewire::test(ListSupplierImports::class)
+            ->assertSee('zz-atlas-hero', false)
+            ->assertSee('All captures')
+            ->assertSee('Review queue')
+            ->assertSee('zz-atlas-leg is-all is-active', false)
+            ->call('selectStatus', 'imported')
+            ->assertSet('viewStatus', 'imported')
+            ->assertSee('zz-atlas-leg is-imported is-active', false)
+            ->assertSee('Pilot imported capture')
+            ->assertDontSee('Pilot waiting capture');
+    }
+
+    public function test_account_entry_hero_moves_the_highlight_and_filters_types(): void
+    {
+        $supplier = $this->supplier();
+
+        foreach ([
+            [SupplierAccountAdjustment::TYPE_CASH, 'Pilot cash entry', 'CASH-TEST'],
+            [SupplierAccountAdjustment::TYPE_SHIPPING, 'Pilot shipping entry', 'SHIP-TEST'],
+        ] as [$type, $note, $reference]) {
+            SupplierAccountAdjustment::query()->create([
+                'company_id' => $this->company->getKey(),
+                'supplier_id' => $supplier->getKey(),
+                'entry_date' => '2026-11-12',
+                'type' => $type,
+                'amount' => 4800,
+                'note' => $note,
+                'external_reference' => $reference,
+            ]);
+        }
+
+        Livewire::test(ManageSupplierAccountAdjustments::class)
+            ->assertSee('zz-atlas-hero', false)
+            ->assertSee('Latest entry')
+            ->assertSee('zz-atlas-leg is-all is-active', false)
+            ->call('selectType', 'shipping')
+            ->assertSet('viewType', 'shipping')
+            ->assertSee('zz-atlas-leg is-shipping is-active', false)
+            ->assertSee('Pilot shipping entry')
+            ->assertSee('SHIP-TEST')
+            ->assertDontSee('Pilot cash entry');
     }
 
     public function test_account_entries_use_the_ledger_list_and_phone_cards(): void
@@ -120,7 +171,10 @@ class PurchasingReportsPilotTest extends TestCase
             ->assertOk()
             ->assertSee('zz-report-detail-page')
             ->assertSee('zz-sr-filter', false)
+            ->assertSee('zz-rband', false)
             ->assertSee('zz-sr-kpis', false)
+            ->assertSee('01 Nov – 06 Dec 2026')
+            ->assertSee('Download PDF')
             ->assertSee('Purchase dates')
             ->assertSee('Products overview')
             ->assertSee($product->name);
@@ -150,6 +204,19 @@ class PurchasingReportsPilotTest extends TestCase
             ->assertSee('This product in the account')
             ->assertSee('1. Goods received')
             ->assertSee('Back to supplier account');
+    }
+
+    private function capture(string $title, string $status, string $source): SupplierImport
+    {
+        return SupplierImport::query()->create([
+            'company_id' => $this->company->getKey(),
+            'user_id' => $this->user->getKey(),
+            'source' => $source,
+            'source_url' => 'https://www.alibaba.com/product-detail/'.str()->slug($title).'.html',
+            'title' => $title,
+            'payload' => ['items' => [['title' => $title, 'price' => 610, 'moq' => 12]]],
+            'status' => $status,
+        ]);
     }
 
     private function supplier(): Supplier

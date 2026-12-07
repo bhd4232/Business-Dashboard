@@ -1,34 +1,50 @@
 # Update Notes
 
-## 2026-12-06 — Purchasing + Reports: the last four admin surfaces
+## 2026-12-07 — Purchasing + Reports move to Atlas Operations
 
-This batch changes the visual surface only; every count, filter, search,
-permission, money definition, export, destination and Tier A KPI is unchanged.
+The owner rejected the 2026-12-06 warm surface for these four pages and picked
+Atlas Operations. This pass changes the surface and the filter control; every
+count, permission, money definition, export, destination and Tier A KPI is
+unchanged.
 
 What changed:
-- Supplier Imports joins the shared ledger list: product-first rows with a record icon tile, site, item count, dotted status and captured time. Review & import is the one visible action; Discard sits under `⋯`. Phones get capture cards with a two-line product title.
-- Account Entries uses the same ledger: supplier plus entry date, type chip, amount and note; Edit is the row action and Delete is under `⋯`. New Account Entry moved to the page header, and the Trash page gets Restore plus permanent delete under `⋯`.
-- Supplier Report has a compact Report Filters bar with the existing Download PDF action, eight quiet stat tiles in place of the old big cards, and one warm card rhythm for supplier facts, the profit working, purchase dates, products overview and each product page. Report tables use hairline rows and keep every column.
-- Supplier Product Account gets a back toolbar, twelve compact fact tiles, and the seven numbered sections on the same warm report cards and tables.
-- New strings are in both language files: report help text, Entry date, Moved to trash and Untitled product.
+- Supplier Imports and Account Entries open with the Courier dashboard's dark
+  pulse band. Each status/type in the legend is a button: it moves the big
+  figure, the caption and the pipe emphasis to that metric and filters the table
+  to it (`?status=` / `?type=`); clicking the big figure clears back to all. The
+  old status/type dropdowns moved into the band, so the toolbar no longer
+  carries a duplicate filter. Account entries keeps its Supplier filter, and the
+  band follows it.
+- The company-colour panel stays actionable: the review queue (count, latest
+  capture, Review shortcut) on imports; the latest entry and the new-entry form
+  on entries.
+- Both lists keep the ink-rail ledger, record icon tiles, two-line identities,
+  dotted chips, soft row actions and phone cards. New Account Entry stays in the
+  page header; Trash keeps Restore and permanent delete.
+- Supplier Report gains a dark supplier band with the chosen filter range,
+  purchase count, net profit and Download PDF, one quiet eight-stat strip and
+  ink-rail section headings. Supplier Product Account gains a hairline 12-fact
+  strip and the same rails. Tables keep all columns and scroll horizontally
+  inside their card on narrow screens.
 
 Important files:
-- `app/Filament/Resources/SupplierImports/` and `app/Filament/Resources/SupplierAccountAdjustments/`
-- `resources/views/filament/supplier-imports/list-card.blade.php`
-- `resources/views/filament/supplier-account-adjustments/list-card.blade.php`
+- `app/Filament/Resources/SupplierImports/` and `SupplierAccountAdjustments/`
+- `resources/views/filament/supplier-imports/atlas-hero.blade.php`
+- `resources/views/filament/supplier-account-adjustments/atlas-hero.blade.php`
 - `resources/views/filament/pages/supplier-report.blade.php` and `supplier-product-account.blade.php`
+- `app/Filament/Pages/SupplierReport.php`
 - `resources/css/filament/admin/theme.css`
-- `docs/design/purchasing-reports-pilot/`
+- `docs/design/purchasing-atlas-pilot/`
 
 Verification:
-- `php artisan test tests/Feature/PurchasingReportsPilotTest.php` — 5 passed, 29 assertions.
-- Affected suite (PurchasingReportsPilot, SupplierReport, SupplierImport, SupplierAccountStatement, SupplierRecordsTrash, ReportDownloadLinks, MultiCompanyIsolation, BladePagesInfoTip, TranslationParity) — 88 passed, 40,229 assertions.
+- `php artisan test tests/Feature/PurchasingReportsPilotTest.php` — 7 passed, 48 assertions.
+- Affected suite (PurchasingReportsPilot, SupplierReport, SupplierImport, SupplierAccountStatement, SupplierRecordsTrash, ReportDownloadLinks, MultiCompanyIsolation, BladePagesInfoTip, TranslationParity) — 90 passed, 40,356 assertions.
 - `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
-- Browser checks at 1440px, 1024px and 390px in light, dark and Bangla; no horizontal page overflow on phones.
+- Browser checks at 1440, 1024 and 390px in light, dark and Bangla; Playwright clicked every legend and confirmed the big figure, active state and filtered rows (Waiting 2, Imported 1, Discarded 1, All 4; Shipping 1 of 3).
 
 Known limits:
-- The two dense report tables keep all columns and scroll horizontally inside their cards below 1024px, as the Reports pilot does.
 - The supplier report keeps its existing native date inputs and has no extra clear-filters button.
+- Dense report tables keep every column and scroll horizontally inside their card below 1024px.
 - The app's fixed phone dock is part of the shell; the `-phone-full` documentation screenshots hide it.
 
 Commit status:

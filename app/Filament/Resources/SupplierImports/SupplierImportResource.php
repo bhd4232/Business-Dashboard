@@ -27,7 +27,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -78,13 +77,16 @@ class SupplierImportResource extends Resource
                     ->label(__('Product'))
                     ->wrap()
                     ->searchable()
-                    ->icon('heroicon-o-shopping-bag'),
+                    ->icon('heroicon-o-shopping-bag')
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->description(function (SupplierImport $record): string {
+                        $items = count($record->payload['items'] ?? []);
 
-                TextColumn::make('source')
-                    ->label(__('Site'))
-                    ->badge()
-                    ->visibleFrom('xl')
-                    ->formatStateUsing(fn (string $state): string => Lang::map(SupplierImport::SOURCES)[$state] ?? strtoupper($state)),
+                        return collect([
+                            Lang::map(SupplierImport::SOURCES)[$record->source] ?? strtoupper((string) $record->source),
+                            trans_choice(':count item|:count items', $items, ['count' => $items]),
+                        ])->implode(' · ');
+                    }),
 
                 TextColumn::make('payload')
                     ->label(__('Items'))
@@ -107,22 +109,14 @@ class SupplierImportResource extends Resource
 
                 TextColumn::make('created_at')
                     ->label(__('Captured'))
-                    ->dateTime()
                     ->sortable()
-                    ->visibleFrom('xl'),
+                    ->visibleFrom('xl')
+                    ->formatStateUsing(fn ($state): string => $state?->localFormat('d M · H:i') ?? '—'),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.supplier-imports.list-card')
                     ->label('')
                     ->hiddenFrom('md'),
-            ])
-            ->filters([
-                SelectFilter::make('status')
-                    ->options([
-                        SupplierImport::STATUS_PENDING => __('Waiting for review'),
-                        SupplierImport::STATUS_IMPORTED => __('Imported'),
-                        SupplierImport::STATUS_DISCARDED => __('Discarded'),
-                    ]),
             ])
             ->recordActions([
                 Action::make('review')

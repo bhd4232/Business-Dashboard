@@ -121,12 +121,19 @@ class SupplierAccountAdjustmentResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->icon('heroicon-o-building-storefront')
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
                     ->description(fn (SupplierAccountAdjustment $record): string => __('Entry date').': '.($record->entry_date?->localFormat('d M Y') ?? '—')),
 
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierAccountAdjustment::TYPES)[$state] ?? $state)),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierAccountAdjustment::TYPES)[$state] ?? $state))
+                    ->color(fn (string $state): string => match ($state) {
+                        SupplierAccountAdjustment::TYPE_CASH => 'warning',
+                        SupplierAccountAdjustment::TYPE_SHIPPING => 'success',
+                        SupplierAccountAdjustment::TYPE_AD_COST => 'danger',
+                        default => 'gray',
+                    }),
 
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT')->alignEnd()->sortable(),
 
@@ -144,11 +151,6 @@ class SupplierAccountAdjustmentResource extends Resource
                     ->label(__('Supplier'))
                     ->relationship('supplier', 'name')
                     ->searchable(),
-                SelectFilter::make('type')
-                    ->label(__('Type'))
-                    ->options(fn (): array => collect(SupplierAccountAdjustment::TYPES)
-                        ->map(fn (string $label): string => __($label))
-                        ->all()),
             ])
             ->recordActions([
                 EditAction::make()->button()->color('primary'),

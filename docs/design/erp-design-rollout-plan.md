@@ -687,6 +687,20 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-07 — Purchasing + Reports in Atlas Operations.** The owner rejected
+  the 2026-12-06 warm surface and picked Atlas Operations. Supplier imports and
+  Account entries now open with the dark pulse band from the Courier dashboard;
+  every status/type in the legend is a button that moves the big figure, the
+  caption and the pipe emphasis and filters the table, and the big figure clears
+  back to all. The company-colour panel is the review queue on imports and the
+  latest entry plus new-entry shortcut on entries. Both lists keep the ink-rail
+  ledger and phone cards. Supplier report gains a dark supplier band with the
+  chosen range, purchases, net profit and Download PDF, one quiet stat strip and
+  ink-rail section headings; Supplier product account gains a hairline fact
+  strip and the same rails. The duplicate status/type SelectFilters moved into
+  the pulse band; no count, filter, permission, money definition, export,
+  destination or Tier A KPI changed. Screenshots at 1440/1024/390, dark and
+  Bangla are in `docs/design/purchasing-atlas-pilot/`.
 - **2026-12-06 — Purchasing + Reports batch.** The last four small Purchasing and
   Reports surfaces joined the rollout. Supplier imports and Account entries now
   use the shared ink-rail ledger with record icon tiles, two-line rows, a single

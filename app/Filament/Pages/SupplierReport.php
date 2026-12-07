@@ -113,6 +113,19 @@ class SupplierReport extends Page
         ], fn (string $value): bool => $value !== ''));
     }
 
+    /** The dark identity band labels the chosen filter range, not the purchase dates. */
+    public function periodLabel(): ?string
+    {
+        $from = $this->date($this->dateFrom);
+        $to = $this->date($this->dateTo);
+
+        if (! $from && ! $to) {
+            return null;
+        }
+
+        return ($from?->localFormat('d M') ?? '—').' – '.($to?->localFormat('d M Y') ?? '—');
+    }
+
     public function money(float|int|string|null $amount): string
     {
         return MoneyFormatter::screenCurrency($amount);

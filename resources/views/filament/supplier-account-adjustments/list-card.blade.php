@@ -4,6 +4,12 @@
     use App\Support\MoneyFormatter;
 
     $type = __(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? $record->type);
+    $tone = match ($record->type) {
+        SupplierAccountAdjustment::TYPE_CASH => 'warn',
+        SupplierAccountAdjustment::TYPE_SHIPPING => 'ok',
+        SupplierAccountAdjustment::TYPE_AD_COST => 'bad',
+        default => '',
+    };
 @endphp
 
 <div class="zz-sae-card">
@@ -12,7 +18,7 @@
             <b>{{ $record->supplier?->name ?: __('No supplier') }}</b>
             <span>{{ __('Entry date') }}: {{ $record->entry_date?->localFormat('d M Y') }}</span>
         </div>
-        <span class="zz-sae-card-status">{{ $type }}</span>
+        <span class="zz-sae-card-status {{ $tone ? 'zz-sae-card-status-'.$tone : '' }}">{{ $type }}</span>
     </div>
 
     <div class="zz-sae-card-meta">

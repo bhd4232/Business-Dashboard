@@ -4685,6 +4685,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
        above the list; the flex list layout would collapse their grid column. */
     .zz-list-page .fi-page-content > .fi-grid:has(.fi-wi-stats-overview) { display: block; }
     .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { order: 0; flex: 0 0 100%; margin-bottom: 0.25rem; }
+    .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .zz-atlas-hero) { order: 0; flex: 0 0 100%; margin-bottom: 0.25rem; }
     .zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-ta),
     .zz-list-page .fi-sc-component:has(> .fi-ta),
     .zz-list-page .fi-ta,
@@ -26776,8 +26777,9 @@ a.zz-ai-tool-card:hover {
     white-space: nowrap;
 }
 
-.zz-si-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
-.zz-si-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-si-card-status-ok, .zz-sae-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-si-card-status-warn, .zz-sae-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-sae-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
 
 :is(.zz-si-card-meta, .zz-sae-card-meta) {
     display: flex;
@@ -27222,4 +27224,348 @@ a.zz-ai-tool-card:hover {
     .zz-report-detail-page .overflow-x-auto table {
         min-width: 40rem;
     }
+}
+
+/* ==========================================================================
+   Atlas list + report surfaces (owner picked Atlas Operations 2026-12-07).
+   The Purchasing lists open with the dashboard's pulse band; the report
+   pages carry a compact dark identity band and let every section header
+   become the same ink rail. Data, counts and money definitions are unchanged.
+   ========================================================================== */
+
+.fi-grid-col:has(> .fi-sc-component > .zz-atlas-hero),
+.fi-grid-col:has(> .fi-sc-component > .zz-rband) {
+    grid-column: 1 / -1 !important;
+    min-width: 0;
+}
+
+.zz-atlas-list .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+}
+
+/* The legend is the filter: the picked status keeps the highlight and the
+   other segments step back. */
+.zz-atlas-leg.is-all i { background: #d8cfc0; }
+.zz-atlas-leg.is-active { background: rgb(255 255 255 / 0.11); }
+.zz-atlas-leg.is-active span,
+.zz-atlas-leg.is-active b { color: #f8f3e8; }
+.zz-atlas-leg.is-active b { font-weight: 720; }
+.zz-atlas-pipe i { transition: opacity 160ms ease; }
+.zz-atlas-pipe i.is-dim { opacity: 0.28; }
+
+.zz-atlas-pipe .is-pending,
+.zz-atlas-leg.is-pending i { background: #e8a33d; }
+.zz-atlas-pipe .is-imported,
+.zz-atlas-leg.is-imported i { background: #4fbf8b; }
+.zz-atlas-pipe .is-discarded,
+.zz-atlas-leg.is-discarded i { background: #7b756a; }
+.zz-atlas-pipe .is-cash,
+.zz-atlas-leg.is-cash i { background: #e8a33d; }
+.zz-atlas-pipe .is-shipping,
+.zz-atlas-leg.is-shipping i { background: #4fbf8b; }
+.zz-atlas-pipe .is-ad-cost,
+.zz-atlas-leg.is-ad-cost i { background: #e0776b; }
+
+.zz-atlas-money-cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.62rem;
+    border: 1px solid color-mix(in oklab, currentColor 26%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, currentColor 12%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 0.65rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zz-atlas-money-cta:hover {
+    background: color-mix(in oklab, currentColor 22%, transparent);
+}
+
+.zz-atlas-money-cta:focus-visible {
+    outline: 2px solid color-mix(in oklab, currentColor 55%, transparent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+    /* the dashboard hides the money note on phones; these two panels need it */
+    .zz-si-queue .zz-atlas-money-note,
+    .zz-sae-latest .zz-atlas-money-note { display: block; }
+}
+
+/* ---------- report identity band ---------- */
+.zz-rband {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    overflow: hidden;
+    border-radius: 1.4rem;
+    background: #191612;
+    color: #f6f1e7;
+    padding: 1.35rem 1.5rem 1.3rem;
+    box-shadow: 0 30px 70px -44px rgb(25 23 19 / 0.65);
+}
+
+.zz-rband::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(90% 130% at 92% -30%, rgb(242 169 47 / 0.2), transparent 55%),
+        radial-gradient(60% 100% at 10% 120%, rgb(120 96 62 / 0.16), transparent 60%);
+}
+
+.zz-rband::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: radial-gradient(rgb(255 255 255 / 0.1) 0.6px, transparent 0.7px);
+    background-size: 17px 17px;
+    mask-image: linear-gradient(110deg, transparent 38%, #000 100%);
+    -webkit-mask-image: linear-gradient(110deg, transparent 38%, #000 100%);
+}
+
+.dark .zz-rband {
+    background: #1e1a15;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.055), 0 34px 80px -48px rgb(0 0 0 / 0.9);
+}
+
+.zz-rband > * {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+.zz-rband-eyebrow {
+    display: block;
+    color: #b3a998;
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.zz-rband h2 {
+    margin: 0.35rem 0 0.15rem;
+    font-size: 1.65rem;
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+}
+
+.zz-rband p {
+    margin: 0;
+    color: #a89e8d;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.zz-rband-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.15rem;
+}
+
+.zz-rband-fig span {
+    display: block;
+    color: #b3a998;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.zz-rband-fig b {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 1.3rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-rband .fi-btn {
+    height: 2.35rem;
+    border-radius: 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+@media (max-width: 767px) {
+    .zz-rband {
+        border-radius: 1.15rem;
+        padding: 1.15rem 1.15rem 1.1rem;
+    }
+
+    .zz-rband h2 { font-size: 1.4rem; }
+
+    .zz-rband-side {
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .zz-rband .fi-btn { width: 100%; justify-content: center; }
+}
+
+/* ---------- report stat strip ---------- */
+.zz-report-detail-page .zz-sr-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--rpt-line);
+    border-radius: 1rem;
+    background: var(--rpt-surface);
+}
+
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi {
+    padding: 0.8rem 1rem 0.85rem;
+    border: 0;
+    border-top: 1px solid var(--rpt-line2);
+    border-left: 1px solid var(--rpt-line2);
+    border-radius: 0;
+    background: transparent;
+}
+
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi:nth-child(odd) { border-left: 0; }
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi:nth-child(-n + 2) { border-top: 0; }
+
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi > span {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+}
+
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi > b {
+    margin-top: 0.15rem;
+    font-size: 1.3rem;
+    line-height: 1.3;
+}
+
+.zz-report-detail-page .zz-sr-kpis .zz-sr-kpi > small {
+    margin-top: 0.1rem;
+    font-size: 0.66rem;
+}
+
+@media (min-width: 48rem) {
+    .zz-report-detail-page .zz-sr-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .zz-report-detail-page .zz-sr-kpis .zz-sr-kpi {
+        border-left: 1px solid var(--rpt-line2);
+        border-top: 1px solid var(--rpt-line2);
+    }
+
+    .zz-report-detail-page .zz-sr-kpis .zz-sr-kpi:nth-child(4n + 1) { border-left: 0; }
+    .zz-report-detail-page .zz-sr-kpis .zz-sr-kpi:nth-child(-n + 4) { border-top: 0; }
+    .zz-report-detail-page .zz-sr-kpis .zz-sr-kpi:nth-child(n + 5) { border-top: 1px solid var(--rpt-line2); }
+}
+
+/* ---------- section headers become the ink rail ---------- */
+.zz-report-detail-page .fi-section {
+    overflow: hidden;
+}
+
+.zz-report-detail-page .fi-section-header {
+    padding: 0.55rem 0.9rem;
+    background: #201d19;
+    box-shadow: inset 0 -2px 0 var(--company-color, var(--primary-600));
+}
+
+.dark .zz-report-detail-page .fi-section-header {
+    background: #0d0b0a;
+}
+
+.zz-report-detail-page .fi-section-header .fi-section-header-heading {
+    color: #e9e1d3;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.zz-report-detail-page .fi-section-header .fi-section-header-description {
+    color: #b3a998;
+}
+
+.zz-report-detail-page .fi-section-header > .fi-icon {
+    color: #b3a998;
+}
+
+.zz-report-detail-page .fi-section-content-ctn > .fi-section-content {
+    padding: 0.9rem 1rem 1rem;
+}
+
+.zz-report-detail-page .zz-sr-product .fi-section-header .fi-section-header-heading {
+    color: #f6f1e7;
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-transform: none;
+}
+
+@media (max-width: 767px) {
+    .zz-report-detail-page .fi-section-header {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .zz-report-detail-page .fi-section-content-ctn > .fi-section-content {
+        padding: 0.75rem 0.75rem 0.875rem;
+    }
+}
+
+/* ---------- product account fact strip ---------- */
+.zz-report-detail-page .zz-sa-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--rpt-line);
+    border-radius: 0.9rem;
+}
+
+.zz-report-detail-page .zz-sa-facts .zz-sa-fact {
+    padding: 0.7rem 0.85rem;
+    border: 0;
+    border-top: 1px solid var(--rpt-line2);
+    border-left: 1px solid var(--rpt-line2);
+    border-radius: 0;
+    background: transparent;
+}
+
+.zz-report-detail-page .zz-sa-facts .zz-sa-fact:nth-child(odd) { border-left: 0; }
+.zz-report-detail-page .zz-sa-facts .zz-sa-fact:nth-child(-n + 2) { border-top: 0; }
+
+.zz-report-detail-page .zz-sa-facts .zz-sa-fact b {
+    font-size: 1.02rem;
+    font-weight: 750;
+}
+
+@media (min-width: 40rem) {
+    .zz-report-detail-page .zz-sa-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .zz-report-detail-page .zz-sa-facts .zz-sa-fact {
+        border-left: 1px solid var(--rpt-line2);
+        border-top: 1px solid var(--rpt-line2);
+    }
+
+    .zz-report-detail-page .zz-sa-facts .zz-sa-fact:nth-child(4n + 1) { border-left: 0; }
+    .zz-report-detail-page .zz-sa-facts .zz-sa-fact:nth-child(-n + 4) { border-top: 0; }
+    .zz-report-detail-page .zz-sa-facts .zz-sa-fact:nth-child(n + 5) { border-top: 1px solid var(--rpt-line2); }
 }

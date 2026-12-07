@@ -14,17 +14,6 @@
                     <p class="zz-sr-sub">{{ __('Pick a supplier and a date range. The report updates as you choose.') }}</p>
                 </div>
 
-                @if ($this->pdfUrl())
-                    <x-filament::button
-                        tag="a"
-                        :href="$this->pdfUrl()"
-                        icon="heroicon-o-document-arrow-down"
-                        color="gray"
-                        size="sm"
-                    >
-                        {{ __('Download PDF') }}
-                    </x-filament::button>
-                @endif
             </div>
 
             <div class="zz-sr-filter-grid">
@@ -77,6 +66,45 @@
                 <p>{{ __('Select a supplier to see the report.') }}</p>
             </div>
         @else
+            @php
+                $bandPeriod = $this->periodLabel();
+                $bandContact = collect([
+                    $report['supplier']['company_name'] ?: null,
+                    $report['supplier']['phone'] ?: null,
+                ])->filter()->implode(' · ');
+            @endphp
+
+            <section class="zz-rband" aria-labelledby="zz-rband-title">
+                <div>
+                    <span class="zz-rband-eyebrow">
+                        {{ __('Supplier report') }}@if ($bandPeriod) · {{ $bandPeriod }}@endif
+                    </span>
+                    <h2 id="zz-rband-title">{{ $report['supplier']['name'] }}</h2>
+                    <p>{{ $bandContact !== '' ? $bandContact : '—' }}</p>
+                </div>
+                <div class="zz-rband-side">
+                    <div class="zz-rband-fig">
+                        <span>{{ __('Purchases') }}</span>
+                        <b>{{ $this->number($summary['purchase_count']) }}</b>
+                    </div>
+                    <div class="zz-rband-fig">
+                        <span>{{ __('Net profit') }}</span>
+                        <b>{{ $this->money($summary['net_profit']) }}</b>
+                    </div>
+                    @if ($this->pdfUrl())
+                        <x-filament::button
+                            tag="a"
+                            :href="$this->pdfUrl()"
+                            icon="heroicon-o-document-arrow-down"
+                            color="primary"
+                            size="sm"
+                        >
+                            {{ __('Download PDF') }}
+                        </x-filament::button>
+                    @endif
+                </div>
+            </section>
+
             <x-filament::section :heading="__('Supplier info')" compact>
                 <dl class="zz-sr-facts">
                     <div><dt>{{ __('Supplier') }}</dt><dd>{{ $report['supplier']['name'] }}</dd></div>
