@@ -10207,5 +10207,17 @@
     "Copy value": "মান কপি",
     "Required. The forwarding address of this mailbox.": "আবশ্যক। এই মেইলবক্সের ফরওয়ার্ডিং ঠিকানা।",
     "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "প্রস্তাবিত। আপনার যাচাই করা ফলব্যাক ঠিকানা (যেমন আপনার Gmail), যা Cloudflare Email Routing → Destination addresses-এ দেওয়া।",
-    "Optional. A verified address that also gets a copy of every mail.": "ঐচ্ছিক। একটি যাচাই করা ঠিকানা, যেখানে প্রতিটি মেইলের একটি কপিও যায়।"
+    "Optional. A verified address that also gets a copy of every mail.": "ঐচ্ছিক। একটি যাচাই করা ঠিকানা, যেখানে প্রতিটি মেইলের একটি কপিও যায়।",
+    ":pieces pieces of :count products are left alone because you said their stock is already counted: :list": ":count টি প্রোডাক্টের :pieces পিস বাদ রাখা হয়েছে, কারণ আপনি বলেছেন এদের স্টক আগেই গোনা হয়েছে: :list",
+    ":pieces pieces of :count products are NOT taken out: the product has colours but the Nuport order names no colour, so there is nothing to take them from: :list": ":count টি প্রোডাক্টের :pieces পিস স্টক থেকে কাটা হয়নি: প্রোডাক্টে রঙ আছে কিন্তু নুপোর্ট অর্ডারে কোনো রঙ নেই, তাই কোন রঙ থেকে কাটবে তা জানা নেই: :list",
+    "Taken out of stock": "স্টক থেকে কাটা হবে",
+    "Left alone (already counted)": "বাদ রাখা (আগেই গোনা)",
+    "Not taken out (colour missing on the order)": "কাটা হয়নি (অর্ডারে রঙ নেই)",
+    "Stock now": "এখন স্টক",
+    "Pieces in the old orders": "পুরাতন অর্ডারে পিস",
+    "Stock after": "কাটার পর স্টক",
+    "What happens": "কী হবে",
+    "Stock already counted (leave these products alone)": "স্টক আগেই গোনা (এই প্রোডাক্টগুলো ছেড়ে দিন)",
+    "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.": "ERP-তে কিছু প্রোডাক্টের স্টক আগেই পুরাতন বিক্রির পরের হিসাব (যেমন আপনি গুনে বা আপনার শিটের সাথে মিলিয়ে বসিয়েছেন)। এদের SKU এখানে লিখুন, প্রতি লাইনে একটা বা কমা দিয়ে। পুরাতন অর্ডার এদের থেকে আবার কাটা হবে না। বাকি সব প্রোডাক্ট থেকে কাটা হবে। রঙের (ভ্যারিয়েশন) SKU দিলে শুধু ওই রঙ বাদ থাকবে। পরের বারের জন্য মনে রাখা হয়।",
+    "Download the full list (CSV)": "পুরো তালিকা ডাউনলোড (CSV)"
 }

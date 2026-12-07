@@ -10207,5 +10207,17 @@
     "Copy value": "Copy value",
     "Required. The forwarding address of this mailbox.": "Required. The forwarding address of this mailbox.",
     "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.",
-    "Optional. A verified address that also gets a copy of every mail.": "Optional. A verified address that also gets a copy of every mail."
+    "Optional. A verified address that also gets a copy of every mail.": "Optional. A verified address that also gets a copy of every mail.",
+    ":pieces pieces of :count products are left alone because you said their stock is already counted: :list": ":pieces pieces of :count products are left alone because you said their stock is already counted: :list",
+    ":pieces pieces of :count products are NOT taken out: the product has colours but the Nuport order names no colour, so there is nothing to take them from: :list": ":pieces pieces of :count products are NOT taken out: the product has colours but the Nuport order names no colour, so there is nothing to take them from: :list",
+    "Taken out of stock": "Taken out of stock",
+    "Left alone (already counted)": "Left alone (already counted)",
+    "Not taken out (colour missing on the order)": "Not taken out (colour missing on the order)",
+    "Stock now": "Stock now",
+    "Pieces in the old orders": "Pieces in the old orders",
+    "Stock after": "Stock after",
+    "What happens": "What happens",
+    "Stock already counted (leave these products alone)": "Stock already counted (leave these products alone)",
+    "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.": "Some products' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation's SKU leaves only that colour alone. Remembered for the next time.",
+    "Download the full list (CSV)": "Download the full list (CSV)"
 }
