@@ -768,4 +768,31 @@
     <string name="profit_step_money">Money to confirm</string>
     <string name="profit_step_money_note">Money investors sent that is not confirmed yet</string>
     <string name="proj_finished">Finished</string>
+
+    <!-- Staff portal redesign (2026-12-08) -->
+    <string name="staff_greet_morning">Good morning, %1$s</string>
+    <string name="staff_greet_afternoon">Good afternoon, %1$s</string>
+    <string name="staff_greet_evening">Good evening, %1$s</string>
+    <string name="staff_title_a">Your work</string>
+    <string name="staff_title_b">today</string>
+    <string name="staff_companies_n">%1$d companies</string>
+    <string name="staff_sales_today">Sales today</string>
+    <string name="staff_sales_week">Sales in 7 days</string>
+    <string name="staff_sales_month">Sales this month</string>
+    <string name="staff_orders_n">%1$d orders</string>
+    <string name="staff_modules">Your modules</string>
+    <string name="staff_modules_n">%1$d open to you</string>
+    <string name="staff_pipeline">Orders by stage</string>
+    <string name="staff_pipeline_note">Tap to open the orders</string>
+    <string name="staff_stage_processing">Processing</string>
+    <string name="staff_report_a">Sales</string>
+    <string name="staff_report_b">report</string>
+    <string name="staff_orders_a">Orders</string>
+    <string name="staff_orders_b">&amp; sales</string>
+    <string name="staff_open_list">Open list</string>
+    <string name="staff_all">All</string>
+    <string name="staff_watch">Keep an eye on</string>
+    <string name="staff_purchases_running">Purchases running</string>
+    <string name="staff_web_pending">Website orders waiting</string>
+    <string name="staff_nothing_here">Nothing here yet</string>
 </resources>

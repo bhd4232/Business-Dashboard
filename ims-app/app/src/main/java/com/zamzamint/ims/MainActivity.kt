@@ -12,6 +12,10 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +70,9 @@ import com.zamzamint.ims.ui.home.InvestorArea
 import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.staff.StaffOrdersScreen
+import com.zamzamint.ims.ui.staff.StaffPillNav
+import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -231,17 +238,18 @@ private val ownerTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
 )
 
+// Staff side: line icons for the pill navbar (owner 2026-12-08, staff-design/STAFF-DESIGN-PLAN.md).
 private val staffImsTabs = listOf(
-    Tab(Routes.Staff, R.string.nav_home, Icons.Rounded.Home),
-    Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Rounded.Checklist),
-    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
-    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+    Tab(Routes.Staff, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Outlined.TaskAlt),
+    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Outlined.Notifications),
+    Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
 private val staffErpTabs = listOf(
-    Tab(Routes.Staff, R.string.nav_home, Icons.Rounded.Home),
-    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
-    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+    Tab(Routes.Staff, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Outlined.Notifications),
+    Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
 private val investorTabs = listOf(
@@ -417,10 +425,13 @@ fun ImsApp() {
                     loadPending = {
                         if (s.user.hasImsAccess) repo.ceoHome(s).officePending.also { pending = it } else null
                     },
+                    loadReport = { period -> repo.salesReport(s, period) },
+                    loadOrderCounts = { repo.orders(s, null, "").counts },
                     onSignedOut = ::signedOut,
                 ) { area ->
                     when (area) {
                         StaffArea.Settings -> nav.goTab(Routes.More, Routes.Staff)
+                        StaffArea.Notifications -> nav.goTab(Routes.Notifications, Routes.Staff)
                         StaffArea.Profile -> nav.navigate(Routes.Profile)
                         StaffArea.ImsApprovals -> nav.goTab(Routes.OfficeWork, Routes.Staff)
                         StaffArea.ImsCenter -> nav.navigate(Routes.Investment)
@@ -594,6 +605,19 @@ fun ImsApp() {
             }
             composable(Routes.Orders) {
                 val s = session ?: return@composable
+                // Staff side gets the new Staff look; the CEO keeps the old page (owner 2026-12-08).
+                if (officeMode == OfficeMode.Staff) {
+                    StaffOrdersScreen(
+                        s,
+                        load = { status, q -> repo.orders(s, status, q) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                        onCustomers = { nav.navigate(Routes.Customers) },
+                        onNewOrder = { nav.navigate(Routes.OrderCreate) },
+                        onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                    )
+                    return@composable
+                }
                 OrdersScreen(
                     s,
                     load = { status, q -> repo.orders(s, status, q) },
@@ -739,6 +763,10 @@ fun ImsApp() {
             }
             composable(Routes.Reports) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffReportsScreen(s, load = { period -> repo.salesReport(s, period) }, onSignedOut = ::signedOut, onBack = back)
+                    return@composable
+                }
                 ReportsScreen(s, load = { period -> repo.salesReport(s, period) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Courier) {
@@ -1069,7 +1097,11 @@ fun ImsApp() {
         }
         if (showBar) {
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, if (it.route == Routes.OfficeWork) pending else 0) }
-            GlassBottomBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
+            if (session?.user?.role == AppRole.Office && officeMode == OfficeMode.Staff) {
+                StaffPillNav(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
+            } else {
+                GlassBottomBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
+            }
         }
       }
       }

@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Staff portal design plan (sample only)
+## 2026-12-08 (latest) — IMS Android app: new Staff portal look (Staff side only)
+
+Owner approved the Staff design sample and said "continue"; answered: Staff pill navbar may be switched in `MainActivity.kt`, new look for ERP pages is Staff-only, new `staff_*` strings allowed.
+
+- **New:** `ims-app/.../ui/staff/StaffKit.kt` (Staff colours, light-weight font, lime hero card, bar chart with striped highlight, module tile, row, KPI strip, search, pill navbar) and `ui/staff/StaffPages.kt` (`StaffReportsScreen`, `StaffOrdersScreen`, `StaffPageFrame`).
+- **Changed:** `ui/home/StaffHomeScreen.kt` rebuilt (greeting, period chips, sales card from `office/reports/sales`, module grid with order / low-stock counts, "Orders by stage" chart from `office/orders` counts, Investment office rows). `MainActivity.kt`: Staff tabs use line icons and the new `StaffPillNav`; Orders and Reports routes open the Staff pages when the office mode is Staff; the CEO keeps the old pages and bar. `values/strings.xml` + `values-bn/strings.xml`: 25 new `staff_*` keys.
+- **Not changed:** CEO 3D home, Investor side, shared components (`SoftBento.kt`, `Components.kt`, `Pages.kt`, `Theme.kt`), server code.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN key, placeholder, empty and apostrophe checks (same rules as `ImsAppStringsParityTest`) pass. **Not yet checked on a phone/emulator** — screenshots next.
+- **Needs Bangla review:** `staff_greet_afternoon` ("শুভ দুপুর"), `staff_web_pending`.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff portal design plan (sample only)
 
 Owner asked for a full redesign of the Staff side only (CEO 3D home and Investor side unchanged), based on four reference images, plan first and a design sample before code.
 

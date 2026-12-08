@@ -2,6 +2,8 @@
 
 ### Added
 
+- **IMS Android app — new Staff portal look (Staff side only).** Staff Home rebuilt to the owner-approved sample (`docs/mobile-app/staff-design/`): greeting with role and company, Today / 7 days / month chips, one lime "sales" card (period sales, collected today, customer due), module grid with line icons and counts (new orders, low stock), "Orders by stage" chart, Investment office rows. New floating pill navbar for the Staff side, and Staff-only versions of the Sales report and Orders pages. All figures come from the existing `office/reports/sales` and `office/orders` APIs with the same permission checks; the CEO 3D home, the CEO's ERP pages and the Investor side are unchanged. New strings `staff_*` in English and Bangla.
+
 - **IMS app: the Investment area made whole for the executive.**
   - **Investors:** the list has a Bento summary (total; KYC done / to check / missing) and a "+" with two choices: send an invite, or add the investor by the office. Adding uses the web's New investor rules: `investments.manage`; a person only; name, phone and NID required; one phone and one NID per company; the NID front and back are scanned with Google's document scanner and saved as "investor_nid" papers in private storage.
   - **One investor:** details (masked ID), KYC (opens the KYC review), nominees, payment accounts, papers (only `investments.manage`, every download logged) and investments, all on one page.
