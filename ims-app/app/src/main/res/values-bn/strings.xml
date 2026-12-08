@@ -480,4 +480,27 @@
     <string name="purchase_shipments_title">শিপমেন্ট</string>
     <string name="purchase_advance_btn">পরের ধাপে নিন</string>
     <string name="supplier_payable">পাওনা</string>
+
+    <!-- ERP Products -->
+    <string name="products_title">পণ্য তালিকা</string>
+    <string name="product_new">+ নতুন পণ্য</string>
+    <string name="product_new_title">নতুন পণ্য যোগ</string>
+    <string name="product_filter_all">সব</string>
+    <string name="product_filter_low">কম স্টক</string>
+    <string name="product_filter_coming_soon">শীঘ্রই আসছে</string>
+    <string name="product_name_en">পণ্যের নাম (ইংরেজি)</string>
+    <string name="product_name_bn">বাংলা নাম (ইচ্ছা হলে)</string>
+    <string name="product_sku">SKU (ইচ্ছা হলে)</string>
+    <string name="product_category">ক্যাটাগরি</string>
+    <string name="product_cost_price">ক্রয়মূল্য</string>
+    <string name="product_sale_price">বিক্রয়মূল্য</string>
+    <string name="product_opening_stock">শুরুর স্টক</string>
+    <string name="product_reorder_level">রিঅর্ডার লেভেল</string>
+    <string name="product_status_label">অবস্থা</string>
+    <string name="product_active_label">স্টোরে চালু</string>
+    <string name="product_inactive">বন্ধ</string>
+    <string name="product_edit_btn">দাম ও তথ্য বদলান</string>
+    <string name="product_photo_btn">ছবি আপলোড করুন</string>
+    <string name="product_variants_title">ভ্যারিয়েশন</string>
+    <string name="product_create_submit">পণ্য সংরক্ষণ করুন</string>
 </resources>

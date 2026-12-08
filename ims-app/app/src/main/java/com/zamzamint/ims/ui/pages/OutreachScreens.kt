@@ -119,7 +119,7 @@ private fun readPhoto(context: Context, uri: Uri): Photo? = runCatching {
 
 /** "Take a photo" and "From gallery", the list of chosen pictures, and a way to clear it. */
 @Composable
-private fun PhotoPicker(photos: MutableList<Uri>, max: Int, enabled: Boolean) {
+internal fun PhotoPicker(photos: MutableList<Uri>, max: Int, enabled: Boolean) {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -153,7 +153,7 @@ private fun PhotoPicker(photos: MutableList<Uri>, max: Int, enabled: Boolean) {
 }
 
 /** Reads the chosen pictures only when the form is sent; returns null when one could not be read. */
-private suspend fun readPhotos(context: Context, uris: List<Uri>): List<Photo>? = withContext(Dispatchers.IO) {
+internal suspend fun readPhotos(context: Context, uris: List<Uri>): List<Photo>? = withContext(Dispatchers.IO) {
     val photos = uris.map { readPhoto(context, it) }
     if (photos.any { it == null }) null else photos.filterNotNull()
 }

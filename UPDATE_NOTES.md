@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: ERP Inventory, Purchases, Suppliers & live O20 CEO Warehouse tile
+## 2026-12-08 (latest) — IMS Android app: ERP Products module (list, detail, quick edit, add product with phone camera/gallery photo)
+
+Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
+
+- **Server:** new `app/Http/Controllers/Api/MobileApp/OfficeProductsController.php` + 6 routes in `routes/api.php` (`GET office/products`, `GET office/products/categories`, `GET office/products/{company}/{product}`, `POST office/products/{company}`, `PATCH office/products/{company}/{product}`, `POST office/products/{company}/{product}/image`). Uses `Product`, `Category`, `CompanyMedia` public disk, and `Product::setStockFromProductForm()` (ledger `StockMovement`) directly. New `tests/Feature/Api/MobileAppProductsApiTest.php`.
+- **App:** `data/Api.kt` + `data/Repository.kt` (Products DTOs, 6 calls including multipart photo upload & PATCH update, sample data), `ui/pages/OutreachScreens.kt` (`PhotoPicker` & `readPhotos` made `internal` for reuse), new `ui/pages/ProductsScreens.kt` (`ProductsScreen`, `ProductDetailScreen` with `EditProductDialog` & `UploadProductPhotoDialog`, `CreateProductScreen` with camera/gallery photo), `StaffHomeScreen.kt` (Products tile live), `MainActivity.kt` (3 new routes), 21 new bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParityTest|TranslationParity"` — 88 passed; `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: ERP Inventory, Purchases, Suppliers & live O20 CEO Warehouse tile
 
 Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
 

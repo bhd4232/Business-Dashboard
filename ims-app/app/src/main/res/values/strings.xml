@@ -485,4 +485,27 @@
     <string name="purchase_shipments_title">Shipments</string>
     <string name="purchase_advance_btn">Advance status</string>
     <string name="supplier_payable">Payable</string>
+
+    <!-- ERP Products -->
+    <string name="products_title">Products</string>
+    <string name="product_new">+ New product</string>
+    <string name="product_new_title">New product</string>
+    <string name="product_filter_all">All</string>
+    <string name="product_filter_low">Low stock</string>
+    <string name="product_filter_coming_soon">Coming soon</string>
+    <string name="product_name_en">Product name (English)</string>
+    <string name="product_name_bn">Bangla name (optional)</string>
+    <string name="product_sku">SKU (optional)</string>
+    <string name="product_category">Category</string>
+    <string name="product_cost_price">Cost price</string>
+    <string name="product_sale_price">Sale price</string>
+    <string name="product_opening_stock">Opening stock</string>
+    <string name="product_reorder_level">Reorder level</string>
+    <string name="product_status_label">Status</string>
+    <string name="product_active_label">Active on store</string>
+    <string name="product_inactive">Inactive</string>
+    <string name="product_edit_btn">Edit details</string>
+    <string name="product_photo_btn">Upload photo</string>
+    <string name="product_variants_title">Variations</string>
+    <string name="product_create_submit">Save product</string>
 </resources>

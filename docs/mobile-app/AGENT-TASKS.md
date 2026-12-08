@@ -39,9 +39,10 @@
 | [ ] | ২১ | Courier ও Fraud Check-এর API নকশা | `feature/ims-app-courier-plan` | বাকি |
 | [ ] | ২২ | Email/SMS ও Sales Report-এর API নকশা | `feature/ims-app-email-report-plan` | বাকি |
 | [ ] | ২৩ | Orders ও Customers-এর JSON unit test | `feature/ims-app-orders-json-tests` | বাকি |
+| [ ] | ২৪ | Inventory, Purchases ও Products-এর JSON unit test | `feature/ims-app-inventory-products-json-tests` | বাকি |
 
-> **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08), এবং মালিক বনাম কর্মচারীর Role Split + Staff ERP Home শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
-> মূল agent এখন O17–O19 করছে (`OfficeOutreachController.php`, `Api.kt`, `Repository.kt`, নতুন app screen, `routes/api.php`, `lang/*.json`)। এই file-গুলো ছোঁবে না।
+> **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। Role Split, Orders/Sales, Inventory/Purchasing (O20 Warehouse টাইলসহ) ও Products মডিউল শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
+> মূল agent-এর file-গুলো (`Api.kt`, `Repository.kt`, `ui/pages/*.kt`, `MainActivity.kt`, `routes/api.php`, `lang/*.json`, `CHANGELOG.md`, `UPDATE_NOTES.md`) ছোঁবে না।
 
 ## সবার জন্য একই নিয়ম
 
@@ -288,4 +289,13 @@
   - `OrderList` (`counts` + `items`, nullable `tracking_code`/`customer_phone`)
   - `OrderDetail` (`items`, `payments`, `allowed_stages` with `reason_required`, `payment_methods`, nullable `courier`)
   - `CustomerRow` ও `CustomerDetail` (`recent_orders`, টাকার মান decimal string)
+- চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।
+
+## কাজ ২৪ — Inventory, Purchases ও Products-এর JSON unit test
+
+- নতুন file: `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonInventoryProductsTest.kt`
+- `ApiJsonTest.kt`-এর একই `Json` setting ব্যবহার করো।
+- `OfficeInventoryController.php` ও `OfficeProductsController.php` পড়ে JSON আকার নাও, আর যাচাই করো:
+  - `StockList` (`warehouses`, `damage_sources`, `items`), `PurchaseRow`, `PurchaseDetail` (`flow`, `items`, `shipments`, `allowed_transitions`), `SupplierRow`
+  - `ProductList`, `ProductDetail` (`variants`, nullable `name_bn`/`image_url`), `ProductCategoriesResponse`
 - চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।

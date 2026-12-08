@@ -75,6 +75,7 @@ import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
 import com.zamzamint.ims.ui.pages.CreateOrderScreen
+import com.zamzamint.ims.ui.pages.CreateProductScreen
 import com.zamzamint.ims.ui.pages.CustomerDetailScreen
 import com.zamzamint.ims.ui.pages.CustomersScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
@@ -82,6 +83,8 @@ import com.zamzamint.ims.ui.pages.InventoryScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
 import com.zamzamint.ims.ui.pages.OrderDetailScreen
 import com.zamzamint.ims.ui.pages.OrdersScreen
+import com.zamzamint.ims.ui.pages.ProductDetailScreen
+import com.zamzamint.ims.ui.pages.ProductsScreen
 import com.zamzamint.ims.ui.pages.PurchaseDetailScreen
 import com.zamzamint.ims.ui.pages.PurchasesScreen
 import com.zamzamint.ims.ui.pages.SuppliersScreen
@@ -160,6 +163,9 @@ private object Routes {
     const val Purchases = "purchases"
     const val PurchaseOne = "purchases/{company}/{id}"
     const val Suppliers = "suppliers"
+    const val Products = "products"
+    const val ProductCreate = "products/new"
+    const val ProductOne = "products/{company}/{id}"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -367,6 +373,7 @@ fun ImsApp() {
                         StaffArea.ImsProjects -> nav.navigate(Routes.Projects)
                         StaffArea.ImsCompanies -> nav.navigate(Routes.AllCompanies)
                         StaffArea.Orders -> nav.navigate(Routes.Orders)
+                        StaffArea.Products -> nav.navigate(Routes.Products)
                         StaffArea.Inventory -> nav.navigate(Routes.Inventory)
                         StaffArea.Purchasing -> nav.navigate(Routes.Purchases)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
@@ -623,6 +630,44 @@ fun ImsApp() {
             composable(Routes.Suppliers) {
                 val s = session ?: return@composable
                 SuppliersScreen(s, load = { q -> repo.suppliers(s, q) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Products) {
+                val s = session ?: return@composable
+                ProductsScreen(
+                    s,
+                    load = { q, status, low -> repo.products(s, q, status, low) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onNewProduct = { nav.navigate(Routes.ProductCreate) },
+                    onOpenProduct = { p -> nav.navigate("products/${p.companyId}/${p.id}") },
+                )
+            }
+            composable(Routes.ProductCreate) {
+                val s = session ?: return@composable
+                CreateProductScreen(
+                    s,
+                    loadOptions = { repo.productCategories(s) },
+                    onCreate = { companyId, form -> repo.createProduct(s, companyId, form) },
+                    onCreated = { created ->
+                        nav.navigate("products/${created.companyId}/${created.id}") {
+                            popUpTo(Routes.ProductCreate) { inclusive = true }
+                        }
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.ProductOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ProductDetailScreen(
+                    s,
+                    load = { repo.product(s, company, id) },
+                    onUpdate = { body -> repo.updateProduct(s, company, id, body) },
+                    onUploadPhoto = { photo -> repo.uploadProductImage(s, company, id, photo) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.Proposals) {
                 val s = session ?: return@composable

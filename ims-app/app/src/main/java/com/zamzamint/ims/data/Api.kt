@@ -14,6 +14,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.PartMap
@@ -1046,6 +1047,27 @@ interface ImsApi {
     @GET("api/v1/app/office/suppliers")
     suspend fun suppliers(@Query("q") q: String? = null): ItemList<SupplierRow>
 
+    // ERP Products
+    @GET("api/v1/app/office/products")
+    suspend fun products(@Query("q") q: String? = null, @Query("status") status: String? = null, @Query("low_stock") lowStock: Int? = null): ProductList
+
+    @GET("api/v1/app/office/products/categories")
+    suspend fun productCategories(): ProductCategoriesResponse
+
+    @GET("api/v1/app/office/products/{company}/{id}")
+    suspend fun product(@Path("company") company: Long, @Path("id") id: Long): ProductDetail
+
+    @Multipart
+    @POST("api/v1/app/office/products/{company}")
+    suspend fun createProduct(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part image: MultipartBody.Part?): ProductDetail
+
+    @PATCH("api/v1/app/office/products/{company}/{id}")
+    suspend fun updateProduct(@Path("company") company: Long, @Path("id") id: Long, @Body body: UpdateProductRequest): ProductDetail
+
+    @Multipart
+    @POST("api/v1/app/office/products/{company}/{id}/image")
+    suspend fun uploadProductImage(@Path("company") company: Long, @Path("id") id: Long, @Part image: MultipartBody.Part): ProductDetail
+
     // Investor
     @GET("api/v1/app/investor/projects")
     suspend fun myProjects(): ItemList<MyProject>
@@ -1428,6 +1450,110 @@ data class SupplierRow(
     val phone: String? = null,
     val email: String? = null,
     val balance: String = "0.00",
+)
+
+// ---- ERP Products DTOs ----
+
+@Serializable
+data class ProductRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    @SerialName("sale_price") val salePrice: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    @SerialName("is_low_stock") val isLowStock: Boolean = false,
+    val status: String = "available",
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("image_url") val imageUrl: String? = null,
+)
+
+@Serializable
+data class ProductList(
+    @SerialName("can_create") val canCreate: Boolean = false,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val items: List<ProductRow> = emptyList(),
+)
+
+@Serializable
+data class CategoryOption(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+)
+
+@Serializable
+data class ProductCategoriesResponse(
+    val companies: List<OrderCompanyOption> = emptyList(),
+    val categories: List<CategoryOption> = emptyList(),
+    val statuses: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class ProductVariantDetail(
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val price: String = "0.00",
+    val stock: Int = 0,
+)
+
+@Serializable
+data class ProductDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("name_bn") val nameBn: String? = null,
+    val sku: String? = null,
+    val barcode: String? = null,
+    val unit: String = "pcs",
+    @SerialName("category_id") val categoryId: Long? = null,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    @SerialName("sale_price") val salePrice: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    val status: String = "available",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("is_active") val isActive: Boolean = true,
+    val description: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val variants: List<ProductVariantDetail> = emptyList(),
+)
+
+@Serializable
+data class UpdateProductRequest(
+    val name: String? = null,
+    @SerialName("name_bn") val nameBn: String? = null,
+    val sku: String? = null,
+    @SerialName("cost_price") val costPrice: String? = null,
+    @SerialName("sale_price") val salePrice: String? = null,
+    @SerialName("reorder_level") val reorderLevel: Int? = null,
+    val status: String? = null,
+    @SerialName("is_active") val isActive: Boolean? = null,
+    val description: String? = null,
+)
+
+data class NewProductForm(
+    val name: String,
+    val nameBn: String = "",
+    val sku: String = "",
+    val categoryId: Long? = null,
+    val costPrice: String,
+    val salePrice: String,
+    val openingStock: String = "",
+    val reorderLevel: String = "5",
+    val status: String = "available",
+    val description: String = "",
+    val photo: Photo? = null,
 )
 
 object ApiFactory {

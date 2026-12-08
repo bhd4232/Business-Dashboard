@@ -220,6 +220,49 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.suppliers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
         else call { it.suppliers(q.trim().ifBlank { null }) }.items
 
+    // ---- ERP Products ----
+    suspend fun products(session: Session, q: String, status: String?, lowOnly: Boolean): ProductList =
+        if (session.sample) SampleData.products(q, status, lowOnly)
+        else call { it.products(q.trim().ifBlank { null }, status?.takeIf { it.isNotBlank() && it != "all" }, if (lowOnly) 1 else null) }
+
+    suspend fun productCategories(session: Session): ProductCategoriesResponse =
+        if (session.sample) SampleData.productCategories else call { it.productCategories() }
+
+    suspend fun product(session: Session, company: Long, id: Long): ProductDetail =
+        if (session.sample) SampleData.productDetail else call { it.product(company, id) }
+
+    suspend fun createProduct(session: Session, company: Long, form: NewProductForm): ProductDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> {
+            put("name", form.name.trim().toRequestBody(text))
+            if (form.nameBn.isNotBlank()) put("name_bn", form.nameBn.trim().toRequestBody(text))
+            if (form.sku.isNotBlank()) put("sku", form.sku.trim().toRequestBody(text))
+            form.categoryId?.let { put("category_id", it.toString().toRequestBody(text)) }
+            put("cost_price", form.costPrice.trim().toRequestBody(text))
+            put("sale_price", form.salePrice.trim().toRequestBody(text))
+            if (form.openingStock.isNotBlank()) put("opening_stock", form.openingStock.trim().toRequestBody(text))
+            if (form.reorderLevel.isNotBlank()) put("reorder_level", form.reorderLevel.trim().toRequestBody(text))
+            put("status", form.status.toRequestBody(text))
+            if (form.description.isNotBlank()) put("description", form.description.trim().toRequestBody(text))
+        }
+        val imagePart = form.photo?.let { p ->
+            MultipartBody.Part.createFormData("image", "product.jpg", p.bytes.toRequestBody(p.type.toMediaType()))
+        }
+        return call { it.createProduct(company, fields, imagePart) }
+    }
+
+    suspend fun updateProduct(session: Session, company: Long, id: Long, body: UpdateProductRequest): ProductDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.updateProduct(company, id, body) }
+    }
+
+    suspend fun uploadProductImage(session: Session, company: Long, id: Long, photo: Photo): ProductDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val part = MultipartBody.Part.createFormData("image", "product.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        return call { it.uploadProductImage(company, id, part) }
+    }
+
     // ---- Office ----
     suspend fun investors(session: Session, q: String): List<InvestorRow> =
         if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
@@ -826,6 +869,29 @@ object SampleData {
     val suppliers = listOf(
         SupplierRow(1, "Sample Company", "BDT", 1, "Shenzhen Solar Co.", "Shenzhen Ltd", "+86 13800000001", "sales@shenzhen.test", "150000.00"),
         SupplierRow(1, "Sample Company", "BDT", 2, "Guangzhou Electronics", null, "+86 13900000002", null, "0.00"),
+    )
+    private val sampleProducts = listOf(
+        ProductRow(1, "Sample Company", "BDT", 1, "Solar Table Fan", "SF-001", "Solar Fans", "950.00", "1800.00", 25, 10, false, "available", true, null),
+        ProductRow(1, "Sample Company", "BDT", 2, "Mini Quran Lamp", "MQ-002", "Gift Items", "350.00", "750.00", 3, 10, true, "available", true, null),
+        ProductRow(1, "Sample Company", "BDT", 3, "Rechargeable Blender", "RB-003", "Gadgets", "1100.00", "2100.00", 0, 5, true, "coming_soon", true, null),
+    )
+    fun products(q: String, status: String?, lowOnly: Boolean) = ProductList(
+        canCreate = true, canUpdate = true,
+        items = sampleProducts.filter { row ->
+            (status.isNullOrBlank() || status == "all" || row.status == status) &&
+                (!lowOnly || row.isLowStock) &&
+                (q.isBlank() || row.name.contains(q, true) || (row.sku?.contains(q, true) == true))
+        },
+    )
+    val productCategories = ProductCategoriesResponse(
+        companies = listOf(OrderCompanyOption(1, "Sample Company", "BDT")),
+        categories = listOf(CategoryOption(1, 1, "Solar Fans"), CategoryOption(1, 2, "Gift Items"), CategoryOption(1, 3, "Gadgets")),
+        statuses = listOf(Choice("available", "Available"), Choice("coming_soon", "Coming Soon")),
+    )
+    val productDetail = ProductDetail(
+        1, "Sample Company", "BDT", 1, "Solar Table Fan", "সোলার টেবিল ফ্যান", "SF-001", null, "pcs", 1, "Solar Fans",
+        "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
+        listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
     )
     fun profile(user: AppUser) = ProfileInfo(
         name = user.name,

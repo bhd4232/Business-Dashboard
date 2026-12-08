@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorCo
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
+use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
@@ -169,6 +170,14 @@ Route::prefix('v1/app')
             Route::get('purchases/{company}/{purchase}', [MobileAppOfficeInventoryController::class, 'purchaseShow'])->whereNumber(['company', 'purchase']);
             Route::post('purchases/{company}/{purchase}/advance', [MobileAppOfficeInventoryController::class, 'purchaseAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::get('suppliers', [MobileAppOfficeInventoryController::class, 'suppliers']);
+
+            // ERP Products (inventory.view / inventory.create / inventory.update; independent of ims.office.access).
+            Route::get('products', [MobileAppOfficeProductsController::class, 'index']);
+            Route::get('products/categories', [MobileAppOfficeProductsController::class, 'categories']);
+            Route::get('products/{company}/{product}', [MobileAppOfficeProductsController::class, 'show'])->whereNumber(['company', 'product']);
+            Route::post('products/{company}', [MobileAppOfficeProductsController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::patch('products/{company}/{product}', [MobileAppOfficeProductsController::class, 'update'])->whereNumber(['company', 'product'])->middleware('throttle:30,1');
+            Route::post('products/{company}/{product}/image', [MobileAppOfficeProductsController::class, 'uploadImage'])->whereNumber(['company', 'product'])->middleware('throttle:20,1');
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);

@@ -216,7 +216,7 @@ fun StaffHomeScreen(
 private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
     ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Rounded.ShoppingCart, user.hasPermission("sales.view") || user.hasPermission("crm.view"), live = true),
     ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Rounded.LocalShipping, user.hasPermission("sales.view")),
-    ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Rounded.Inventory2, user.hasPermission("inventory.view")),
+    ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Rounded.Inventory2, user.hasPermission("inventory.view"), live = true),
     ErpModuleTile(StaffArea.Inventory, R.string.erp_inventory, Icons.Rounded.Warehouse, user.hasPermission("inventory.view"), live = true),
     ErpModuleTile(StaffArea.Purchasing, R.string.erp_purchasing, Icons.Rounded.ShoppingBag, user.hasPermission("purchasing.view"), live = true),
     ErpModuleTile(StaffArea.Reports, R.string.erp_reports, Icons.AutoMirrored.Rounded.ShowChart, user.hasPermission("reports.view") || user.hasPermission("finance.dashboard")),
