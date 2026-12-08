@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investment pages checked on the phone
+## 2026-12-08 (latest) — IMS Android app: Staff portal design plan (sample only)
+
+Owner asked for a full redesign of the Staff side only (CEO 3D home and Investor side unchanged), based on four reference images, plan first and a design sample before code.
+
+- **Files:** `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` (plan, in Bangla), `staff-mockup.html` + `staff-mockup.png` (4 sample screens: Staff home top/scrolled, Sales report, Orders), `docs/mobile-app/references/staff-samples/01`–`04` (owner's reference images).
+- **No app or server code changed.** Open owner questions are listed in the plan §4 (navbar in `MainActivity.kt`, whether ERP pages change for the CEO too, new strings).
+- **Verified:** mockup rendered with Playwright and checked by eye.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Investment pages checked on the phone
 
 Owner asked to look at the new Investment pages on the Nokia G10 ("Open as CEO") and fix what is wrong.
 
