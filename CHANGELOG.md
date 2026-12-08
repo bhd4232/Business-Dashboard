@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.157.0] - 2026-12-07
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **"Stock for imported orders": a list of products whose stock is already counted, and the full list as a spreadsheet.** Owner report 2026-12-06 (old Nuport orders do not match the stock; the stock still shows pieces that should be gone). On the live ERP the earlier button had never been run (its preview said 0 orders already taken out, 1,095 orders / 70,854 pieces / 88 products waiting, 60 products going below zero). The stock in the ERP is not one thing: for some products it is the old total (the ledger holds the received lots, so the old sales must come off), for others it was counted or corrected after the sales (the 606 and 608 Solar Fan figures equal the owner's sheet) and taking the old orders off again would count them twice. The dialog has a new box **Stock already counted (leave these products alone)**: type the SKUs (one per line or separated by commas, a colour's SKU leaves only that colour), they are remembered for the next time, and every other product is taken out as before. After a preview, the notification has **Download the full list (CSV)**: every product or colour with its stock now, the pieces in the old orders, the stock after, and what happens to it (taken out, left alone, not taken out), the lowest first. The CLI has `orders:deduct-nuport-stock ... --skip=SKU,SKU`. The preview and the result also say how many pieces were left alone.
@@ -22,7 +26,6 @@
 ### Technical Notes
 
 - **IMS app:** new table `mobile_app_tokens` (migration `2026_12_06_100000_create_mobile_app_tokens_table`; deploy runs `php artisan migrate`). `mobile_app_tokens.user_id` is listed in `UserTrashService::NOT_RECORDS`. New `App\Models\MobileAppToken`, `App\Http\Middleware\AuthenticateMobileApp`, `App\Http\Controllers\Api\MobileApp\*`, `InvestorBusinessSwitchService::usableCompanyFor()`. Tests: `tests/Feature/Api/MobileAppApiTest.php` (30).
-
 ## [2.156.0] - 2026-12-07
 
 **Release type:** Minor Feature Update
