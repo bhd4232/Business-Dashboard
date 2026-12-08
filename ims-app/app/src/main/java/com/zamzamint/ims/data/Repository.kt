@@ -335,6 +335,13 @@ class Repository(private val context: Context) {
     suspend fun project(session: Session, company: Long, id: Long): ProjectDetail =
         if (session.sample) SampleData.projectDetail(id) else call { it.project(company, id) }
 
+    // O22 Investor groups (read only).
+    suspend fun groups(session: Session): List<GroupRow> =
+        if (session.sample) SampleData.groups else call { it.groups() }.items
+
+    suspend fun group(session: Session, company: Long, id: Long): GroupDetail =
+        if (session.sample) SampleData.groupDetail(id) else call { it.group(company, id) }
+
     suspend fun money(session: Session): List<MoneyRow> =
         if (session.sample) SampleData.money else call { it.money() }.items
 
@@ -635,21 +642,47 @@ class Repository(private val context: Context) {
     }
 
     // ---- Office: add an investor, investment papers ----
-    suspend fun newInvestorOptions(session: Session): List<Choice> =
-        if (session.sample) listOf(Choice("1", "Sample Company")) else call { it.newInvestorOptions() }.companies
+    suspend fun newInvestorOptions(session: Session): List<Choice> = manageOptions(session).companies
+
+    /** Companies, durations, statuses and the web's default profit split for the office's "add" forms. */
+    suspend fun manageOptions(session: Session): CompanyChoices =
+        if (session.sample) SampleData.manageOptions else call { it.newInvestorOptions() }
+
+    suspend fun saveNominees(session: Session, company: Long, id: Long, nominees: List<NomineeInput>): String? =
+        sampleGuard(session) { call { it.saveNominees(company, id, NomineesRequest(nominees)) }.message }
+
+    suspend fun addProject(session: Session, company: Long, project: NewProject): String? =
+        sampleGuard(session) { call { it.addProject(company, project) }.message }
 
     suspend fun addInvestor(session: Session, form: NewInvestor): String? = sampleGuard(session) {
         val text = "text/plain".toMediaType()
         val fields = buildMap<String, RequestBody> {
-            put("name", form.name.trim().toRequestBody(text))
-            put("phone", form.phone.trim().toRequestBody(text))
-            put("nid_number", form.nidNumber.trim().toRequestBody(text))
-            if (form.guardianName.isNotBlank()) put("guardian_name", form.guardianName.trim().toRequestBody(text))
-            if (form.dateOfBirth.isNotBlank()) put("date_of_birth", form.dateOfBirth.trim().toRequestBody(text))
-            if (form.email.isNotBlank()) put("email", form.email.trim().toRequestBody(text))
-            if (form.address.isNotBlank()) put("address", form.address.trim().toRequestBody(text))
+            fun add(key: String, value: String) { if (value.isNotBlank()) put(key, value.trim().toRequestBody(text)) }
+            add("investor_type", if (form.isCompany) "company" else "individual")
+            add("name", form.name)
+            add("phone", form.phone)
+            add("email", form.email)
+            add("address", form.address)
+            if (form.isCompany) {
+                add("trade_licence_number", form.tradeLicenceNumber)
+                add("tin_number", form.tinNumber)
+                add("representative_name", form.representativeName)
+                add("representative_designation", form.representativeDesignation)
+                add("representative_nid", form.representativeNid)
+                add("representative_phone", form.representativePhone)
+            } else {
+                add("nid_number", form.nidNumber)
+                add("guardian_name", form.guardianName)
+                add("date_of_birth", form.dateOfBirth)
+                if (form.nominees.isNotEmpty()) put("nominees", ApiFactory.json.encodeToString(kotlinx.serialization.builtins.ListSerializer(NomineeInput.serializer()), form.nominees).toRequestBody(text))
+            }
         }
-        call { it.addInvestor(form.companyId, fields, photoParts("nid_files[]", form.nidPictures)) }.message
+        val parts = if (form.isCompany) {
+            photoParts("trade_licence_files[]", form.tradeLicencePictures) + photoParts("tin_files[]", form.tinPictures) + photoParts("representative_nid_files[]", form.representativeNidPictures)
+        } else {
+            photoParts("nid_files[]", form.nidPictures)
+        }
+        call { it.addInvestor(form.companyId, fields, parts) }.message
     }
 
     suspend fun officeDocuments(session: Session): List<DocumentRow> =
@@ -794,13 +827,13 @@ object SampleData {
     )
 
     val investors = listOf(
-        InvestorRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", "verified", "active", "500000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", "verified", "active", "500000.00", listOf(GroupTag(1, "G1"))),
         InvestorRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01700000002", "pending", "pending", "250000.00"),
-        InvestorRow(1, "Sample Company", "BDT", 3, "Abdul Hakim", "01700000003", "verified", "active", "1200000.00"),
-        InvestorRow(1, "Sample Company", "BDT", 4, "Nusrat Jahan", "01700000004", "verified", "active", "350000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 3, "Abdul Hakim", "01700000003", "verified", "active", "1200000.00", listOf(GroupTag(1, "G1"), GroupTag(2, "G2"))),
+        InvestorRow(1, "Sample Company", "BDT", 4, "Nusrat Jahan", "01700000004", "verified", "active", "350000.00", listOf(GroupTag(2, "G2"))),
         InvestorRow(1, "Sample Company", "BDT", 5, "Sajid Hasan", "01700000005", "rejected", "active", "150000.00"),
         InvestorRow(1, "Sample Company", "BDT", 6, "Farhana Akter", "01700000006", "not_submitted", null, "0.00"),
-        InvestorRow(1, "Sample Company", "BDT", 7, "Mizanur Rahman", "01700000007", "verified", "active", "800000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 7, "Mizanur Rahman", "01700000007", "verified", "active", "800000.00", listOf(GroupTag(3, "G3"))),
         InvestorRow(1, "Sample Company", "BDT", 8, "Tania Sultana", "01700000008", "pending", "active", "200000.00"),
         InvestorRow(1, "Sample Company", "BDT", 9, "Kamal Hossain", "01700000009", "verified", "closed", "600000.00"),
         InvestorRow(1, "Sample Company", "BDT", 10, "Shirin Akhter", "01700000010", "not_submitted", null, "0.00"),
@@ -827,23 +860,72 @@ object SampleData {
     }
     val investorDetail get() = investorDetail(1)
     val projects = listOf(
-        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Solar fan import", "running", "G-01 — Summer stock", "1500000.00", "1500000.00", "2026-09-01", "2026-12-31"),
+        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Solar fan import", "running", "G1 — Gadget import", "1500000.00", "1500000.00", "2026-09-01", "2026-12-31"),
         ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Gift items for Eid", "open", null, "2000000.00", "400000.00", "2027-01-01", null),
-        ProjectRow(1, "Sample Company", "BDT", 3, "P-003", "Power bank batch", "running", "G-01 — Summer stock", "900000.00", "850000.00", "2026-10-15", "2027-01-15"),
+        ProjectRow(1, "Sample Company", "BDT", 3, "P-003", "Power bank batch", "running", "G2 — Machine parts", "900000.00", "850000.00", "2026-10-15", "2027-01-15"),
         ProjectRow(1, "Sample Company", "BDT", 4, "P-004", "Smart watch import", "closed", null, "1200000.00", "1200000.00", "2026-05-01", "2026-08-30"),
         ProjectRow(1, "Sample Company", "BDT", 5, "P-005", "LED bulb wholesale", "settled", null, "600000.00", "600000.00", "2026-03-01", "2026-06-15"),
     )
     fun projectDetail(id: Long): ProjectDetail {
         val p = projects.firstOrNull { it.id == id } ?: projects.first()
         val people = investors.filter { it.lifetimeInvested != "0.00" }.take(4)
+        val inGroup = p.group != null
         return ProjectDetail(
             1, "Sample Company", "BDT", p.id, p.code, p.name, p.status, p.group, p.target, p.invested, p.startDate, p.endDate,
-            sampleShares(people, p.invested),
+            groupId = if (inGroup) (if (p.id == 3L) 2 else 1) else null, sequence = if (inGroup) (if (p.id == 1L) 3 else 2) else null,
+            companyContribution = if (p.id == 1L) "500000.00" else "0.00",
+            investorSharePercent = 40.0, partnerSharePercent = 10.0, companySharePercent = 50.0,
+            investors = sampleShares(people, p.invested),
             investorCount = people.size,
             documents = listOf(DocumentRow(1, 3, "Sample Company", "Project contract", "${p.code} — ${p.name}", "2026-09-01")),
         )
     }
     val projectDetail get() = projectDetail(1)
+
+    // O22 Investor groups (sample).
+    private fun sampleDay(monthsFromNow: Long, day: Int = 1) = java.time.YearMonth.now().plusMonths(monthsFromNow).atDay(day).toString()
+    private fun sampleCycle(seq: Int, startMonths: Long, status: String, invested: String, company: String = "0.00", id: Long = seq.toLong()) =
+        GroupProjectLine(id, seq, status, sampleDay(startMonths), java.time.YearMonth.now().plusMonths(startMonths + 1).atEndOfMonth().toString(), "P-%03d".format(id), invested, company, null, if (status == "closed") "confirmed" else null)
+    val groups get() = listOf(
+        GroupRow(
+            1, "Sample Company", "BDT", 1, "G1", "Gadget import", "running", 2, true, sampleDay(-4), 6, 0, "4000000.00", 3, 40.0, 10.0, 50.0,
+            sampleCycle(3, 0, "running", "4000000.00", "2000000.00", 1),
+            listOf(sampleCycle(1, -4, "closed", "3500000.00", id = 11), sampleCycle(2, -2, "closed", "4000000.00", "1000000.00", 12), sampleCycle(3, 0, "running", "4000000.00", "2000000.00", 1)),
+        ),
+        GroupRow(
+            1, "Sample Company", "BDT", 2, "G2", "Machine parts", "running", 2, true, sampleDay(-3), 4, 0, "12000000.00", 2, 40.0, 10.0, 50.0,
+            sampleCycle(2, -1, "running", "12000000.00", "0.00", 3),
+            listOf(sampleCycle(1, -3, "closed", "11000000.00", id = 13), sampleCycle(2, -1, "running", "12000000.00", id = 3)),
+        ),
+        GroupRow(1, "Sample Company", "BDT", 3, "G3", "Eid gifts", "open", 2, false, null, 3, 2, "1800000.00", 0, 40.0, 10.0, 50.0, null, emptyList()),
+        GroupRow(
+            1, "Sample Company", "BDT", 4, "G4", "Solar", "closed", 2, false, sampleDay(-14), 0, 0, "0.00", 5, 40.0, 10.0, 50.0, null,
+            listOf(sampleCycle(5, -6, "closed", "2500000.00", id = 4)),
+        ),
+    )
+    fun groupDetail(id: Long): GroupDetail {
+        val g = groups.firstOrNull { it.id == id } ?: groups.first()
+        val people = investors.filter { it.lifetimeInvested != "0.00" }.take(g.activeMembers.coerceAtLeast(3))
+        return GroupDetail(
+            g.companyId, g.company, g.currency, g.id, g.code, g.name, g.status, g.cycleMonths, g.autoCycle, g.runningSince,
+            g.activeMembers, g.pendingMembers, g.activeDeposits, g.projectsCount, g.investorSharePercent, g.partnerSharePercent, g.companySharePercent,
+            g.currentProject, notes = "Supplier: Shenzhen. Check the LC before the next cycle.", openedOn = sampleDay(-5),
+            projects = g.timeline.reversed(),
+            members = people.mapIndexed { i, r ->
+                GroupMemberLine(
+                    i + 1L, r.id, r.name, r.phone, r.kycStatus, r.lifetimeInvested,
+                    if (g.status == "open" && i == 0) "pending" else "active",
+                    leavesAfterSequence = if (g.status == "running" && i == 1) (g.currentProject?.sequence ?: 1) else null,
+                )
+            },
+        )
+    }
+
+    val manageOptions = CompanyChoices(
+        companies = listOf(Choice("1", "Sample Company")),
+        durations = listOf(Choice("2_month", "2 months"), Choice("6_month", "6 months"), Choice("12_month", "12 months"), Choice("custom_days", "Custom days")),
+        projectStatuses = listOf(Choice("open", "Open"), Choice("running", "Running"), Choice("closed", "Closed")),
+    )
 
     /** Splits a sample project's money between its investors so the shares add up to the project's total. */
     private fun sampleShares(people: List<InvestorRow>, total: String): List<ProjectInvestor> {
@@ -909,7 +991,7 @@ object SampleData {
         ),
     )
     val settlements = listOf(
-        SettlementRow(1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false, "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", 2),
+        SettlementRow(1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false, "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", 2, groupId = 1),
         SettlementRow(1, "Sample Company", "BDT", 2, "Loss sample", "P-003", "-50000.00", "-50000.00", "0.00", "Loss — borne by investors", true, false, "draft", "Draft", null, 0),
     )
     val settlement = SettlementDetail(

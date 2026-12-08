@@ -199,7 +199,12 @@ data class InvestorRow(
     @SerialName("kyc_status") val kycStatus: String = "",
     val status: String? = null,
     @SerialName("lifetime_invested") val lifetimeInvested: String = "0",
+    val groups: List<GroupTag> = emptyList(),
 )
+
+/** A group an investor is in now (O22), for the group chips on the Investors page. */
+@Serializable
+data class GroupTag(val id: Long, val code: String = "")
 
 @Serializable
 data class InvestorInvestment(val id: Long, val project: String? = null, val amount: String, val status: String, @SerialName("invested_at") val investedAt: String? = null)
@@ -230,12 +235,41 @@ data class InvestorDetail(
     @SerialName("bank_accounts") val bankAccounts: Int = 0,
     @SerialName("can_manage") val canManage: Boolean = false,
     val documents: List<DocumentRow> = emptyList(),
+    @SerialName("trade_licence_number") val tradeLicenceNumber: String? = null,
+    @SerialName("tin_number") val tinNumber: String? = null,
+    @SerialName("representative_name") val representativeName: String? = null,
+    @SerialName("representative_designation") val representativeDesignation: String? = null,
+    @SerialName("representative_phone") val representativePhone: String? = null,
+) {
+    val isCompany: Boolean get() = investorType == "company"
+}
+
+@Serializable
+data class NomineeLine(
+    val name: String,
+    val relation: String? = null,
+    @SerialName("share_percent") val sharePercent: Double? = null,
+    /** Phone, NID and address come only to people who may edit the nominees (as on the web). */
+    val phone: String? = null,
+    val nid: String? = null,
+    val address: String? = null,
+)
+
+/** One nominee as the office types it; the whole list is saved at once (the web's "Edit nominees"). */
+@Serializable
+data class NomineeInput(
+    val name: String,
+    val relation: String? = null,
+    val phone: String? = null,
+    val nid: String? = null,
+    val address: String? = null,
+    @SerialName("share_percent") val sharePercent: Double = 100.0,
 )
 
 @Serializable
-data class NomineeLine(val name: String, val relation: String? = null, @SerialName("share_percent") val sharePercent: Double? = null)
+data class NomineesRequest(val nominees: List<NomineeInput>)
 
-/** What the office's "Add investor" form sends (a person; a company investor stays on the web). */
+/** What the office's "Add investor" form sends: a person (NID, nominees) or a company (licence, TIN, representative). */
 data class NewInvestor(
     val companyId: Long,
     val name: String,
@@ -246,10 +280,47 @@ data class NewInvestor(
     val nidNumber: String,
     val address: String,
     val nidPictures: List<Photo>,
+    val isCompany: Boolean = false,
+    val tradeLicenceNumber: String = "",
+    val tinNumber: String = "",
+    val representativeName: String = "",
+    val representativeDesignation: String = "",
+    val representativeNid: String = "",
+    val representativePhone: String = "",
+    val tradeLicencePictures: List<Photo> = emptyList(),
+    val tinPictures: List<Photo> = emptyList(),
+    val representativeNidPictures: List<Photo> = emptyList(),
+    val nominees: List<NomineeInput> = emptyList(),
+)
+
+/** ERP → Investments → Projects → New, the fields the phone sends. */
+@Serializable
+data class NewProject(
+    val name: String,
+    @SerialName("deal_reference") val dealReference: String? = null,
+    @SerialName("duration_type") val durationType: String,
+    @SerialName("trade_cycle_days") val tradeCycleDays: Int? = null,
+    @SerialName("start_date") val startDate: String,
+    @SerialName("end_date") val endDate: String? = null,
+    @SerialName("target_amount") val targetAmount: String? = null,
+    @SerialName("investor_share_percent") val investorShare: String,
+    @SerialName("channel_partner_share_percent") val partnerShare: String,
+    @SerialName("company_share_percent") val companyShare: String,
+    val status: String,
+    val description: String? = null,
 )
 
 @Serializable
-data class CompanyChoices(val companies: List<Choice> = emptyList())
+data class DefaultShares(val investor: String = "40", @SerialName("channel_partner") val channelPartner: String = "10", val company: String = "50")
+
+@Serializable
+data class CompanyChoices(
+    val companies: List<Choice> = emptyList(),
+    @SerialName("max_nominees") val maxNominees: Int = 5,
+    val durations: List<Choice> = emptyList(),
+    @SerialName("project_statuses") val projectStatuses: List<Choice> = emptyList(),
+    @SerialName("default_shares") val defaultShares: DefaultShares = DefaultShares(),
+)
 
 @Serializable
 data class ProjectRow(
@@ -284,6 +355,12 @@ data class ProjectDetail(
     val invested: String = "0",
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
+    @SerialName("group_id") val groupId: Long? = null,
+    val sequence: Int? = null,
+    @SerialName("company_contribution") val companyContribution: String = "0",
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
     val investors: List<ProjectInvestor> = emptyList(),
     @SerialName("investor_count") val investorCount: Int = 0,
     val documents: List<DocumentRow> = emptyList(),
@@ -460,6 +537,88 @@ data class ThreadDetail(
 @Serializable
 data class ReplyRequest(val body: String, val close: Boolean = false)
 
+// ---- Office O22 Investor groups (read only) --------------------------------
+
+/** One project of a group, as the timeline draws it. */
+@Serializable
+data class GroupProjectLine(
+    val id: Long,
+    val sequence: Int? = null,
+    val status: String = "",
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    val code: String = "",
+    val invested: String = "0",
+    @SerialName("company_contribution") val companyContribution: String = "0",
+    val target: String? = null,
+    @SerialName("settlement_status") val settlementStatus: String? = null,
+)
+
+@Serializable
+data class GroupRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val status: String = "open",
+    @SerialName("cycle_months") val cycleMonths: Int = 2,
+    @SerialName("auto_cycle") val autoCycle: Boolean = false,
+    @SerialName("running_since") val runningSince: String? = null,
+    @SerialName("active_members") val activeMembers: Int = 0,
+    @SerialName("pending_members") val pendingMembers: Int = 0,
+    @SerialName("active_deposits") val activeDeposits: String = "0",
+    @SerialName("projects_count") val projectsCount: Int = 0,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
+    @SerialName("current_project") val currentProject: GroupProjectLine? = null,
+    val timeline: List<GroupProjectLine> = emptyList(),
+)
+
+@Serializable
+data class GroupMemberLine(
+    val id: Long,
+    @SerialName("investor_id") val investorId: Long,
+    val name: String = "",
+    val phone: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    val amount: String = "0",
+    val status: String = "active",
+    @SerialName("leaves_after_sequence") val leavesAfterSequence: Int? = null,
+    @SerialName("invested_at") val investedAt: String? = null,
+)
+
+@Serializable
+data class GroupDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val status: String = "open",
+    @SerialName("cycle_months") val cycleMonths: Int = 2,
+    @SerialName("auto_cycle") val autoCycle: Boolean = false,
+    @SerialName("running_since") val runningSince: String? = null,
+    @SerialName("active_members") val activeMembers: Int = 0,
+    @SerialName("pending_members") val pendingMembers: Int = 0,
+    @SerialName("active_deposits") val activeDeposits: String = "0",
+    @SerialName("projects_count") val projectsCount: Int = 0,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
+    @SerialName("current_project") val currentProject: GroupProjectLine? = null,
+    val notes: String? = null,
+    @SerialName("opened_on") val openedOn: String? = null,
+    @SerialName("closed_on") val closedOn: String? = null,
+    @SerialName("close_reason") val closeReason: String? = null,
+    @SerialName("cycle_note") val cycleNote: String? = null,
+    val projects: List<GroupProjectLine> = emptyList(),
+    val members: List<GroupMemberLine> = emptyList(),
+)
+
 // ---- Office phase 2 (O11 settlements, O12 capital returns, O13 payout batches)
 
 @Serializable
@@ -480,6 +639,7 @@ data class SettlementRow(
     @SerialName("status_label") val statusLabel: String = "",
     @SerialName("settled_at") val settledAt: String? = null,
     @SerialName("pending_payouts") val pendingPayouts: Int = 0,
+    @SerialName("group_id") val groupId: Long? = null,
 )
 
 @Serializable
@@ -884,6 +1044,12 @@ interface ImsApi {
     @POST("api/v1/app/office/investors/{company}")
     suspend fun addInvestor(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part files: List<MultipartBody.Part>): OkMessage
 
+    @POST("api/v1/app/office/investors/{company}/{id}/nominees")
+    suspend fun saveNominees(@Path("company") company: Long, @Path("id") id: Long, @Body body: NomineesRequest): OkMessage
+
+    @POST("api/v1/app/office/projects/{company}")
+    suspend fun addProject(@Path("company") company: Long, @Body body: NewProject): OkMessage
+
     @GET("api/v1/app/office/documents")
     suspend fun officeDocuments(): ItemList<DocumentRow>
 
@@ -893,6 +1059,12 @@ interface ImsApi {
 
     @GET("api/v1/app/office/projects")
     suspend fun projects(): ItemList<ProjectRow>
+
+    @GET("api/v1/app/office/groups")
+    suspend fun groups(): ItemList<GroupRow>
+
+    @GET("api/v1/app/office/groups/{company}/{id}")
+    suspend fun group(@Path("company") company: Long, @Path("id") id: Long): GroupDetail
 
     @GET("api/v1/app/office/projects/{company}/{id}")
     suspend fun project(@Path("company") company: Long, @Path("id") id: Long): ProjectDetail

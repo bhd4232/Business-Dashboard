@@ -2,6 +2,18 @@
 
 ### Added
 
+- **IMS app: Investment area arranged by investor group (owner, 2026-12-08).** Read only, permission `investments.view`, numbers from the web's group pages:
+  - **Investment Center:** big tiles "Groups" and "Investors", then "Profit distribution" and "All projects"; documents & agreements are now a small icon at the top.
+  - **Groups:** money in groups now, running / taking money / closed; a list (each group with its current project, days left, members and a bar of investors' money against the company's top-up) or a timeline of every group's projects over six months. A person can pin groups to the top; pins stay on that phone.
+  - **One group:** summary, the web's late-cycle note, projects (open one to see it), members as a 5-column table (name, group, money, status, KYC; who leaves after which project), and the office note, marked "investors never see this".
+  - **One project:** the money as a 3D ring (investors' money and the company's top-up), days left, the profit split and a link to its group.
+  - **Investors:** group chips and a 5-column table instead of long cards; a chip shows that group's members with their money in the group.
+  - **Profit distribution:** pick a group to see its settlements, the investors' share, what is still to check and what is still to send; with no group picked, what is waiting in every group.
+  - Server: new `OfficeGroupsController` (`GET office/groups`, `GET office/groups/{company}/{id}`); investor rows carry their groups, project and settlement rows their group, project rows the company's top-up and the split.
+- **IMS app: company investors, nominees and new projects from the phone.** By the web's own rules (`investments.manage`):
+  - **Add investor** asks "Person or Company". A company needs its trade licence, TIN and authorised representative (name, designation, NID, phone); the licence and TIN belong to one investor only; licence, TIN and representative NID copies are scanned and saved under their own paper categories; a company has no nominees.
+  - **Nominees:** a person can get up to five nominees when added, and "Edit nominees" on the investor's page replaces the whole list; with more than one, the shares must add up to 100 (`NomineeService`).
+  - **New project** ("+" on Projects): name, deal, duration (2 / 6 / 12 months or custom days), dates, target, status (not "Settled") and the profit split, which must add up to 100; the code is made on save. Fund sources, the investment window, a linked purchase and the company's own money stay on the website.
 - **IMS app: the Investment area made whole for the executive.**
   - **Investors:** the list has a Bento summary (total; KYC done / to check / missing) and a "+" with two choices: send an invite, or add the investor by the office. Adding uses the web's New investor rules: `investments.manage`; a person only; name, phone and NID required; one phone and one NID per company; the NID front and back are scanned with Google's document scanner and saved as "investor_nid" papers in private storage.
   - **One investor:** details (masked ID), KYC (opens the KYC review), nominees, payment accounts, papers (only `investments.manage`, every download logged) and investments, all on one page.

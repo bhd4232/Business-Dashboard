@@ -293,7 +293,7 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
     }
 }
 
-enum class InvestmentArea { Investors, Projects, Profit, Documents, Settings, Profile }
+enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile }
 
 @Composable
 fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
@@ -305,7 +305,13 @@ fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCente
 @Composable
 private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
-        Spacer(Modifier.height(14.dp))
+        // Documents & agreements are a small icon now (owner, 2026-12-08): groups and investors come first.
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.investment_money_title), style = MaterialTheme.typography.titleMedium, color = Ims.TextMuted, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.tile_documents), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(Icons.Rounded.Description, stringResource(R.string.tile_documents_agreements), { onOpen(InvestmentArea.Documents) }, size = 40.dp)
+        }
         data.totals.forEach { t ->
             SoftCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -325,14 +331,19 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
             Spacer(Modifier.height(14.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniTile(stringResource(R.string.groups_title), Icons.Rounded.Workspaces, Modifier.weight(1f), { onOpen(InvestmentArea.Groups) }, "ill_my_projects") {}
             MiniTile(stringResource(R.string.tile_investors), Icons.Rounded.Groups, Modifier.weight(1f), { onOpen(InvestmentArea.Investors) }, "ill_investors_people") {}
-            MiniTile(stringResource(R.string.projects_title), Icons.Rounded.Work, Modifier.weight(1f), { onOpen(InvestmentArea.Projects) }, "ill_my_projects") {}
         }
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiniTile(stringResource(R.string.tile_profit_distribution), Icons.Rounded.Payments, Modifier.weight(1f), { onOpen(InvestmentArea.Profit) }, "ill_profit_coins") {}
-            MiniTile(stringResource(R.string.tile_documents_agreements), Icons.Rounded.Description, Modifier.weight(1f), { onOpen(InvestmentArea.Documents) }, "ill_documents") {}
-        }
+        com.zamzamint.ims.ui.components.SoftListRow(
+            Icons.Rounded.Payments, Pastel.Lime, stringResource(R.string.tile_profit_distribution),
+            subtitle = stringResource(R.string.investment_profit_note), onClick = { onOpen(InvestmentArea.Profit) },
+        )
+        Spacer(Modifier.height(10.dp))
+        com.zamzamint.ims.ui.components.SoftListRow(
+            Icons.Rounded.Work, Pastel.Sky, stringResource(R.string.projects_all),
+            subtitle = stringResource(R.string.projects_all_note), onClick = { onOpen(InvestmentArea.Projects) },
+        )
         if (data.companies.size > 1) {
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)

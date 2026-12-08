@@ -50,6 +50,9 @@ import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.Choice
 import com.zamzamint.ims.data.DocumentRow
+import com.zamzamint.ims.data.GroupDetail
+import com.zamzamint.ims.data.GroupRow
+import com.zamzamint.ims.data.SettlementRow
 import com.zamzamint.ims.data.InvestorDetail
 import com.zamzamint.ims.data.InvestorRow
 import com.zamzamint.ims.data.Money
@@ -93,7 +96,9 @@ fun InvestorsHubScreen(
     onOpen: (InvestorRow) -> Unit,
     onInvite: () -> Unit,
     onAdd: () -> Unit,
+    loadGroup: (suspend (companyId: Long, groupId: Long) -> GroupDetail)? = null,
 ) {
+    var group by rememberSaveable { mutableStateOf<Long?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf("") }
     var choosing by remember { mutableStateOf(false) }
@@ -134,21 +139,28 @@ fun InvestorsHubScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (rows.isEmpty()) item { SoftEmpty("ill_investors_people") }
-                items(rows, key = { "${it.companyId}-${it.id}" }) { r ->
-                    BentoCard(Modifier.fillMaxWidth(), onClick = { onOpen(r) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastelBadge(Icons.Rounded.Person, if (r.kycStatus == "verified") Pastel.Lime else Pastel.Neutral, 44.dp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Title(r.name)
-                                Muted(listOfNotNull(r.phone, r.company.takeIf { it.isNotBlank() }).joinToString(" · "))
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(Money.short(r.lifetimeInvested, r.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                                kycPill(r.kycStatus)
-                            }
+                // Investors by group, as a short 5-column table (owner, 2026-12-08).
+                val groups = rows.flatMap { r -> r.groups.map { Triple(it.id, it.code, r.companyId) } }.distinctBy { it.first }.sortedBy { it.second }
+                if (groups.isNotEmpty()) item { GroupChips(groups.map { it.first to it.second }, group) { group = it } }
+                val picked = groups.firstOrNull { it.first == group }
+                if (picked != null && loadGroup != null) {
+                    item {
+                        Loadable({ loadGroup(picked.third, picked.first) }, onSignedOut, reloadKey = picked.first) { g ->
+                            val wanted = rows.map { it.id }.toSet()
+                            MemberTable(
+                                g.members.filter { submitted.isBlank() || it.investorId in wanted }
+                                    .map { m -> MemberCells(m.investorId, m.name, g.code, m.amount, m.status, m.kycStatus, m.leavesAfterSequence) },
+                                g.currency,
+                            ) { id -> onOpenInvestorFallback(g.companyId, id, rows, onOpen) }
                         }
+                    }
+                } else {
+                    if (rows.isEmpty()) item { SoftEmpty("ill_investors_people") }
+                    else item {
+                        MemberTable(
+                            rows.map { r -> MemberCells(r.id, r.name, r.groups.joinToString(", ") { it.code }, r.lifetimeInvested, r.status, r.kycStatus) },
+                            rows.first().currency,
+                        ) { id -> rows.firstOrNull { it.id == id }?.let(onOpen) }
                     }
                 }
             }
@@ -183,75 +195,6 @@ fun InvestorsHubScreen(
     }
 }
 
-/** The office adds a person as an investor: the web's "New investor" form, with Google's scanner for the NID. */
-@Composable
-fun AddInvestorScreen(
-    session: Session,
-    loadCompanies: suspend () -> List<Choice>,
-    onSave: suspend (NewInvestor) -> String?,
-    onSaved: () -> Unit,
-    onSignedOut: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val context = LocalContext.current
-    val actions = rememberActions()
-    val run = runner(actions) { onSaved() }
-
-    PageFrame(stringResource(R.string.investor_add_office), session, onBack, art = "ill_investors_people") {
-        Loadable(loadCompanies, onSignedOut) { companies ->
-            var company by rememberSaveable { mutableStateOf(companies.firstOrNull()?.key.orEmpty()) }
-            var name by rememberSaveable { mutableStateOf("") }
-            var guardian by rememberSaveable { mutableStateOf("") }
-            var dob by rememberSaveable { mutableStateOf("") }
-            var phone by rememberSaveable { mutableStateOf("") }
-            var email by rememberSaveable { mutableStateOf("") }
-            var nid by rememberSaveable { mutableStateOf("") }
-            var address by rememberSaveable { mutableStateOf("") }
-            var front by rememberSaveable { mutableStateOf<Uri?>(null) }
-            var back by rememberSaveable { mutableStateOf<Uri?>(null) }
-            val scanFront = rememberCardScanner { front = it }
-            val scanBack = rememberCardScanner { back = it }
-
-            val dobOk = dob.isBlank() || Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(dob)
-            val ready = company.isNotBlank() && name.isNotBlank() && phone.length >= 11 && nid.length >= 5 && dobOk
-
-            Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                NoteBento(stringResource(R.string.investor_add_rules))
-                if (companies.size > 1) {
-                    FormSection(stringResource(R.string.support_which_company)) { PickList(companies, company) { company = it } }
-                }
-                FormSection(stringResource(R.string.investor_field_name)) { PlainField(name, { name = it }) }
-                FormSection(stringResource(R.string.investor_field_phone)) { PlainField(phone, { phone = it.filter { c -> c.isDigit() || c == '+' }.take(15) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
-                FormSection(stringResource(R.string.kyc_nid_number)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }, keyboard = KeyboardType.Text) }
-                PictureSlot(stringResource(R.string.kyc_nid_front), Icons.Rounded.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
-                PictureSlot(stringResource(R.string.kyc_nid_back), Icons.Rounded.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
-                FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
-                FormSection(stringResource(R.string.kyc_date_of_birth)) { PlainField(dob, { dob = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "1990-01-31", keyboard = KeyboardType.Number) }
-                FormSection(stringResource(R.string.investor_field_email)) { PlainField(email, { email = it.trim() }, keyboard = KeyboardType.Email) }
-                FormSection(stringResource(R.string.investor_field_address)) { PlainField(address, { address = it }, minLines = 2) }
-                LimeActionButton(
-                    stringResource(R.string.investor_add_save),
-                    onClick = {
-                        val uris = listOfNotNull(front, back)
-                        run {
-                            val pictures = if (uris.isEmpty()) emptyList() else readPhotos(context, uris)
-                                ?: throw AppException(AppError.Refused(context.getString(R.string.photo_unreadable)))
-                            onSave(NewInvestor(company.toLong(), name, guardian, dob, phone, email, nid, address, pictures))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = ready && !actions.busy,
-                )
-                Spacer(Modifier.height(pageBottom()))
-            }
-        }
-    }
-    ActionErrorDialog(actions)
-}
-
 /** O4 One investor, all in one place: figures, details, KYC, nominees, papers and investments. */
 @Composable
 fun InvestorFullScreen(
@@ -259,6 +202,7 @@ fun InvestorFullScreen(
     load: suspend () -> InvestorDetail,
     download: suspend (DocumentRow) -> File,
     onOpenKyc: (InvestorDetail) -> Unit,
+    onEditNominees: (InvestorDetail) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -287,6 +231,11 @@ fun InvestorFullScreen(
                         d.phone?.let { Line(stringResource(R.string.investor_field_phone), it) }
                         d.email?.let { Line(stringResource(R.string.investor_field_email), it) }
                         d.investorId?.let { Line(stringResource(R.string.investor_field_id), it) }
+                        if (d.isCompany) Line(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company))
+                        d.tradeLicenceNumber?.let { Line(stringResource(R.string.investor_trade_licence), it) }
+                        d.tinNumber?.let { Line(stringResource(R.string.investor_tin), it) }
+                        d.representativeName?.let { rep -> Line(stringResource(R.string.investor_rep_title), listOfNotNull(rep, d.representativeDesignation).joinToString(" · ")) }
+                        d.representativePhone?.let { Line(stringResource(R.string.investor_rep_phone), it) }
                         d.guardianName?.let { Line(stringResource(R.string.investor_field_guardian), it) }
                         d.dateOfBirth?.let { Line(stringResource(R.string.kyc_date_of_birth), it) }
                         d.address?.let { Muted(it) }
@@ -311,14 +260,24 @@ fun InvestorFullScreen(
                     onClick = if (d.kycCanOpen) ({ onOpenKyc(d) }) else null,
                 )
 
-                if (d.nominees.isNotEmpty()) {
+                // A company investor has no nominees (owner 2026-11-28).
+                if (!d.isCompany && (d.nominees.isNotEmpty() || d.canManage)) {
                     SoftSection(stringResource(R.string.investor_nominees))
-                    BentoCard(Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            d.nominees.forEach { n ->
-                                Line(listOfNotNull(n.name, n.relation).joinToString(" · "), n.sharePercent?.let { "${it.toInt()}%" } ?: "—")
+                    if (d.nominees.isNotEmpty()) {
+                        BentoCard(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                d.nominees.forEach { n ->
+                                    Line(listOfNotNull(n.name, n.relation).joinToString(" · "), n.sharePercent?.let { "${it.toInt()}%" } ?: "—")
+                                }
                             }
                         }
+                    }
+                    if (d.canManage) {
+                        SoftListRow(
+                            Icons.Rounded.Groups, Pastel.Mint, stringResource(R.string.nominees_edit),
+                            subtitle = stringResource(R.string.nominee_rules),
+                            onClick = { onEditNominees(d) },
+                        )
                     }
                 }
 
@@ -351,6 +310,13 @@ fun InvestorFullScreen(
     open.ErrorDialog()
 }
 
+private fun trimShare(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+
+/** A group member who is not in the loaded list (e.g. hidden by the search) still opens. */
+private fun onOpenInvestorFallback(companyId: Long, id: Long, rows: List<InvestorRow>, onOpen: (InvestorRow) -> Unit) {
+    onOpen(rows.firstOrNull { it.id == id && it.companyId == companyId } ?: InvestorRow(companyId = companyId, id = id, name = ""))
+}
+
 // ================================================================ O6 Project
 
 /** O6 One project: figures, who has money in it (tap to open), papers, and writing an update. */
@@ -363,6 +329,7 @@ fun ProjectFullScreen(
     onWriteUpdate: () -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    onOpenGroup: ((companyId: Long, groupId: Long) -> Unit)? = null,
 ) {
     val open = rememberDocumentOpener(download)
     PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
@@ -380,6 +347,27 @@ fun ProjectFullScreen(
                         BentoStat(maxOf(p.investorCount, p.investors.size).toString(), stringResource(R.string.investors_title), Icons.Rounded.Groups, Pastel.Mint),
                     ),
                 )
+                // The money as a 3D ring: the investors' money and the company's top-up (owner, 2026-12-08).
+                BentoCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val total = ((p.invested.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) + (p.companyContribution.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)).toPlainString()
+                        val left = daysLeft(p.endDate)
+                        MoneyRing(
+                            p.invested, p.companyContribution, Money.short(total, p.currency),
+                            if (p.status == "running" || p.status == "open") left?.let { stringResource(R.string.days_left, it.toInt()) } else null,
+                        )
+                        RingLegend(p.invested, p.companyContribution, p.currency)
+                        if (p.investorSharePercent + p.companySharePercent > 0) {
+                            Muted(stringResource(R.string.project_profit_split, trimShare(p.investorSharePercent), trimShare(p.partnerSharePercent), trimShare(p.companySharePercent)))
+                        }
+                    }
+                }
+                if (p.groupId != null && onOpenGroup != null) {
+                    SoftListRow(
+                        Icons.Rounded.Workspaces, Pastel.Mint, p.group ?: stringResource(R.string.groups_title),
+                        subtitle = p.sequence?.let { stringResource(R.string.group_project_now, it) }, onClick = { onOpenGroup(p.companyId, p.groupId) },
+                    )
+                }
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { projectPill(p.status) }
@@ -430,13 +418,56 @@ fun ProfitHubScreen(
     onCapital: () -> Unit,
     onMoney: () -> Unit,
     onBack: () -> Unit,
+    loadGroups: (suspend () -> List<GroupRow>)? = null,
+    loadSettlements: (suspend () -> List<SettlementRow>)? = null,
+    onOpenSettlement: (SettlementRow) -> Unit = {},
+    onSignedOut: () -> Unit = {},
 ) {
+    var group by rememberSaveable { mutableStateOf<Long?>(null) }
     PageFrame(stringResource(R.string.tile_profit_distribution), session, onBack, art = "ill_profit_coins") {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NoteBento(stringResource(R.string.profit_hub_note))
+            // Pick a group first, then its settlements (owner, 2026-12-08).
+            if (loadGroups != null && loadSettlements != null) {
+                Loadable({ loadGroups() to loadSettlements() }, onSignedOut) { (groups, settlements) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SoftSection(stringResource(R.string.profit_by_group))
+                        GroupChips(groups.filter { it.projectsCount > 0 }.map { it.id to it.code.ifBlank { it.name } }, group) { group = it }
+                        val picked = groups.firstOrNull { it.id == group }
+                        val shown = if (picked == null) settlements.filter { it.status == "draft" || it.pendingPayouts > 0 } else settlements.filter { it.groupId == picked.id }
+                        if (picked != null) {
+                            BentoSummary(
+                                value = Money.short(shown.filter { !it.isLoss }.fold(java.math.BigDecimal.ZERO) { a, r -> a + (r.investorPool.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) }.toPlainString(), picked.currency),
+                                label = stringResource(R.string.profit_group_pool, picked.code.ifBlank { picked.name }, trimShare(picked.investorSharePercent)),
+                                icon = Icons.Rounded.Payments,
+                                stats = listOf(
+                                    BentoStat(shown.count { it.status == "draft" }.toString(), stringResource(R.string.profit_to_check), Icons.Rounded.Calculate, Pastel.Amber),
+                                    BentoStat(shown.sumOf { it.pendingPayouts }.toString(), stringResource(R.string.profit_to_send), Icons.Rounded.Payments, Pastel.Lime),
+                                ),
+                            )
+                        } else if (shown.isNotEmpty()) {
+                            Muted(stringResource(R.string.profit_waiting_all))
+                        }
+                        if (picked != null && shown.isEmpty()) Muted(stringResource(R.string.profit_group_none))
+                        shown.take(12).forEach { r ->
+                            SoftListRow(
+                                Icons.Rounded.Calculate, if (r.status == "draft") Pastel.Amber else Pastel.Mint,
+                                listOfNotNull(r.projectCode, r.project.takeIf { it.isNotBlank() }).joinToString(" — "),
+                                subtitle = listOfNotNull(
+                                    Money.full(r.netProfit, r.currency),
+                                    r.statusLabel.takeIf { it.isNotBlank() },
+                                    r.pendingPayouts.takeIf { it > 0 }?.let { stringResource(R.string.settlement_pending_payouts, it) },
+                                ).joinToString(" · "),
+                                onClick = { onOpenSettlement(r) },
+                            )
+                        }
+                    }
+                }
+                SoftSection(stringResource(R.string.profit_steps))
+            }
             SoftListRow(Icons.Rounded.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
             SoftListRow(Icons.Rounded.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
             SoftListRow(Icons.Rounded.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)

@@ -1,6 +1,33 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investment pages checked on the phone
+## 2026-12-08 (latest) — IMS Android app: Investment by group
+
+Owner approved the HTML flow (`docs/mobile-app/mockups/investment-flow.html`) and said "start". The group rules were read from `InvestorGroupResource`, `ViewInvestorGroup`, `InvestorGroup`, `InvestorGroupMember` and `InvestorGroupService`; nothing new was made up and nothing can be changed from the app yet (start group, add member, next project stay on the website).
+
+- **Server:** new `OfficeGroupsController` (extends `OfficeRecordsController`): `groups` (list with the current project and up to 24 projects for the timeline) and `group` (projects with settlement status, members with KYC and `leaves_after_sequence`, notes, `InvestorGroupResource::cycleNote()`); permission `investments.view`, another company's group is 404. `OfficeRecordsController`: investor rows have `groups`, project rows `group_id`, `sequence`, `company_contribution` and the split. `OfficeMoneyOutController::settlementRow` has `group_id`.
+- **App:** new `GroupScreens.kt` (Groups list + timeline, pins kept on the phone per person, Group page, `MemberTable`, 3D `MoneyRing`, `GroupChips`); Investment Center rearranged (documents as a small icon); Investors page uses group chips + table; project page shows the ring and its group; Profit distribution picks a group. Routes `groups`, `groups/{company}/{id}`. Sample mode has 4 groups.
+- **Verified:** new `tests/Feature/Api/MobileAppOfficeGroupsTest.php` (2 tests); `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 130 passed; `assembleDebug` and `testDebugUnitTest` pass; `--filter="InvestorGroup|Group|MobileApp|Settlement|TranslationParity|ImsAppStringsParity|MultiCompanyIsolation"` 379 passed. Full `php artisan test` started after the last change (result in the session report). **Checked on the Nokia G10 (sample, "Open as CEO"):** Investment Center, Groups list + pin + timeline, G1 page, project ring, Investors with G1 chip, Profit distribution with G1. The last small fix (a dash instead of "No investment" in the table) was not seen on the phone (it was lying sideways).
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+
+## 2026-12-08 — IMS Android app: company investors, nominees and new projects
+
+Owner asked to add company investors, nominees and new projects from the app, following the web's rules (read from code, nothing new).
+
+- **Server:** `OfficeInvestorManageController`
+  - `store` takes `investor_type` (company fields and papers as `InvestorResource::form`, `Investor::checkCompanyDetails`; nominees for a person through `NomineeService`).
+  - New `nominees` (`POST office/investors/{c}/{id}/nominees`, the web's "Edit nominees"; refused for a company investor).
+  - New `storeProject` (`POST office/projects/{c}`, `InvestmentProjectResource::form` fields; split = 100, no "settled").
+  - `new-options` also sends durations, project statuses, the default split and the nominee maximum.
+  - `OfficeRecordsController::investor` sends the company fields, and nominee phone / NID / address to `investments.manage` only (so the app can send the full list back).
+  - New lang key "A company investor has no nominees." (EN + BN).
+- **App:** new `InvestmentFormScreens.kt` (`AddInvestorScreen` moved here with Person / Company, `NomineeEditor`, `EditNomineesScreen`, `AddProjectScreen`); investor page shows company details and "Edit nominees"; Projects has "+" (white pill in the summary). New routes `investors/{company}/{id}/nominees`, `projects/add`.
+- **Docs:** `WAREHOUSE-AGENT-TASK.md` (helper agent's Warehouse task) and the e-mail inbox decision in `CONTEXT.md`.
+- **Verified:** 4 new feature tests in `MobileAppOfficeInvestorManageTest`; `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 128 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not yet seen on the phone** (the phone was disconnected).
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+
+## 2026-12-08 — IMS Android app: Investment pages checked on the phone
 
 Owner asked to look at the new Investment pages on the Nokia G10 ("Open as CEO") and fix what is wrong.
 

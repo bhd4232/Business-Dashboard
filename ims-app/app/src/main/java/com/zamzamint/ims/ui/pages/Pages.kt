@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Add
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -452,14 +453,20 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 
 /** O5 Projects: running first, then open, closed, settled. */
 @Composable
-fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ProjectRow) -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
+fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (ProjectRow) -> Unit) {
+    // A new project needs `investments.manage`, as on the web (InvestmentProjectResource::canCreate).
+    val add = onAdd?.takeIf { session.user.hasPermission("investments.manage") }
+    PageFrame(
+        stringResource(R.string.projects_title), session, onBack, art = if (add == null) "ill_my_projects" else null,
+        action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(Icons.Rounded.Add, stringResource(R.string.project_add), it) } },
+    ) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, header = {
                 BentoSummary(
                     value = rows.size.toString(),
                     label = stringResource(R.string.projects_title),
                     icon = Icons.Rounded.Work,
+                    action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = Icons.Rounded.Add) } },
                     stats = listOf(
                         BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime),
                         BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber),

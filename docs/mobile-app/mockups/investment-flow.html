@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f5ef; --ink:#151a12; --muted:#6c7365; --card:#ffffff; --line:#e6eadf;
+    --lime:#c6f432; --lime-soft:#eefbc8; --lime-deep:#7fae00;
+    --sky:#e3eeff; --mint:#ddf5ea; --amber:#fff1cc; --rose:#ffe1e4; --lav:#ece6ff; --peach:#ffe7da;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;padding:28px 16px 60px}
+  h1{font-size:26px;font-weight:800;text-align:center}
+  .sub{text-align:center;color:var(--muted);margin:6px 0 26px;font-family:"Hind Siliguri"}
+  .flow{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-start}
+  .step{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .tag{background:var(--ink);color:var(--lime);font-weight:800;font-size:13px;border-radius:99px;padding:5px 14px}
+  .note{max-width:300px;text-align:center;font-family:"Hind Siliguri";font-size:13.5px;color:var(--muted);line-height:1.45}
+  .phone{width:300px;height:600px;border-radius:38px;background:var(--bg);border:9px solid #1c2118;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(30,40,20,.18)}
+  .scr{height:100%;overflow:hidden;padding:14px 13px;background:radial-gradient(120% 40% at 50% 0%, #e8f9b9 0%, var(--bg) 60%)}
+  .hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .hdr b{font-size:17px;font-weight:800}
+  .rb{width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .card{background:var(--card);border-radius:20px;padding:12px;box-shadow:0 3px 12px rgba(40,60,20,.06);margin-bottom:9px}
+  .limecard{background:linear-gradient(135deg,var(--lime-soft),#d9f77d);border-radius:22px;padding:14px;margin-bottom:9px}
+  .big{font-size:24px;font-weight:800}
+  .lbl{font-size:12px;color:var(--muted);font-family:"Hind Siliguri"}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .mini{background:#fff;border-radius:16px;padding:9px;text-align:center;box-shadow:0 3px 10px rgba(40,60,20,.05)}
+  .mini b{display:block;font-size:16px}
+  .ic{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;margin-bottom:4px}
+  .tile{background:#fff;border-radius:22px;padding:14px 10px;text-align:center;box-shadow:0 4px 14px rgba(40,60,20,.07)}
+  .tile .em{font-size:34px}
+  .tile b{display:block;margin-top:4px;font-size:14px}
+  .pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700}
+  .pl{background:var(--lime)} .pa{background:var(--amber)} .pn{background:#eceee8} .pr{background:var(--rose)}
+  .white{background:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;display:inline-block;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .seg{display:flex;background:#fff;border-radius:99px;padding:3px;margin-bottom:10px}
+  .seg span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:6px;border-radius:99px}
+  .seg .on{background:var(--ink);color:var(--lime)}
+  .chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .chip{background:#fff;border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:700}
+  .chip.on{background:var(--ink);color:var(--lime)}
+  .gl{display:flex;justify-content:space-between;align-items:center}
+  .gl small{color:var(--muted);font-size:11px}
+  .bar{height:7px;border-radius:9px;background:#eef1e8;overflow:hidden;margin-top:7px;display:flex}
+  .bar i{display:block;height:100%}
+  .tl{background:#fff;border-radius:18px;padding:10px;margin-bottom:9px}
+  .tl .months{display:grid;grid-template-columns:62px repeat(6,1fr);font-size:9.5px;color:var(--muted);margin-bottom:6px}
+  .tl .g{display:grid;grid-template-columns:62px repeat(6,1fr);gap:2px;align-items:center;margin-bottom:6px;font-size:11px;font-weight:700}
+  .tl .p{height:20px;border-radius:7px;font-size:9.5px;display:grid;place-items:center;font-weight:800}
+  .ring{width:150px;height:150px;border-radius:50%;margin:4px auto 8px;display:grid;place-items:center;
+        background:conic-gradient(var(--lime) 0 67%, #ffb36b 67% 100%);box-shadow:inset 0 -8px 16px rgba(0,0,0,.12),0 10px 22px rgba(120,160,20,.25)}
+  .ring div{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#eef2e6);display:grid;place-items:center;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.1)}
+  .ring b{font-size:20px} .ring small{font-size:10px;color:var(--muted)}
+  .leg{display:flex;gap:10px;justify-content:center;font-size:11px;margin-bottom:8px}
+  .leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th{color:var(--muted);text-align:left;font-weight:600;padding:5px 3px;border-bottom:1px solid var(--line)}
+  td{padding:7px 3px;border-bottom:1px solid var(--line)}
+  .stepper{display:flex;flex-direction:column;gap:7px}
+  .st{display:flex;gap:9px;align-items:center;background:#fff;border-radius:16px;padding:9px}
+  .st .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px}
+  .st b{font-size:12.5px} .st small{display:block;color:var(--muted);font-size:10.5px;font-family:"Hind Siliguri"}
+  .arrow{font-size:28px;color:var(--lime-deep);align-self:center;font-weight:800}
+  .legendbox{max-width:980px;margin:34px auto 0;background:#fff;border-radius:22px;padding:18px 20px;font-family:"Hind Siliguri";line-height:1.6;font-size:14.5px}
+  .legendbox h2{font-family:"Plus Jakarta Sans";font-size:17px;margin-bottom:6px}
+  .docbtn{position:relative}
+  .docbtn::after{content:"কাগজ";position:absolute;top:34px;right:-4px;font-size:9px;color:var(--muted);font-family:"Hind Siliguri"}
+  @media (max-width:700px){.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<h1>Investment — App Flow (খসড়া)</h1>
+<p class="sub">CEO / Business Executive-এর Investment অংশ কীভাবে সাজানো হবে, শুধু ধারণার জন্য। সংখ্যাগুলো নমুনা।</p>
+
+<div class="flow">
+
+<!-- 1 -->
+<div class="step">
+  <span class="tag">১. Investment Center</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Investment</b><span class="rb docbtn">📄</span></div>
+    <div class="card">
+      <div class="lbl">খাটছে মোট</div>
+      <div class="big">৳৬,২০,০০,০০০</div>
+      <div class="row" style="margin-top:8px">
+        <div><div class="lbl">এ মাসে এলো</div><b>৳১৫L</b></div>
+        <div><div class="lbl">লাভ দেওয়া হলো</div><b>৳১২L</b></div>
+        <div><div class="lbl">বাকি পেমেন্ট</div><b>৳৮L</b></div>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:9px">
+      <div class="tile"><div class="em">🗂️</div><b>Groups</b><span class="lbl">৪টা চলছে</span></div>
+      <div class="tile"><div class="em">👥</div><b>Investors</b><span class="lbl">৮৫ জন</span></div>
+    </div>
+    <div class="tile" style="text-align:left;display:flex;gap:10px;align-items:center">
+      <div class="em">💰</div><div><b>Profit Distribution</b><span class="lbl">২টা group-এর লাভ দেওয়া বাকি</span></div>
+    </div>
+    <p class="note" style="margin-top:12px;font-size:11.5px">Documents এখন বড় টাইল না। ওপরের ডান কোণে ছোট 📄 আইকন।</p>
+  </div></div>
+  <p class="note">বড় দুটো টাইল: Groups আর Investors। তার নিচে Profit Distribution।</p>
+</div>
+
+<div class="arrow">→</div>
+
+<!-- 2 -->
+<div class="step">
+  <span class="tag">২. Groups (সব investment)</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Groups</b><span class="rb">＋</span></div>
+    <div class="seg"><span class="on">তালিকা</span><span>টাইমলাইন</span></div>
+    <div class="card">
+      <div class="gl"><b>📌 Group 1 — Gadget import</b><span class="pill pl">চলছে</span></div>
+      <small class="lbl">Project 3 চলছে · ২২ দিন বাকি · ১০ জন · ৳৬০L</small>
+      <div class="bar"><i style="width:63%;background:var(--lime)"></i><i style="width:37%;background:#ffb36b"></i></div>
+    </div>
+    <div class="card">
+      <div class="gl"><b>📌 Group 2 — Machine</b><span class="pill pl">চলছে</span></div>
+      <small class="lbl">Project 2 চলছে · ৪৫ দিন বাকি · ১৪ জন · ৳১.২Cr</small>
+      <div class="bar"><i style="width:85%;background:var(--lime)"></i><i style="width:15%;background:#ffb36b"></i></div>
+    </div>
+    <div class="card">
+      <div class="gl"><b>Group 3 — Eid gift</b><span class="pill pa">টাকা নেওয়া চলছে</span></div>
+      <small class="lbl">Project 1 · ৬ জন · ৳১৮L / ৳৪০L</small>
+      <div class="bar"><i style="width:45%;background:var(--lime)"></i></div>
+    </div>
+    <div class="card">
+      <div class="gl"><b>Group 4 — Solar</b><span class="pill pn">বন্ধ</span></div>
+      <small class="lbl">৫টা project শেষ</small>
+    </div>
+  </div></div>
+  <p class="note">📌 পিন করা group সবার ওপরে। সবুজ দাগ = investor-দের টাকা, কমলা = কোম্পানির দেওয়া ঘাটতি।</p>
+</div>
+
+<!-- 2b -->
+<div class="step">
+  <span class="tag">২খ. টাইমলাইন</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Groups</b><span class="rb">＋</span></div>
+    <div class="seg"><span>তালিকা</span><span class="on">টাইমলাইন</span></div>
+    <div class="tl">
+      <div class="months"><span></span><span>জানু</span><span>ফেব</span><span>মার্চ</span><span>এপ্রি</span><span>মে</span><span>জুন</span></div>
+      <div class="g"><span>Group 1</span><span class="p" style="grid-column:span 2;background:#e6edda">P1 ✓</span><span class="p" style="grid-column:span 2;background:#e6edda">P2 ✓</span><span class="p" style="grid-column:span 2;background:var(--lime)">P3 ●</span></div>
+      <div class="g"><span>Group 2</span><span></span><span class="p" style="grid-column:span 2;background:#e6edda">P1 ✓</span><span class="p" style="grid-column:span 2;background:var(--lime)">P2 ●</span><span class="p" style="background:var(--sky)">P3</span></div>
+      <div class="g"><span>Group 3</span><span></span><span></span><span></span><span class="p" style="grid-column:span 3;background:var(--amber)">P1 টাকা নেওয়া</span></div>
+      <div class="g"><span>Group 4</span><span class="p" style="grid-column:span 3;background:#eceee8">শেষ</span><span></span><span></span><span></span></div>
+    </div>
+    <div class="card" style="font-size:11.5px;line-height:1.6">
+      ✓ শেষ হয়েছে &nbsp; ● এখন চলছে &nbsp; নীল = সামনে আসছে
+    </div>
+    <p class="note" style="font-size:11.5px">সব group পাশাপাশি। একেক group-এর project একেক সময়ে।</p>
+  </div></div>
+  <p class="note">এক নজরে বোঝা যায় কোন group-এর কোন project কখন চলছে।</p>
+</div>
+
+<div class="arrow">→</div>
+
+<!-- 3 -->
+<div class="step">
+  <span class="tag">৩. একটা Group</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Group 1</b><span class="rb">📌</span></div>
+    <div class="limecard">
+      <div class="big">৳৬০L</div>
+      <div class="lbl" style="color:#333">Gadget import · প্রতি ২ মাসে একটা project · লাভ ৪০%</div>
+    </div>
+    <div class="row" style="margin-bottom:9px">
+      <div class="mini"><span class="ic" style="background:var(--mint)">👥</span><b>১০</b><span class="lbl">investor</span></div>
+      <div class="mini"><span class="ic" style="background:var(--peach)">🏢</span><b>৳২০L</b><span class="lbl">কোম্পানি দিল</span></div>
+      <div class="mini"><span class="ic" style="background:var(--sky)">⏳</span><b>২২</b><span class="lbl">দিন বাকি</span></div>
+    </div>
+    <div class="lbl" style="font-weight:700;color:var(--ink);margin:4px 2px">Projects</div>
+    <div class="card gl" style="border:2px solid var(--lime)"><div><b>P3 · মে–জুন</b><br><small class="lbl">৳৪০L + কোম্পানি ৳২০L</small></div><span class="pill pl">চলছে</span></div>
+    <div class="card gl"><div><b>P2 · মার্চ–এপ্রি</b><br><small class="lbl">লাভ দেওয়া হয়েছে</small></div><span class="pill pn">শেষ</span></div>
+    <div class="card gl"><div><b>P1 · জানু–ফেব</b><br><small class="lbl">২ জন চলে গেছে</small></div><span class="pill pn">শেষ</span></div>
+    <div class="card" style="background:#fffbe9"><b style="font-size:12px">🔒 অফিসের নোট</b><br><small class="lbl">Investor দেখতে পায় না।</small></div>
+  </div></div>
+  <p class="note">ওপরে group-এর সারাংশ, নিচে project একটার পর একটা, আর অফিসের গোপন নোট।</p>
+</div>
+
+<div class="arrow">→</div>
+
+<!-- 4 -->
+<div class="step">
+  <span class="tag">৪. একটা Project (3D)</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Project 3</b><span class="rb">📄</span></div>
+    <div class="card" style="text-align:center">
+      <div class="ring"><div><span><b>৳৬০L</b><br><small>২২ দিন বাকি</small></span></div></div>
+      <div class="leg"><span><i style="background:var(--lime)"></i>Investor ৳৪০L</span><span><i style="background:#ffb36b"></i>কোম্পানি ৳২০L</span></div>
+      <span class="pill pl">চলছে · মে ১ – জুন ৩০</span>
+    </div>
+    <div class="lbl" style="font-weight:700;color:var(--ink);margin:4px 2px">কে কত দিল</div>
+    <div class="card">
+      <table>
+        <tr><th>নাম</th><th>টাকা</th><th>অবস্থা</th></tr>
+        <tr><td>রহিম উদ্দিন</td><td>৳৫L</td><td><span class="pill pl">সক্রিয়</span></td></tr>
+        <tr><td>করিমা বেগম</td><td>৳৪L</td><td><span class="pill pr">চলে যাবে</span></td></tr>
+        <tr><td>আব্দুল হাকিম</td><td>৳৬L</td><td><span class="pill pl">সক্রিয়</span></td></tr>
+        <tr><td>+ আরও ৭ জন</td><td></td><td></td></tr>
+      </table>
+    </div>
+  </div></div>
+  <p class="note">ওপরে বড় 3D চাকা: সবুজ = investor-দের টাকা, কমলা = কোম্পানির টাকা। নিচে কে কত দিল।</p>
+</div>
+
+<!-- 5 -->
+<div class="step">
+  <span class="tag">৫. Investors</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Investors</b><span class="rb">＋</span></div>
+    <div class="chips"><span class="chip">সব</span><span class="chip on">Group 1</span><span class="chip">Group 2</span><span class="chip">Group 3</span></div>
+    <div class="row" style="margin-bottom:9px">
+      <div class="mini"><b>১০</b><span class="lbl">জন</span></div>
+      <div class="mini"><b>৮</b><span class="lbl">KYC হয়েছে</span></div>
+      <div class="mini"><b>২</b><span class="lbl">চলে যাবে</span></div>
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>নাম</th><th>Group</th><th>টাকা</th><th>অবস্থা</th><th>KYC</th></tr>
+        <tr><td>রহিম</td><td>G1</td><td>৳৫L</td><td>সক্রিয়</td><td>✅</td></tr>
+        <tr><td>করিমা</td><td>G1</td><td>৳৪L</td><td>নোটিশ</td><td>✅</td></tr>
+        <tr><td>হাকিম</td><td>G1</td><td>৳৬L</td><td>সক্রিয়</td><td>⏳</td></tr>
+        <tr><td>নুসরাত</td><td>G1</td><td>৳৩.৫L</td><td>সক্রিয়</td><td>✅</td></tr>
+        <tr><td>সাজিদ</td><td>G1</td><td>৳২L</td><td>টাকার অপেক্ষা</td><td>❌</td></tr>
+      </table>
+    </div>
+  </div></div>
+  <p class="note">সবার লম্বা তালিকা না। আগে group বাছাই, তারপর ৫টা কলামে সংক্ষেপে। নাম চাপলে পূর্ণ পেজ।</p>
+</div>
+
+<!-- 6 -->
+<div class="step">
+  <span class="tag">৬. Profit Distribution</span>
+  <div class="phone"><div class="scr">
+    <div class="hdr"><span class="rb">←</span><b>Profit</b><span class="rb">💰</span></div>
+    <div class="chips"><span class="chip on">Group 1 · P2</span><span class="chip">Group 2 · P1</span></div>
+    <div class="limecard"><div class="big">৳৯.৬L</div><div class="lbl" style="color:#333">Group 1 · Project 2-এর লাভ, investor-দের ভাগ (৪০%)</div></div>
+    <div class="stepper">
+      <div class="st"><span class="n" style="background:var(--lime)">✓</span><div><b>১. লাভ ঠিক করা</b><small>মোট লাভ মেনে নেওয়া বা হাতে লেখা</small></div></div>
+      <div class="st"><span class="n" style="background:var(--lime)">✓</span><div><b>২. প্রত্যেকের ভাগ</b><small>কে কত পাবে, সার্ভার হিসাব করে</small></div></div>
+      <div class="st" style="border:2px solid var(--lime)"><span class="n" style="background:var(--amber)">৩</span><div><b>৩. ব্যাংকে পাঠানো + রসিদ</b><small>প্রত্যেকের রসিদ upload → investor portal-এ "লাভ পেয়েছেন"</small></div></div>
+      <div class="st"><span class="n" style="background:var(--rose)">↩</span><div><b>মূলধন ফেরত (২ জন)</b><small>নোটিশ শেষ, এই project-এর সাথে টাকা ফেরত</small></div></div>
+    </div>
+  </div></div>
+  <p class="note">আগে group বাছাই, তারপর ধাপে ধাপে। যারা চলে যাচ্ছে তাদের মূলধন ফেরতও এখানে।</p>
+</div>
+
+</div>
+
+<div class="legendbox">
+  <h2>এক লাইনে পুরো পথ</h2>
+  Investment → <b>Groups</b> (পিন করা ওপরে, তালিকা বা টাইমলাইন) → একটা <b>Group</b> → একটা <b>Project</b> (3D চাকা, কে কত দিল)।<br>
+  Investment → <b>Investors</b> (group অনুযায়ী, ৫ কলাম)।<br>
+  Investment → <b>Profit Distribution</b> (group বাছাই → লাভ → ভাগ → ব্যাংক + রসিদ → investor দেখে)।<br>
+  Documents: ছোট 📄 আইকন, আর প্রতিটা group, project ও investor-এর ভেতরে।<br>
+  <span style="color:var(--muted)">সব নিয়ম ERP-তে আগে থেকেই আছে (group, ২ মাসের cycle, কোম্পানির ঘাটতি পূরণ, ৬০ দিনের নোটিশ, রসিদ upload)। app শুধু সহজ করে দেখাবে।</span>
+</div>
+</body>
+</html>

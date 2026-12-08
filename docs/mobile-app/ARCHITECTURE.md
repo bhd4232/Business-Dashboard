@@ -86,10 +86,10 @@ CEO Home (Executive Command Center)
 | # | Page | ভেতরে কী থাকবে | উৎস (ERP) | ফেজ |
 |---|---|---|---|---|
 | O1 | **CEO Home** | ৪ tile (Investment, Warehouse, Website, Office), মাঝে Business Command hub, Business Health, "Go to Dashboard" | `OfficeFigures`, To-do গণনা | ✅ UI · 🟡 API |
-| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; ৪ tile: ইনভেস্টর / প্রজেক্ট / লাভ বণ্টন (প্রস্তাব → নিষ্পত্তি → ব্যাচ, মূলধন ফেরত, টাকা নিশ্চিত) / ডকুমেন্ট (সব কাগজ, `office/documents`); সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
-| O3 | ইনভেস্টর তালিকা | Bento সারাংশ (মোট, KYC হয়েছে/বাকি/নেই), খোঁজা (নাম/ফোন), **"+": দাওয়াত পাঠানো বা অফিস থেকে যোগ (NID স্ক্যান সহ)** | `InvestorResource` form + `CreateInvestor`, `OfficeInvestorManageController` | ✅ |
+| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; বড় টাইল গ্রুপ / ইনভেস্টর, তারপর লাভ বণ্টন (group বাছাই; প্রস্তাব → নিষ্পত্তি → ব্যাচ, মূলধন ফেরত, টাকা নিশ্চিত) আর সব প্রজেক্ট; ডকুমেন্ট ওপরে ছোট আইকন (`office/documents`); সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
+| O3 | ইনভেস্টর তালিকা | Bento সারাংশ (মোট, KYC হয়েছে/বাকি/নেই), খোঁজা (নাম/ফোন), **"+": দাওয়াত পাঠানো বা অফিস থেকে যোগ (ব্যক্তি: NID স্ক্যান আর নমিনি; কোম্পানি: ট্রেড লাইসেন্স, TIN, প্রতিনিধি)**; investor পেজে "নমিনি বদলান" | `InvestorResource` form + `CreateInvestor`, `OfficeInvestorManageController` | ✅ |
 | O4 | ইনভেস্টর বিস্তারিত | এক পেজে সব: টাকা, তথ্য (ID শেষ ৪ অক্ষর), KYC (চাপলে KYC যাচাই খোলে), নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজপত্র (শুধু `investments.manage`), বিনিয়োগ | `Investor`, `InvestmentDocument` | ✅ দেখা · 🔵 বদলানো (ওয়েবে) |
-| O5 | প্রজেক্ট/গ্রুপ তালিকা | অবস্থা (open/running/closed/settled), লক্ষ্য বনাম জমা, মেয়াদ | `InvestmentProjectResource`, `InvestorGroupResource` | ✅ |
+| O5 | প্রজেক্ট/গ্রুপ তালিকা | অবস্থা (open/running/closed/settled), লক্ষ্য বনাম জমা, মেয়াদ; **"+" নতুন প্রজেক্ট** (নাম, ডিল, মেয়াদ, তারিখ, লক্ষ্য, অবস্থা, লাভের ভাগ = ১০০) | `InvestmentProjectResource`, `InvestorGroupResource` | ✅ |
 | O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর (চাপলে ইনভেস্টর খোলে), কাগজপত্র, "আপডেট লিখুন" | `ProjectFinancials`, `InvestmentDocument` | ✅ · 🔵 রিপোর্ট, নতুন প্রজেক্ট (ওয়েবে) |
 | O7 | **অনুমোদন / To-do** (Office tile) | যা অপেক্ষায়: টাকা নিশ্চিত, KYC, আবেদন, অনুরোধ, লাভ প্রস্তাব — প্রতিটায় সংখ্যা | Office `Home` to-do | ✅ |
 | O8 | টাকা আসা নিশ্চিত | ইনভেস্টর টাকা পাঠিয়েছে → প্রমাণ দেখে "নিশ্চিত" / "বাতিল" | `PendingMoney`, `MoneyConfirmationService` | ✅ |
@@ -105,6 +105,7 @@ CEO Home (Executive Command Center)
 | O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | ✅ (তালিকা, আমন্ত্রণ বানানো, লিংক শেয়ার/কপি, বাতিল) |
 | O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
+| O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 
 ### ৩.৩ Investor অংশ
