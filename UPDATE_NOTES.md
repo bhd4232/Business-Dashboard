@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investment area in one place for the executive
+## 2026-12-08 (latest) — IMS Android app: ERP JSON unit tests & Staff ERP Bangla user guide (tasks খ–ঙ)
+
+Completed the remaining four tasks from `docs/mobile-app/HELPER-NEXT.md` directly on `feature/ims-mobile-app` and synced the feature branch with GitHub:
+
+- **Task খ (`ApiJsonOrdersTest.kt`):** 5 JVM unit tests covering `OrderList`, `OrderRow`, `OrderDetail`, `CustomerRow`, and `CustomerDetail` (decimal money strings, omitted nullable fields, unknown server keys).
+- **Task গ (`ApiJsonInventoryProductsTest.kt`):** 5 JVM unit tests covering `StockList`, `StockRow`, `PurchaseRow`, `PurchaseDetail`, `SupplierRow`, `ProductList`, `ProductRow`, and `ProductDetail`.
+- **Task ঘ (`ApiJsonOperationsTest.kt`):** 5 JVM unit tests covering `SalesReportResponse` / `CompanySalesReport`, `CourierBookingRow`, `CourierReturnRow`, `FraudCheckResponse`, `EmailThreadList`, `SmsSummaryResponse`, `ResellerRow`, and `ResellerPayoutRow`.
+- **Task ঙ (`docs/mobile-app/USER-GUIDE-BN.md`):** Added §৬ ("অফিস কর্মচারীর ERP (৮টি মডিউল)") documenting all 8 Staff ERP modules with exact Bangla labels from `values-bn/strings.xml` and the Executive/Staff view switcher in `More`.
+- **Verified:** `.\gradlew.bat testDebugUnitTest` passed (all 7 test classes, including 15 new tests, 0 failures/errors/skipped). Checked `git branch --no-merged feature/ims-mobile-app` (empty — all earlier helper branches including `feature/ims-app-role-split-tests` and `feature/ims-app-investor-feed` are already merged).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (`main` untouched per owner rule).
+
+## 2026-12-08 — IMS Android app: Investment area in one place for the executive
 
 Owner (Bangla, 2026-12-08): from Investment, the executive must have full control of investors in one place:
 - a "+" to add investors, both by invite and by the office itself

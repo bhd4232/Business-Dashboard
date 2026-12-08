@@ -14,8 +14,8 @@
   - **বাকি:**
     - ফোনে এসব পেজ দেখা (ফোন লক ছিল)
     - কোম্পানি investor, নমিনি আর নতুন প্রজেক্ট app থেকে যোগ করা (এখন ওয়েবে)
-    - ছোট agent-এর খ–ঙ (branch নেই)
     - Firebase
+- ✅ **ছোট agent-এর বাকি কাজ খ–ঙ সম্পন্ন (2026-12-08):** `ApiJsonOrdersTest.kt`, `ApiJsonInventoryProductsTest.kt`, `ApiJsonOperationsTest.kt` (মোট ১৫টি নতুন JVM JSON test, সব পাস) এবং `docs/mobile-app/USER-GUIDE-BN.md`-এ Staff ERP-র ৮টি মডিউলের বাংলা নির্দেশিকা যোগ করে `feature/ims-mobile-app`-এ push করা হয়েছে।
 - ✅ **CEO Website টাইল (O21, 2026-12-08):** `OfficeWebsiteController` + `WebsiteScreens.kt`। টাইলে ONLINE বা OFFLINE দেখায়, চাপলে প্রতিটা company-র সাইট আর আজকের অর্ডারের পেজ খোলে। পেজে শুধু দেখা যায়। ফোনে দেখা হয়েছে, push হয়নি।
   - **মালিকের সিদ্ধান্ত:** app থেকে সাইট চালু বা বন্ধ করার সুইচ আপাতত লাগবে না।
   - **বাকি:**
