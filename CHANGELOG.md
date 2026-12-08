@@ -14,6 +14,8 @@
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
 - **IMS app: bilingual Android strings parity test** (`tests/Feature/ImsAppStringsParityTest.php`) verifying identical keys, matching placeholders, non-empty values, and escaped apostrophes across `values/strings.xml` and `values-bn/strings.xml`.
 
+- **IMS app: JSON decoding unit tests** (`ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt`) locking `ProposalList`, `ThreadDetail`, `KycDetail` (tri-state `ok`), `RequestRow`, `DraftRow`, unknown server keys, and decimal money strings.
+
 ### Changed
 
 - **IMS app: lime/black adaptive launcher icon** with the Business Command crown and bold "Z" on charcoal (`#111311`), plus an Android 13+ themed monochrome icon.
