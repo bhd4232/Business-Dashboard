@@ -49,6 +49,10 @@
 | POST | `office/requests/{company}/{id}/approve` {note}, `…/reject` {note} | `InvestorRequestService`; অনুমতি `permissionFor(type)`; top-up / emergency → 422 `website_only` (টাকার form web-এ) | ✅ ২ |
 | GET | `office/drafts` | O15 নতুন আবেদন / import করা draft: `ready`, `issues` (`blockingIssues()`), `is_application` (`investments.manage`) | ✅ ২ |
 | POST | `office/drafts/{company}/{id}/confirm`, `…/reject` {reason} | `InvestorImportService::confirm()`; বাতিল শুধু portal আবেদন (`InvestorOnboardingService::reject()`), অন্যটা 422 `website_only` | ✅ ২ |
+| GET | `office/proposals` | O10 অপেক্ষায় থাকা লাভ প্রস্তাব (বিক্রি, মোট খরচ, নিট লাভ, `is_loss`, `shared_products`, `can_decide`) + `outcomes` (ক্ষতি কে বহন করবে); খোলে `ims.proposals.approve` বা `investments.view` (web-এর `ProfitProposalResource`) | ✅ ২ |
+| POST | `office/proposals/{company}/{id}/accept` {outcome, loss_reason}, `…/by-hand` {net_profit ≥ 0}, `…/dismiss` {reason ≥ ৫ অক্ষর} | `ProposalService::accept()` / `enterByHand()` / `dismiss()`, অনুমতি `ims.proposals.approve`; ক্ষতি হলে web-এর form-এর মতো দুইটা উত্তর লাগে; ফল খসড়া settlement (নিশ্চিত web-এ) | ✅ ২ |
+| GET | `office/support`, `office/support/{company}/{id}` | O16 খোলা কথোপকথন (না-পড়া আগে); একটা খুললে বার্তাগুলো + `can_reply`, `can_close`, আর web-এর মতো "পড়া হয়েছে" (`markReadByStaff`); খোলে `ims.support.reply` বা `investments.view` | ✅ ২ |
+| POST | `office/support/{company}/{id}/reply` {body ≤ ৩০০০, close}, `…/close` | `SupportService::staffReply()` / `close()`, অনুমতি `ims.support.reply`; বন্ধটা আবার বন্ধ করলে 422 | ✅ ২ |
 | GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
 | GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
 | GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |

@@ -1,4 +1,13 @@
 {
+    "Choose who bears the loss.": "Choose who bears the loss.",
+    "Write why the loss happened.": "Write why the loss happened.",
+    "Enter the net profit as a number of 0 or more.": "Enter the net profit as a number of 0 or more.",
+    "This conversation is already closed.": "This conversation is already closed.",
+    "Conversation closed": "Conversation closed",
+    "Only a closed project can be settled.": "Only a closed project can be settled.",
+    "This project already has a settlement.": "This project already has a settlement.",
+    "Total revenue cannot be negative.": "Total revenue cannot be negative.",
+    "At least one investment is required before settlement.": "At least one investment is required before settlement.",
     "Give the applicant a reason.": "Give the applicant a reason.",
     "Only an application from the investor portal can be rejected here.": "Only an application from the investor portal can be rejected here.",
     "This request needs the money details. Approve it on the website.": "This request needs the money details. Approve it on the website.",

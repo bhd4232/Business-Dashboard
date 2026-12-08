@@ -92,6 +92,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-08 — Owner: "O10 আর O16 শুরু করো". Built O10 profit proposals and O16 support messages (API + app) from `ProfitProposalResource` / `ProposalService` and `SupportThreadResource` / `SupportService`; no new rule. Accepting a proposal only makes a draft settlement — confirming it stays on the website until O11. The three helper branches (Money tests, CI, app icon) were checked and merged into `feature/ims-mobile-app`.
+
 - 2026-12-08 — Owner: "ফেজ ২ আগে" (phase 2 before the live-server check). Built O9 KYC review, O14 investor requests, O15 new applications (API + app), each from the web's own Resource and service. Kept on the website on purpose (not owner questions — the web needs a money form or a full edit form there): approving a top-up or an emergency withdrawal, and editing a draft. The app says so on the card.
 
 - 2026-12-08 — Owner: small, plain tasks go to other (smaller) agents in the same code base; the main agent writes their prompts and the owner hands them over. Prompts: `AGENT-TASKS.md`. Each helper works in its own worktree and branch `feature/ims-app-<topic>`; the main agent merges them normally. Same day the work moved to a new PC (user `USER`): PHP 8.4, Composer, JDK 21 and Android command-line tools were installed under `C:\Users\USER\tools` and `%LOCALAPPDATA%\Android\Sdk` with the owner's approval.

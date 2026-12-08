@@ -252,6 +252,8 @@ fun OfficeWorkScreen(
     onKyc: () -> Unit,
     onRequests: () -> Unit,
     onDrafts: () -> Unit,
+    onProposals: () -> Unit,
+    onSupport: () -> Unit,
 ) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
@@ -269,6 +271,8 @@ fun OfficeWorkScreen(
                             "pending_money" -> onMoney()
                             "kyc" -> onKyc()
                             "requests" -> onRequests()
+                            "proposals" -> onProposals()
+                            "support" -> onSupport()
                             else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
                         }
                     }) {
@@ -279,9 +283,10 @@ fun OfficeWorkScreen(
                     }
                 }
                 item { Section(stringResource(R.string.more_office_work)) }
-                item {
-                    RowCard(onClick = onDrafts) {
-                        Text(stringResource(R.string.drafts_title), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+                val more = listOf(R.string.drafts_title to onDrafts, R.string.proposals_title to onProposals, R.string.support_title to onSupport)
+                items(more) { (title, open) ->
+                    RowCard(onClick = open) {
+                        Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
                 }
             }

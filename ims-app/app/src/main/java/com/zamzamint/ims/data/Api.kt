@@ -325,6 +325,79 @@ data class NoteRequest(val note: String? = null)
 @Serializable
 data class ReasonRequest(val reason: String)
 
+// ---- Office phase 2 (O10 profit proposals, O16 support messages) -----------
+
+@Serializable
+data class ProposalRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("period_start") val periodStart: String? = null,
+    @SerialName("period_end") val periodEnd: String? = null,
+    val revenue: String = "0",
+    val costs: String = "0",
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("shared_products") val sharedProducts: Int = 0,
+    @SerialName("can_decide") val canDecide: Boolean = false,
+)
+
+/** A choice the ERP offers, with its label in the person's language. */
+@Serializable
+data class Choice(val key: String, val label: String)
+
+@Serializable
+data class ProposalList(val items: List<ProposalRow> = emptyList(), val outcomes: List<Choice> = emptyList())
+
+@Serializable
+data class AcceptRequest(val outcome: String? = null, @SerialName("loss_reason") val lossReason: String? = null)
+
+@Serializable
+data class ByHandRequest(@SerialName("net_profit") val netProfit: String)
+
+@Serializable
+data class ThreadRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val subject: String = "",
+    val investor: String = "",
+    val phone: String? = null,
+    val project: String? = null,
+    val status: String = "open",
+    val unread: Boolean = false,
+    @SerialName("last_message_at") val lastMessageAt: String? = null,
+)
+
+@Serializable
+data class SupportMessageRow(
+    val id: Long,
+    @SerialName("from_staff") val fromStaff: Boolean = false,
+    val by: String = "",
+    val body: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class ThreadDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val subject: String = "",
+    val investor: String = "",
+    val phone: String? = null,
+    val project: String? = null,
+    val status: String = "open",
+    @SerialName("can_reply") val canReply: Boolean = false,
+    @SerialName("can_close") val canClose: Boolean = false,
+    val messages: List<SupportMessageRow> = emptyList(),
+)
+
+@Serializable
+data class ReplyRequest(val body: String, val close: Boolean = false)
+
 @Serializable
 data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
 
@@ -495,6 +568,30 @@ interface ImsApi {
 
     @POST("api/v1/app/office/drafts/{company}/{id}/reject")
     suspend fun rejectDraft(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/proposals")
+    suspend fun proposals(): ProposalList
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/accept")
+    suspend fun acceptProposal(@Path("company") company: Long, @Path("id") id: Long, @Body body: AcceptRequest): OkMessage
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/by-hand")
+    suspend fun proposalByHand(@Path("company") company: Long, @Path("id") id: Long, @Body body: ByHandRequest): OkMessage
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/dismiss")
+    suspend fun dismissProposal(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/support")
+    suspend fun support(): ItemList<ThreadRow>
+
+    @GET("api/v1/app/office/support/{company}/{id}")
+    suspend fun supportThread(@Path("company") company: Long, @Path("id") id: Long): ThreadDetail
+
+    @POST("api/v1/app/office/support/{company}/{id}/reply")
+    suspend fun replySupport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReplyRequest): OkMessage
+
+    @POST("api/v1/app/office/support/{company}/{id}/close")
+    suspend fun closeSupport(@Path("company") company: Long, @Path("id") id: Long): OkMessage
 
     // Investor
     @GET("api/v1/app/investor/projects")

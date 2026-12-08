@@ -5,15 +5,16 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
-- ✅ ফেজ ২-এর প্রথম অংশ: O9 KYC যাচাই, O14 ইনভেস্টরের অনুরোধ, O15 নতুন আবেদন (API + app, ১০টা নতুন test)। Office work tab থেকে খোলে। top-up / emergency অনুমোদন আর draft সম্পাদনা ইচ্ছা করে web-এ রাখা (web-এ টাকার form লাগে)। **ফোনে দেখা ও reference ছবির সাথে মেলানো বাকি।**
-- ছোট agent-দের কাজ: `AGENT-TASKS.md` (Money test, CI, app icon), নিজেদের branch `feature/ims-app-<topic>`-এ; শেষ হলে এই branch-এ সাধারণ merge করো।
+- ✅ ফেজ ২-এর প্রথম অংশ: O9 KYC যাচাই, O14 ইনভেস্টরের অনুরোধ, O15 নতুন আবেদন (API + app)। ফোনে দেখা ও reference ছবির সাথে মেলানো হয়েছে।
+- ✅ ফেজ ২-এর দ্বিতীয় অংশ: O10 লাভ প্রস্তাব (মেনে নিন / হাতে লিখুন / বাদ দিন; ক্ষতি হলে কে বহন করবে + কেন) আর O16 Support বার্তা (তালিকা, কথোপকথন, উত্তর, বন্ধ)। ৭টা নতুন test, ফোনে দেখা হয়েছে। মেনে নিলে শুধু খসড়া settlement হয় — নিশ্চিত করা web-এ (O11 হলে app-এ আসবে)।
+- ✅ ছোট agent-দের ৩টা কাজ (Money test, CI `ims-app.yml`, lime/black app icon) এই branch-এ merge হয়েছে। নতুন ছোট কাজ দিলে `AGENT-TASKS.md`-এ লিখো।
 - দ্বিতীয় PC-তে Kotlin daemon SDK পড়তে পারে না → `%USERPROFILE%\.gradle\gradle.properties`-এ `kotlin.compiler.execution.strategy=in-process` দেওয়া আছে।
 - ✅ §৩ক শেষ (Warehouse pill, `ill_approvals`/`ill_statement`, সব পেজে একই header)।
 - ✅ 3D redesign: মালিক reference ছবির পাশে ফোনের ছবি রেখে বলেছিলেন "আমারটা 3D, তোমারটা flat"। এখন `Plate3D` (উঁচু tile/card), `CutOctagonShape`, চকচকে গম্বুজ hub, বড় ছবি, চকচকে pill, Plus Jakarta Sans font (`Components.kt`, `Theme.kt`)। বিস্তারিত `DESIGN.md` §৩ ও `UPDATE_NOTES.md`।
 - **শিক্ষা:** design-এর প্রতিটা কাজের পর ফোনের screenshot `final-ceo-home-lime.webp`-এর পাশে রেখে নিজে মিলিয়ে দেখো, তারপর মালিককে জানাও। মালিক পার্থক্য খুব ভালো ধরেন।
 - এখনো reference থেকে আলাদা: illustration file-গুলো কালো-ধাতু ধাঁচের, reference-এ হালকা রুপালি (ছবির file-এর ব্যাপার, `IMAGE-PROMPTS.md`; নতুন বানাতে হলে মালিককে জিজ্ঞেস করো)। সরু ফোনে "Executive Command Center" দুই লাইনে।
 - মালিককে শেষ APK দেওয়া হয়েছে (debug, নমুনা মোডসহ)। নতুন APK চাইলে `ims-app/app/build/outputs/apk/debug/`-এর file `SendUserFile` দিয়ে পাঠাও।
-- **পরের কাজ, এই ক্রমে:** §৩খ (মালিক login করলে আসল server-এ পরীক্ষা) — মালিক না পারলে §৩গ ফেজ ২, প্রথমে O9 KYC যাচাই + O14 ইনভেস্টরের অনুরোধ + O15 নতুন আবেদন। শুরুর আগে মালিককে এক লাইনে জিজ্ঞেস করো কোনটা আগে।
+- **পরের কাজ:** ফেজ ২-এর বাকি অফিস পেজ — O11 Settlement / লাভ বণ্টন (O10-এর খসড়া এখানে নিশ্চিত হবে), O12 মূলধন ফেরত, O13 Payout batch, O17–O19; অথবা §৩খ (মালিক login করলে আসল server-এ পরীক্ষা)। শুরুর আগে মালিককে এক লাইনে জিজ্ঞেস করো। এই PC-তে full test-এর আগে একবার `npm run build` লাগে (না হলে admin পেজের test "Vite manifest not found"-এ fail করে)।
 
 ---
 

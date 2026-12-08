@@ -1,4 +1,13 @@
 {
+    "Choose who bears the loss.": "ক্ষতি কে বহন করবে, বেছে নিন।",
+    "Write why the loss happened.": "ক্ষতি কেন হলো, লিখুন।",
+    "Enter the net profit as a number of 0 or more.": "নিট লাভ ০ বা তার বেশি একটা সংখ্যা লিখুন।",
+    "This conversation is already closed.": "এই কথোপকথন আগেই বন্ধ হয়েছে।",
+    "Conversation closed": "কথোপকথন বন্ধ হয়েছে",
+    "Only a closed project can be settled.": "শুধু বন্ধ হওয়া প্রজেক্ট সেটেল করা যায়।",
+    "This project already has a settlement.": "এই প্রজেক্টের সেটেলমেন্ট আগেই হয়েছে।",
+    "Total revenue cannot be negative.": "মোট বিক্রি ঋণাত্মক হতে পারে না।",
+    "At least one investment is required before settlement.": "সেটেলমেন্টের আগে অন্তত একটা বিনিয়োগ থাকতে হবে।",
     "Give the applicant a reason.": "আবেদনকারীকে একটা কারণ লিখুন।",
     "Only an application from the investor portal can be rejected here.": "এখানে শুধু ইনভেস্টর পোর্টালের আবেদন বাতিল করা যায়।",
     "This request needs the money details. Approve it on the website.": "এই অনুরোধে টাকার তথ্য লাগে। ওয়েবসাইটে অনুমোদন করুন।",

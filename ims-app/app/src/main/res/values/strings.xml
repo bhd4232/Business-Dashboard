@@ -233,4 +233,27 @@
     <string name="draft_confirm_q">Add this investor to the investor list?</string>
     <string name="draft_reject">Reject application</string>
     <string name="draft_reason">Reason (the applicant sees this)</string>
+    <!-- Phase 2 office pages: O10 profit proposals, O16 support messages -->
+    <string name="proposals_title">Profit proposals</string>
+    <string name="proposal_profit">Profit</string>
+    <string name="proposal_loss">Loss</string>
+    <string name="proposal_costs">Total cost</string>
+    <string name="proposal_shared_products">%1$d products are also in another project\'s purchases, so their sales are not counted here. Enter that profit by hand when settling.</string>
+    <string name="proposal_draft_note">This makes a draft settlement. Review and confirm it on the website before anyone is told.</string>
+    <string name="proposal_accept">Accept the figures</string>
+    <string name="proposal_accept_q">A draft settlement is made with these figures. You still review and confirm it before anyone is told.</string>
+    <string name="proposal_by_hand">Enter the profit by hand</string>
+    <string name="proposal_net_to_share">Net profit to share (%1$s)</string>
+    <string name="proposal_dismiss">Dismiss</string>
+    <string name="proposal_dismiss_reason">Why (at least 5 letters)</string>
+    <string name="proposal_who_bears">Who bears the loss</string>
+    <string name="proposal_loss_reason">Why the loss happened</string>
+    <string name="support_title">Support messages</string>
+    <string name="support_open">Open</string>
+    <string name="support_closed">Closed</string>
+    <string name="support_close">Close the conversation</string>
+    <string name="support_close_q">Close this conversation? The investor can write again later.</string>
+    <string name="support_your_answer">Your answer</string>
+    <string name="support_close_after">Close the question after this answer</string>
+    <string name="support_send">Send answer</string>
 </resources>

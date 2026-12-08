@@ -4,9 +4,12 @@ import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +18,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
@@ -48,6 +59,11 @@ import com.zamzamint.ims.data.KycDetail
 import com.zamzamint.ims.data.KycPicture
 import com.zamzamint.ims.data.KycRow
 import com.zamzamint.ims.data.Money
+import com.zamzamint.ims.data.ProposalList
+import com.zamzamint.ims.data.ProposalRow
+import com.zamzamint.ims.data.SupportMessageRow
+import com.zamzamint.ims.data.ThreadDetail
+import com.zamzamint.ims.data.ThreadRow
 import com.zamzamint.ims.data.RequestRow
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.errorText
@@ -429,4 +445,254 @@ fun DraftsScreen(
         ) { reason -> run { reject(d, reason) } }
     }
     ActionErrorDialog(actions)
+}
+
+// ================================================================ O10 Profit proposals
+
+/** O10 The profit the system worked out when a cycle ended: accept, enter by hand, or dismiss (the web's ProposalService). */
+@Composable
+fun ProposalsScreen(
+    session: Session,
+    load: suspend () -> ProposalList,
+    accept: suspend (ProposalRow, String?, String?) -> String?,
+    byHand: suspend (ProposalRow, String) -> String?,
+    dismiss: suspend (ProposalRow, String) -> String?,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var reload by remember { mutableIntStateOf(0) }
+    var accepting by remember { mutableStateOf<ProposalRow?>(null) }
+    var enteringByHand by remember { mutableStateOf<ProposalRow?>(null) }
+    var dismissing by remember { mutableStateOf<ProposalRow?>(null) }
+    var outcomes by remember { mutableStateOf<List<com.zamzamint.ims.data.Choice>>(emptyList()) }
+    val run = runner(actions) { accepting = null; enteringByHand = null; dismissing = null; reload++ }
+
+    PageFrame(stringResource(R.string.proposals_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut, reloadKey = reload) { list ->
+            outcomes = list.outcomes
+            CardList(list.items, emptyArt = "ill_approvals") { p ->
+                SoftCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pills {
+                            if (p.isLoss) StatusPill(stringResource(R.string.proposal_loss), PillTone.Red)
+                            else StatusPill(stringResource(R.string.proposal_profit), PillTone.Lime)
+                        }
+                        Title(p.project)
+                        Muted(listOf(p.company, listOfNotNull(p.periodStart, p.periodEnd).joinToString(" → ")).filter { it.isNotBlank() }.joinToString(" · "))
+                        Line(stringResource(R.string.revenue), Money.full(p.revenue, p.currency))
+                        Line(stringResource(R.string.proposal_costs), Money.full(p.costs, p.currency))
+                        Text(stringResource(R.string.net_profit), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
+                        Text(
+                            Money.full(p.netProfit, p.currency), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
+                            color = if (p.isLoss) Ims.Red else Ims.Ink,
+                        )
+                        if (p.sharedProducts > 0) {
+                            Text(stringResource(R.string.proposal_shared_products, p.sharedProducts), color = Ims.Amber, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (p.canDecide) {
+                            Muted(stringResource(R.string.proposal_draft_note))
+                            Buttons { InkButton(stringResource(R.string.proposal_accept), onClick = { accepting = p }, enabled = !actions.busy) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { enteringByHand = p }, enabled = !actions.busy) {
+                                    Text(stringResource(R.string.proposal_by_hand), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                                }
+                                Spacer(Modifier.weight(1f))
+                                DangerTextButton(stringResource(R.string.proposal_dismiss), enabled = !actions.busy) { dismissing = p }
+                            }
+                        } else {
+                            Muted(stringResource(R.string.review_view_only))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    accepting?.let { p ->
+        if (p.isLoss) {
+            LossDialog(outcomes, actions.busy, onDismiss = { accepting = null }) { outcome, reason -> run { accept(p, outcome, reason) } }
+        } else {
+            ConfirmDialog(
+                stringResource(R.string.proposal_accept), stringResource(R.string.proposal_accept_q), stringResource(R.string.proposal_accept),
+                actions.busy, onDismiss = { accepting = null },
+            ) { run { accept(p, null, null) } }
+        }
+    }
+    enteringByHand?.let { p ->
+        ByHandDialog(p.currency, actions.busy, onDismiss = { enteringByHand = null }) { amount -> run { byHand(p, amount) } }
+    }
+    dismissing?.let { p ->
+        TextDialog(
+            stringResource(R.string.proposal_dismiss), stringResource(R.string.proposal_dismiss_reason), stringResource(R.string.proposal_dismiss),
+            actions.busy, minLength = 5, danger = true, onDismiss = { dismissing = null },
+        ) { reason -> run { dismiss(p, reason) } }
+    }
+    ActionErrorDialog(actions)
+}
+
+/** A loss: who bears it and why, the two answers the web's accept form asks for. */
+@Composable
+private fun LossDialog(outcomes: List<com.zamzamint.ims.data.Choice>, busy: Boolean, onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+    var outcome by remember { mutableStateOf<String?>(null) }
+    var reason by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.proposal_accept)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.proposal_who_bears), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                outcomes.forEach { c ->
+                    Row(Modifier.fillMaxWidth().clickable { outcome = c.key }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = outcome == c.key, onClick = { outcome = c.key }, colors = RadioButtonDefaults.colors(selectedColor = Ims.Ink))
+                        Text(c.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+                    }
+                }
+                OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(stringResource(R.string.proposal_loss_reason)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(outcome.orEmpty(), reason) }, enabled = !busy && outcome != null && reason.isNotBlank()) {
+                Text(stringResource(R.string.proposal_accept), color = Ims.Ink)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        containerColor = Ims.Surface,
+    )
+}
+
+/** The net profit to share, entered by hand (a number, 0 or more, as on the web). */
+@Composable
+private fun ByHandDialog(currency: String, busy: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var amount by remember { mutableStateOf("") }
+    val value = amount.trim().toBigDecimalOrNull()
+    val ok = value != null && value.signum() >= 0
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.proposal_by_hand)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    label = { Text(stringResource(R.string.proposal_net_to_share, currency)) },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
+                if (ok) Muted(Money.full(amount.trim(), currency))
+                Text(stringResource(R.string.proposal_draft_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(amount) }, enabled = !busy && ok) { Text(stringResource(R.string.confirm), color = Ims.Ink) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        containerColor = Ims.Surface,
+    )
+}
+
+// ================================================================ O16 Support messages
+
+/** O16 Open questions from investors: unread first, then the latest message. */
+@Composable
+fun SupportListScreen(session: Session, load: suspend () -> List<ThreadRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ThreadRow) -> Unit) {
+    PageFrame(stringResource(R.string.support_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows, emptyArt = "ill_approvals") { t ->
+                RowCard(onClick = { onOpen(t) }) {
+                    if (t.unread) Pills { StatusPill(stringResource(R.string.unread), PillTone.Lime) }
+                    Title(t.subject)
+                    Muted(listOfNotNull(t.investor.takeIf { it.isNotBlank() }, t.phone).joinToString(" · "))
+                    Muted(listOfNotNull(t.project, t.company.takeIf { it.isNotBlank() }, day(t.lastMessageAt).ifBlank { null }).joinToString(" · "))
+                }
+            }
+        }
+    }
+}
+
+/** O16 One conversation: the messages, an answer box and "close" (the web's SupportService). */
+@Composable
+fun SupportThreadScreen(
+    session: Session,
+    load: suspend () -> ThreadDetail,
+    reply: suspend (String, Boolean) -> String?,
+    close: suspend () -> String?,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var reload by remember { mutableIntStateOf(0) }
+    var body by remember { mutableStateOf("") }
+    var closeAfter by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    val run = runner(actions) { body = ""; closeAfter = false; closing = false; reload++ }
+
+    PageFrame(stringResource(R.string.support_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut, reloadKey = reload) { t ->
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    SoftCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pills {
+                                if (t.status == "open") StatusPill(stringResource(R.string.support_open), PillTone.Lime)
+                                else StatusPill(stringResource(R.string.support_closed), PillTone.Neutral)
+                            }
+                            Text(t.subject, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                            Muted(listOfNotNull(t.investor.takeIf { it.isNotBlank() }, t.phone).joinToString(" · "))
+                            Muted(listOfNotNull(t.project, t.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                            if (t.canClose) DangerTextButton(stringResource(R.string.support_close), enabled = !actions.busy) { closing = true }
+                        }
+                    }
+                }
+                items(t.messages) { m -> MessageBubble(m) }
+                item {
+                    if (t.canReply) {
+                        SoftCard(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(
+                                    value = body, onValueChange = { if (it.length <= 3000) body = it },
+                                    label = { Text(stringResource(R.string.support_your_answer)) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(Modifier.fillMaxWidth().clickable { closeAfter = !closeAfter }, verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = closeAfter, onCheckedChange = { closeAfter = it }, colors = CheckboxDefaults.colors(checkedColor = Ims.Ink, checkmarkColor = Ims.Lime))
+                                    Text(stringResource(R.string.support_close_after), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                                }
+                                InkButton(stringResource(R.string.support_send), onClick = { run { reply(body, closeAfter) } }, enabled = !actions.busy && body.isNotBlank())
+                            }
+                        }
+                    } else {
+                        Muted(stringResource(R.string.review_view_only))
+                    }
+                }
+            }
+        }
+    }
+
+    if (closing) {
+        ConfirmDialog(
+            stringResource(R.string.support_close), stringResource(R.string.support_close_q), stringResource(R.string.support_close),
+            actions.busy, onDismiss = { closing = false },
+        ) { run { close() } }
+    }
+    ActionErrorDialog(actions)
+}
+
+/** The investor's messages on the left in white; the office's on the right in black with lime, like the app's buttons. */
+@Composable
+private fun MessageBubble(m: SupportMessageRow) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromStaff) Alignment.CenterEnd else Alignment.CenterStart) {
+        Column(
+            Modifier.fillMaxWidth(0.85f)
+                .clip(RoundedCornerShape(20.dp))
+                .background(if (m.fromStaff) Ims.Ink else Ims.Surface)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                listOf(m.by, day(m.sentAt)).filter { it.isNotBlank() }.joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium, color = if (m.fromStaff) Ims.Lime else Ims.TextMuted,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(m.body, style = MaterialTheme.typography.bodyLarge, color = if (m.fromStaff) Ims.Surface else Ims.Ink)
+        }
+    }
 }

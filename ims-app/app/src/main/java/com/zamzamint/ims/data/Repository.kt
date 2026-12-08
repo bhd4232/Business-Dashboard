@@ -179,6 +179,32 @@ class Repository(private val context: Context) {
     suspend fun rejectDraft(session: Session, row: DraftRow, reason: String): String? =
         sampleGuard(session) { call { it.rejectDraft(row.companyId, row.id, ReasonRequest(reason.trim())) }.message }
 
+    // O10 Profit proposals: deciding only makes a draft settlement, confirmed on the website.
+    suspend fun proposals(session: Session): ProposalList =
+        if (session.sample) SampleData.proposals else call { it.proposals() }
+
+    suspend fun acceptProposal(session: Session, row: ProposalRow, outcome: String?, lossReason: String?): String? =
+        sampleGuard(session) { call { it.acceptProposal(row.companyId, row.id, AcceptRequest(outcome, lossReason?.trim())) }.message }
+
+    suspend fun proposalByHand(session: Session, row: ProposalRow, netProfit: String): String? =
+        sampleGuard(session) { call { it.proposalByHand(row.companyId, row.id, ByHandRequest(netProfit.trim())) }.message }
+
+    suspend fun dismissProposal(session: Session, row: ProposalRow, reason: String): String? =
+        sampleGuard(session) { call { it.dismissProposal(row.companyId, row.id, ReasonRequest(reason.trim())) }.message }
+
+    // O16 Support messages: opening a conversation marks it read, as on the web.
+    suspend fun support(session: Session): List<ThreadRow> =
+        if (session.sample) SampleData.threads else call { it.support() }.items
+
+    suspend fun supportThread(session: Session, company: Long, id: Long): ThreadDetail =
+        if (session.sample) SampleData.thread else call { it.supportThread(company, id) }
+
+    suspend fun replySupport(session: Session, company: Long, id: Long, body: String, close: Boolean): String? =
+        sampleGuard(session) { call { it.replySupport(company, id, ReplyRequest(body.trim(), close)) }.message }
+
+    suspend fun closeSupport(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.closeSupport(company, id) }.message }
+
     private suspend fun sampleGuard(session: Session, block: suspend () -> String?): String? {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
         return block()
@@ -288,10 +314,12 @@ object SampleData {
     val investorUser = AppUser(0, "Investor", AppRole.Investor)
     val ceoHome = CeoHome(
         investmentPool = "5000000.00",
-        officePending = 4,
+        officePending = 8,
         todo = listOf(
             TodoItem("pending_money", "Money to confirm (investments waiting)", 2, "warning"),
             TodoItem("kyc", "KYC waiting for review", 1, "warning"),
+            TodoItem("proposals", "Profit proposals to approve", 2, "warning"),
+            TodoItem("support", "Support messages to answer", 2, "info"),
             TodoItem("requests", "Investor requests to answer", 1, "info"),
         ),
         warehouseInStock = true,
@@ -353,6 +381,25 @@ object SampleData {
     val drafts = listOf(
         DraftRow(1, "Sample Company", "BDT", 1, "Nasima Akter", "01700000003", null, "Investor portal sign-up", true, true, emptyList(), emptyList(), null, null, "2026-12-04T12:00:00+06:00"),
         DraftRow(1, "Sample Company", "BDT", 2, null, "01700000004", null, "Excel · Row 4", false, false, listOf("Name is missing."), emptyList(), "P-002", "50000.00", "2026-12-04T12:00:00+06:00"),
+    )
+    val proposals = ProposalList(
+        items = listOf(
+            ProposalRow(1, "Sample Company", "BDT", 1, "P-001 — Sample project", "2026-09-01", "2026-12-31", "1800000.00", "1500000.00", "300000.00", false, 0, true),
+            ProposalRow(1, "Sample Company", "BDT", 2, "P-003 — Loss sample", "2026-08-01", "2026-11-30", "400000.00", "450000.00", "-50000.00", true, 2, true),
+        ),
+        outcomes = listOf(Choice("loss_investor_borne", "Loss — borne by investors"), Choice("loss_manager_borne", "Loss — borne by company")),
+    )
+    val threads = listOf(
+        ThreadRow(1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Sample project", "open", true, "2026-12-05T10:00:00+06:00"),
+        ThreadRow(1, "Sample Company", 2, "Change my bank account", "Karima Begum", "01700000002", null, "open", false, "2026-12-03T16:30:00+06:00"),
+    )
+    val thread = ThreadDetail(
+        1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Sample project", "open", true, true,
+        listOf(
+            SupportMessageRow(1, false, "Investor", "Assalamu alaikum. When will the profit of P-001 be paid?", "2026-12-04T09:15:00+06:00"),
+            SupportMessageRow(2, true, "Office", "Wa alaikum assalam. The cycle ends on 31 December; payout follows after the settlement.", "2026-12-04T11:00:00+06:00"),
+            SupportMessageRow(3, false, "Investor", "Thank you. Will I get an SMS?", "2026-12-05T10:00:00+06:00"),
+        ),
     )
     val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
     val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))

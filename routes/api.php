@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorCo
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
+use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
@@ -161,6 +162,14 @@ Route::prefix('v1/app')
             Route::get('drafts', [MobileAppOfficeReviewController::class, 'drafts']);
             Route::post('drafts/{company}/{id}/confirm', [MobileAppOfficeReviewController::class, 'draftConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('drafts/{company}/{id}/reject', [MobileAppOfficeReviewController::class, 'draftReject'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('proposals', [MobileAppOfficeProposalSupportController::class, 'proposals']);
+            Route::post('proposals/{company}/{id}/accept', [MobileAppOfficeProposalSupportController::class, 'proposalAccept'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('proposals/{company}/{id}/by-hand', [MobileAppOfficeProposalSupportController::class, 'proposalByHand'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('proposals/{company}/{id}/dismiss', [MobileAppOfficeProposalSupportController::class, 'proposalDismiss'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('support', [MobileAppOfficeProposalSupportController::class, 'support']);
+            Route::get('support/{company}/{id}', [MobileAppOfficeProposalSupportController::class, 'supportShow'])->whereNumber(['company', 'id']);
+            Route::post('support/{company}/{id}/reply', [MobileAppOfficeProposalSupportController::class, 'supportReply'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('support/{company}/{id}/close', [MobileAppOfficeProposalSupportController::class, 'supportClose'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
         });
 
         Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {

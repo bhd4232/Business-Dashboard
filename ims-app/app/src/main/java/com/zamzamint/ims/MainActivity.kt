@@ -64,7 +64,10 @@ import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.DraftsScreen
 import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
+import com.zamzamint.ims.ui.pages.ProposalsScreen
 import com.zamzamint.ims.ui.pages.RequestsScreen
+import com.zamzamint.ims.ui.pages.SupportListScreen
+import com.zamzamint.ims.ui.pages.SupportThreadScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
 import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
@@ -113,6 +116,9 @@ private object Routes {
     const val KycOne = "kyc/{company}/{id}"
     const val Requests = "requests"
     const val Drafts = "drafts"
+    const val Proposals = "proposals"
+    const val Support = "support"
+    const val SupportOne = "support/{company}/{id}"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -309,6 +315,36 @@ fun ImsApp() {
                     onKyc = { nav.navigate(Routes.Kyc) },
                     onRequests = { nav.navigate(Routes.Requests) },
                     onDrafts = { nav.navigate(Routes.Drafts) },
+                    onProposals = { nav.navigate(Routes.Proposals) },
+                    onSupport = { nav.navigate(Routes.Support) },
+                )
+            }
+            composable(Routes.Proposals) {
+                val s = session ?: return@composable
+                ProposalsScreen(
+                    s,
+                    load = { repo.proposals(s) },
+                    accept = { row, outcome, reason -> repo.acceptProposal(s, row, outcome, reason) },
+                    byHand = { row, amount -> repo.proposalByHand(s, row, amount) },
+                    dismiss = { row, reason -> repo.dismissProposal(s, row, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Support) {
+                val s = session ?: return@composable
+                SupportListScreen(s, load = { repo.support(s) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("support/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.SupportOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                SupportThreadScreen(
+                    s,
+                    load = { repo.supportThread(s, company, id) },
+                    reply = { body, close -> repo.replySupport(s, company, id, body, close) },
+                    close = { repo.closeSupport(s, company, id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.Kyc) {

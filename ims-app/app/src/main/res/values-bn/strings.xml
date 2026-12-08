@@ -228,4 +228,27 @@
     <string name="draft_confirm_q">এই ইনভেস্টরকে ইনভেস্টর তালিকায় যোগ করবেন?</string>
     <string name="draft_reject">আবেদন বাতিল</string>
     <string name="draft_reason">কারণ (আবেদনকারী দেখবেন)</string>
+    <!-- ফেজ ২ অফিস পেজ: O10 লাভের প্রস্তাব, O16 সাপোর্ট বার্তা -->
+    <string name="proposals_title">লাভের প্রস্তাব</string>
+    <string name="proposal_profit">লাভ</string>
+    <string name="proposal_loss">ক্ষতি</string>
+    <string name="proposal_costs">মোট খরচ</string>
+    <string name="proposal_shared_products">%1$dটি পণ্য অন্য প্রজেক্টের কেনাতেও আছে, তাই এগুলোর বিক্রি এখানে ধরা হয়নি। সেটেল করার সময় এই লাভ হাতে লিখুন।</string>
+    <string name="proposal_draft_note">এতে একটা খসড়া সেটেলমেন্ট তৈরি হবে। কাউকে জানানোর আগে ওয়েবসাইটে দেখে নিশ্চিত করুন।</string>
+    <string name="proposal_accept">হিসাব মেনে নিন</string>
+    <string name="proposal_accept_q">এই হিসাব দিয়ে একটা খসড়া সেটেলমেন্ট তৈরি হবে। কাউকে জানানোর আগে আপনি সেটা দেখে নিশ্চিত করবেন।</string>
+    <string name="proposal_by_hand">লাভ হাতে লিখুন</string>
+    <string name="proposal_net_to_share">ভাগ করার নিট লাভ (%1$s)</string>
+    <string name="proposal_dismiss">বাদ দিন</string>
+    <string name="proposal_dismiss_reason">কেন (অন্তত ৫ অক্ষর)</string>
+    <string name="proposal_who_bears">ক্ষতি কে বহন করবে</string>
+    <string name="proposal_loss_reason">ক্ষতি কেন হলো</string>
+    <string name="support_title">সাপোর্ট বার্তা</string>
+    <string name="support_open">চালু</string>
+    <string name="support_closed">বন্ধ</string>
+    <string name="support_close">কথোপকথন বন্ধ করুন</string>
+    <string name="support_close_q">এই কথোপকথন বন্ধ করবেন? ইনভেস্টর পরে আবার লিখতে পারবেন।</string>
+    <string name="support_your_answer">আপনার উত্তর</string>
+    <string name="support_close_after">এই উত্তরের পরে প্রশ্নটি বন্ধ করুন</string>
+    <string name="support_send">উত্তর পাঠান</string>
 </resources>
