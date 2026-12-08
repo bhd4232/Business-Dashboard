@@ -1,6 +1,13 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: e-mail inbox on the CEO home
+## 2026-12-08 (latest) — IMS docs: list of the work still left
+
+- `docs/mobile-app/NEXT-SESSION.md` now lists what is still not done: phone checks (company investor, nominees, new project), phase-2 pages that exist on the web but not in the app (statement and slip PDFs, project photos, profile photo, business switch, invite link, role choice), what needs the owner (group actions, Firebase, channel partner), and other agents' branches (Warehouse, Staff design). Documentation only.
+- Full `php artisan test` on this PC: only the known local failures (Backup*, OrderSummaryCardPdfTest, …, listed in NEXT-SESSION.md §1) were seen.
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push); `main` not touched.
+
+## 2026-12-08 — IMS Android app: e-mail inbox on the CEO home
 
 Owner decision (CONTEXT.md, 2026-12-08): a built-in e-mail inbox as the first tile of "More work"; the owner connects the mailboxes himself. Built on the existing `OfficeEmailSmsController` (threads, one thread, reply, compose); nothing new on the server except `mailbox_id` on each thread row.
 
@@ -9,7 +16,7 @@ Owner decision (CONTEXT.md, 2026-12-08): a built-in e-mail inbox as the first ti
 - **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php`, `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt`, `ui/home/HomeScreens.kt`, `MainActivity.kt`, `data/Api.kt`, `data/Repository.kt`, both `strings.xml`.
 - **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 129 passed, 1 failed once (`MobileAppOfficeInvestorManageTest` › office adds an investor with NID scans); that file then passed 3 runs out of 3 and was not changed here, so it looks flaky. `assembleDebug` and `testDebugUnitTest` pass. **Checked on the Nokia G10 (sample, "Open as CEO"):** the "Email inbox" row, the inbox (summary, chips, search, cards) and a conversation with the reply box.
 
-Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+Commit status: committed and pushed to `feature/ims-mobile-app`.
 
 ## 2026-12-08 — IMS docs: Staff design task for another PC
 

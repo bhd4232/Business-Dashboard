@@ -5,6 +5,11 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- 📋 **বাকি কাজের তালিকা (লেখা 2026-12-08 রাত ১০টা, push-এর আগে মালিক বলেছেন "বাকি কাজ করো"; সময় ছিল না):**
+  - **ফোনে দেখা বাকি (কোনো সিদ্ধান্ত লাগবে না):** কোম্পানি investor যোগ, "Edit nominees", Projects-এ "+" নতুন project; Investors টেবিলে "—" (টাকা নেই)।
+  - **🔵 ফেজ ২, ওয়েবে আছে, app-এ নেই (সিদ্ধান্ত লাগবে না, ওয়েবের service দিয়ে):** I5 মাসিক স্টেটমেন্ট PDF (`Investor/Pages/Statement.php`, `StatementService`), I4 লাভের slip PDF, I3 প্রজেক্টের ছবি আর রিপোর্ট PDF, C10 প্রোফাইল ছবি, C11 business বদলানো, C6 invite লিংক app-এ খোলা, C7 অফিস/ইনভেস্টর বাছাই।
+  - **মালিককে জিজ্ঞেস করে:** app থেকে গ্রুপ শুরু, সদস্য যোগ, পরের project, payout-এর রসিদ upload; Firebase push; I13 চ্যানেল পার্টনার।
+  - **অন্যের কাজ:** Warehouse (সহকারী agent, branch `feature/ims-app-warehouse` এখনো GitHub-এ নেই); Staff design (অন্য PC, `feature/ims-app-staff-design`) — শেষ হলে merge করে ফোনে দেখা।
 - ✅ **Investment group অনুযায়ী সাজানো (O22, 2026-12-08):** মালিক HTML flow (`mockups/investment-flow.html`) দেখে "শুরু করো" বলেছেন। Groups (তালিকা/টাইমলাইন, পিন), Group পেজ, project-এ 3D চাকা, Investors-এ group chip + ৫ কলামের টেবিল, Profit distribution-এ group বাছাই, Documents ছোট আইকন। শুধু দেখা।
   - **বাকি:** গ্রুপ শুরু করা, সদস্য যোগ, পরের project শুরু, লাভের রসিদ upload: app থেকে করা (ওয়েবের `InvestorGroupService`, `PayoutProofService` দিয়ে)। মালিককে জিজ্ঞেস করে।
 - 🟡 **Warehouse (import → LC → shipment) সহকারী agent করবে:** কাজের ফাইল `WAREHOUSE-AGENT-TASK.md`, branch `feature/ims-app-warehouse`। শেষ হলে মূল agent merge করে ফোনে দেখবে।
