@@ -97,10 +97,15 @@ fun ProductsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ProdChip(stringResource(R.string.product_filter_all), filter == "all") { filter = "all" }
-                ProdChip(stringResource(R.string.product_filter_low), filter == "low") { filter = "low" }
-                ProdChip(stringResource(R.string.product_filter_coming_soon), filter == "coming_soon") { filter = "coming_soon" }
-                Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProdChip(stringResource(R.string.product_filter_all), filter == "all") { filter = "all" }
+                    ProdChip(stringResource(R.string.product_filter_low), filter == "low") { filter = "low" }
+                    ProdChip(stringResource(R.string.product_filter_coming_soon), filter == "coming_soon") { filter = "coming_soon" }
+                }
                 if (session.user.hasPermission("inventory.create")) {
                     Box(
                         Modifier.clip(RoundedCornerShape(50)).background(Ims.Ink).pressable(onNewProduct).padding(horizontal = 12.dp, vertical = 7.dp),

@@ -646,7 +646,12 @@ object SampleData {
         isOwner = false,
         erpRole = "manager",
         hasImsAccess = true,
-        permissions = listOf("sales.view", "inventory.view", "purchasing.view", "reports.view", "crm.view", "ims.office.access"),
+        permissions = listOf(
+            "sales.view", "sales.create", "sales.update",
+            "inventory.view", "inventory.create", "inventory.update",
+            "purchasing.view", "purchasing.update",
+            "reports.view", "crm.view", "crm.update", "ims.office.access",
+        ),
         companies = listOf(CompanyRef(1, "Sample Company")),
     )
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)

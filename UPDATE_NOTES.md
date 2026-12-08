@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Sales Reports, Courier & Fraud Check, Email & SMS, Resellers (all 8/8 Staff ERP modules live)
+## 2026-12-08 (latest) — IMS Android app: verified on physical Nokia G10 + narrow-screen polish
+
+Owner connected Nokia G10 (`VT99652IA1181214394`; `adb` found at `C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`).
+
+- **Phone verification:** Installed debug APK and visually inspected Login, CEO 3D Home (compared side-by-side with `docs/mobile-app/references/final-ceo-home-lime.webp`), More screen quiet corner switcher (`Switch to Staff ERP`), Staff Workspace (all 8 ERP module tiles), Orders & Order Detail, Products, Inventory & Stock, Purchases, Courier, Sales Reports, Email & SMS, Resellers, and Profile.
+- **Fixes applied from phone inspection:**
+  - `ProductsScreens.kt`: made the filter chips (`All`, `Low stock`, `Coming soon`) horizontally scrollable with `+ New product` pinned cleanly on the right so it never clips on 360 dp phones.
+  - `AuthScreens.kt`: centered wrapped labels in the debug sample chips (`Open as CEO`, `Open as Staff`, `Open as Investor`).
+  - `Repository.kt`: updated `SampleData.staffUser` with full Manager permissions (`sales.*`, `inventory.*`, `purchasing.*`, `reports.view`, `crm.*`, `ims.office.access`).
+  - `docs/mobile-app/NEXT-SESSION.md`: documented the local ADB path on this PC (`C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`).
+- **Verified:** `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL; re-installed on Nokia G10 and confirmed fixed Login and Products screens via screenshots.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: Sales Reports, Courier & Fraud Check, Email & SMS, Resellers (all 8/8 Staff ERP modules live)
 
 Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
 

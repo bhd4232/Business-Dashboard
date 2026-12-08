@@ -35,6 +35,7 @@
 
 ### Fixed
 
+- **IMS app: narrow-screen (360 dp Nokia G10) polish on Products filter bar and Login sample buttons.** Verified on physical Nokia G10 against `final-ceo-home-lime.webp`: made the Products filter chip row horizontally scrollable so `+ New product` stays pinned cleanly on narrow screens, centered wrapped text inside the debug Login sample chips, and gave `SampleData.staffUser` full Manager permissions so staff sample preview shows all Manager actions.
 - **IMS app: on a narrow phone (360 dp, e.g. Nokia G10) the centre hub of the CEO home no longer covers the Warehouse tile's "In-Stock / In-Transit" pills.** On narrow screens the hub is smaller, each tile's title and status sit on the side away from the hub, and the two warehouse pills are smaller and stacked.
 
 ## [2.157.0] - 2026-12-07

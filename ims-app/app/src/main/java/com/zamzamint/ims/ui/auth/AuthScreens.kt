@@ -238,7 +238,7 @@ private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
         onClick = onClick,
         modifier = modifier.shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = Ims.Lime, spotColor = Ims.Lime)
             .clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft),
-    ) { Text(text, color = Ims.Ink, style = MaterialTheme.typography.labelMedium) }
+    ) { Text(text, color = Ims.Ink, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 /**
