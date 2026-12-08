@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeContro
 use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
+use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
@@ -214,6 +215,25 @@ Route::prefix('v1/app')
             Route::get('resellers/payout-requests', [MobileAppOfficeResellersController::class, 'payoutRequests']);
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/approve', [MobileAppOfficeResellersController::class, 'approvePayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/reject', [MobileAppOfficeResellersController::class, 'rejectPayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
+
+            // Warehouse (W1–W6): China imports, LC files, Shipments/Containers, Landed Cost, Suppliers.
+            Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);
+            Route::get('warehouse/imports', [MobileAppOfficeWarehouseController::class, 'imports']);
+            Route::get('warehouse/imports/{company}/{purchase}', [MobileAppOfficeWarehouseController::class, 'importShow'])->whereNumber(['company', 'purchase']);
+            Route::post('warehouse/imports/{company}/{purchase}/advance', [MobileAppOfficeWarehouseController::class, 'importAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::get('warehouse/imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeWarehouseController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl']);
+            Route::get('warehouse/lc-files', [MobileAppOfficeWarehouseController::class, 'lcFiles']);
+            Route::get('warehouse/lc-files/{company}/{lcFile}', [MobileAppOfficeWarehouseController::class, 'lcShow'])->whereNumber(['company', 'lcFile']);
+            Route::post('warehouse/lc-files/{company}/{lcFile}/next-stage', [MobileAppOfficeWarehouseController::class, 'lcNextStage'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');
+            Route::get('warehouse/lc-files/{company}/{lcFile}/papers/{document}', [MobileAppOfficeWarehouseController::class, 'lcPaper'])->whereNumber(['company', 'lcFile']);
+            Route::get('warehouse/lc-files/{company}/{lcFile}/landed-cost', [MobileAppOfficeWarehouseController::class, 'landedCostShow'])->whereNumber(['company', 'lcFile']);
+            Route::post('warehouse/lc-files/{company}/{lcFile}/landed-cost/lines', [MobileAppOfficeWarehouseController::class, 'landedCostAddLine'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');
+            Route::delete('warehouse/lc-files/{company}/{lcFile}/landed-cost/lines/{line}', [MobileAppOfficeWarehouseController::class, 'landedCostDeleteLine'])->whereNumber(['company', 'lcFile', 'line'])->middleware('throttle:30,1');
+            Route::post('warehouse/lc-files/{company}/{lcFile}/landed-cost/apply', [MobileAppOfficeWarehouseController::class, 'landedCostApply'])->whereNumber(['company', 'lcFile'])->middleware('throttle:20,1');
+            Route::get('warehouse/shipments', [MobileAppOfficeWarehouseController::class, 'shipments']);
+            Route::post('warehouse/shipments/{company}/{shipment}/status', [MobileAppOfficeWarehouseController::class, 'shipmentStatus'])->whereNumber(['company', 'shipment'])->middleware('throttle:30,1');
+            Route::post('warehouse/containers/{company}/{container}/status', [MobileAppOfficeWarehouseController::class, 'containerStatus'])->whereNumber(['company', 'container'])->middleware('throttle:30,1');
+            Route::get('warehouse/suppliers', [MobileAppOfficeWarehouseController::class, 'suppliers']);
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);
