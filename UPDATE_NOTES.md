@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-08 — IMS Android app: lime/black adaptive launcher icon
+
+Task 3 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-icon`).
+- Replaced the placeholder launcher icon with a lime (`#B8F23A` / `#CCFF4D`) and charcoal (`#111311`) adaptive icon featuring the Business Command 3-point crown above a bold geometric "Z".
+- Updated `ims-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_foreground.xml`, and added `ic_launcher_background.xml` and `ic_launcher_monochrome.xml` (Android 13+ themed icon). `AndroidManifest.xml` already references `@mipmap/ic_launcher` for both `icon` and `roundIcon`.
+- Verified with `.\gradlew.bat assembleDebug`.
+
+Commit status: committed and pushed on `feature/ims-app-icon` (not merged to `feature/ims-mobile-app` or `main`).
+
 ## 2026-12-08 (latest) — One working folder for this PC (documentation only)
 
 Owner (Bangla): no two separate folders; merge the work into `Business-Dashboard-main`. That folder had no Git; it now has the full history (copied `.git` from `Business-Dashboard-git`) on `feature/ims-mobile-app`, and every tracked file there was set to the latest commit. Checked first: its 39 differing files were all older versions of what Git has (plus line-ending-only changes); they are backed up in `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`. Untracked local files (`.env`, `ims-app/local.properties`, the demo database, `vendor`, `node_modules`) stayed. Found: in `Business-Dashboard-git` a plain `php artisan test` ran the OTHER folder's code (vendor junction: Composer classmap and Laravel's base path); here it runs this folder's code. Docs: `docs/mobile-app/NEXT-SESSION.md` §1, `docs/mobile-app/CONTEXT.md` log. No code change, so no CHANGELOG entry.
