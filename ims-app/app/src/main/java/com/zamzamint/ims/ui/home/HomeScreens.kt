@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -331,7 +333,7 @@ private fun FigureRow(icon: ImageVector, label: String, value: String, note: Str
 
 // ---------------------------------------------------------------- Investor
 
-enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Settings, Profile, Requests, Businesses }
+enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Settings, Profile, Requests, Businesses, Support, Account }
 
 @Composable
 fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, onOpen: (InvestorArea) -> Unit) {
@@ -378,6 +380,15 @@ private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
                 StatusPill(stringResource(R.string.request_new), PillTone.Lime)
             }
             MiniTile(stringResource(R.string.my_businesses_title), Icons.Rounded.Business, Modifier.weight(1f), { onOpen(InvestorArea.Businesses) }) {
+                StatusPill(stringResource(R.string.tile_open), PillTone.Neutral)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniTile(stringResource(R.string.my_support_title), Icons.Rounded.SupportAgent, Modifier.weight(1f), { onOpen(InvestorArea.Support) }) {
+                StatusPill(stringResource(R.string.support_new_question), PillTone.Lime)
+            }
+            MiniTile(stringResource(R.string.my_account_title), Icons.Rounded.Badge, Modifier.weight(1f), { onOpen(InvestorArea.Account) }) {
                 StatusPill(stringResource(R.string.tile_open), PillTone.Neutral)
             }
         }

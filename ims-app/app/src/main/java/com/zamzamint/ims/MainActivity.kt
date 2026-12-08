@@ -102,6 +102,10 @@ import com.zamzamint.ims.ui.pages.SupportListScreen
 import com.zamzamint.ims.ui.pages.SupportThreadScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
 import com.zamzamint.ims.ui.pages.MyBusinessesScreen
+import com.zamzamint.ims.ui.pages.MySupportScreen
+import com.zamzamint.ims.ui.pages.NewQuestionScreen
+import com.zamzamint.ims.ui.pages.MyAccountScreen
+import com.zamzamint.ims.ui.pages.AddPaymentAccountScreen
 import com.zamzamint.ims.ui.pages.MyRequestsScreen
 import com.zamzamint.ims.ui.pages.NewRequestScreen
 import com.zamzamint.ims.ui.pages.InvestorsScreen
@@ -188,6 +192,12 @@ private object Routes {
     const val MyBusinesses = "my-businesses"
     const val MyRequests = "my-requests"
     const val NewRequest = "my-requests/new"
+    const val MySupport = "my-support"
+    const val MySupportNew = "my-support/new"
+    const val MySupportThread = "my-support/{company}/{id}"
+    fun mySupportThread(company: Long, id: Long) = "my-support/$company/$id"
+    const val MyAccount = "my-account"
+    const val AddPayment = "my-account/payment/new"
     const val Documents = "documents"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
 }
@@ -430,6 +440,8 @@ fun ImsApp() {
                         InvestorArea.Profile -> nav.navigate(Routes.Profile)
                         InvestorArea.Requests -> nav.navigate(Routes.MyRequests)
                         InvestorArea.Businesses -> nav.navigate(Routes.MyBusinesses)
+                        InvestorArea.Support -> nav.navigate(Routes.MySupport)
+                        InvestorArea.Account -> nav.navigate(Routes.MyAccount)
                     }
                 }
             }
@@ -863,6 +875,57 @@ fun ImsApp() {
             composable(Routes.Payouts) {
                 val s = session ?: return@composable
                 PayoutsScreen(s, load = { repo.payouts(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.MySupport) {
+                val s = session ?: return@composable
+                MySupportScreen(
+                    s,
+                    load = { repo.mySupport(s) },
+                    onOpen = { t -> nav.navigate(Routes.mySupportThread(t.companyId, t.id)) },
+                    onNew = { nav.navigate(Routes.MySupportNew) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.MySupportNew) {
+                val s = session ?: return@composable
+                NewQuestionScreen(
+                    s,
+                    load = { repo.mySupport(s) },
+                    onSend = { body -> repo.askSupport(s, body) },
+                    onSent = { nav.popBackStack() },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.MySupportThread) { entry ->
+                val s = session ?: return@composable
+                val company = entry.arguments?.getString("company")?.toLongOrNull() ?: return@composable
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+                SupportThreadScreen(
+                    s,
+                    load = { repo.mySupportThread(s, company, id) },
+                    reply = { text, _ -> repo.replyMySupport(s, company, id, text) },
+                    close = { null },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    investorSide = true,
+                )
+            }
+            composable(Routes.MyAccount) {
+                val s = session ?: return@composable
+                MyAccountScreen(s, load = { repo.myAccount(s) }, onAddPayment = { nav.navigate(Routes.AddPayment) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.AddPayment) {
+                val s = session ?: return@composable
+                AddPaymentAccountScreen(
+                    s,
+                    load = { repo.myAccount(s) },
+                    onSend = { body -> repo.addPaymentAccount(s, body) },
+                    onSent = { nav.popBackStack() },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.MyBusinesses) {
                 val s = session ?: return@composable

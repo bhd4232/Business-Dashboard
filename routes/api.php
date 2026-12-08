@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController
 use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\InvestorRequestsController as MobileAppInvestorRequestsController;
+use App\Http\Controllers\Api\MobileApp\InvestorAccountController as MobileAppInvestorAccountController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
@@ -279,6 +280,14 @@ Route::prefix('v1/app')
             Route::get('requests/options', [MobileAppInvestorRequestsController::class, 'options']);
             Route::post('requests', [MobileAppInvestorRequestsController::class, 'store'])->middleware('throttle:20,1');
             Route::post('requests/{company}/{investorRequest}/cancel', [MobileAppInvestorRequestsController::class, 'cancel'])->whereNumber(['company', 'investorRequest'])->middleware('throttle:20,1');
+
+            // I9 Support, I10 Profile / payment accounts / nominees.
+            Route::get('support', [MobileAppInvestorAccountController::class, 'support']);
+            Route::get('support/{company}/{thread}', [MobileAppInvestorAccountController::class, 'supportThread'])->whereNumber(['company', 'thread']);
+            Route::post('support', [MobileAppInvestorAccountController::class, 'supportOpen'])->middleware('throttle:20,1');
+            Route::post('support/{company}/{thread}/reply', [MobileAppInvestorAccountController::class, 'supportReply'])->whereNumber(['company', 'thread'])->middleware('throttle:30,1');
+            Route::get('account', [MobileAppInvestorAccountController::class, 'details']);
+            Route::post('account/payment-accounts', [MobileAppInvestorAccountController::class, 'addBankAccount'])->middleware('throttle:10,1');
         });
     });
 

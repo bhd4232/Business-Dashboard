@@ -54,6 +54,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.LimeActionButton
 import com.zamzamint.ims.data.DraftRow
 import com.zamzamint.ims.data.KycDetail
 import com.zamzamint.ims.data.KycPicture
@@ -616,6 +620,7 @@ fun SupportThreadScreen(
     close: suspend () -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    investorSide: Boolean = false,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
@@ -645,20 +650,22 @@ fun SupportThreadScreen(
                         }
                     }
                 }
-                items(t.messages) { m -> MessageBubble(m) }
+                items(t.messages) { m -> MessageBubble(m, mine = if (investorSide) !m.fromStaff else m.fromStaff) }
                 item {
                     if (t.canReply) {
                         SoftPanel(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedTextField(
                                     value = body, onValueChange = { if (it.length <= 3000) body = it },
-                                    label = { Text(stringResource(R.string.support_your_answer)) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(if (investorSide) R.string.support_your_message else R.string.support_your_answer)) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
                                 )
-                                Row(Modifier.fillMaxWidth().clickable { closeAfter = !closeAfter }, verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(checked = closeAfter, onCheckedChange = { closeAfter = it }, colors = CheckboxDefaults.colors(checkedColor = Ims.Ink, checkmarkColor = Ims.Lime))
-                                    Text(stringResource(R.string.support_close_after), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                                if (!investorSide) {
+                                    Row(Modifier.fillMaxWidth().clickable { closeAfter = !closeAfter }, verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(checked = closeAfter, onCheckedChange = { closeAfter = it }, colors = CheckboxDefaults.colors(checkedColor = Ims.Ink, checkmarkColor = Ims.Lime))
+                                        Text(stringResource(R.string.support_close_after), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                                    }
                                 }
-                                InkButton(stringResource(R.string.support_send), onClick = { run { reply(body, closeAfter) } }, enabled = !actions.busy && body.isNotBlank())
+                                LimeActionButton(stringResource(if (investorSide) R.string.support_send_message else R.string.support_send), onClick = { run { reply(body, closeAfter) } }, enabled = !actions.busy && body.isNotBlank())
                             }
                         }
                     } else {
@@ -678,22 +685,23 @@ fun SupportThreadScreen(
     ActionErrorDialog(actions)
 }
 
-/** The investor's messages on the left in white; the office's on the right in black with lime, like the app's buttons. */
+/** The reader's own messages on the right in soft lime; the other side's on the left in white (DESIGN.md §9: no dark slabs). */
 @Composable
-private fun MessageBubble(m: SupportMessageRow) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromStaff) Alignment.CenterEnd else Alignment.CenterStart) {
+private fun MessageBubble(m: SupportMessageRow, mine: Boolean) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier.fillMaxWidth(0.85f)
                 .clip(RoundedCornerShape(20.dp))
-                .background(if (m.fromStaff) Ims.Ink else Ims.Surface)
+                .background(if (mine) Pastel.Lime.bg else Ims.Surface)
+                .border(1.dp, Color(0xFFEDEFE8), RoundedCornerShape(20.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(
                 listOf(m.by, day(m.sentAt)).filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium, color = if (m.fromStaff) Ims.Lime else Ims.TextMuted,
+                style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted,
             )
             Spacer(Modifier.height(4.dp))
-            Text(m.body, style = MaterialTheme.typography.bodyLarge, color = if (m.fromStaff) Ims.Surface else Ims.Ink)
+            Text(m.body, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
         }
     }
 }

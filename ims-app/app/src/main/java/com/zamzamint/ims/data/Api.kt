@@ -1161,6 +1161,25 @@ interface ImsApi {
 
     @POST("api/v1/app/investor/requests/{company}/{id}/cancel")
     suspend fun cancelRequest(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    // I9 Support, I10 Profile / payment accounts / nominees
+    @GET("api/v1/app/investor/support")
+    suspend fun mySupport(): InvestorSupportList
+
+    @GET("api/v1/app/investor/support/{company}/{id}")
+    suspend fun mySupportThread(@Path("company") company: Long, @Path("id") id: Long): ThreadDetail
+
+    @POST("api/v1/app/investor/support")
+    suspend fun askSupport(@Body body: NewSupportQuestion): OkMessage
+
+    @POST("api/v1/app/investor/support/{company}/{id}/reply")
+    suspend fun replyMySupport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReplyRequest): OkMessage
+
+    @GET("api/v1/app/investor/account")
+    suspend fun myAccount(): InvestorAccountDetails
+
+    @POST("api/v1/app/investor/account/payment-accounts")
+    suspend fun addPaymentAccount(@Body body: NewPaymentAccount): OkMessage
 }
 
 // ---- Investor Portal phase 2 DTOs (I12 My businesses, I7 Requests) ----
@@ -1222,6 +1241,74 @@ data class NewInvestorRequest(
     val election: String? = null,
     @SerialName("next_target") val nextTarget: String? = null,
     val message: String? = null,
+)
+
+// ---- Investor Portal phase 2 DTOs (I9 Support, I10 Profile / payment accounts / nominees) ----
+
+@Serializable
+data class InvestorSupportList(
+    val items: List<ThreadRow> = emptyList(),
+    /** Companies where a new question can go (key = company id). */
+    val companies: List<Choice> = emptyList(),
+    /** Projects the investor has money in (key = "<company id>:<project id>"). */
+    val projects: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewSupportQuestion(
+    @SerialName("company_id") val companyId: Long? = null,
+    @SerialName("project_id") val projectId: Long? = null,
+    val subject: String,
+    val body: String,
+)
+
+@Serializable
+data class NomineeInfo(val name: String, val relation: String? = null, val phone: String? = null, val share: Double? = null)
+
+@Serializable
+data class RepresentativeInfo(val name: String? = null, val designation: String? = null, val phone: String? = null)
+
+@Serializable
+data class PaymentAccountRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val type: String = "bank",
+    val display: String = "",
+    @SerialName("account_name") val accountName: String? = null,
+    val status: String = "pending",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
+    @SerialName("is_default") val isDefault: Boolean = false,
+)
+
+@Serializable
+data class InvestorAccountDetails(
+    val name: String = "",
+    val phone: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    @SerialName("is_company") val isCompany: Boolean = false,
+    @SerialName("investor_id_masked") val investorIdMasked: String? = null,
+    @SerialName("tin_number") val tinNumber: String? = null,
+    val representative: RepresentativeInfo? = null,
+    val nominees: List<NomineeInfo> = emptyList(),
+    @SerialName("payment_accounts") val paymentAccounts: List<PaymentAccountRow> = emptyList(),
+    val companies: List<Choice> = emptyList(),
+    @SerialName("mfs_providers") val mfsProviders: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewPaymentAccount(
+    @SerialName("company_id") val companyId: Long? = null,
+    val type: String,
+    @SerialName("bank_name") val bankName: String? = null,
+    @SerialName("branch_name") val branchName: String? = null,
+    @SerialName("routing_number") val routingNumber: String? = null,
+    @SerialName("account_name") val accountName: String? = null,
+    @SerialName("account_number") val accountNumber: String? = null,
+    @SerialName("mfs_provider") val mfsProvider: String? = null,
+    @SerialName("mfs_number") val mfsNumber: String? = null,
 )
 
 // ---- ERP Orders & Customers DTOs ----

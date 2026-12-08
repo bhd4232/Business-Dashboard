@@ -131,8 +131,8 @@ Investor Home (Portfolio & Returns)
 | I6 | ডকুমেন্ট ও চুক্তি | চুক্তি, সার্টিফিকেট; ডাউনলোড; নতুন চুক্তি গ্রহণ | `InvestorPortfolio::documents`, `Agreements` | ✅ দেখা ও ডাউনলোড · 🔵 গ্রহণ |
 | I7 | অনুরোধ | নতুন অনুরোধ (উত্তোলন/পুনঃবিনিয়োগ), আগেরগুলোর অবস্থা | `InvestorPortfolio::requests`, `Requests` | ✅ তালিকা, নতুন অনুরোধ, বাতিল (`InvestorRequestsController`) |
 | I8 | ফিড | প্রজেক্টের খবর, লাইক, কমেন্ট | `FeedService` | 🔵 |
-| I9 | Support | অফিসকে বার্তা | `SupportService` | 🔵 |
-| I10 | Profile / ব্যাংক / নমিনি | তথ্য দেখা, ব্যাংক অ্যাকাউন্ট যোগ (অফিসের অনুমোদন সাপেক্ষে) | `Profile`, `BankAccounts`, `NomineeService` | 🔵 |
+| I9 | Support | অফিসকে বার্তা | `SupportService` | ✅ (`InvestorAccountController`) |
+| I10 | Profile / ব্যাংক / নমিনি | তথ্য দেখা, ব্যাংক অ্যাকাউন্ট যোগ (অফিসের অনুমোদন সাপেক্ষে) | `Profile`, `BankAccounts`, `NomineeService` | ✅ দেখা + ব্যাংক যোগ · নমিনি বদল website-এ |
 | I11 | KYC জমা | NID-এর ছবি তোলা (ক্যামেরা) | `KycService` | 🔵 |
 | I12 | আমার ব্যবসাগুলো | একাধিক company-তে বিনিয়োগ থাকলে প্রতিটার কার্ড | `MyBusinesses` | ✅ (`InvestorRequestsController::businesses`) |
 | I13 | চ্যানেল পার্টনার: আমার ইনভেস্টর, কমিশন, আমন্ত্রণ | শুধু পার্টনারদের | `MyInvestors`, `Commissions`, `Invite` | ⚪ |

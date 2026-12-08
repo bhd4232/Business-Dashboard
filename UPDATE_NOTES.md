@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 1 (My businesses + Requests) and simple tasks for the small helper agent
+## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 2 (Support + My details)
+
+Owner (Bangla, 2026-12-08): "হ্যাঁ, চালিয়ে যাও" — continue phase 2 with Support and Profile / bank / nominee.
+
+- **Server:** `app/Http/Controllers/Api/MobileApp/InvestorAccountController.php` — `GET investor/support`, `GET investor/support/{company}/{thread}`, `POST investor/support`, `POST investor/support/{company}/{thread}/reply` (I9, `SupportService`, only companies where IMS is live, only the person's own threads), `GET investor/account`, `POST investor/account/payment-accounts` (I10, web Profile / BankAccounts / Nominees rules; `InvestorBankAccountService::add`). Nominees are view-only on the phone (ARCHITECTURE I10: "view details, add bank account"). The investor ID is sent masked (last 4).
+- **App:** `InvestorAccountScreens.kt` — Support list (Bento summary unread / open), New question (company, optional project, subject, message), My details (Bento hero, details, office note, nominees with shares, payment accounts with status), Add payment account (bank or mobile banking, same checks as the web: 9-digit routing, 01XXXXXXXXX). The office `SupportThreadScreen` got an `investorSide` switch (no "close after" box, own messages on the right) and soft bubbles. Two new investor home tiles (Support, My details).
+- **Verified:** `MobileAppInvestorAccountTest` 6 passed (own threads only, other investor → 404, no support without IMS, masked ID, own payment accounts only, bad routing → 422, other company → 404, no token → 401); all `MobileApp*` + strings parity tests 101 passed; `assembleDebug` + `testDebugUnitTest` pass. On the Nokia G10 (portrait, sample investor) checked: Support list, a conversation, My details (both halves), Add account, My businesses and the New request form (the two pages left from part 1). The phone script now stops when the IMS app is not in front or the phone is sideways (it uses `dumpsys display`; the earlier check did not see the rotation).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: Investor Portal phase 2, part 1 (My businesses + Requests) and simple tasks for the small helper agent
 
 Owner (Bangla, 2026-12-08): the helper agent is a small, weak model — give it simple tasks in an MD file the owner can paste; and start the new phase (Investor Portal phase 2).
 

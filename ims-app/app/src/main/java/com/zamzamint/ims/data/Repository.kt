@@ -567,6 +567,25 @@ class Repository(private val context: Context) {
     suspend fun cancelRequest(session: Session, company: Long, id: Long): String? =
         sampleGuard(session) { call { it.cancelRequest(company, id) }.message }
 
+    // I9 Support, I10 Profile / payment accounts / nominees
+    suspend fun mySupport(session: Session): InvestorSupportList =
+        if (session.sample) SampleData.mySupport else call { it.mySupport() }
+
+    suspend fun mySupportThread(session: Session, company: Long, id: Long): ThreadDetail =
+        if (session.sample) SampleData.thread.copy(investor = "", phone = null, canClose = false) else call { it.mySupportThread(company, id) }
+
+    suspend fun askSupport(session: Session, body: NewSupportQuestion): String? =
+        sampleGuard(session) { call { it.askSupport(body) }.message }
+
+    suspend fun replyMySupport(session: Session, company: Long, id: Long, text: String): String? =
+        sampleGuard(session) { call { it.replyMySupport(company, id, ReplyRequest(text)) }.message }
+
+    suspend fun myAccount(session: Session): InvestorAccountDetails =
+        if (session.sample) SampleData.myAccount else call { it.myAccount() }
+
+    suspend fun addPaymentAccount(session: Session, body: NewPaymentAccount): String? =
+        sampleGuard(session) { call { it.addPaymentAccount(body) }.message }
+
     /** Saves the document in the app's private cache (never shared storage) and returns the file. */
     suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -857,6 +876,24 @@ object SampleData {
     val myRequests = listOf(
         MyRequestRow(1, 2, "Sample Company", "BDT", "reinvest", "Payout choice (withdraw or reinvest)", "P-000 — Earlier project", "60000.00", "approved", "Approved", "Done, reinvested.", "2026-11-20", false),
         MyRequestRow(1, 3, "Sample Company", "BDT", "withdrawal", "Withdrawal notice", "P-001 — Sample project", null, "pending", "Pending", null, "2026-12-06", true),
+    )
+
+    val mySupport = InvestorSupportList(
+        items = listOf(ThreadRow(1, "Sample Company", 1, "When will the profit be paid?", project = "P-001 — Sample project", status = "open", unread = true, lastMessageAt = "2026-12-05T10:00:00+06:00")),
+        companies = listOf(Choice("1", "Sample Company")),
+        projects = listOf(Choice("1:1", "P-001 — Sample project")),
+    )
+
+    val myAccount = InvestorAccountDetails(
+        name = "Investor", phone = "01700000000", email = "investor@example.com", address = "Dhaka",
+        investorIdMasked = "••••4521",
+        nominees = listOf(NomineeInfo("Ayesha Rahman", "Daughter", "01700000009", 60.0), NomineeInfo("Karim Rahman", "Son", null, 40.0)),
+        paymentAccounts = listOf(
+            PaymentAccountRow(1, "Sample Company", 1, "bank", "Sample Bank, Main branch — ••••7788", "Investor", "approved", "Approved", isDefault = true),
+            PaymentAccountRow(1, "Sample Company", 2, "mfs", "bKash 01700000000", null, "pending", "Pending"),
+        ),
+        companies = listOf(Choice("1", "Sample Company")),
+        mfsProviders = listOf(Choice("bkash", "bKash"), Choice("nagad", "Nagad"), Choice("rocket", "Rocket")),
     )
 
     val requestOptions = RequestOptions(

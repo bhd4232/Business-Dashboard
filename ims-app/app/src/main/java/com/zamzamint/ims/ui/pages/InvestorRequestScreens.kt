@@ -306,7 +306,7 @@ fun NewRequestScreen(
 }
 
 @Composable
-private fun FormSection(title: String, content: @Composable () -> Unit) {
+internal fun FormSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
         content()
@@ -315,7 +315,7 @@ private fun FormSection(title: String, content: @Composable () -> Unit) {
 
 /** A vertical list of choices (labels can be long); the chosen one has a lime tick. */
 @Composable
-private fun PickList(choices: List<Choice>, selected: String, onPick: (String) -> Unit) {
+internal fun PickList(choices: List<Choice>, selected: String, onPick: (String) -> Unit) {
     if (choices.isEmpty()) {
         Text(stringResource(R.string.request_no_choices), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
         return
@@ -339,19 +339,19 @@ private fun PickList(choices: List<Choice>, selected: String, onPick: (String) -
 }
 
 @Composable
-private fun ChipPick(choices: List<Choice>, selected: String, onPick: (String) -> Unit) {
+internal fun ChipPick(choices: List<Choice>, selected: String, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { c -> SoftChip(c.label, c.key == selected, onClick = { onPick(c.key) }) }
     }
 }
 
 @Composable
-private fun MoneyField(value: String, onChange: (String) -> Unit) {
+internal fun MoneyField(value: String, onChange: (String) -> Unit) {
     PlainField(value, { onChange(it.filter { ch -> ch.isDigit() || ch == '.' }.take(14)) }, keyboard = KeyboardType.Decimal)
 }
 
 @Composable
-private fun PlainField(value: String, onChange: (String) -> Unit, hint: String? = null, minLines: Int = 1, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun PlainField(value: String, onChange: (String) -> Unit, hint: String? = null, minLines: Int = 1, keyboard: KeyboardType = KeyboardType.Text) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -364,7 +364,7 @@ private fun PlainField(value: String, onChange: (String) -> Unit, hint: String? 
 }
 
 @Composable
-private fun NoteBento(text: String) {
+internal fun NoteBento(text: String) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
             PastelBadge(Icons.Rounded.Info, Pastel.Sky, 36.dp)
