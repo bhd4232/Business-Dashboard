@@ -790,4 +790,19 @@
     <string name="staff_purchases_running">চলমান কেনাকাটা</string>
     <string name="staff_web_pending">ওয়েবসাইটের অপেক্ষমাণ অর্ডার</string>
     <string name="staff_nothing_here">এখানে এখনো কিছু নেই</string>
+    <string name="staff_call">কল</string>
+    <string name="staff_courier_a">কুরিয়ার</string>
+    <string name="staff_courier_b">ও রিটার্ন</string>
+    <string name="staff_email_a">ইমেইল</string>
+    <string name="staff_email_b">ও এসএমএস</string>
+    <string name="staff_products_a">পণ্য</string>
+    <string name="staff_products_b">ও দাম</string>
+    <string name="staff_purchases_a">ক্রয়</string>
+    <string name="staff_purchases_b">পথে আছে</string>
+    <string name="staff_resellers_a">রিসেলার</string>
+    <string name="staff_resellers_b">ও পেআউট</string>
+    <string name="staff_stock_a">স্টক</string>
+    <string name="staff_stock_b">গুদাম অনুযায়ী</string>
+    <string name="staff_suppliers_a">সাপ্লায়ার</string>
+    <string name="staff_suppliers_b">ও পাওনা</string>
 </resources>

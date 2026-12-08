@@ -70,6 +70,13 @@ import com.zamzamint.ims.ui.home.InvestorArea
 import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.staff.StaffInventoryScreen
+import com.zamzamint.ims.ui.staff.StaffPurchasesScreen
+import com.zamzamint.ims.ui.staff.StaffSuppliersScreen
+import com.zamzamint.ims.ui.staff.StaffProductsScreen
+import com.zamzamint.ims.ui.staff.StaffCourierScreen
+import com.zamzamint.ims.ui.staff.StaffEmailSmsScreen
+import com.zamzamint.ims.ui.staff.StaffResellersScreen
 import com.zamzamint.ims.ui.staff.StaffOrdersScreen
 import com.zamzamint.ims.ui.staff.StaffPillNav
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
@@ -682,6 +689,19 @@ fun ImsApp() {
             }
             composable(Routes.Inventory) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffInventoryScreen(
+                        s,
+                        load = { wh, low, q -> repo.inventoryStock(s, wh, low, q) },
+                        onAdjust = { companyId, body -> repo.adjustStock(s, companyId, body) },
+                        onTransfer = { companyId, body -> repo.transferStock(s, companyId, body) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                        onPurchases = { nav.navigate(Routes.Purchases) },
+                        onSuppliers = { nav.navigate(Routes.Suppliers) },
+                    )
+                    return@composable
+                }
                 InventoryScreen(
                     s,
                     load = { wh, low, q -> repo.inventoryStock(s, wh, low, q) },
@@ -695,6 +715,17 @@ fun ImsApp() {
             }
             composable(Routes.Purchases) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffPurchasesScreen(
+                        s,
+                        load = { inTransit, q -> repo.purchases(s, inTransit, q) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                        onSuppliers = { nav.navigate(Routes.Suppliers) },
+                        onOpenPurchase = { p -> nav.navigate("purchases/${p.companyId}/${p.id}") },
+                    )
+                    return@composable
+                }
                 PurchasesScreen(
                     s,
                     load = { inTransit, q -> repo.purchases(s, inTransit, q) },
@@ -717,10 +748,25 @@ fun ImsApp() {
             }
             composable(Routes.Suppliers) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffSuppliersScreen(s, load = { q -> repo.suppliers(s, q) }, onSignedOut = ::signedOut, onBack = back)
+                    return@composable
+                }
                 SuppliersScreen(s, load = { q -> repo.suppliers(s, q) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Products) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffProductsScreen(
+                        s,
+                        load = { q, status, low -> repo.products(s, q, status, low) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                        onNewProduct = { nav.navigate(Routes.ProductCreate) },
+                        onOpenProduct = { p -> nav.navigate("products/${p.companyId}/${p.id}") },
+                    )
+                    return@composable
+                }
                 ProductsScreen(
                     s,
                     load = { q, status, low -> repo.products(s, q, status, low) },
@@ -771,6 +817,19 @@ fun ImsApp() {
             }
             composable(Routes.Courier) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffCourierScreen(
+                        s,
+                        loadBookings = { st, q -> repo.courierBookings(s, st, q) },
+                        onSync = { co, id -> repo.syncCourierBooking(s, co, id) },
+                        onFraudCheck = { phone -> repo.fraudCheck(s, phone) },
+                        loadReturns = { repo.courierReturns(s) },
+                        onCompleteReturn = { co, id -> repo.completeCourierReturn(s, co, id) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                    return@composable
+                }
                 CourierScreen(
                     s,
                     loadBookings = { st, q -> repo.courierBookings(s, st, q) },
@@ -784,6 +843,18 @@ fun ImsApp() {
             }
             composable(Routes.EmailSms) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffEmailSmsScreen(
+                        s,
+                        loadThreads = { folder, q -> repo.emailThreads(s, folder, q) },
+                        onCompose = { co, box, to, sub, body -> repo.composeEmail(s, co, box, to, sub, body) },
+                        loadSms = { repo.smsSummary(s) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                        onOpenThread = { t -> nav.navigate("email-sms/${t.companyId}/${t.id}") },
+                    )
+                    return@composable
+                }
                 EmailSmsScreen(
                     s,
                     loadThreads = { folder, q -> repo.emailThreads(s, folder, q) },
@@ -807,6 +878,20 @@ fun ImsApp() {
             }
             composable(Routes.Resellers) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffResellersScreen(
+                        s,
+                        loadResellers = { q -> repo.resellers(s, q) },
+                        onApproveReseller = { co, id -> repo.approveReseller(s, co, id) },
+                        onRejectReseller = { co, id, note -> repo.rejectReseller(s, co, id, note) },
+                        loadPayouts = { repo.resellerPayouts(s) },
+                        onApprovePayout = { co, id -> repo.approveResellerPayout(s, co, id) },
+                        onRejectPayout = { co, id, note -> repo.rejectResellerPayout(s, co, id, note) },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                    return@composable
+                }
                 ResellersScreen(
                     s,
                     loadResellers = { q -> repo.resellers(s, q) },

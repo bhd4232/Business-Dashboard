@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: new Staff portal look (Staff side only)
+## 2026-12-08 (latest) — IMS Android app: Staff look for the remaining 7 pages
+
+Owner: "baki thaka kaj gulo kro" (do the remaining pages; phone check later).
+
+- **New:** `ims-app/.../ui/staff/StaffModules.kt` — `StaffProductsScreen`, `StaffCourierScreen`, `StaffEmailSmsScreen` (+ staff compose dialog), `StaffResellersScreen`, `StaffInventoryScreen` (+ staff adjust / transfer dialogs, same request fields), `StaffPurchasesScreen`, `StaffSuppliersScreen`. `StaffKit.kt`: `StaffActionPill`, `StatBento`.
+- **Changed:** `MainActivity.kt` — the 7 routes open the Staff version only when `officeMode == OfficeMode.Staff`; the CEO path is untouched. Strings: 15 new `staff_*` keys (EN + BN).
+- **Not changed:** `ui/pages/*` (incl. `InventoryScreens.kt`, the Warehouse agent's area), shared components, CEO and Investor screens, server code. Detail pages (one product / purchase / e-mail thread, new product) stay shared.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN parity check (773 = 773 keys, placeholders, apostrophes) passes. **Not yet checked on a phone** — owner will connect it later.
+- **Needs Bangla review:** `staff_purchases_b` ("পথে আছে"), `staff_suppliers_b` ("ও পাওনা").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: new Staff portal look (Staff side only)
 
 Owner approved the Staff design sample and said "continue"; answered: Staff pill navbar may be switched in `MainActivity.kt`, new look for ERP pages is Staff-only, new `staff_*` strings allowed.
 

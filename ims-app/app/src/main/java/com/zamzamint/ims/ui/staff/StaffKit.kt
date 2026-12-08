@@ -619,3 +619,66 @@ fun StaffPillNav(tabs: List<GlassTab>, current: String?, onSelect: (String) -> U
         }
     }
 }
+
+/** Tappable action pill on a card (Approve, Reject, Sync, Adjust …). [strong] = black pill. */
+@Composable
+fun StaffActionPill(text: String, tint: Tint = Tint.Lime, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .height(36.dp)
+            .clip(CircleShape)
+            .background(
+                when {
+                    !enabled -> Staff.PageSoft
+                    strong -> Staff.Ink
+                    else -> tint.bg
+                },
+            )
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = staffText(13.sp, FontWeight.SemiBold, if (!enabled) Staff.Faint else if (strong) Color.White else tint.fg),
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Half-width summary box for a list page: the lime one is the page's single highlight,
+ * the other is white. Optional pill and tap.
+ */
+@Composable
+fun StatBento(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    lime: Boolean,
+    modifier: Modifier = Modifier,
+    pill: String? = null,
+    pillTint: Tint = Tint.Mint,
+    onClick: (() -> Unit)? = null,
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (lime) Staff.Lime else Color.White.copy(alpha = 0.9f))
+            .border(1.dp, Color.White.copy(alpha = if (lime) 0.6f else 1f), RoundedCornerShape(24.dp))
+            .then(if (onClick != null) Modifier.pressable(onClick) else Modifier)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = if (lime) Staff.Ink.copy(alpha = 0.65f) else Staff.Muted, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = staffText(12.sp, FontWeight.Medium, if (lime) Staff.Ink.copy(alpha = 0.65f) else Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(value, style = staffText(30.sp, FontWeight.Light).copy(letterSpacing = (-0.6).sp), maxLines = 1)
+        if (pill != null) {
+            Spacer(Modifier.height(8.dp))
+            StaffPill(pill, if (lime) Tint.Plain else pillTint, white = lime)
+        }
+    }
+}

@@ -68,3 +68,9 @@
 3. নেভবার (অনুমতি পেলে)।
 4. Reports আর Orders → তারপর বাকি ৬টা মডিউল।
 5. একবার build, ফোনে screenshot নিয়ে এই নমুনার পাশে রেখে মেলানো, তারপর commit।
+
+## ৬. অবস্থা (২০২৬-১২-০৮)
+
+- ধাপ ১–৪ শেষ: Staff Home, পিল নেভবার, Reports, Orders, আর বাকি ৭টা পেজ (Products, Courier, Email/SMS, Resellers, Stock, Purchases, Suppliers) নতুন লুকে (`ui/staff/StaffModules.kt`)।
+- CEO-র পেজ আর Warehouse-এর `InventoryScreens.kt` ছোঁয়া হয়নি।
+- বাকি: ধাপ ৫ — ফোনে screenshot নিয়ে মেলানো (মালিক ফোন যুক্ত করলে)।
