@@ -16,9 +16,7 @@
 - **IMS app: JSON decoding unit tests** (`ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt`) locking `ProposalList`, `ThreadDetail`, `KycDetail` (tri-state `ok`), `RequestRow`, `DraftRow`, unknown server keys, and decimal money strings.
 - **IMS app CI: run JVM unit tests (`testDebugUnitTest`) before building the debug APK** in `.github/workflows/ims-app.yml`, uploading the HTML test report artifact even on failure (`if: always()`, `continue-on-error: true`).
 - **IMS app: Bangla office user guide** (`docs/mobile-app/USER-GUIDE-BN.md`) documenting current office screens, exact Bangla button labels, role permissions (`super_admin`, `manager`, `accountant`), sample mode, and website-only actions.
-
 - **IMS app: mobile API route guard test** (`tests/Feature/Api/MobileAppRouteGuardTest.php`) enforcing `AuthenticateMobileApp:office` / `:investor`, an explicit public-route allowlist, and throttle middleware on every mutating `api/v1/app/*` route.
-
 - **IMS app: investor API isolation feature tests** (`tests/Feature/Api/MobileAppInvestorIsolationTest.php`) verifying same-company and cross-company isolation across projects, payouts, statement, and documents, plus office/investor cross-side refusal.
 
 ### Changed

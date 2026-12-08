@@ -61,7 +61,7 @@ Task 5 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-api-guard-test`).
 - Added `tests/Feature/Api/MobileAppRouteGuardTest.php` inspecting `Route::getRoutes()` for all `api/v1/app/*` routes: verifies `AuthenticateMobileApp:office` on all office routes, `AuthenticateMobileApp:investor` on all investor routes, an explicit public-route allowlist (`auth/login`, `auth/code-options`, `auth/code/*`, `auth/password/*`), and `throttle` middleware on every `POST`/`PUT`/`PATCH`/`DELETE` route.
 - Verified with `php artisan test --filter=MobileAppRouteGuardTest`.
 
-Commit status: committed on `feature/ims-app-api-guard-test`, not pushed.
+Commit status: committed on `feature/ims-app-api-guard-test`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app: investor API isolation test
 
@@ -69,7 +69,7 @@ Task 9 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-investor-isolatio
 - Added `tests/Feature/Api/MobileAppInvestorIsolationTest.php` verifying that an investor cannot see or directly fetch another investor's projects, payouts, statement lines, or documents (both within the same company and across different companies), and that office and investor tokens are refused on each other's routes (401/403).
 - Verified with `php artisan test --filter=MobileAppInvestorIsolationTest`.
 
-Commit status: committed on `feature/ims-app-investor-isolation-test`, not pushed.
+Commit status: committed on `feature/ims-app-investor-isolation-test`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 

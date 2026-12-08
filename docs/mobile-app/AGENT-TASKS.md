@@ -20,17 +20,24 @@
 | [x] | ২ | CI `ims-app.yml` | `feature/ims-app-ci` | merge হয়েছে |
 | [x] | ৩ | lime/black app icon | `feature/ims-app-icon` | merge হয়েছে |
 | [x] | ৪ | দুই ভাষার string মেলানোর test | `feature/ims-app-strings-parity` | commit 7118831a; merge হয়েছে |
-| [~] | ৫ | mobile API route পাহারা test | `feature/ims-app-api-guard-test` | worktree আছে, কাজ শুরু হয়নি |
+| [x] | ৫ | mobile API route পাহারা test | `feature/ims-app-api-guard-test` | commit 23ccb0c9; ৩/৩ test পাস (office/investor auth, public allowlist, mutating throttle) |
 | [x] | ৬ | app-এর JSON পড়ার unit test | `feature/ims-app-json-tests` | commit e84a80d8; merge হয়েছে |
 | [x] | ৭ | CI-তে unit test | `feature/ims-app-ci-tests` | commit b5a7737c; merge হয়েছে |
 | [x] | ৮ | বাংলা ব্যবহার-নির্দেশিকা | `feature/ims-app-user-guide` | commit 995eaebd; merge হয়েছে |
-| [~] | ৯ | ইনভেস্টর তথ্য আলাদা থাকার test | `feature/ims-app-investor-isolation-test` | চলছে (file আছে, commit হয়নি) |
-| [ ] | ১০ | O11–O13-এর JSON unit test | `feature/ims-app-json-tests-2` | |
-| [ ] | ১১ | O11–O13-এর server-এর কিনারার test | `feature/ims-app-money-out-edge-tests` | |
-| [ ] | ১২ | ব্যবহার-নির্দেশিকায় O11–O13 যোগ | `feature/ims-app-user-guide-2` | |
-| [ ] | ১৩ | ERP module-এর মানচিত্র (অফিস কর্মচারীর দিকের জন্য) | `feature/ims-app-erp-map` | |
-| [ ] | ১৪ | Push notification-এর পরিকল্পনা (Firebase) | `feature/ims-app-push-plan` | |
-| [ ] | ১৫ | মালিক বনাম কর্মচারী আলাদা করার পরিকল্পনা | `feature/ims-app-role-split-plan` | |
+| [x] | ৯ | ইনভেস্টর তথ্য আলাদা থাকার test | `feature/ims-app-investor-isolation-test` | commit dbd2e84e; ৩/৩ test পাস (৬৫ assertions, same/cross company ও cross-side isolation) |
+| [x] | ১০ | O11–O13-এর JSON unit test | `feature/ims-app-json-tests-2` | commit 565bb061; ApiJsonMoneyOutTest পাস (SettlementRow/Detail, CapitalReturns, BatchRow/Detail, null date, string money) |
+| [x] | ১১ | O11–O13-এর server-এর কিনারার test | `feature/ims-app-money-out-edge-tests` | commit 3a4a8448; ৪/৪ test পাস (২৪ assertions, সব ১০টি কিনারার ক্ষেত্র যাচাই) |
+| [x] | ১২ | ব্যবহার-নির্দেশিকায় O11–O13 যোগ | `feature/ims-app-user-guide-2` | commit fe0a3bab; USER-GUIDE-BN.md-এ সেটেলমেন্ট, মূলধন ফেরত ও পেমেন্ট ব্যাচ যোগ |
+| [x] | ১৩ | ERP module-এর মানচিত্র (অফিস কর্মচারীর দিকের জন্য) | `feature/ims-app-erp-map` | commit 8e194c9c; ERP-MODULES.md লেখা হয়েছে (৮ module + প্রস্তাবিত ক্রম) |
+| [x] | ১৪ | Push notification-এর পরিকল্পনা (Firebase) | `feature/ims-app-push-plan` | commit b27d1cce; PUSH-PLAN.md লেখা হয়েছে (বর্তমান কোড, ঘটনা, VPS ও app তালিকা) |
+| [x] | ১৫ | মালিক বনাম কর্মচারী আলাদা করার পরিকল্পনা | `feature/ims-app-role-split-plan` | commit 981a867d; ROLE-SPLIT.md লেখা হয়েছে (৩টি পথ ও মালিকের জন্য ৬টি প্রশ্ন) |
+| [ ] | ১৬ | অফিস home / Investment Center / to-do-র কিনারার test | `feature/ims-app-office-home-edge-tests` | |
+| [ ] | ১৭ | Orders / Sales module-এর API নকশা | `feature/ims-app-orders-plan` | |
+| [ ] | ১৮ | Product যোগ ও upload-এর API নকশা | `feature/ims-app-products-plan` | |
+| [ ] | ১৯ | Inventory ও Purchasing-এর API নকশা | `feature/ims-app-stock-plan` | |
+
+> **কাজ ১০–১৫ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও, যাতে ERP-MODULES.md, PUSH-PLAN.md, ROLE-SPLIT.md সেখানে থাকে।
+> মূল agent এখন O17–O19 করছে (`OfficeOutreachController.php`, `Api.kt`, `Repository.kt`, নতুন app screen, `routes/api.php`, `lang/*.json`)। এই file-গুলো ছোঁবে না।
 
 ## সবার জন্য একই নিয়ম
 
@@ -202,3 +209,42 @@
 - ২–৩টা পথ প্রস্তাব করো (যেমন login উত্তরে `side: owner|staff` যোগ করা), প্রতিটার ভালো-মন্দ সহ।
 - মালিককে কী জিজ্ঞেস করতে হবে, তার তালিকা দাও। নিজে সিদ্ধান্ত নেবে না।
 - কোনো code বদলাবে না। শুধু এই file।
+
+## কাজ ১৬ — অফিস home / Investment Center / to-do-র কিনারার test
+
+- নতুন file: `tests/Feature/Api/MobileAppOfficeHomeEdgeTest.php` (শুধু test; `OfficeController.php` বদলাবে না)।
+- `GET /api/v1/app/office/home`, `/investment`, `/todo` (O1, O2, O7) যাচাই করো:
+  - দুই company, দুই আলাদা currency (BDT আর USD): টাকা currency অনুযায়ী আলাদা থাকে, কখনো যোগ হয় না।
+  - যে company খোলার অনুমতি নেই, তার টাকা বা to-do আসে না।
+  - একই key-র to-do দুই company থেকে এলে count যোগ হয়।
+  - investor token দিলে 401/403।
+- ধাঁচ: `tests/Feature/Api/MobileAppMoneyOutApiTest.php`-এর helper (company, staffOf, tokenFor) নকল করো।
+- চালাও: `php artisan test --filter=MobileAppOfficeHomeEdgeTest`। কোনো test fail করলে code ঠিক করবে না; কারণ লিখে মূল agent-কে জানাও।
+
+## কাজ ১৭ — Orders / Sales module-এর API নকশা
+
+- নতুন file: `docs/mobile-app/ORDERS-API-PLAN.md`
+- **কেন:** `ERP-MODULES.md`-এর প্রস্তাবিত ক্রমে Orders/Sales প্রথম। code লেখার আগে নকশা লাগবে।
+- code পড়ে লেখো (নতুন নিয়ম বানাবে না):
+  - Filament-এ Orders, Customers, CustomerPayments, Quotations কোন resource, কোন service, কোন permission (`sales.*` ইত্যাদি)।
+  - একটা order-এর status কী কী, কোন status থেকে কোনটায় যাওয়া যায়, কে পারে।
+  - app-এ কোন route লাগবে (`/api/v1/app/office/orders` …), প্রতিটা route কোন service ডাকবে, কোন permission লাগবে।
+  - কোন কাজ web-এই থাকা ভালো (বড় form, print, CSV) — কারণসহ।
+  - কোন কোন screen লাগবে (তালিকা, বিস্তারিত, নতুন order), প্রতিটায় কী দেখাবে।
+- `OfficeRecordsController`-এর ধাঁচ মেনে চলো (company অনুযায়ী `eachCompany` / `inCompany`, টাকা decimal string)।
+- কোনো code বদলাবে না। শুধু এই file।
+
+## কাজ ১৮ — Product যোগ ও upload-এর API নকশা
+
+- নতুন file: `docs/mobile-app/PRODUCTS-API-PLAN.md`
+- code পড়ে লেখো: Products, Categories, Media resource; product-এর দরকারি field; ছবি কোথায় রাখা হয় আর কোন file চলে; একসাথে অনেক product upload (Excel/CSV import) কীভাবে হয়; permission।
+- app-এ: ফোনের ক্যামেরা দিয়ে ছবি তুলে নতুন product, দাম/stock বদলানো — কোন route, কোন service।
+- কাজ ১৭-এর মতো একই কাঠামো। কোনো code বদলাবে না।
+
+## কাজ ১৯ — Inventory ও Purchasing-এর API নকশা
+
+- নতুন file: `docs/mobile-app/STOCK-API-PLAN.md`
+- code পড়ে লেখো: StockMovements, StockPools, Warehouses, Containers, Shipments; Purchases, PurchaseReceipts, Suppliers, SupplierOrders, SupplierPayments — কোন service, কোন permission, কোন status।
+- app-এ কোনগুলো সবচেয়ে কাজের (যেমন stock দেখা, মাল এসে পৌঁছানো রেকর্ড করা) — route আর screen-এর প্রস্তাব।
+- মালিকের home-এর Warehouse টাইল (O20: স্টকে আছে / পথে আছে) কোন হিসাব থেকে আসবে, সেটাও লেখো।
+- কাজ ১৭-এর মতো একই কাঠামো। কোনো code বদলাবে না।
