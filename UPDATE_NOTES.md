@@ -11,6 +11,14 @@ Owner (Bangla): "O10 আর O16 শুরু করো".
 - **This PC:** the full `php artisan test` showed many admin-page failures with "Vite manifest not found" — `npm run build` had not been run here (machine setup, not code); it has been run now (`public/build` is not in git).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+## 2026-12-08 — IMS Android app: mobile API route guard test
+
+Task 5 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-api-guard-test`).
+- Added `tests/Feature/Api/MobileAppRouteGuardTest.php` inspecting `Route::getRoutes()` for all `api/v1/app/*` routes: verifies `AuthenticateMobileApp:office` on all office routes, `AuthenticateMobileApp:investor` on all investor routes, an explicit public-route allowlist (`auth/login`, `auth/code-options`, `auth/code/*`, `auth/password/*`), and `throttle` middleware on every `POST`/`PUT`/`PATCH`/`DELETE` route.
+- Verified with `php artisan test --filter=MobileAppRouteGuardTest`.
+
+Commit status: committed on `feature/ims-app-api-guard-test`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).

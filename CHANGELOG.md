@@ -11,6 +11,7 @@
 - **IMS app: JVM unit tests for `Money` formatter** (`ims-app/app/src/test/java/com/zamzamint/ims/data/MoneyTest.kt`) covering `full()` and `short()` across BDT, USD, CNY, unknown currencies, rounding, negatives, and invalid strings.
 - **IMS app: GitHub Actions workflow (`.github/workflows/ims-app.yml`)** builds the debug APK on the self-hosted runner whenever `ims-app/**` changes on push or pull request and uploads it as an artifact.
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
+- **IMS app: mobile API route guard test** (`tests/Feature/Api/MobileAppRouteGuardTest.php`) enforcing `AuthenticateMobileApp:office` / `:investor`, an explicit public-route allowlist, and throttle middleware on every mutating `api/v1/app/*` route.
 
 ### Changed
 
