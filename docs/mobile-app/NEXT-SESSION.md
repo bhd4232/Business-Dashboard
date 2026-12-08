@@ -25,6 +25,8 @@
 
 ## ১. কোথায় কাজ করবে (মেশিনের setup, Windows + PowerShell)
 
+> **দ্বিতীয় PC (user `USER`, 2026-12-08 থেকে):** folder `C:\Users\USER\Documents\code\Business-Dashboard-main`। PHP 8.4 `C:\Users\USER\tools\php84\php.exe` · Composer `C:\Users\USER\tools\composer\composer.bat` · JDK 21 `C:\Users\USER\tools\jdk-21.0.13.1+2` (`JAVA_HOME` set) · Android SDK + ADB `%LOCALAPPDATA%\Android\Sdk` (`ANDROID_HOME` set; platform 36, build-tools 36.0.0) · Node `C:\Program Files\nodejs` · gh `C:\Program Files\GitHub CLI\gh.exe`। সবই user PATH-এ (নতুন terminal লাগে)। `imagick` নেই: `composer install --ignore-platform-req=ext-imagick`। নিচের `bird`-এর path-গুলো প্রথম PC-র।
+
 - **একটাই folder (মালিকের সিদ্ধান্ত 2026-12-08):** `C:\Users\bird\Documents\Code\Business-Dashboard-main`। এই folder-এ এখন git আছে (আগের `Business-Dashboard-git` copy-র পুরো history সহ), `vendor` আর `node_modules` এখানেই আসল। Branch: `feature/ims-mobile-app`। শুরুতে `git fetch origin` তারপর `git merge origin/main` (rebase না)।
 - `Business-Dashboard-git` folder-এ **আর কাজ করবে না** (পুরোনো copy; তার `vendor`/`node_modules` এই folder-এর junction)। একত্র করার আগে এই folder-এর যে file-গুলো বদলেছিল (সবই পুরোনো সংস্করণ), তাদের backup: `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`।
 - এই folder-এ সাধারণ `php artisan test` ঠিক এই folder-এর code চালায়। (`Business-Dashboard-git`-এ চালালে Composer আর Laravel পুরোনো folder-এর code ধরত — পাওয়া গেছে 2026-12-08।)
