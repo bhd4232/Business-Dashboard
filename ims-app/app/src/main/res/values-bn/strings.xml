@@ -546,4 +546,25 @@
     <string name="reseller_approve_btn">অনুমোদন</string>
     <string name="reseller_reject_btn">বাতিল</string>
     <string name="reseller_deposit_label">ডিপোজিট</string>
+    <!-- Soft Bento inner pages (DESIGN.md §9, 2026-12-08) -->
+    <string name="approvals_pending">অপেক্ষায়</string>
+    <string name="approvals_all_clear">সব কাজ শেষ</string>
+    <string name="review_next">পরেরটা দেখুন</string>
+    <string name="bento_money">টাকা</string>
+    <string name="bento_kyc">KYC</string>
+    <string name="bento_proposals">প্রস্তাব</string>
+    <string name="bento_support">সাপোর্ট</string>
+    <string name="bento_requests">অনুরোধ</string>
+    <string name="todo_section">আপনার অপেক্ষায়</string>
+    <string name="filter_all">সব</string>
+    <string name="filter_new">নতুন</string>
+    <string name="notif_unread_label">নতুন বার্তা</string>
+    <string name="notif_total_label">মোট</string>
+    <string name="view_label">ভিউ</string>
+    <string name="view_portal">পোর্টাল</string>
+    <string name="view_executive">এক্সিকিউটিভ</string>
+    <string name="view_staff">স্টাফ ERP</string>
+    <string name="tile_password">পাসওয়ার্ড</string>
+    <string name="tile_open">খুলুন</string>
+    <string name="tile_bye">বের হন</string>
 </resources>

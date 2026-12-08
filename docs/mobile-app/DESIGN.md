@@ -101,6 +101,7 @@
 > - **ভেতরের পেজের মূল সফট রেফারেন্স (অবশ্যপাঠ্য):**
 >   - `docs/mobile-app/references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` — Soft Minimalist Bento Grid (অ্যাসিমেট্রিক ২-কলাম প্রোফাইল/স্ট্যাট কার্ড, ৩-কলাম মিনি KPI সারি, সফট প্যাস্টেল-লাইম হাইলাইট ব্যানারের ভেতর সাদা পিল বাটন, প্যাস্টেল আইকন ব্যাজ, আর নিচে ভাসমান ফ্রস্টেড লিকুইড-গ্লাস বটম বার যেখানে শুধু active ট্যাবে নরম গাঢ় পিল)।
 >   - `docs/mobile-app/references/cohesive-flow-samples/08-soft-lime-top-glow-minimalist.jpg` — হেডারের পেছনে নরম প্যাস্টেল-লাইম রেডিয়াল ওয়াশ, সাদা গোল আইকন বাটন, নরম পিল ট্যাব, হালকা রিং চার্ট ও আরামদায়ক সাদা কার্ড।
+> - **মালিকের দেওয়া চূড়ান্ত ভেতরের পেজের ছবি (2026-12-08):** `docs/mobile-app/references/final-inner-pages-soft-bento.webp` — Approvals, Notifications, Profile & More, Orders & Sales একসাথে।
 > - ফ্লো-এর ধারাবাহিকতা বোঝার সহায়ক কিট: `docs/mobile-app/references/cohesive-flow-samples/01`–`06`।
 
 ### প্রতিটা ভেতরের পেজে যে ৫টি নিয়ম বাধ্যতামূলক থাকবে
@@ -118,3 +119,9 @@
 5. **খালি অবস্থাতেও (Empty State) পেজ সম্পূর্ণ দেখাবে + ফোনে যাচাই:**
    - তালিকায় ০টা আইটেম থাকলেও উপরে Bento Summary থাকবে এবং নিচে নরম আইকন/ইলাস্ট্রেশনসহ সাজানো Empty Bento কার্ড থাকবে।
    - প্রতিটা পেজ বানানো বা বদলানোর পর ফোনের screenshot নিয়ে `final-ceo-home-lime.webp` এবং `07-soft-lime-bento-minimalist.jpg` / `08-soft-lime-top-glow-minimalist.jpg`-এর পাশে রেখে মেলাতে হবে।
+
+### Code-এ কোথায় আছে (2026-12-08, ধাপ ১)
+- সব শেয়ার্ড অংশ `ims-app/.../ui/components/SoftBento.kt`-এ: `SoftBackground` (উপরে লাইম আভা), `BentoCard` (সাদা ২৪dp), `LimeHighlightCard` + `WhitePillButton`, `TintPillButton` (Approve / Stage / Payment ধরনের নরম পিল), `PastelBadge` (`Pastel.Lime/Mint/Sky/Lavender/Peach/Rose/Amber/Neutral`), `MetricTile` (২-কলাম `inline = true`, ৩-কলাম `inline = false`), `GlassChip`, `SoftListRow`, `CountBubble`, `SoftSection`, `EmptyBento`, `LimeAvatar`, `GlassBottomBar`।
+- প্রতিটা ভেতরের পেজ `Pages.kt`-এর `PageFrame` দিয়ে শুরু হয় (মাঝখানে শিরোনাম, বাঁয়ে ফ্রস্টেড গোল back বোতাম, ডানে `action` বা ছোট ছবি)। তালিকা `CardList` দিয়ে, যা শেষে `pageBottom()` জায়গা রাখে যেন ভাসমান বারের নিচে কিছু না ঢাকে।
+- নিচের বার: সব ট্যাব সমান চওড়া; শুধু active ট্যাবে নরম গাঢ় পিল (লাইম আইকন, নিচে নাম), বাকিগুলো শান্ত আইকন + ছোট নাম। বারটা অস্বচ্ছ ফ্রস্টেড সাদা (পেছনের লেখা যেন না দেখা যায় — ফোনে দেখে ঠিক করা)।
+- পুরোনো `SoftCard` (Plate3D-এর ধূসর পাশ) এখনো ERP ও Investor পেজে আছে — ধাপ ২-এ `BentoCard`-এ বদলাবে। CEO Home-এর 3D tile যেমন আছে তেমনই থাকবে।

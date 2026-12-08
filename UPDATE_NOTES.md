@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: locked FINAL APPROVED Soft Minimalist + Bento Grid + Subtle Liquid Glass design system for all agents
+## 2026-12-08 (latest) — IMS Android app: step 1 of the soft redesign — Approvals, Notifications, Profile, More + floating glass bar
+
+Owner (Bangla, 2026-12-08): build every inner page in the final Soft Minimalist + Bento Grid + Subtle Liquid Glass style, step by step; step 1 = shared Soft Bento pieces + floating liquid-glass bottom bar, then Approvals (Office work), Notifications, Profile and More, checked on the phone.
+
+- **Reference saved:** the owner's final inner-pages image → `docs/mobile-app/references/final-inner-pages-soft-bento.webp`.
+- **New shared components:** `ims-app/.../ui/components/SoftBento.kt` — `SoftBackground` (pastel-lime top wash), `BentoCard`, `LimeHighlightCard`, `WhitePillButton`, `TintPillButton`, `PastelBadge` (`Pastel` tones), `MetricTile`, `GlassChip`, `SoftListRow`, `CountBubble`, `SoftSection`, `EmptyBento`, `LimeAvatar`, `GlassBottomBar` + `LocalBarSpace`.
+- **Shared page frame:** `Pages.kt` `PageFrame` now has the soft centred header (frosted round back button, optional `action` slot); `CardList` / `Empty` / `RowCard` use the soft Bento card and empty state, so all list pages already look softer (full ERP / Investor pages are step 2).
+- **Pages:** `OfficeWorkScreen` (Approvals: hero "N Pending" + "Review next", Money/KYC tiles, Proposals/Support/Requests tiles, soft to-do rows, "More work" rows with pastel icons), `NotificationsScreen` (All / New chips — a filter on the phone only — summary Bento, pastel cards, unread dot), `MoreScreen` (avatar Bento, Companies / View tiles, Profile / Notifications / Sign out tiles, language highlight card, quiet corner switch kept unhighlighted), `ProfileScreen` (avatar hero, phone / e-mail tiles, password card).
+- **Bottom bar:** `MainActivity.kt` — the Material bar is replaced by the floating `GlassBottomBar` over the page; scrolling pages and the home screens end with `LocalBarSpace` so nothing hides under it. Approvals keeps its count badge.
+- **Strings:** 20 new keys in `values/strings.xml` + `values-bn/strings.xml`. Sample mode has 4 sample notifications (debug only).
+- **Verified:** `assembleDebug` + `testDebugUnitTest` (21 tests) pass; `php artisan test --filter=ImsAppStringsParity` 4 passed. Installed on the Nokia G10 (portrait, sample CEO): Approvals, Notifications, More, Profile and CEO Home screenshots compared with `final-inner-pages-soft-bento.webp` and `07`/`08`; fixed from that check: bar labels cut off ("Notificati…") → equal-width tabs with the dark pill (icon over name) as in the reference, text showing through the bar → frosted opaque bar, "Executi…" cut in a tile → smaller text for words, More repeated Profile/Language → one tile row + language card. The very last build (only those fixes) was checked on the bar crop; the phone was turned sideways again before the final More screenshot.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: locked FINAL APPROVED Soft Minimalist + Bento Grid + Subtle Liquid Glass design system for all agents
 
 Owner (Bangla, 2026-12-08): confirmed the Soft Minimalist + Bento Grid + Subtle Liquid Glass output as the final design direction (rejecting heavy/brutal dark slabs) and asked to lock it permanently into the repository so any agent on any platform (Cursor, Claude Code, Codex, cloud agents, etc.) follows it automatically.
 

@@ -70,6 +70,7 @@ import com.zamzamint.ims.ui.components.HealthBars
 import com.zamzamint.ims.ui.components.HubConnectors
 import com.zamzamint.ims.ui.components.IllustrationPuck
 import com.zamzamint.ims.ui.components.ImsBackground
+import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SampleBadge
@@ -143,7 +144,7 @@ fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: ()
 @Composable
 private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
     val soon = stringResource(R.string.soon)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         Spacer(Modifier.height(14.dp))
         // On a narrow phone (Nokia G10: 360 dp) the hub is smaller, each tile's title and
         // status sit on the side away from the hub, and the two warehouse pills stack.
@@ -255,7 +256,7 @@ fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCente
 
 @Composable
 private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         Spacer(Modifier.height(14.dp))
         data.totals.forEach { t ->
             SoftCard(Modifier.fillMaxWidth()) {
@@ -340,7 +341,7 @@ fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSig
 
 @Composable
 private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         Spacer(Modifier.height(14.dp))
         SoftCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {

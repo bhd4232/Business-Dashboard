@@ -56,6 +56,7 @@ import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.AppUser
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.components.ImsBackground
+import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SampleBadge
 import com.zamzamint.ims.ui.components.ScreenHeader
@@ -145,7 +146,7 @@ fun StaffHomeScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp + LocalBarSpace.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 StaffIdentityCard(user = user, roleName = roleName)

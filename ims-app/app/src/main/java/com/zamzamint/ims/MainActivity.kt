@@ -12,14 +12,9 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Work
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +31,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -54,7 +52,11 @@ import com.zamzamint.ims.ui.auth.CodeSignInScreen
 import com.zamzamint.ims.ui.auth.ForgotPasswordScreen
 import com.zamzamint.ims.ui.auth.LoginScreen
 import com.zamzamint.ims.ui.auth.RegisterScreen
+import com.zamzamint.ims.ui.components.GlassBarHeight
+import com.zamzamint.ims.ui.components.GlassBottomBar
+import com.zamzamint.ims.ui.components.GlassTab
 import com.zamzamint.ims.ui.components.ImsBackground
+import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.home.CeoArea
 import com.zamzamint.ims.ui.home.CeoHomeScreen
 import com.zamzamint.ims.ui.home.ComingSoonScreen
@@ -293,10 +295,11 @@ fun ImsApp() {
         }
     }
 
-    Scaffold(
-        containerColor = Ims.Background,
-        bottomBar = { if (showBar) BottomBar(tabs, route, pending) { nav.goTab(it, tabs.first().route) } },
-    ) { inner ->
+    // The floating liquid-glass bar (DESIGN.md §9) sits over the page; scrolling pages end
+    // with LocalBarSpace of room so their last card is never hidden under it.
+    Scaffold(containerColor = Ims.Background) { inner ->
+      CompositionLocalProvider(LocalBarSpace provides if (showBar) GlassBarHeight else 0.dp) {
+      Box(Modifier.fillMaxSize()) {
         NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
@@ -431,6 +434,7 @@ fun ImsApp() {
                     onProfile = { nav.navigate(Routes.Profile) },
                     onSignOut = ::signOut,
                     onBack = null,
+                    onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
                 )
             }
             composable(Routes.Profile) {
@@ -864,6 +868,12 @@ fun ImsApp() {
                 ComingSoonScreen(entry.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
             }
         }
+        if (showBar) {
+            val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, if (it.route == Routes.OfficeWork) pending else 0) }
+            GlassBottomBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
+        }
+      }
+      }
     }
 }
 
@@ -873,36 +883,6 @@ private fun NavHostController.goTab(route: String, home: String) {
     navigate(route) {
         popUpTo(home) { inclusive = route == home }
         launchSingleTop = true
-    }
-}
-
-@Composable
-private fun BottomBar(tabs: List<Tab>, current: String?, pending: Int, onSelect: (String) -> Unit) {
-    NavigationBar(containerColor = Ims.Surface, tonalElevation = 0.dp) {
-        tabs.forEach { tab ->
-            val label = stringResource(tab.label)
-            NavigationBarItem(
-                selected = current == tab.route,
-                onClick = { onSelect(tab.route) },
-                icon = {
-                    if (tab.route == Routes.OfficeWork && pending > 0) {
-                        BadgedBox(badge = { Badge(containerColor = Ims.Ink, contentColor = Ims.Lime) { Text(if (pending > 99) "99+" else pending.toString()) } }) {
-                            Icon(tab.icon, contentDescription = label)
-                        }
-                    } else {
-                        Icon(tab.icon, contentDescription = label)
-                    }
-                },
-                label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Ims.Ink,
-                    selectedTextColor = Ims.Ink,
-                    indicatorColor = Ims.Lime,
-                    unselectedIconColor = Ims.TextMuted,
-                    unselectedTextColor = Ims.TextMuted,
-                ),
-            )
-        }
     }
 }
 

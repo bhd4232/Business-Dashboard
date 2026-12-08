@@ -813,7 +813,12 @@ object SampleData {
         ),
         CompanyBoard(2, "Second Company", "USD", "120000.00", "90000.00", "0.00", "0.00", "0.00", 0, 0, emptyList(), listOf(CompanyProject(3, "Dates import", "running", "90000.00"))),
     )
-    val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
+    val notifications = listOf(
+        NotificationRow("1", "Money received", "Sample notification.", false, "2026-12-08T10:15:00"),
+        NotificationRow("2", "KYC document update", "Sample notification.", false, "2026-12-08T09:40:00"),
+        NotificationRow("3", "Profit proposal", "Sample notification.", false, "2026-12-08T08:05:00"),
+        NotificationRow("4", "Support message", "Sample notification.", true, "2026-12-07T17:30:00"),
+    )
     val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))
     val myProjectDetail = MyProjectDetail(
         1, ProjectPlan("P-001", "Sample project", null, "running", "2026-09-01", "2026-12-31"), true,

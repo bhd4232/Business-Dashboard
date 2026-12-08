@@ -551,4 +551,25 @@
     <string name="reseller_approve_btn">Approve</string>
     <string name="reseller_reject_btn">Reject</string>
     <string name="reseller_deposit_label">Deposit</string>
+    <!-- Soft Bento inner pages (DESIGN.md §9, 2026-12-08) -->
+    <string name="approvals_pending">Pending</string>
+    <string name="approvals_all_clear">All clear</string>
+    <string name="review_next">Review next</string>
+    <string name="bento_money">Money</string>
+    <string name="bento_kyc">KYC</string>
+    <string name="bento_proposals">Proposals</string>
+    <string name="bento_support">Support</string>
+    <string name="bento_requests">Requests</string>
+    <string name="todo_section">Waiting for you</string>
+    <string name="filter_all">All</string>
+    <string name="filter_new">New</string>
+    <string name="notif_unread_label">New messages</string>
+    <string name="notif_total_label">Total</string>
+    <string name="view_label">View</string>
+    <string name="view_portal">Portal</string>
+    <string name="view_executive">Executive</string>
+    <string name="view_staff">Staff ERP</string>
+    <string name="tile_password">Password</string>
+    <string name="tile_open">Open</string>
+    <string name="tile_bye">Leave app</string>
 </resources>
