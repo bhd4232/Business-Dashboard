@@ -661,4 +661,26 @@
     <string name="payment_service">Service</string>
     <string name="payment_mobile">Mobile number</string>
     <string name="payment_account_send">Send for approval</string>
+
+    <!-- I8 Feed -->
+    <string name="feed_likes">Likes</string>
+    <string name="feed_like">Like</string>
+    <string name="feed_liked">Liked</string>
+    <string name="feed_comments_count">%1$d comments</string>
+    <string name="feed_comment_hint">Write a comment (others see it without your name)</string>
+    <string name="feed_send">Send</string>
+    <string name="feed_delete">Delete</string>
+    <string name="feed_delete_title">Delete this comment?</string>
+    <string name="feed_delete_confirm">Your comment will be removed from this post.</string>
+    <string name="feed_comments_closed">Comments are closed on this post.</string>
+    <string name="feed_not_open">Company feed opens here once your company runs the new investor system.</string>
+    <string name="feed_empty">Nothing posted yet. Company news will show here.</string>
+    <string name="feed_open_link">Open link</string>
+    <string name="feed_comment_you">You</string>
+    <string name="feed_comment_other">An investor</string>
+    <string name="feed_kind_news">News</string>
+    <string name="feed_kind_link">Link</string>
+    <string name="feed_sample_image">Photos show here when connected to the server.</string>
+    <string name="home_tile_kyc">KYC</string>
+    <string name="home_tile_agreements">Agreements</string>
 </resources>

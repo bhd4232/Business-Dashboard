@@ -586,6 +586,28 @@ class Repository(private val context: Context) {
     suspend fun addPaymentAccount(session: Session, body: NewPaymentAccount): String? =
         sampleGuard(session) { call { it.addPaymentAccount(body) }.message }
 
+    // I8 Feed
+    suspend fun investorFeed(session: Session): InvestorFeedList =
+        if (session.sample) SampleData.investorFeed else call { it.investorFeed() }
+
+    suspend fun toggleFeedLike(session: Session, company: Long, post: Long): String? =
+        sampleGuard(session) { call { it.toggleFeedLike(company, post) }; null }
+
+    suspend fun addFeedComment(session: Session, company: Long, post: Long, body: String): String? =
+        sampleGuard(session) { call { it.addFeedComment(company, post, FeedCommentRequest(body.trim())) }; null }
+
+    suspend fun deleteFeedComment(session: Session, company: Long, comment: Long): String? =
+        sampleGuard(session) { call { it.deleteFeedComment(company, comment) }.message }
+
+    /** Fetches a feed picture using the OkHttp client with Bearer token, kept in memory only. */
+    suspend fun feedImage(session: Session, url: String): ByteArray {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val response = call { it.feedImage(url) }
+        if (!response.isSuccessful) throw AppException(if (response.code() == 401) AppError.SignedOut else AppError.Server(response.code()))
+        val body = response.body() ?: throw AppException(AppError.Server(response.code()))
+        return withContext(Dispatchers.IO) { body.use { it.bytes() } }
+    }
+
     /** Saves the document in the app's private cache (never shared storage) and returns the file. */
     suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -894,6 +916,62 @@ object SampleData {
         ),
         companies = listOf(Choice("1", "Sample Company")),
         mfsProviders = listOf(Choice("bkash", "bKash"), Choice("nagad", "Nagad"), Choice("rocket", "Rocket")),
+    )
+
+    // I8 Feed
+    val investorFeed = InvestorFeedList(
+        imsLive = true,
+        items = listOf(
+            InvestorFeedPost(
+                companyId = 1,
+                company = "Sample Company",
+                id = 101,
+                kind = "news",
+                title = "Q4 profit settlement update",
+                body = "The current import cycle has completed sales ahead of schedule. Profit calculation is underway and will be shared shortly.",
+                isPinned = true,
+                publishedAt = "2026-12-07T10:30:00+06:00",
+                likesCount = 14,
+                likedByMe = true,
+                commentsEnabled = true,
+                images = emptyList(),
+                comments = listOf(
+                    InvestorFeedComment(1, "An investor", "Alhamdulillah, great to hear!", false, "2026-12-07T11:00:00+06:00"),
+                    InvestorFeedComment(2, "You", "Looking forward to the next cycle.", true, "2026-12-07T12:15:00+06:00"),
+                ),
+            ),
+            InvestorFeedPost(
+                companyId = 1,
+                company = "Sample Company",
+                id = 102,
+                kind = "link",
+                title = "New warehouse tour video",
+                body = "Our expanded Dhaka warehouse is now live to handle winter shipments faster.",
+                linkUrl = "https://zamzamint.com",
+                isPinned = false,
+                publishedAt = "2026-12-04T15:00:00+06:00",
+                likesCount = 9,
+                likedByMe = false,
+                commentsEnabled = true,
+                images = emptyList(),
+                comments = emptyList(),
+            ),
+            InvestorFeedPost(
+                companyId = 1,
+                company = "Sample Company",
+                id = 103,
+                kind = "post",
+                title = "Office hours notice",
+                body = "The investor support desk will remain open Saturday to Thursday from 10 AM to 6 PM.",
+                isPinned = false,
+                publishedAt = "2026-11-29T09:00:00+06:00",
+                likesCount = 6,
+                likedByMe = false,
+                commentsEnabled = false,
+                images = emptyList(),
+                comments = emptyList(),
+            ),
+        ),
     )
 
     val requestOptions = RequestOptions(
