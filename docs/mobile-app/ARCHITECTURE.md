@@ -130,7 +130,7 @@ Investor Home (Portfolio & Returns)
 | I5 | স্টেটমেন্ট | লেনদেনের তালিকা, প্রজেক্ট ফিল্টার, মাসিক PDF ডাউনলোড | `InvestorPortfolio::statement`, `StatementService` | ✅ তালিকা · 🔵 মাসিক PDF |
 | I6 | ডকুমেন্ট ও চুক্তি | চুক্তি, সার্টিফিকেট; ডাউনলোড; নতুন চুক্তি গ্রহণ | `InvestorPortfolio::documents`, `Agreements` | ✅ দেখা, ডাউনলোড ও গ্রহণ |
 | I7 | অনুরোধ | নতুন অনুরোধ (উত্তোলন/পুনঃবিনিয়োগ), আগেরগুলোর অবস্থা | `InvestorPortfolio::requests`, `Requests` | ✅ তালিকা, নতুন অনুরোধ, বাতিল (`InvestorRequestsController`) |
-| I8 | ফিড | প্রজেক্টের খবর, লাইক, কমেন্ট | `FeedService` | 🔵 |
+| I8 | ফিড | প্রজেক্টের খবর, লাইক, কমেন্ট | `FeedService` | ✅ (`InvestorFeedController`) |
 | I9 | Support | অফিসকে বার্তা | `SupportService` | ✅ (`InvestorAccountController`) |
 | I10 | Profile / ব্যাংক / নমিনি | তথ্য দেখা, ব্যাংক অ্যাকাউন্ট যোগ (অফিসের অনুমোদন সাপেক্ষে) | `Profile`, `BankAccounts`, `NomineeService` | ✅ দেখা + ব্যাংক যোগ · নমিনি বদল website-এ |
 | I11 | KYC জমা | NID-এর ছবি তোলা (Google ডকুমেন্ট স্ক্যানার + সেলফি) | `KycService` | ✅ |

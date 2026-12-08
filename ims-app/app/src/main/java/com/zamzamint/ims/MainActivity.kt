@@ -103,6 +103,7 @@ import com.zamzamint.ims.ui.pages.SupportListScreen
 import com.zamzamint.ims.ui.pages.SupportThreadScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
 import com.zamzamint.ims.ui.pages.MyBusinessesScreen
+import com.zamzamint.ims.ui.pages.MyFeedScreen
 import com.zamzamint.ims.ui.pages.MySupportScreen
 import com.zamzamint.ims.ui.pages.NewQuestionScreen
 import com.zamzamint.ims.ui.pages.MyAccountScreen
@@ -204,6 +205,7 @@ private object Routes {
     const val MyKyc = "my-kyc"
     const val MyAgreements = "my-agreements"
     const val AddPayment = "my-account/payment/new"
+    const val MyFeed = "my-feed"
     const val Documents = "documents"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
 }
@@ -448,6 +450,9 @@ fun ImsApp() {
                         InvestorArea.Businesses -> nav.navigate(Routes.MyBusinesses)
                         InvestorArea.Support -> nav.navigate(Routes.MySupport)
                         InvestorArea.Account -> nav.navigate(Routes.MyAccount)
+                        InvestorArea.Feed -> nav.navigate(Routes.MyFeed)
+                        InvestorArea.Kyc -> nav.navigate(Routes.MyKyc)
+                        InvestorArea.Agreements -> nav.navigate(Routes.MyAgreements)
                     }
                 }
             }
@@ -941,6 +946,19 @@ fun ImsApp() {
                     load = { repo.myAccount(s) },
                     onSend = { body -> repo.addPaymentAccount(s, body) },
                     onSent = { nav.popBackStack() },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.MyFeed) {
+                val s = session ?: return@composable
+                MyFeedScreen(
+                    s,
+                    load = { repo.investorFeed(s) },
+                    loadImage = { url -> repo.feedImage(s, url) },
+                    onLike = { post -> repo.toggleFeedLike(s, post.companyId, post.id) },
+                    onComment = { post, body -> repo.addFeedComment(s, post.companyId, post.id, body) },
+                    onDeleteComment = { company, comment -> repo.deleteFeedComment(s, company, comment) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )

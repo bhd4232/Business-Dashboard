@@ -21,6 +21,7 @@ import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
+import retrofit2.http.Url
 import java.util.concurrent.TimeUnit
 
 /*
@@ -1198,6 +1199,21 @@ interface ImsApi {
 
     @POST("api/v1/app/investor/agreements/{company}/{id}/accept")
     suspend fun acceptAgreement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+    // I8 Feed
+    @GET("api/v1/app/investor/feed")
+    suspend fun investorFeed(): InvestorFeedList
+
+    @POST("api/v1/app/investor/feed/{company}/{post}/like")
+    suspend fun toggleFeedLike(@Path("company") company: Long, @Path("post") post: Long): FeedLikeResponse
+
+    @POST("api/v1/app/investor/feed/{company}/{post}/comments")
+    suspend fun addFeedComment(@Path("company") company: Long, @Path("post") post: Long, @Body body: FeedCommentRequest): FeedCommentResponse
+
+    @POST("api/v1/app/investor/feed/{company}/comments/{comment}/delete")
+    suspend fun deleteFeedComment(@Path("company") company: Long, @Path("comment") comment: Long): OkMessage
+
+    @GET
+    suspend fun feedImage(@Url url: String): Response<ResponseBody>
 }
 
 // ---- Investor Portal phase 2 DTOs (I12 My businesses, I7 Requests) ----
@@ -2022,6 +2038,57 @@ data class ResellerPayoutRow(
     @SerialName("requested_at") val requestedAt: String? = null,
     @SerialName("can_approve") val canApprove: Boolean = false,
     @SerialName("can_reject") val canReject: Boolean = false,
+)
+
+// I8 Feed
+
+@Serializable
+data class InvestorFeedComment(
+    val id: Long,
+    val author: String = "",
+    val body: String = "",
+    val mine: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class InvestorFeedPost(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    val title: String? = null,
+    val body: String = "",
+    @SerialName("link_url") val linkUrl: String? = null,
+    @SerialName("is_pinned") val isPinned: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("likes_count") val likesCount: Int = 0,
+    @SerialName("liked_by_me") val likedByMe: Boolean = false,
+    @SerialName("comments_enabled") val commentsEnabled: Boolean = true,
+    val images: List<String> = emptyList(),
+    val comments: List<InvestorFeedComment> = emptyList(),
+)
+
+@Serializable
+data class InvestorFeedList(
+    @SerialName("ims_live") val imsLive: Boolean = true,
+    val items: List<InvestorFeedPost> = emptyList(),
+)
+
+@Serializable
+data class FeedLikeResponse(
+    val ok: Boolean = true,
+    val liked: Boolean = false,
+    @SerialName("likes_count") val likesCount: Int = 0,
+)
+
+@Serializable
+data class FeedCommentRequest(val body: String)
+
+@Serializable
+data class FeedCommentResponse(
+    val ok: Boolean = true,
+    val comment: InvestorFeedComment? = null,
 )
 
 object ApiFactory {

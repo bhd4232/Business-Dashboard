@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\InvestorRequestsController as MobileAppInvestorRequestsController;
 use App\Http\Controllers\Api\MobileApp\InvestorAccountController as MobileAppInvestorAccountController;
+use App\Http\Controllers\Api\MobileApp\InvestorFeedController as MobileAppInvestorFeedController;
 use App\Http\Controllers\Api\MobileApp\InvestorKycController as MobileAppInvestorKycController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
@@ -297,6 +298,13 @@ Route::prefix('v1/app')
             Route::post('support/{company}/{thread}/reply', [MobileAppInvestorAccountController::class, 'supportReply'])->whereNumber(['company', 'thread'])->middleware('throttle:30,1');
             Route::get('account', [MobileAppInvestorAccountController::class, 'details']);
             Route::post('account/payment-accounts', [MobileAppInvestorAccountController::class, 'addBankAccount'])->middleware('throttle:10,1');
+
+            // I8 Feed
+            Route::get('feed', [MobileAppInvestorFeedController::class, 'index']);
+            Route::post('feed/{company}/{post}/like', [MobileAppInvestorFeedController::class, 'toggleLike'])->whereNumber(['company', 'post']);
+            Route::post('feed/{company}/{post}/comments', [MobileAppInvestorFeedController::class, 'comment'])->whereNumber(['company', 'post']);
+            Route::post('feed/{company}/comments/{comment}/delete', [MobileAppInvestorFeedController::class, 'deleteComment'])->whereNumber(['company', 'comment']);
+            Route::get('feed/{company}/images/{image}', [MobileAppInvestorFeedController::class, 'image'])->whereNumber(['company', 'image'])->name('api.mobile.investor.feed.image');
         });
     });
 

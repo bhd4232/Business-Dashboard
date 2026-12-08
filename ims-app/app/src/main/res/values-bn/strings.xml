@@ -698,4 +698,25 @@
     <string name="website_pending">বাকি অর্ডার</string>
     <string name="website_today_amount">আজ ওয়েবসাইটে বিক্রি</string>
     <string name="website_switch_on_web">ওয়েবসাইট চালু বা বন্ধ করতে ওয়েবে ERP → Site → Storefront Settings খুলুন।</string>
+    <!-- I8 Feed -->
+    <string name="feed_likes">পছন্দ</string>
+    <string name="feed_like">পছন্দ</string>
+    <string name="feed_liked">পছন্দ করেছেন</string>
+    <string name="feed_comments_count">%1$dটি মন্তব্য</string>
+    <string name="feed_comment_hint">মন্তব্য লিখুন (অন্যেরা আপনার নাম দেখবে না)</string>
+    <string name="feed_send">পাঠান</string>
+    <string name="feed_delete">মুছুন</string>
+    <string name="feed_delete_title">মন্তব্যটি মুছে ফেলবেন?</string>
+    <string name="feed_delete_confirm">আপনার মন্তব্যটি এই পোস্ট থেকে মুছে ফেলা হবে।</string>
+    <string name="feed_comments_closed">এই পোস্টে মন্তব্য বন্ধ আছে।</string>
+    <string name="feed_not_open">আপনার কোম্পানিতে নতুন ইনভেস্টর সিস্টেম চালু হলে এখানে ফিড দেখা যাবে।</string>
+    <string name="feed_empty">এখনো কোনো পোস্ট নেই। কোম্পানির খবর এখানে দেখাবে।</string>
+    <string name="feed_open_link">লিংক খুলুন</string>
+    <string name="feed_comment_you">আপনি</string>
+    <string name="feed_comment_other">একজন ইনভেস্টর</string>
+    <string name="feed_kind_news">খবর</string>
+    <string name="feed_kind_link">লিংক</string>
+    <string name="feed_sample_image">সার্ভারের সাথে যুক্ত হলে ছবি এখানে দেখাবে।</string>
+    <string name="home_tile_kyc">KYC</string>
+    <string name="home_tile_agreements">চুক্তি</string>
 </resources>
