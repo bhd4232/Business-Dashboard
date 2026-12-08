@@ -1,6 +1,8 @@
 # IMS app — সাহায্যকারী agent-এর checklist (হালনাগাদ 2026-12-08)
 
-> **মালিকের কথা:** এই codebase-এ যে আরেকটা agent কাজ করে, সে মূল agent-এর সাহায্যকারী, আর খুব ভালো model। তাকে নিয়মিত কাজ দাও। সে এই file দেখে কাজ নেবে, শেষ হলে এখানে টিক দেবে। মূল agent মাঝে মাঝে দেখে শেষ হওয়া কাজ merge করবে আর নতুন কাজ যোগ করবে।
+> **মালিক, ছোট agent-কে কাজ দিতে `HELPER-NEXT.md` খুলুন** — সেখানে copy করে দেওয়ার মতো তৈরি বাক্স আছে (ক–ঙ)।
+
+> **মালিকের কথা:** এই codebase-এ যে আরেকটা agent কাজ করে, সে মূল agent-এর সাহায্যকারী, ছোট model — তাই তাকে শুধু সহজ, এক-file-এর কাজ দাও, ধাপে ধাপে লেখা। তাকে নিয়মিত কাজ দাও। সে এই file দেখে কাজ নেবে, শেষ হলে এখানে টিক দেবে। মূল agent মাঝে মাঝে দেখে শেষ হওয়া কাজ merge করবে আর নতুন কাজ যোগ করবে।
 >
 > **সাহায্যকারী agent, তোমার জন্য:**
 > 1. এই file-টা খোলো: `D:\Projects\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md`
@@ -41,12 +43,12 @@
 | [ ] | ২৩ | Orders ও Customers-এর JSON unit test | `feature/ims-app-orders-json-tests` | বাকি |
 | [ ] | ২৪ | Inventory, Purchases ও Products-এর JSON unit test | `feature/ims-app-inventory-products-json-tests` | বাকি |
 | [ ] | ২৫ | ব্যবহার-নির্দেশিকায় Staff ERP (৮টি মডিউল ও ভিউ সুইচ) যোগ | `feature/ims-app-user-guide-erp` | বাকি |
-| [ ] | ২৬ | Investor Portal ফেজ ২ (I6–I12)-এর API নকশা | `feature/ims-app-investor-phase2-plan` | বাকি |
-| [ ] | ২৭ | CEO হোমের Website টাইলের নকশা | `feature/ims-app-website-tile-plan` | বাকি |
+| [-] | ২৬ | Investor Portal ফেজ ২ (I6–I12)-এর API নকশা | `feature/ims-app-investor-phase2-plan` | মূল agent নিজে করছে (ছোট agent নেবে না) |
+| [-] | ২৭ | CEO হোমের Website টাইলের নকশা | `feature/ims-app-website-tile-plan` | মূল agent নিজে করছে (ছোট agent নেবে না) |
 | [ ] | ২৮ | ফোনের screenshot তোলার script | `feature/ims-app-phone-shots` | বাকি |
-| [ ] | ২৯ | Investor পেজের Bento সংখ্যার মানচিত্র | `feature/ims-app-investor-bento-map` | বাকি |
+| [-] | ২৯ | Investor পেজের Bento সংখ্যার মানচিত্র | `feature/ims-app-investor-bento-map` | মূল agent নিজে করছে (ছোট agent নেবে না) |
 
-> **2026-12-08 (পরে):** মূল agent এখন নরম ডিজাইনের ধাপ ২ করছে (Staff ERP-র ৮টি পেজ; `ui/pages/*.kt` আর `ui/components/*.kt` তার file)। তুমি ২০ থেকে ক্রমানুসারে কাজ নাও; ২৬–২৯ নতুন, ধাপ ৩-এর প্রস্তুতি।
+> **2026-12-08 (আরও পরে):** ধাপ ২ শেষ। মূল agent এখন ধাপ ৩ (Investor Portal ফেজ ২) করছে, আর ২৬, ২৭, ২৯ নিজে করছে। ছোট agent শুধু ২০, ২৩, ২৪, ২১, ২৫ (এই ক্রমে) — প্রতিটার সহজ ধাপ `HELPER-NEXT.md`-এ। ২২ ও ২৮ আপাতত দেওয়া হবে না (কঠিন)।
 >
 > **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। Role Split এবং Staff ERP-র **সব ৮টি মডিউল** (Orders/Sales, Products, Inventory, Purchasing, Sales Reports, Courier & Fraud Check, Email & SMS, Resellers) এবং CEO Warehouse টাইল শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
 > মূল agent-এর file-গুলো (`Api.kt`, `Repository.kt`, `ui/pages/*.kt`, `MainActivity.kt`, `routes/api.php`, `lang/*.json`, `CHANGELOG.md`, `UPDATE_NOTES.md`) ছোঁবে না।
