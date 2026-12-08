@@ -11,6 +11,14 @@ Owner (Bangla): "O10 আর O16 শুরু করো".
 - **This PC:** the full `php artisan test` showed many admin-page failures with "Vite manifest not found" — `npm run build` had not been run here (machine setup, not code); it has been run now (`public/build` is not in git).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+## 2026-12-08 — IMS Android app CI: run JVM unit tests before APK build
+
+Task 7 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-ci-tests`).
+- Updated `.github/workflows/ims-app.yml` to run `./gradlew testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"` before `Build debug APK`, and upload `ims-app/app/build/reports/tests/testDebugUnitTest` as artifact `ims-app-unit-test-report` with `if: always()` and `continue-on-error: true`.
+- Verified YAML structure locally.
+
+Commit status: committed on `feature/ims-app-ci-tests`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).
