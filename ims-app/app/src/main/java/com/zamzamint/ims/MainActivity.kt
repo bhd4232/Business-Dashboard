@@ -74,10 +74,13 @@ import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
+import com.zamzamint.ims.ui.pages.CourierScreen
 import com.zamzamint.ims.ui.pages.CreateOrderScreen
 import com.zamzamint.ims.ui.pages.CreateProductScreen
 import com.zamzamint.ims.ui.pages.CustomerDetailScreen
 import com.zamzamint.ims.ui.pages.CustomersScreen
+import com.zamzamint.ims.ui.pages.EmailSmsScreen
+import com.zamzamint.ims.ui.pages.EmailThreadScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
 import com.zamzamint.ims.ui.pages.InventoryScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
@@ -87,6 +90,8 @@ import com.zamzamint.ims.ui.pages.ProductDetailScreen
 import com.zamzamint.ims.ui.pages.ProductsScreen
 import com.zamzamint.ims.ui.pages.PurchaseDetailScreen
 import com.zamzamint.ims.ui.pages.PurchasesScreen
+import com.zamzamint.ims.ui.pages.ReportsScreen
+import com.zamzamint.ims.ui.pages.ResellersScreen
 import com.zamzamint.ims.ui.pages.SuppliersScreen
 import com.zamzamint.ims.ui.pages.UpdatesScreen
 import com.zamzamint.ims.ui.pages.BatchDetailScreen
@@ -166,6 +171,11 @@ private object Routes {
     const val Products = "products"
     const val ProductCreate = "products/new"
     const val ProductOne = "products/{company}/{id}"
+    const val Reports = "reports"
+    const val Courier = "courier"
+    const val EmailSms = "email-sms"
+    const val EmailThreadOne = "email-sms/{company}/{id}"
+    const val Resellers = "resellers"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -373,10 +383,13 @@ fun ImsApp() {
                         StaffArea.ImsProjects -> nav.navigate(Routes.Projects)
                         StaffArea.ImsCompanies -> nav.navigate(Routes.AllCompanies)
                         StaffArea.Orders -> nav.navigate(Routes.Orders)
+                        StaffArea.Courier -> nav.navigate(Routes.Courier)
                         StaffArea.Products -> nav.navigate(Routes.Products)
                         StaffArea.Inventory -> nav.navigate(Routes.Inventory)
                         StaffArea.Purchasing -> nav.navigate(Routes.Purchases)
-                        else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                        StaffArea.Reports -> nav.navigate(Routes.Reports)
+                        StaffArea.EmailSms -> nav.navigate(Routes.EmailSms)
+                        StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                     }
                 }
             }
@@ -665,6 +678,60 @@ fun ImsApp() {
                     load = { repo.product(s, company, id) },
                     onUpdate = { body -> repo.updateProduct(s, company, id, body) },
                     onUploadPhoto = { photo -> repo.uploadProductImage(s, company, id, photo) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Reports) {
+                val s = session ?: return@composable
+                ReportsScreen(s, load = { period -> repo.salesReport(s, period) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Courier) {
+                val s = session ?: return@composable
+                CourierScreen(
+                    s,
+                    loadBookings = { st, q -> repo.courierBookings(s, st, q) },
+                    onSync = { co, id -> repo.syncCourierBooking(s, co, id) },
+                    onFraudCheck = { phone -> repo.fraudCheck(s, phone) },
+                    loadReturns = { repo.courierReturns(s) },
+                    onCompleteReturn = { co, id -> repo.completeCourierReturn(s, co, id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.EmailSms) {
+                val s = session ?: return@composable
+                EmailSmsScreen(
+                    s,
+                    loadThreads = { folder, q -> repo.emailThreads(s, folder, q) },
+                    onCompose = { co, box, to, sub, body -> repo.composeEmail(s, co, box, to, sub, body) },
+                    loadSms = { repo.smsSummary(s) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenThread = { t -> nav.navigate("email-sms/${t.companyId}/${t.id}") },
+                )
+            }
+            composable(Routes.EmailThreadOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                EmailThreadScreen(
+                    s,
+                    load = { repo.emailThread(s, company, id) },
+                    onReply = { body -> repo.replyEmail(s, company, id, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Resellers) {
+                val s = session ?: return@composable
+                ResellersScreen(
+                    s,
+                    loadResellers = { q -> repo.resellers(s, q) },
+                    onApproveReseller = { co, id -> repo.approveReseller(s, co, id) },
+                    onRejectReseller = { co, id, note -> repo.rejectReseller(s, co, id, note) },
+                    loadPayouts = { repo.resellerPayouts(s) },
+                    onApprovePayout = { co, id -> repo.approveResellerPayout(s, co, id) },
+                    onRejectPayout = { co, id, note -> repo.rejectResellerPayout(s, co, id, note) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )

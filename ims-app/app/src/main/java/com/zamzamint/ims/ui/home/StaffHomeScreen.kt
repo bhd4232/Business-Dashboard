@@ -215,13 +215,13 @@ fun StaffHomeScreen(
 
 private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
     ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Rounded.ShoppingCart, user.hasPermission("sales.view") || user.hasPermission("crm.view"), live = true),
-    ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Rounded.LocalShipping, user.hasPermission("sales.view")),
+    ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Rounded.LocalShipping, user.hasPermission("sales.view"), live = true),
     ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Rounded.Inventory2, user.hasPermission("inventory.view"), live = true),
     ErpModuleTile(StaffArea.Inventory, R.string.erp_inventory, Icons.Rounded.Warehouse, user.hasPermission("inventory.view"), live = true),
     ErpModuleTile(StaffArea.Purchasing, R.string.erp_purchasing, Icons.Rounded.ShoppingBag, user.hasPermission("purchasing.view"), live = true),
-    ErpModuleTile(StaffArea.Reports, R.string.erp_reports, Icons.AutoMirrored.Rounded.ShowChart, user.hasPermission("reports.view") || user.hasPermission("finance.dashboard")),
-    ErpModuleTile(StaffArea.EmailSms, R.string.erp_email_sms, Icons.Rounded.Mail, user.hasPermission("crm.view") || user.hasPermission("marketing.view")),
-    ErpModuleTile(StaffArea.Resellers, R.string.erp_resellers, Icons.Rounded.Storefront, user.hasPermission("sales.view")),
+    ErpModuleTile(StaffArea.Reports, R.string.erp_reports, Icons.AutoMirrored.Rounded.ShowChart, user.hasPermission("reports.view") || user.hasPermission("finance.dashboard"), live = true),
+    ErpModuleTile(StaffArea.EmailSms, R.string.erp_email_sms, Icons.Rounded.Mail, user.hasPermission("crm.view") || user.hasPermission("marketing.view"), live = true),
+    ErpModuleTile(StaffArea.Resellers, R.string.erp_resellers, Icons.Rounded.Storefront, user.hasPermission("sales.view"), live = true),
 ).filter { it.permitted }
 
 @Composable

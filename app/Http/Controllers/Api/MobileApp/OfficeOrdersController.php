@@ -131,7 +131,7 @@ class OfficeOrdersController extends Controller
                         'stage_label' => __(Order::WORKFLOW_STAGES[$stage] ?? ucfirst($stage)),
                         'delivery_method' => (string) ($order->delivery_method ?? Order::DELIVERY_COURIER),
                         'delivery_status' => (string) ($order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED),
-                        'tracking_code' => $booking?->tracking_code,
+                        'tracking_code' => $booking?->tracking_id,
                         'items_count' => (int) ($order->items_count ?? 0),
                         'total_amount' => $this->decimal($order->total_amount ?? 0),
                         'paid_amount' => $this->decimal($order->paid_amount ?? 0),
@@ -783,7 +783,7 @@ class OfficeOrdersController extends Controller
             'due_amount' => $this->decimal($order->due_amount ?? 0),
             'courier' => $booking ? [
                 'provider' => $booking->provider?->name,
-                'tracking_code' => $booking->tracking_code,
+                'tracking_code' => $booking->tracking_id,
                 'status' => (string) $booking->status,
             ] : null,
             'can_update' => $canUpdate,

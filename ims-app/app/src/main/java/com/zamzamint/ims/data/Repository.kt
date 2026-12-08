@@ -263,6 +263,62 @@ class Repository(private val context: Context) {
         return call { it.uploadProductImage(company, id, part) }
     }
 
+    // ---- ERP Reports, Courier, Email/SMS & Resellers ----
+    suspend fun salesReport(session: Session, period: String): SalesReportResponse =
+        if (session.sample) SampleData.salesReport(period) else call { it.salesReport(period) }
+
+    suspend fun courierBookings(session: Session, status: String?, q: String): List<CourierBookingRow> =
+        if (session.sample) SampleData.courierBookings.filter {
+            (status.isNullOrBlank() || status == "all" || (status == "active" && it.canSync) || it.status == status) &&
+                (q.isBlank() || it.orderNumber.contains(q, true) || it.recipientName.contains(q, true) || (it.trackingId?.contains(q, true) == true))
+        } else call { it.courierBookings(status?.takeIf { it.isNotBlank() && it != "all" }, q.trim().ifBlank { null }) }.items
+
+    suspend fun syncCourierBooking(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.syncCourierBooking(company, id) }.message }
+
+    suspend fun fraudCheck(session: Session, phone: String): FraudCheckResponse =
+        if (session.sample) SampleData.fraudCheck(phone) else call { it.fraudCheck(phone.trim()) }
+
+    suspend fun courierReturns(session: Session): List<CourierReturnRow> =
+        if (session.sample) SampleData.courierReturns else call { it.courierReturns() }.items
+
+    suspend fun completeCourierReturn(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.completeCourierReturn(company, id) }.message }
+
+    suspend fun emailThreads(session: Session, folder: String, q: String): EmailThreadList =
+        if (session.sample) SampleData.emailThreads(q) else call { it.emailThreads(folder, q.trim().ifBlank { null }) }
+
+    suspend fun emailThread(session: Session, company: Long, id: Long): EmailThreadDetail =
+        if (session.sample) SampleData.emailThread else call { it.emailThread(company, id) }
+
+    suspend fun replyEmail(session: Session, company: Long, id: Long, body: String): String? =
+        sampleGuard(session) { call { it.replyEmail(company, id, EmailReplyRequest(body.trim())) }.message }
+
+    suspend fun composeEmail(session: Session, company: Long, mailboxId: Long, to: String, subject: String, body: String): String? =
+        sampleGuard(session) { call { it.composeEmail(company, ComposeEmailRequest(mailboxId, to.trim(), subject.trim(), body.trim())) }.message }
+
+    suspend fun smsSummary(session: Session): SmsSummaryResponse =
+        if (session.sample) SampleData.smsSummary else call { it.smsSummary() }
+
+    suspend fun resellers(session: Session, q: String): List<ResellerRow> =
+        if (session.sample) SampleData.resellers.filter { q.isBlank() || it.name.contains(q, true) || (it.businessName?.contains(q, true) == true) }
+        else call { it.resellers(null, q.trim().ifBlank { null }) }.items
+
+    suspend fun approveReseller(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.approveReseller(company, id) }.message }
+
+    suspend fun rejectReseller(session: Session, company: Long, id: Long, note: String): String? =
+        sampleGuard(session) { call { it.rejectReseller(company, id, NoteRequest(note.trim().ifBlank { null })) }.message }
+
+    suspend fun resellerPayouts(session: Session): List<ResellerPayoutRow> =
+        if (session.sample) SampleData.resellerPayouts else call { it.resellerPayouts() }.items
+
+    suspend fun approveResellerPayout(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.approveResellerPayout(company, id) }.message }
+
+    suspend fun rejectResellerPayout(session: Session, company: Long, id: Long, note: String): String? =
+        sampleGuard(session) { call { it.rejectResellerPayout(company, id, NoteRequest(note.trim().ifBlank { null })) }.message }
+
     // ---- Office ----
     suspend fun investors(session: Session, q: String): List<InvestorRow> =
         if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
@@ -892,6 +948,55 @@ object SampleData {
         1, "Sample Company", "BDT", 1, "Solar Table Fan", "সোলার টেবিল ফ্যান", "SF-001", null, "pcs", 1, "Solar Fans",
         "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
         listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
+    )
+    fun salesReport(period: String) = SalesReportResponse(
+        period = period, from = "2026-12-01", to = "2026-12-08",
+        companies = listOf(
+            CompanySalesReport(
+                1, "Sample Company", "BDT",
+                periodSales = if (period == "today") "48500.00" else "425000.00",
+                periodOrders = if (period == "today") 14 else 118,
+                salesToday = "48500.00", collectionsToday = "36000.00", expensesToday = "4200.00",
+                customerDue = "125000.00", supplierDue = "150000.00", accountBalance = "890000.00",
+                lowStockCount = 3, purchasesInProgress = 2, storefrontPending = 5,
+                topProducts = listOf(TopProductRow("Solar Table Fan", 42, "75600.00"), TopProductRow("Mini Quran Lamp", 35, "26250.00")),
+            ),
+        ),
+    )
+    val courierBookings = listOf(
+        CourierBookingRow(1, "Sample Company", "BDT", 1, 102, "ORD-2026-0102", "Steadfast", "SF-99812", "Karima Begum", "01722000222", "2200.00", "in_transit", "In Transit", "2026-12-07", true),
+        CourierBookingRow(1, "Sample Company", "BDT", 2, 103, "ORD-2026-0103", "Pathao", "PT-44109", "Selim Reza", "01733000333", "0.00", "delivered", "Delivered", "2026-12-06", false),
+    )
+    fun fraudCheck(phone: String) = FraudCheckResponse(
+        phone = phone, overallRatio = 87.5,
+        couriers = listOf(FraudCourierStat("Steadfast", 6, 5, 1, 83.3), FraudCourierStat("Pathao", 2, 2, 0, 100.0)),
+        localOrders = FraudLocalOrders(total = 3, completed = 3, cancelled = 0, returned = 0),
+    )
+    val courierReturns = listOf(
+        CourierReturnRow(1, "Sample Company", 1, "ORD-2026-0094", "SF-88201", "Steadfast", "Phone switched off", "requested", "Requested", "2026-12-06", true),
+    )
+    fun emailThreads(q: String) = EmailThreadList(
+        canSend = true, unreadTotal = 1,
+        mailboxes = listOf(MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com")),
+        items = listOf(
+            EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00"),
+        ).filter { q.isBlank() || it.subject.contains(q, true) || (it.contactName?.contains(q, true) == true) },
+    )
+    val emailThread = EmailThreadDetail(
+        1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Hasan Traders", "hasan@example.com", true,
+        listOf(EmailMessageRow(1, "in", "Hasan Traders", "hasan@example.com", "Assalamu alaikum, please share wholesale price for 50 solar table fans.", "received", "2026-12-08T10:00:00+06:00")),
+    )
+    val smsSummary = SmsSummaryResponse(
+        sentToday = 18, failedToday = 0,
+        logs = listOf(SmsLogRow("Sample Company", 1, "01711000111", "order_placed", "sent", "2026-12-08T11:30:00+06:00")),
+        broadcasts = listOf(BroadcastRow("Sample Company", 1, "Winter Offer", "sms", "sent", 120)),
+    )
+    val resellers = listOf(
+        ResellerRow(1, "Sample Company", "BDT", 1, "Sajib Mia", "Sajib Online Mart", "01788000111", "pending", "Pending", 0, "0.00", true, true),
+        ResellerRow(1, "Sample Company", "BDT", 2, "Rina Akter", "Rina Gadget Shop", "01788000222", "approved", "Approved", 14, "12000.00", false, true),
+    )
+    val resellerPayouts = listOf(
+        ResellerPayoutRow(1, "Sample Company", "BDT", 1, "Rina Gadget Shop", "01788000222", "3500.00", "bKash", "01788000222 (Personal)", "requested", "Requested", "2026-12-08", true, true),
     )
     fun profile(user: AppUser) = ProfileInfo(
         name = user.name,

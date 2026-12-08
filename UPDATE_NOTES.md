@@ -1,6 +1,23 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: ERP Products module (list, detail, quick edit, add product with phone camera/gallery photo)
+## 2026-12-08 (latest) — IMS Android app: Sales Reports, Courier & Fraud Check, Email & SMS, Resellers (all 8/8 Staff ERP modules live)
+
+Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
+
+- **Server:** 4 new controllers under `app/Http/Controllers/Api/MobileApp/` + 17 routes in `routes/api.php` (all under `AuthenticateMobileApp:office`, every POST throttled):
+  - `OfficeReportsController.php`: `GET office/reports/sales?period=today|week|month` (`reports.view`, uses `ReportService::dashboardSummary()` & `salesTotals()` + per-company top products in each company's currency).
+  - `OfficeCourierController.php`: `GET office/courier/bookings`, `POST office/courier/bookings/{company}/{booking}/sync` (`CourierManager::sync()`), `POST office/courier/fraud-check` (`ExternalCourierFraudService::checkByPhone()` + local history), `GET office/courier/returns`, `POST office/courier/returns/{company}/{courierReturn}/complete` (`CourierService::updateStatus()`).
+  - `OfficeEmailSmsController.php`: `GET office/email/threads` (scoped by `EmailMailboxAccess`), `GET office/email/threads/{company}/{thread}`, `POST office/email/threads/{company}/{thread}/reply`, `POST office/email/compose` (`OutboundEmailService`), `GET office/sms/summary` (`SmsLog` + `Broadcast`).
+  - `OfficeResellersController.php`: `GET office/resellers`, `POST office/resellers/{company}/{reseller}/approve|reject` (matches `ResellersTable`), `GET office/resellers/payout-requests`, `POST office/resellers/payout-requests/{company}/{payoutRequest}/approve|reject` (matches `ResellerPayoutRequestResource`).
+  - Fixed `OfficeOrdersController.php` courier tracking field (`$booking?->tracking_id`).
+  - 18 new bilingual keys in `lang/en.json` + `lang/bn.json`. New `tests/Feature/Api/MobileAppReportsCourierApiTest.php` and `tests/Feature/Api/MobileAppEmailResellersApiTest.php`.
+- **App:** `data/Api.kt` + `data/Repository.kt` (all DTOs, 17 Retrofit calls, sample data), new `ui/pages/OperationsScreens.kt` (`ReportsScreen`, `CourierScreen`, `EmailSmsScreen`, `EmailThreadScreen`, `ResellersScreen`), `StaffHomeScreen.kt` (all 8 ERP tiles live), `MainActivity.kt` (5 new routes wired to every `StaffArea`), 41 new bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Helper agent:** refreshed tasks 21–22 and added task 25 in `docs/mobile-app/AGENT-TASKS.md` (JSON tests for new modules, ERP isolation edge tests, and Staff ERP Bangla user guide).
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParityTest|TranslationParity"` — 92 passed (45,611 assertions); `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: ERP Products module (list, detail, quick edit, add product with phone camera/gallery photo)
 
 Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
 

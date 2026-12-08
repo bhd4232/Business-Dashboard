@@ -503,4 +503,47 @@
     <string name="product_photo_btn">ছবি আপলোড করুন</string>
     <string name="product_variants_title">ভ্যারিয়েশন</string>
     <string name="product_create_submit">পণ্য সংরক্ষণ করুন</string>
+
+    <!-- ERP Reports, Courier, Email/SMS & Resellers -->
+    <string name="report_today">আজ</string>
+    <string name="report_week">৭ দিন</string>
+    <string name="report_month">এই মাস</string>
+    <string name="report_period_sales">এই সময়ের বিক্রি</string>
+    <string name="report_sales_today">আজকের বিক্রি</string>
+    <string name="report_collections_today">আজকের কালেকশন</string>
+    <string name="report_expenses_today">আজকের খরচ</string>
+    <string name="report_customer_due">কাস্টমার বকেয়া</string>
+    <string name="report_supplier_due">সাপ্লায়ার পাওনা</string>
+    <string name="report_account_balance">অ্যাকাউন্ট ব্যালেন্স</string>
+    <string name="report_top_products">সবচেয়ে বেশি বিক্রি</string>
+    <string name="report_alerts">কম স্টক: %1$d · পথে: %2$d · ওয়েব অর্ডার: %3$d</string>
+    <string name="courier_tab_bookings">বুকিং</string>
+    <string name="courier_tab_fraud">ফ্রড চেক</string>
+    <string name="courier_tab_returns">রিটার্ন</string>
+    <string name="courier_filter_active">চলমান</string>
+    <string name="courier_sync_btn">সিঙ্ক</string>
+    <string name="courier_cod_label">COD</string>
+    <string name="fraud_check_btn">যাচাই করুন</string>
+    <string name="fraud_overall_ratio">সফলতার হার: %1$s%%</string>
+    <string name="fraud_no_external">বাইরের কুরিয়ারে কোনো তথ্য পাওয়া যায়নি।</string>
+    <string name="fraud_local_history">আমাদের স্টোর: মোট %1$d · সম্পন্ন %2$d · বাতিল %3$d · রিটার্ন %4$d</string>
+    <string name="courier_return_receive">রিটার্ন গৃহীত</string>
+    <string name="email_tab_inbox">ইনবক্স</string>
+    <string name="email_tab_sent">পাঠানো</string>
+    <string name="email_tab_sms">SMS</string>
+    <string name="email_compose">+ মেইল লিখুন</string>
+    <string name="email_to_label">প্রাপক (ইমেইল)</string>
+    <string name="email_subject_label">বিষয়</string>
+    <string name="email_body_label">বার্তা</string>
+    <string name="email_reply_hint">উত্তর লিখুন…</string>
+    <string name="email_send_btn">পাঠান</string>
+    <string name="sms_sent_today">আজ পাঠানো: %1$d</string>
+    <string name="sms_failed_today">আজ ব্যর্থ: %1$d</string>
+    <string name="sms_broadcasts_title">সাম্প্রতিক ব্রডকাস্ট</string>
+    <string name="sms_logs_title">সাম্প্রতিক SMS লগ</string>
+    <string name="resellers_tab_list">রিসেলার</string>
+    <string name="resellers_tab_payouts">উত্তোলন অনুরোধ</string>
+    <string name="reseller_approve_btn">অনুমোদন</string>
+    <string name="reseller_reject_btn">বাতিল</string>
+    <string name="reseller_deposit_label">ডিপোজিট</string>
 </resources>

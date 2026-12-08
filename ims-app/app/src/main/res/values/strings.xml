@@ -508,4 +508,47 @@
     <string name="product_photo_btn">Upload photo</string>
     <string name="product_variants_title">Variations</string>
     <string name="product_create_submit">Save product</string>
+
+    <!-- ERP Reports, Courier, Email/SMS & Resellers -->
+    <string name="report_today">Today</string>
+    <string name="report_week">7 Days</string>
+    <string name="report_month">This Month</string>
+    <string name="report_period_sales">Period sales</string>
+    <string name="report_sales_today">Sales today</string>
+    <string name="report_collections_today">Collections today</string>
+    <string name="report_expenses_today">Expenses today</string>
+    <string name="report_customer_due">Customer due</string>
+    <string name="report_supplier_due">Supplier due</string>
+    <string name="report_account_balance">Account balance</string>
+    <string name="report_top_products">Top products</string>
+    <string name="report_alerts">Low stock: %1$d · In transit: %2$d · Web pending: %3$d</string>
+    <string name="courier_tab_bookings">Bookings</string>
+    <string name="courier_tab_fraud">Fraud Check</string>
+    <string name="courier_tab_returns">Returns</string>
+    <string name="courier_filter_active">Active</string>
+    <string name="courier_sync_btn">Sync</string>
+    <string name="courier_cod_label">COD</string>
+    <string name="fraud_check_btn">Check number</string>
+    <string name="fraud_overall_ratio">Success rate: %1$s%%</string>
+    <string name="fraud_no_external">No external courier history found.</string>
+    <string name="fraud_local_history">Our store: %1$d total · %2$d completed · %3$d cancelled · %4$d returned</string>
+    <string name="courier_return_receive">Mark received</string>
+    <string name="email_tab_inbox">Inbox</string>
+    <string name="email_tab_sent">Sent</string>
+    <string name="email_tab_sms">SMS</string>
+    <string name="email_compose">+ Compose</string>
+    <string name="email_to_label">To (email)</string>
+    <string name="email_subject_label">Subject</string>
+    <string name="email_body_label">Message</string>
+    <string name="email_reply_hint">Write a reply…</string>
+    <string name="email_send_btn">Send</string>
+    <string name="sms_sent_today">Sent today: %1$d</string>
+    <string name="sms_failed_today">Failed today: %1$d</string>
+    <string name="sms_broadcasts_title">Recent broadcasts</string>
+    <string name="sms_logs_title">Recent SMS logs</string>
+    <string name="resellers_tab_list">Resellers</string>
+    <string name="resellers_tab_payouts">Withdrawals</string>
+    <string name="reseller_approve_btn">Approve</string>
+    <string name="reseller_reject_btn">Reject</string>
+    <string name="reseller_deposit_label">Deposit</string>
 </resources>

@@ -21,9 +21,13 @@ use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController
 use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
+use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
+use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
+use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
+use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
@@ -178,6 +182,29 @@ Route::prefix('v1/app')
             Route::post('products/{company}', [MobileAppOfficeProductsController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
             Route::patch('products/{company}/{product}', [MobileAppOfficeProductsController::class, 'update'])->whereNumber(['company', 'product'])->middleware('throttle:30,1');
             Route::post('products/{company}/{product}/image', [MobileAppOfficeProductsController::class, 'uploadImage'])->whereNumber(['company', 'product'])->middleware('throttle:20,1');
+
+            // ERP Sales Reports & Courier / Fraud Check (independent of ims.office.access).
+            Route::get('reports/sales', [MobileAppOfficeReportsController::class, 'sales']);
+            Route::get('courier/bookings', [MobileAppOfficeCourierController::class, 'bookings']);
+            Route::post('courier/{company}/bookings/{booking}/sync', [MobileAppOfficeCourierController::class, 'syncBooking'])->whereNumber(['company', 'booking'])->middleware('throttle:30,1');
+            Route::get('courier/fraud-check', [MobileAppOfficeCourierController::class, 'fraudCheck']);
+            Route::get('courier/returns', [MobileAppOfficeCourierController::class, 'returns']);
+            Route::post('courier/{company}/returns/{courierReturn}/complete', [MobileAppOfficeCourierController::class, 'completeReturn'])->whereNumber(['company', 'courierReturn'])->middleware('throttle:30,1');
+
+            // ERP Email & SMS (crm.* / marketing.* + EmailMailboxAccess; independent of ims.office.access).
+            Route::get('email/threads', [MobileAppOfficeEmailSmsController::class, 'threads']);
+            Route::get('email/threads/{company}/{thread}', [MobileAppOfficeEmailSmsController::class, 'showThread'])->whereNumber(['company', 'thread']);
+            Route::post('email/threads/{company}/{thread}/reply', [MobileAppOfficeEmailSmsController::class, 'reply'])->whereNumber(['company', 'thread'])->middleware('throttle:20,1');
+            Route::post('email/{company}/compose', [MobileAppOfficeEmailSmsController::class, 'compose'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('sms/summary', [MobileAppOfficeEmailSmsController::class, 'smsSummary']);
+
+            // ERP Resellers & Withdrawal Requests (sales.* / voucher.approve; independent of ims.office.access).
+            Route::get('resellers', [MobileAppOfficeResellersController::class, 'index']);
+            Route::post('resellers/{company}/{customer}/approve', [MobileAppOfficeResellersController::class, 'approve'])->whereNumber(['company', 'customer'])->middleware('throttle:30,1');
+            Route::post('resellers/{company}/{customer}/reject', [MobileAppOfficeResellersController::class, 'reject'])->whereNumber(['company', 'customer'])->middleware('throttle:30,1');
+            Route::get('resellers/payout-requests', [MobileAppOfficeResellersController::class, 'payoutRequests']);
+            Route::post('resellers/payout-requests/{company}/{payoutRequest}/approve', [MobileAppOfficeResellersController::class, 'approvePayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
+            Route::post('resellers/payout-requests/{company}/{payoutRequest}/reject', [MobileAppOfficeResellersController::class, 'rejectPayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);

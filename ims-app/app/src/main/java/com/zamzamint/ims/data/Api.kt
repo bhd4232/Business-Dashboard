@@ -1068,6 +1068,61 @@ interface ImsApi {
     @POST("api/v1/app/office/products/{company}/{id}/image")
     suspend fun uploadProductImage(@Path("company") company: Long, @Path("id") id: Long, @Part image: MultipartBody.Part): ProductDetail
 
+    // ERP Sales Reports
+    @GET("api/v1/app/office/reports/sales")
+    suspend fun salesReport(@Query("period") period: String = "today"): SalesReportResponse
+
+    // ERP Courier & Fraud Check
+    @GET("api/v1/app/office/courier/bookings")
+    suspend fun courierBookings(@Query("status") status: String? = null, @Query("q") q: String? = null): ItemList<CourierBookingRow>
+
+    @POST("api/v1/app/office/courier/{company}/bookings/{id}/sync")
+    suspend fun syncCourierBooking(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/courier/fraud-check")
+    suspend fun fraudCheck(@Query("phone") phone: String): FraudCheckResponse
+
+    @GET("api/v1/app/office/courier/returns")
+    suspend fun courierReturns(): ItemList<CourierReturnRow>
+
+    @POST("api/v1/app/office/courier/{company}/returns/{id}/complete")
+    suspend fun completeCourierReturn(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    // ERP Email & SMS
+    @GET("api/v1/app/office/email/threads")
+    suspend fun emailThreads(@Query("folder") folder: String = "inbox", @Query("q") q: String? = null): EmailThreadList
+
+    @GET("api/v1/app/office/email/threads/{company}/{id}")
+    suspend fun emailThread(@Path("company") company: Long, @Path("id") id: Long): EmailThreadDetail
+
+    @POST("api/v1/app/office/email/threads/{company}/{id}/reply")
+    suspend fun replyEmail(@Path("company") company: Long, @Path("id") id: Long, @Body body: EmailReplyRequest): OkMessage
+
+    @POST("api/v1/app/office/email/{company}/compose")
+    suspend fun composeEmail(@Path("company") company: Long, @Body body: ComposeEmailRequest): OkMessage
+
+    @GET("api/v1/app/office/sms/summary")
+    suspend fun smsSummary(): SmsSummaryResponse
+
+    // ERP Resellers & Withdrawals
+    @GET("api/v1/app/office/resellers")
+    suspend fun resellers(@Query("status") status: String? = null, @Query("q") q: String? = null): ItemList<ResellerRow>
+
+    @POST("api/v1/app/office/resellers/{company}/{id}/approve")
+    suspend fun approveReseller(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/resellers/{company}/{id}/reject")
+    suspend fun rejectReseller(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @GET("api/v1/app/office/resellers/payout-requests")
+    suspend fun resellerPayouts(@Query("status") status: String? = null): ItemList<ResellerPayoutRow>
+
+    @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/approve")
+    suspend fun approveResellerPayout(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/reject")
+    suspend fun rejectResellerPayout(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
     // Investor
     @GET("api/v1/app/investor/projects")
     suspend fun myProjects(): ItemList<MyProject>
@@ -1554,6 +1609,216 @@ data class NewProductForm(
     val status: String = "available",
     val description: String = "",
     val photo: Photo? = null,
+)
+
+// ---- ERP Sales Reports DTOs ----
+
+@Serializable
+data class TopProductRow(val name: String, val quantity: Int = 0, val revenue: String = "0.00")
+
+@Serializable
+data class CompanySalesReport(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    @SerialName("period_sales") val periodSales: String = "0.00",
+    @SerialName("period_orders") val periodOrders: Int = 0,
+    @SerialName("sales_today") val salesToday: String = "0.00",
+    @SerialName("collections_today") val collectionsToday: String = "0.00",
+    @SerialName("expenses_today") val expensesToday: String = "0.00",
+    @SerialName("customer_due") val customerDue: String = "0.00",
+    @SerialName("supplier_due") val supplierDue: String = "0.00",
+    @SerialName("account_balance") val accountBalance: String = "0.00",
+    @SerialName("low_stock_count") val lowStockCount: Int = 0,
+    @SerialName("purchases_in_progress") val purchasesInProgress: Int = 0,
+    @SerialName("storefront_pending") val storefrontPending: Int = 0,
+    @SerialName("top_products") val topProducts: List<TopProductRow> = emptyList(),
+)
+
+@Serializable
+data class SalesReportResponse(
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val companies: List<CompanySalesReport> = emptyList(),
+)
+
+// ---- ERP Courier & Fraud Check DTOs ----
+
+@Serializable
+data class CourierBookingRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_id") val orderId: Long? = null,
+    @SerialName("order_number") val orderNumber: String = "",
+    val provider: String = "",
+    @SerialName("tracking_id") val trackingId: String? = null,
+    @SerialName("recipient_name") val recipientName: String = "",
+    @SerialName("recipient_phone") val recipientPhone: String? = null,
+    @SerialName("cod_amount") val codAmount: String = "0.00",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("booked_at") val bookedAt: String? = null,
+    @SerialName("can_sync") val canSync: Boolean = false,
+)
+
+@Serializable
+data class FraudCourierStat(val name: String, val total: Int = 0, val delivered: Int = 0, val cancelled: Int = 0, val ratio: Double? = null)
+
+@Serializable
+data class FraudLocalOrders(val total: Int = 0, val completed: Int = 0, val cancelled: Int = 0, val returned: Int = 0)
+
+@Serializable
+data class FraudCheckResponse(
+    val phone: String = "",
+    @SerialName("overall_ratio") val overallRatio: Double? = null,
+    val couriers: List<FraudCourierStat> = emptyList(),
+    @SerialName("local_orders") val localOrders: FraudLocalOrders = FraudLocalOrders(),
+)
+
+@Serializable
+data class CourierReturnRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String = "",
+    @SerialName("tracking_id") val trackingId: String? = null,
+    val provider: String = "",
+    val reason: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("requested_at") val requestedAt: String? = null,
+    @SerialName("can_complete") val canComplete: Boolean = false,
+)
+
+// ---- ERP Email & SMS DTOs ----
+
+@Serializable
+data class MailboxOption(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val name: String,
+    val address: String,
+)
+
+@Serializable
+data class EmailThreadRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("mailbox_name") val mailboxName: String = "",
+    val subject: String = "",
+    val snippet: String = "",
+    @SerialName("contact_name") val contactName: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    @SerialName("unread_count") val unreadCount: Int = 0,
+    @SerialName("last_message_at") val lastMessageAt: String? = null,
+)
+
+@Serializable
+data class EmailThreadList(
+    @SerialName("can_send") val canSend: Boolean = false,
+    @SerialName("unread_total") val unreadTotal: Int = 0,
+    val mailboxes: List<MailboxOption> = emptyList(),
+    val items: List<EmailThreadRow> = emptyList(),
+)
+
+@Serializable
+data class EmailMessageRow(
+    val id: Long,
+    val direction: String = "in",
+    @SerialName("from_name") val fromName: String? = null,
+    @SerialName("from_address") val fromAddress: String? = null,
+    @SerialName("body_text") val bodyText: String = "",
+    val status: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class EmailThreadDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("mailbox_name") val mailboxName: String = "",
+    val subject: String = "",
+    @SerialName("contact_name") val contactName: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    @SerialName("can_reply") val canReply: Boolean = false,
+    val messages: List<EmailMessageRow> = emptyList(),
+)
+
+@Serializable
+data class EmailReplyRequest(val body: String)
+
+@Serializable
+data class ComposeEmailRequest(@SerialName("mailbox_id") val mailboxId: Long, val to: String, val subject: String, val body: String)
+
+@Serializable
+data class SmsLogRow(
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val phone: String = "",
+    val kind: String = "",
+    val status: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class BroadcastRow(
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val name: String = "",
+    val channel: String = "",
+    val status: String = "",
+    @SerialName("sent_count") val sentCount: Int = 0,
+)
+
+@Serializable
+data class SmsSummaryResponse(
+    @SerialName("sent_today") val sentToday: Int = 0,
+    @SerialName("failed_today") val failedToday: Int = 0,
+    val logs: List<SmsLogRow> = emptyList(),
+    val broadcasts: List<BroadcastRow> = emptyList(),
+)
+
+// ---- ERP Resellers DTOs ----
+
+@Serializable
+data class ResellerRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("business_name") val businessName: String? = null,
+    val phone: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("deposit_balance") val depositBalance: String = "0.00",
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("can_reject") val canReject: Boolean = false,
+)
+
+@Serializable
+data class ResellerPayoutRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("reseller_name") val resellerName: String = "",
+    @SerialName("reseller_phone") val resellerPhone: String? = null,
+    val amount: String = "0.00",
+    val method: String = "",
+    @SerialName("account_details") val accountDetails: String = "",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("requested_at") val requestedAt: String? = null,
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("can_reject") val canReject: Boolean = false,
 )
 
 object ApiFactory {

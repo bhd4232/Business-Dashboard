@@ -36,12 +36,13 @@
 | [x] | ১৮ | Product যোগ ও upload-এর API নকশা | `feature/ims-app-products-plan` | commit 04741656; merge হয়েছে |
 | [x] | ১৯ | Inventory ও Purchasing-এর API নকশা | `feature/ims-app-stock-plan` | commit 6aa6d0fb; merge হয়েছে |
 | [ ] | ২০ | Role-split JSON ও permission unit test | `feature/ims-app-role-split-tests` | বাকি |
-| [ ] | ২১ | Courier ও Fraud Check-এর API নকশা | `feature/ims-app-courier-plan` | বাকি |
-| [ ] | ২২ | Email/SMS ও Sales Report-এর API নকশা | `feature/ims-app-email-report-plan` | বাকি |
+| [ ] | ২১ | Reports, Courier, Email/SMS ও Resellers-এর JSON unit test | `feature/ims-app-operations-json-tests` | বাকি |
+| [ ] | ২২ | Staff ERP API-র company ও role isolation কিনারার test | `feature/ims-app-erp-edge-tests` | বাকি |
 | [ ] | ২৩ | Orders ও Customers-এর JSON unit test | `feature/ims-app-orders-json-tests` | বাকি |
 | [ ] | ২৪ | Inventory, Purchases ও Products-এর JSON unit test | `feature/ims-app-inventory-products-json-tests` | বাকি |
+| [ ] | ২৫ | ব্যবহার-নির্দেশিকায় Staff ERP (৮টি মডিউল ও ভিউ সুইচ) যোগ | `feature/ims-app-user-guide-erp` | বাকি |
 
-> **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। Role Split, Orders/Sales, Inventory/Purchasing (O20 Warehouse টাইলসহ) ও Products মডিউল শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
+> **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। Role Split এবং Staff ERP-র **সব ৮টি মডিউল** (Orders/Sales, Products, Inventory, Purchasing, Sales Reports, Courier & Fraud Check, Email & SMS, Resellers) এবং CEO Warehouse টাইল শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
 > মূল agent-এর file-গুলো (`Api.kt`, `Repository.kt`, `ui/pages/*.kt`, `MainActivity.kt`, `routes/api.php`, `lang/*.json`, `CHANGELOG.md`, `UPDATE_NOTES.md`) ছোঁবে না।
 
 ## সবার জন্য একই নিয়ম
@@ -265,21 +266,25 @@
   - `ProfileInfo` নতুন ফিল্ডসহ (`is_owner`, `erp_role`) ও ছাড়া ঠিকমতো decode হয়।
 - চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।
 
-## কাজ ২১ — Courier ও Fraud Check-এর API নকশা
+## কাজ ২১ — Reports, Courier, Email/SMS ও Resellers-এর JSON unit test
 
-- নতুন file: `docs/mobile-app/COURIER-API-PLAN.md`
-- `ORDERS-API-PLAN.md`-এর কাঠামো মেনে code পড়ে লেখো:
-  - `CourierBookingResource`, `CourierReturnResource`, `ScanParcels`, `FraudChecker`, `CourierService`, `ExternalCourierFraudService`।
-  - কোন route লাগবে (`/api/v1/app/office/courier/*`), কোন permission, কোন কাজ web-এ থাকবে, আর ফোনের কোন কোন screen লাগবে (বারকোড স্ক্যান ও ফ্রড চেকসহ)।
-- কোনো code বদলাবে না। শুধু এই file।
+- নতুন file: `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonOperationsTest.kt`
+- `ApiJsonTest.kt`-এর একই `Json` setting ব্যবহার করো।
+- `OfficeReportsController.php`, `OfficeCourierController.php`, `OfficeEmailSmsController.php` ও `OfficeResellersController.php` পড়ে JSON আকার নাও, আর যাচাই করো:
+  - `SalesReportResponse` (`companies`, `top_products`, টাকার মান decimal string)
+  - `CourierBookingsResponse`, `FraudCheckResponse` (`external`, `local`), `CourierReturnsResponse`
+  - `EmailThreadsResponse`, `EmailThreadDetail`, `SmsSummaryResponse`
+  - `ResellersResponse`, `ResellerPayoutsResponse`
+- চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।
 
-## কাজ ২২ — Email/SMS ও Sales Report-এর API নকশা
+## কাজ ২২ — Staff ERP API-র company ও role isolation কিনারার test
 
-- নতুন file: `docs/mobile-app/EMAIL-REPORT-API-PLAN.md`
-- `ORDERS-API-PLAN.md`-এর কাঠামো মেনে code পড়ে লেখো:
-  - `EmailInbox`, `OutboundEmailService`, `EmailThreadQuery`, `BroadcastResource`, `ReportService`, `AccountBalanceService`।
-  - মালিকের 3D Command Center থেকে সরাসরি ইমেইল দেখা/পাঠানো ও আজকের সেলস overview, আর কর্মচারীর ERP রিপোর্ট/ইমেইল ইনবক্সের route, permission ও screen।
-- কোনো code বদলাবে না। শুধু এই file।
+- নতুন file: `tests/Feature/Api/MobileAppErpEdgeTest.php` (শুধু test; কোনো controller বদলাবে না)।
+- `MobileAppOrdersApiTest.php` / `MobileAppInventoryApiTest.php`-এর ধাঁচে যাচাই করো:
+  - Investor token দিয়ে সব নতুন ERP route (`/office/orders`, `/office/products`, `/office/inventory/stock`, `/office/purchases`, `/office/suppliers`, `/office/reports/sales`, `/office/courier/bookings`, `/office/email/threads`, `/office/resellers`) — সবগুলোতে 401/403।
+  - Staff-এর যে company-তে অনুমতি নেই, সেই company-র order, product, stock adjust, purchase advance, courier return বা reseller approve করতে গেলে 403/404।
+  - Email inbox শুধু যে mailbox-এ ব্যবহারকারীর `EmailMailboxAccess` আছে সেটাই দেখায়; অন্য mailbox-এর thread id দিলে 403/404।
+- চালাও: `php artisan test --filter=MobileAppErpEdgeTest`। কোনো controller-এ ভুল পেলে নিজে ঠিক করবে না; checklist-এ লিখে মূল agent-কে জানাও।
 
 ## কাজ ২৩ — Orders ও Customers-এর JSON unit test
 
@@ -299,3 +304,11 @@
   - `StockList` (`warehouses`, `damage_sources`, `items`), `PurchaseRow`, `PurchaseDetail` (`flow`, `items`, `shipments`, `allowed_transitions`), `SupplierRow`
   - `ProductList`, `ProductDetail` (`variants`, nullable `name_bn`/`image_url`), `ProductCategoriesResponse`
 - চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।
+
+## কাজ ২৫ — ব্যবহার-নির্দেশিকায় Staff ERP (৮টি মডিউল ও ভিউ সুইচ) যোগ
+
+- `docs/mobile-app/USER-GUIDE-BN.md`-এ নতুন অংশ যোগ করো (কাজ ৮ ও ১২-এর ধাঁচে):
+  - মালিক বনাম অফিস কর্মচারীর আলাদা হোম, আর More/Settings-এর কোনায় ভিউ বদলের বোতাম।
+  - Staff ERP-র ৮টি মডিউল: Orders/Sales (ও কাস্টমার), Products (ছবিসহ নতুন পণ্য), Inventory/Stock, Purchasing (ও সাপ্লায়ার), Sales Reports, Courier & Fraud Check, Email & SMS, Resellers।
+  - বোতামের নাম হুবহু `values-bn/strings.xml` থেকে এবং অনুমতি `User::ROLE_PERMISSIONS` থেকে নেবে।
+- শুধু এই file।
