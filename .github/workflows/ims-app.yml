@@ -57,6 +57,20 @@ jobs:
         run: |
           printf 'imsApiBaseUrl=https://zamzaminv.app/\n' > ims-app/local.properties
 
+      - name: Run unit tests
+        working-directory: ims-app
+        run: |
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+
+      - name: Upload unit test report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: ims-app-unit-test-report
+          path: ims-app/app/build/reports/tests/testDebugUnitTest
+
       - name: Build debug APK
         working-directory: ims-app
         run: |

@@ -16,6 +16,8 @@
 
 - **IMS app: JSON decoding unit tests** (`ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt`) locking `ProposalList`, `ThreadDetail`, `KycDetail` (tri-state `ok`), `RequestRow`, `DraftRow`, unknown server keys, and decimal money strings.
 
+- **IMS app CI: run JVM unit tests (`testDebugUnitTest`) before building the debug APK** in `.github/workflows/ims-app.yml`, uploading the HTML test report artifact even on failure (`if: always()`, `continue-on-error: true`).
+
 ### Changed
 
 - **IMS app: lime/black adaptive launcher icon** with the Business Command crown and bold "Z" on charcoal (`#111311`), plus an Android 13+ themed monochrome icon.
