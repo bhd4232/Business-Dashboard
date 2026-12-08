@@ -41,7 +41,13 @@
 | [ ] | ২৩ | Orders ও Customers-এর JSON unit test | `feature/ims-app-orders-json-tests` | বাকি |
 | [ ] | ২৪ | Inventory, Purchases ও Products-এর JSON unit test | `feature/ims-app-inventory-products-json-tests` | বাকি |
 | [ ] | ২৫ | ব্যবহার-নির্দেশিকায় Staff ERP (৮টি মডিউল ও ভিউ সুইচ) যোগ | `feature/ims-app-user-guide-erp` | বাকি |
+| [ ] | ২৬ | Investor Portal ফেজ ২ (I6–I12)-এর API নকশা | `feature/ims-app-investor-phase2-plan` | বাকি |
+| [ ] | ২৭ | CEO হোমের Website টাইলের নকশা | `feature/ims-app-website-tile-plan` | বাকি |
+| [ ] | ২৮ | ফোনের screenshot তোলার script | `feature/ims-app-phone-shots` | বাকি |
+| [ ] | ২৯ | Investor পেজের Bento সংখ্যার মানচিত্র | `feature/ims-app-investor-bento-map` | বাকি |
 
+> **2026-12-08 (পরে):** মূল agent এখন নরম ডিজাইনের ধাপ ২ করছে (Staff ERP-র ৮টি পেজ; `ui/pages/*.kt` আর `ui/components/*.kt` তার file)। তুমি ২০ থেকে ক্রমানুসারে কাজ নাও; ২৬–২৯ নতুন, ধাপ ৩-এর প্রস্তুতি।
+>
 > **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। Role Split এবং Staff ERP-র **সব ৮টি মডিউল** (Orders/Sales, Products, Inventory, Purchasing, Sales Reports, Courier & Fraud Check, Email & SMS, Resellers) এবং CEO Warehouse টাইল শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
 > মূল agent-এর file-গুলো (`Api.kt`, `Repository.kt`, `ui/pages/*.kt`, `MainActivity.kt`, `routes/api.php`, `lang/*.json`, `CHANGELOG.md`, `UPDATE_NOTES.md`) ছোঁবে না।
 
@@ -313,3 +319,39 @@
   - Staff ERP-র ৮টি মডিউল: Orders/Sales (ও কাস্টমার), Products (ছবিসহ নতুন পণ্য), Inventory/Stock, Purchasing (ও সাপ্লায়ার), Sales Reports, Courier & Fraud Check, Email & SMS, Resellers।
   - বোতামের নাম হুবহু `values-bn/strings.xml` থেকে এবং অনুমতি `User::ROLE_PERMISSIONS` থেকে নেবে।
 - শুধু এই file।
+
+## কাজ ২৬ — Investor Portal ফেজ ২ (I6–I12)-এর API নকশা
+
+- নতুন file: `docs/mobile-app/INVESTOR-PHASE2-PLAN.md` (শুধু docs; কোনো code বদলাবে না)।
+- `ARCHITECTURE.md`-এর I6–I12 (নতুন চুক্তি গ্রহণ, অনুরোধ, ফিড, Support, Profile / ব্যাংক / নমিনি, KYC জমা (ক্যামেরা), আমার ব্যবসাগুলো) প্রতিটার জন্য লেখো:
+  - web `/investor` panel-এ এটা কোন Filament page / resource / service দিয়ে হয় (file path সহ), কোন permission বা নিয়ম আছে।
+  - app-এর জন্য প্রস্তাবিত route (`/api/v1/app/investor/...`), request ও JSON উত্তরের আকার (টাকা decimal string)।
+  - কোন কাজ app-এ সহজে আসবে আর কোনটা web-এ রাখাই ভালো (কারণসহ)।
+  - feature test-এ কী দেখতে হবে (অন্য investor-এর তথ্য না পাওয়া, অন্য company না দেখা)।
+- কাজ ১৭–১৯-এর মতো একই কাঠামো। নতুন business rule বানাবে না; যা code-এ নেই তা "মালিকের প্রশ্ন" অংশে লেখো।
+
+## কাজ ২৭ — CEO হোমের Website টাইলের নকশা
+
+- নতুন file: `docs/mobile-app/WEBSITE-TILE-PLAN.md` (শুধু docs)।
+- এখন `OfficeController::home()`-এ `website_online` `null` (টাইলে "শীঘ্রই")। ERP-র code পড়ে লেখো:
+  - "Website online" বলতে কোন আসল তথ্য বোঝানো যায় (যেমন `StorefrontSetting`-এর চালু/বন্ধ, maintenance mode, health check) — file path সহ, দুই site (zamzamint.com পাইকারি, zamzamgadgetbd.com খুচরা) আলাদা করে।
+  - টাইলে আর কী দেখানো যায় (যেমন আজকের website অর্ডার) আর কোন service থেকে।
+  - ONLINE সুইচ চাপলে কিছু বদলানো উচিত কিনা — ERP-তে সেই নিয়ম ও অনুমতি আছে কিনা; না থাকলে "মালিকের প্রশ্ন"-এ লেখো।
+  - প্রস্তাবিত JSON আকার আর test-এর তালিকা।
+
+## কাজ ২৮ — ফোনের screenshot তোলার script
+
+- নতুন file: `ims-app/tools/phone-shots.ps1` (Windows PowerShell 5.1) আর `ims-app/tools/README.md` (২–৩ লাইনে ব্যবহার)। app code ছোঁবে না।
+- ADB path parameter হিসেবে (ডিফল্ট `C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`)। Script যা করবে:
+  - ঐচ্ছিক `-Install` দিলে debug APK install, তারপর app চালু।
+  - login পেজে "Open as CEO" / "Open as Staff" / "Open as Investor" (parameter) চাপা: `uiautomator dump` থেকে লেখা খুঁজে bounds-এর মাঝখানে `input tap`।
+  - parameter-এ দেওয়া বোতামের নাম (যেমন `Approvals,Notifications,More`) একে একে চেপে প্রতিটার screenshot `cmd /c "adb exec-out screencap -p > file.png"` দিয়ে, repo-র **বাইরের** একটা folder-এ।
+  - ফোন আড়াআড়ি থাকলে (dump-এর bounds `wm size`-এর চেয়ে চওড়া হলে) থেমে বলবে "ফোন খাড়া করুন"। **ফোনের কোনো setting বদলাবে না** (মালিক rotation lock চাননি)।
+- ফোন না পেলে শুকনো চালানো (`-WhatIf`) দেখিয়ে commit করো।
+
+## কাজ ২৯ — Investor পেজের Bento সংখ্যার মানচিত্র
+
+- নতুন file: `docs/mobile-app/INVESTOR-BENTO-MAP.md` (শুধু docs; কোনো code বদলাবে না)।
+- নরম ডিজাইনে (`DESIGN.md` §৯) প্রতিটা পেজের উপরে Bento সারাংশ লাগে (১টা লাইম হাইলাইট কার্ড + ২–৩টা ছোট সংখ্যার কার্ড)। Investor দিকের প্রতিটা পেজের জন্য (Home, My projects, Project detail, Profit history / Payouts, Statement, Documents) লেখো:
+  - এখনকার API (`ims-app/.../data/Api.kt`-এর data class ও `MobileAppInvestorController.php`) থেকে **আগে থেকেই আসা** কোন ফিল্ড দিয়ে কার্ডগুলো ভরানো যায়।
+  - কোনটার জন্য নতুন ফিল্ড লাগবে, আর সেটা server-এর কোন service থেকে আসবে (`InvestorPortfolio`, `StatementService` …)। টাকার হিসাব app-এ হবে না।
