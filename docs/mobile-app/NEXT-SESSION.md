@@ -1,7 +1,16 @@
-# IMS Android app — পরের session-এর পুরো কাজের পরিকল্পনা (লেখা 2026-12-07)
+# IMS Android app — পরের session-এর পুরো কাজের পরিকল্পনা (লেখা 2026-12-07, হালনাগাদ 2026-12-08)
 
-> এই ফাইল পরের agent-এর জন্য। আগের সব কাজ শেষ এবং **live**: `main` = commit `6ac02d99`, দুই সাইটেই deploy হয়েছে
-> (`https://zamzaminv.app`, `https://app.zamzamint.com`), `/api/v1/app/*` চালু, live database-এ `mobile_app_tokens` আছে।
+> এই ফাইল পরের agent-এর জন্য। Server-এর app API **live** (`/api/v1/app/*`, `https://zamzaminv.app`)।
+> `feature/ims-mobile-app`-এ `main`-এর চেয়ে বেশি আছে শুধু app-এর লুক (৩ক + 3D redesign + font) আর docs — server code একই।
+> **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
+
+## এখনকার অবস্থা (2026-12-08)
+- ✅ §৩ক শেষ (Warehouse pill, `ill_approvals`/`ill_statement`, সব পেজে একই header)।
+- ✅ 3D redesign: মালিক reference ছবির পাশে ফোনের ছবি রেখে বলেছিলেন "আমারটা 3D, তোমারটা flat"। এখন `Plate3D` (উঁচু tile/card), `CutOctagonShape`, চকচকে গম্বুজ hub, বড় ছবি, চকচকে pill, Plus Jakarta Sans font (`Components.kt`, `Theme.kt`)। বিস্তারিত `DESIGN.md` §৩ ও `UPDATE_NOTES.md`।
+- **শিক্ষা:** design-এর প্রতিটা কাজের পর ফোনের screenshot `final-ceo-home-lime.webp`-এর পাশে রেখে নিজে মিলিয়ে দেখো, তারপর মালিককে জানাও। মালিক পার্থক্য খুব ভালো ধরেন।
+- এখনো reference থেকে আলাদা: illustration file-গুলো কালো-ধাতু ধাঁচের, reference-এ হালকা রুপালি (ছবির file-এর ব্যাপার, `IMAGE-PROMPTS.md`; নতুন বানাতে হলে মালিককে জিজ্ঞেস করো)। সরু ফোনে "Executive Command Center" দুই লাইনে।
+- মালিককে শেষ APK দেওয়া হয়েছে (debug, নমুনা মোডসহ)। নতুন APK চাইলে `ims-app/app/build/outputs/apk/debug/`-এর file `SendUserFile` দিয়ে পাঠাও।
+- **পরের কাজ, এই ক্রমে:** §৩খ (মালিক login করলে আসল server-এ পরীক্ষা) — মালিক না পারলে §৩গ ফেজ ২, প্রথমে O9 KYC যাচাই + O14 ইনভেস্টরের অনুরোধ + O15 নতুন আবেদন। শুরুর আগে মালিককে এক লাইনে জিজ্ঞেস করো কোনটা আগে।
 
 ---
 
@@ -26,6 +35,10 @@
 - টেস্ট: শুধু `php artisan test` বা `--filter=...`, **কখনো `--env` না**, কখনো seeder/`migrate:fresh`/`demo:refresh` না।
 - এই PC-তে জানা fail (ঠিক করার চেষ্টা কোরো না): Backup* 8, R2BackupTest 1, OrderSummaryCardPdfTest 1, SesTrackingTest 5, ReleaseCutterTest 1, ReleaseNotesTest 4, EmailInboxPageTest 1, EmailInboxSettingsPageTest 1 (শেষ দুটো `main`-এও fail করে)।
 - কিছু download/install করার আগে মালিকের অনুমতি (কী, কোথা থেকে, কত বড়)। Password, token, API key কখনো নিজে টাইপ করবে না; মালিক নিজে দেবেন।
+- Git push-এ credential চাইলে: `git -c "credential.helper=" -c "credential.helper=!gh auth git-credential" push origin feature/ims-mobile-app` (আগে `$env:PATH="C:\Users\bird\gh-cli\bin;$env:PATH"`)।
+- **PowerShell-এ file লেখা সাবধানে:** `Get-Content -Raw` / `Set-Content` বাংলা ও "·", "—" চিহ্ন নষ্ট করে (2026-12-07-এ একবার হয়েছিল)। Edit tool ব্যবহার করো, নয়তো `[IO.File]::ReadAllText($p, (New-Object Text.UTF8Encoding($false)))`।
+- ফোনের screenshot: `& $adb exec-out screencap -p > file.png` PowerShell-এ ভাঙে; `cmd /c "adb exec-out screencap -p > file.png"` ব্যবহার করো। নমুনা মোড: login পেজে "Open as CEO / Open as Investor"।
+- `main` merge করার পর `CHANGELOG.md` দেখো: release cut-এর কারণে নিজের নোট পুরোনো version-এর নিচে চলে যেতে পারে, `## [Unreleased]`-এর নিচে ফিরিয়ে আনো।
 
 ## ২. Build বাঁচানোর নিয়ম (মালিকের অনুরোধ 2026-12-07)
 
@@ -75,5 +88,5 @@
 ## ৬. প্রতিটা অংশ শেষে
 - সংশ্লিষ্ট টেস্ট + `--filter=TranslationParity`, শেষে একবার পুরো suite; app `assembleDebug`।
 - `CHANGELOG.md` (`## [Unreleased]`-এর নিচে), `UPDATE_NOTES.md`, `CONTEXT.md` log, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/investments-ims.md`, `PROJECT_GUIDE.md` আপডেট।
-- Commit + push **শুধু `feature/ims-mobile-app`-এ**। `main`-এ merge/push শুধু মালিকের স্পষ্ট অনুমতিতে, `docs/rules/git-and-commits.md` মেনে (কখনো force না)।
+- Commit + push **শুধু `feature/ims-mobile-app`-এ**। `main`-এ merge/push এখন নয় (মালিক 2026-12-08); পরে শুধু মালিকের স্পষ্ট অনুমতিতে, `docs/rules/git-and-commits.md` মেনে (কখনো force না)।
 - মালিককে বাংলায় ছোট করে জানাও: কী হলো, কী যাচাই হলো, কী বাকি।
