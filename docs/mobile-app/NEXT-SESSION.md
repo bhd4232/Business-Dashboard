@@ -32,8 +32,8 @@
 
 ## ০. শুরুর আগে বাধ্যতামূলক
 
-1. `CLAUDE.md` পড়ো এবং প্রতিটা নিয়ম মানো। তারপর `docs/mobile-app/CONTEXT.md` (মালিকের সিদ্ধান্তের log), `ARCHITECTURE.md` (সব page ও অবস্থা), `TRD.md` (API), `DESIGN.md` (lime/black design + **§৯ সব পেজে একই প্রিমিয়াম ডিজাইন-ফ্লো**), `IMAGE-PROMPTS.md`।
-2. **Design-এর মূল ছবি ও ফ্লো (মালিকের কড়া নির্দেশ, 2026-12-08):** `docs/mobile-app/references/final-ceo-home-lime.webp` এবং `docs/mobile-app/references/cohesive-flow-samples/` (৬টি UI কিট, বিশেষ করে `04-todu-lime-black-flow.jpg`)। এগুলো খুলে দেখো। **শুধু হোমপেজ নয় — Approvals, Notifications, Profile, More, সব ERP ও Investor পেজ থেকে শেষ পেজ পর্যন্ত** প্রতিটা স্ক্রিন একই প্রিমিয়াম lime/black/3D ফ্লো-তে হবে: ডার্ক হিরো সামারি কার্ড, KPI ব্লক, আইকন-ব্যাজযুক্ত ৩ডি কার্ড, পিল অ্যাকশন বাটন ও সাজানো empty state। কোনো পেজ খালি বা সাদামাটা রাখা যাবে না।
+1. `CLAUDE.md` পড়ো এবং প্রতিটা নিয়ম মানো। তারপর `docs/mobile-app/CONTEXT.md` (মালিকের সিদ্ধান্তের log), `ARCHITECTURE.md` (সব page ও অবস্থা), `TRD.md` (API), `DESIGN.md` (lime/black design + **§৯ চূড়ান্ত অনুমোদিত Soft Minimalist + Bento Grid + Subtle Liquid Glass**), `IMAGE-PROMPTS.md`।
+2. **Design-এর চূড়ান্ত রেফারেন্স ও ফ্লো (মালিক চূড়ান্ত অনুমোদন করেছেন, 2026-12-08):** `docs/mobile-app/references/final-ceo-home-lime.webp` (CEO Home) এবং `docs/mobile-app/references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` + `08-soft-lime-top-glow-minimalist.jpg`। **শুধু হোমপেজ নয় — Approvals, Notifications, Profile, More, সব ERP ও Investor পেজ থেকে শেষ পেজ পর্যন্ত** প্রতিটা স্ক্রিন একই নরম **Minimalist + Soft Bento Grid + Subtle Liquid Glass** ফ্লো-তে হবে (কোনো ভারী/brutal কালো ব্লক নয়, কোনো ফাঁকা/সাদামাটা পেজ নয়)।
 3. **Claude memory-তে কিছুই save করবে না।** নতুন সিদ্ধান্ত `CONTEXT.md`-এর log-এ তারিখসহ।
 4. ERP-তে যে নিয়ম আছে সেটা মালিককে জিজ্ঞেস করবে না, আগে code পড়ো। web `/office` আর `/investor` যা করে, app-ও তাই করবে। নতুন business rule বানাবে না। টাকার হিসাব app-এ হবে না, সব সংখ্যা server-এর পুরোনো service থেকে।
 5. নতুন user-visible string: server-এ `lang/en.json` + `lang/bn.json`, app-এ `values/strings.xml` + `values-bn/strings.xml`, দুটোতেই একসাথে।

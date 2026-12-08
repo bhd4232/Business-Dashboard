@@ -49,7 +49,7 @@
 
 - **Repo-র নতুন জায়গা:** `D:\Projects\code\Business-Dashboard-main`। পুরোনো `C:\Users\USER\Documents\code\...` আর নেই।
 - আগে `CLAUDE.md`, `docs/mobile-app/APP-VISION.md`, `docs/mobile-app/DESIGN.md` (§৯ সহ) আর `docs/mobile-app/CONTEXT.md` পড়ো।
-- **সব পেজে একই প্রিমিয়াম ডিজাইন-ফ্লো (মালিকের নির্দেশ 2026-12-08):** কখনোই শুধু হোমপেজ সুন্দর করে ভেতরের পেজ (Approvals, Notifications, ERP/Investor পেজ) খালি বা সাদামাটা সাদা কার্ড রাখা যাবে না। `DESIGN.md` §৯ ও `docs/mobile-app/references/cohesive-flow-samples/` মেনে প্রতিটা স্ক্রিনই সমৃদ্ধ ও ধারাবাহিক হবে।
+- **চূড়ান্ত অনুমোদিত ডিজাইন স্টাইল — Soft Minimalist + Bento Grid + Subtle Liquid Glass (মালিক, 2026-12-08):** কখনোই শুধু হোমপেজ সুন্দর করে ভেতরের পেজ খালি রাখা যাবে না, আবার ভারী/brutal কালো ব্লকও করা যাবে না। `DESIGN.md` §৯ এবং `docs/mobile-app/references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` ও `08-soft-lime-top-glow-minimalist.jpg` মেনে প্রতিটা স্ক্রিন নরম, মিনিমালিস্ট ও ধারাবাহিক হবে।
 - **একই repo, কিন্তু নিজের worktree আর নিজের branch।**
   - মূল folder-এ মূল agent কাজ করছে; সেখানে branch বদলাবে না, কিছু commit করবে না।
   - মূল folder-এ শুধু **এই file-এর checklist**-এর নিজের সারি বদলাবে।

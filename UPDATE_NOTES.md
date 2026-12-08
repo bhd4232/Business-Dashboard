@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: saved mandatory end-to-end cohesive design rule + 6 UI flow reference kits
+## 2026-12-08 (latest) — IMS Android app: locked FINAL APPROVED Soft Minimalist + Bento Grid + Subtle Liquid Glass design system for all agents
+
+Owner (Bangla, 2026-12-08): confirmed the Soft Minimalist + Bento Grid + Subtle Liquid Glass output as the final design direction (rejecting heavy/brutal dark slabs) and asked to lock it permanently into the repository so any agent on any platform (Cursor, Claude Code, Codex, cloud agents, etc.) follows it automatically.
+
+- **Saved 2 soft Bento references:** `docs/mobile-app/references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` and `08-soft-lime-top-glow-minimalist.jpg` (alongside `01`–`06`).
+- **Updated cross-agent rules & design docs:** `CLAUDE.md` (single source of truth linked by root `AGENTS.md`), `docs/mobile-app/DESIGN.md` (§9), `docs/mobile-app/CONTEXT.md` (§3 & §6), `docs/mobile-app/APP-VISION.md` (§5), `docs/mobile-app/NEXT-SESSION.md` (§0), and `docs/mobile-app/AGENT-TASKS.md`.
+- **Verified:** docs + reference images only; no code altered.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: saved mandatory end-to-end cohesive design rule + 6 UI flow reference kits
 
 Owner (Bangla, 2026-12-08): only the homepage was richly designed while inner pages (Approvals, Notifications, etc.) looked bare/empty; every screen from Home to the very last page must share one cohesive premium visual flow. Save this permanently in repository files so every agent knows it.
 

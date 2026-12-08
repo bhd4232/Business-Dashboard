@@ -58,11 +58,11 @@ ERP-তে আগে থেকে যা আছে, app-এও আসবে। �
   - FCM token server-এ পাঠানো
   - কোন ঘটনায় কাকে notification যাবে, সেটা ERP-র এখনকার notification থেকে নেওয়া
 
-## ৫. যা আগের মতোই থাকবে ও ডিজাইনের বাধ্যতামূলক নিয়ম
+## ৫. যা আগের মতোই থাকবে ও চূড়ান্ত ডিজাইন নিয়ম
 
-- **3D lime/black look (`references/final-ceo-home-lime.webp`) এবং একদম শেষ পেজ পর্যন্ত একই ডিজাইন-ফ্লো (`DESIGN.md` §৯, `references/cohesive-flow-samples/`):**
-  - **মালিকের কড়া নির্দেশ (2026-12-08):** শুধু Homepage সুন্দর করে ভেতরের পেজগুলো (Approvals, Notifications, Orders, Products, Inventory, Reports, Profile, More, Investor পেজ ইত্যাদি) খালি বা সাদামাটা সাদা বাক্স রাখা **একেবারেই চলবে না**। হোমপেজ থেকে একদম শেষ পেজ পর্যন্ত প্রতিটা পেজে একই প্রিমিয়াম ফ্লো থাকবে — শীর্ষে ডার্ক/লাইম Hero Summary কার্ড, রঙিন KPI ব্লক, আইকন-ব্যাজসহ ৩ডি কার্ড, ট্যাকটাইল পিল বাটন, আর সাজানো empty state।
-  - প্রতিটা design কাজের পর ফোনের ছবি `final-ceo-home-lime.webp` ও `references/cohesive-flow-samples/`-এর পাশে রেখে মেলাতে হবে।
+- **CEO Home (`references/final-ceo-home-lime.webp`) + সব ভেতরের পেজে Soft Minimalist + Bento Grid + Subtle Liquid Glass (`DESIGN.md` §৯, `references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` ও `08-soft-lime-top-glow-minimalist.jpg`):**
+  - **মালিকের চূড়ান্ত অনুমোদন (2026-12-08):** শুধু Homepage সুন্দর করে ভেতরের পেজগুলো (Approvals, Notifications, Profile, More, Orders, Products, Inventory, Reports, Investor পেজ ইত্যাদি) খালি রাখা যাবে না — আবার **ভারী/brutal কালো ব্লকও করা যাবে না**। হোমপেজ থেকে একদম শেষ পেজ পর্যন্ত প্রতিটা পেজে একই নরম ফ্লো থাকবে: **Minimalist প্রথম ফোকাস**, **Soft Bento Grid** (অ্যাসিমেট্রিক ও ৩-কলাম KPI কার্ড, সফট প্যাস্টেল-লাইম হাইলাইট কার্ডের ভেতর সাদা পিল বাটন, প্যাস্টেল আইকন ব্যাজ), এবং **হালকা Liquid Glass** (হেডারে নরম লাইম আভা, ফ্রস্টেড চিপ, নিচে ভাসমান লিকুইড-গ্লাস বটম বার)।
+  - প্রতিটা design কাজের পর ফোনের ছবি `final-ceo-home-lime.webp` ও `07-soft-lime-bento-minimalist.jpg` / `08-soft-lime-top-glow-minimalist.jpg`-এর পাশে রেখে মেলাতে হবে।
 - নিয়ম ERP-র code পড়ে নেওয়া হবে, নতুন business rule বানানো হবে না।
 - কাজ শুধু `feature/ims-mobile-app` branch-এ হবে।
   - `main`-এ merge বা push করা যাবে না।
