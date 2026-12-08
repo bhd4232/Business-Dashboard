@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\InvestorRequestsController as MobileAppInvestorRequestsController;
 use App\Http\Controllers\Api\MobileApp\InvestorAccountController as MobileAppInvestorAccountController;
+use App\Http\Controllers\Api\MobileApp\InvestorKycController as MobileAppInvestorKycController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
@@ -282,6 +283,11 @@ Route::prefix('v1/app')
             Route::post('requests/{company}/{investorRequest}/cancel', [MobileAppInvestorRequestsController::class, 'cancel'])->whereNumber(['company', 'investorRequest'])->middleware('throttle:20,1');
 
             // I9 Support, I10 Profile / payment accounts / nominees.
+            // I11 KYC and I6 Agreements
+            Route::get('kyc', [MobileAppInvestorKycController::class, 'kyc']);
+            Route::post('kyc', [MobileAppInvestorKycController::class, 'kycSubmit'])->middleware('throttle:10,1');
+            Route::get('agreements', [MobileAppInvestorKycController::class, 'agreements']);
+            Route::post('agreements/{company}/{template}/accept', [MobileAppInvestorKycController::class, 'acceptAgreement'])->whereNumber(['company', 'template'])->middleware('throttle:20,1');
             Route::get('support', [MobileAppInvestorAccountController::class, 'support']);
             Route::get('support/{company}/{thread}', [MobileAppInvestorAccountController::class, 'supportThread'])->whereNumber(['company', 'thread']);
             Route::post('support', [MobileAppInvestorAccountController::class, 'supportOpen'])->middleware('throttle:20,1');
