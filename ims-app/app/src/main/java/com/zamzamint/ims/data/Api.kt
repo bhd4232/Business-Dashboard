@@ -984,6 +984,10 @@ data class PayoutRow(
     @SerialName("total_payout") val totalPayout: String,
     @SerialName("payment_status") val paymentStatus: String,
     @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("stays_invested") val staysInvested: Boolean = false,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    /** withdraw, reinvest or partial_reinvest (InvestorCycleElection::ELECTIONS), or none. */
+    val election: String? = null,
 )
 
 @Serializable

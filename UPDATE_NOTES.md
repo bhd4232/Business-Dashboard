@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS docs: list of the work still left
+## 2026-12-08 (latest) — IMS app: investor Profit history like the web's Payouts page
+
+Owner: "do any other work that is left, like the investor portal". Compared the web `Investor/Pages/Payouts.php` with the app: the app was missing capital returned, the reference and "Your choice".
+
+- **Server:** `Api\MobileApp\InvestorController::payouts` also sends `payment_reference` and `election` (already in `InvestorPortfolio::payouts`).
+- **App:** `PayoutRow` gets `stays_invested`, `payment_reference`, `election`; `PayoutsScreen` (Pages.kt) shows capital returned / "Stays invested", "Ref:", and a "Your choice" pill. 5 new strings in EN + BN.
+- **Still website-only:** the payment screenshot and the printable report per payout (they need a token download route; noted in NEXT-SESSION.md).
+- **Verified:** `MobileAppInvestorIsolationTest` checks the two new keys; `php artisan test --filter="MobileAppInvestor|ImsAppStringsParity|TranslationParity"` 33 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not seen on the phone** (the owner had taken the phone away).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push).
+
+## 2026-12-08 — IMS docs: list of the work still left
 
 - `docs/mobile-app/NEXT-SESSION.md` now lists what is still not done: phone checks (company investor, nominees, new project), phase-2 pages that exist on the web but not in the app (statement and slip PDFs, project photos, profile photo, business switch, invite link, role choice), what needs the owner (group actions, Firebase, channel partner), and other agents' branches (Warehouse, Staff design). Documentation only.
 - Full `php artisan test` on this PC: only the known local failures (Backup*, OrderSummaryCardPdfTest, …, listed in NEXT-SESSION.md §1) were seen.

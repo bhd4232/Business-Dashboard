@@ -865,4 +865,9 @@
     <string name="inbox_write">লিখুন</string>
     <string name="inbox_search">মেইল খুঁজুন</string>
     <string name="inbox_you">আপনি</string>
+    <string name="payout_capital_returned">মূলধন ফেরত</string>
+    <string name="payout_stays_invested">বিনিয়োগেই থাকবে</string>
+    <string name="payout_choice_withdraw">আপনার পছন্দ: তুলে নেওয়া</string>
+    <string name="payout_choice_reinvest">আপনার পছন্দ: পুরোটা আবার বিনিয়োগ</string>
+    <string name="payout_choice_partial">আপনার পছন্দ: আংশিক আবার বিনিয়োগ</string>
 </resources>

@@ -2,6 +2,7 @@
 
 ### Added
 
+- **IMS app: the investor's Profit history shows what the website shows.** Each payout now also has the capital returned (or "Stays invested"), the payment reference and the investor's choice for the next cycle (Withdraw / Reinvest / Partial reinvest), from the same `InvestorPortfolio::payouts` rows as the web's Payouts page. The payment screenshot is still website-only.
 - **IMS app: built-in e-mail inbox for the executive (owner, 2026-12-08).** "Email inbox" is now the first row of "More work" on the CEO home. It uses the website's mailboxes (connected by the owner in "Email inbox settings") and the web's permissions: `crm.view` to read, `crm.manage` to answer or write.
   - **Inbox:** unread count, number of mailboxes and conversations, Inbox / Sent, a chip per mailbox with its unread count, search, and each conversation with its mailbox.
   - **One conversation:** the subject, the contact and the mailbox, the messages as bubbles (ours in lime), and a reply box at the bottom.

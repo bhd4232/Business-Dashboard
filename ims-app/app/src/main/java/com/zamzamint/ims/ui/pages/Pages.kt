@@ -760,11 +760,18 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
                     Title(p.project ?: "—")
                     Muted(listOfNotNull(p.paidAt, p.company.takeIf { it.isNotBlank() }).joinToString(" · "))
                     Spacer(Modifier.height(4.dp))
+                    Line(stringResource(R.string.payout_capital_returned), if (p.staysInvested) stringResource(R.string.payout_stays_invested) else Money.full(p.principalReturned, p.currency))
                     Line(stringResource(R.string.profit_share), Money.full(p.profitShare, p.currency))
                     Line(stringResource(R.string.total_payout), Money.full(p.totalPayout, p.currency))
+                    p.paymentReference?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.reference, it)) }
                     Pills {
                         if (p.paymentStatus == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
                         else StatusPill(stringResource(R.string.payout_pending), PillTone.Amber)
+                        when (p.election) {
+                            "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
+                            "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
+                            "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                        }
                     }
                 }
             }

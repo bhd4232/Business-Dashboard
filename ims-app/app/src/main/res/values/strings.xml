@@ -870,4 +870,9 @@
     <string name="inbox_write">Write</string>
     <string name="inbox_search">Search mail</string>
     <string name="inbox_you">You</string>
+    <string name="payout_capital_returned">Capital returned</string>
+    <string name="payout_stays_invested">Stays invested</string>
+    <string name="payout_choice_withdraw">Your choice: Withdraw</string>
+    <string name="payout_choice_reinvest">Your choice: Reinvest (Full)</string>
+    <string name="payout_choice_partial">Your choice: Partial Reinvest</string>
 </resources>
