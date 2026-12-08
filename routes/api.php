@@ -146,13 +146,19 @@ Route::prefix('v1/app')
             // Bell notifications belong to every signed-in staff member (ERP + IMS).
             Route::get('notifications', [MobileAppOfficeController::class, 'notifications']);
 
-            // ERP Orders & Customers (sales.view / sales.update; independent of ims.office.access).
+            // ERP Orders & Customers (sales.view / sales.create / sales.update; independent of ims.office.access).
             Route::get('orders', [MobileAppOfficeOrdersController::class, 'orders']);
+            Route::get('orders/create-options', [MobileAppOfficeOrdersController::class, 'createOptions']);
+            Route::post('orders/{company}', [MobileAppOfficeOrdersController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('orders/{company}/{order}', [MobileAppOfficeOrdersController::class, 'show'])->whereNumber(['company', 'order']);
+            Route::get('orders/{company}/{order}/summary-pdf', [MobileAppOfficeOrdersController::class, 'summaryPdf'])->whereNumber(['company', 'order']);
             Route::post('orders/{company}/{order}/stage', [MobileAppOfficeOrdersController::class, 'transitionStage'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
             Route::post('orders/{company}/{order}/payment', [MobileAppOfficeOrdersController::class, 'recordPayment'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            Route::post('orders/{company}/{order}/book-courier', [MobileAppOfficeOrdersController::class, 'bookCourier'])->whereNumber(['company', 'order'])->middleware('throttle:20,1');
+            Route::post('orders/{company}/{order}/handover', [MobileAppOfficeOrdersController::class, 'handover'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
             Route::get('customers', [MobileAppOfficeOrdersController::class, 'customers']);
             Route::get('customers/{company}/{customer}', [MobileAppOfficeOrdersController::class, 'customerShow'])->whereNumber(['company', 'customer']);
+            Route::post('customers/{company}/{customer}/payments', [MobileAppOfficeOrdersController::class, 'recordCustomerPayment'])->whereNumber(['company', 'customer'])->middleware('throttle:20,1');
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);

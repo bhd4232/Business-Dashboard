@@ -442,4 +442,25 @@
     <string name="customer_orders_count">%1$d orders</string>
     <string name="customer_purchased">Total purchased</string>
     <string name="customer_recent_orders">Recent orders</string>
+    <string name="order_new">+ New order</string>
+    <string name="order_new_title">New order</string>
+    <string name="order_pick_customer">Pick customer</string>
+    <string name="order_new_customer">New customer</string>
+    <string name="order_customer_name">Customer name</string>
+    <string name="order_customer_phone">Phone</string>
+    <string name="order_customer_address">Address</string>
+    <string name="order_add_products">Add products</string>
+    <string name="order_search_product">Search product</string>
+    <string name="order_stock_left">Stock: %1$d</string>
+    <string name="order_delivery_method">Delivery method</string>
+    <string name="order_advance_label">Advance (optional)</string>
+    <string name="order_create_submit">Create order</string>
+    <string name="order_book_courier">Book courier</string>
+    <string name="order_courier_provider">Courier provider</string>
+    <string name="order_handover">Mark handed over</string>
+    <string name="order_handover_ref">Rider / pickup note (optional)</string>
+    <string name="order_share_pdf">Share PDF</string>
+    <string name="customer_receive_payment">Receive payment</string>
+    <string name="customer_payment_account">Account</string>
+    <string name="customer_payment_ref">Reference (optional)</string>
 </resources>

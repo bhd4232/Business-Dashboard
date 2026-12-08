@@ -74,6 +74,7 @@ import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
+import com.zamzamint.ims.ui.pages.CreateOrderScreen
 import com.zamzamint.ims.ui.pages.CustomerDetailScreen
 import com.zamzamint.ims.ui.pages.CustomersScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
@@ -147,6 +148,7 @@ private object Routes {
     const val Invites = "invites"
     const val AllCompanies = "all-companies"
     const val Orders = "orders"
+    const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
@@ -516,7 +518,23 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onCustomers = { nav.navigate(Routes.Customers) },
+                    onNewOrder = { nav.navigate(Routes.OrderCreate) },
                     onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                )
+            }
+            composable(Routes.OrderCreate) {
+                val s = session ?: return@composable
+                CreateOrderScreen(
+                    s,
+                    loadOptions = { companyId, q -> repo.orderCreateOptions(s, companyId, q) },
+                    onCreate = { companyId, body -> repo.createOrder(s, companyId, body) },
+                    onCreated = { created ->
+                        nav.navigate("orders/${created.companyId}/${created.id}") {
+                            popUpTo(Routes.OrderCreate) { inclusive = true }
+                        }
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.OrderOne, arguments = idArgs) { e ->
@@ -527,6 +545,9 @@ fun ImsApp() {
                     load = { repo.order(s, company, id) },
                     onChangeStage = { stage, reason -> repo.transitionOrderStage(s, company, id, stage, reason) },
                     onAddPayment = { amount, method, note -> repo.recordOrderPayment(s, company, id, amount, method, note) },
+                    onBookCourier = { providerId, note -> repo.bookCourier(s, company, id, providerId, note) },
+                    onHandover = { ref -> repo.handoverOrder(s, company, id, ref) },
+                    onDownloadPdf = { orderNum -> repo.downloadOrderPdf(s, company, id, orderNum) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -547,6 +568,7 @@ fun ImsApp() {
                 CustomerDetailScreen(
                     s,
                     load = { repo.customer(s, company, id) },
+                    onRecordPayment = { body -> repo.recordCustomerPayment(s, company, id, body) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenOrder = { cId, oId -> nav.navigate("orders/$cId/$oId") },

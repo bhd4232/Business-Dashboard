@@ -990,8 +990,18 @@ interface ImsApi {
     @GET("api/v1/app/office/orders")
     suspend fun orders(@Query("status") status: String? = null, @Query("q") q: String? = null): OrderList
 
+    @GET("api/v1/app/office/orders/create-options")
+    suspend fun orderCreateOptions(@Query("company_id") companyId: Long? = null, @Query("q") q: String? = null): OrderCreateOptions
+
+    @POST("api/v1/app/office/orders/{company}")
+    suspend fun createOrder(@Path("company") company: Long, @Body body: CreateOrderRequest): OrderDetail
+
     @GET("api/v1/app/office/orders/{company}/{id}")
     suspend fun order(@Path("company") company: Long, @Path("id") id: Long): OrderDetail
+
+    @Streaming
+    @GET("api/v1/app/office/orders/{company}/{id}/summary-pdf")
+    suspend fun orderSummaryPdf(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
 
     @POST("api/v1/app/office/orders/{company}/{id}/stage")
     suspend fun transitionOrderStage(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderStageRequest): OrderDetail
@@ -999,11 +1009,20 @@ interface ImsApi {
     @POST("api/v1/app/office/orders/{company}/{id}/payment")
     suspend fun recordOrderPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderPaymentRequest): OrderDetail
 
+    @POST("api/v1/app/office/orders/{company}/{id}/book-courier")
+    suspend fun bookCourier(@Path("company") company: Long, @Path("id") id: Long, @Body body: BookCourierRequest): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/handover")
+    suspend fun handoverOrder(@Path("company") company: Long, @Path("id") id: Long, @Body body: HandoverRequest): OrderDetail
+
     @GET("api/v1/app/office/customers")
     suspend fun customers(@Query("q") q: String? = null): ItemList<CustomerRow>
 
     @GET("api/v1/app/office/customers/{company}/{id}")
     suspend fun customer(@Path("company") company: Long, @Path("id") id: Long): CustomerDetail
+
+    @POST("api/v1/app/office/customers/{company}/{id}/payments")
+    suspend fun recordCustomerPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: CustomerPaymentRequest): CustomerDetail
 
     // Investor
     @GET("api/v1/app/investor/projects")
@@ -1128,6 +1147,9 @@ data class OrderDetail(
     @SerialName("due_amount") val dueAmount: String = "0.00",
     val courier: OrderCourierInfo? = null,
     @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("can_book_courier") val canBookCourier: Boolean = false,
+    @SerialName("can_handover") val canHandover: Boolean = false,
+    @SerialName("courier_providers") val courierProviders: List<CourierProviderOption> = emptyList(),
     @SerialName("allowed_stages") val allowedStages: List<OrderStageOption> = emptyList(),
     @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
     val items: List<OrderItemRow> = emptyList(),
@@ -1180,7 +1202,85 @@ data class CustomerDetail(
     @SerialName("total_purchased") val totalPurchased: String = "0.00",
     @SerialName("total_paid") val totalPaid: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
+    @SerialName("can_record_payment") val canRecordPayment: Boolean = false,
+    val accounts: List<SimpleAccount> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
     @SerialName("recent_orders") val recentOrders: List<CustomerOrderRef> = emptyList(),
+)
+
+@Serializable
+data class CourierProviderOption(val id: Long, val name: String, val driver: String = "")
+
+@Serializable
+data class SimpleAccount(val id: Long, val name: String)
+
+@Serializable
+data class ProductVariantOption(val id: Long, val label: String, val price: String = "0.00", val stock: Int = 0)
+
+@Serializable
+data class OrderProductOption(
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val price: String = "0.00",
+    val stock: Int = 0,
+    val variants: List<ProductVariantOption> = emptyList(),
+)
+
+@Serializable
+data class OrderCustomerOption(val id: Long, val name: String, val phone: String? = null, val address: String? = null)
+
+@Serializable
+data class OrderCompanyOption(val id: Long, val name: String, val currency: String = "BDT")
+
+@Serializable
+data class OrderCreateOptions(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<OrderCompanyOption> = emptyList(),
+    val products: List<OrderProductOption> = emptyList(),
+    val customers: List<OrderCustomerOption> = emptyList(),
+    @SerialName("delivery_methods") val deliveryMethods: List<Choice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class CreateOrderItemRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("product_variant_id") val productVariantId: Long? = null,
+    val quantity: Int,
+    @SerialName("unit_price") val unitPrice: String? = null,
+)
+
+@Serializable
+data class CreateOrderRequest(
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("customer_name") val customerName: String? = null,
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("customer_address") val customerAddress: String? = null,
+    @SerialName("delivery_method") val deliveryMethod: String,
+    @SerialName("shipping_fee") val shippingFee: String? = null,
+    val discount: String? = null,
+    @SerialName("advance_amount") val advanceAmount: String? = null,
+    @SerialName("advance_method") val advanceMethod: String? = null,
+    val note: String? = null,
+    val items: List<CreateOrderItemRequest>,
+)
+
+@Serializable
+data class BookCourierRequest(@SerialName("provider_id") val providerId: Long, val note: String? = null)
+
+@Serializable
+data class HandoverRequest(val reference: String? = null)
+
+@Serializable
+data class CustomerPaymentRequest(
+    val amount: String,
+    @SerialName("account_id") val accountId: Long,
+    val method: String,
+    val reference: String? = null,
+    val note: String? = null,
 )
 
 object ApiFactory {

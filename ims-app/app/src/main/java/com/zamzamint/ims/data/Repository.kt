@@ -129,8 +129,37 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.orders(status, q)
         else call { it.orders(status?.takeIf { it.isNotBlank() && it != "all" }, q.trim().ifBlank { null }) }
 
+    suspend fun orderCreateOptions(session: Session, companyId: Long?, q: String): OrderCreateOptions =
+        if (session.sample) SampleData.orderCreateOptions(q)
+        else call { it.orderCreateOptions(companyId, q.trim().ifBlank { null }) }
+
+    suspend fun createOrder(session: Session, company: Long, body: CreateOrderRequest): OrderDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.createOrder(company, body) }
+    }
+
     suspend fun order(session: Session, company: Long, id: Long): OrderDetail =
         if (session.sample) SampleData.orderDetail else call { it.order(company, id) }
+
+    suspend fun downloadOrderPdf(session: Session, company: Long, id: Long, orderNumber: String): File {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val response = call { it.orderSummaryPdf(company, id) }
+        if (!response.isSuccessful) {
+            throw AppException(when (response.code()) {
+                401 -> AppError.SignedOut
+                403 -> AppError.NoPermission
+                else -> AppError.Server(response.code())
+            })
+        }
+        val body = response.body() ?: throw AppException(AppError.Server(response.code()))
+        val safe = orderNumber.replace(Regex("[^A-Za-z0-9._-]"), "-").ifBlank { "order-$id" }
+        return withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "documents").apply { mkdirs() }
+            val out = File(dir, "order-$safe.pdf")
+            body.byteStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            out
+        }
+    }
 
     suspend fun transitionOrderStage(session: Session, company: Long, id: Long, stage: String, reason: String?): OrderDetail {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -142,12 +171,27 @@ class Repository(private val context: Context) {
         return call { it.recordOrderPayment(company, id, OrderPaymentRequest(amount.trim(), method, note?.trim()?.ifBlank { null })) }
     }
 
+    suspend fun bookCourier(session: Session, company: Long, id: Long, providerId: Long, note: String?): OrderDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.bookCourier(company, id, BookCourierRequest(providerId, note?.trim()?.ifBlank { null })) }
+    }
+
+    suspend fun handoverOrder(session: Session, company: Long, id: Long, reference: String?): OrderDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.handoverOrder(company, id, HandoverRequest(reference?.trim()?.ifBlank { null })) }
+    }
+
     suspend fun customers(session: Session, q: String): List<CustomerRow> =
         if (session.sample) SampleData.customers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
         else call { it.customers(q.trim().ifBlank { null }) }.items
 
     suspend fun customer(session: Session, company: Long, id: Long): CustomerDetail =
         if (session.sample) SampleData.customerDetail else call { it.customer(company, id) }
+
+    suspend fun recordCustomerPayment(session: Session, company: Long, id: Long, body: CustomerPaymentRequest): CustomerDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.recordCustomerPayment(company, id, body) }
+    }
 
     // ---- Office ----
     suspend fun investors(session: Session, q: String): List<InvestorRow> =
@@ -673,7 +717,8 @@ object SampleData {
         deliveryMethod = "courier", deliveryStatus = "not_booked", note = "Deliver before 5 PM",
         customerId = 1, customerName = "Rahim Uddin", customerPhone = "01711000111", customerAddress = "House 12, Road 4, Mirpur, Dhaka",
         subtotal = "4500.00", discount = "0.00", shippingFee = "0.00", totalAmount = "4500.00", paidAmount = "1500.00", dueAmount = "3000.00",
-        courier = null, canUpdate = true,
+        courier = null, canUpdate = true, canBookCourier = true, canHandover = false,
+        courierProviders = listOf(CourierProviderOption(1, "Steadfast", "steadfast"), CourierProviderOption(2, "Manual Courier", "manual")),
         allowedStages = listOf(
             OrderStageOption("processing", "Processing", false),
             OrderStageOption("shipping", "Shipping", false),
@@ -698,10 +743,27 @@ object SampleData {
         companyId = 1, companyName = "Sample Company", currency = "BDT", id = 1,
         name = "Rahim Uddin", phone = "01711000111", email = "rahim@example.com", address = "House 12, Road 4, Mirpur, Dhaka",
         customerType = "regular", ordersCount = 4, totalPurchased = "18500.00", totalPaid = "15500.00", dueAmount = "3000.00",
+        canRecordPayment = true,
+        accounts = listOf(SimpleAccount(1, "Cash Box"), SimpleAccount(2, "bKash Merchant")),
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("mobile_banking", "Mobile Banking"), Choice("bank", "Bank")),
         recentOrders = listOf(
             CustomerOrderRef(101, "ORD-2026-0101", "2026-12-08", "confirmed", "Confirmed", "4500.00", "3000.00"),
             CustomerOrderRef(98, "ORD-2026-0098", "2026-11-28", "completed", "Completed", "6000.00", "0.00"),
         ),
+    )
+    fun orderCreateOptions(q: String) = OrderCreateOptions(
+        companyId = 1, companyName = "Sample Company", currency = "BDT",
+        companies = listOf(OrderCompanyOption(1, "Sample Company", "BDT")),
+        products = listOf(
+            OrderProductOption(1, "Solar Table Fan", "SF-001", "1800.00", 25),
+            OrderProductOption(2, "Mini LED Light", "ML-002", "900.00", 40),
+        ).filter { q.isBlank() || it.name.contains(q, true) },
+        customers = listOf(
+            OrderCustomerOption(1, "Rahim Uddin", "01711000111", "Mirpur, Dhaka"),
+            OrderCustomerOption(2, "Karima Begum", "01722000222", "Uttara, Dhaka"),
+        ),
+        deliveryMethods = listOf(Choice("courier", "Courier"), Choice("instant", "Instant delivery"), Choice("pickup", "Office pickup")),
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("mobile_banking", "Mobile Banking"), Choice("bank", "Bank")),
     )
     fun profile(user: AppUser) = ProfileInfo(
         name = user.name,

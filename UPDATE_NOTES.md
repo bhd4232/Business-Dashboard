@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: ERP Orders & Customers module (list, detail, stage transition, order payment, customers)
+## 2026-12-08 (latest) — IMS Android app: ERP Orders & Customers part 2 (quick order create, courier booking, handover, PDF share, customer due payment)
+
+Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
+
+- **Server:** extended `OfficeOrdersController.php` + 6 routes in `routes/api.php` (`GET office/orders/create-options`, `POST office/orders/{company}`, `GET office/orders/{company}/{order}/summary-pdf`, `POST office/orders/{company}/{order}/book-courier`, `POST office/orders/{company}/{order}/handover`, `POST office/customers/{company}/{customer}/payments`). Uses `Customer::matchOrRestore()`, `OrderStockCheckService::shortages()`, `CourierManager::create()`, `OrderDeliveryService::markHandedOver()`, `OrderSummaryCardPdfService::render()`, and `CustomerPayment` directly — zero invented rules. 6 new bilingual keys in `lang/en.json` + `lang/bn.json`. Expanded `MobileAppOrdersApiTest.php`.
+- **App:** `data/Api.kt` + `data/Repository.kt` (6 new endpoints, PDF saved in `cacheDir/documents/` for `FileProvider` sharing, sample data), `ui/pages/OrdersScreens.kt` (`+ New order` button, `CreateOrderScreen`, `BookCourierDialog`, `HandoverDialog`, `Share PDF` button, `CustomerPaymentDialog`), `MainActivity.kt` (`Routes.OrderCreate`), 21 new bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParityTest|TranslationParity"` — 84 passed (44,828 assertions); `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: ERP Orders & Customers module (list, detail, stage transition, order payment, customers)
 
 Owner (Bangla, 2026-12-08): chose option 1 — Orders / Sales module next from `ORDERS-API-PLAN.md`.
 

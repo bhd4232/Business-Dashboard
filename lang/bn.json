@@ -10256,5 +10256,11 @@
     "Your account cannot open the IMS office. Ask the office to give you access.": "আপনার অ্যাকাউন্ট দিয়ে IMS অফিস খোলা যায় না। অফিসকে অনুমতি দিতে বলুন।",
     "Phone/email or password is wrong.": "ফোন/ইমেইল বা পাসওয়ার্ড ভুল।",
     "You do not have permission to open this.": "এটি খোলার অনুমতি আপনার নেই।",
-    "Your account cannot open the app yet. Please sign in on the investor website.": "আপনার অ্যাকাউন্ট দিয়ে এখনো অ্যাপ খোলা যাচ্ছে না। ইনভেস্টর ওয়েবসাইটে sign in করুন।"
+    "Your account cannot open the app yet. Please sign in on the investor website.": "আপনার অ্যাকাউন্ট দিয়ে এখনো অ্যাপ খোলা যাচ্ছে না। ইনভেস্টর ওয়েবসাইটে sign in করুন।",
+    "Could not update order stage.": "অর্ডারের ধাপ বদলানো যায়নি।",
+    "Could not save order.": "অর্ডার সংরক্ষণ করা যায়নি।",
+    "Could not book courier.": "কুরিয়ার বুক করা যায়নি।",
+    "Could not mark handed over.": "হাতে বুঝিয়ে দেওয়া রেকর্ড করা যায়নি।",
+    "PDF is not available right now.": "এই মুহূর্তে PDF তৈরি করা যাচ্ছে না।",
+    "Could not record payment.": "পেমেন্ট রেকর্ড করা যায়নি।"
 }

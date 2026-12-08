@@ -10256,5 +10256,11 @@
     "Your account cannot open the IMS office. Ask the office to give you access.": "Your account cannot open the IMS office. Ask the office to give you access.",
     "Phone/email or password is wrong.": "Phone/email or password is wrong.",
     "You do not have permission to open this.": "You do not have permission to open this.",
-    "Your account cannot open the app yet. Please sign in on the investor website.": "Your account cannot open the app yet. Please sign in on the investor website."
+    "Your account cannot open the app yet. Please sign in on the investor website.": "Your account cannot open the app yet. Please sign in on the investor website.",
+    "Could not update order stage.": "Could not update order stage.",
+    "Could not save order.": "Could not save order.",
+    "Could not book courier.": "Could not book courier.",
+    "Could not mark handed over.": "Could not mark handed over.",
+    "PDF is not available right now.": "PDF is not available right now.",
+    "Could not record payment.": "Could not record payment."
 }

@@ -437,4 +437,25 @@
     <string name="customer_orders_count">%1$dটি অর্ডার</string>
     <string name="customer_purchased">মোট ক্রয়</string>
     <string name="customer_recent_orders">সাম্প্রতিক অর্ডার</string>
+    <string name="order_new">+ নতুন অর্ডার</string>
+    <string name="order_new_title">নতুন অর্ডার</string>
+    <string name="order_pick_customer">কাস্টমার বাছাই</string>
+    <string name="order_new_customer">নতুন কাস্টমার</string>
+    <string name="order_customer_name">কাস্টমারের নাম</string>
+    <string name="order_customer_phone">ফোন নম্বর</string>
+    <string name="order_customer_address">ঠিকানা</string>
+    <string name="order_add_products">পণ্য যোগ করুন</string>
+    <string name="order_search_product">পণ্য খুঁজুন</string>
+    <string name="order_stock_left">স্টক: %1$d</string>
+    <string name="order_delivery_method">ডেলিভারি মাধ্যম</string>
+    <string name="order_advance_label">অগ্রিম (ইচ্ছা হলে)</string>
+    <string name="order_create_submit">অর্ডার তৈরি করুন</string>
+    <string name="order_book_courier">কুরিয়ার বুক করুন</string>
+    <string name="order_courier_provider">কুরিয়ার প্রোভাইডার</string>
+    <string name="order_handover">হাতে বুঝিয়ে দিন</string>
+    <string name="order_handover_ref">রাইডার বা পিকআপ নোট (ইচ্ছা হলে)</string>
+    <string name="order_share_pdf">PDF শেয়ার</string>
+    <string name="customer_receive_payment">বকেয়া পেমেন্ট নিন</string>
+    <string name="customer_payment_account">অ্যাকাউন্ট</string>
+    <string name="customer_payment_ref">রেফারেন্স (ইচ্ছা হলে)</string>
 </resources>

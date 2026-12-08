@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Account;
 use App\Models\Company;
+use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Investor;
 use App\Models\InvestorPortalAccount;
@@ -98,6 +100,126 @@ class MobileAppOrdersApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('name', 'Rahim')
             ->assertJsonCount(1, 'recent_orders');
+    }
+
+    public function test_sales_staff_creates_order_books_courier_hands_over_and_records_customer_payment(): void
+    {
+        $company = $this->company('ZamZam');
+        $staff = $this->staffOf($company, 'sales_staff');
+        $token = $this->tokenFor($staff);
+
+        [$product, $provider, $account] = app(CompanyContext::class)->within($company, function () use ($company): array {
+            $p = Product::query()->create([
+                'company_id' => $company->id,
+                'name' => 'LED Lamp',
+                'sku' => 'LL-'.uniqid(),
+                'cost_price' => 400,
+                'price' => 1000,
+                'sale_price' => 1000,
+                'stock' => 0,
+                'unit' => 'pcs',
+                'reorder_level' => 1,
+                'vat_rate' => 0,
+                'status' => Product::STATUS_AVAILABLE,
+                'is_active' => true,
+            ]);
+            $p->setStockFromProductForm(10);
+
+            $prov = CourierProvider::query()->create([
+                'company_id' => $company->id,
+                'name' => 'Manual Courier',
+                'slug' => 'manual',
+                'driver' => CourierProvider::DRIVER_MANUAL,
+                'credentials' => [],
+                'settings' => [],
+                'is_active' => true,
+            ]);
+
+            $acc = Account::query()->create([
+                'company_id' => $company->id,
+                'name' => 'Cash Box',
+                'type' => 'cash',
+                'opening_balance' => 0,
+                'current_balance' => 0,
+                'is_active' => true,
+            ]);
+
+            return [$p, $prov, $acc];
+        });
+
+        // Create options
+        $this->getJson("/api/v1/app/office/orders/create-options?company_id={$company->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('products.0.id', $product->id);
+
+        // Shortage refused (ordered 50, in stock 10)
+        $this->postJson("/api/v1/app/office/orders/{$company->id}", [
+            'customer_name' => 'Nadia',
+            'customer_phone' => '01755000111',
+            'delivery_method' => Order::DELIVERY_COURIER,
+            'items' => [['product_id' => $product->id, 'quantity' => 50]],
+        ], $this->bearer($token))->assertStatus(422)->assertJsonPath('error', 'refused');
+
+        // Create courier order with advance
+        $created = $this->postJson("/api/v1/app/office/orders/{$company->id}", [
+            'customer_name' => 'Nadia',
+            'customer_phone' => '01755000111',
+            'customer_address' => 'Banani, Dhaka',
+            'delivery_method' => Order::DELIVERY_COURIER,
+            'advance_amount' => 500,
+            'advance_method' => 'cash',
+            'items' => [['product_id' => $product->id, 'quantity' => 2]],
+        ], $this->bearer($token))
+            ->assertStatus(201)
+            ->assertJsonPath('total_amount', '2000.00')
+            ->assertJsonPath('paid_amount', '500.00')
+            ->assertJsonPath('due_amount', '1500.00')
+            ->assertJsonPath('can_book_courier', true);
+
+        $orderId = (int) $created->json('id');
+        $customerId = (int) $created->json('customer_id');
+
+        // Book manual courier
+        $this->postJson("/api/v1/app/office/orders/{$company->id}/{$orderId}/book-courier", [
+            'provider_id' => $provider->id,
+            'note' => 'Call first',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('courier.provider', 'Manual Courier');
+
+        // Create pickup order & hand over + settle
+        $pickup = $this->postJson("/api/v1/app/office/orders/{$company->id}", [
+            'customer_id' => $customerId,
+            'delivery_method' => Order::DELIVERY_PICKUP,
+            'advance_amount' => 1000,
+            'advance_method' => 'cash',
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ], $this->bearer($token))
+            ->assertStatus(201)
+            ->assertJsonPath('can_handover', true);
+
+        $pickupId = (int) $pickup->json('id');
+        $this->postJson("/api/v1/app/office/orders/{$company->id}/{$pickupId}/handover", [
+            'reference' => 'Collected by customer',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('stage', 'completed');
+
+        // Customer payment against remaining 1500 due (overpay refused, valid succeeds)
+        $this->postJson("/api/v1/app/office/customers/{$company->id}/{$customerId}/payments", [
+            'amount' => 9000,
+            'account_id' => $account->id,
+            'method' => 'cash',
+        ], $this->bearer($token))->assertStatus(422)->assertJsonPath('error', 'refused');
+
+        $this->postJson("/api/v1/app/office/customers/{$company->id}/{$customerId}/payments", [
+            'amount' => 500,
+            'account_id' => $account->id,
+            'method' => 'cash',
+            'reference' => 'RCP-1',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('due_amount', '1000.00');
     }
 
     public function test_company_isolation_and_permissions_are_enforced(): void
