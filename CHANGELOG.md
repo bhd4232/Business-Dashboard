@@ -19,6 +19,8 @@
 
 - **IMS app: mobile API route guard test** (`tests/Feature/Api/MobileAppRouteGuardTest.php`) enforcing `AuthenticateMobileApp:office` / `:investor`, an explicit public-route allowlist, and throttle middleware on every mutating `api/v1/app/*` route.
 
+- **IMS app: investor API isolation feature tests** (`tests/Feature/Api/MobileAppInvestorIsolationTest.php`) verifying same-company and cross-company isolation across projects, payouts, statement, and documents, plus office/investor cross-side refusal.
+
 ### Changed
 
 - **IMS app: lime/black adaptive launcher icon** with the Business Command crown and bold "Z" on charcoal (`#111311`), plus an Android 13+ themed monochrome icon.

@@ -63,6 +63,14 @@ Task 5 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-api-guard-test`).
 
 Commit status: committed on `feature/ims-app-api-guard-test`, not pushed.
 
+## 2026-12-08 — IMS Android app: investor API isolation test
+
+Task 9 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-investor-isolation-test`).
+- Added `tests/Feature/Api/MobileAppInvestorIsolationTest.php` verifying that an investor cannot see or directly fetch another investor's projects, payouts, statement lines, or documents (both within the same company and across different companies), and that office and investor tokens are refused on each other's routes (401/403).
+- Verified with `php artisan test --filter=MobileAppInvestorIsolationTest`.
+
+Commit status: committed on `feature/ims-app-investor-isolation-test`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).
