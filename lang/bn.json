@@ -1,4 +1,8 @@
 {
+    "Give the applicant a reason.": "আবেদনকারীকে একটা কারণ লিখুন।",
+    "Only an application from the investor portal can be rejected here.": "এখানে শুধু ইনভেস্টর পোর্টালের আবেদন বাতিল করা যায়।",
+    "This request needs the money details. Approve it on the website.": "এই অনুরোধে টাকার তথ্য লাগে। ওয়েবসাইটে অনুমোদন করুন।",
+    "Write a shorter reason.": "কারণটা আরও ছোট করে লিখুন।",
     "& Orders": "ও অর্ডার",
     ".md or .txt file. Browsers report inconsistent MIME types for .md files, so any file type is accepted here — only its text content is read.": ".md বা .txt ফাইল। ব্রাউজার .md ফাইলের MIME টাইপ ঠিকমতো শনাক্ত করতে পারে না বলে এখানে যেকোনো ফাইল টাইপ গ্রহণ করা হয় — শুধু এর টেক্সট কনটেন্ট পড়া হয়।",
     "20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000": "২০/০৯/২০২৬\nরিকশা ভাড়া ১২০\nচা নাস্তা ৮০ (বিকাশ)\n২১/০৯ অফিস ভাড়া ১৫০০০",

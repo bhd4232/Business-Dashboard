@@ -244,6 +244,87 @@ data class MoneyRow(
     @SerialName("can_confirm") val canConfirm: Boolean = false,
 )
 
+// ---- Office phase 2 (O9 KYC, O14 requests, O15 new applications) -----------
+
+@Serializable
+data class KycRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class KycPicture(val type: String, val label: String, val id: Long? = null)
+
+/** One checklist line: ok = true (green), false (red) or null (check by eye). */
+@Serializable
+data class KycCheck(val key: String, val ok: Boolean? = null, val label: String)
+
+@Serializable
+data class KycDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
+    val nid: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    val note: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    val pictures: List<KycPicture> = emptyList(),
+    val checks: List<KycCheck> = emptyList(),
+    @SerialName("can_review") val canReview: Boolean = false,
+)
+
+@Serializable
+data class RequestRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val type: String,
+    @SerialName("type_label") val typeLabel: String,
+    val investor: String = "",
+    val phone: String? = null,
+    val details: String = "",
+    val message: String? = null,
+    val amount: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @SerialName("can_decide") val canDecide: Boolean = false,
+    @SerialName("app_can_approve") val appCanApprove: Boolean = false,
+    @SerialName("note_required") val noteRequired: Boolean = false,
+)
+
+@Serializable
+data class DraftRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String? = null,
+    val phone: String? = null,
+    @SerialName("existing_investor") val existingInvestor: String? = null,
+    @SerialName("source_label") val sourceLabel: String = "",
+    @SerialName("is_application") val isApplication: Boolean = false,
+    val ready: Boolean = false,
+    val issues: List<String> = emptyList(),
+    val notes: List<String> = emptyList(),
+    val target: String? = null,
+    val amount: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class NoteRequest(val note: String? = null)
+
+@Serializable
+data class ReasonRequest(val reason: String)
+
 @Serializable
 data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
 
@@ -380,6 +461,40 @@ interface ImsApi {
 
     @GET("api/v1/app/office/notifications")
     suspend fun officeNotifications(): ItemList<NotificationRow>
+
+    // Office phase 2
+    @GET("api/v1/app/office/kyc")
+    suspend fun kycList(): ItemList<KycRow>
+
+    @GET("api/v1/app/office/kyc/{company}/{id}")
+    suspend fun kyc(@Path("company") company: Long, @Path("id") id: Long): KycDetail
+
+    @GET("api/v1/app/office/kyc/{company}/pictures/{document}")
+    suspend fun kycPicture(@Path("company") company: Long, @Path("document") document: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/kyc/{company}/{id}/approve")
+    suspend fun approveKyc(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/kyc/{company}/{id}/reject")
+    suspend fun rejectKyc(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/requests")
+    suspend fun requests(): ItemList<RequestRow>
+
+    @POST("api/v1/app/office/requests/{company}/{id}/approve")
+    suspend fun approveRequest(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @POST("api/v1/app/office/requests/{company}/{id}/reject")
+    suspend fun rejectRequest(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @GET("api/v1/app/office/drafts")
+    suspend fun drafts(): ItemList<DraftRow>
+
+    @POST("api/v1/app/office/drafts/{company}/{id}/confirm")
+    suspend fun confirmDraft(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/drafts/{company}/{id}/reject")
+    suspend fun rejectDraft(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
 
     // Investor
     @GET("api/v1/app/investor/projects")

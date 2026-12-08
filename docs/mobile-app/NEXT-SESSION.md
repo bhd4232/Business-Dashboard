@@ -5,6 +5,9 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- ✅ ফেজ ২-এর প্রথম অংশ: O9 KYC যাচাই, O14 ইনভেস্টরের অনুরোধ, O15 নতুন আবেদন (API + app, ১০টা নতুন test)। Office work tab থেকে খোলে। top-up / emergency অনুমোদন আর draft সম্পাদনা ইচ্ছা করে web-এ রাখা (web-এ টাকার form লাগে)। **ফোনে দেখা ও reference ছবির সাথে মেলানো বাকি।**
+- ছোট agent-দের কাজ: `AGENT-TASKS.md` (Money test, CI, app icon), নিজেদের branch `feature/ims-app-<topic>`-এ; শেষ হলে এই branch-এ সাধারণ merge করো।
+- দ্বিতীয় PC-তে Kotlin daemon SDK পড়তে পারে না → `%USERPROFILE%\.gradle\gradle.properties`-এ `kotlin.compiler.execution.strategy=in-process` দেওয়া আছে।
 - ✅ §৩ক শেষ (Warehouse pill, `ill_approvals`/`ill_statement`, সব পেজে একই header)।
 - ✅ 3D redesign: মালিক reference ছবির পাশে ফোনের ছবি রেখে বলেছিলেন "আমারটা 3D, তোমারটা flat"। এখন `Plate3D` (উঁচু tile/card), `CutOctagonShape`, চকচকে গম্বুজ hub, বড় ছবি, চকচকে pill, Plus Jakarta Sans font (`Components.kt`, `Theme.kt`)। বিস্তারিত `DESIGN.md` §৩ ও `UPDATE_NOTES.md`।
 - **শিক্ষা:** design-এর প্রতিটা কাজের পর ফোনের screenshot `final-ceo-home-lime.webp`-এর পাশে রেখে নিজে মিলিয়ে দেখো, তারপর মালিককে জানাও। মালিক পার্থক্য খুব ভালো ধরেন।

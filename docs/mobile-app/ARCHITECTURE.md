@@ -93,13 +93,13 @@ CEO Home (Executive Command Center)
 | O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর তালিকা, আপডেট, রিপোর্ট | `ProjectFinancials`, `ProjectReportService` | ✅ টাকা + ইনভেস্টর · 🔵 রিপোর্ট |
 | O7 | **অনুমোদন / To-do** (Office tile) | যা অপেক্ষায়: টাকা নিশ্চিত, KYC, আবেদন, অনুরোধ, লাভ প্রস্তাব — প্রতিটায় সংখ্যা | Office `Home` to-do | ✅ |
 | O8 | টাকা আসা নিশ্চিত | ইনভেস্টর টাকা পাঠিয়েছে → প্রমাণ দেখে "নিশ্চিত" / "বাতিল" | `PendingMoney`, `MoneyConfirmationService` | ✅ |
-| O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | 🔵 |
+| O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | ✅ |
 | O10 | লাভ প্রস্তাব | প্রতিদিনের অটো প্রস্তাব → দেখে অনুমোদন | `ProfitProposalResource`, `ProposalService` | 🔵 |
 | O11 | Settlement / লাভ বণ্টন | প্রজেক্ট শেষে লাভ ভাগের হিসাব দেখা ও নিশ্চিত | `SettlementService`, `ProjectProfitShareService` | 🔵 |
 | O12 | মূলধন ফেরত | মেয়াদ শেষের ফেরতের তালিকা, প্রমাণ সহ পরিশোধ | `CapitalReturnResource`, `MaturityQueue` | 🔵 |
 | O13 | Payout batch | ব্যাচ অনুমোদন, পরিশোধ হয়েছে চিহ্ন | `PayoutBatchResource` | 🔵 |
-| O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | 🔵 |
-| O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | 🔵 |
+| O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | ✅ (top-up / emergency: web-এ) |
+| O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | ✅ (সম্পাদনা web-এ) |
 | O16 | Support বার্তা | ইনভেস্টরের সাথে কথোপকথন | `SupportThreadResource`, `SupportService` | 🔵 |
 | O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | 🔵 |
 | O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | 🔵 |

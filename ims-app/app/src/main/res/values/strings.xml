@@ -198,4 +198,39 @@
     <string name="field_current_password">Current password</string>
     <string name="password_changed_note">Your password has been changed. Other phones signed in to this account have been signed out.</string>
     <string name="sample_no_change">Not available in sample mode.</string>
+
+    <!-- Phase 2 office pages: O9 KYC review, O14 investor requests, O15 new applications -->
+    <string name="more_office_work">More work</string>
+    <string name="review_view_only">You can look, but your account cannot decide this.</string>
+    <string name="sent_on">Sent on %1$s</string>
+    <string name="sent_on_label">Sent on</string>
+    <string name="reason_given">Reason given: %1$s</string>
+    <string name="kyc_title">KYC review</string>
+    <string name="kyc_dob">Date of birth</string>
+    <string name="kyc_nid">NID number</string>
+    <string name="kyc_checklist">Checklist</string>
+    <string name="kyc_pictures">Pictures</string>
+    <string name="kyc_missing">Missing</string>
+    <string name="kyc_sample_picture">The picture shows here when the app is connected to the server.</string>
+    <string name="kyc_approve">Approve KYC</string>
+    <string name="kyc_approve_q">The investor becomes verified and can put in new money. Yes, approve?</string>
+    <string name="kyc_turn_down">Turn down</string>
+    <string name="kyc_reason_label">Reason (the investor sees it)</string>
+    <string name="requests_title">Investor requests</string>
+    <string name="request_approve">Approve</string>
+    <string name="request_answer">Answer</string>
+    <string name="request_reject">Reject</string>
+    <string name="request_note">Note to the investor</string>
+    <string name="request_reason">Reason (the investor sees this)</string>
+    <string name="request_on_website">This one needs the money details. Approve it on the website.</string>
+    <string name="investor_note">Investor\'s note: %1$s</string>
+    <string name="drafts_title">New applications</string>
+    <string name="draft_ready">Ready to confirm</string>
+    <string name="draft_needs_fixing">Needs fixing</string>
+    <string name="draft_new_investor">New investor</string>
+    <string name="draft_missing_name">Name missing</string>
+    <string name="draft_fix_on_web">Fix it on the website, then confirm it here.</string>
+    <string name="draft_confirm_q">Add this investor to the investor list?</string>
+    <string name="draft_reject">Reject application</string>
+    <string name="draft_reason">Reason (the applicant sees this)</string>
 </resources>

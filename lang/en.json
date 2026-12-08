@@ -1,4 +1,8 @@
 {
+    "Give the applicant a reason.": "Give the applicant a reason.",
+    "Only an application from the investor portal can be rejected here.": "Only an application from the investor portal can be rejected here.",
+    "This request needs the money details. Approve it on the website.": "This request needs the money details. Approve it on the website.",
+    "Write a shorter reason.": "Write a shorter reason.",
     "& Orders": "& Orders",
     ".md or .txt file. Browsers report inconsistent MIME types for .md files, so any file type is accepted here — only its text content is read.": ".md or .txt file. Browsers report inconsistent MIME types for .md files, so any file type is accepted here — only its text content is read.",
     "20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000": "20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000",

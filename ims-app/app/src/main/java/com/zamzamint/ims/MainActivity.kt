@@ -61,6 +61,10 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.InvestorArea
 import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.DraftsScreen
+import com.zamzamint.ims.ui.pages.KycDetailScreen
+import com.zamzamint.ims.ui.pages.KycListScreen
+import com.zamzamint.ims.ui.pages.RequestsScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
 import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
@@ -105,6 +109,10 @@ private object Routes {
     const val ProjectOne = "projects/{company}/{id}"
     const val Money = "money"
     const val Notifications = "notifications"
+    const val Kyc = "kyc"
+    const val KycOne = "kyc/{company}/{id}"
+    const val Requests = "requests"
+    const val Drafts = "drafts"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -298,6 +306,48 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = null,
                     onMoney = { nav.navigate(Routes.Money) },
+                    onKyc = { nav.navigate(Routes.Kyc) },
+                    onRequests = { nav.navigate(Routes.Requests) },
+                    onDrafts = { nav.navigate(Routes.Drafts) },
+                )
+            }
+            composable(Routes.Kyc) {
+                val s = session ?: return@composable
+                KycListScreen(s, load = { repo.kycList(s) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("kyc/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.KycOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                KycDetailScreen(
+                    s,
+                    load = { repo.kyc(s, company, id) },
+                    picture = { document -> repo.kycPicture(s, company, document) },
+                    approve = { repo.approveKyc(s, company, id) },
+                    reject = { reason -> repo.rejectKyc(s, company, id, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Requests) {
+                val s = session ?: return@composable
+                RequestsScreen(
+                    s,
+                    load = { repo.requests(s) },
+                    approve = { row, note -> repo.approveRequest(s, row, note) },
+                    reject = { row, note -> repo.rejectRequest(s, row, note) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Drafts) {
+                val s = session ?: return@composable
+                DraftsScreen(
+                    s,
+                    load = { repo.drafts(s) },
+                    confirm = { row -> repo.confirmDraft(s, row) },
+                    reject = { row, reason -> repo.rejectDraft(s, row, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.Investors) {

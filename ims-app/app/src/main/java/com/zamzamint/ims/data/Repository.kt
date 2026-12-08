@@ -138,6 +138,52 @@ class Repository(private val context: Context) {
         if (!session.sample) call { it.removeMoney(row.companyId, row.kind, row.id, RemoveRequest(reason.trim())) }
     }
 
+    // ---- Office phase 2: O9 KYC, O14 requests, O15 new applications ----
+    // In sample mode an action only shows "not available" (nothing is sent anywhere).
+    suspend fun kycList(session: Session): List<KycRow> =
+        if (session.sample) SampleData.kycList else call { it.kycList() }.items
+
+    suspend fun kyc(session: Session, company: Long, id: Long): KycDetail =
+        if (session.sample) SampleData.kycDetail else call { it.kyc(company, id) }
+
+    /** The picture's bytes, kept in memory only (never written to storage). */
+    suspend fun kycPicture(session: Session, company: Long, document: Long): ByteArray {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val response = call { it.kycPicture(company, document) }
+        if (!response.isSuccessful) throw AppException(if (response.code() == 401) AppError.SignedOut else AppError.Server(response.code()))
+        val body = response.body() ?: throw AppException(AppError.Server(response.code()))
+        return withContext(Dispatchers.IO) { body.use { it.bytes() } }
+    }
+
+    suspend fun approveKyc(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.approveKyc(company, id) }.message }
+
+    suspend fun rejectKyc(session: Session, company: Long, id: Long, reason: String): String? =
+        sampleGuard(session) { call { it.rejectKyc(company, id, ReasonRequest(reason.trim())) }.message }
+
+    suspend fun requests(session: Session): List<RequestRow> =
+        if (session.sample) SampleData.requests else call { it.requests() }.items
+
+    suspend fun approveRequest(session: Session, row: RequestRow, note: String): String? =
+        sampleGuard(session) { call { it.approveRequest(row.companyId, row.id, NoteRequest(note.trim().ifBlank { null })) }.message }
+
+    suspend fun rejectRequest(session: Session, row: RequestRow, note: String): String? =
+        sampleGuard(session) { call { it.rejectRequest(row.companyId, row.id, NoteRequest(note.trim())) }.message }
+
+    suspend fun drafts(session: Session): List<DraftRow> =
+        if (session.sample) SampleData.drafts else call { it.drafts() }.items
+
+    suspend fun confirmDraft(session: Session, row: DraftRow): String? =
+        sampleGuard(session) { call { it.confirmDraft(row.companyId, row.id) }.message }
+
+    suspend fun rejectDraft(session: Session, row: DraftRow, reason: String): String? =
+        sampleGuard(session) { call { it.rejectDraft(row.companyId, row.id, ReasonRequest(reason.trim())) }.message }
+
+    private suspend fun sampleGuard(session: Session, block: suspend () -> String?): String? {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        return block()
+    }
+
     suspend fun notifications(session: Session): List<NotificationRow> = when {
         session.sample -> SampleData.notifications
         session.user.role == AppRole.Office -> call { it.officeNotifications() }.items
@@ -220,7 +266,7 @@ class Repository(private val context: Context) {
             "too_many_attempts" -> AppError.TooMany(body.retryAfter ?: 60)
             "unauthenticated" -> AppError.SignedOut
             "no_permission", "wrong_side" -> AppError.NoPermission
-            "refused", "unavailable" -> AppError.Refused(body.message.orEmpty())
+            "refused", "unavailable", "website_only" -> AppError.Refused(body.message.orEmpty())
             "code_invalid" -> AppError.CodeInvalid
             else -> when {
                 e.code() == 401 -> AppError.SignedOut
@@ -242,10 +288,11 @@ object SampleData {
     val investorUser = AppUser(0, "Investor", AppRole.Investor)
     val ceoHome = CeoHome(
         investmentPool = "5000000.00",
-        officePending = 3,
+        officePending = 4,
         todo = listOf(
             TodoItem("pending_money", "Money to confirm (investments waiting)", 2, "warning"),
             TodoItem("kyc", "KYC waiting for review", 1, "warning"),
+            TodoItem("requests", "Investor requests to answer", 1, "info"),
         ),
         warehouseInStock = true,
         warehouseInTransit = true,
@@ -285,6 +332,27 @@ object SampleData {
     )
     val money = listOf(
         MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Second sample", "250000.00", "bank", "TXN-123", "pending", null, true),
+    )
+    val kycList = listOf(KycRow(1, "Sample Company", 2, "Karima Begum", "01700000002", "pending", "2026-12-01T10:00:00+06:00"))
+    val kycDetail = KycDetail(
+        1, "Sample Company", 2, "Karima Begum", "01700000002", "1990-05-10", "1990123456", "pending", null, "2026-12-01T10:00:00+06:00",
+        listOf(KycPicture("nid_front", "NID front"), KycPicture("nid_back", "NID back"), KycPicture("selfie", "Selfie")),
+        listOf(
+            KycCheck("nid_format", true, "NID number has 10, 13 or 17 digits"),
+            KycCheck("age", true, "Age is 18 or more"),
+            KycCheck("pictures", true, "NID front, NID back and selfie are all there"),
+            KycCheck("unique", true, "NID number is not on another investor"),
+            KycCheck("ocr", null, "OCR is not set up on the server — check the card by eye"),
+        ),
+        canReview = true,
+    )
+    val requests = listOf(
+        RequestRow(1, "Sample Company", "BDT", 1, "withdrawal", "Withdrawal notice", "Rahim Uddin", "01700000001", "P-001 — Sample project", "I need the money in March.", null, "2026-12-02T09:00:00+06:00", true, true, false),
+        RequestRow(1, "Sample Company", "BDT", 2, "top_up", "Add money (top-up)", "Karima Begum", "01700000002", "G-01 · ৳1,00,000 · Bank", null, "100000.00", "2026-12-03T11:00:00+06:00", true, false, false),
+    )
+    val drafts = listOf(
+        DraftRow(1, "Sample Company", "BDT", 1, "Nasima Akter", "01700000003", null, "Investor portal sign-up", true, true, emptyList(), emptyList(), null, null, "2026-12-04T12:00:00+06:00"),
+        DraftRow(1, "Sample Company", "BDT", 2, null, "01700000004", null, "Excel · Row 4", false, false, listOf("Name is missing."), emptyList(), "P-002", "50000.00", "2026-12-04T12:00:00+06:00"),
     )
     val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
     val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))

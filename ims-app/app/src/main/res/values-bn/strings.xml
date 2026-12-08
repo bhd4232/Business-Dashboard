@@ -193,4 +193,39 @@
     <string name="field_current_password">বর্তমান পাসওয়ার্ড</string>
     <string name="password_changed_note">আপনার পাসওয়ার্ড বদলানো হয়েছে। এই অ্যাকাউন্টে অন্য যেসব ফোনে sign in করা ছিল, সেগুলো থেকে বের করে দেওয়া হয়েছে।</string>
     <string name="sample_no_change">নমুনা মোডে এটা করা যায় না।</string>
+
+    <!-- ফেজ ২-এর অফিস পেজ: O9 KYC যাচাই, O14 ইনভেস্টরের অনুরোধ, O15 নতুন আবেদন -->
+    <string name="more_office_work">আরও কাজ</string>
+    <string name="review_view_only">আপনি দেখতে পারবেন, কিন্তু আপনার অ্যাকাউন্ট থেকে এই সিদ্ধান্ত নেওয়া যাবে না।</string>
+    <string name="sent_on">পাঠানো হয়েছে %1$s</string>
+    <string name="sent_on_label">পাঠানোর তারিখ</string>
+    <string name="reason_given">দেওয়া কারণ: %1$s</string>
+    <string name="kyc_title">KYC যাচাই</string>
+    <string name="kyc_dob">জন্ম তারিখ</string>
+    <string name="kyc_nid">NID নম্বর</string>
+    <string name="kyc_checklist">যাচাইয়ের তালিকা</string>
+    <string name="kyc_pictures">ছবি</string>
+    <string name="kyc_missing">নেই</string>
+    <string name="kyc_sample_picture">App server-এর সাথে যুক্ত হলে ছবি এখানে দেখা যাবে।</string>
+    <string name="kyc_approve">KYC অনুমোদন</string>
+    <string name="kyc_approve_q">ইনভেস্টর যাচাইকৃত হবেন এবং নতুন টাকা দিতে পারবেন। অনুমোদন করবেন?</string>
+    <string name="kyc_turn_down">ফেরত দিন</string>
+    <string name="kyc_reason_label">কারণ (ইনভেস্টর দেখবেন)</string>
+    <string name="requests_title">ইনভেস্টরের অনুরোধ</string>
+    <string name="request_approve">অনুমোদন</string>
+    <string name="request_answer">উত্তর দিন</string>
+    <string name="request_reject">বাতিল</string>
+    <string name="request_note">ইনভেস্টরের জন্য নোট</string>
+    <string name="request_reason">কারণ (ইনভেস্টর দেখবেন)</string>
+    <string name="request_on_website">এটাতে টাকার তথ্য লাগে। ওয়েবসাইটে অনুমোদন করুন।</string>
+    <string name="investor_note">ইনভেস্টরের নোট: %1$s</string>
+    <string name="drafts_title">নতুন আবেদন</string>
+    <string name="draft_ready">নিশ্চিত করার জন্য তৈরি</string>
+    <string name="draft_needs_fixing">ঠিক করতে হবে</string>
+    <string name="draft_new_investor">নতুন ইনভেস্টর</string>
+    <string name="draft_missing_name">নাম নেই</string>
+    <string name="draft_fix_on_web">ওয়েবসাইটে ঠিক করুন, তারপর এখানে নিশ্চিত করুন।</string>
+    <string name="draft_confirm_q">এই ইনভেস্টরকে ইনভেস্টর তালিকায় যোগ করবেন?</string>
+    <string name="draft_reject">আবেদন বাতিল</string>
+    <string name="draft_reason">কারণ (আবেদনকারী দেখবেন)</string>
 </resources>

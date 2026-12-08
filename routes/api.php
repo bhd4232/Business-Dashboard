@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
+use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
@@ -148,6 +149,18 @@ Route::prefix('v1/app')
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
             Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
             Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
+            // Phase 2 (O9 KYC review, O14 investor requests, O15 new applications) — docs/mobile-app/TRD.md §2.
+            Route::get('kyc', [MobileAppOfficeReviewController::class, 'kycList']);
+            Route::get('kyc/{company}/{investor}', [MobileAppOfficeReviewController::class, 'kycShow'])->whereNumber(['company', 'investor']);
+            Route::get('kyc/{company}/pictures/{document}', [MobileAppOfficeReviewController::class, 'kycPicture'])->whereNumber(['company', 'document']);
+            Route::post('kyc/{company}/{investor}/approve', [MobileAppOfficeReviewController::class, 'kycApprove'])->whereNumber(['company', 'investor'])->middleware('throttle:30,1');
+            Route::post('kyc/{company}/{investor}/reject', [MobileAppOfficeReviewController::class, 'kycReject'])->whereNumber(['company', 'investor'])->middleware('throttle:30,1');
+            Route::get('requests', [MobileAppOfficeReviewController::class, 'requests']);
+            Route::post('requests/{company}/{id}/approve', [MobileAppOfficeReviewController::class, 'requestApprove'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('requests/{company}/{id}/reject', [MobileAppOfficeReviewController::class, 'requestReject'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('drafts', [MobileAppOfficeReviewController::class, 'drafts']);
+            Route::post('drafts/{company}/{id}/confirm', [MobileAppOfficeReviewController::class, 'draftConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('drafts/{company}/{id}/reject', [MobileAppOfficeReviewController::class, 'draftReject'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
         });
 
         Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {

@@ -42,6 +42,13 @@
 | GET | `office/money` | যে টাকা নিশ্চিত হওয়ার অপেক্ষায় (web-এর `PendingMoney`-এর একই নিয়মে দেখা) | ✅ ১ |
 | POST | `office/money/{company}/{deposit\|investment}/{id}/confirm`, `…/remove` {reason} | টাকা এসেছে / বাদ (`MoneyConfirmationService`, অনুমতি `ims.investments.confirm`) | ✅ ১ |
 | GET | `office/notifications` | স্টাফের নিজের notification | ✅ ১ |
+| GET | `office/kyc`, `office/kyc/{company}/{investor}` | O9 KYC যাচাইয়ের অপেক্ষায় থাকা তালিকা; একজনের ছবি (id), checklist, `can_review` (অনুমতি `ims.kyc.review` বা `investments.manage`, web-এর `KycReviewResource`) | ✅ ২ |
+| GET | `office/kyc/{company}/pictures/{document}` | একটা KYC ছবি (log `ims.kyc_picture_viewed`, `no-store`; app শুধু memory-তে রাখে) | ✅ ২ |
+| POST | `office/kyc/{company}/{investor}/approve`, `…/reject` {reason ≥ ৫ অক্ষর} | `KycService::approve()` / `reject()`, অনুমতি `ims.kyc.review` | ✅ ২ |
+| GET | `office/requests` | O14 অপেক্ষায় থাকা অনুরোধ; প্রতিটায় `can_decide`, `app_can_approve`, `note_required` (`investments.view`) | ✅ ২ |
+| POST | `office/requests/{company}/{id}/approve` {note}, `…/reject` {note} | `InvestorRequestService`; অনুমতি `permissionFor(type)`; top-up / emergency → 422 `website_only` (টাকার form web-এ) | ✅ ২ |
+| GET | `office/drafts` | O15 নতুন আবেদন / import করা draft: `ready`, `issues` (`blockingIssues()`), `is_application` (`investments.manage`) | ✅ ২ |
+| POST | `office/drafts/{company}/{id}/confirm`, `…/reject` {reason} | `InvestorImportService::confirm()`; বাতিল শুধু portal আবেদন (`InvestorOnboardingService::reject()`), অন্যটা 422 `website_only` | ✅ ২ |
 | GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
 | GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
 | GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |

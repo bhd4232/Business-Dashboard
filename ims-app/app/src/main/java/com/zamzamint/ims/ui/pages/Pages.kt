@@ -135,7 +135,7 @@ fun PageFrame(title: String, session: Session, onBack: (() -> Unit)?, art: Strin
 }
 
 @Composable
-private fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
+internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
@@ -152,7 +152,7 @@ private fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null
 
 /** "Nothing here yet", with the empty-state illustration once its file is in the app. */
 @Composable
-private fun Empty(art: String) {
+internal fun Empty(art: String) {
     val id = illustrationId(art)
     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (id != 0) {
@@ -164,7 +164,7 @@ private fun Empty(art: String) {
 }
 
 @Composable
-private fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     SoftCard(Modifier.fillMaxWidth().let { if (onClick != null) it.pressable(onClick) else it }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { content() }
@@ -179,17 +179,17 @@ private fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Un
 }
 
 @Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Amount(text: String, big: Boolean = false) =
+internal fun Amount(text: String, big: Boolean = false) =
     Text(text, fontSize = if (big) 28.sp else 18.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Line(label: String, value: String) {
+internal fun Line(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -197,12 +197,12 @@ private fun Line(label: String, value: String) {
 }
 
 @Composable
-private fun Section(text: String) {
+internal fun Section(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = Ims.Ink, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
 }
 
 @Composable
-private fun Pills(content: @Composable () -> Unit) {
+internal fun Pills(content: @Composable () -> Unit) {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
@@ -237,18 +237,51 @@ fun projectPill(status: String) = when (status) {
 
 // ================================================================ CEO / Office
 
-/** O7 Office work: the to-do lines; money opens its page, the rest is on the web until phase 2. */
+/**
+ * O7 Office work: the to-do lines. Money, KYC and investor requests open their
+ * pages in the app; the rest is on the web for now. New applications (drafts)
+ * are not a to-do line on the web, so they have their own row at the end.
+ */
 @Composable
-fun OfficeWorkScreen(session: Session, load: suspend () -> List<TodoItem>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onMoney: () -> Unit) {
+fun OfficeWorkScreen(
+    session: Session,
+    load: suspend () -> List<TodoItem>,
+    onSignedOut: () -> Unit,
+    onBack: (() -> Unit)?,
+    onMoney: () -> Unit,
+    onKyc: () -> Unit,
+    onRequests: () -> Unit,
+    onDrafts: () -> Unit,
+) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
     PageFrame(stringResource(R.string.office_work_title), session, onBack, art = "ill_approvals") {
         Loadable(load, onSignedOut) { items ->
-            CardList(items, emptyArt = "ill_approvals") { item ->
-                RowCard(onClick = { if (item.key == "pending_money") onMoney() else Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show() }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
-                        StatusPill(item.count.toString(), if (item.tone == "danger") PillTone.Red else PillTone.Lime, big = true)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (items.isEmpty()) item { Empty("ill_approvals") }
+                items(items) { item ->
+                    RowCard(onClick = {
+                        when (item.key) {
+                            "pending_money" -> onMoney()
+                            "kyc" -> onKyc()
+                            "requests" -> onRequests()
+                            else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
+                        }
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            StatusPill(item.count.toString(), if (item.tone == "danger") PillTone.Red else PillTone.Lime, big = true)
+                        }
+                    }
+                }
+                item { Section(stringResource(R.string.more_office_work)) }
+                item {
+                    RowCard(onClick = onDrafts) {
+                        Text(stringResource(R.string.drafts_title), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
                 }
             }
