@@ -1,0 +1,81 @@
+name: Android (IMS App)
+
+# Builds the native Kotlin/Compose IMS Android app (ims-app/) whenever its
+# files change. Runs on the owner's self-hosted runner (same pattern as
+# deploy.yml's build-android job and android-mail.yml).
+on:
+  push:
+    paths:
+      - 'ims-app/**'
+      - '.github/workflows/ims-app.yml'
+  pull_request:
+    paths:
+      - 'ims-app/**'
+      - '.github/workflows/ims-app.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ims-app:
+    runs-on: [self-hosted, linux, X64, zamzam]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Reuses ~/android-sdk on the runner (or installs Google's command-line
+      # tools once if missing). Accepts licenses so Gradle can fetch any
+      # required SDK components for compileSdk 36.
+      - name: Setup Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            if command -v unzip > /dev/null; then
+              unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            else
+              python3 -m zipfile -e "$RUNNER_TEMP/cmdline-tools.zip" "$RUNNER_TEMP/cmdline-tools"
+            fi
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      # local.properties is gitignored; provide the public API base URL here.
+      - name: Create local.properties
+        run: |
+          printf 'imsApiBaseUrl=https://zamzaminv.app/\n' > ims-app/local.properties
+
+      - name: Build debug APK
+        working-directory: ims-app
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      # Also keep the latest 10 debug APKs on the runner in case GitHub
+      # artifact storage quota is full (same fallback as deploy.yml).
+      - name: Keep a copy of the APK on the runner
+        run: |
+          DIR="$HOME/zamzam-ims-apk"
+          mkdir -p "$DIR"
+          cp ims-app/app/build/outputs/apk/debug/app-debug.apk "$DIR/zamzam-ims-debug-${{ github.run_number }}.apk"
+          ls -1t "$DIR"/zamzam-ims-debug-*.apk | tail -n +11 | xargs -r rm -f --
+          echo "- APK kept on the runner: \`$DIR/zamzam-ims-debug-${{ github.run_number }}.apk\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: ims-app-debug-apk
+          path: ims-app/app/build/outputs/apk/debug/app-debug.apk

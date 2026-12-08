@@ -2,6 +2,7 @@
 
 ### Technical Notes
 
+- **IMS app: GitHub Actions workflow (`.github/workflows/ims-app.yml`)** builds the debug APK on the self-hosted runner whenever `ims-app/**` changes on push or pull request and uploads it as an artifact.
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
 
 ### Changed
