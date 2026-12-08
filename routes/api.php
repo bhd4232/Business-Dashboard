@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController
 use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
+use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
@@ -144,6 +145,14 @@ Route::prefix('v1/app')
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {
             // Bell notifications belong to every signed-in staff member (ERP + IMS).
             Route::get('notifications', [MobileAppOfficeController::class, 'notifications']);
+
+            // ERP Orders & Customers (sales.view / sales.update; independent of ims.office.access).
+            Route::get('orders', [MobileAppOfficeOrdersController::class, 'orders']);
+            Route::get('orders/{company}/{order}', [MobileAppOfficeOrdersController::class, 'show'])->whereNumber(['company', 'order']);
+            Route::post('orders/{company}/{order}/stage', [MobileAppOfficeOrdersController::class, 'transitionStage'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            Route::post('orders/{company}/{order}/payment', [MobileAppOfficeOrdersController::class, 'recordPayment'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            Route::get('customers', [MobileAppOfficeOrdersController::class, 'customers']);
+            Route::get('customers/{company}/{customer}', [MobileAppOfficeOrdersController::class, 'customerShow'])->whereNumber(['company', 'customer']);
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);

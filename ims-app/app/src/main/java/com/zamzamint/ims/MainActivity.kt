@@ -74,8 +74,12 @@ import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
+import com.zamzamint.ims.ui.pages.CustomerDetailScreen
+import com.zamzamint.ims.ui.pages.CustomersScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
+import com.zamzamint.ims.ui.pages.OrderDetailScreen
+import com.zamzamint.ims.ui.pages.OrdersScreen
 import com.zamzamint.ims.ui.pages.UpdatesScreen
 import com.zamzamint.ims.ui.pages.BatchDetailScreen
 import com.zamzamint.ims.ui.pages.RequestsScreen
@@ -142,6 +146,10 @@ private object Routes {
     const val Feed = "feed"
     const val Invites = "invites"
     const val AllCompanies = "all-companies"
+    const val Orders = "orders"
+    const val OrderOne = "orders/{company}/{id}"
+    const val Customers = "customers"
+    const val CustomerOne = "customers/{company}/{id}"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -347,6 +355,7 @@ fun ImsApp() {
                         StaffArea.ImsInvestors -> nav.navigate(Routes.Investors)
                         StaffArea.ImsProjects -> nav.navigate(Routes.Projects)
                         StaffArea.ImsCompanies -> nav.navigate(Routes.AllCompanies)
+                        StaffArea.Orders -> nav.navigate(Routes.Orders)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
                 }
@@ -498,6 +507,50 @@ fun ImsApp() {
             composable(Routes.AllCompanies) {
                 val s = session ?: return@composable
                 CompaniesScreen(s, load = { repo.companies(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Orders) {
+                val s = session ?: return@composable
+                OrdersScreen(
+                    s,
+                    load = { status, q -> repo.orders(s, status, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onCustomers = { nav.navigate(Routes.Customers) },
+                    onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                )
+            }
+            composable(Routes.OrderOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                OrderDetailScreen(
+                    s,
+                    load = { repo.order(s, company, id) },
+                    onChangeStage = { stage, reason -> repo.transitionOrderStage(s, company, id, stage, reason) },
+                    onAddPayment = { amount, method, note -> repo.recordOrderPayment(s, company, id, amount, method, note) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Customers) {
+                val s = session ?: return@composable
+                CustomersScreen(
+                    s,
+                    load = { q -> repo.customers(s, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenCustomer = { c -> nav.navigate("customers/${c.companyId}/${c.id}") },
+                )
+            }
+            composable(Routes.CustomerOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                CustomerDetailScreen(
+                    s,
+                    load = { repo.customer(s, company, id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenOrder = { cId, oId -> nav.navigate("orders/$cId/$oId") },
+                )
             }
             composable(Routes.Proposals) {
                 val s = session ?: return@composable

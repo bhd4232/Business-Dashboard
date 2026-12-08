@@ -408,4 +408,38 @@
     <string name="erp_reports">Sales Reports</string>
     <string name="erp_email_sms">Email &amp; SMS</string>
     <string name="erp_resellers">Resellers</string>
+
+    <!-- ERP Orders & Customers -->
+    <string name="orders_title">Orders</string>
+    <string name="customers_title">Customers</string>
+    <string name="orders_search_hint">Search invoice, name or phone</string>
+    <string name="order_status_all">All (%1$d)</string>
+    <string name="order_status_confirmed">Confirmed (%1$d)</string>
+    <string name="order_status_processing">Processing (%1$d)</string>
+    <string name="order_status_shipping">Shipping (%1$d)</string>
+    <string name="order_status_completed">Completed (%1$d)</string>
+    <string name="order_items_count">%1$d items</string>
+    <string name="order_due_label">Due</string>
+    <string name="order_paid_label">Paid</string>
+    <string name="order_total_label">Total</string>
+    <string name="order_subtotal_label">Subtotal</string>
+    <string name="order_discount_label">Discount</string>
+    <string name="order_shipping_label">Shipping</string>
+    <string name="order_customer_section">Customer</string>
+    <string name="order_items_section">Items</string>
+    <string name="order_totals_section">Bill summary</string>
+    <string name="order_courier_section">Courier</string>
+    <string name="order_payments_section">Payments</string>
+    <string name="order_change_stage">Change stage</string>
+    <string name="order_add_payment">Add payment</string>
+    <string name="order_stage_reason">Reason (required)</string>
+    <string name="order_payment_amount">Amount</string>
+    <string name="order_payment_method">Payment method</string>
+    <string name="order_payment_note">Note (optional)</string>
+    <string name="order_save">Save</string>
+    <string name="order_cancel_action">Cancel</string>
+    <string name="order_call_customer">Call</string>
+    <string name="customer_orders_count">%1$d orders</string>
+    <string name="customer_purchased">Total purchased</string>
+    <string name="customer_recent_orders">Recent orders</string>
 </resources>

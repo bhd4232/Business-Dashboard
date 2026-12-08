@@ -403,4 +403,38 @@
     <string name="erp_reports">বিক্রির রিপোর্ট</string>
     <string name="erp_email_sms">ইমেইল ও SMS</string>
     <string name="erp_resellers">রিসেলার</string>
+
+    <!-- ERP Orders & Customers -->
+    <string name="orders_title">অর্ডার</string>
+    <string name="customers_title">কাস্টমার</string>
+    <string name="orders_search_hint">ইনভয়েস, নাম বা ফোন খুঁজুন</string>
+    <string name="order_status_all">সব (%1$d)</string>
+    <string name="order_status_confirmed">নিশ্চিত (%1$d)</string>
+    <string name="order_status_processing">প্রস্তুত (%1$d)</string>
+    <string name="order_status_shipping">পথে (%1$d)</string>
+    <string name="order_status_completed">সম্পন্ন (%1$d)</string>
+    <string name="order_items_count">%1$dটি পণ্য</string>
+    <string name="order_due_label">বাকি</string>
+    <string name="order_paid_label">জমা</string>
+    <string name="order_total_label">মোট</string>
+    <string name="order_subtotal_label">পণ্যের দাম</string>
+    <string name="order_discount_label">ছাড়</string>
+    <string name="order_shipping_label">ডেলিভারি চার্জ</string>
+    <string name="order_customer_section">কাস্টমার</string>
+    <string name="order_items_section">পণ্য তালিকা</string>
+    <string name="order_totals_section">টাকার হিসাব</string>
+    <string name="order_courier_section">কুরিয়ার</string>
+    <string name="order_payments_section">পেমেন্ট ইতিহাস</string>
+    <string name="order_change_stage">ধাপ বদলান</string>
+    <string name="order_add_payment">পেমেন্ট নিন</string>
+    <string name="order_stage_reason">কারণ (আবশ্যক)</string>
+    <string name="order_payment_amount">টাকার পরিমাণ</string>
+    <string name="order_payment_method">পেমেন্টের মাধ্যম</string>
+    <string name="order_payment_note">নোট (ইচ্ছা হলে)</string>
+    <string name="order_save">সংরক্ষণ করুন</string>
+    <string name="order_cancel_action">বাতিল</string>
+    <string name="order_call_customer">কল করুন</string>
+    <string name="customer_orders_count">%1$dটি অর্ডার</string>
+    <string name="customer_purchased">মোট ক্রয়</string>
+    <string name="customer_recent_orders">সাম্প্রতিক অর্ডার</string>
 </resources>

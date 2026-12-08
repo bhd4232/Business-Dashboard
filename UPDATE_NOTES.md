@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: owner vs staff role split, Staff ERP home and corner view switcher; helper tasks 16–19 merged
+## 2026-12-08 (latest) — IMS Android app: ERP Orders & Customers module (list, detail, stage transition, order payment, customers)
+
+Owner (Bangla, 2026-12-08): chose option 1 — Orders / Sales module next from `ORDERS-API-PLAN.md`.
+
+- **Server:** new `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php` + 6 routes in `routes/api.php` (`GET office/orders`, `GET office/orders/{company}/{order}`, `POST office/orders/{company}/{order}/stage`, `POST office/orders/{company}/{order}/payment`, `GET office/customers`, `GET office/customers/{company}/{customer}`). Placed under `AuthenticateMobileApp:office` (outside `EnsureMobileImsOfficeAccess`) so `sales_staff` can use them; each endpoint checks `sales.view` / `sales.update` and scopes to `MobileAppStaffAccess::companiesFor($user)`. Uses `OrderStatusWorkflowService::transition()`, `OrderPayment`, `OrderDeliveryService::completeWhenSettled()`, and `CustomerOrderSummaryService::for()` directly — no invented business rules. New `tests/Feature/Api/MobileAppOrdersApiTest.php`.
+- **App:** `data/Api.kt` (Orders & Customers DTOs + 6 Retrofit calls), `data/Repository.kt` (6 methods + sample orders/customers data), new `ui/pages/OrdersScreens.kt` (`OrdersScreen` with status filter counts & search, `OrderDetailScreen` with one-tap call, stage picker dialog with required reason, and add-payment dialog, `CustomersScreen`, `CustomerDetailScreen`), `ui/home/StaffHomeScreen.kt` (Orders & Sales tile now live), `MainActivity.kt` (4 new routes), 32 new bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Helper agent:** added task 23 (`ApiJsonOrdersTest.kt`) in `docs/mobile-app/AGENT-TASKS.md`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParityTest|TranslationParity"` — 83 passed (44,662 assertions); `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: owner vs staff role split, Staff ERP home and corner view switcher; helper tasks 16–19 merged
 
 Owner (Bangla, 2026-12-08): Super Admin / Executive Command Center and office staff who control the app can switch between both views via a quiet, unhighlighted button in a corner of More/Settings; follow standard ERP industry patterns for the rest.
 

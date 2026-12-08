@@ -124,6 +124,31 @@ class Repository(private val context: Context) {
     suspend fun investorHome(session: Session): InvestorHome =
         if (session.sample) SampleData.investorHome else call { it.investorHome() }
 
+    // ---- ERP Orders & Customers ----
+    suspend fun orders(session: Session, status: String?, q: String): OrderList =
+        if (session.sample) SampleData.orders(status, q)
+        else call { it.orders(status?.takeIf { it.isNotBlank() && it != "all" }, q.trim().ifBlank { null }) }
+
+    suspend fun order(session: Session, company: Long, id: Long): OrderDetail =
+        if (session.sample) SampleData.orderDetail else call { it.order(company, id) }
+
+    suspend fun transitionOrderStage(session: Session, company: Long, id: Long, stage: String, reason: String?): OrderDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.transitionOrderStage(company, id, OrderStageRequest(stage, reason?.trim()?.ifBlank { null })) }
+    }
+
+    suspend fun recordOrderPayment(session: Session, company: Long, id: Long, amount: String, method: String, note: String?): OrderDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.recordOrderPayment(company, id, OrderPaymentRequest(amount.trim(), method, note?.trim()?.ifBlank { null })) }
+    }
+
+    suspend fun customers(session: Session, q: String): List<CustomerRow> =
+        if (session.sample) SampleData.customers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
+        else call { it.customers(q.trim().ifBlank { null }) }.items
+
+    suspend fun customer(session: Session, company: Long, id: Long): CustomerDetail =
+        if (session.sample) SampleData.customerDetail else call { it.customer(company, id) }
+
     // ---- Office ----
     suspend fun investors(session: Session, q: String): List<InvestorRow> =
         if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
@@ -627,6 +652,57 @@ object SampleData {
         StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
     )
     val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
+    private val sampleOrders = listOf(
+        OrderRow(1, "Sample Company", "BDT", 101, "ORD-2026-0101", "Rahim Uddin", "01711000111", "2026-12-08", "confirmed", "confirmed", "Confirmed", "courier", "not_booked", null, 2, "4500.00", "1500.00", "3000.00"),
+        OrderRow(1, "Sample Company", "BDT", 102, "ORD-2026-0102", "Karima Begum", "01722000222", "2026-12-07", "processing", "shipping", "Shipping", "courier", "in_transit", "SF-99812", 1, "2200.00", "0.00", "2200.00"),
+        OrderRow(1, "Sample Company", "BDT", 103, "ORD-2026-0103", "Selim Reza", "01733000333", "2026-12-06", "completed", "completed", "Completed", "pickup", "delivered", null, 3, "8400.00", "8400.00", "0.00"),
+    )
+    fun orders(status: String?, q: String): OrderList {
+        val filtered = sampleOrders.filter { row ->
+            (status.isNullOrBlank() || status == "all" || row.stage == status) &&
+                (q.isBlank() || row.orderNumber.contains(q, true) || row.customerName.contains(q, true) || (row.customerPhone?.contains(q, true) == true))
+        }
+        return OrderList(
+            counts = OrderCounts(all = 3, confirmed = 1, processing = 0, shipping = 1, completed = 1),
+            items = filtered,
+        )
+    }
+    val orderDetail = OrderDetail(
+        companyId = 1, companyName = "Sample Company", currency = "BDT", id = 101,
+        orderNumber = "ORD-2026-0101", orderDate = "2026-12-08", status = "confirmed", stage = "confirmed", stageLabel = "Confirmed",
+        deliveryMethod = "courier", deliveryStatus = "not_booked", note = "Deliver before 5 PM",
+        customerId = 1, customerName = "Rahim Uddin", customerPhone = "01711000111", customerAddress = "House 12, Road 4, Mirpur, Dhaka",
+        subtotal = "4500.00", discount = "0.00", shippingFee = "0.00", totalAmount = "4500.00", paidAmount = "1500.00", dueAmount = "3000.00",
+        courier = null, canUpdate = true,
+        allowedStages = listOf(
+            OrderStageOption("processing", "Processing", false),
+            OrderStageOption("shipping", "Shipping", false),
+            OrderStageOption("delivered", "Delivered", false),
+            OrderStageOption("completed", "Completed", false),
+            OrderStageOption("cancelled", "Cancelled", true),
+        ),
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("mobile_banking", "Mobile Banking"), Choice("bank", "Bank")),
+        items = listOf(
+            OrderItemRow(1, "Solar Table Fan", "White", 2, "1800.00", "3600.00"),
+            OrderItemRow(2, "Mini LED Light", null, 1, "900.00", "900.00"),
+        ),
+        payments = listOf(
+            OrderPaymentRow(1, "1500.00", "Mobile Banking", "advance", "2026-12-08", "bKash advance"),
+        ),
+    )
+    val customers = listOf(
+        CustomerRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01711000111", "Mirpur, Dhaka", "regular", 4, "3000.00"),
+        CustomerRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01722000222", "Uttara, Dhaka", "wholesale", 9, "2200.00"),
+    )
+    val customerDetail = CustomerDetail(
+        companyId = 1, companyName = "Sample Company", currency = "BDT", id = 1,
+        name = "Rahim Uddin", phone = "01711000111", email = "rahim@example.com", address = "House 12, Road 4, Mirpur, Dhaka",
+        customerType = "regular", ordersCount = 4, totalPurchased = "18500.00", totalPaid = "15500.00", dueAmount = "3000.00",
+        recentOrders = listOf(
+            CustomerOrderRef(101, "ORD-2026-0101", "2026-12-08", "confirmed", "Confirmed", "4500.00", "3000.00"),
+            CustomerOrderRef(98, "ORD-2026-0098", "2026-11-28", "completed", "Completed", "6000.00", "0.00"),
+        ),
+    )
     fun profile(user: AppUser) = ProfileInfo(
         name = user.name,
         role = user.role,

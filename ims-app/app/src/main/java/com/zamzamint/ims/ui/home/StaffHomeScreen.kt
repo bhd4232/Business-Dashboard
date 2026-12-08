@@ -93,6 +93,7 @@ private data class ErpModuleTile(
     val titleRes: Int,
     val icon: ImageVector,
     val permitted: Boolean,
+    val live: Boolean = false,
 )
 
 @Composable
@@ -161,7 +162,7 @@ fun StaffHomeScreen(
                                     ErpModuleCard(
                                         title = stringResource(mod.titleRes),
                                         icon = mod.icon,
-                                        tag = stringResource(R.string.soon),
+                                        tag = if (mod.live) null else stringResource(R.string.soon),
                                         onClick = { onOpen(mod.area) },
                                         modifier = Modifier.weight(1f),
                                     )
@@ -213,7 +214,7 @@ fun StaffHomeScreen(
 }
 
 private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
-    ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Rounded.ShoppingCart, user.hasPermission("sales.view") || user.hasPermission("crm.view")),
+    ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Rounded.ShoppingCart, user.hasPermission("sales.view") || user.hasPermission("crm.view"), live = true),
     ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Rounded.LocalShipping, user.hasPermission("sales.view")),
     ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Rounded.Inventory2, user.hasPermission("inventory.view")),
     ErpModuleTile(StaffArea.Inventory, R.string.erp_inventory, Icons.Rounded.Warehouse, user.hasPermission("inventory.view")),
@@ -271,7 +272,7 @@ private fun SectionLabel(text: String) {
 private fun ErpModuleCard(
     title: String,
     icon: ImageVector,
-    tag: String,
+    tag: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -291,16 +292,18 @@ private fun ErpModuleCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(Ims.LimeSoft),
+                    Modifier.size(38.dp).clip(CircleShape).background(if (tag == null) Ims.Lime else Ims.LimeSoft),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
                 }
-                Text(
-                    tag,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Ims.TextMuted,
-                )
+                if (tag != null) {
+                    Text(
+                        tag,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Ims.TextMuted,
+                    )
+                }
             }
             Text(
                 title,

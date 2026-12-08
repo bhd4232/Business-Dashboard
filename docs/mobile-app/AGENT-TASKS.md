@@ -38,6 +38,7 @@
 | [ ] | ২০ | Role-split JSON ও permission unit test | `feature/ims-app-role-split-tests` | বাকি |
 | [ ] | ২১ | Courier ও Fraud Check-এর API নকশা | `feature/ims-app-courier-plan` | বাকি |
 | [ ] | ২২ | Email/SMS ও Sales Report-এর API নকশা | `feature/ims-app-email-report-plan` | বাকি |
+| [ ] | ২৩ | Orders ও Customers-এর JSON unit test | `feature/ims-app-orders-json-tests` | বাকি |
 
 > **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08), এবং মালিক বনাম কর্মচারীর Role Split + Staff ERP Home শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
 > মূল agent এখন O17–O19 করছে (`OfficeOutreachController.php`, `Api.kt`, `Repository.kt`, নতুন app screen, `routes/api.php`, `lang/*.json`)। এই file-গুলো ছোঁবে না।
@@ -278,3 +279,13 @@
   - `EmailInbox`, `OutboundEmailService`, `EmailThreadQuery`, `BroadcastResource`, `ReportService`, `AccountBalanceService`।
   - মালিকের 3D Command Center থেকে সরাসরি ইমেইল দেখা/পাঠানো ও আজকের সেলস overview, আর কর্মচারীর ERP রিপোর্ট/ইমেইল ইনবক্সের route, permission ও screen।
 - কোনো code বদলাবে না। শুধু এই file।
+
+## কাজ ২৩ — Orders ও Customers-এর JSON unit test
+
+- নতুন file: `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonOrdersTest.kt`
+- `ApiJsonTest.kt`-এর একই `Json` setting ব্যবহার করো।
+- `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php` পড়ে JSON আকার নাও, আর যাচাই করো:
+  - `OrderList` (`counts` + `items`, nullable `tracking_code`/`customer_phone`)
+  - `OrderDetail` (`items`, `payments`, `allowed_stages` with `reason_required`, `payment_methods`, nullable `courier`)
+  - `CustomerRow` ও `CustomerDetail` (`recent_orders`, টাকার মান decimal string)
+- চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।

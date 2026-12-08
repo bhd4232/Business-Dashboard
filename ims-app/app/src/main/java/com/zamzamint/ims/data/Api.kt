@@ -986,6 +986,25 @@ interface ImsApi {
     @GET("api/v1/app/office/companies")
     suspend fun companies(): ItemList<CompanyBoard>
 
+    // ERP Orders & Customers
+    @GET("api/v1/app/office/orders")
+    suspend fun orders(@Query("status") status: String? = null, @Query("q") q: String? = null): OrderList
+
+    @GET("api/v1/app/office/orders/{company}/{id}")
+    suspend fun order(@Path("company") company: Long, @Path("id") id: Long): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/stage")
+    suspend fun transitionOrderStage(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderStageRequest): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/payment")
+    suspend fun recordOrderPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderPaymentRequest): OrderDetail
+
+    @GET("api/v1/app/office/customers")
+    suspend fun customers(@Query("q") q: String? = null): ItemList<CustomerRow>
+
+    @GET("api/v1/app/office/customers/{company}/{id}")
+    suspend fun customer(@Path("company") company: Long, @Path("id") id: Long): CustomerDetail
+
     // Investor
     @GET("api/v1/app/investor/projects")
     suspend fun myProjects(): ItemList<MyProject>
@@ -1009,6 +1028,160 @@ interface ImsApi {
     @GET("api/v1/app/investor/notifications")
     suspend fun investorNotifications(): ItemList<NotificationRow>
 }
+
+// ---- ERP Orders & Customers DTOs ----
+
+@Serializable
+data class OrderCounts(
+    val all: Int = 0,
+    val confirmed: Int = 0,
+    val processing: Int = 0,
+    val shipping: Int = 0,
+    val completed: Int = 0,
+)
+
+@Serializable
+data class OrderRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("order_date") val orderDate: String? = null,
+    val status: String = "",
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("delivery_method") val deliveryMethod: String = "courier",
+    @SerialName("delivery_status") val deliveryStatus: String = "",
+    @SerialName("tracking_code") val trackingCode: String? = null,
+    @SerialName("items_count") val itemsCount: Int = 0,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class OrderList(
+    val counts: OrderCounts = OrderCounts(),
+    val items: List<OrderRow> = emptyList(),
+)
+
+@Serializable
+data class OrderCourierInfo(
+    val provider: String? = null,
+    @SerialName("tracking_code") val trackingCode: String? = null,
+    val status: String = "",
+)
+
+@Serializable
+data class OrderStageOption(
+    val key: String,
+    val label: String,
+    @SerialName("reason_required") val reasonRequired: Boolean = false,
+)
+
+@Serializable
+data class OrderItemRow(
+    val id: Long,
+    val name: String,
+    val variant: String? = null,
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: String = "0.00",
+    val subtotal: String = "0.00",
+)
+
+@Serializable
+data class OrderPaymentRow(
+    val id: Long,
+    val amount: String = "0.00",
+    val method: String = "",
+    val type: String = "",
+    @SerialName("paid_at") val paidAt: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+data class OrderDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("order_date") val orderDate: String? = null,
+    val status: String = "",
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("delivery_method") val deliveryMethod: String = "courier",
+    @SerialName("delivery_status") val deliveryStatus: String = "",
+    val note: String? = null,
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("customer_address") val customerAddress: String? = null,
+    val subtotal: String = "0.00",
+    val discount: String = "0.00",
+    @SerialName("shipping_fee") val shippingFee: String = "0.00",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    val courier: OrderCourierInfo? = null,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("allowed_stages") val allowedStages: List<OrderStageOption> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+    val items: List<OrderItemRow> = emptyList(),
+    val payments: List<OrderPaymentRow> = emptyList(),
+)
+
+@Serializable
+data class OrderStageRequest(val stage: String, val reason: String? = null)
+
+@Serializable
+data class OrderPaymentRequest(val amount: String, val method: String, val note: String? = null)
+
+@Serializable
+data class CustomerRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    val address: String? = null,
+    @SerialName("customer_type") val customerType: String = "regular",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class CustomerOrderRef(
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("order_date") val orderDate: String? = null,
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class CustomerDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    @SerialName("customer_type") val customerType: String = "regular",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("total_purchased") val totalPurchased: String = "0.00",
+    @SerialName("total_paid") val totalPaid: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    @SerialName("recent_orders") val recentOrders: List<CustomerOrderRef> = emptyList(),
+)
 
 object ApiFactory {
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
