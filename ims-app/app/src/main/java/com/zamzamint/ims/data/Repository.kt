@@ -586,6 +586,29 @@ class Repository(private val context: Context) {
     suspend fun addPaymentAccount(session: Session, body: NewPaymentAccount): String? =
         sampleGuard(session) { call { it.addPaymentAccount(body) }.message }
 
+    // I11 KYC and I6 Agreements
+    suspend fun myKyc(session: Session): KycList =
+        if (session.sample) SampleData.myKyc else call { it.myKyc() }
+
+    suspend fun sendKyc(session: Session, form: KycForm): String? = sampleGuard(session) {
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> {
+            put("company_id", form.companyId.toString().toRequestBody(text))
+            if (form.nidNumber.isNotBlank()) put("nid_number", form.nidNumber.trim().toRequestBody(text))
+            if (form.dateOfBirth.isNotBlank()) put("date_of_birth", form.dateOfBirth.trim().toRequestBody(text))
+        }
+        val parts = listOf("nid_front" to form.nidFront, "nid_back" to form.nidBack, "selfie" to form.selfie).map { (name, p) ->
+            MultipartBody.Part.createFormData(name, "$name.jpg", p.bytes.toRequestBody(p.type.toMediaType()))
+        }
+        call { it.sendKyc(fields, parts) }.message
+    }
+
+    suspend fun myAgreements(session: Session): AgreementList =
+        if (session.sample) SampleData.myAgreements else call { it.myAgreements() }
+
+    suspend fun acceptAgreement(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.acceptAgreement(company, id) }.message }
+
     /** Saves the document in the app's private cache (never shared storage) and returns the file. */
     suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -876,6 +899,22 @@ object SampleData {
     val myRequests = listOf(
         MyRequestRow(1, 2, "Sample Company", "BDT", "reinvest", "Payout choice (withdraw or reinvest)", "P-000 — Earlier project", "60000.00", "approved", "Approved", "Done, reinvested.", "2026-11-20", false),
         MyRequestRow(1, 3, "Sample Company", "BDT", "withdrawal", "Withdrawal notice", "P-001 — Sample project", null, "pending", "Pending", null, "2026-12-06", true),
+    )
+
+    val myKyc = KycList(
+        listOf(KycItem(companyId = 1, company = "ZamZam International", status = "not_submitted", statusLabel = "Not sent", canSend = true, needsNidNumber = true, needsDateOfBirth = true)),
+    )
+
+    val myAgreements = AgreementList(
+        waiting = listOf(
+            AgreementRow(
+                companyId = 1, company = "ZamZam International", id = 3, title = "Investor agreement", version = 2,
+                body = "1. The money is invested in the project you choose.\n2. Profit is shared as written in the project.\n3. The capital comes back at the end of the project term.",
+            ),
+        ),
+        accepted = listOf(
+            AgreementRow(companyId = 1, company = "ZamZam International", id = 1, title = "Investor agreement", version = 1, body = "The first version of the investor agreement.", acceptedAt = "2026-03-02T10:15:00+06:00"),
+        ),
     )
 
     val mySupport = InvestorSupportList(

@@ -1180,6 +1180,20 @@ interface ImsApi {
 
     @POST("api/v1/app/investor/account/payment-accounts")
     suspend fun addPaymentAccount(@Body body: NewPaymentAccount): OkMessage
+
+    // I11 KYC and I6 Agreements
+    @GET("api/v1/app/investor/kyc")
+    suspend fun myKyc(): KycList
+
+    @Multipart
+    @POST("api/v1/app/investor/kyc")
+    suspend fun sendKyc(@PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part pictures: List<MultipartBody.Part>): OkMessage
+
+    @GET("api/v1/app/investor/agreements")
+    suspend fun myAgreements(): AgreementList
+
+    @POST("api/v1/app/investor/agreements/{company}/{id}/accept")
+    suspend fun acceptAgreement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
 }
 
 // ---- Investor Portal phase 2 DTOs (I12 My businesses, I7 Requests) ----
@@ -2008,3 +2022,37 @@ object ApiFactory {
             .create(ImsApi::class.java)
     }
 }
+
+// ---- I11 KYC and I6 Agreements ----
+
+@Serializable
+data class KycList(val items: List<KycItem> = emptyList())
+
+@Serializable
+data class KycItem(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val status: String = "not_submitted",
+    @SerialName("status_label") val statusLabel: String = "",
+    val note: String? = null,
+    @SerialName("can_send") val canSend: Boolean = false,
+    @SerialName("needs_nid_number") val needsNidNumber: Boolean = false,
+    @SerialName("needs_date_of_birth") val needsDateOfBirth: Boolean = false,
+)
+
+/** The three KYC pictures (JPEG) and the details the web form asks for only when missing. */
+class KycForm(val companyId: Long, val nidFront: Photo, val nidBack: Photo, val selfie: Photo, val nidNumber: String = "", val dateOfBirth: String = "")
+
+@Serializable
+data class AgreementList(val waiting: List<AgreementRow> = emptyList(), val accepted: List<AgreementRow> = emptyList())
+
+@Serializable
+data class AgreementRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val title: String = "",
+    val version: Int = 0,
+    val body: String = "",
+    @SerialName("accepted_at") val acceptedAt: String? = null,
+)

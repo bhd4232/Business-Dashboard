@@ -661,4 +661,36 @@
     <string name="payment_service">Service</string>
     <string name="payment_mobile">Mobile number</string>
     <string name="payment_account_send">Send for approval</string>
+
+    <!-- I11 KYC and I6 Agreements -->
+    <string name="my_kyc_title">KYC</string>
+    <string name="kyc_not_open">KYC opens here once your company runs the new investor system. Until then the office takes care of it.</string>
+    <string name="kyc_tip">Lay the card flat in good light, without glare. The scanner finds the card\'s edges and straightens it for you.</string>
+    <string name="kyc_nid_number">NID number</string>
+    <string name="kyc_date_of_birth">Date of birth (year-month-day)</string>
+    <string name="kyc_nid_front">Front of the NID card</string>
+    <string name="kyc_nid_back">Back of the NID card</string>
+    <string name="kyc_selfie">A selfie (your face, clearly)</string>
+    <string name="kyc_scan">Scan</string>
+    <string name="kyc_take_selfie">Take</string>
+    <string name="kyc_again">Again</string>
+    <string name="kyc_send">Send for checking</string>
+    <string name="kyc_your_kyc">Your KYC</string>
+    <string name="kyc_state_verified">Your KYC is verified. Nothing more to do here.</string>
+    <string name="kyc_state_pending">The office is checking your pictures. You can send them again if you took a wrong one.</string>
+    <string name="kyc_state_rejected">Please take the pictures again and send them.</string>
+    <string name="kyc_state_new">New money can be put in only after your KYC is verified. It takes three pictures.</string>
+    <string name="kyc_not_accepted">Not accepted: %1$s</string>
+    <string name="kyc_picture_ready">Ready</string>
+    <string name="kyc_picture_missing">Not taken yet</string>
+    <string name="agreements_title">Agreements</string>
+    <string name="agreements_waiting">Waiting for you to accept</string>
+    <string name="agreements_accepted">Accepted</string>
+    <string name="agreements_none_waiting">Nothing waiting for you to accept.</string>
+    <string name="agreements_version">Version %1$d</string>
+    <string name="agreements_agree">I have read and agree</string>
+    <string name="agreements_confirm">I have read and agree to the %1$s.</string>
+    <string name="agreements_accepted_on">Accepted on %1$s</string>
+    <string name="agreements_read">Read</string>
+    <string name="agreements_hide">Hide</string>
 </resources>

@@ -178,6 +178,8 @@ fun MyAccountScreen(
     session: Session,
     load: suspend () -> InvestorAccountDetails,
     onAddPayment: () -> Unit,
+    onKyc: () -> Unit,
+    onAgreements: () -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -216,6 +218,12 @@ fun MyAccountScreen(
                     }
                 }
                 item { NoteBento(stringResource(R.string.my_account_change_note)) }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AccountLinkTile(stringResource(R.string.my_kyc_title), Icons.Rounded.Badge, Pastel.Sky, Modifier.weight(1f), onKyc)
+                        AccountLinkTile(stringResource(R.string.agreements_title), Icons.Rounded.Description, Pastel.Peach, Modifier.weight(1f), onAgreements)
+                    }
+                }
 
                 if (!d.isCompany) {
                     item { SoftSection(stringResource(R.string.nominees_title)) }
@@ -246,6 +254,16 @@ fun MyAccountScreen(
                 item { Spacer(Modifier.height(pageBottom())) }
             }
         }
+    }
+}
+
+/** A small Bento tile that opens a page (KYC, agreements). */
+@Composable
+private fun AccountLinkTile(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tone: Pastel, modifier: Modifier, onClick: () -> Unit) {
+    BentoCard(modifier, onClick = onClick) {
+        PastelBadge(icon, tone, 40.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1)
     }
 }
 

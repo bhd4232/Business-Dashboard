@@ -105,6 +105,8 @@ import com.zamzamint.ims.ui.pages.MyBusinessesScreen
 import com.zamzamint.ims.ui.pages.MySupportScreen
 import com.zamzamint.ims.ui.pages.NewQuestionScreen
 import com.zamzamint.ims.ui.pages.MyAccountScreen
+import com.zamzamint.ims.ui.pages.MyAgreementsScreen
+import com.zamzamint.ims.ui.pages.MyKycScreen
 import com.zamzamint.ims.ui.pages.AddPaymentAccountScreen
 import com.zamzamint.ims.ui.pages.MyRequestsScreen
 import com.zamzamint.ims.ui.pages.NewRequestScreen
@@ -197,6 +199,8 @@ private object Routes {
     const val MySupportThread = "my-support/{company}/{id}"
     fun mySupportThread(company: Long, id: Long) = "my-support/$company/$id"
     const val MyAccount = "my-account"
+    const val MyKyc = "my-kyc"
+    const val MyAgreements = "my-agreements"
     const val AddPayment = "my-account/payment/new"
     const val Documents = "documents"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
@@ -914,7 +918,15 @@ fun ImsApp() {
             }
             composable(Routes.MyAccount) {
                 val s = session ?: return@composable
-                MyAccountScreen(s, load = { repo.myAccount(s) }, onAddPayment = { nav.navigate(Routes.AddPayment) }, onSignedOut = ::signedOut, onBack = back)
+                MyAccountScreen(s, load = { repo.myAccount(s) }, onAddPayment = { nav.navigate(Routes.AddPayment) }, onKyc = { nav.navigate(Routes.MyKyc) }, onAgreements = { nav.navigate(Routes.MyAgreements) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.MyKyc) {
+                val s = session ?: return@composable
+                MyKycScreen(s, load = { repo.myKyc(s) }, onSend = { form -> repo.sendKyc(s, form) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.MyAgreements) {
+                val s = session ?: return@composable
+                MyAgreementsScreen(s, load = { repo.myAgreements(s) }, onAccept = { a -> repo.acceptAgreement(s, a.companyId, a.id) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.AddPayment) {
                 val s = session ?: return@composable

@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 2 (Support + My details)
+## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 3 (KYC with Google's scanner + agreements), work shared with a second agent
+
+Owner (Bangla, 2026-12-08): use Google's document scanner instead of building our own; share the work with the stronger second agent (Antigravity) so it goes faster; push only when the owner says so.
+
+- **Server:** `app/Http/Controllers/Api/MobileApp/InvestorKycController.php` — `GET investor/kyc`, `POST investor/kyc` (I11, multipart `nid_front`, `nid_back`, `selfie`, plus `nid_number` / `date_of_birth` only when the investor has none; same 8 MB image rule as the web form; `KycService::submit` as `investor`; only companies where IMS is live; a verified KYC is refused), `GET investor/agreements`, `POST investor/agreements/{company}/{template}/accept` (I6, `AgreementService::outstanding` / `accept`; only the person's own waiting agreements, other company → 404).
+- **App:** `InvestorKycScreens.kt` — KYC page (status card per company, rejection reason, tip, the three pictures with previews; NID sides through Google's ML Kit Document Scanner `play-services-mlkit-document-scanner` 16.0.0, full mode, one page, JPEG; the camera when the scanner cannot run; pictures are turned upright and shrunk to 1600 px like the web) and Agreements page (Bento summary, full text, "I have read and agree" with a confirm, accepted list with Read / Hide). Both open from two new tiles on My details. Strings EN + BN.
+- **Second agent:** `docs/mobile-app/STRONG-AGENT-FEED.md` — Feed (I8) and the investor home in Bento style, on its own branch `feature/ims-app-investor-feed` in `D:\Projects\coded-investor-feed`; the main agent merges it and checks it on the phone. Helper task ক (role-split JSON tests) merged; tasks খ–ঙ still open.
+- **Verified:** `MobileAppInvestorKycTest` 6 passed; strings parity passed; `assembleDebug` + `testDebugUnitTest` pass. On the Nokia G10 (portrait, sample investor): My details with the two tiles, KYC page, Google's scanner opens (auto capture, gallery), Agreements page.
+
+Commit status: committed on `feature/ims-mobile-app`, **not pushed** (owner: push only when asked).
+
+## 2026-12-08 — IMS Android app: Investor Portal phase 2, part 2 (Support + My details)
 
 Owner (Bangla, 2026-12-08): "হ্যাঁ, চালিয়ে যাও" — continue phase 2 with Support and Profile / bank / nominee.
 

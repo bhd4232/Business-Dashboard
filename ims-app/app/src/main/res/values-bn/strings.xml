@@ -656,4 +656,36 @@
     <string name="payment_service">সার্ভিস</string>
     <string name="payment_mobile">মোবাইল নম্বর</string>
     <string name="payment_account_send">অনুমোদনের জন্য পাঠান</string>
+
+    <!-- I11 KYC and I6 Agreements -->
+    <string name="my_kyc_title">KYC</string>
+    <string name="kyc_not_open">আপনার কোম্পানিতে নতুন investor সিস্টেম চালু হলে KYC এখানে খুলবে। ততদিন অফিসই এটা দেখবে।</string>
+    <string name="kyc_tip">ভালো আলোতে কার্ডটা সমান করে রাখুন, যেন চকচক না করে। স্ক্যানার নিজেই কার্ডের কিনারা খুঁজে সোজা করে দেবে।</string>
+    <string name="kyc_nid_number">NID নম্বর</string>
+    <string name="kyc_date_of_birth">জন্ম তারিখ (বছর-মাস-দিন)</string>
+    <string name="kyc_nid_front">NID কার্ডের সামনের দিক</string>
+    <string name="kyc_nid_back">NID কার্ডের পেছনের দিক</string>
+    <string name="kyc_selfie">একটা সেলফি (মুখ পরিষ্কার দেখা যায়)</string>
+    <string name="kyc_scan">স্ক্যান</string>
+    <string name="kyc_take_selfie">তুলুন</string>
+    <string name="kyc_again">আবার</string>
+    <string name="kyc_send">যাচাইয়ের জন্য পাঠান</string>
+    <string name="kyc_your_kyc">আপনার KYC</string>
+    <string name="kyc_state_verified">আপনার KYC যাচাই হয়ে গেছে। এখানে আর কিছু করার নেই।</string>
+    <string name="kyc_state_pending">অফিস আপনার ছবিগুলো দেখছে। ভুল ছবি তুলে থাকলে আবার পাঠাতে পারেন।</string>
+    <string name="kyc_state_rejected">ছবিগুলো আবার তুলে পাঠান।</string>
+    <string name="kyc_state_new">KYC যাচাই হওয়ার পরেই নতুন টাকা বিনিয়োগ করা যাবে। তিনটা ছবি লাগবে।</string>
+    <string name="kyc_not_accepted">গ্রহণ করা হয়নি: %1$s</string>
+    <string name="kyc_picture_ready">তৈরি</string>
+    <string name="kyc_picture_missing">এখনো তোলা হয়নি</string>
+    <string name="agreements_title">চুক্তি</string>
+    <string name="agreements_waiting">আপনার গ্রহণের অপেক্ষায়</string>
+    <string name="agreements_accepted">গ্রহণ করা হয়েছে</string>
+    <string name="agreements_none_waiting">গ্রহণের অপেক্ষায় কিছু নেই।</string>
+    <string name="agreements_version">সংস্করণ %1$d</string>
+    <string name="agreements_agree">আমি পড়েছি এবং রাজি</string>
+    <string name="agreements_confirm">আমি %1$s পড়েছি এবং এতে রাজি।</string>
+    <string name="agreements_accepted_on">গ্রহণ: %1$s</string>
+    <string name="agreements_read">পড়ুন</string>
+    <string name="agreements_hide">লুকান</string>
 </resources>
