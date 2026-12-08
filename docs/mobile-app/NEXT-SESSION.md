@@ -16,8 +16,9 @@
 
 ## ১. কোথায় কাজ করবে (মেশিনের setup, Windows + PowerShell)
 
-- **Git copy:** `C:\Users\bird\Documents\Code\Business-Dashboard-git`। Branch: `feature/ims-mobile-app` (একই topic, নিয়ম অনুযায়ী একই branch)। শুরুতে `git fetch origin` তারপর `git merge origin/main` (rebase না)।
-- পুরোনো folder `Business-Dashboard-main`-এ git নেই, **সেখানে কাজ করবে না।** Git copy-র `vendor` আর `node_modules` সেই folder-এর junction (lock file একই)।
+- **একটাই folder (মালিকের সিদ্ধান্ত 2026-12-08):** `C:\Users\bird\Documents\Code\Business-Dashboard-main`। এই folder-এ এখন git আছে (আগের `Business-Dashboard-git` copy-র পুরো history সহ), `vendor` আর `node_modules` এখানেই আসল। Branch: `feature/ims-mobile-app`। শুরুতে `git fetch origin` তারপর `git merge origin/main` (rebase না)।
+- `Business-Dashboard-git` folder-এ **আর কাজ করবে না** (পুরোনো copy; তার `vendor`/`node_modules` এই folder-এর junction)। একত্র করার আগে এই folder-এর যে file-গুলো বদলেছিল (সবই পুরোনো সংস্করণ), তাদের backup: `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`।
+- এই folder-এ সাধারণ `php artisan test` ঠিক এই folder-এর code চালায়। (`Business-Dashboard-git`-এ চালালে Composer আর Laravel পুরোনো folder-এর code ধরত — পাওয়া গেছে 2026-12-08।)
 - PHP: `C:\Users\bird\php84\php.exe` · Composer: `C:\Users\bird\composer\composer.phar` · Node: `C:\Users\bird\nodejs` (PATH-এ যোগ করো) · JDK: `$env:JAVA_HOME='C:\Users\bird\jdk-21\jdk-21.0.6+7'`
 - GitHub CLI (login করা, account `bhd4232`): `C:\Users\bird\gh-cli\bin\gh.exe`। CI দেখতে: `gh run list --repo bhd4232/Business-Dashboard --branch feature/ims-mobile-app`।
 - ADB: `C:\Users\bird\AppData\Local\Android\Sdk\platform-tools\adb.exe`। মালিকের ফোন: **Nokia G10, Android 13, 720×1600** (সরু স্ক্রিন)।

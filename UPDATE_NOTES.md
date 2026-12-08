@@ -1,6 +1,12 @@
 # Update Notes
 
-## 2026-12-07 (latest) — IMS Android app: 3D look like the reference image, Plus Jakarta Sans font
+## 2026-12-08 (latest) — One working folder for this PC (documentation only)
+
+Owner (Bangla): no two separate folders; merge the work into `Business-Dashboard-main`. That folder had no Git; it now has the full history (copied `.git` from `Business-Dashboard-git`) on `feature/ims-mobile-app`, and every tracked file there was set to the latest commit. Checked first: its 39 differing files were all older versions of what Git has (plus line-ending-only changes); they are backed up in `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`. Untracked local files (`.env`, `ims-app/local.properties`, the demo database, `vendor`, `node_modules`) stayed. Found: in `Business-Dashboard-git` a plain `php artisan test` ran the OTHER folder's code (vendor junction: Composer classmap and Laravel's base path); here it runs this folder's code. Docs: `docs/mobile-app/NEXT-SESSION.md` §1, `docs/mobile-app/CONTEXT.md` log. No code change, so no CHANGELOG entry.
+
+Commit status: committed and pushed on `feature/ims-mobile-app`.
+
+## 2026-12-07 — IMS Android app: 3D look like the reference image, Plus Jakarta Sans font — IMS Android app: 3D look like the reference image, Plus Jakarta Sans font
 
 Owner (Bangla, 2026-12-07) put the reference `final-ceo-home-lime.webp` next to the phone screenshot: the reference is 3D and real, ours flat. Causes named to the owner: flat-drawn hub and tiles, straight lime bars, small illustrations, system font. Owner said "start" (font download allowed).
 

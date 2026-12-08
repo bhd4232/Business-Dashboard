@@ -92,6 +92,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-08 — Owner: "দুইটা আলাদা folder দরকার নাই" — one folder only. `Business-Dashboard-main` now holds the Git repository (history copied from `Business-Dashboard-git`, branch `feature/ims-mobile-app`); every file there was brought to the latest commit (its 39 differing files were only older versions; backup in `Business-Dashboard-main-backup-2026-12-08`). Work only in `Business-Dashboard-main` from now on.
+
 - 2026-12-07 — Owner compared the reference image with the phone: "yours is not 3D / real". Owner approved a rebuild of the look and downloading a free font. Done: raised 3D plates for every tile/card, glossy dome hub, big illustrations, Plus Jakarta Sans font (OFL). Rule from this: **after every design change, put the phone screenshot next to `final-ceo-home-lime.webp` and compare before reporting.**
 
 - 2026-12-07 — Owner: continue NEXT-SESSION.md §3 in order. Done §3 ক: Warehouse pills no longer under the hub on 360 dp, `ill_approvals` + `ill_statement` in use, every list/detail page has the lime/black header with its illustration. Checked on the Nokia G10 in sample mode.
