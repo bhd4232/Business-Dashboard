@@ -149,7 +149,9 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
 
 ---
 
-## 5. Remaining / Future Phase 2 Work (Not in ERP Yet)
-- Local vs. International purchase split & Air 9-step customs flow (will be added once ERP adds those purchase modes/fields).
-- Document/invoice photo upload (LC/TT slip upload) from mobile.
-- On-device phone QA (reserved for main agent via ADB).
+## 5. Status & Remaining Work
+- **Completed on `feature/ims-app-warehouse` (2026-12-08):** W0 (ERP audit & plan), W1 (Warehouse Center), W2 (Imports list + Owner-approved Executive Journey Map detail + PI/CI/PL PDF downloads), W3 (LC files list/detail + next stage + 5 PDF papers + `missingFor`), W4 (Shipments & Containers + status updates), W5 (Landed Cost worksheet + add/remove line + apply to stock), W6 (read-only Suppliers & Payments).
+- **Remaining / Future Phase 2 Work (Not in ERP Yet):**
+  - Local vs. International purchase split & Air 9-step customs flow (to be added once ERP introduces those purchase modes/fields).
+  - Document/invoice photo upload (LC/TT slip upload) from mobile.
+  - On-device phone QA (reserved for main agent via ADB after merging `feature/ims-app-warehouse`).

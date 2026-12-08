@@ -154,6 +154,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives a capture; attaches the extension's uploaded media ids and stores the original URLs as the fallback. |
 | `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | `POST /api/v1/purchase-import/media`: validates and stores one browser-uploaded image/video privately for the paired company. |
 | `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice or Packing List PDF; buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, amounts in words by `App\Support\NumberToWords`). |
+| `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` | Mobile app Warehouse Center & Import Journey API (W1–W6, `/api/v1/app/office/warehouse/*`): home summary, 8-step imports + PI/CI/PL PDFs, Trade Portal LC files + 5 papers (`TradePortalCompanies`, `trade.lc`), Landed Cost worksheet + apply to stock (`trade.landed_cost`), Shipments & Containers status updates, and read-only Suppliers & Payments. |
 
 ### Console Commands
 | Path | What it does |

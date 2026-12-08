@@ -104,7 +104,7 @@ CEO Home (Executive Command Center)
 | O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | ✅ (আপডেট লেখা ১২টা ছবিসহ, পরে ইনভেস্টরদের দেখানো; ফিড পোস্ট ৬টা ছবিসহ; উপরে আটকানো বদলানো, মন্তব্য বন্ধ/লুকানো, পোস্ট মোছা: web-এ) |
 | O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | ✅ (তালিকা, আমন্ত্রণ বানানো, লিংক শেয়ার/কপি, বাতিল) |
 | O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
-| O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
+| O20 | **Warehouse Center (W1–W6, 2026-12-08)** | CEO হোম থেকে Warehouse Center: পথে আছে / বন্দরে / খোলা LC / স্টক সারাংশ; **Imports** (৮ ধাপ + অনুমোদিত এক্সিকিউটিভ জার্নি ম্যাপ + PI/CI/PL PDF), **LC files** (৬ ধাপ, ৫ কাগজ ও বাকি তথ্য, ওয়েবে সম্পাদনার ⓘ), **Shipments & Containers**, **Landed Cost** (খরচ যোগ/মোছা ও স্টক দামে বসানো), **Stock** (Inventory), **Suppliers** (শুধু দেখা) | `OfficeWarehouseController`, `PurchaseWorkflowService`, `LcFileService`, `LandedCostService`, `WarehouseScreens.kt` | ✅ |
 | O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 

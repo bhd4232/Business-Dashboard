@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS docs: Staff design task for another PC
+## 2026-12-08 (latest) — IMS Android app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6)
+
+Owner approved the executive Journey Map design (`docs/mobile-app/references/warehouse-journey-approved.jpg`: botanical lime-to-emerald hero progress card, frosted pill tabs, vertical editorial numbered stage stepper with an inline minimalist China → Chattogram → Dhaka route map, and floating advance pill bar). Built in isolated worktree `..\bd-warehouse` on `feature/ims-app-warehouse` without touching main-agent files (`InvestmentManageScreens.kt`, `OfficeInvestorManageController.php`, `HomeScreens.kt`).
+
+- **Server:** new `OfficeWarehouseController` (17 routes in `routes/api.php` under `// Warehouse (W1–W6)`, all mutating routes throttled) reusing `PurchaseWorkflowService`, `LcFile`, `LcFileService`, `LandedCostService`, `MobileAppStaffAccess` (ERP modules) and `TradePortalCompanies` (`trade.lc` / `trade.landed_cost`). Returns 403 without permission, 404 across companies, and 422 `refused` for invalid transitions or missing PDF fields.
+- **App:** new `WarehouseScreens.kt` (W1 Warehouse Center, W2 Imports list + Executive Journey Map detail with PI/CI/PL PDF downloads, W3 LC list & detail with 5 PDF papers + `missingFor`, W4 Shipments & Containers with status updates, W5 Landed Cost worksheet + add/remove line + apply to stock, W6 read-only Suppliers & Payments), wired in `Api.kt`, `Repository.kt` (with 5 sample imports + 2 sample LC files), `MainActivity.kt` (`CeoArea.Warehouse -> Routes.Warehouse`), and 107 bilingual `wh_*` string keys.
+- **Docs & Tests:** `docs/mobile-app/WAREHOUSE-PLAN.md`, `tests/Feature/Api/MobileAppWarehouseTest.php`, `ApiJsonWarehouseTest.kt`. Not tested on a phone (ADB reserved for main agent).
+
+Commit status: committed to `feature/ims-app-warehouse`, not pushed or merged (main agent merges).
+
+## 2026-12-08 — IMS docs: Staff design task for another PC
 
 - New `docs/mobile-app/STAFF-DESIGN-TASK.md` (written by the Staff UI planning session): the Staff portal design is done on another PC, branch `feature/ims-app-staff-design`; `CONTEXT.md` says this PC leaves `StaffHomeScreen.kt` and `ui/staff/` alone meanwhile. Documentation only.
 
