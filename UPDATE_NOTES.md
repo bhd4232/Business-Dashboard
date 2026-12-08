@@ -20,6 +20,14 @@ Task 1 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-money-tests`).
 
 Commit status: committed and pushed on `feature/ims-app-money-tests` (merged into `feature/ims-mobile-app`, not `main`).
 
+## 2026-12-08 — IMS Android app: GitHub Actions debug APK workflow
+
+Task 2 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-ci`).
+- Added `.github/workflows/ims-app.yml` triggered on push and pull request to `ims-app/**` (plus workflow_dispatch), running on `[self-hosted, linux, X64, zamzam]` with JDK 21, Android SDK (`platforms;android-36`, `build-tools;36.0.0`), `imsApiBaseUrl=https://zamzaminv.app/` in `ims-app/local.properties`, `./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"` (capped heap so the self-hosted runner does not OOM), runner APK copy, and `actions/upload-artifact@v6`.
+- No secrets, signing keys, release builds, or other workflow files modified.
+
+Commit status: committed and pushed on `feature/ims-app-ci` (merged into `feature/ims-mobile-app`, not `main`).
+
 ## 2026-12-08 — One working folder for this PC (documentation only)
 
 Owner (Bangla): no two separate folders; merge the work into `Business-Dashboard-main`. That folder had no Git; it now has the full history (copied `.git` from `Business-Dashboard-git`) on `feature/ims-mobile-app`, and every tracked file there was set to the latest commit. Checked first: its 39 differing files were all older versions of what Git has (plus line-ending-only changes); they are backed up in `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`. Untracked local files (`.env`, `ims-app/local.properties`, the demo database, `vendor`, `node_modules`) stayed. Found: in `Business-Dashboard-git` a plain `php artisan test` ran the OTHER folder's code (vendor junction: Composer classmap and Laravel's base path); here it runs this folder's code. Docs: `docs/mobile-app/NEXT-SESSION.md` §1, `docs/mobile-app/CONTEXT.md` log. No code change, so no CHANGELOG entry.

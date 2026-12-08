@@ -5,8 +5,9 @@
 - **IMS app: KYC review, investor requests and new applications on the phone (phase 2: O9, O14, O15).** From the Office work tab, staff can now open the KYC waiting for review (the three pictures, the checklist with green ticks and red crosses, and Approve / Turn down with a reason), the investor requests (answer a question, approve a withdrawal notice or a payout choice, reject any request with a reason; a top-up or an emergency withdrawal needs the money details, so the app says to approve it on the website) and the new applications (confirm one that is ready; reject an application from the investor portal with a reason; fixing a draft stays on the website). The same permissions and the same steps as the office website; KYC pictures are shown from memory only and every opening is logged.
 
 ### Technical Notes
-
-- **IMS app: JVM unit tests for `Money` formatter** (`ims-app/app/src/test/java/com/zamzamint/ims/data/MoneyTest.kt`) covering `full()` and `short()` across BDT, USD, CNY, unknown currencies, rounding, negatives, and invalid strings.
+<<<<<<< HEAD
+=======
+>>>>>>> origin/feature/ims-app-ci
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
 
 ### Changed
