@@ -77,9 +77,9 @@ $env:JAVA_HOME='C:\Users\USER\tools\jdk-21.0.13.1+2'
 .\gradlew.bat assembleDebug -q
 .\gradlew.bat testDebugUnitTest -q
 cd ..
-C:\Users\USER\tools\php84\php.exe artisan test --filter=MobileApp
+C:\Users\USER\tools\php84\php.exe artisan test --filter="MobileApp|ImsAppStringsParity"
 ```
-`MobileApp` filter-এ strings parity test-ও চলে (EN আর BN-এ একই key)।
+`ImsAppStringsParity` test দেখে EN আর BN-এ একই key আছে কি না।
 
 ## Docs
 - `docs/mobile-app/CHANGELOG.md`: "Added"-এ এক–দুই লাইন।
