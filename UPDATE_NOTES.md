@@ -3,7 +3,7 @@
 ## 2026-12-08 — IMS Android app: GitHub Actions debug APK workflow
 
 Task 2 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-ci`).
-- Added `.github/workflows/ims-app.yml` triggered on push and pull request to `ims-app/**` (plus workflow_dispatch), running on `[self-hosted, linux, X64, zamzam]` with JDK 21, Android SDK (`platforms;android-36`, `build-tools;36.0.0`), `imsApiBaseUrl=https://zamzaminv.app/` in `ims-app/local.properties`, `./gradlew assembleDebug --no-daemon`, runner APK copy, and `actions/upload-artifact@v6`.
+- Added `.github/workflows/ims-app.yml` triggered on push and pull request to `ims-app/**` (plus workflow_dispatch), running on `[self-hosted, linux, X64, zamzam]` with JDK 21, Android SDK (`platforms;android-36`, `build-tools;36.0.0`), `imsApiBaseUrl=https://zamzaminv.app/` in `ims-app/local.properties`, `./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"` (capped heap so the self-hosted runner does not OOM), runner APK copy, and `actions/upload-artifact@v6`.
 - No secrets, signing keys, release builds, or other workflow files modified.
 
 Commit status: committed and pushed on `feature/ims-app-ci` (not merged to `feature/ims-mobile-app` or `main`).

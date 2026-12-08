@@ -61,7 +61,7 @@ jobs:
         working-directory: ims-app
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
       # Also keep the latest 10 debug APKs on the runner in case GitHub
       # artifact storage quota is full (same fallback as deploy.yml).
