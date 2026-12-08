@@ -1,6 +1,12 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investment by group
+## 2026-12-08 (latest) — IMS docs: Staff design task for another PC
+
+- New `docs/mobile-app/STAFF-DESIGN-TASK.md` (written by the Staff UI planning session): the Staff portal design is done on another PC, branch `feature/ims-app-staff-design`; `CONTEXT.md` says this PC leaves `StaffHomeScreen.kt` and `ui/staff/` alone meanwhile. Documentation only.
+
+Commit status: committed to `feature/ims-mobile-app`; push waits for the owner.
+
+## 2026-12-08 — IMS Android app: Investment by group
 
 Owner approved the HTML flow (`docs/mobile-app/mockups/investment-flow.html`) and said "start". The group rules were read from `InvestorGroupResource`, `ViewInvestorGroup`, `InvestorGroup`, `InvestorGroupMember` and `InvestorGroupService`; nothing new was made up and nothing can be changed from the app yet (start group, add member, next project stay on the website).
 
