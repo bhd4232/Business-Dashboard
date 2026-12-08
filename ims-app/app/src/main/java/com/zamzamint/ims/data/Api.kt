@@ -2155,6 +2155,7 @@ data class EmailThreadRow(
     @SerialName("contact_email") val contactEmail: String? = null,
     @SerialName("unread_count") val unreadCount: Int = 0,
     @SerialName("last_message_at") val lastMessageAt: String? = null,
+    @SerialName("mailbox_id") val mailboxId: Long? = null,
 )
 
 @Serializable

@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS docs: Staff design task for another PC
+## 2026-12-08 (latest) — IMS Android app: e-mail inbox on the CEO home
+
+Owner decision (CONTEXT.md, 2026-12-08): a built-in e-mail inbox as the first tile of "More work"; the owner connects the mailboxes himself. Built on the existing `OfficeEmailSmsController` (threads, one thread, reply, compose); nothing new on the server except `mailbox_id` on each thread row.
+
+- **Server:** `OfficeEmailSmsController::threads` sends `mailbox_id`; `MobileAppEmailResellersApiTest` checks it.
+- **App:** new `ui/pages/EmailInboxScreens.kt` (`EmailInboxScreen`: summary, Inbox / Sent, mailbox chips, search, conversation cards; `EmailConversationScreen`: header, bubbles, reply; compose dialog with the "From" mailbox). `CeoArea.Inbox` is the first row of the CEO "More work". Routes `inbox`, `inbox/{company}/{id}`. Sample mode has 2 mailboxes and 3 conversations. The staff Email & SMS page (`OperationsScreens.kt`) was not touched, because the Staff design is being redone on another PC.
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php`, `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt`, `ui/home/HomeScreens.kt`, `MainActivity.kt`, `data/Api.kt`, `data/Repository.kt`, both `strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 129 passed, 1 failed once (`MobileAppOfficeInvestorManageTest` › office adds an investor with NID scans); that file then passed 3 runs out of 3 and was not changed here, so it looks flaky. `assembleDebug` and `testDebugUnitTest` pass. **Checked on the Nokia G10 (sample, "Open as CEO"):** the "Email inbox" row, the inbox (summary, chips, search, cards) and a conversation with the reply box.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+
+## 2026-12-08 — IMS docs: Staff design task for another PC
 
 - New `docs/mobile-app/STAFF-DESIGN-TASK.md` (written by the Staff UI planning session): the Staff portal design is done on another PC, branch `feature/ims-app-staff-design`; `CONTEXT.md` says this PC leaves `StaffHomeScreen.kt` and `ui/staff/` alone meanwhile. Documentation only.
 

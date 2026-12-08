@@ -855,4 +855,14 @@
     <string name="profit_to_send">পাঠানো বাকি</string>
     <string name="profit_waiting_all">সব group মিলিয়ে যা বাকি:</string>
     <string name="profit_group_none">এই group-এর এখনো কোনো হিসাব হয়নি।</string>
+    <!-- CEO e-mail inbox (2026-12-08) -->
+    <string name="inbox_title">ইমেইল ইনবক্স</string>
+    <string name="inbox_tile_note">ব্যবসার মেইলবক্স: পড়া, উত্তর, নতুন মেইল</string>
+    <string name="inbox_unread">না-পড়া মেইল</string>
+    <string name="inbox_no_mailbox">এখনো কোনো ব্যবসার মেইলবক্স যোগ হয়নি। ওয়েবসাইটের Email inbox settings-এ যোগ করুন, সাথে সাথে এখানে দেখাবে।</string>
+    <string name="inbox_all_boxes">সব মেইলবক্স</string>
+    <string name="inbox_from">কোন মেইল থেকে</string>
+    <string name="inbox_write">লিখুন</string>
+    <string name="inbox_search">মেইল খুঁজুন</string>
+    <string name="inbox_you">আপনি</string>
 </resources>

@@ -860,4 +860,14 @@
     <string name="profit_to_send">Payouts to send</string>
     <string name="profit_waiting_all">Still waiting, in every group:</string>
     <string name="profit_group_none">No settlement for this group yet.</string>
+    <!-- CEO e-mail inbox (2026-12-08) -->
+    <string name="inbox_title">Email inbox</string>
+    <string name="inbox_tile_note">The business mailboxes: read, answer, write</string>
+    <string name="inbox_unread">Unread emails</string>
+    <string name="inbox_no_mailbox">No business mailbox is connected yet. Connect them on the website, in Email inbox settings; they show here at once.</string>
+    <string name="inbox_all_boxes">All mailboxes</string>
+    <string name="inbox_from">Send from</string>
+    <string name="inbox_write">Write</string>
+    <string name="inbox_search">Search mail</string>
+    <string name="inbox_you">You</string>
 </resources>

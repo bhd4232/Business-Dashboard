@@ -1348,10 +1348,15 @@ object SampleData {
         CourierReturnRow(1, "Sample Company", 1, "ORD-2026-0094", "SF-88201", "Steadfast", "Phone switched off", "requested", "Requested", "2026-12-06", true),
     )
     fun emailThreads(q: String) = EmailThreadList(
-        canSend = true, unreadTotal = 1,
-        mailboxes = listOf(MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com")),
+        canSend = true, unreadTotal = 3,
+        mailboxes = listOf(
+            MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com"),
+            MailboxOption(1, "Sample Company", 2, "Accounts", "accounts@zamzamint.com"),
+        ),
         items = listOf(
-            EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00"),
+            EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00", mailboxId = 1),
+            EmailThreadRow(1, "Sample Company", 2, "Accounts", "LC margin paid", "The bank has taken the LC margin for PI-2026-114.", "City Bank", "trade@citybank.example", 2, "2026-12-08T09:10:00+06:00", mailboxId = 2),
+            EmailThreadRow(1, "Sample Company", 3, "Sales Inbox", "Courier pickup tomorrow", "Pickup is booked for 10 am.", "Steadfast", "support@steadfast.example", 0, "2026-12-07T17:40:00+06:00", mailboxId = 1),
         ).filter { q.isBlank() || it.subject.contains(q, true) || (it.contactName?.contains(q, true) == true) },
     )
     val emailThread = EmailThreadDetail(

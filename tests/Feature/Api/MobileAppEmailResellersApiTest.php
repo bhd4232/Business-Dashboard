@@ -80,7 +80,8 @@ class MobileAppEmailResellersApiTest extends TestCase
         $this->getJson('/api/v1/app/office/email/threads', $this->bearer($token))
             ->assertOk()
             ->assertJsonPath('unread_total', 1)
-            ->assertJsonPath('items.0.id', $thread->id);
+            ->assertJsonPath('items.0.id', $thread->id)
+            ->assertJsonPath('items.0.mailbox_id', $thread->mailbox_id);
 
         $this->getJson("/api/v1/app/office/email/threads/{$company->id}/{$thread->id}", $this->bearer($token))
             ->assertOk()

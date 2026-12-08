@@ -93,6 +93,8 @@ import com.zamzamint.ims.ui.pages.CustomerDetailScreen
 import com.zamzamint.ims.ui.pages.CustomersScreen
 import com.zamzamint.ims.ui.pages.EmailSmsScreen
 import com.zamzamint.ims.ui.pages.EmailThreadScreen
+import com.zamzamint.ims.ui.pages.EmailInboxScreen
+import com.zamzamint.ims.ui.pages.EmailConversationScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
 import com.zamzamint.ims.ui.pages.InventoryScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
@@ -204,6 +206,8 @@ private object Routes {
     const val OfficeDocuments = "office-documents"
     const val Courier = "courier"
     const val EmailSms = "email-sms"
+    const val Inbox = "inbox"
+    const val InboxOne = "inbox/{company}/{id}"
     const val EmailThreadOne = "email-sms/{company}/{id}"
     const val Resellers = "resellers"
     const val MyProjects = "my-projects"
@@ -393,6 +397,7 @@ fun ImsApp() {
                         CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
                         CeoArea.Warehouse -> nav.navigate(Routes.Inventory)
                         CeoArea.Website -> nav.navigate(Routes.Website)
+                        CeoArea.Inbox -> nav.navigate(Routes.Inbox)
                         CeoArea.Drafts -> nav.navigate(Routes.Drafts)
                         CeoArea.Proposals -> nav.navigate(Routes.Proposals)
                         CeoArea.Settlements -> nav.navigate(Routes.Settlements)
@@ -773,6 +778,29 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenThread = { t -> nav.navigate("email-sms/${t.companyId}/${t.id}") },
+                )
+            }
+            // The executive's e-mail inbox (owner, 2026-12-08); a conversation opens on the same page as the staff one.
+            composable(Routes.Inbox) {
+                val s = session ?: return@composable
+                EmailInboxScreen(
+                    s,
+                    loadThreads = { folder, q -> repo.emailThreads(s, folder, q) },
+                    onCompose = { co, box, to, sub, body -> repo.composeEmail(s, co, box, to, sub, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenThread = { t -> nav.navigate("inbox/${t.companyId}/${t.id}") },
+                )
+            }
+            composable(Routes.InboxOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                EmailConversationScreen(
+                    s,
+                    load = { repo.emailThread(s, company, id) },
+                    onReply = { body -> repo.replyEmail(s, company, id, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.EmailThreadOne, arguments = idArgs) { e ->

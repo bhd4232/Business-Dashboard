@@ -136,7 +136,7 @@ private fun PageColumn(
 enum class CeoArea {
     Investment, Warehouse, Website, Office, Dashboard, Settings, Profile,
     // The office's work, laid out on the home under the hub (owner, 2026-12-08).
-    Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
+    Inbox, Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
 }
 
 @Composable
@@ -274,6 +274,11 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
         Triple(CeoArea.Invites, R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint),
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The e-mail inbox is the first piece of "More work" (owner, 2026-12-08).
+        com.zamzamint.ims.ui.components.SoftListRow(
+            Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.inbox_title),
+            subtitle = stringResource(R.string.inbox_tile_note), onClick = { onOpen(CeoArea.Inbox) },
+        )
         tools.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (area, title, look) ->

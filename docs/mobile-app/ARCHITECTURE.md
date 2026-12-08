@@ -106,6 +106,7 @@ CEO Home (Executive Command Center)
 | O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
 | O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
+| O23 | **Email inbox** (CEO "More work"-এর প্রথম সারি, 2026-12-08) | ব্যবসার mailbox-গুলোর মেইল: Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন, উত্তর, নতুন মেইল (কোন mailbox থেকে) | `EmailInbox` (ওয়েব), `OfficeEmailSmsController` | ✅ · mailbox যোগ ওয়েবে |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 
 ### ৩.৩ Investor অংশ

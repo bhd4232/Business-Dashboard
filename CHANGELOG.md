@@ -2,6 +2,11 @@
 
 ### Added
 
+- **IMS app: built-in e-mail inbox for the executive (owner, 2026-12-08).** "Email inbox" is now the first row of "More work" on the CEO home. It uses the website's mailboxes (connected by the owner in "Email inbox settings") and the web's permissions: `crm.view` to read, `crm.manage` to answer or write.
+  - **Inbox:** unread count, number of mailboxes and conversations, Inbox / Sent, a chip per mailbox with its unread count, search, and each conversation with its mailbox.
+  - **One conversation:** the subject, the contact and the mailbox, the messages as bubbles (ours in lime), and a reply box at the bottom.
+  - **Write:** pick the mailbox to send from, then to, subject and message.
+  - Server: each thread row in `GET office/email/threads` now carries `mailbox_id`.
 - **IMS app: Investment area arranged by investor group (owner, 2026-12-08).** Read only, permission `investments.view`, numbers from the web's group pages:
   - **Investment Center:** big tiles "Groups" and "Investors", then "Profit distribution" and "All projects"; documents & agreements are now a small icon at the top.
   - **Groups:** money in groups now, running / taking money / closed; a list (each group with its current project, days left, members and a bar of investors' money against the company's top-up) or a timeline of every group's projects over six months. A person can pin groups to the top; pins stay on that phone.
