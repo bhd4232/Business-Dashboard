@@ -11,7 +11,8 @@ These rules are mandatory for any AI agent working in this repository.
 
 ## IMS Android app (owner request 2026-12-06)
 
-- **Before any work on the IMS mobile app, read `docs/mobile-app/CONTEXT.md`** (owner brief, design references, decisions log). New owner decisions for the app are added there, with the date.
+- **Before any work on the IMS mobile app, read `docs/mobile-app/CONTEXT.md` and `docs/mobile-app/DESIGN.md`** (owner brief, design references, decisions log). New owner decisions for the app are added to `CONTEXT.md`, with the date.
+- **End-to-end cohesive design rule (owner mandate 2026-12-08):** NEVER design only the homepage richly while leaving inner pages (Approvals, Notifications, Profile, More, Orders, Products, Inventory, Reports, Courier, Email/SMS, Resellers, Investor screens, detail pages) bare, flat, or mostly blank whitespace. **Every single screen from Home to the very last page** must share the same premium lime/black/3D visual flow, dark hero summary banners, bold KPI cards, icon-badged list cards, tactile pill buttons, and illustrated empty states — see `docs/mobile-app/DESIGN.md` §9 and the 6 reference kits saved in `docs/mobile-app/references/cohesive-flow-samples/`.
 - **Never save anything from this project to Claude memory.** Teammates share the same Claude account; all context stays in this repository.
 
 ## Release notes are part of every commit

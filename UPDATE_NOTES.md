@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: verified on physical Nokia G10 + narrow-screen polish
+## 2026-12-08 (latest) — IMS Android app: saved mandatory end-to-end cohesive design rule + 6 UI flow reference kits
+
+Owner (Bangla, 2026-12-08): only the homepage was richly designed while inner pages (Approvals, Notifications, etc.) looked bare/empty; every screen from Home to the very last page must share one cohesive premium visual flow. Save this permanently in repository files so every agent knows it.
+
+- **Saved 6 reference UI kits:** `docs/mobile-app/references/cohesive-flow-samples/` (`01-stylorium-shopping-flow.jpg`, `02-finance-wallet-flow.jpg`, `03-altegic-learning-flow.jpg`, `04-todu-lime-black-flow.jpg`, `05-fluentify-3d-cards-flow.jpg`, `06-elitemed-end-to-end-flow.jpg`).
+- **Updated agent rule & design docs:** `CLAUDE.md`, `docs/mobile-app/DESIGN.md` (new §9 with concrete inner-page standards: dark charcoal/lime hero summary banners, KPI tiles, icon-badged 3D cards, tactile pill action buttons, illustrated empty states), `docs/mobile-app/CONTEXT.md`, `docs/mobile-app/APP-VISION.md`, `docs/mobile-app/NEXT-SESSION.md`, and `docs/mobile-app/AGENT-TASKS.md`.
+- **Verified:** docs-only change + reference images; no code altered.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: verified on physical Nokia G10 + narrow-screen polish
 
 Owner connected Nokia G10 (`VT99652IA1181214394`; `adb` found at `C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`).
 
