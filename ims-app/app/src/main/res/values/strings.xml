@@ -767,4 +767,5 @@
     <string name="profit_step_capital_note">Capital due within 30 days, and paying it back</string>
     <string name="profit_step_money">Money to confirm</string>
     <string name="profit_step_money_note">Money investors sent that is not confirmed yet</string>
+    <string name="proj_finished">Finished</string>
 </resources>

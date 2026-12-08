@@ -283,7 +283,7 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 stringResource(title), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.SemiBold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
                         }
                     }
@@ -581,7 +581,7 @@ private fun MiniTile(title: String, icon: ImageVector, modifier: Modifier, onCli
     SoftCard(modifier.pressable(onClick)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             IllustrationPuck(icon, size = 52.dp, art = art)
-            Text(title, style = MaterialTheme.typography.labelMedium, color = Ims.Ink, maxLines = 2)
+            Text(title, style = MaterialTheme.typography.labelMedium, color = Ims.Ink, minLines = 2, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             pill()
         }
     }

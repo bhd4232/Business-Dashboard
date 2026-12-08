@@ -762,4 +762,5 @@
     <string name="profit_step_capital_note">৩০ দিনের মধ্যে ফেরতযোগ্য মূলধন, আর ফেরত দেওয়া</string>
     <string name="profit_step_money">নিশ্চিত করার টাকা</string>
     <string name="profit_step_money_note">ইনভেস্টর পাঠিয়েছেন কিন্তু এখনো নিশ্চিত হয়নি</string>
+    <string name="proj_finished">শেষ হয়েছে</string>
 </resources>

@@ -11,8 +11,8 @@
   - CEO হোমে অফিসের কাজের টাইল।
   - Sample-এ ১০ জন investor আর ৫টা project।
   - Antigravity-র Feed branch merge হয়েছে।
+  - ✅ ফোনে সব পেজ দেখা হয়েছে (2026-12-08): টাইলের উচ্চতা সমান, Investors-এ সাদা "Add" pill, Projects আর Documents-এ Bento সারাংশ, sample-এ project-এর ভাগ মোটের সমান।
   - **বাকি:**
-    - ফোনে এসব পেজ দেখা (ফোন লক ছিল)
     - কোম্পানি investor, নমিনি আর নতুন প্রজেক্ট app থেকে যোগ করা (এখন ওয়েবে)
     - Firebase
 - ✅ **ছোট agent-এর বাকি কাজ খ–ঙ সম্পন্ন (2026-12-08):** `ApiJsonOrdersTest.kt`, `ApiJsonInventoryProductsTest.kt`, `ApiJsonOperationsTest.kt` (মোট ১৫টি নতুন JVM JSON test, সব পাস) এবং `docs/mobile-app/USER-GUIDE-BN.md`-এ Staff ERP-র ৮টি মডিউলের বাংলা নির্দেশিকা যোগ করে `feature/ims-mobile-app`-এ push করা হয়েছে।

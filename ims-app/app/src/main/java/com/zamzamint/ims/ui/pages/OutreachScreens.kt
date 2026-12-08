@@ -500,7 +500,7 @@ private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
                 )
                 Field(name, stringResource(R.string.invite_name), { name = it })
-                Muted(stringResource(R.string.invite_dialog_note))
+                Muted(stringResource(R.string.invite_dialog_note), maxLines = 4)
             }
         },
         confirmButton = {

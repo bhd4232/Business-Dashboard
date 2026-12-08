@@ -46,6 +46,11 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Search
+import com.zamzamint.ims.ui.components.BentoStat
+import com.zamzamint.ims.ui.components.BentoSummary
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -209,7 +214,7 @@ internal fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> U
 internal fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
-internal fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun Muted(text: String, maxLines: Int = 2) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 @Composable
 internal fun Amount(text: String, big: Boolean = false) =
@@ -450,7 +455,18 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ProjectRow) -> Unit) {
     PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { p ->
+            CardList(rows, header = {
+                BentoSummary(
+                    value = rows.size.toString(),
+                    label = stringResource(R.string.projects_title),
+                    icon = Icons.Rounded.Work,
+                    stats = listOf(
+                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime),
+                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber),
+                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), Icons.Rounded.TaskAlt, Pastel.Neutral),
+                    ),
+                )
+            }) { p ->
                 RowCard(onClick = { onOpen(p) }) {
                     Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))
                     Muted(listOfNotNull(p.group, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
@@ -777,51 +793,13 @@ fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, o
 /** I6 Documents: tap to download into the app's private cache and open. */
 @Composable
 fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var opening by remember { mutableStateOf<Long?>(null) }
-    var error by remember { mutableStateOf<Throwable?>(null) }
-    val noApp = stringResource(R.string.no_app_to_open)
-
+    val open = rememberDocumentOpener(download)
     PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { d ->
-                RowCard(onClick = {
-                    if (opening == null) {
-                        opening = d.id
-                        scope.launch {
-                            runCatching { download(d) }
-                                .onSuccess { file ->
-                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-                                    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
-                                    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(context, noApp, Toast.LENGTH_LONG).show() }
-                                }
-                                .onFailure { error = it }
-                            opening = null
-                        }
-                    }
-                }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Badge(Icons.Rounded.Description)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Title(d.label)
-                            Muted(listOfNotNull(d.about.takeIf { it.isNotBlank() }, d.createdAt).joinToString(" · "))
-                        }
-                        StatusPill(stringResource(if (opening == d.id) R.string.opening_document else R.string.download), PillTone.Lime)
-                    }
-                }
-            }
+            CardList(rows, header = {
+                BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+            }) { d -> DocumentLine(d, open) }
         }
     }
-
-    error?.let { e ->
-        AlertDialog(
-            onDismissRequest = { error = null },
-            text = { Text(if (e is AppException) errorText(e) else errorText(e)) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
-            containerColor = Ims.Surface,
-        )
-    }
+    open.ErrorDialog()
 }

@@ -68,6 +68,7 @@ import com.zamzamint.ims.ui.components.SoftEmpty
 import com.zamzamint.ims.ui.components.SoftListRow
 import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.WhitePillButton
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
@@ -113,7 +114,7 @@ fun InvestorsHubScreen(
                         value = rows.size.toString(),
                         label = stringResource(R.string.investors_total),
                         icon = Icons.Rounded.Groups,
-                        action = { TextButton(onClick = { choosing = true }) { Text("+ " + stringResource(R.string.investor_add_short), color = Ims.Ink, fontWeight = FontWeight.Bold) } },
+                        action = { WhitePillButton(stringResource(R.string.investor_add_short), { choosing = true }, icon = Icons.Rounded.Add) },
                         stats = listOf(
                             BentoStat(rows.count { it.kycStatus == "verified" }.toString(), stringResource(R.string.kyc_verified_short), Icons.Rounded.VerifiedUser, Pastel.Mint),
                             BentoStat(rows.count { it.kycStatus == "pending" }.toString(), stringResource(R.string.kyc_waiting_short), Icons.Rounded.HourglassTop, Pastel.Amber),
@@ -163,18 +164,21 @@ fun InvestorsHubScreen(
                     SoftListRow(
                         Icons.Rounded.Send, Pastel.Sky, stringResource(R.string.investor_add_invite),
                         subtitle = stringResource(R.string.investor_add_invite_note),
+                        subtitleLines = 3,
                         onClick = { choosing = false; onInvite() },
                     )
                     if (canAdd) {
                         SoftListRow(
                             Icons.Rounded.PersonAdd, Pastel.Lime, stringResource(R.string.investor_add_office),
                             subtitle = stringResource(R.string.investor_add_office_note),
+                            subtitleLines = 3,
                             onClick = { choosing = false; onAdd() },
                         )
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+            containerColor = Ims.Surface,
         )
     }
 }
@@ -486,7 +490,7 @@ internal fun rememberDocumentOpener(download: suspend (DocumentRow) -> File): Do
 }
 
 @Composable
-private fun DocumentLine(doc: DocumentRow, opener: DocumentOpener) {
+internal fun DocumentLine(doc: DocumentRow, opener: DocumentOpener) {
     BentoCard(Modifier.fillMaxWidth(), onClick = { opener.open(doc) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PastelBadge(Icons.Rounded.Description, Pastel.Lavender, 40.dp)

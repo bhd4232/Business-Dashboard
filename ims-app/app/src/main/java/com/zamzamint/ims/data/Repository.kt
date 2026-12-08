@@ -838,12 +838,26 @@ object SampleData {
         val people = investors.filter { it.lifetimeInvested != "0.00" }.take(4)
         return ProjectDetail(
             1, "Sample Company", "BDT", p.id, p.code, p.name, p.status, p.group, p.target, p.invested, p.startDate, p.endDate,
-            people.map { ProjectInvestor(it.id, it.name, it.lifetimeInvested, "active") },
+            sampleShares(people, p.invested),
             investorCount = people.size,
             documents = listOf(DocumentRow(1, 3, "Sample Company", "Project contract", "${p.code} — ${p.name}", "2026-09-01")),
         )
     }
     val projectDetail get() = projectDetail(1)
+
+    /** Splits a sample project's money between its investors so the shares add up to the project's total. */
+    private fun sampleShares(people: List<InvestorRow>, total: String): List<ProjectInvestor> {
+        val sum = total.toBigDecimal()
+        val weights = people.map { it.lifetimeInvested.toBigDecimal() }
+        val weightSum = weights.fold(java.math.BigDecimal.ZERO) { a, b -> a + b }
+        var left = sum
+        return people.mapIndexed { i, r ->
+            val share = if (i == people.lastIndex) left
+            else sum.multiply(weights[i]).divide(weightSum, -4, java.math.RoundingMode.DOWN).setScale(2)
+            left -= share
+            ProjectInvestor(r.id, r.name, share.setScale(2).toPlainString(), r.status ?: "active")
+        }
+    }
     val officeDocuments = listOf(
         DocumentRow(1, 1, "Sample Company", "Investor NID", "Rahim Uddin", "2026-11-20"),
         DocumentRow(1, 2, "Sample Company", "Signed contract", "Rahim Uddin", "2026-11-22"),

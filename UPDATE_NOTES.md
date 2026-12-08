@@ -1,6 +1,21 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: ERP JSON unit tests & Staff ERP Bangla user guide (tasks খ–ঙ)
+## 2026-12-08 (latest) — IMS Android app: Investment pages checked on the phone
+
+Owner asked to look at the new Investment pages on the Nokia G10 ("Open as CEO") and fix what is wrong.
+
+- **Checked on the phone:** CEO home office tiles; Investment → Investors (summary, "+", invite and office-add forms, full investor page); Projects (list, one project); Profit Distribution; Documents.
+- **Fixed:**
+  - Equal tile heights: `HomeScreens.kt` (`OfficeToolGrid`, `MiniTile` with `minLines = 2`, centred text).
+  - Investors summary "Add" is a `WhitePillButton`; the "Add an investor" dialog uses `Ims.Surface` and 3-line notes (`SoftListRow(subtitleLines)`) — `InvestmentManageScreens.kt`, `SoftBento.kt`.
+  - Invite dialog note no longer cut off (`Muted(maxLines)`) — `Pages.kt`, `OutreachScreens.kt`.
+  - `ProjectsScreen` and `DocumentsScreen` open with a `BentoSummary`; `DocumentsScreen` now uses the shared `DocumentLine` / `rememberDocumentOpener` (one "Download" pill, no extra arrow). New string `proj_finished` (EN + BN).
+  - Sample data: a project's investor shares are split from the project's total (`SampleData.sampleShares`), so they add up.
+- **Verified:** `assembleDebug`, `testDebugUnitTest` pass; `php artisan test --filter="MobileApp|ImsAppStringsParity"` 122 passed; every page re-checked on the phone after install.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+
+## 2026-12-08 — IMS Android app: ERP JSON unit tests & Staff ERP Bangla user guide (tasks খ–ঙ)
 
 Completed the remaining four tasks from `docs/mobile-app/HELPER-NEXT.md` directly on `feature/ims-mobile-app` and synced the feature branch with GitHub:
 
