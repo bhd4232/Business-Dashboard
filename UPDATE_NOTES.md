@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-08 — IMS Android app: JVM unit tests for Money formatter
+
+Task 1 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-money-tests`).
+- Added `ims-app/app/src/test/java/com/zamzamint/ims/data/MoneyTest.kt` locking current `Money.full()` and `Money.short()` behavior (BDT South Asian grouping, ≤3-digit numbers, negatives, HALF_UP decimal rounding, USD/CNY thousands grouping, unknown currencies, invalid strings, Cr/L/K shortening, <1000 fallback, and non-BDT fallback). `Money.kt` untouched.
+- Added `testImplementation("junit:junit:4.13.2")` to `ims-app/app/build.gradle.kts`.
+- Verified with `.\gradlew.bat testDebugUnitTest` (all tests passed).
+
+Commit status: committed and pushed on `feature/ims-app-money-tests` (not merged to `feature/ims-mobile-app` or `main`).
+
 ## 2026-12-08 (latest) — One working folder for this PC (documentation only)
 
 Owner (Bangla): no two separate folders; merge the work into `Business-Dashboard-main`. That folder had no Git; it now has the full history (copied `.git` from `Business-Dashboard-git`) on `feature/ims-mobile-app`, and every tracked file there was set to the latest commit. Checked first: its 39 differing files were all older versions of what Git has (plus line-ending-only changes); they are backed up in `C:\Users\bird\Documents\Code\Business-Dashboard-main-backup-2026-12-08`. Untracked local files (`.env`, `ims-app/local.properties`, the demo database, `vendor`, `node_modules`) stayed. Found: in `Business-Dashboard-git` a plain `php artisan test` ran the OTHER folder's code (vendor junction: Composer classmap and Laravel's base path); here it runs this folder's code. Docs: `docs/mobile-app/NEXT-SESSION.md` §1, `docs/mobile-app/CONTEXT.md` log. No code change, so no CHANGELOG entry.

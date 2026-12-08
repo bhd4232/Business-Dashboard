@@ -2,6 +2,7 @@
 
 ### Technical Notes
 
+- **IMS app: JVM unit tests for `Money` formatter** (`ims-app/app/src/test/java/com/zamzamint/ims/data/MoneyTest.kt`) covering `full()` and `short()` across BDT, USD, CNY, unknown currencies, rounding, negatives, and invalid strings.
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
 
 ### Changed
