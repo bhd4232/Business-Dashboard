@@ -11,6 +11,14 @@ Owner (Bangla): "O10 আর O16 শুরু করো".
 - **This PC:** the full `php artisan test` showed many admin-page failures with "Vite manifest not found" — `npm run build` had not been run here (machine setup, not code); it has been run now (`public/build` is not in git).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+## 2026-12-08 — IMS Android app: investor API isolation test
+
+Task 9 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-investor-isolation-test`).
+- Added `tests/Feature/Api/MobileAppInvestorIsolationTest.php` verifying that an investor cannot see or directly fetch another investor's projects, payouts, statement lines, or documents (both within the same company and across different companies), and that office and investor tokens are refused on each other's routes (401/403).
+- Verified with `php artisan test --filter=MobileAppInvestorIsolationTest`.
+
+Commit status: committed on `feature/ims-app-investor-isolation-test`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).
