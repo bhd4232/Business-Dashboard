@@ -52,6 +52,8 @@ class ProfileController extends Controller
             return response()->json(['ok' => true, 'profile' => [
                 'name' => (string) $user->name,
                 'role' => MobileAppToken::SIDE_OFFICE,
+                'is_owner' => $user->isSuperAdmin(),
+                'erp_role' => $user->effectiveRole(),
                 'phone' => null,
                 'email' => $user->email,
             ]]);

@@ -25,9 +25,11 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.ProfileInfo
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.ErrorLine
@@ -54,6 +57,7 @@ import com.zamzamint.ims.ui.components.SoftCard
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.home.erpRoleLabel
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -63,14 +67,37 @@ import kotlinx.coroutines.launch
  * the server, its reason shown as it is).
  */
 
-/** C9: the "More" tab — profile, language, sign out. */
+/** C9: the "More" tab — profile, language, sign out, and a quiet corner switch between Owner 3D & Staff ERP. */
 @Composable
-fun MoreScreen(session: Session, onProfile: () -> Unit, onSignOut: () -> Unit, onBack: (() -> Unit)?) {
+fun MoreScreen(
+    session: Session,
+    officeMode: OfficeMode,
+    onSwitchOfficeMode: (() -> Unit)?,
+    onProfile: () -> Unit,
+    onSignOut: () -> Unit,
+    onBack: (() -> Unit)?,
+) {
     PageFrame(stringResource(R.string.more_title), session, onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             MoreRow(Icons.Rounded.Person, stringResource(R.string.profile), stringResource(R.string.profile_and_password), onProfile)
             LanguageCard()
             MoreRow(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.sign_out), null, onSignOut)
+            if (onSwitchOfficeMode != null) {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onSwitchOfficeMode) {
+                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(
+                                if (officeMode == OfficeMode.Owner) R.string.switch_to_staff_erp else R.string.switch_to_executive,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Ims.TextMuted,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -155,7 +182,8 @@ fun ProfileScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(p.name, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, modifier = Modifier.weight(1f))
-                            StatusPill(stringResource(if (p.role == AppRole.Office) R.string.side_office else R.string.side_investor), PillTone.Lime)
+                            val badge = if (p.role == AppRole.Office) erpRoleLabel(p.erpRole, p.isOwner) else stringResource(R.string.side_investor)
+                            StatusPill(badge, PillTone.Lime)
                         }
                         p.phone?.let { DetailLine(stringResource(R.string.field_phone), it) }
                         p.email?.let { DetailLine(stringResource(R.string.field_email), it) }

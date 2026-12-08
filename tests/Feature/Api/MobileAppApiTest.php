@@ -49,6 +49,9 @@ class MobileAppApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('user.role', 'office')
+            ->assertJsonPath('user.is_owner', true)
+            ->assertJsonPath('user.erp_role', 'super_admin')
+            ->assertJsonPath('user.has_ims_access', true)
             ->assertJsonPath('user.companies.0.id', $company->id);
         $this->assertSame(64, strlen((string) $response->json('token')));
         $this->assertSame(1, MobileAppToken::query()->where('user_id', $staff->id)->count());
@@ -82,9 +85,56 @@ class MobileAppApiTest extends TestCase
         $this->assertSame(0, MobileAppToken::query()->count());
     }
 
-    public function test_staff_without_the_office_permission_get_no_token(): void
+    public function test_erp_staff_without_ims_access_sign_in_as_staff_and_are_blocked_from_ims_routes(): void
     {
-        $staff = $this->staffOf($this->imsCompany('Alpha'), 'sales_staff');
+        $company = $this->imsCompany('Alpha');
+        $staff = $this->staffOf($company, 'sales_staff');
+
+        $login = $this->postJson('/api/v1/app/auth/login', ['login' => $staff->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('user.role', 'office')
+            ->assertJsonPath('user.is_owner', false)
+            ->assertJsonPath('user.erp_role', 'sales_staff')
+            ->assertJsonPath('user.has_ims_access', false)
+            ->assertJsonPath('user.companies.0.id', $company->id);
+
+        $token = (string) $login->json('token');
+        $this->assertContains('sales.view', $login->json('user.permissions'));
+
+        $this->getJson('/api/v1/app/me', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('user.is_owner', false)
+            ->assertJsonPath('user.has_ims_access', false);
+        $this->getJson('/api/v1/app/profile', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('profile.is_owner', false)
+            ->assertJsonPath('profile.erp_role', 'sales_staff');
+        $this->getJson('/api/v1/app/office/notifications', $this->bearer($token))->assertOk();
+
+        // IMS office endpoints still enforce ims.office.access.
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))
+            ->assertStatus(403)->assertJsonPath('error', 'no_permission');
+        $this->getJson('/api/v1/app/office/investors', $this->bearer($token))
+            ->assertStatus(403)->assertJsonPath('error', 'no_permission');
+    }
+
+    public function test_manager_signs_in_as_staff_with_ims_access(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $manager = $this->staffOf($company, 'manager');
+
+        $this->postJson('/api/v1/app/auth/login', ['login' => $manager->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('user.role', 'office')
+            ->assertJsonPath('user.is_owner', false)
+            ->assertJsonPath('user.erp_role', 'manager')
+            ->assertJsonPath('user.has_ims_access', true);
+    }
+
+    public function test_staff_without_any_active_company_get_no_token(): void
+    {
+        $staff = User::factory()->create(['role' => 'sales_staff', 'password' => self::PASSWORD, 'is_active' => true]);
+        $staff->companies()->detach();
 
         $this->postJson('/api/v1/app/auth/login', ['login' => $staff->email, 'password' => self::PASSWORD])
             ->assertStatus(403)->assertJsonPath('error', 'no_office_access');
@@ -220,7 +270,7 @@ class MobileAppApiTest extends TestCase
         $this->getJson('/api/v1/app/me', $this->bearer($investorToken))->assertStatus(401);
     }
 
-    public function test_losing_the_office_permission_ends_the_session_on_the_next_request(): void
+    public function test_losing_ims_permission_blocks_ims_routes_and_losing_company_access_ends_the_session(): void
     {
         $company = $this->imsCompany('Alpha');
         $staff = $this->staffOf($company, 'super_admin');
@@ -231,7 +281,17 @@ class MobileAppApiTest extends TestCase
         $staff->forceFill(['role' => 'sales_staff'])->save();
         $staff->companies()->updateExistingPivot($company->id, ['role' => 'sales_staff']);
 
-        $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertStatus(401);
+        // Demoted to sales_staff: IMS endpoints are refused, /me reflects the new role.
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))
+            ->assertStatus(403)->assertJsonPath('error', 'no_permission');
+        $this->getJson('/api/v1/app/me', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('user.is_owner', false)
+            ->assertJsonPath('user.has_ims_access', false);
+
+        // Removing all company access ends the session and deletes the token.
+        $staff->companies()->detach();
+        $this->getJson('/api/v1/app/me', $this->bearer($token))->assertStatus(401);
         $this->assertSame(0, MobileAppToken::query()->count());
     }
 
@@ -366,8 +426,9 @@ class MobileAppApiTest extends TestCase
         $staff->forceFill(['role' => 'sales_staff'])->save();
         $staff->companies()->updateExistingPivot($company->id, ['role' => 'sales_staff']);
 
-        // Losing IMS office access ends the session itself.
-        $this->getJson('/api/v1/app/office/investors', $this->bearer($token))->assertStatus(401);
+        // Without IMS office access, IMS office routes return 403 while ERP staff stay signed in.
+        $this->getJson('/api/v1/app/office/investors', $this->bearer($token))
+            ->assertStatus(403)->assertJsonPath('error', 'no_permission');
     }
 
     // ---- Investor pages (I3–I6, C8) -------------------------------------

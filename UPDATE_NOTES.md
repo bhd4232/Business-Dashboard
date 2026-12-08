@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: O17 project updates and feed, O18 investor invites, O19 all companies (phase 2 done); helper tasks merged
+## 2026-12-08 (latest) — IMS Android app: owner vs staff role split, Staff ERP home and corner view switcher; helper tasks 16–19 merged
+
+Owner (Bangla, 2026-12-08): Super Admin / Executive Command Center and office staff who control the app can switch between both views via a quiet, unhighlighted button in a corner of More/Settings; follow standard ERP industry patterns for the rest.
+
+- **Server:** new `app/Services/MobileAppStaffAccess.php` (any active non-Trade-Portal-only staff user with at least one active company may sign in; exposes `isOwner`, `hasImsAccess`, `permissionsFor`, `companiesFor`), new `app/Http/Middleware/EnsureMobileImsOfficeAccess.php` (guards IMS-only `/api/v1/app/office/*` routes with `403 no_permission` while `/office/notifications` stays open to all signed-in staff), updated `AuthenticateMobileApp.php`, `AuthController.php` (`officePayload` now returns `is_owner`, `erp_role`, `has_ims_access`, `permissions`), `ProfileController.php` (`is_owner`, `erp_role`), and `routes/api.php`.
+- **App:** `data/Api.kt` (`AppUser` & `ProfileInfo` extended with backward-compatible defaults + `canOpenExecutive` / `hasPermission()`), `data/Repository.kt` (`OfficeMode`, `SampleSide`, `SampleData.staffUser`), new `ui/home/StaffHomeScreen.kt` (clean, flat, permission-gated ERP workspace with 8 ERP module tiles and IMS shortcuts for IMS-enabled staff), `ui/pages/AccountScreens.kt` (quiet unhighlighted corner switch button in `MoreScreen`, readable ERP role badge in `ProfileScreen`), `ui/auth/AuthScreens.kt` (3rd sample preview button "Open as Staff" in debug builds), `MainActivity.kt` (`Routes.Staff`, `ownerTabs` / `staffImsTabs` / `staffErpTabs`, `switchOfficeMode()`), 21 bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Helper agent:** merged completed branches 16–19 (`MobileAppOfficeHomeEdgeTest.php`, `ORDERS-API-PLAN.md`, `PRODUCTS-API-PLAN.md`, `STOCK-API-PLAN.md`); added tasks 20–22 in `AGENT-TASKS.md`.
+- **Verified:** `php artisan test --filter="MobileApp|TranslationParity"` — 73 passed (41,620 assertions); `php artisan test --filter=ImsAppStringsParityTest` — 4 passed (2,749 assertions); `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL. Phone screenshot check skipped on this machine because `adb` (`platform-tools`) is not installed yet (owner approval needed before downloading).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: O17 project updates and feed, O18 investor invites, O19 all companies (phase 2 done); helper tasks merged
 
 Owner (Bangla): "do the remaining work".
 

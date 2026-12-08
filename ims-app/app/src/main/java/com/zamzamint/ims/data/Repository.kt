@@ -19,6 +19,12 @@ import java.io.IOException
 
 private val Context.sessionStore by preferencesDataStore(name = "session")
 
+/** Which workspace an office user is currently viewing (switchable in More Settings). */
+enum class OfficeMode { Owner, Staff }
+
+/** Sample preview roles for debug builds only. */
+enum class SampleSide { Ceo, Staff, Investor }
+
 /** Who is signed in. `sample` is true only for the debug-build sample preview. */
 data class Session(val token: String, val user: AppUser, val sample: Boolean = false)
 
@@ -428,8 +434,27 @@ class Repository(private val context: Context) {
  * screen filled from it shows a "SAMPLE DATA" badge.
  */
 object SampleData {
-    val ceoUser = AppUser(0, "CEO", AppRole.Office)
-    val investorUser = AppUser(0, "Investor", AppRole.Investor)
+    val ceoUser = AppUser(
+        id = 0,
+        name = "CEO",
+        role = AppRole.Office,
+        isOwner = true,
+        erpRole = "super_admin",
+        hasImsAccess = true,
+        permissions = listOf("*"),
+        companies = listOf(CompanyRef(1, "Sample Company")),
+    )
+    val staffUser = AppUser(
+        id = 0,
+        name = "Office Manager",
+        role = AppRole.Office,
+        isOwner = false,
+        erpRole = "manager",
+        hasImsAccess = true,
+        permissions = listOf("sales.view", "inventory.view", "purchasing.view", "reports.view", "crm.view", "ims.office.access"),
+        companies = listOf(CompanyRef(1, "Sample Company")),
+    )
+    val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
     val ceoHome = CeoHome(
         investmentPool = "5000000.00",
         officePending = 8,
@@ -603,8 +628,11 @@ object SampleData {
     )
     val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
     fun profile(user: AppUser) = ProfileInfo(
-        user.name, user.role,
+        name = user.name,
+        role = user.role,
+        isOwner = user.isOwner,
+        erpRole = user.erpRole,
         phone = if (user.role == AppRole.Investor) "01700000000" else null,
-        email = if (user.role == AppRole.Office) "ceo@example.com" else null,
+        email = if (user.role == AppRole.Office) (if (user.isOwner) "ceo@example.com" else "staff@example.com") else null,
     )
 }

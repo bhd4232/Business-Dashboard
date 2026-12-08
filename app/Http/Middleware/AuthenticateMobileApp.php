@@ -6,8 +6,8 @@ use App\Models\InvestorPortalAccount;
 use App\Models\MobileAppToken;
 use App\Models\User;
 use App\Services\CompanyContext;
-use App\Services\ImsOfficeCompanies;
 use App\Services\InvestorBusinessSwitchService;
+use App\Services\MobileAppStaffAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +31,7 @@ class AuthenticateMobileApp
 {
     public function __construct(
         protected CompanyContext $context,
-        protected ImsOfficeCompanies $officeCompanies,
+        protected MobileAppStaffAccess $staffAccess,
         protected InvestorBusinessSwitchService $switches,
     ) {}
 
@@ -47,7 +47,7 @@ class AuthenticateMobileApp
             // Staff are not tied to a company scope (AdminLogin reads them the same way); a user in Trash never signs in.
             $user = User::query()->withoutGlobalScopes()->withoutTrashed()->find($token->user_id);
 
-            if (! $user || $user->is_active === false || $this->officeCompanies->for($user)->isEmpty()) {
+            if (! $user || ! $this->staffAccess->canSignIn($user)) {
                 $token->delete();
 
                 return $this->unauthenticated();

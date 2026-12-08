@@ -385,4 +385,27 @@
     <string name="company_new_investors">New investors this month</string>
     <string name="company_waiting">Waiting</string>
     <string name="company_projects">Open and running projects</string>
+
+    <!-- Role split: Staff ERP workspace & switcher -->
+    <string name="sample_as_staff">Open as Staff</string>
+    <string name="staff_home_title">Staff Workspace</string>
+    <string name="staff_home_subtitle">ERP Daily Operations</string>
+    <string name="staff_section_erp">ERP Modules</string>
+    <string name="staff_section_ims">Investment Office</string>
+    <string name="staff_ims_approvals_note">KYC, money, proposals &amp; batches</string>
+    <string name="switch_to_staff_erp">Switch to Staff ERP</string>
+    <string name="switch_to_executive">Switch to Executive View</string>
+    <string name="role_super_admin">Super Admin</string>
+    <string name="role_manager">Manager</string>
+    <string name="role_accountant">Accountant</string>
+    <string name="role_sales_staff">Sales Staff</string>
+    <string name="role_inventory_staff">Inventory Staff</string>
+    <string name="erp_orders_sales">Orders &amp; Sales</string>
+    <string name="erp_courier">Courier</string>
+    <string name="erp_products">Products</string>
+    <string name="erp_inventory">Inventory</string>
+    <string name="erp_purchasing">Purchasing</string>
+    <string name="erp_reports">Sales Reports</string>
+    <string name="erp_email_sms">Email &amp; SMS</string>
+    <string name="erp_resellers">Resellers</string>
 </resources>

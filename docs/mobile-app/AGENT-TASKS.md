@@ -31,12 +31,15 @@
 | [x] | ১৩ | ERP module-এর মানচিত্র (অফিস কর্মচারীর দিকের জন্য) | `feature/ims-app-erp-map` | commit 8e194c9c; ERP-MODULES.md লেখা হয়েছে (৮ module + প্রস্তাবিত ক্রম) |
 | [x] | ১৪ | Push notification-এর পরিকল্পনা (Firebase) | `feature/ims-app-push-plan` | commit b27d1cce; PUSH-PLAN.md লেখা হয়েছে (বর্তমান কোড, ঘটনা, VPS ও app তালিকা) |
 | [x] | ১৫ | মালিক বনাম কর্মচারী আলাদা করার পরিকল্পনা | `feature/ims-app-role-split-plan` | commit 981a867d; ROLE-SPLIT.md লেখা হয়েছে (৩টি পথ ও মালিকের জন্য ৬টি প্রশ্ন) |
-| [ ] | ১৬ | অফিস home / Investment Center / to-do-র কিনারার test | `feature/ims-app-office-home-edge-tests` | |
-| [ ] | ১৭ | Orders / Sales module-এর API নকশা | `feature/ims-app-orders-plan` | |
-| [ ] | ১৮ | Product যোগ ও upload-এর API নকশা | `feature/ims-app-products-plan` | |
-| [ ] | ১৯ | Inventory ও Purchasing-এর API নকশা | `feature/ims-app-stock-plan` | |
+| [x] | ১৬ | অফিস home / Investment Center / to-do-র কিনারার test | `feature/ims-app-office-home-edge-tests` | commit f0cd1517; merge হয়েছে |
+| [x] | ১৭ | Orders / Sales module-এর API নকশা | `feature/ims-app-orders-plan` | commit ef4d068b; merge হয়েছে |
+| [x] | ১৮ | Product যোগ ও upload-এর API নকশা | `feature/ims-app-products-plan` | commit 04741656; merge হয়েছে |
+| [x] | ১৯ | Inventory ও Purchasing-এর API নকশা | `feature/ims-app-stock-plan` | commit 6aa6d0fb; merge হয়েছে |
+| [ ] | ২০ | Role-split JSON ও permission unit test | `feature/ims-app-role-split-tests` | বাকি |
+| [ ] | ২১ | Courier ও Fraud Check-এর API নকশা | `feature/ims-app-courier-plan` | বাকি |
+| [ ] | ২২ | Email/SMS ও Sales Report-এর API নকশা | `feature/ims-app-email-report-plan` | বাকি |
 
-> **কাজ ১০–১৫ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08)। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও, যাতে ERP-MODULES.md, PUSH-PLAN.md, ROLE-SPLIT.md সেখানে থাকে।
+> **কাজ ১৬–১৯ মূল agent merge করেছে** (`feature/ims-mobile-app`, 2026-12-08), এবং মালিক বনাম কর্মচারীর Role Split + Staff ERP Home শেষ হয়েছে। নতুন worktree **এখনকার `feature/ims-mobile-app`** থেকে বানাও।
 > মূল agent এখন O17–O19 করছে (`OfficeOutreachController.php`, `Api.kt`, `Repository.kt`, নতুন app screen, `routes/api.php`, `lang/*.json`)। এই file-গুলো ছোঁবে না।
 
 ## সবার জন্য একই নিয়ম
@@ -248,3 +251,30 @@
 - app-এ কোনগুলো সবচেয়ে কাজের (যেমন stock দেখা, মাল এসে পৌঁছানো রেকর্ড করা) — route আর screen-এর প্রস্তাব।
 - মালিকের home-এর Warehouse টাইল (O20: স্টকে আছে / পথে আছে) কোন হিসাব থেকে আসবে, সেটাও লেখো।
 - কাজ ১৭-এর মতো একই কাঠামো। কোনো code বদলাবে না।
+
+## কাজ ২০ — Role-split JSON ও permission unit test
+
+- নতুন file: `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonRoleSplitTest.kt`
+- `ApiJsonTest.kt`-এর একই `Json` setting ব্যবহার করো।
+- যাচাই করো:
+  - `AppUser` নতুন ফিল্ডসহ (`is_owner`, `erp_role`, `has_ims_access`, `permissions`) এবং পুরোনো পেলোড (শুধু `id`, `name`, `role`) — দুটোই ঠিকমতো decode হয়।
+  - `canOpenExecutive`: Super Admin (`isOwner = true`) এবং Manager (`hasImsAccess = true`) → `true`; `sales_staff` (`isOwner = false, hasImsAccess = false`) এবং Investor → `false`।
+  - `hasPermission()`: `isOwner = true` বা `"*"` থাকলে সব permission `true`, নইলে শুধু তালিকায় থাকা permission `true`।
+  - `ProfileInfo` নতুন ফিল্ডসহ (`is_owner`, `erp_role`) ও ছাড়া ঠিকমতো decode হয়।
+- চালাও: `.\gradlew.bat testDebugUnitTest`। কোনো app code বদলাবে না।
+
+## কাজ ২১ — Courier ও Fraud Check-এর API নকশা
+
+- নতুন file: `docs/mobile-app/COURIER-API-PLAN.md`
+- `ORDERS-API-PLAN.md`-এর কাঠামো মেনে code পড়ে লেখো:
+  - `CourierBookingResource`, `CourierReturnResource`, `ScanParcels`, `FraudChecker`, `CourierService`, `ExternalCourierFraudService`।
+  - কোন route লাগবে (`/api/v1/app/office/courier/*`), কোন permission, কোন কাজ web-এ থাকবে, আর ফোনের কোন কোন screen লাগবে (বারকোড স্ক্যান ও ফ্রড চেকসহ)।
+- কোনো code বদলাবে না। শুধু এই file।
+
+## কাজ ২২ — Email/SMS ও Sales Report-এর API নকশা
+
+- নতুন file: `docs/mobile-app/EMAIL-REPORT-API-PLAN.md`
+- `ORDERS-API-PLAN.md`-এর কাঠামো মেনে code পড়ে লেখো:
+  - `EmailInbox`, `OutboundEmailService`, `EmailThreadQuery`, `BroadcastResource`, `ReportService`, `AccountBalanceService`।
+  - মালিকের 3D Command Center থেকে সরাসরি ইমেইল দেখা/পাঠানো ও আজকের সেলস overview, আর কর্মচারীর ERP রিপোর্ট/ইমেইল ইনবক্সের route, permission ও screen।
+- কোনো code বদলাবে না। শুধু এই file।

@@ -5,6 +5,7 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- ✅ **মালিক বনাম কর্মচারী আলাদা করা শেষ (2026-12-08):** Super Admin → ৩ডি Executive Command Center, অন্যান্য সক্রিয় ERP কর্মচারী (`manager`, `accountant`, `sales_staff`, `inventory_staff`) → সাধারণ Staff ERP হোম (`StaffHomeScreen.kt`)। More/Settings-এর নিচের কোনায় unhighlighted switch বোতাম (Super Admin ও IMS-অ্যাক্সেস থাকা স্টাফের জন্য)। `MobileAppStaffAccess` ও `EnsureMobileImsOfficeAccess` যুক্ত হয়েছে। Helper-এর কাজ ১৭–১৯ merge হয়েছে (`ORDERS-API-PLAN.md`, `PRODUCTS-API-PLAN.md`, `STOCK-API-PLAN.md`), নতুন কাজ ২০–২২ দেওয়া হয়েছে।
 - 🔴 **সবার আগে `APP-VISION.md` পড়ো।** মালিকের পুরো চাওয়া ওখানে আছে: login অনুযায়ী তিন দিক, ERP-র বাকি module, আর Firebase push (VPS agent করবে)। ওখানে মালিকের জন্য খোলা প্রশ্নও আছে।
 - 🔴 **Repo এখন `D:\Projects\code\Business-Dashboard-main`-এ** (অন্য একটা tool `Documents\code` ফোল্ডারটা D:-তে সরিয়েছে)। helper worktree-গুলোও `D:\Projects\code\bd-*`-এ।
 - ✅ ফেজ ২-এর শেষ অংশ: O17 প্রজেক্ট আপডেট (ফোনের ক্যামেরা বা গ্যালারির ছবি, ১৬০০px JPEG করে পাঠানো) ও ফিড পোস্ট, O18 ইনভেস্টর আমন্ত্রণ (লিংক শেয়ার/কপি, বাতিল), O19 সব company। `OfficeOutreachController.php`, `OutreachScreens.kt`। ৬টা নতুন test। ফোনে দেখা হয়েছে। **ফেজ ২ শেষ।**

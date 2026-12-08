@@ -8,10 +8,10 @@ use App\Models\MobileAppToken;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
-use App\Services\ImsOfficeCompanies;
 use App\Services\InvestorBusinessSwitchService;
 use App\Services\InvestorPortalAccountService;
 use App\Services\LoginGate;
+use App\Services\MobileAppStaffAccess;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +34,7 @@ class AuthController extends Controller
 {
     public function __construct(
         protected LoginGate $gate,
-        protected ImsOfficeCompanies $officeCompanies,
+        protected MobileAppStaffAccess $staffAccess,
         protected InvestorBusinessSwitchService $switches,
         protected InvestorPortalAccountService $accounts,
         protected AuditLogService $audit,
@@ -135,7 +135,7 @@ class AuthController extends Controller
 
         $this->gate->succeeded($attempt);
 
-        if ($this->officeCompanies->for($user)->isEmpty()) {
+        if (! $this->staffAccess->canSignIn($user)) {
             return response()->json([
                 'ok' => false,
                 'error' => 'no_office_access',
@@ -178,7 +178,11 @@ class AuthController extends Controller
             'id' => (int) $user->getKey(),
             'name' => (string) $user->name,
             'role' => MobileAppToken::SIDE_OFFICE,
-            'companies' => $this->officeCompanies->for($user)
+            'is_owner' => $this->staffAccess->isOwner($user),
+            'erp_role' => $user->effectiveRole(),
+            'has_ims_access' => $this->staffAccess->hasImsAccess($user),
+            'permissions' => $this->staffAccess->permissionsFor($user),
+            'companies' => $this->staffAccess->companiesFor($user)
                 ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
                 ->values()->all(),
         ];

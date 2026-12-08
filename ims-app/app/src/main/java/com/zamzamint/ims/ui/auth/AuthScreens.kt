@@ -52,6 +52,7 @@ import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CodeOptions
+import com.zamzamint.ims.data.SampleSide
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.components.CommandHub
 import com.zamzamint.ims.ui.components.ImsBackground
@@ -173,7 +174,7 @@ fun LoginScreen(
     onForgot: () -> Unit,
     onCodeSignIn: () -> Unit,
     loadOptions: suspend () -> CodeOptions,
-    onSample: (asCeo: Boolean) -> Unit,
+    onSample: (SampleSide) -> Unit,
 ) {
     // "Sign in with an SMS code" is offered only when the ERP can send SMS, as on the web.
     var smsCodes by remember { mutableStateOf(false) }
@@ -222,9 +223,10 @@ fun LoginScreen(
         }
         if (BuildConfig.SAMPLE_MODE) {
             Text(stringResource(R.string.sample_mode_title), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SampleChip(stringResource(R.string.sample_as_ceo), Modifier.weight(1f)) { onSample(true) }
-                SampleChip(stringResource(R.string.sample_as_investor), Modifier.weight(1f)) { onSample(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SampleChip(stringResource(R.string.sample_as_ceo), Modifier.weight(1f)) { onSample(SampleSide.Ceo) }
+                SampleChip(stringResource(R.string.sample_as_staff), Modifier.weight(1f)) { onSample(SampleSide.Staff) }
+                SampleChip(stringResource(R.string.sample_as_investor), Modifier.weight(1f)) { onSample(SampleSide.Investor) }
             }
         }
     }

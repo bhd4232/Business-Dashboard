@@ -380,4 +380,27 @@
     <string name="company_new_investors">এই মাসের নতুন ইনভেস্টর</string>
     <string name="company_waiting">অপেক্ষায়</string>
     <string name="company_projects">খোলা ও চলমান প্রজেক্ট</string>
+
+    <!-- Role split: Staff ERP workspace & switcher -->
+    <string name="sample_as_staff">কর্মচারী হিসেবে খুলুন</string>
+    <string name="staff_home_title">অফিস কাজের পাতা</string>
+    <string name="staff_home_subtitle">প্রতিদিনের ERP কাজ</string>
+    <string name="staff_section_erp">ERP মডিউল</string>
+    <string name="staff_section_ims">ইনভেস্টমেন্ট অফিস</string>
+    <string name="staff_ims_approvals_note">KYC, টাকা, প্রস্তাব ও ব্যাচ</string>
+    <string name="switch_to_staff_erp">কর্মচারী ERP-তে যান</string>
+    <string name="switch_to_executive">মালিকের ৩ডি হোমে যান</string>
+    <string name="role_super_admin">সুপার অ্যাডমিন</string>
+    <string name="role_manager">ম্যানেজার</string>
+    <string name="role_accountant">অ্যাকাউন্ট্যান্ট</string>
+    <string name="role_sales_staff">সেলস কর্মী</string>
+    <string name="role_inventory_staff">স্টক কর্মী</string>
+    <string name="erp_orders_sales">অর্ডার ও বিক্রি</string>
+    <string name="erp_courier">কুরিয়ার</string>
+    <string name="erp_products">পণ্য</string>
+    <string name="erp_inventory">স্টক ও গুদাম</string>
+    <string name="erp_purchasing">ক্রয় ও সাপ্লায়ার</string>
+    <string name="erp_reports">বিক্রির রিপোর্ট</string>
+    <string name="erp_email_sms">ইমেইল ও SMS</string>
+    <string name="erp_resellers">রিসেলার</string>
 </resources>

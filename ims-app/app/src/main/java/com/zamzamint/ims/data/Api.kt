@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable
 enum class AppRole {
-    @SerialName("office") Office,     // CEO and office staff: same side (owner, 2026-12-06)
+    @SerialName("office") Office,     // Owner (3D Command Center) and office staff (ERP workspace)
     @SerialName("investor") Investor,
 }
 
@@ -38,7 +38,22 @@ enum class AppRole {
 data class CompanyRef(val id: Long, val name: String)
 
 @Serializable
-data class AppUser(val id: Long, val name: String, val role: AppRole, val companies: List<CompanyRef> = emptyList())
+data class AppUser(
+    val id: Long,
+    val name: String,
+    val role: AppRole,
+    @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("erp_role") val erpRole: String? = null,
+    @SerialName("has_ims_access") val hasImsAccess: Boolean = true,
+    val permissions: List<String> = emptyList(),
+    val companies: List<CompanyRef> = emptyList(),
+) {
+    /** Whether this account may open the 3D Executive Command Center and IMS office screens. */
+    val canOpenExecutive: Boolean get() = role == AppRole.Office && (isOwner || hasImsAccess)
+
+    fun hasPermission(permission: String): Boolean =
+        isOwner || permissions.contains("*") || permissions.contains(permission)
+}
 
 @Serializable
 data class LoginRequest(
@@ -80,7 +95,14 @@ data class ResetPasswordRequest(
 
 /** C10: what the ERP holds about the signed-in person (read-only; changes go through the office). */
 @Serializable
-data class ProfileInfo(val name: String, val role: AppRole, val phone: String? = null, val email: String? = null)
+data class ProfileInfo(
+    val name: String,
+    val role: AppRole,
+    @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("erp_role") val erpRole: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+)
 
 @Serializable
 data class ProfileResponse(val profile: ProfileInfo)

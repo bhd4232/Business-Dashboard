@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
+use App\Http\Middleware\EnsureMobileImsOfficeAccess;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
 use App\Http\Middleware\AuthenticateSupplierImportToken;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
@@ -141,11 +142,14 @@ Route::prefix('v1/app')
         });
 
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {
-            Route::get('home', [MobileAppOfficeController::class, 'home']);
-            Route::get('investment', [MobileAppOfficeController::class, 'investment']);
-            Route::get('todo', [MobileAppOfficeController::class, 'todoList']);
+            // Bell notifications belong to every signed-in staff member (ERP + IMS).
             Route::get('notifications', [MobileAppOfficeController::class, 'notifications']);
-            Route::get('investors', [MobileAppOfficeRecordsController::class, 'investors']);
+
+            Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
+                Route::get('home', [MobileAppOfficeController::class, 'home']);
+                Route::get('investment', [MobileAppOfficeController::class, 'investment']);
+                Route::get('todo', [MobileAppOfficeController::class, 'todoList']);
+                Route::get('investors', [MobileAppOfficeRecordsController::class, 'investors']);
             Route::get('investors/{company}/{investor}', [MobileAppOfficeRecordsController::class, 'investor'])->whereNumber(['company', 'investor']);
             Route::get('projects', [MobileAppOfficeRecordsController::class, 'projects']);
             Route::get('projects/{company}/{project}', [MobileAppOfficeRecordsController::class, 'project'])->whereNumber(['company', 'project']);
@@ -193,7 +197,8 @@ Route::prefix('v1/app')
             Route::get('invites', [MobileAppOfficeOutreachController::class, 'invites']);
             Route::post('invites/{company}', [MobileAppOfficeOutreachController::class, 'inviteCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('invites/{company}/{id}/cancel', [MobileAppOfficeOutreachController::class, 'inviteRevoke'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
-            Route::get('companies', [MobileAppOfficeOutreachController::class, 'companies']);
+                Route::get('companies', [MobileAppOfficeOutreachController::class, 'companies']);
+            });
         });
 
         Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {
