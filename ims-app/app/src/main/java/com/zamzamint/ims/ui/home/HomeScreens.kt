@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -330,7 +331,7 @@ private fun FigureRow(icon: ImageVector, label: String, value: String, note: Str
 
 // ---------------------------------------------------------------- Investor
 
-enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Settings, Profile }
+enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Settings, Profile, Requests, Businesses }
 
 @Composable
 fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, onOpen: (InvestorArea) -> Unit) {
@@ -369,6 +370,15 @@ private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
             }
             MiniTile(stringResource(R.string.tile_documents), Icons.Rounded.Description, Modifier.weight(1f), { onOpen(InvestorArea.Documents) }, "ill_documents") {
                 StatusPill(stringResource(R.string.download), PillTone.Lime)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniTile(stringResource(R.string.my_requests_title), Icons.Rounded.Forum, Modifier.weight(1f), { onOpen(InvestorArea.Requests) }) {
+                StatusPill(stringResource(R.string.request_new), PillTone.Lime)
+            }
+            MiniTile(stringResource(R.string.my_businesses_title), Icons.Rounded.Business, Modifier.weight(1f), { onOpen(InvestorArea.Businesses) }) {
+                StatusPill(stringResource(R.string.tile_open), PillTone.Neutral)
             }
         }
         Spacer(Modifier.height(20.dp))

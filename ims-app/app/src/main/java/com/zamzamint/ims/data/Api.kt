@@ -1145,7 +1145,84 @@ interface ImsApi {
 
     @GET("api/v1/app/investor/notifications")
     suspend fun investorNotifications(): ItemList<NotificationRow>
+
+    // Investor Portal phase 2: I12 My businesses, I7 Requests
+    @GET("api/v1/app/investor/businesses")
+    suspend fun myBusinesses(): ItemList<BusinessRow>
+
+    @GET("api/v1/app/investor/requests")
+    suspend fun myRequests(): ItemList<MyRequestRow>
+
+    @GET("api/v1/app/investor/requests/options")
+    suspend fun requestOptions(): RequestOptions
+
+    @POST("api/v1/app/investor/requests")
+    suspend fun sendRequest(@Body body: NewInvestorRequest): OkMessage
+
+    @POST("api/v1/app/investor/requests/{company}/{id}/cancel")
+    suspend fun cancelRequest(@Path("company") company: Long, @Path("id") id: Long): OkMessage
 }
+
+// ---- Investor Portal phase 2 DTOs (I12 My businesses, I7 Requests) ----
+
+/** One business the person invests in; figures are that company's own, in its own currency. */
+@Serializable
+data class BusinessRow(
+    @SerialName("company_id") val companyId: Long,
+    val name: String,
+    val currency: String = "BDT",
+    val current: Boolean = false,
+    val investor: Boolean = false,
+    val partner: Boolean = false,
+    @SerialName("capital_at_work") val capitalAtWork: String = "0.00",
+    @SerialName("total_invested") val totalInvested: String = "0.00",
+    @SerialName("profit_received") val profitReceived: String = "0.00",
+    @SerialName("profit_pending") val profitPending: String = "0.00",
+    @SerialName("commission_due") val commissionDue: String = "0.00",
+)
+
+/** One of the person's own requests and the company's answer. */
+@Serializable
+data class MyRequestRow(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val type: String,
+    @SerialName("type_label") val typeLabel: String = "",
+    val about: String = "",
+    val amount: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    val answer: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+)
+
+/** The new-request form's choices; every target / payout key is "<company id>:<key>". */
+@Serializable
+data class RequestOptions(
+    val types: List<Choice> = emptyList(),
+    val targets: List<Choice> = emptyList(),
+    @SerialName("withdrawal_targets") val withdrawalTargets: List<Choice> = emptyList(),
+    val payouts: List<Choice> = emptyList(),
+    val elections: List<Choice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewInvestorRequest(
+    val type: String,
+    val target: String? = null,
+    val amount: String? = null,
+    @SerialName("payment_method") val paymentMethod: String? = null,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    @SerialName("sent_on") val sentOn: String? = null,
+    @SerialName("settlement_payout_id") val settlementPayoutId: String? = null,
+    val election: String? = null,
+    @SerialName("next_target") val nextTarget: String? = null,
+    val message: String? = null,
+)
 
 // ---- ERP Orders & Customers DTOs ----
 

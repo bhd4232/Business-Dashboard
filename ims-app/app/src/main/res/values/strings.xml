@@ -597,4 +597,34 @@
     <string name="stat_spent">Spent today</string>
     <string name="stat_sms_sent_today">SMS sent today</string>
     <string name="stat_failed">Failed</string>
+    <!-- Investor Portal phase 2: My businesses, Requests -->
+    <string name="my_businesses_title">My businesses</string>
+    <string name="business_as_investor">As investor</string>
+    <string name="business_as_partner">As partner</string>
+    <string name="business_current">This one</string>
+    <string name="business_total_invested">Total invested</string>
+    <string name="business_commission_due">Commission due</string>
+    <string name="my_requests_title">Requests</string>
+    <string name="request_new">New request</string>
+    <string name="request_approved">Approved</string>
+    <string name="request_rejected">Turned down</string>
+    <string name="request_cancel">Cancel request</string>
+    <string name="request_cancel_title">Cancel this request?</string>
+    <string name="request_amount">Amount</string>
+    <string name="request_what_about">What is it about?</string>
+    <string name="request_group">Group</string>
+    <string name="request_how_sent">How you sent the money</string>
+    <string name="request_reference">Transaction / slip reference</string>
+    <string name="request_sent_on">Sent on (year-month-day)</string>
+    <string name="request_payout">Payout</string>
+    <string name="request_your_choice">Your choice</string>
+    <string name="request_reinvest_into">Reinvest into</string>
+    <string name="request_your_question">Your question</string>
+    <string name="request_send">Send request</string>
+    <string name="request_no_choices">Nothing to choose here right now.</string>
+    <string name="request_topup_note">The investment is added once the company confirms the money has arrived. The deed, cheque and witnesses are completed at the office as before.</string>
+    <string name="request_withdrawal_note">Under the deed, a withdrawal needs 60 days\' written notice. Once the company accepts this request, the notice runs from the day you sent it.</string>
+    <string name="request_emergency_note">An emergency withdrawal takes your whole capital out at once, without the 60-day notice. The profit of the running cycle is not paid. The company decides.</string>
+    <string name="my_request_answer">Company\'s answer</string>
+    <string name="my_request_note">Note (optional)</string>
 </resources>

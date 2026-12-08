@@ -101,6 +101,9 @@ import com.zamzamint.ims.ui.pages.RequestsScreen
 import com.zamzamint.ims.ui.pages.SupportListScreen
 import com.zamzamint.ims.ui.pages.SupportThreadScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
+import com.zamzamint.ims.ui.pages.MyBusinessesScreen
+import com.zamzamint.ims.ui.pages.MyRequestsScreen
+import com.zamzamint.ims.ui.pages.NewRequestScreen
 import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
 import com.zamzamint.ims.ui.pages.MoreScreen
@@ -182,6 +185,9 @@ private object Routes {
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
     const val Statement = "statement"
+    const val MyBusinesses = "my-businesses"
+    const val MyRequests = "my-requests"
+    const val NewRequest = "my-requests/new"
     const val Documents = "documents"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
 }
@@ -422,6 +428,8 @@ fun ImsApp() {
                         InvestorArea.Documents -> nav.navigate(Routes.Documents)
                         InvestorArea.Statement -> nav.navigate(Routes.Statement)
                         InvestorArea.Profile -> nav.navigate(Routes.Profile)
+                        InvestorArea.Requests -> nav.navigate(Routes.MyRequests)
+                        InvestorArea.Businesses -> nav.navigate(Routes.MyBusinesses)
                     }
                 }
             }
@@ -855,6 +863,32 @@ fun ImsApp() {
             composable(Routes.Payouts) {
                 val s = session ?: return@composable
                 PayoutsScreen(s, load = { repo.payouts(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.MyBusinesses) {
+                val s = session ?: return@composable
+                MyBusinessesScreen(s, load = { repo.myBusinesses(s) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.MyRequests) {
+                val s = session ?: return@composable
+                MyRequestsScreen(
+                    s,
+                    load = { repo.myRequests(s) },
+                    onCancel = { company, id -> repo.cancelRequest(s, company, id) },
+                    onNew = { nav.navigate(Routes.NewRequest) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.NewRequest) {
+                val s = session ?: return@composable
+                NewRequestScreen(
+                    s,
+                    loadOptions = { repo.requestOptions(s) },
+                    onSend = { body -> repo.sendRequest(s, body) },
+                    onSent = { nav.popBackStack() },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.Statement) {
                 val s = session ?: return@composable

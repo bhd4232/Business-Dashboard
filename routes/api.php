@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\SupplierImportPairController;
 use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController;
 use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
+use App\Http\Controllers\Api\MobileApp\InvestorRequestsController as MobileAppInvestorRequestsController;
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOfficeCourierController;
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
@@ -271,6 +272,13 @@ Route::prefix('v1/app')
             Route::get('documents', [MobileAppInvestorController::class, 'documents']);
             Route::get('documents/{company}/{document}/download', [MobileAppInvestorController::class, 'downloadDocument'])->whereNumber(['company', 'document']);
             Route::get('notifications', [MobileAppInvestorController::class, 'notifications']);
+
+            // Investor Portal phase 2 (I12 My businesses, I7 Requests) — docs/mobile-app/ARCHITECTURE.md §3.3.
+            Route::get('businesses', [MobileAppInvestorRequestsController::class, 'businesses']);
+            Route::get('requests', [MobileAppInvestorRequestsController::class, 'requests']);
+            Route::get('requests/options', [MobileAppInvestorRequestsController::class, 'options']);
+            Route::post('requests', [MobileAppInvestorRequestsController::class, 'store'])->middleware('throttle:20,1');
+            Route::post('requests/{company}/{investorRequest}/cancel', [MobileAppInvestorRequestsController::class, 'cancel'])->whereNumber(['company', 'investorRequest'])->middleware('throttle:20,1');
         });
     });
 

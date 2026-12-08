@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: step 2 of the soft redesign — the 8 Staff ERP pages
+## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 1 (My businesses + Requests) and simple tasks for the small helper agent
+
+Owner (Bangla, 2026-12-08): the helper agent is a small, weak model — give it simple tasks in an MD file the owner can paste; and start the new phase (Investor Portal phase 2).
+
+- **Helper tasks:** new `docs/mobile-app/HELPER-NEXT.md` with 5 ready-to-paste boxes (ক–ঙ: four JSON unit tests and the Bangla user guide for Staff ERP), each one new file, exact commands, commit only. `AGENT-TASKS.md` now says the helper is a small model and points to it; design tasks 26, 27, 29 are kept by the main agent; 22 and 28 held back.
+- **Server:** `app/Http/Controllers/Api/MobileApp/InvestorRequestsController.php` — `GET investor/businesses` (I12, per company via `InvestorPortfolio::inCompany` + `InvestorPortalService::investorSummary` / `partnerSummary`, as `MyBusinesses`), `GET investor/requests`, `GET investor/requests/options`, `POST investor/requests`, `POST investor/requests/{company}/{id}/cancel` (I7, same kinds, choices and `InvestorRequestService` as the web `Requests` page). No new business rule.
+- **App:** `InvestorRequestScreens.kt` — My businesses (Bento summary + one card per business), Requests (Bento summary waiting / approved / turned down, cards with the company's answer, cancel), New request form (kind, group / payout, amount, how sent, reference, date, note; the web's notes for top-up and withdrawals). Two new tiles on the investor home. Sample mode has sample businesses, requests and choices.
+- **Verified:** `MobileAppInvestorRequestsTest` 5 passed (own data only, other investor cannot see or cancel, cross-company choice → 404, disallowed kind → 422, no token → 401); with route guard, isolation, API and strings parity tests 47 passed; `assembleDebug` + `testDebugUnitTest` pass. On the Nokia G10 (sample investor): the home tiles and the Requests page were checked. My businesses and the New request form were **not** seen on the phone — the phone turned sideways again. During that check some taps landed in another app (Telegram) that had come to the front; nothing was changed there, and the phone script now checks that the IMS app is in front before each tap.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: step 2 of the soft redesign — the 8 Staff ERP pages
 
 Owner (Bangla, 2026-12-08): "হ্যাঁ, শুরু করো" — step 2 = the 8 Staff ERP pages in the same Soft Minimalist + Bento Grid + Subtle Liquid Glass style; small separate jobs go to the helper agent through `AGENT-TASKS.md` (tasks 26–29 added).
 

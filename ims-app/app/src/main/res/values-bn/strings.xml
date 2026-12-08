@@ -592,4 +592,34 @@
     <string name="stat_spent">আজ খরচ</string>
     <string name="stat_sms_sent_today">আজ SMS গেছে</string>
     <string name="stat_failed">ব্যর্থ</string>
+    <!-- Investor Portal phase 2: My businesses, Requests -->
+    <string name="my_businesses_title">আমার ব্যবসাগুলো</string>
+    <string name="business_as_investor">বিনিয়োগকারী হিসেবে</string>
+    <string name="business_as_partner">পার্টনার হিসেবে</string>
+    <string name="business_current">এখনকারটা</string>
+    <string name="business_total_invested">মোট বিনিয়োগ</string>
+    <string name="business_commission_due">কমিশন পাওনা</string>
+    <string name="my_requests_title">অনুরোধ</string>
+    <string name="request_new">নতুন অনুরোধ</string>
+    <string name="request_approved">অনুমোদিত</string>
+    <string name="request_rejected">বাতিল</string>
+    <string name="request_cancel">অনুরোধ বাতিল</string>
+    <string name="request_cancel_title">অনুরোধটি বাতিল করবেন?</string>
+    <string name="request_amount">পরিমাণ</string>
+    <string name="request_what_about">অনুরোধটি কী নিয়ে?</string>
+    <string name="request_group">গ্রুপ</string>
+    <string name="request_how_sent">কীভাবে টাকা পাঠিয়েছেন</string>
+    <string name="request_reference">লেনদেন / স্লিপ নম্বর</string>
+    <string name="request_sent_on">কবে পাঠিয়েছেন (বছর-মাস-দিন)</string>
+    <string name="request_payout">পেআউট</string>
+    <string name="request_your_choice">আপনার সিদ্ধান্ত</string>
+    <string name="request_reinvest_into">কোথায় পুনঃবিনিয়োগ</string>
+    <string name="request_your_question">আপনার প্রশ্ন</string>
+    <string name="request_send">অনুরোধ পাঠান</string>
+    <string name="request_no_choices">এখন এখানে বেছে নেওয়ার মতো কিছু নেই।</string>
+    <string name="request_topup_note">কোম্পানি টাকা পৌঁছানো নিশ্চিত করলে তবেই বিনিয়োগ যোগ হবে। দলিল, চেক ও সাক্ষী আগের মতোই অফিসে সম্পন্ন হবে।</string>
+    <string name="request_withdrawal_note">দলিল অনুযায়ী টাকা তুলতে ৬০ দিনের লিখিত নোটিশ লাগে। কোম্পানি অনুরোধটি গ্রহণ করলে, যেদিন পাঠিয়েছেন সেদিন থেকে নোটিশ গোনা শুরু হবে।</string>
+    <string name="request_emergency_note">জরুরি উত্তোলনে ৬০ দিনের নোটিশ ছাড়াই পুরো মূলধন একবারে তোলা হয়। চলতি চক্রের লাভ দেওয়া হয় না। সিদ্ধান্ত কোম্পানির।</string>
+    <string name="my_request_answer">কোম্পানির উত্তর</string>
+    <string name="my_request_note">নোট (ঐচ্ছিক)</string>
 </resources>

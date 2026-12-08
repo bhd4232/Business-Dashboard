@@ -551,6 +551,22 @@ class Repository(private val context: Context) {
     suspend fun documents(session: Session): List<DocumentRow> =
         if (session.sample) SampleData.documents else call { it.documents() }.items
 
+    // I12 My businesses, I7 Requests (Investor Portal phase 2)
+    suspend fun myBusinesses(session: Session): List<BusinessRow> =
+        if (session.sample) SampleData.businesses else call { it.myBusinesses() }.items
+
+    suspend fun myRequests(session: Session): List<MyRequestRow> =
+        if (session.sample) SampleData.myRequests else call { it.myRequests() }.items
+
+    suspend fun requestOptions(session: Session): RequestOptions =
+        if (session.sample) SampleData.requestOptions else call { it.requestOptions() }
+
+    suspend fun sendRequest(session: Session, body: NewInvestorRequest): String? =
+        sampleGuard(session) { call { it.sendRequest(body) }.message }
+
+    suspend fun cancelRequest(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.cancelRequest(company, id) }.message }
+
     /** Saves the document in the app's private cache (never shared storage) and returns the file. */
     suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -832,6 +848,25 @@ object SampleData {
         StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
     )
     val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
+
+    val businesses = listOf(
+        BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "500000.00", totalInvested = "560000.00", profitReceived = "60000.00", profitPending = "45000.00"),
+        BusinessRow(2, "Sample Traders", "BDT", investor = true, capitalAtWork = "200000.00", totalInvested = "200000.00", profitReceived = "0.00", profitPending = "12000.00"),
+    )
+
+    val myRequests = listOf(
+        MyRequestRow(1, 2, "Sample Company", "BDT", "reinvest", "Payout choice (withdraw or reinvest)", "P-000 — Earlier project", "60000.00", "approved", "Approved", "Done, reinvested.", "2026-11-20", false),
+        MyRequestRow(1, 3, "Sample Company", "BDT", "withdrawal", "Withdrawal notice", "P-001 — Sample project", null, "pending", "Pending", null, "2026-12-06", true),
+    )
+
+    val requestOptions = RequestOptions(
+        types = listOf(Choice("top_up", "Add money (top-up)"), Choice("withdrawal", "Withdrawal notice"), Choice("reinvest", "Payout choice (withdraw or reinvest)")),
+        targets = listOf(Choice("1:g1", "Group A — open")),
+        withdrawalTargets = listOf(Choice("1:p1", "P-001 — Sample project")),
+        payouts = listOf(Choice("1:7", "P-001 — Sample project — 45000.00")),
+        elections = listOf(Choice("withdraw", "Withdraw"), Choice("reinvest", "Reinvest (Full)"), Choice("partial_reinvest", "Partial Reinvest")),
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
+    )
     private val sampleOrders = listOf(
         OrderRow(1, "Sample Company", "BDT", 101, "ORD-2026-0101", "Rahim Uddin", "01711000111", "2026-12-08", "confirmed", "confirmed", "Confirmed", "courier", "not_booked", null, 2, "4500.00", "1500.00", "3000.00"),
         OrderRow(1, "Sample Company", "BDT", 102, "ORD-2026-0102", "Karima Begum", "01722000222", "2026-12-07", "processing", "shipping", "Shipping", "courier", "in_transit", "SF-99812", 1, "2200.00", "0.00", "2200.00"),
