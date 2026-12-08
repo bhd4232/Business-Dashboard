@@ -86,11 +86,11 @@ CEO Home (Executive Command Center)
 | # | Page | ভেতরে কী থাকবে | উৎস (ERP) | ফেজ |
 |---|---|---|---|---|
 | O1 | **CEO Home** | ৪ tile (Investment, Warehouse, Website, Office), মাঝে Business Command hub, Business Health, "Go to Dashboard" | `OfficeFigures`, To-do গণনা | ✅ UI · 🟡 API |
-| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; ৩ tile: ইনভেস্টর / লাভ বণ্টন / ডকুমেন্ট; সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
-| O3 | ইনভেস্টর তালিকা | খোঁজা (নাম/ফোন), ফিল্টার (গ্রুপ, KYC), প্রতি সারিতে নাম + মোট বিনিয়োগ | `InvestorResource` | ✅ |
-| O4 | ইনভেস্টর বিস্তারিত | পরিচয়, KYC অবস্থা, বিনিয়োগ, payout, নমিনি, ব্যাংক; কল/হোয়াটসঅ্যাপ বোতাম | `Investor`, `CapitalCalculator` | ✅ দেখা · 🔵 বদলানো |
+| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; ৪ tile: ইনভেস্টর / প্রজেক্ট / লাভ বণ্টন (প্রস্তাব → নিষ্পত্তি → ব্যাচ, মূলধন ফেরত, টাকা নিশ্চিত) / ডকুমেন্ট (সব কাগজ, `office/documents`); সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
+| O3 | ইনভেস্টর তালিকা | Bento সারাংশ (মোট, KYC হয়েছে/বাকি/নেই), খোঁজা (নাম/ফোন), **"+": দাওয়াত পাঠানো বা অফিস থেকে যোগ (NID স্ক্যান সহ)** | `InvestorResource` form + `CreateInvestor`, `OfficeInvestorManageController` | ✅ |
+| O4 | ইনভেস্টর বিস্তারিত | এক পেজে সব: টাকা, তথ্য (ID শেষ ৪ অক্ষর), KYC (চাপলে KYC যাচাই খোলে), নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজপত্র (শুধু `investments.manage`), বিনিয়োগ | `Investor`, `InvestmentDocument` | ✅ দেখা · 🔵 বদলানো (ওয়েবে) |
 | O5 | প্রজেক্ট/গ্রুপ তালিকা | অবস্থা (open/running/closed/settled), লক্ষ্য বনাম জমা, মেয়াদ | `InvestmentProjectResource`, `InvestorGroupResource` | ✅ |
-| O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর তালিকা, আপডেট, রিপোর্ট | `ProjectFinancials`, `ProjectReportService` | ✅ টাকা + ইনভেস্টর · 🔵 রিপোর্ট |
+| O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর (চাপলে ইনভেস্টর খোলে), কাগজপত্র, "আপডেট লিখুন" | `ProjectFinancials`, `InvestmentDocument` | ✅ · 🔵 রিপোর্ট, নতুন প্রজেক্ট (ওয়েবে) |
 | O7 | **অনুমোদন / To-do** (Office tile) | যা অপেক্ষায়: টাকা নিশ্চিত, KYC, আবেদন, অনুরোধ, লাভ প্রস্তাব — প্রতিটায় সংখ্যা | Office `Home` to-do | ✅ |
 | O8 | টাকা আসা নিশ্চিত | ইনভেস্টর টাকা পাঠিয়েছে → প্রমাণ দেখে "নিশ্চিত" / "বাতিল" | `PendingMoney`, `MoneyConfirmationService` | ✅ |
 | O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | ✅ |

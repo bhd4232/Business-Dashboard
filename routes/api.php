@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOffice
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
+use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -219,6 +220,11 @@ Route::prefix('v1/app')
                 Route::get('todo', [MobileAppOfficeController::class, 'todoList']);
                 Route::get('investors', [MobileAppOfficeRecordsController::class, 'investors']);
             Route::get('investors/{company}/{investor}', [MobileAppOfficeRecordsController::class, 'investor'])->whereNumber(['company', 'investor']);
+            // Add an investor by the office, and the investment papers (investments.manage, as on the web).
+            Route::get('investors/new-options', [MobileAppOfficeInvestorManageController::class, 'options']);
+            Route::post('investors/{company}', [MobileAppOfficeInvestorManageController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('documents', [MobileAppOfficeInvestorManageController::class, 'documents']);
+            Route::get('documents/{company}/{document}/download', [MobileAppOfficeInvestorManageController::class, 'download'])->whereNumber(['company', 'document']);
             Route::get('projects', [MobileAppOfficeRecordsController::class, 'projects']);
             Route::get('projects/{company}/{project}', [MobileAppOfficeRecordsController::class, 'project'])->whereNumber(['company', 'project']);
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);

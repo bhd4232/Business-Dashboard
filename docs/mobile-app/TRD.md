@@ -37,8 +37,11 @@
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
-| GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত; অনুমতি `investments.view` | ✅ ১ |
-| GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর; অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত (তথ্য, ID শেষ ৪, KYC, নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজ শুধু `investments.manage`); অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর (+ কাগজ, `investments.manage` হলে); অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/investors/new-options` | যে company-তে ইনভেস্টর যোগ করা যায় (`investments.manage`) | ✅ ৩ |
+| POST | `office/investors/{company}` multipart: name, phone, nid_number (দরকারি), guardian_name, date_of_birth, email, address, `nid_files[]` | ওয়েবের New investor ফর্ম (একজন মানুষ; কোম্পানি ইনভেস্টর আর নমিনি ওয়েবে); ফোন আর NID company-তে একবারই; NID কাগজ `investor_nid` হিসেবে private storage-এ | ✅ ৩ |
+| GET | `office/documents`, `office/documents/{company}/{id}/download` | সব ইনভেস্টমেন্ট কাগজ (ইনভেস্টর ও প্রজেক্টের), ডাউনলোড audit log-এ লেখা হয়; অনুমতি `investments.manage` | ✅ ৩ |
 | GET | `office/todo` | অপেক্ষার কাজ ও সংখ্যা | ✅ ১ |
 | GET | `office/money` | যে টাকা নিশ্চিত হওয়ার অপেক্ষায় (web-এর `PendingMoney`-এর একই নিয়মে দেখা) | ✅ ১ |
 | POST | `office/money/{company}/{deposit\|investment}/{id}/confirm`, `…/remove` {reason} | টাকা এসেছে / বাদ (`MoneyConfirmationService`, অনুমতি `ims.investments.confirm`) | ✅ ১ |

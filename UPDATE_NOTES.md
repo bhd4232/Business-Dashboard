@@ -1,5 +1,34 @@
 # Update Notes
 
+## 2026-12-08 (latest) — IMS Android app: Investment area in one place for the executive
+
+Owner (Bangla, 2026-12-08): from Investment, the executive must have full control of investors in one place:
+- a "+" to add investors, both by invite and by the office itself
+- KYC and the papers, in the same place
+- projects, profit distribution and documents, the same way
+- the office tools on the home, under the hub
+
+- **Server:** `OfficeInvestorManageController`.
+  - Adding an investor follows `InvestorResource::form` / `CreateInvestor`:
+    - `investments.manage`, a person only
+    - phone unique per company; NID unique, also checked by `Investor::booted`
+    - NID files saved as `investor_nid` documents on the company's private disk
+  - Papers list and download for `investments.manage` (audit-logged).
+  - `office/investors/{c}/{id}` and `office/projects/{c}/{id}` return more: details, masked ID, nominees, account count, `kyc_can_open`, documents.
+- **App:** `InvestmentManageScreens.kt`:
+  - Investors with "+" (invite / add by the office)
+  - Add investor form with the scanner
+  - Full investor page and full project page
+  - Profit distribution hub
+  - Office Documents (reuses `DocumentsScreen`)
+
+  The CEO home shows the office tools grid between "Today's work" and "Go to Dashboard"; on the CEO side the Approvals tab keeps only "All companies" there. Sample data: 10 investors, 5 projects, 5 papers.
+- **Merged:** `feature/ims-app-investor-feed` (Antigravity: Feed I8 + Bento investor home); KYC / Agreements tiles wired. Helper tasks খ–ঙ: no branch found.
+- **Left on the web:** a company investor, nominees, new projects.
+- **Verified:** `MobileAppOfficeInvestorManageTest` 4 passed; all `MobileApp*` + strings parity passed; `assembleDebug` + `testDebugUnitTest` pass. The phone was locked, so these pages are not checked on the Nokia G10 yet.
+
+Commit status: committed on `feature/ims-mobile-app`, **not pushed**.
+
 ## 2026-12-08 (latest) — IMS Android app: CEO Website tile (O21)
 
 Owner (Bangla, 2026-12-08): the second agent's Feed work is not finished yet, so the main agent took the CEO Website tile.

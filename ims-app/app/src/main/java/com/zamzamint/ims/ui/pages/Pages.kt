@@ -233,7 +233,7 @@ internal fun Pills(content: @Composable () -> Unit) {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
-private fun dates(start: String?, end: String?) = listOfNotNull(start, end).joinToString(" – ")
+internal fun dates(start: String?, end: String?) = listOfNotNull(start, end).joinToString(" – ")
 
 // ---------------------------------------------------------------- labels (the ERP's statuses in plain words)
 
@@ -288,6 +288,8 @@ fun OfficeWorkScreen(
     onFeed: () -> Unit,
     onInvites: () -> Unit,
     onCompanies: () -> Unit,
+    /** On the CEO side these tools sit on the home under the hub (owner, 2026-12-08); only "All companies" stays here. */
+    toolsOnHome: Boolean = false,
 ) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
@@ -363,7 +365,7 @@ fun OfficeWorkScreen(
                     Triple(R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint, onInvites),
                     Triple(R.string.all_companies_title, Icons.Rounded.Apartment to Pastel.Neutral, onCompanies),
                 )
-                items(more) { (title, look, open) ->
+                items(if (toolsOnHome) more.filter { it.first == R.string.all_companies_title } else more) { (title, look, open) ->
                     SoftListRow(look.first, look.second, stringResource(title), onClick = open)
                 }
             }

@@ -81,7 +81,7 @@ C:\Users\USER\tools\php84\php.exe artisan test --filter="MobileApp|ImsAppStrings
   KYC আর চুক্তি এখন "আমার তথ্য" পেজের টাইল থেকে খোলে।
 
 **বাকি:**
-1. **শক্তিশালী agent (Antigravity):** কাজের ফাইল `docs/mobile-app/STRONG-AGENT-FEED.md`। কাজ হলো ফিড (I8) আর investor হোম Bento স্টাইলে সাজানো।
+1. ~~শক্তিশালী agent (Antigravity)~~ — merge হয়ে গেছে (2026-12-08), KYC/চুক্তি টাইল জোড়া হয়েছে। আগের নোট: কাজের ফাইল `docs/mobile-app/STRONG-AGENT-FEED.md`। কাজ হলো ফিড (I8) আর investor হোম Bento স্টাইলে সাজানো।
    - সে কাজ করছে branch `feature/ims-app-investor-feed`-এ, worktree `D:\Projects\code\bd-investor-feed`-এ।
    - মালিক "শেষ" বললে যা করবে:
      - branch merge করবে। conflict হতে পারে `routes/api.php`, `Api.kt`, `Repository.kt`, `MainActivity.kt` আর strings ফাইলে।

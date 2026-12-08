@@ -214,7 +214,7 @@ private fun KycStatusCard(item: KycItem) {
 
 /** One of the three pictures: a small preview once taken, and the button to take (or take again). */
 @Composable
-private fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, uri: Uri?, action: String, busy: Boolean, onTake: () -> Unit) {
+internal fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, uri: Uri?, action: String, busy: Boolean, onTake: () -> Unit) {
     val context = LocalContext.current
     val preview by produceState<ImageBitmap?>(null, uri) { value = uri?.let { thumbnail(context, it) } }
     BentoCard(Modifier.fillMaxWidth()) {
@@ -253,7 +253,7 @@ private suspend fun thumbnail(context: Context, uri: Uri): ImageBitmap? = withCo
  * the phone camera when Google Play services cannot run the scanner.
  */
 @Composable
-private fun rememberCardScanner(onPicture: (Uri) -> Unit): () -> Unit {
+internal fun rememberCardScanner(onPicture: (Uri) -> Unit): () -> Unit {
     val context = LocalContext.current
     val camera = rememberCameraShot(onPicture)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->

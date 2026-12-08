@@ -133,7 +133,11 @@ private fun PageColumn(
 
 // ---------------------------------------------------------------- CEO / Office
 
-enum class CeoArea { Investment, Warehouse, Website, Office, Dashboard, Settings, Profile }
+enum class CeoArea {
+    Investment, Warehouse, Website, Office, Dashboard, Settings, Profile,
+    // The office's work, laid out on the home under the hub (owner, 2026-12-08).
+    Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
+}
 
 @Composable
 fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, onOpen: (CeoArea) -> Unit) {
@@ -224,9 +228,18 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                         fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1,
                     )
                 }
-                InkButton(stringResource(R.string.go_to_dashboard), onClick = { onOpen(CeoArea.Investment) }, compact = true)
+                TextButton(onClick = { onOpen(CeoArea.Office) }) {
+                    Text(stringResource(R.string.review_next), color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
         }
+        // The office's work, between "Today's work" and "Go to Dashboard" (owner, 2026-12-08).
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
+        Spacer(Modifier.height(8.dp))
+        OfficeToolGrid(onOpen)
+        Spacer(Modifier.height(16.dp))
+        InkButton(stringResource(R.string.go_to_dashboard), onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.fillMaxWidth())
         if (home.todo.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.to_do_title), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
@@ -243,6 +256,40 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The office's tools as a 3-column Bento grid of small soft tiles. */
+@Composable
+private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
+    val tools = listOf(
+        Triple(CeoArea.Drafts, R.string.drafts_title, Icons.Rounded.NoteAdd to Pastel.Sky),
+        Triple(CeoArea.Proposals, R.string.proposals_title, Icons.Rounded.Lightbulb to Pastel.Lavender),
+        Triple(CeoArea.Settlements, R.string.settlements_title, Icons.Rounded.AccountBalance to Pastel.Lime),
+        Triple(CeoArea.Capital, R.string.capital_title, Icons.Rounded.Savings to Pastel.Amber),
+        Triple(CeoArea.Batches, R.string.batches_title, Icons.Rounded.Layers to Pastel.Mint),
+        Triple(CeoArea.Support, R.string.support_title, Icons.Rounded.SupportAgent to Pastel.Sky),
+        Triple(CeoArea.Updates, R.string.project_updates_title, Icons.Rounded.PhotoCamera to Pastel.Peach),
+        Triple(CeoArea.Feed, R.string.feed_title, Icons.Rounded.DynamicFeed to Pastel.Lavender),
+        Triple(CeoArea.Invites, R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tools.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (area, title, look) ->
+                    BentoCard(Modifier.weight(1f), onClick = { onOpen(area) }, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            PastelBadge(look.first, look.second, 40.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(title), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.SemiBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

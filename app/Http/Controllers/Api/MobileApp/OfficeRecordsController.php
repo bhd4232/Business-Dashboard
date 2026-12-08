@@ -73,8 +73,12 @@ class OfficeRecordsController extends Controller
 
     public function investor(Request $request, int $company, int $investor): JsonResponse
     {
-        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($investor): JsonResponse {
-            $record = Investor::query()->with(['investments.project:id,project_code,name,status'])->findOrFail($investor);
+        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($request, $investor): JsonResponse {
+            $record = Investor::query()->with(['investments.project:id,project_code,name,status', 'nominees'])->withCount('bankAccounts')->findOrFail($investor);
+            $user = $this->user($request);
+            // Papers only for investments.manage, as on the web (InvestorResource "Paper copies").
+            $canManage = $user->hasPermission('investments.manage');
+            $investorId = $record->investorId();
 
             return response()->json([
                 'ok' => true,
@@ -87,6 +91,23 @@ class OfficeRecordsController extends Controller
                 'status' => $record->investmentStatus(),
                 'lifetime_invested' => $this->decimal($record->totalInvestedLifetime()),
                 'profit_received' => $this->decimal($record->totalProfitReceivedLifetime()),
+                'investor_type' => (string) $record->investor_type,
+                'guardian_name' => $record->guardian_name,
+                'date_of_birth' => $record->date_of_birth?->toDateString(),
+                'address' => $record->address,
+                // Masked like the investor's own "My details" page: only the last 4 characters.
+                'investor_id' => $investorId === null ? null : str_repeat('•', max(0, mb_strlen($investorId) - 4)).mb_substr($investorId, -4),
+                'kyc_submitted_at' => $record->kyc_submitted_at?->toIso8601String(),
+                'kyc_can_open' => ($user->hasPermission('ims.kyc.review') || $user->hasPermission('investments.manage')) && $record->kyc_status !== Investor::KYC_NOT_SUBMITTED,
+                'nominees' => $record->nominees->map(fn ($nominee): array => [
+                    'name' => (string) $nominee->name,
+                    'relation' => $nominee->relation,
+                    'share_percent' => $nominee->share_percent === null ? null : (float) $nominee->share_percent,
+                ])->values()->all(),
+                'bank_accounts' => (int) $record->bank_accounts_count,
+                'can_manage' => $canManage,
+                'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
+                    ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investments' => $record->investments->sortByDesc('id')->values()->map(fn (Investment $investment): array => [
                     'id' => (int) $investment->getKey(),
                     'project' => $investment->project ? trim($investment->project->project_code.' — '.$investment->project->name, ' —') : null,
@@ -116,13 +137,17 @@ class OfficeRecordsController extends Controller
 
     public function project(Request $request, int $company, int $project): JsonResponse
     {
-        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($project): JsonResponse {
+        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($request, $project): JsonResponse {
             $record = InvestmentProject::query()->with(['group:id,group_code,name', 'investments.investor:id,name'])->findOrFail($project);
+            $canManage = $this->user($request)->hasPermission('investments.manage');
 
             return response()->json([
                 'ok' => true,
                 ...$this->companyKeys($company),
                 ...$this->projectRow($record),
+                'investor_count' => $record->investments->pluck('investor_id')->unique()->count(),
+                'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
+                    ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investors' => $record->investments->sortByDesc('amount')->values()->map(fn (Investment $investment): array => [
                     'investor_id' => (int) $investment->investor_id,
                     'name' => (string) $investment->investor?->name,

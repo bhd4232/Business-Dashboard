@@ -5,6 +5,17 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- ✅ **Investment অংশ এক জায়গায় (2026-12-08):**
+  - Investors-এ "+" দিয়ে দাওয়াত পাঠানো বা অফিস থেকে যোগ করা যায়, NID স্ক্যান সহ (`OfficeInvestorManageController`, `InvestmentManageScreens.kt`)।
+  - পূর্ণ investor পেজ, project পেজ, Profit distribution আর Documents পেজ।
+  - CEO হোমে অফিসের কাজের টাইল।
+  - Sample-এ ১০ জন investor আর ৫টা project।
+  - Antigravity-র Feed branch merge হয়েছে।
+  - **বাকি:**
+    - ফোনে এসব পেজ দেখা (ফোন লক ছিল)
+    - কোম্পানি investor, নমিনি আর নতুন প্রজেক্ট app থেকে যোগ করা (এখন ওয়েবে)
+    - ছোট agent-এর খ–ঙ (branch নেই)
+    - Firebase
 - ✅ **CEO Website টাইল (O21, 2026-12-08):** `OfficeWebsiteController` + `WebsiteScreens.kt`। টাইলে ONLINE বা OFFLINE দেখায়, চাপলে প্রতিটা company-র সাইট আর আজকের অর্ডারের পেজ খোলে। পেজে শুধু দেখা যায়। ফোনে দেখা হয়েছে, push হয়নি।
   - **মালিকের সিদ্ধান্ত:** app থেকে সাইট চালু বা বন্ধ করার সুইচ আপাতত লাগবে না।
   - **বাকি:**

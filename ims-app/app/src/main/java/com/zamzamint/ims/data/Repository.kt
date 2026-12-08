@@ -327,13 +327,13 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
 
     suspend fun investor(session: Session, company: Long, id: Long): InvestorDetail =
-        if (session.sample) SampleData.investorDetail else call { it.investor(company, id) }
+        if (session.sample) SampleData.investorDetail(id) else call { it.investor(company, id) }
 
     suspend fun projects(session: Session): List<ProjectRow> =
         if (session.sample) SampleData.projects else call { it.projects() }.items
 
     suspend fun project(session: Session, company: Long, id: Long): ProjectDetail =
-        if (session.sample) SampleData.projectDetail else call { it.project(company, id) }
+        if (session.sample) SampleData.projectDetail(id) else call { it.project(company, id) }
 
     suspend fun money(session: Session): List<MoneyRow> =
         if (session.sample) SampleData.money else call { it.money() }.items
@@ -634,10 +634,33 @@ class Repository(private val context: Context) {
         return withContext(Dispatchers.IO) { body.use { it.bytes() } }
     }
 
+    // ---- Office: add an investor, investment papers ----
+    suspend fun newInvestorOptions(session: Session): List<Choice> =
+        if (session.sample) listOf(Choice("1", "Sample Company")) else call { it.newInvestorOptions() }.companies
+
+    suspend fun addInvestor(session: Session, form: NewInvestor): String? = sampleGuard(session) {
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> {
+            put("name", form.name.trim().toRequestBody(text))
+            put("phone", form.phone.trim().toRequestBody(text))
+            put("nid_number", form.nidNumber.trim().toRequestBody(text))
+            if (form.guardianName.isNotBlank()) put("guardian_name", form.guardianName.trim().toRequestBody(text))
+            if (form.dateOfBirth.isNotBlank()) put("date_of_birth", form.dateOfBirth.trim().toRequestBody(text))
+            if (form.email.isNotBlank()) put("email", form.email.trim().toRequestBody(text))
+            if (form.address.isNotBlank()) put("address", form.address.trim().toRequestBody(text))
+        }
+        call { it.addInvestor(form.companyId, fields, photoParts("nid_files[]", form.nidPictures)) }.message
+    }
+
+    suspend fun officeDocuments(session: Session): List<DocumentRow> =
+        if (session.sample) SampleData.officeDocuments else call { it.officeDocuments() }.items
+
+    suspend fun downloadOfficeDocument(session: Session, doc: DocumentRow): File = downloadDocument(session, doc, office = true)
+
     /** Saves the document in the app's private cache (never shared storage) and returns the file. */
-    suspend fun downloadDocument(session: Session, doc: DocumentRow): File {
+    suspend fun downloadDocument(session: Session, doc: DocumentRow, office: Boolean = false): File {
         if (session.sample) throw AppException(AppError.NoServer)
-        val response = call { it.downloadDocument(doc.companyId, doc.id) }
+        val response = call { if (office) it.downloadOfficeDocument(doc.companyId, doc.id) else it.downloadDocument(doc.companyId, doc.id) }
         if (!response.isSuccessful) throw AppException(if (response.code() == 401) AppError.SignedOut else AppError.Server(response.code()))
         val body = response.body() ?: throw AppException(AppError.Server(response.code()))
         val name = response.headers()["Content-Disposition"]
@@ -773,18 +796,60 @@ object SampleData {
     val investors = listOf(
         InvestorRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", "verified", "active", "500000.00"),
         InvestorRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01700000002", "pending", "pending", "250000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 3, "Abdul Hakim", "01700000003", "verified", "active", "1200000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 4, "Nusrat Jahan", "01700000004", "verified", "active", "350000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 5, "Sajid Hasan", "01700000005", "rejected", "active", "150000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 6, "Farhana Akter", "01700000006", "not_submitted", null, "0.00"),
+        InvestorRow(1, "Sample Company", "BDT", 7, "Mizanur Rahman", "01700000007", "verified", "active", "800000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 8, "Tania Sultana", "01700000008", "pending", "active", "200000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 9, "Kamal Hossain", "01700000009", "verified", "closed", "600000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 10, "Shirin Akhter", "01700000010", "not_submitted", null, "0.00"),
     )
-    val investorDetail = InvestorDetail(
-        1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", null, "verified", "active", "500000.00", "60000.00",
-        listOf(InvestorInvestment(1, "P-001 — Sample project", "500000.00", "active", "2026-09-01")),
-    )
+    fun investorDetail(id: Long): InvestorDetail {
+        val row = investors.firstOrNull { it.id == id } ?: investors.first()
+        val invested = row.lifetimeInvested
+        return InvestorDetail(
+            1, "Sample Company", "BDT", row.id, row.name, row.phone, "${row.name.substringBefore(' ').lowercase()}@example.com", row.kycStatus, row.status,
+            invested, if (invested == "0.00") "0.00" else "60000.00",
+            if (invested == "0.00") emptyList() else listOf(
+                InvestorInvestment(row.id * 10, "P-001 — Solar fan import", invested, "active", "2026-09-01"),
+            ),
+            guardianName = "Abdul Karim", dateOfBirth = "1985-05-10", address = "House 12, Road 5, Mirpur, Dhaka",
+            investorId = "•••••••••4521", kycSubmittedAt = if (row.kycStatus == "not_submitted") null else "2026-11-20T10:00:00+06:00",
+            kycCanOpen = row.kycStatus != "not_submitted",
+            nominees = listOf(NomineeLine("Ayesha Begum", "Wife", 60.0), NomineeLine("Rafiq Uddin", "Son", 40.0)),
+            bankAccounts = 1, canManage = true,
+            documents = listOf(
+                DocumentRow(1, 1, "Sample Company", "Investor NID", row.name, "2026-11-20"),
+                DocumentRow(1, 2, "Sample Company", "Signed contract", row.name, "2026-11-22"),
+            ),
+        )
+    }
+    val investorDetail get() = investorDetail(1)
     val projects = listOf(
-        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Sample project", "running", null, null, "1500000.00", "2026-09-01", "2026-12-31"),
-        ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Second sample", "open", null, "2000000.00", "400000.00", "2027-01-01", null),
+        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Solar fan import", "running", "G-01 — Summer stock", "1500000.00", "1500000.00", "2026-09-01", "2026-12-31"),
+        ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Gift items for Eid", "open", null, "2000000.00", "400000.00", "2027-01-01", null),
+        ProjectRow(1, "Sample Company", "BDT", 3, "P-003", "Power bank batch", "running", "G-01 — Summer stock", "900000.00", "850000.00", "2026-10-15", "2027-01-15"),
+        ProjectRow(1, "Sample Company", "BDT", 4, "P-004", "Smart watch import", "closed", null, "1200000.00", "1200000.00", "2026-05-01", "2026-08-30"),
+        ProjectRow(1, "Sample Company", "BDT", 5, "P-005", "LED bulb wholesale", "settled", null, "600000.00", "600000.00", "2026-03-01", "2026-06-15"),
     )
-    val projectDetail = ProjectDetail(
-        1, "Sample Company", "BDT", 1, "P-001", "Sample project", "running", null, null, "1500000.00", "2026-09-01", "2026-12-31",
-        listOf(ProjectInvestor(1, "Rahim Uddin", "500000.00", "active")),
+    fun projectDetail(id: Long): ProjectDetail {
+        val p = projects.firstOrNull { it.id == id } ?: projects.first()
+        val people = investors.filter { it.lifetimeInvested != "0.00" }.take(4)
+        return ProjectDetail(
+            1, "Sample Company", "BDT", p.id, p.code, p.name, p.status, p.group, p.target, p.invested, p.startDate, p.endDate,
+            people.map { ProjectInvestor(it.id, it.name, it.lifetimeInvested, "active") },
+            investorCount = people.size,
+            documents = listOf(DocumentRow(1, 3, "Sample Company", "Project contract", "${p.code} — ${p.name}", "2026-09-01")),
+        )
+    }
+    val projectDetail get() = projectDetail(1)
+    val officeDocuments = listOf(
+        DocumentRow(1, 1, "Sample Company", "Investor NID", "Rahim Uddin", "2026-11-20"),
+        DocumentRow(1, 2, "Sample Company", "Signed contract", "Rahim Uddin", "2026-11-22"),
+        DocumentRow(1, 3, "Sample Company", "Project contract", "P-001 — Solar fan import", "2026-09-01"),
+        DocumentRow(1, 4, "Sample Company", "Payment proof", "Abdul Hakim", "2026-10-05"),
+        DocumentRow(1, 5, "Sample Company", "Cheque copy", "Nusrat Jahan", "2026-10-12"),
     )
     val money = listOf(
         MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Second sample", "250000.00", "bank", "TXN-123", "pending", null, true),

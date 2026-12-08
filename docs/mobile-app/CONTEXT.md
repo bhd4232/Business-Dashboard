@@ -92,6 +92,16 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-08 — Owner (Bangla): the Investment area must be whole for the executive, not spread over tabs. Done:
+  - Investors has a "+": either send an invite, or the office adds the person itself (the web's New investor form, `investments.manage`; NID front/back scanned with Google's scanner, saved as "investor_nid" papers).
+  - The investor page shows everything in one place (details, masked ID, KYC with a link to the KYC review, nominees, papers, investments).
+  - Projects open their investors and papers and can write an update.
+  - "Profit distribution" opens the steps in the web's order (proposals → settlements → batches, capital returns, money to confirm).
+  - "Documents" lists every investment paper.
+  - The office tools moved from the Approvals tab to the CEO home, between "Today's work" and "Go to Dashboard".
+  - Sample mode now has 10 investors and 5 projects.
+  - Left on the web: a company investor, nominees, new projects.
+- 2026-12-08 — Antigravity's branch `feature/ims-app-investor-feed` (Feed I8 + Bento investor home) merged; the investor home's KYC and Agreements tiles now open their pages. The small helper's tasks খ–ঙ have no branch yet (not done).
 - 2026-12-08 — Owner: the second agent's Feed work is not finished, so the main agent built the CEO Website tile (O21). "Online" uses only the web's own checks (store: company active + domain; Next.js: "Enable Next.js site API"). The page is read only, and only people with `settings.manage` can open it. Switching a site from the app is an owner question (`WEBSITE-TILE-PLAN.md`).
 - 2026-12-08 — Owner (Bangla) gave the final inner-pages image (saved as `references/final-inner-pages-soft-bento.webp`) and the order of work: step 1 shared Soft Bento pieces + floating liquid-glass bottom bar, then Approvals, Notifications, Profile, More (done, checked on the Nokia G10); step 2 the 8 Staff ERP pages; step 3 Investor Portal phase 2 (I6–I12), the CEO Website tile, and Firebase push after the owner's decision. Notifications' All / New chips filter on the phone only (there is no mark-read API yet; none was invented).
 - 2026-12-08 — Step 2 of the soft redesign done: the 8 Staff ERP pages use the Soft Bento pieces, each list opens with a `BentoSummary` counted only from API data (no new rule; money per company, never summed); checked on the Nokia G10.

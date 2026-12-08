@@ -218,7 +218,38 @@ data class InvestorDetail(
     @SerialName("lifetime_invested") val lifetimeInvested: String = "0",
     @SerialName("profit_received") val profitReceived: String = "0",
     val investments: List<InvestorInvestment> = emptyList(),
+    @SerialName("investor_type") val investorType: String = "individual",
+    @SerialName("guardian_name") val guardianName: String? = null,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
+    val address: String? = null,
+    /** Masked: only the last 4 characters. */
+    @SerialName("investor_id") val investorId: String? = null,
+    @SerialName("kyc_submitted_at") val kycSubmittedAt: String? = null,
+    @SerialName("kyc_can_open") val kycCanOpen: Boolean = false,
+    val nominees: List<NomineeLine> = emptyList(),
+    @SerialName("bank_accounts") val bankAccounts: Int = 0,
+    @SerialName("can_manage") val canManage: Boolean = false,
+    val documents: List<DocumentRow> = emptyList(),
 )
+
+@Serializable
+data class NomineeLine(val name: String, val relation: String? = null, @SerialName("share_percent") val sharePercent: Double? = null)
+
+/** What the office's "Add investor" form sends (a person; a company investor stays on the web). */
+data class NewInvestor(
+    val companyId: Long,
+    val name: String,
+    val guardianName: String,
+    val dateOfBirth: String,
+    val phone: String,
+    val email: String,
+    val nidNumber: String,
+    val address: String,
+    val nidPictures: List<Photo>,
+)
+
+@Serializable
+data class CompanyChoices(val companies: List<Choice> = emptyList())
 
 @Serializable
 data class ProjectRow(
@@ -254,6 +285,8 @@ data class ProjectDetail(
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
     val investors: List<ProjectInvestor> = emptyList(),
+    @SerialName("investor_count") val investorCount: Int = 0,
+    val documents: List<DocumentRow> = emptyList(),
 )
 
 @Serializable
@@ -842,6 +875,21 @@ interface ImsApi {
 
     @GET("api/v1/app/office/investors/{company}/{id}")
     suspend fun investor(@Path("company") company: Long, @Path("id") id: Long): InvestorDetail
+
+    // Add an investor by the office, and the investment papers (investments.manage)
+    @GET("api/v1/app/office/investors/new-options")
+    suspend fun newInvestorOptions(): CompanyChoices
+
+    @Multipart
+    @POST("api/v1/app/office/investors/{company}")
+    suspend fun addInvestor(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part files: List<MultipartBody.Part>): OkMessage
+
+    @GET("api/v1/app/office/documents")
+    suspend fun officeDocuments(): ItemList<DocumentRow>
+
+    @Streaming
+    @GET("api/v1/app/office/documents/{company}/{id}/download")
+    suspend fun downloadOfficeDocument(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
 
     @GET("api/v1/app/office/projects")
     suspend fun projects(): ItemList<ProjectRow>

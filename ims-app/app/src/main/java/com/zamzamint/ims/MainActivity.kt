@@ -68,6 +68,11 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
+import com.zamzamint.ims.ui.pages.InvestorsHubScreen
+import com.zamzamint.ims.ui.pages.AddInvestorScreen
+import com.zamzamint.ims.ui.pages.InvestorFullScreen
+import com.zamzamint.ims.ui.pages.ProjectFullScreen
+import com.zamzamint.ims.ui.pages.ProfitHubScreen
 import com.zamzamint.ims.ui.pages.DraftsScreen
 import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
@@ -186,6 +191,9 @@ private object Routes {
     const val ProductOne = "products/{company}/{id}"
     const val Reports = "reports"
     const val Website = "website"
+    const val AddInvestor = "investors/add"
+    const val ProfitHub = "profit-distribution"
+    const val OfficeDocuments = "office-documents"
     const val Courier = "courier"
     const val EmailSms = "email-sms"
     const val EmailThreadOne = "email-sms/{company}/{id}"
@@ -377,6 +385,16 @@ fun ImsApp() {
                         CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
                         CeoArea.Warehouse -> nav.navigate(Routes.Inventory)
                         CeoArea.Website -> nav.navigate(Routes.Website)
+                        CeoArea.Drafts -> nav.navigate(Routes.Drafts)
+                        CeoArea.Proposals -> nav.navigate(Routes.Proposals)
+                        CeoArea.Settlements -> nav.navigate(Routes.Settlements)
+                        CeoArea.Capital -> nav.navigate(Routes.Capital)
+                        CeoArea.Batches -> nav.navigate(Routes.Batches)
+                        CeoArea.Support -> nav.navigate(Routes.Support)
+                        CeoArea.Updates -> nav.navigate(Routes.Updates)
+                        CeoArea.Feed -> nav.navigate(Routes.Feed)
+                        CeoArea.Invites -> nav.navigate(Routes.Invites)
+                        CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -422,17 +440,14 @@ fun ImsApp() {
             }
             composable(Routes.Investment) {
                 val s = session ?: return@composable
-                val titles = mapOf(
-                    InvestmentArea.Profit to stringResource(R.string.tile_profit_distribution),
-                    InvestmentArea.Documents to stringResource(R.string.tile_documents_agreements),
-                )
                 InvestmentCenterScreen(s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back) { area ->
                     when (area) {
                         InvestmentArea.Settings -> nav.goTab(Routes.More, officeHomeRoute)
                         InvestmentArea.Profile -> nav.navigate(Routes.Profile)
                         InvestmentArea.Investors -> nav.navigate(Routes.Investors)
                         InvestmentArea.Projects -> nav.navigate(Routes.Projects)
-                        else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                        InvestmentArea.Profit -> nav.navigate(Routes.ProfitHub)
+                        InvestmentArea.Documents -> nav.navigate(Routes.OfficeDocuments)
                     }
                 }
             }
@@ -499,6 +514,7 @@ fun ImsApp() {
                     onFeed = { nav.navigate(Routes.Feed) },
                     onInvites = { nav.navigate(Routes.Invites) },
                     onCompanies = { nav.navigate(Routes.AllCompanies) },
+                    toolsOnHome = officeHomeRoute == Routes.Ceo,
                 )
             }
             composable(Routes.Settlements) {
@@ -844,12 +860,54 @@ fun ImsApp() {
             }
             composable(Routes.Investors) {
                 val s = session ?: return@composable
-                InvestorsScreen(s, load = { q -> repo.investors(s, q) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("investors/${r.companyId}/${r.id}") }
+                InvestorsHubScreen(
+                    s,
+                    load = { q -> repo.investors(s, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpen = { r -> nav.navigate("investors/${r.companyId}/${r.id}") },
+                    onInvite = { nav.navigate(Routes.Invites) },
+                    onAdd = { nav.navigate(Routes.AddInvestor) },
+                )
+            }
+            composable(Routes.AddInvestor) {
+                val s = session ?: return@composable
+                AddInvestorScreen(
+                    s,
+                    loadCompanies = { repo.newInvestorOptions(s) },
+                    onSave = { form -> repo.addInvestor(s, form) },
+                    onSaved = back,
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.InvestorOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
-                InvestorDetailScreen(s, load = { repo.investor(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+                InvestorFullScreen(
+                    s,
+                    load = { repo.investor(s, company, id) },
+                    download = { doc -> repo.downloadOfficeDocument(s, doc) },
+                    onOpenKyc = { d -> nav.navigate("kyc/${d.companyId}/${d.id}") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.ProfitHub) {
+                val s = session ?: return@composable
+                ProfitHubScreen(
+                    s,
+                    onProposals = { nav.navigate(Routes.Proposals) },
+                    onSettlements = { nav.navigate(Routes.Settlements) },
+                    onBatches = { nav.navigate(Routes.Batches) },
+                    onCapital = { nav.navigate(Routes.Capital) },
+                    onMoney = { nav.navigate(Routes.Money) },
+                    onBack = back,
+                )
+            }
+            composable(Routes.OfficeDocuments) {
+                val s = session ?: return@composable
+                DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Projects) {
                 val s = session ?: return@composable
@@ -858,7 +916,15 @@ fun ImsApp() {
             composable(Routes.ProjectOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
-                ProjectDetailScreen(s, load = { repo.project(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+                ProjectFullScreen(
+                    s,
+                    load = { repo.project(s, company, id) },
+                    download = { doc -> repo.downloadOfficeDocument(s, doc) },
+                    onOpenInvestor = { c, i -> nav.navigate("investors/$c/$i") },
+                    onWriteUpdate = { nav.navigate(Routes.Updates) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.Money) {
                 val s = session ?: return@composable
