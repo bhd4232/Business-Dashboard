@@ -79,7 +79,7 @@ CEO Home (Executive Command Center)
 │     ├── ইনভেস্টরের অনুরোধ (Requests)
 │     └── Support বার্তা
 ├── Warehouse ──────────── (⚪ ERP stock — সিদ্ধান্ত লাগবে)
-├── Website ────────────── (⚪ storefront অনলাইন/অফলাইন — সিদ্ধান্ত লাগবে)
+├── Website ────────────── (✅ সাইট অনলাইন/অফলাইন + আজকের অর্ডার, শুধু দেখা)
 └── Business Command / Go to Dashboard ── সব company-র সারাংশ
 ```
 
@@ -105,7 +105,7 @@ CEO Home (Executive Command Center)
 | O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | ✅ (তালিকা, আমন্ত্রণ বানানো, লিংক শেয়ার/কপি, বাতিল) |
 | O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
-| O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার | Storefront settings | ⚪ |
+| O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 
 ### ৩.৩ Investor অংশ
 

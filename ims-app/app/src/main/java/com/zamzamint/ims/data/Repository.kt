@@ -267,6 +267,9 @@ class Repository(private val context: Context) {
     suspend fun salesReport(session: Session, period: String): SalesReportResponse =
         if (session.sample) SampleData.salesReport(period) else call { it.salesReport(period) }
 
+    suspend fun website(session: Session): WebsiteResponse =
+        if (session.sample) SampleData.website else call { it.website() }
+
     suspend fun courierBookings(session: Session, status: String?, q: String): List<CourierBookingRow> =
         if (session.sample) SampleData.courierBookings.filter {
             (status.isNullOrBlank() || status == "all" || (status == "active" && it.canSync) || it.status == status) &&
@@ -1069,6 +1072,15 @@ object SampleData {
         1, "Sample Company", "BDT", 1, "Solar Table Fan", "সোলার টেবিল ফ্যান", "SF-001", null, "pcs", 1, "Solar Fans",
         "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
         listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
+    )
+    val website = WebsiteResponse(
+        listOf(
+            CompanyWebsite(
+                1, "Sample Company", "BDT",
+                sites = listOf(WebsiteSite("store", "zamzamint.com", true), WebsiteSite("nextjs", "zamzamgadgetbd.com", true)),
+                ordersToday = 9, ordersTodayAmount = "21400.00", pendingOrders = 5, pendingAmount = "11800.00",
+            ),
+        ),
     )
     fun salesReport(period: String) = SalesReportResponse(
         period = period, from = "2026-12-01", to = "2026-12-08",

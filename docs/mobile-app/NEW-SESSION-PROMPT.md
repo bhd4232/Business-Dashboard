@@ -90,7 +90,7 @@ C:\Users\USER\tools\php84\php.exe artisan test --filter="MobileApp|ImsAppStrings
 2. **ছোট agent (খুবই সহজ কাজ ছাড়া দেবে না):** কাজের ফাইল `docs/mobile-app/HELPER-NEXT.md`।
    - কাজ ক শেষ, merge-ও হয়ে গেছে।
    - খ, গ, ঘ, ঙ এখনো বাকি। শেষ হলে branch merge করবে।
-3. **CEO Website টাইল।**
+3. ~~CEO Website টাইল~~ — শেষ (2026-12-08, `WEBSITE-TILE-PLAN.md`)। app থেকে সাইট চালু বা বন্ধ করা যাবে কি না, সেটা মালিকের প্রশ্ন।
 4. **Firebase push:** মালিকের সিদ্ধান্ত লাগবে। key কখনো নিজে টাইপ করবে না।
 
 শুরুতে মালিককে বাংলায় ছোট করে জিজ্ঞেস করো: "Antigravity-র কাজ শেষ হয়েছে কি না, আর কোনটা আগে করব?"

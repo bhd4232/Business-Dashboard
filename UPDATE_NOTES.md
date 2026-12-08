@@ -1,6 +1,24 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Investor Portal phase 2, part 3 (KYC with Google's scanner + agreements), work shared with a second agent
+## 2026-12-08 (latest) — IMS Android app: CEO Website tile (O21)
+
+Owner (Bangla, 2026-12-08): the second agent's Feed work is not finished yet, so the main agent took the CEO Website tile.
+
+- **Server:** `app/Http/Controllers/Api/MobileApp/OfficeWebsiteController.php` — `GET office/website` (`settings.manage`, like Storefront Settings on the web; own companies only). For each company it returns the sites and whether each one is open, with the same rules as the web:
+  - store site: company active + `domain`, as `ResolveCompanyFromDomain`
+  - Next.js site: `nextjsSiteEnabled()`, as `EnsureNextjsSiteEnabled`
+
+  It also returns today's website orders and amount, and the draft website orders (`ReportService`). `office/home` → `website_online` is now true / false, or null when no website is set up.
+- **App:** `WebsiteScreens.kt` (Bento summary + one card per company with each site's ONLINE / OFFLINE pill). The CEO Website tile opens it instead of "soon". Strings EN + BN.
+- **Left on the web on purpose:** switching a site on or off (owner question in `WEBSITE-TILE-PLAN.md`).
+- **Verified:**
+  - `MobileAppOfficeWebsiteTest` 4 passed; all `MobileApp*` + strings parity 111 passed
+  - `assembleDebug` + `testDebugUnitTest` pass
+  - Nokia G10 (portrait, sample CEO): home tile ONLINE and the Website page checked
+
+Commit status: committed on `feature/ims-mobile-app`, **not pushed** (owner: push only when asked).
+
+## 2026-12-08 — IMS Android app: Investor Portal phase 2, part 3 (KYC with Google's scanner + agreements), work shared with a second agent
 
 Owner (Bangla, 2026-12-08): use Google's document scanner instead of building our own; share the work with the stronger second agent (Antigravity) so it goes faster; push only when the owner says so.
 

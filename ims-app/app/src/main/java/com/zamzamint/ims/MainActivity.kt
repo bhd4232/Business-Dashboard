@@ -67,6 +67,7 @@ import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.DraftsScreen
 import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
@@ -183,6 +184,7 @@ private object Routes {
     const val ProductCreate = "products/new"
     const val ProductOne = "products/{company}/{id}"
     const val Reports = "reports"
+    const val Website = "website"
     const val Courier = "courier"
     const val EmailSms = "email-sms"
     const val EmailThreadOne = "email-sms/{company}/{id}"
@@ -365,7 +367,6 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 val titles = mapOf(
                     CeoArea.Warehouse to stringResource(R.string.tile_warehouse),
-                    CeoArea.Website to stringResource(R.string.tile_website),
                 )
                 CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut) { area ->
                     when (area) {
@@ -373,6 +374,7 @@ fun ImsApp() {
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
                         CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
                         CeoArea.Warehouse -> nav.navigate(Routes.Inventory)
+                        CeoArea.Website -> nav.navigate(Routes.Website)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -709,6 +711,10 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
+            }
+            composable(Routes.Website) {
+                val s = session ?: return@composable
+                WebsiteScreen(s, load = { repo.website(s) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Reports) {
                 val s = session ?: return@composable

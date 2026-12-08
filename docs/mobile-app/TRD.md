@@ -35,6 +35,7 @@
 | GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
+| GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
 | GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত; অনুমতি `investments.view` | ✅ ১ |
 | GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর; অনুমতি `investments.view` | ✅ ১ |
@@ -77,7 +78,7 @@
 **Office home-এর সংখ্যা কোথা থেকে আসবে:**
 - `investment_pool` আসবে `OfficeFigures::capitalAtWork()` থেকে।
 - `office_pending` হলো Office Home-এর to-do গণনার যোগফল।
-- `warehouse_*` আর `website_online` ফেজ ৩ পর্যন্ত `null` থাকবে। App তখন tile-এ "শীঘ্রই" দেখাবে।
+- `warehouse_*` এখন আসল তথ্য দেখায় (O20)। `website_online` কোনো সাইট খোলা থাকলে true, সব বন্ধ থাকলে false, আর কোনো সাইট না থাকলে null। null হলে tile-এ "শীঘ্রই" দেখায়। নিয়ম: `WEBSITE-TILE-PLAN.md`।
 
 ## ৩. নিরাপত্তা
 

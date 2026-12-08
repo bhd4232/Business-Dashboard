@@ -30,7 +30,7 @@ class OfficeController extends Controller
         protected CompanyContext $context,
     ) {}
 
-    /** O1 CEO home: the four tiles (including live O20 Warehouse status) and the to-do count. */
+    /** O1 CEO home: the four tiles (including live O20 Warehouse and O21 Website status) and the to-do count. */
     public function home(Request $request): JsonResponse
     {
         [$rows, $totals, $currency] = $this->read($request);
@@ -45,7 +45,7 @@ class OfficeController extends Controller
             'todo' => $todo,
             'warehouse_in_stock' => $inStock,
             'warehouse_in_transit' => $inTransit,
-            'website_online' => null,
+            'website_online' => OfficeWebsiteController::anyOnline($this->companies->for($request->attributes->get('mobile_app_user'))),
             'companies' => count($rows),
         ]);
     }

@@ -688,4 +688,14 @@
     <string name="agreements_accepted_on">গ্রহণ: %1$s</string>
     <string name="agreements_read">পড়ুন</string>
     <string name="agreements_hide">লুকান</string>
+    <!-- O21 Website -->
+    <string name="website_open_count">%2$dটির মধ্যে %1$dটি ওয়েবসাইট চালু</string>
+    <string name="website_none">এখনো কোনো ওয়েবসাইট সেট করা নেই।</string>
+    <string name="website_store">দোকানের ওয়েবসাইট</string>
+    <string name="website_nextjs">মূল ওয়েবসাইট (Next.js)</string>
+    <string name="website_no_domain">ডোমেইন এখনো দেওয়া হয়নি</string>
+    <string name="website_orders_today">আজকের অর্ডার</string>
+    <string name="website_pending">বাকি অর্ডার</string>
+    <string name="website_today_amount">আজ ওয়েবসাইটে বিক্রি</string>
+    <string name="website_switch_on_web">ওয়েবসাইট চালু বা বন্ধ করতে ওয়েবে ERP → Site → Storefront Settings খুলুন।</string>
 </resources>

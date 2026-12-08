@@ -5,6 +5,12 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- ✅ **CEO Website টাইল (O21, 2026-12-08):** `OfficeWebsiteController` + `WebsiteScreens.kt`। টাইলে ONLINE বা OFFLINE দেখায়, চাপলে প্রতিটা company-র সাইট আর আজকের অর্ডারের পেজ খোলে। পেজে শুধু দেখা যায়। ফোনে দেখা হয়েছে, push হয়নি।
+  - **মালিকের প্রশ্ন:** app থেকে সাইট চালু বা বন্ধ করা যাবে কি না (`WEBSITE-TILE-PLAN.md`)।
+  - **বাকি:**
+    - Antigravity-র Feed আর হোম branch merge করা
+    - ছোট agent-এর খ, গ, ঘ, ঙ
+    - Firebase push (মালিকের সিদ্ধান্ত লাগবে)
 - ✅ **ধাপ ৩-এর দ্বিতীয় অংশ (2026-12-08):** Investor-এর Support (I9) আর আমার তথ্য / নমিনি / টাকা পাওয়ার অ্যাকাউন্ট (I10) — `InvestorAccountController` + `InvestorAccountScreens.kt`; ফোনে সব নতুন পেজ (প্রথম অংশের বাকি দুটোও) দেখা হয়েছে। **বাকি:** I8 ফিড, I11 KYC জমা (ক্যামেরা), I6 নতুন চুক্তি গ্রহণ; Investor হোম Bento স্টাইলে; CEO Website টাইল; Firebase push (মালিকের সিদ্ধান্ত)। ফোনের কাজে `scratchpad/safe.sh`-এর মতো চেক রাখো: IMS app সামনে আর ফোন খাড়া (`dumpsys display` → `mCurrentOrientation=0`)।
 - ✅ **ধাপ ৩-এর তৃতীয় অংশ (2026-12-08):** KYC জমা (I11, Google ডকুমেন্ট স্ক্যানার) আর চুক্তি গ্রহণ (I6) — `InvestorKycController` + `InvestorKycScreens.kt`; ফোনে দেখা হয়েছে। push হয়নি (মালিক বললে)। বাকি: দ্বিতীয় agent-এর Feed + হোম branch (`feature/ims-app-investor-feed`) merge করে ফোনে দেখা, হোমের KYC/চুক্তি টাইল জোড়া; ছোট agent-এর খ–ঙ।
 - ✅ **ধাপ ৩-এর প্রথম অংশ (2026-12-08):** Investor-এর "আমার ব্যবসাগুলো" (I12) আর "অনুরোধ" (I7: তালিকা, নতুন অনুরোধ, বাতিল) — `InvestorRequestsController` + `InvestorRequestScreens.kt`, test পাস। ফোনে My businesses আর নতুন অনুরোধ ফর্ম এখনো দেখা বাকি। **পরের অংশ:** I9 Support, I10 Profile/ব্যাংক/নমিনি, I8 ফিড, I11 KYC জমা, I6 চুক্তি গ্রহণ; Investor হোম Bento স্টাইলে; Website টাইল। ছোট agent-এর কাজ `HELPER-NEXT.md`-এ। **ফোনে tap করার আগে দেখে নাও IMS app সামনে আছে কিনা** (একবার অন্য app-এ tap পড়েছিল)।

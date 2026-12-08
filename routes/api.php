@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOff
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
+use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -188,6 +189,8 @@ Route::prefix('v1/app')
 
             // ERP Sales Reports & Courier / Fraud Check (independent of ims.office.access).
             Route::get('reports/sales', [MobileAppOfficeReportsController::class, 'sales']);
+            // O21 Website (read only; settings.manage, like Storefront Settings on the web).
+            Route::get('website', [MobileAppOfficeWebsiteController::class, 'index']);
             Route::get('courier/bookings', [MobileAppOfficeCourierController::class, 'bookings']);
             Route::post('courier/{company}/bookings/{booking}/sync', [MobileAppOfficeCourierController::class, 'syncBooking'])->whereNumber(['company', 'booking'])->middleware('throttle:30,1');
             Route::get('courier/fraud-check', [MobileAppOfficeCourierController::class, 'fraudCheck']);

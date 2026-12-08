@@ -1072,6 +1072,10 @@ interface ImsApi {
     @GET("api/v1/app/office/reports/sales")
     suspend fun salesReport(@Query("period") period: String = "today"): SalesReportResponse
 
+    // O21 Website (read only)
+    @GET("api/v1/app/office/website")
+    suspend fun website(): WebsiteResponse
+
     // ERP Courier & Fraud Check
     @GET("api/v1/app/office/courier/bookings")
     suspend fun courierBookings(@Query("status") status: String? = null, @Query("q") q: String? = null): ItemList<CourierBookingRow>
@@ -1820,6 +1824,27 @@ data class SalesReportResponse(
     val to: String = "",
     val companies: List<CompanySalesReport> = emptyList(),
 )
+
+// ---- O21 Website DTOs ----
+
+/** One website of a company. type: "store" (Blade storefront) or "nextjs" (main site). */
+@Serializable
+data class WebsiteSite(val type: String, val domain: String? = null, val online: Boolean = false)
+
+@Serializable
+data class CompanyWebsite(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val sites: List<WebsiteSite> = emptyList(),
+    @SerialName("orders_today") val ordersToday: Int = 0,
+    @SerialName("orders_today_amount") val ordersTodayAmount: String = "0.00",
+    @SerialName("pending_orders") val pendingOrders: Int = 0,
+    @SerialName("pending_amount") val pendingAmount: String = "0.00",
+)
+
+@Serializable
+data class WebsiteResponse(val companies: List<CompanyWebsite> = emptyList())
 
 // ---- ERP Courier & Fraud Check DTOs ----
 

@@ -693,4 +693,14 @@
     <string name="agreements_accepted_on">Accepted on %1$s</string>
     <string name="agreements_read">Read</string>
     <string name="agreements_hide">Hide</string>
+    <!-- O21 Website -->
+    <string name="website_open_count">%1$d of %2$d websites open</string>
+    <string name="website_none">No website is set up yet.</string>
+    <string name="website_store">Store website</string>
+    <string name="website_nextjs">Main website (Next.js)</string>
+    <string name="website_no_domain">No domain yet</string>
+    <string name="website_orders_today">Orders today</string>
+    <string name="website_pending">Pending</string>
+    <string name="website_today_amount">Today\'s website sales</string>
+    <string name="website_switch_on_web">To switch a website on or off, use ERP → Site → Storefront Settings on the website.</string>
 </resources>

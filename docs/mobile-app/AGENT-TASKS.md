@@ -44,7 +44,7 @@
 | [ ] | ২৪ | Inventory, Purchases ও Products-এর JSON unit test | `feature/ims-app-inventory-products-json-tests` | বাকি |
 | [ ] | ২৫ | ব্যবহার-নির্দেশিকায় Staff ERP (৮টি মডিউল ও ভিউ সুইচ) যোগ | `feature/ims-app-user-guide-erp` | বাকি |
 | [-] | ২৬ | Investor Portal ফেজ ২ (I6–I12)-এর API নকশা | `feature/ims-app-investor-phase2-plan` | মূল agent নিজে করছে (ছোট agent নেবে না) |
-| [-] | ২৭ | CEO হোমের Website টাইলের নকশা | `feature/ims-app-website-tile-plan` | মূল agent নিজে করছে (ছোট agent নেবে না) |
+| [x] | ২৭ | CEO হোমের Website টাইলের নকশা | `feature/ims-mobile-app` | মূল agent বানিয়েছে: `WEBSITE-TILE-PLAN.md` (API + পেজ সহ) |
 | [ ] | ২৮ | ফোনের screenshot তোলার script | `feature/ims-app-phone-shots` | বাকি |
 | [-] | ২৯ | Investor পেজের Bento সংখ্যার মানচিত্র | `feature/ims-app-investor-bento-map` | মূল agent নিজে করছে (ছোট agent নেবে না) |
 

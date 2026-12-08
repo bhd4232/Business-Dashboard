@@ -92,6 +92,7 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-08 — Owner: the second agent's Feed work is not finished, so the main agent built the CEO Website tile (O21). "Online" uses only the web's own checks (store: company active + domain; Next.js: "Enable Next.js site API"). The page is read only, and only people with `settings.manage` can open it. Switching a site from the app is an owner question (`WEBSITE-TILE-PLAN.md`).
 - 2026-12-08 — Owner (Bangla) gave the final inner-pages image (saved as `references/final-inner-pages-soft-bento.webp`) and the order of work: step 1 shared Soft Bento pieces + floating liquid-glass bottom bar, then Approvals, Notifications, Profile, More (done, checked on the Nokia G10); step 2 the 8 Staff ERP pages; step 3 Investor Portal phase 2 (I6–I12), the CEO Website tile, and Firebase push after the owner's decision. Notifications' All / New chips filter on the phone only (there is no mark-read API yet; none was invented).
 - 2026-12-08 — Step 2 of the soft redesign done: the 8 Staff ERP pages use the Soft Bento pieces, each list opens with a `BentoSummary` counted only from API data (no new rule; money per company, never summed); checked on the Nokia G10.
 - 2026-12-08 — Owner: the helper agent is a small model; simple paste-ready tasks live in `HELPER-NEXT.md`. Step 3 started: I12 My businesses and I7 Requests (same rules as the web `MyBusinesses` / `Requests` pages, via `InvestorRequestsController`).
