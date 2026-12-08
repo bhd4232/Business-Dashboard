@@ -95,9 +95,9 @@ CEO Home (Executive Command Center)
 | O8 | টাকা আসা নিশ্চিত | ইনভেস্টর টাকা পাঠিয়েছে → প্রমাণ দেখে "নিশ্চিত" / "বাতিল" | `PendingMoney`, `MoneyConfirmationService` | ✅ |
 | O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | ✅ |
 | O10 | লাভ প্রস্তাব | প্রতিদিনের অটো প্রস্তাব → দেখে অনুমোদন | `ProfitProposalResource`, `ProposalService` | ✅ (খসড়া settlement নিশ্চিত করা web-এ, O11) |
-| O11 | Settlement / লাভ বণ্টন | প্রজেক্ট শেষে লাভ ভাগের হিসাব দেখা ও নিশ্চিত | `SettlementService`, `ProjectProfitShareService` | 🔵 |
-| O12 | মূলধন ফেরত | মেয়াদ শেষের ফেরতের তালিকা, প্রমাণ সহ পরিশোধ | `CapitalReturnResource`, `MaturityQueue` | 🔵 |
-| O13 | Payout batch | ব্যাচ অনুমোদন, পরিশোধ হয়েছে চিহ্ন | `PayoutBatchResource` | 🔵 |
+| O11 | Settlement / লাভ বণ্টন | প্রজেক্ট শেষে লাভ ভাগের হিসাব দেখা ও নিশ্চিত | `SettlementService`, `ProjectProfitShareService` | ✅ (খসড়া নিশ্চিত + একটা পেআউট পরিশোধিত চিহ্ন; সেটেলমেন্ট করা, বাতিল, election, প্রমাণের ছবি: web-এ) |
+| O12 | মূলধন ফেরত | মেয়াদ শেষের ফেরতের তালিকা, প্রমাণ সহ পরিশোধ | `CapitalReturnResource`, `MaturityQueue` | ✅ (৩০ দিনের তালিকা থেকে; প্রমাণ ছবি/PDF; ভুল হলে বাতিল) |
+| O13 | Payout batch | ব্যাচ অনুমোদন, পরিশোধ হয়েছে চিহ্ন | `PayoutBatchResource` | ✅ (অনুমোদন, পরিশোধিত রেকর্ড, বাতিল, একটা পেমেন্ট ব্যর্থ; ব্যাচ বানানো ও CSV: web-এ) |
 | O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | ✅ (top-up / emergency: web-এ) |
 | O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | ✅ (সম্পাদনা web-এ) |
 | O16 | Support বার্তা | ইনভেস্টরের সাথে কথোপকথন | `SupportThreadResource`, `SupportService` | ✅ |

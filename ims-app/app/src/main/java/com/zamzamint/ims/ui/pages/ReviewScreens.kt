@@ -88,16 +88,16 @@ import kotlinx.coroutines.withContext
 // ---------------------------------------------------------------- shared
 
 /** Runs one action at a time; shows the ERP's own message (or "Done") and the ERP's reason when it says no. */
-private class Actions {
+internal class Actions {
     var busy by mutableStateOf(false)
     var error by mutableStateOf<Throwable?>(null)
 }
 
 @Composable
-private fun rememberActions() = remember { Actions() }
+internal fun rememberActions() = remember { Actions() }
 
 @Composable
-private fun ActionErrorDialog(actions: Actions) {
+internal fun ActionErrorDialog(actions: Actions) {
     actions.error?.let { e ->
         AlertDialog(
             onDismissRequest = { actions.error = null },
@@ -109,7 +109,7 @@ private fun ActionErrorDialog(actions: Actions) {
 }
 
 @Composable
-private fun runner(actions: Actions, onDone: () -> Unit): (suspend () -> String?) -> Unit {
+internal fun runner(actions: Actions, onDone: () -> Unit): (suspend () -> String?) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val doneText = stringResource(R.string.done_ok)
@@ -130,7 +130,7 @@ private fun runner(actions: Actions, onDone: () -> Unit): (suspend () -> String?
 }
 
 @Composable
-private fun ConfirmDialog(title: String, text: String, confirmText: String, busy: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(title: String, text: String, confirmText: String, busy: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
@@ -143,7 +143,7 @@ private fun ConfirmDialog(title: String, text: String, confirmText: String, busy
 
 /** A dialog with one text box; [minLength] 0 means the text may stay empty. */
 @Composable
-private fun TextDialog(
+internal fun TextDialog(
     title: String,
     label: String,
     confirmText: String,
@@ -151,6 +151,7 @@ private fun TextDialog(
     minLength: Int,
     danger: Boolean,
     onDismiss: () -> Unit,
+    tooShortText: Int = R.string.remove_reason_short,
     onConfirm: (String) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
@@ -162,7 +163,7 @@ private fun TextDialog(
             Column {
                 OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(label) }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 if (text.isNotEmpty() && tooShort && minLength > 1) {
-                    Text(stringResource(R.string.remove_reason_short), color = Ims.Red, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(tooShortText), color = Ims.Red, style = MaterialTheme.typography.labelMedium)
                 }
             }
         },
@@ -175,16 +176,16 @@ private fun TextDialog(
 }
 
 @Composable
-private fun DangerTextButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun DangerTextButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     TextButton(onClick = onClick, enabled = enabled) { Text(text, color = Ims.Red, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
-private fun Buttons(content: @Composable () -> Unit) {
+internal fun Buttons(content: @Composable () -> Unit) {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
-private fun day(iso: String?) = iso?.take(10).orEmpty()
+internal fun day(iso: String?) = iso?.take(10).orEmpty()
 
 // ================================================================ O9 KYC review
 

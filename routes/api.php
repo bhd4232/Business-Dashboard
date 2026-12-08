@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorCo
 use App\Http\Controllers\Api\MobileApp\OfficeController as MobileAppOfficeController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
+use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
@@ -170,6 +171,19 @@ Route::prefix('v1/app')
             Route::get('support/{company}/{id}', [MobileAppOfficeProposalSupportController::class, 'supportShow'])->whereNumber(['company', 'id']);
             Route::post('support/{company}/{id}/reply', [MobileAppOfficeProposalSupportController::class, 'supportReply'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('support/{company}/{id}/close', [MobileAppOfficeProposalSupportController::class, 'supportClose'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('settlements', [MobileAppOfficeMoneyOutController::class, 'settlements']);
+            Route::get('settlements/{company}/{id}', [MobileAppOfficeMoneyOutController::class, 'settlementShow'])->whereNumber(['company', 'id']);
+            Route::post('settlements/{company}/{id}/confirm', [MobileAppOfficeMoneyOutController::class, 'settlementConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settlements/{company}/{id}/payouts/{payout}/paid', [MobileAppOfficeMoneyOutController::class, 'payoutPaid'])->whereNumber(['company', 'id', 'payout'])->middleware('throttle:30,1');
+            Route::get('capital-returns', [MobileAppOfficeMoneyOutController::class, 'capitalReturns']);
+            Route::post('capital-returns/{company}/pay', [MobileAppOfficeMoneyOutController::class, 'capitalPay'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('capital-returns/{company}/{id}/void', [MobileAppOfficeMoneyOutController::class, 'capitalVoid'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('payout-batches', [MobileAppOfficeMoneyOutController::class, 'batches']);
+            Route::get('payout-batches/{company}/{id}', [MobileAppOfficeMoneyOutController::class, 'batchShow'])->whereNumber(['company', 'id']);
+            Route::post('payout-batches/{company}/{id}/approve', [MobileAppOfficeMoneyOutController::class, 'batchApprove'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('payout-batches/{company}/{id}/complete', [MobileAppOfficeMoneyOutController::class, 'batchComplete'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('payout-batches/{company}/{id}/cancel', [MobileAppOfficeMoneyOutController::class, 'batchCancel'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('payout-batches/{company}/{id}/items/{item}/failed', [MobileAppOfficeMoneyOutController::class, 'batchItemFailed'])->whereNumber(['company', 'id', 'item'])->middleware('throttle:30,1');
         });
 
         Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {

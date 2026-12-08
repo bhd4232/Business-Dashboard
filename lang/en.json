@@ -1,4 +1,10 @@
 {
+    "Choose the day it was paid (today or earlier).": "Choose the day it was paid (today or earlier).",
+    "Choose the day it was paid.": "Choose the day it was paid.",
+    "Choose how it was paid.": "Choose how it was paid.",
+    "Write a shorter reference.": "Write a shorter reference.",
+    "The proof file could not be read. Try again.": "The proof file could not be read. Try again.",
+    "Only a draft settlement can be confirmed.": "Only a draft settlement can be confirmed.",
     "Choose who bears the loss.": "Choose who bears the loss.",
     "Write why the loss happened.": "Write why the loss happened.",
     "Enter the net profit as a number of 0 or more.": "Enter the net profit as a number of 0 or more.",

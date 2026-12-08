@@ -9,6 +9,9 @@ import com.zamzamint.ims.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
@@ -205,6 +208,64 @@ class Repository(private val context: Context) {
     suspend fun closeSupport(session: Session, company: Long, id: Long): String? =
         sampleGuard(session) { call { it.closeSupport(company, id) }.message }
 
+    // O11 Settlements: confirm a draft and mark single payouts paid (settling itself stays on the website).
+    suspend fun settlements(session: Session): List<SettlementRow> =
+        if (session.sample) SampleData.settlements else call { it.settlements() }.items
+
+    suspend fun settlement(session: Session, company: Long, id: Long): SettlementDetail =
+        if (session.sample) SampleData.settlement else call { it.settlement(company, id) }
+
+    suspend fun confirmSettlement(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.confirmSettlement(company, id) }.message }
+
+    suspend fun payoutPaid(session: Session, company: Long, id: Long, payout: Long): String? =
+        sampleGuard(session) { call { it.payoutPaid(company, id, payout) }.message }
+
+    // O12 Capital returns: pay back what is due and void a wrong entry.
+    suspend fun capitalReturns(session: Session): CapitalReturns =
+        if (session.sample) SampleData.capitalReturns else call { it.capitalReturns() }
+
+    suspend fun payCapital(session: Session, company: Long, form: PayBack): String? = sampleGuard(session) {
+        val text = "text/plain".toMediaType()
+        val fields = buildMap {
+            put("target", form.target.toRequestBody(text))
+            put("amount", form.amount.trim().toRequestBody(text))
+            put("returned_on", form.returnedOn.trim().toRequestBody(text))
+            put("account_id", form.accountId.toString().toRequestBody(text))
+            put("method", form.method.toRequestBody(text))
+            if (form.reference.isNotBlank()) put("reference", form.reference.trim().toRequestBody(text))
+            if (form.note.isNotBlank()) put("note", form.note.trim().toRequestBody(text))
+        }
+        val proof = form.proof?.let { bytes ->
+            val type = form.proofType ?: "application/octet-stream"
+            val name = if (type == "application/pdf") "proof.pdf" else "proof.jpg"
+            MultipartBody.Part.createFormData("proof", name, bytes.toRequestBody(type.toMediaType()))
+        }
+        call { it.payCapital(company, fields, proof) }.message
+    }
+
+    suspend fun voidCapitalReturn(session: Session, company: Long, id: Long, reason: String): String? =
+        sampleGuard(session) { call { it.voidCapitalReturn(company, id, ReasonRequest(reason.trim())) }.message }
+
+    // O13 Payout batches: approve (manager), record as paid / failed items (accountant), cancel.
+    suspend fun batches(session: Session): List<BatchRow> =
+        if (session.sample) SampleData.batches else call { it.batches() }.items
+
+    suspend fun batch(session: Session, company: Long, id: Long): BatchDetail =
+        if (session.sample) SampleData.batch else call { it.batch(company, id) }
+
+    suspend fun approveBatch(session: Session, company: Long, id: Long): String? =
+        sampleGuard(session) { call { it.approveBatch(company, id) }.message }
+
+    suspend fun completeBatch(session: Session, company: Long, id: Long, reference: String, paidOn: String): String? =
+        sampleGuard(session) { call { it.completeBatch(company, id, CompleteBatchRequest(reference.trim(), paidOn.trim())) }.message }
+
+    suspend fun cancelBatch(session: Session, company: Long, id: Long, reason: String): String? =
+        sampleGuard(session) { call { it.cancelBatch(company, id, ReasonRequest(reason.trim())) }.message }
+
+    suspend fun batchItemFailed(session: Session, company: Long, id: Long, item: Long, reason: String): String? =
+        sampleGuard(session) { call { it.batchItemFailed(company, id, item, ReasonRequest(reason.trim())) }.message }
+
     private suspend fun sampleGuard(session: Session, block: suspend () -> String?): String? {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
         return block()
@@ -319,6 +380,8 @@ object SampleData {
             TodoItem("pending_money", "Money to confirm (investments waiting)", 2, "warning"),
             TodoItem("kyc", "KYC waiting for review", 1, "warning"),
             TodoItem("proposals", "Profit proposals to approve", 2, "warning"),
+            TodoItem("payouts", "Payouts still to send", 2, "warning"),
+            TodoItem("capital_returns", "Capital to pay back (due within 7 days)", 1, "warning"),
             TodoItem("support", "Support messages to answer", 2, "info"),
             TodoItem("requests", "Investor requests to answer", 1, "info"),
         ),
@@ -399,6 +462,43 @@ object SampleData {
             SupportMessageRow(1, false, "Investor", "Assalamu alaikum. When will the profit of P-001 be paid?", "2026-12-04T09:15:00+06:00"),
             SupportMessageRow(2, true, "Office", "Wa alaikum assalam. The cycle ends on 31 December; payout follows after the settlement.", "2026-12-04T11:00:00+06:00"),
             SupportMessageRow(3, false, "Investor", "Thank you. Will I get an SMS?", "2026-12-05T10:00:00+06:00"),
+        ),
+    )
+    val settlements = listOf(
+        SettlementRow(1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false, "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", 2),
+        SettlementRow(1, "Sample Company", "BDT", 2, "Loss sample", "P-003", "-50000.00", "-50000.00", "0.00", "Loss — borne by investors", true, false, "draft", "Draft", null, 0),
+    )
+    val settlement = SettlementDetail(
+        1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false,
+        "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", "1800000.00", "1500000.00", "0.00", null, false,
+        listOf(
+            SettlementPayoutRow(1, "Rahim Uddin", "500000.00", "60000.00", "0.00", "560000.00", "pending", null, null, true),
+            SettlementPayoutRow(2, "Karima Begum", "250000.00", "30000.00", "0.00", "280000.00", "pending", null, "Batch #3", false),
+            SettlementPayoutRow(3, "Nasima Akter", "750000.00", "90000.00", "0.00", "840000.00", "paid", "2026-12-03T12:00:00+06:00", null, false),
+        ),
+    )
+    val capitalReturns = CapitalReturns(
+        canPay = true,
+        due = listOf(
+            CapitalDueRow(1, "Sample Company", "BDT", "i:1", "Rahim Uddin", "P-001 — Sample project", "500000.00", "2026-12-06", true),
+            CapitalDueRow(1, "Sample Company", "BDT", "i:2", "Karima Begum", "P-002 — Second sample", "250000.00", "2026-12-20", false),
+        ),
+        paid = listOf(
+            CapitalPaidRow(1, "Sample Company", "BDT", 1, "Nasima Akter", "750000.00", "2026-11-30", "Bank", "TRX-778", "paid", null, true, true),
+        ),
+        accounts = listOf(MoneyAccount(1, 1, "City Bank — Main"), MoneyAccount(1, 2, "Cash box")),
+        methods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
+    )
+    val batches = listOf(
+        BatchRow(1, "Sample Company", "BDT", 3, "Batch #3", "draft", "Draft", true, 2, "840000.00", "2026-12-10", "Accountant", null),
+        BatchRow(1, "Sample Company", "BDT", 2, "Batch #2", "completed", "Completed", false, 4, "1200000.00", "2026-11-28", "Accountant", "Manager"),
+    )
+    val batch = BatchDetail(
+        1, "Sample Company", "BDT", 3, "Batch #3", "draft", "Draft", true, 2, "840000.00", "2026-12-10", "Accountant", null,
+        "December profit for P-001", true, false, false, true,
+        listOf(
+            BatchItemRow(1, "Karima Begum", "Profit", "P-001", "City Bank •••• 4821", "280000.00", "pending", "Pending", null, false),
+            BatchItemRow(2, "Rahim Uddin", "Profit", "P-001", "bKash •••• 0001", "560000.00", "pending", "Pending", null, false),
         ),
     )
     val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))

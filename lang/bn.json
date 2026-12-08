@@ -1,4 +1,10 @@
 {
+    "Choose the day it was paid (today or earlier).": "যেদিন পরিশোধ হয়েছে সেই দিন বেছে নিন (আজ বা আগের দিন)।",
+    "Choose the day it was paid.": "যেদিন পরিশোধ হয়েছে সেই দিন বেছে নিন।",
+    "Choose how it was paid.": "কীভাবে পরিশোধ হয়েছে, বেছে নিন।",
+    "Write a shorter reference.": "রেফারেন্স আরও ছোট করে লিখুন।",
+    "The proof file could not be read. Try again.": "প্রমাণের ফাইলটা পড়া যায়নি। আবার চেষ্টা করুন।",
+    "Only a draft settlement can be confirmed.": "শুধু খসড়া নিষ্পত্তি নিশ্চিত করা যায়।",
     "Choose who bears the loss.": "ক্ষতি কে বহন করবে, বেছে নিন।",
     "Write why the loss happened.": "ক্ষতি কেন হলো, লিখুন।",
     "Enter the net profit as a number of 0 or more.": "নিট লাভ ০ বা তার বেশি একটা সংখ্যা লিখুন।",

@@ -65,6 +65,11 @@ import com.zamzamint.ims.ui.pages.DraftsScreen
 import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
 import com.zamzamint.ims.ui.pages.ProposalsScreen
+import com.zamzamint.ims.ui.pages.SettlementsScreen
+import com.zamzamint.ims.ui.pages.SettlementDetailScreen
+import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
+import com.zamzamint.ims.ui.pages.BatchesScreen
+import com.zamzamint.ims.ui.pages.BatchDetailScreen
 import com.zamzamint.ims.ui.pages.RequestsScreen
 import com.zamzamint.ims.ui.pages.SupportListScreen
 import com.zamzamint.ims.ui.pages.SupportThreadScreen
@@ -119,6 +124,11 @@ private object Routes {
     const val Proposals = "proposals"
     const val Support = "support"
     const val SupportOne = "support/{company}/{id}"
+    const val Settlements = "settlements"
+    const val SettlementOne = "settlements/{company}/{id}"
+    const val Capital = "capital-returns"
+    const val Batches = "payout-batches"
+    const val BatchOne = "payout-batches/{company}/{id}"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -317,6 +327,54 @@ fun ImsApp() {
                     onDrafts = { nav.navigate(Routes.Drafts) },
                     onProposals = { nav.navigate(Routes.Proposals) },
                     onSupport = { nav.navigate(Routes.Support) },
+                    onSettlements = { nav.navigate(Routes.Settlements) },
+                    onCapital = { nav.navigate(Routes.Capital) },
+                    onBatches = { nav.navigate(Routes.Batches) },
+                )
+            }
+            composable(Routes.Settlements) {
+                val s = session ?: return@composable
+                SettlementsScreen(s, load = { repo.settlements(s) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("settlements/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.SettlementOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                SettlementDetailScreen(
+                    s,
+                    load = { repo.settlement(s, company, id) },
+                    confirm = { repo.confirmSettlement(s, company, id) },
+                    markPaid = { payout -> repo.payoutPaid(s, company, id, payout) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Capital) {
+                val s = session ?: return@composable
+                CapitalReturnsScreen(
+                    s,
+                    load = { repo.capitalReturns(s) },
+                    pay = { due, form -> repo.payCapital(s, due.companyId, form) },
+                    void = { row, reason -> repo.voidCapitalReturn(s, row.companyId, row.id, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Batches) {
+                val s = session ?: return@composable
+                BatchesScreen(s, load = { repo.batches(s) }, onSignedOut = ::signedOut, onBack = back) { b -> nav.navigate("payout-batches/${b.companyId}/${b.id}") }
+            }
+            composable(Routes.BatchOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                BatchDetailScreen(
+                    s,
+                    load = { repo.batch(s, company, id) },
+                    approve = { repo.approveBatch(s, company, id) },
+                    complete = { reference, paidOn -> repo.completeBatch(s, company, id, reference, paidOn) },
+                    cancel = { reason -> repo.cancelBatch(s, company, id, reason) },
+                    itemFailed = { item, reason -> repo.batchItemFailed(s, company, id, item, reason) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.Proposals) {

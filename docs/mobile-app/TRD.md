@@ -53,6 +53,12 @@
 | POST | `office/proposals/{company}/{id}/accept` {outcome, loss_reason}, `…/by-hand` {net_profit ≥ 0}, `…/dismiss` {reason ≥ ৫ অক্ষর} | `ProposalService::accept()` / `enterByHand()` / `dismiss()`, অনুমতি `ims.proposals.approve`; ক্ষতি হলে web-এর form-এর মতো দুইটা উত্তর লাগে; ফল খসড়া settlement (নিশ্চিত web-এ) | ✅ ২ |
 | GET | `office/support`, `office/support/{company}/{id}` | O16 খোলা কথোপকথন (না-পড়া আগে); একটা খুললে বার্তাগুলো + `can_reply`, `can_close`, আর web-এর মতো "পড়া হয়েছে" (`markReadByStaff`); খোলে `ims.support.reply` বা `investments.view` | ✅ ২ |
 | POST | `office/support/{company}/{id}/reply` {body ≤ ৩০০০, close}, `…/close` | `SupportService::staffReply()` / `close()`, অনুমতি `ims.support.reply`; বন্ধটা আবার বন্ধ করলে 422 | ✅ ২ |
+| GET | `office/settlements`, `office/settlements/{company}/{id}` | O11 সেটেলমেন্ট (খসড়া আগে); বিস্তারিত: হিসাব + পেআউট, `can_confirm`, প্রতি পেআউটে `can_mark_paid`, `in_batch` (`investments.view`) | ✅ ২ |
+| POST | `office/settlements/{company}/{id}/confirm`, `…/payouts/{payout}/paid` | `SettlementService::confirmSettlement()` / `PayoutCompletionService::markPaid()`, অনুমতি `investments.settle`; ব্যাচে থাকা পেআউট এখানে না | ✅ ২ |
+| GET | `office/capital-returns` | O12 `due` (`MaturityQueue::dueWithin(30)`), `paid`, `can_pay`, `accounts` (`FundSource::moneyAccountOptions()`), `methods`; খোলে `ims.capital_returns.manage` বা `investments.view` | ✅ ২ |
+| POST | `office/capital-returns/{company}/pay` (multipart: target, amount, returned_on ≤ আজ, account_id, method, reference, note, proof), `…/{id}/void` {reason ≥ ১০} | `CapitalReturnService::record()` / `void()` | ✅ ২ |
+| GET | `office/payout-batches`, `office/payout-batches/{company}/{id}` | O13 ব্যাচ (চালু আগে); `can_approve` (বানানো মানুষ নিজে না), `can_complete`, `can_cancel`, item-এ শুধু account-এর শেষ ৪ সংখ্যা | ✅ ২ |
+| POST | `office/payout-batches/{company}/{id}/approve`, `…/complete` {bank_reference, paid_on}, `…/cancel` {reason}, `…/items/{item}/failed` {reason} | `PayoutBatchService`; approve = `investments.payout_batch_approve`, বাকি = `…_create` (cancel দুটোর যেকোনো) | ✅ ২ |
 | GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
 | GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
 | GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |

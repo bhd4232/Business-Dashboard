@@ -4,14 +4,19 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -398,6 +403,179 @@ data class ThreadDetail(
 @Serializable
 data class ReplyRequest(val body: String, val close: Boolean = false)
 
+// ---- Office phase 2 (O11 settlements, O12 capital returns, O13 payout batches)
+
+@Serializable
+data class SettlementRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("project_code") val projectCode: String? = null,
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("investor_pool") val investorPool: String = "0",
+    @SerialName("company_net") val companyNet: String = "0",
+    @SerialName("outcome_label") val outcomeLabel: String = "",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("by_hand") val byHand: Boolean = false,
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("settled_at") val settledAt: String? = null,
+    @SerialName("pending_payouts") val pendingPayouts: Int = 0,
+)
+
+@Serializable
+data class SettlementPayoutRow(
+    val id: Long,
+    val investor: String = "",
+    @SerialName("investment_amount") val investmentAmount: String = "0",
+    @SerialName("profit_share") val profitShare: String = "0",
+    @SerialName("capital_loss") val capitalLoss: String = "0",
+    @SerialName("total_payout") val totalPayout: String = "0",
+    val status: String = "pending",
+    @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("in_batch") val inBatch: String? = null,
+    @SerialName("can_mark_paid") val canMarkPaid: Boolean = false,
+)
+
+@Serializable
+data class SettlementDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("project_code") val projectCode: String? = null,
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("investor_pool") val investorPool: String = "0",
+    @SerialName("company_net") val companyNet: String = "0",
+    @SerialName("outcome_label") val outcomeLabel: String = "",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("by_hand") val byHand: Boolean = false,
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("settled_at") val settledAt: String? = null,
+    @SerialName("total_revenue") val totalRevenue: String = "0",
+    @SerialName("total_cost") val totalCost: String = "0",
+    @SerialName("channel_partner_amount") val channelPartnerAmount: String = "0",
+    @SerialName("loss_reason") val lossReason: String? = null,
+    @SerialName("can_confirm") val canConfirm: Boolean = false,
+    val payouts: List<SettlementPayoutRow> = emptyList(),
+)
+
+@Serializable
+data class CapitalDueRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val target: String,
+    val investor: String = "",
+    val place: String? = null,
+    val outstanding: String = "0",
+    @SerialName("maturity_date") val maturityDate: String = "",
+    val overdue: Boolean = false,
+)
+
+@Serializable
+data class CapitalPaidRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val investor: String = "",
+    val amount: String = "0",
+    @SerialName("returned_on") val returnedOn: String? = null,
+    val method: String? = null,
+    val reference: String? = null,
+    val status: String = "paid",
+    @SerialName("void_reason") val voidReason: String? = null,
+    @SerialName("has_proof") val hasProof: Boolean = false,
+    @SerialName("can_void") val canVoid: Boolean = false,
+)
+
+@Serializable
+data class MoneyAccount(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+
+@Serializable
+data class CapitalReturns(
+    @SerialName("can_pay") val canPay: Boolean = false,
+    val due: List<CapitalDueRow> = emptyList(),
+    val paid: List<CapitalPaidRow> = emptyList(),
+    val accounts: List<MoneyAccount> = emptyList(),
+    val methods: List<Choice> = emptyList(),
+)
+
+/** What the "Pay back capital" form sends (the proof file goes as its own part). */
+data class PayBack(
+    val target: String,
+    val amount: String,
+    val returnedOn: String,
+    val accountId: Long,
+    val method: String,
+    val reference: String,
+    val note: String,
+    val proof: ByteArray? = null,
+    val proofType: String? = null,
+)
+
+@Serializable
+data class BatchRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val label: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    val live: Boolean = false,
+    @SerialName("item_count") val itemCount: Int = 0,
+    val total: String = "0",
+    @SerialName("payout_date") val payoutDate: String? = null,
+    @SerialName("made_by") val madeBy: String? = null,
+    @SerialName("approved_by") val approvedBy: String? = null,
+)
+
+@Serializable
+data class BatchItemRow(
+    val id: Long,
+    val payee: String = "",
+    val kind: String = "",
+    val project: String? = null,
+    val account: String = "",
+    val amount: String = "0",
+    val status: String = "pending",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("failure_reason") val failureReason: String? = null,
+    @SerialName("can_mark_failed") val canMarkFailed: Boolean = false,
+)
+
+@Serializable
+data class BatchDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val label: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    val live: Boolean = false,
+    @SerialName("item_count") val itemCount: Int = 0,
+    val total: String = "0",
+    @SerialName("payout_date") val payoutDate: String? = null,
+    @SerialName("made_by") val madeBy: String? = null,
+    @SerialName("approved_by") val approvedBy: String? = null,
+    val notes: String? = null,
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("made_by_you") val madeByYou: Boolean = false,
+    @SerialName("can_complete") val canComplete: Boolean = false,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+    val items: List<BatchItemRow> = emptyList(),
+)
+
+@Serializable
+data class CompleteBatchRequest(@SerialName("bank_reference") val bankReference: String, @SerialName("paid_on") val paidOn: String)
+
 @Serializable
 data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
 
@@ -592,6 +770,46 @@ interface ImsApi {
 
     @POST("api/v1/app/office/support/{company}/{id}/close")
     suspend fun closeSupport(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/settlements")
+    suspend fun settlements(): ItemList<SettlementRow>
+
+    @GET("api/v1/app/office/settlements/{company}/{id}")
+    suspend fun settlement(@Path("company") company: Long, @Path("id") id: Long): SettlementDetail
+
+    @POST("api/v1/app/office/settlements/{company}/{id}/confirm")
+    suspend fun confirmSettlement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/settlements/{company}/{id}/payouts/{payout}/paid")
+    suspend fun payoutPaid(@Path("company") company: Long, @Path("id") id: Long, @Path("payout") payout: Long): OkMessage
+
+    @GET("api/v1/app/office/capital-returns")
+    suspend fun capitalReturns(): CapitalReturns
+
+    @Multipart
+    @POST("api/v1/app/office/capital-returns/{company}/pay")
+    suspend fun payCapital(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part proof: MultipartBody.Part?): OkMessage
+
+    @POST("api/v1/app/office/capital-returns/{company}/{id}/void")
+    suspend fun voidCapitalReturn(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/payout-batches")
+    suspend fun batches(): ItemList<BatchRow>
+
+    @GET("api/v1/app/office/payout-batches/{company}/{id}")
+    suspend fun batch(@Path("company") company: Long, @Path("id") id: Long): BatchDetail
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/approve")
+    suspend fun approveBatch(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/complete")
+    suspend fun completeBatch(@Path("company") company: Long, @Path("id") id: Long, @Body body: CompleteBatchRequest): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/cancel")
+    suspend fun cancelBatch(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/items/{item}/failed")
+    suspend fun batchItemFailed(@Path("company") company: Long, @Path("id") id: Long, @Path("item") item: Long, @Body body: ReasonRequest): OkMessage
 
     // Investor
     @GET("api/v1/app/investor/projects")

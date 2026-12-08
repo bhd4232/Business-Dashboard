@@ -1,115 +1,204 @@
-# IMS app — সাহায্যকারী agent-এর কাজ (হালনাগাদ 2026-12-08)
+# IMS app — সাহায্যকারী agent-এর checklist (হালনাগাদ 2026-12-08)
 
-> মালিকের কথা: এই codebase-এ যে agent কাজ করে, সে মূল agent-এরই সাহায্যকারী। তাকে বেশি করে কাজ দাও; বারবার push করার দরকার নেই।
-> মূল agent এরপর ফেজ ২-এর বাকি পেজ (O11 Settlement, O12 মূলধন ফেরত, O13 Payout batch) বানাবে। তাই নিচের file-গুলো **শুধু মূল agent বদলাবে**:
-> `ims-app/.../data/Api.kt`, `data/Repository.kt`, `ui/pages/*.kt`, `MainActivity.kt`, `res/values*/strings.xml`, `routes/api.php`, `lang/*.json`, `app/Http/Controllers/Api/MobileApp/*`।
-> নিচের প্রতিটা কাজ আলাদা নতুন file-এ (বা একটাই ছোট file-এ), যাতে ধাক্কা না লাগে।
+> **মালিকের কথা:** এই codebase-এ যে আরেকটা agent কাজ করে, সে মূল agent-এর সাহায্যকারী, আর খুব ভালো model। তাকে নিয়মিত কাজ দাও। সে এই file দেখে কাজ নেবে, শেষ হলে এখানে টিক দেবে। মূল agent মাঝে মাঝে দেখে শেষ হওয়া কাজ merge করবে আর নতুন কাজ যোগ করবে।
+>
+> **সাহায্যকারী agent, তোমার জন্য:**
+> 1. এই file-টা খোলো: `D:\Projects\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md`
+> 2. checklist-এ `[ ]` থাকা **প্রথম** কাজটা নাও।
+> 3. শুরু করলে ঘরটা `[~]` করো আর "অবস্থা"-য় লেখো `চলছে`।
+> 4. শেষ হলে ঘরটা `[x]` করো, "অবস্থা"-য় লেখো `commit <short hash>` আর এক লাইনে কী হলো।
+> 5. তারপর পরের `[ ]` কাজটা নাও। কাজ না থাকলে মালিককে বলো "সব কাজ শেষ, নতুন কাজ লাগবে"।
+> 6. **আগে `APP-VISION.md` পড়ো** (মালিকের পুরো চাওয়া)।
+
+## Checklist
+
+এই টেবিলে শুধু নিজের সারির ঘর আর "অবস্থা" বদলাবে; বাকিটা মূল agent-এর।
+
+| ঘর | # | কাজ | branch / worktree | অবস্থা |
+|---|---|---|---|---|
+| [x] | ১ | Money unit test | `feature/ims-app-money-tests` | merge হয়েছে |
+| [x] | ২ | CI `ims-app.yml` | `feature/ims-app-ci` | merge হয়েছে |
+| [x] | ৩ | lime/black app icon | `feature/ims-app-icon` | merge হয়েছে |
+| [x] | ৪ | দুই ভাষার string মেলানোর test | `feature/ims-app-strings-parity` | commit 7118831a; মূল agent merge করছে |
+| [~] | ৫ | mobile API route পাহারা test | `feature/ims-app-api-guard-test` | worktree আছে, কাজ শুরু হয়নি |
+| [x] | ৬ | app-এর JSON পড়ার unit test | `feature/ims-app-json-tests` | commit e84a80d8; মূল agent merge করছে |
+| [x] | ৭ | CI-তে unit test | `feature/ims-app-ci-tests` | commit b5a7737c; মূল agent merge করছে |
+| [x] | ৮ | বাংলা ব্যবহার-নির্দেশিকা | `feature/ims-app-user-guide` | commit 995eaebd; মূল agent merge করছে |
+| [~] | ৯ | ইনভেস্টর তথ্য আলাদা থাকার test | `feature/ims-app-investor-isolation-test` | চলছে (file আছে, commit হয়নি) |
+| [ ] | ১০ | O11–O13-এর JSON unit test | `feature/ims-app-json-tests-2` | |
+| [ ] | ১১ | O11–O13-এর server-এর কিনারার test | `feature/ims-app-money-out-edge-tests` | |
+| [ ] | ১২ | ব্যবহার-নির্দেশিকায় O11–O13 যোগ | `feature/ims-app-user-guide-2` | |
+| [ ] | ১৩ | ERP module-এর মানচিত্র (অফিস কর্মচারীর দিকের জন্য) | `feature/ims-app-erp-map` | |
+| [ ] | ১৪ | Push notification-এর পরিকল্পনা (Firebase) | `feature/ims-app-push-plan` | |
+| [ ] | ১৫ | মালিক বনাম কর্মচারী আলাদা করার পরিকল্পনা | `feature/ims-app-role-split-plan` | |
 
 ## সবার জন্য একই নিয়ম
 
-- আগে `CLAUDE.md` আর `docs/mobile-app/CONTEXT.md` পড়ো।
-- **একই repo, কিন্তু নিজের worktree folder আর নিজের branch** (মূল folder-এ মূল agent কাজ করছে, সেখানে branch বদলাবে না):
-  `cd C:\Users\USER\Documents\code\Business-Dashboard-main` → `git worktree add ..\bd-<topic> -b feature/ims-app-<topic> feature/ims-mobile-app` → `cd ..\bd-<topic>`।
-  একই worktree আগে থেকে থাকলে নতুন নাম দাও (যেমন `bd-<topic>-2`)।
-- কাজ শেষে নিজের branch-এ **শুধু commit করো, push করবে না।** worktree একই repo-র অংশ, তাই মূল agent commit-টা সরাসরি দেখে merge করে নেবে। `main` বা `feature/ims-mobile-app`-এ commit/merge করবে না। force কিছু না।
-- Claude memory-তে কিছু save করবে না। কিছু download করার আগে মালিকের অনুমতি। Password/token নিজে টাইপ করবে না।
-- উপরের "শুধু মূল agent" file-গুলো ছোঁবে না। প্রতিটা কাজে যে file-এর কথা বলা আছে শুধু সেগুলো। বাড়তি file লাগলে আগে মালিককে জিজ্ঞেস করো।
-- `CHANGELOG.md`-এ `### Technical Notes`-এর **শেষে** এক লাইন, `UPDATE_NOTES.md`-এ প্রথম entry-র **নিচে** ছোট নোট (Commit status: "committed on `feature/ims-app-<topic>`, not pushed")।
+- **Repo-র নতুন জায়গা:** `D:\Projects\code\Business-Dashboard-main`। পুরোনো `C:\Users\USER\Documents\code\...` আর নেই।
+- আগে `CLAUDE.md`, `docs/mobile-app/APP-VISION.md` আর `docs/mobile-app/CONTEXT.md` পড়ো।
+- **একই repo, কিন্তু নিজের worktree আর নিজের branch।**
+  - মূল folder-এ মূল agent কাজ করছে; সেখানে branch বদলাবে না, কিছু commit করবে না।
+  - মূল folder-এ শুধু **এই file-এর checklist**-এর নিজের সারি বদলাবে।
+  - নতুন worktree এভাবে বানাও:
+    ```
+    cd D:\Projects\code\Business-Dashboard-main
+    git worktree add ..\bd-<topic> -b feature/ims-app-<topic> feature/ims-mobile-app
+    cd ..\bd-<topic>
+    ```
+- কাজ শেষে নিজের branch-এ **শুধু commit করো, push করবে না।**
+  - মূল agent commit-টা সরাসরি দেখে merge করবে।
+  - `main` বা `feature/ims-mobile-app`-এ commit বা merge করবে না।
+  - force কিছু না।
+- **নিষেধ:**
+  - Claude memory-তে কিছু save করবে না।
+  - মালিকের অনুমতি ছাড়া কিছু download করবে না।
+  - Password বা token নিজে টাইপ করবে না।
+- **এই file-গুলো শুধু মূল agent বদলাবে:**
+  - `ims-app/.../data/Api.kt`, `data/Repository.kt`
+  - `ui/pages/*.kt`, `MainActivity.kt`
+  - `res/values*/strings.xml`
+  - `routes/api.php`, `lang/*.json`
+  - `app/Http/Controllers/Api/MobileApp/*`
+  - `CHANGELOG.md`, `UPDATE_NOTES.md`
+- প্রতিটা কাজে যে file-এর কথা বলা আছে, শুধু সেগুলো ছোঁবে। বাড়তি file লাগলে আগে মালিককে জিজ্ঞেস করো।
+- **CHANGELOG / UPDATE_NOTES:** নিজে লিখবে না (merge-এ ধাক্কা লাগে)। commit message-এ পরিষ্কার লেখো; মূল agent merge-এর সময় লিখে দেবে।
 - ERP-র নিয়ম code পড়ে বের করো, নতুন business rule বানাবে না।
-- সব লিখে শেষ করে **একবার** test/build। কোনো test নিজের code-এর বাইরে কিছু ভুল দেখালে সেটা ঠিক করবে না — মালিককে জানাও।
+- সব লিখে শেষ করে **একবার** test/build। কোনো test তোমার code-এর বাইরের কোনো ভুল দেখালে সেটা ঠিক করবে না; checklist-এর "অবস্থা"-য় লেখো আর মালিককে জানাও।
 - শেষে মালিককে বাংলায় ছোট করে জানাও: কী হলো, কী যাচাই হলো, কী বাকি, branch-এর নাম।
-- এই PC-র tool: PHP `C:\Users\USER\tools\php84\php.exe` (`$env:PATH="C:\Users\USER\tools\php84;$env:PATH"`), JDK `C:\Users\USER\tools\jdk-21.0.13.1+2` (`$env:JAVA_HOME`), Android SDK `%LOCALAPPDATA%\Android\Sdk`। PHP test: `php artisan test --filter=<নাম>` (কখনো `--env` বা seeder না)। নতুন worktree-তে PHP test-এর আগে একবার `composer install --ignore-platform-req=ext-imagick`। App: `cd ims-app; .\gradlew.bat …` (`local.properties` মূল folder-এর `ims-app/local.properties` থেকে copy করো; git-এ নেই)।
-
-## শেষ হওয়া কাজ
-
-- ✅ কাজ ১ Money unit test, ✅ কাজ ২ CI `ims-app.yml`, ✅ কাজ ৩ lime/black app icon — তিনটাই `feature/ims-mobile-app`-এ merge হয়েছে (2026-12-08)।
+- **এই PC-র tool:**
+  - PHP: `C:\Users\USER\tools\php84\php.exe` (`$env:PATH="C:\Users\USER\tools\php84;$env:PATH"`)
+  - JDK: `C:\Users\USER\tools\jdk-21.0.13.1+2` (`$env:JAVA_HOME`)
+  - Android SDK: `%LOCALAPPDATA%\Android\Sdk`
+  - PHP test: `php artisan test --filter=<নাম>` (কখনো `--env` বা seeder না)
+  - নতুন worktree-তে PHP test-এর আগে একবার: `composer install --ignore-platform-req=ext-imagick`
+  - App: `cd ims-app; .\gradlew.bat …` (`local.properties` মূল folder-এর `ims-app/local.properties` থেকে copy করো; এটা git-এ নেই)
 
 ---
 
-## কাজ ৪ — app-এর দুই ভাষার লেখা মেলানোর test
+## কাজ ৫ — mobile API-র পাহারা test (প্রতিটা route-এ login আর throttle আছে কিনা)
 
-**Prompt:**
+- নতুন file: `tests/Feature/Api/MobileAppRouteGuardTest.php`
+- **আগে পড়ো:**
+  - `routes/api.php`-এর `/api/v1/app` অংশ
+  - `app/Http/Middleware/AuthenticateMobileApp.php`
+  - এখান থেকে জানবে কোন route-এ কোন middleware আছে, আর কোনগুলো login ছাড়া খোলা (যেমন login, code পাঠানো, password reset)।
+- `Route::getRoutes()` দিয়ে যাচাই করো:
+  - `api/v1/app/office/*`-এর প্রতিটা route-এ office রূপ আছে।
+  - `api/v1/app/investor/*`-এর প্রতিটা route-এ investor রূপ আছে।
+  - login ছাড়া খোলা route-এর একটা স্পষ্ট তালিকা test-এ লেখা থাকবে। এর বাইরে নতুন কোনো খোলা route এলে test fail করবে, message-এ route-এর নাম দেখাবে।
+  - প্রতিটা POST/PUT/PATCH/DELETE route-এ throttle middleware আছে।
+- চালাও: `php artisan test --filter=MobileAppRouteGuardTest`
+- কোনো route-এ পাহারা না থাকলে `routes/api.php` ঠিক করবে না; checklist-এ লেখো।
 
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = strings-parity।
+## কাজ ৯ — ইনভেস্টরের তথ্য আলাদা থাকার test (চলছে)
 
-কাজ: নতুন file tests/Feature/ImsAppStringsParityTest.php (PHPUnit, Laravel-এর Tests\TestCase)।
-ims-app/app/src/main/res/values/strings.xml আর values-bn/strings.xml পড়ে যাচাই করবে:
-- দুই file-এ একই <string name> গুলো আছে (কোনোটা বাদ পড়েনি, বাড়তি নেই)। fail হলে কোন নামগুলো মেলে না সেটা message-এ দেখাবে।
-- প্রতিটা string-এর placeholder (%1$s, %1$d, %2$s …) দুই ভাষায় একই।
-- কোনো string ফাঁকা না।
-- ইংরেজি file-এ escape ছাড়া apostrophe (') নেই (Android build ভাঙে; \' হতে হবে)।
-শুধু এই test file। একবার চালাও: php artisan test --filter=ImsAppStringsParityTest। এখনকার file-এ কিছু না মিললে strings.xml ঠিক করবে না — মালিককে তালিকা দাও।
-```
+- নতুন file: `tests/Feature/Api/MobileAppInvestorIsolationTest.php`
+- যাচাই করো:
+  - A-র token দিয়ে B-র project, payout, statement বা document কোনোটাই দেখা যায় না:
+    - তালিকায় আসে না।
+    - সরাসরি id দিলে 404 বা 403।
+    - B একই company-র হোক বা আলাদা company-র, দুই ক্ষেত্রেই।
+  - office token দিয়ে investor route, আর investor token দিয়ে office route: 401 বা 403।
+- চালাও: `php artisan test --filter=MobileAppInvestorIsolationTest`
+- কোথাও অন্যের তথ্য দেখা গেলে controller ঠিক করবে না। সঙ্গে সঙ্গে মালিককে জানাও (নিরাপত্তার বিষয়)।
 
-## কাজ ৫ — mobile API-র পাহারা test (সব route-এ login আর throttle আছে কিনা)
+## কাজ ১০ — O11–O13-এর JSON unit test
 
-**Prompt:**
+- নতুন file: `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonMoneyOutTest.kt`
+- কাজ ৬-এর `ApiJsonTest.kt`-এর ধাঁচ মেনে করো, একই `Json` setting।
+- **JSON-এর আকার** নাও `app/Http/Controllers/Api/MobileApp/OfficeMoneyOutController.php` থেকে (শুধু পড়বে)। এদের decode করে মান মিলাও:
+  - `SettlementRow`
+  - `SettlementDetail` (payouts, `in_batch` null অথবা লেখা)
+  - `CapitalReturns` (`due`, `paid`, `accounts`, `methods`)
+  - `BatchRow`
+  - `BatchDetail` (items, `can_approve` / `made_by_you`)
+- `settled_at` বা `payout_date` null এলেও decode হতে হবে।
+- টাকার মান string হিসেবে আসে।
+- চালাও: `.\gradlew.bat testDebugUnitTest`
+- `Api.kt`-এর সাথে server না মিললে `Api.kt` ঠিক করবে না; checklist-এ লেখো।
 
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = api-guard-test।
+## কাজ ১১ — O11–O13-এর server-এর কিনারার test
 
-কাজ: নতুন file tests/Feature/Api/MobileAppRouteGuardTest.php।
-আগে routes/api.php-এর /api/v1/app অংশ আর app/Http/Middleware/AuthenticateMobileApp.php পড়ো (কোন route-এ কোন middleware, কোনগুলো login ছাড়া খোলা — যেমন auth/login, code পাঠানো, password reset)।
-Laravel-এর Route::getRoutes() দিয়ে যাচাই করবে:
-- api/v1/app/office/* প্রতিটা route-এ AuthenticateMobileApp-এর office রূপ আছে; api/v1/app/investor/* প্রতিটায় investor রূপ।
-- login ছাড়া খোলা route-গুলোর একটা স্পষ্ট তালিকা test-এ লেখা থাকবে; এর বাইরে নতুন কোনো খোলা route এলে test fail করবে (message-এ route-এর নাম)।
-- প্রতিটা POST/PUT/PATCH/DELETE route-এ কোনো throttle middleware আছে।
-শুধু এই test file। একবার চালাও: php artisan test --filter=MobileAppRouteGuardTest। কোনো route-এ পাহারা না থাকলে routes/api.php ঠিক করবে না — মালিককে জানাও (এটা মূল agent-এর file)।
-```
+- নতুন file: `tests/Feature/Api/MobileAppMoneyOutEdgeTest.php`
+- `tests/Feature/Api/MobileAppMoneyOutApiTest.php`-এর helper-গুলো copy করে নিজের file-এ রাখো।
+- যেগুলো এখনো test হয়নি, সেগুলো যাচাই করো:
+  - মূলধন ফেরতে ভবিষ্যতের তারিখ দিলে 422।
+  - যে method নেই, সেটা দিলে 422।
+  - অন্য company-র money account দিলে refused।
+  - ভুল ধরনের proof file (যেমন .exe) দিলে service refuse করে।
+  - ছবি proof দিলে private disk-এ জমা হয়।
+  - ১০ অক্ষরের কম কারণে void করলে refused।
+  - যে মানুষ ব্যাচ বানিয়েছে, সে approve করলে refused।
+  - approve হয়নি এমন ব্যাচ complete করলে refused।
+  - চালু ব্যাচে থাকা পেআউট "mark paid" করলে refused।
+  - confirmed সেটেলমেন্ট আবার confirm করলে refused।
+- নিয়ম নেবে service-গুলো থেকে: `CapitalReturnService`, `PayoutBatchService`, `PayoutCompletionService`, `SettlementService`।
+- চালাও: `php artisan test --filter=MobileAppMoneyOutEdgeTest`
+- controller-এ ভুল পেলে নিজে ঠিক করবে না; checklist-এ লেখো।
 
-## কাজ ৬ — app-এর JSON পড়ার unit test
+## কাজ ১২ — ব্যবহার-নির্দেশিকায় O11–O13
 
-**Prompt:**
+- কাজ ৮-এর `docs/mobile-app/USER-GUIDE-BN.md`-এ (তোমার নতুন branch-এ) সেটেলমেন্ট, মূলধন ফেরত আর পেমেন্ট ব্যাচের অংশ যোগ করো। কাজ ৮-এর ধাঁচ মেনে চলো।
+- বোতামের নাম হুবহু `values-bn/strings.xml` থেকে নেবে।
+- কার অনুমতি লাগে, সেটা `User::ROLE_PERMISSIONS` থেকে নেবে।
+- কোন কাজ ওয়েবসাইটে হয়, সেটা `UPDATE_NOTES.md`-এর "Web only" লাইন থেকে নেবে।
+- শুধু এই file।
 
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = json-tests।
+## কাজ ১৩ — ERP module-এর মানচিত্র (অফিস কর্মচারীর দিকের প্রস্তুতি)
 
-কাজ: নতুন file ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt (JUnit 4, আগে থেকেই আছে)।
-- আগে ims-app-এ app যে Json setting দিয়ে Retrofit চালায় সেটা খুঁজে পড়ো (ignoreUnknownKeys ইত্যাদি), test-এ হুবহু একই Json বানাও।
-- server-এর আসল উত্তরের মতো JSON লিখে decode করো ও মান মিলাও: ProposalList (items + outcomes), ThreadDetail (messages, can_reply, can_close), KycDetail (checks-এ ok = true/false/null), RequestRow, DraftRow (issues list)। JSON-এর আকার server-এর code থেকে নাও: app/Http/Controllers/Api/MobileApp/OfficeProposalSupportController.php আর OfficeReviewController.php (পড়বে, বদলাবে না)।
-- server-এ থাকা কিন্তু app-এ না থাকা বাড়তি key দিলেও decode হয় — একটা test।
-- টাকার মান string ("12000.00") হিসেবে আসে — সেটা লক করো।
-শুধু এই test file। একবার চালাও: .\gradlew.bat testDebugUnitTest। Api.kt-এর সাথে server না মিললে Api.kt ঠিক করবে না — মালিককে জানাও।
-```
+- নতুন file: `docs/mobile-app/ERP-MODULES.md` (বাংলা, ছোট বাক্য)
+- **কেন:** মালিক চান অফিস কর্মচারী app থেকে ERP-র সাধারণ কাজ করতে পারুক (`APP-VISION.md` §৩)।
+- **কোন module:**
+  - Email/SMS
+  - Products
+  - Orders/Sales
+  - Sales report
+  - Inventory/Stock
+  - Purchasing
+  - Courier
+  - Reseller
+- প্রতিটা module-এর জন্য code পড়ে লেখো:
+  - Filament resource বা page-এর file
+  - মূল কাজগুলো (তালিকা, দেখা, যোগ, বদল, বিশেষ action)
+  - কোন service বা model সেই কাজ করে
+  - কোন permission লাগে (`User::ROLE_PERMISSIONS` বা policy থেকে)
+  - ফোনে করা কঠিন কোনটা (বড় form, file upload, CSV)
+  - app-এ আনলে কোন API লাগবে (শুধু প্রস্তাব)
+- শেষে একটা প্রস্তাবিত ক্রম দাও: কোনটা আগে আনলে সবচেয়ে কাজে লাগবে, আর কেন।
+- কোনো code বদলাবে না। শুধু এই file।
 
-## কাজ ৭ — CI-তে unit test চালানো
+## কাজ ১৪ — Push notification-এর পরিকল্পনা (Firebase)
 
-**Prompt:**
+- নতুন file: `docs/mobile-app/PUSH-PLAN.md`
+- code পড়ে লেখো ERP-তে এখন কী আছে:
+  - `app/Services/FirebaseHttpV1Sender.php`
+  - `app/Support/FirebaseSettings.php`
+  - `app/Filament/Pages/PushNotificationSettings.php`
+  - `FirebaseServiceWorkerController`
+  - পুরোনো `android/` app কীভাবে token পাঠায় (কোন route, কোন table)
+  - কোন কোন ঘটনায় এখন notification যায় (Notification class, listener, job)
+- **মালিক যে notification চান:**
+  - কেউ টাকা দিলে
+  - পেআউট বা লাভ দেওয়া হলে
+  - অনুমোদনের অপেক্ষা থাকলে
+  - ইনভেস্টরের অনুরোধ বা support বার্তা এলে
+- প্রতিটার জন্য লেখো: ERP-তে এখন কোন ঘটনা আছে, আর কাকে যাবে (ইনভেস্টর, মালিক না কর্মচারী)।
+- **VPS agent-এর কাজের তালিকা:** Firebase project, service account, কোন setting কোথায়। VPS agent-এর কাছে Firebase-এর access আছে।
+  - কোনো key বা secret এই file-এ লিখবে না।
+- **app-এর কাজের তালিকা:**
+  - `google-services.json`
+  - token server-এ পাঠানোর নতুন API (প্রস্তাব)
+  - notification চাপলে কোন পেজ খুলবে
+- কোনো code বদলাবে না। শুধু এই file।
 
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = ci-tests।
+## কাজ ১৫ — মালিক বনাম অফিস কর্মচারী আলাদা করার পরিকল্পনা
 
-কাজ: .github/workflows/ims-app.yml-এ "Build debug APK"-এর আগে একটা step যোগ করো যা ./gradlew testDebugUnitTest চালায় (একই --no-daemon --max-workers=2 আর -Dorg.gradle.jvmargs setting)। test fail করলে job fail হবে।
-test-এর report (ims-app/app/build/reports/tests/testDebugUnitTest) artifact হিসেবে রাখো, if: always() আর continue-on-error: true দিয়ে (storage ভরা থাকলেও job যেন না ভাঙে)।
-শুধু এই workflow file। push নেই, তাই CI চলবে না — YAML ঠিক আছে কিনা একবার দেখে নাও (যেমন python -c "import yaml" থাকলে সেটা দিয়ে, না থাকলে চোখে)।
-```
-
-## কাজ ৮ — অফিসের লোকদের জন্য বাংলা ব্যবহার-নির্দেশিকা
-
-**Prompt:**
-
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = user-guide।
-
-কাজ: নতুন file docs/mobile-app/USER-GUIDE-BN.md — অফিসের লোক (CEO, manager, accountant) app দিয়ে কী কী করতে পারে, সহজ বাংলায়।
-- উৎস: docs/mobile-app/ARCHITECTURE.md-এর ✅ পেজগুলো, docs/mobile-app/TRD.md, ims-app/app/src/main/res/values-bn/strings.xml (বোতামের নাম হুবহু এখান থেকে)।
-- প্রতিটা পেজের জন্য: কোথা থেকে খোলে, কী দেখায়, কোন বোতাম কী করে, কার অনুমতি লাগে (manager / accountant — User::ROLE_PERMISSIONS থেকে পড়ো), কোন কাজ ওয়েবসাইটে করতে হয় আর কেন।
-- নমুনা মোড (Open as CEO) কী, সেটাও লেখো।
-- নতুন নিয়ম বানাবে না; যা code-এ নেই তা লিখবে না। ছোট বাক্য।
-শুধু এই file।
-```
-
-## কাজ ৯ — ইনভেস্টর দিকের API-র পাহারা test (অন্যের তথ্য দেখা যায় না)
-
-**Prompt:**
-
-```
-ZamZam ERP repo। আগে C:\Users\USER\Documents\code\Business-Dashboard-main\docs\mobile-app\AGENT-TASKS.md-এর "সবার জন্য একই নিয়ম" পড়ো ও মানো। topic = investor-isolation-test।
-
-কাজ: নতুন file tests/Feature/Api/MobileAppInvestorIsolationTest.php।
-- আগে app/Http/Controllers/Api/MobileApp/InvestorController.php, routes/api.php-এর investor অংশ, আর tests/Feature/Api/MobileAppApiTest.php পড়ো (helper-গুলোর ধাঁচ — company(), investor(), tokenFor(), bearer() — copy করে নিজের file-এ রাখো)।
-- দুইজন ইনভেস্টর (একই company আর আলাদা company): A-র token দিয়ে B-র project, payout, statement, document কোনোটাই আসে না (তালিকায় নেই, সরাসরি id দিলে 404/403)।
-- office token দিয়ে investor route, investor token দিয়ে office route — 401/403।
-শুধু এই test file। একবার চালাও: php artisan test --filter=MobileAppInvestorIsolationTest। কোথাও অন্যের তথ্য দেখা গেলে controller ঠিক করবে না — সঙ্গে সঙ্গে মালিককে জানাও (নিরাপত্তার বিষয়)।
-```
+- নতুন file: `docs/mobile-app/ROLE-SPLIT.md`
+- **কেন:** মালিক চান login অনুযায়ী মালিক 3D command center-এ যাক, আর অফিস কর্মচারী সাধারণ ERP কাজের দিকে (`APP-VISION.md` §১)। এখন দুজনই একই দিকে যায়।
+- code পড়ে লেখো:
+  - ERP মালিক বা Super Admin চেনে কীভাবে (`User` model, `UserRoles`, `ROLE_PERMISSIONS`, `isSuperAdmin` বা এরকম কিছু)।
+  - mobile login-এর উত্তর এখন কী দেয় (`app/Http/Controllers/Api/MobileApp/AuthController.php`-এর `role`, `MobileAppToken::SIDE_*`)।
+  - app-এ `AppRole` কোথায় কোথায় ব্যবহার হয় (`ims-app` code-এ খুঁজে)।
+- ২–৩টা পথ প্রস্তাব করো (যেমন login উত্তরে `side: owner|staff` যোগ করা), প্রতিটার ভালো-মন্দ সহ।
+- মালিককে কী জিজ্ঞেস করতে হবে, তার তালিকা দাও। নিজে সিদ্ধান্ত নেবে না।
+- কোনো code বদলাবে না। শুধু এই file।

@@ -1,0 +1,532 @@
+package com.zamzamint.ims.ui.pages
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.zamzamint.ims.R
+import com.zamzamint.ims.data.BatchDetail
+import com.zamzamint.ims.data.BatchItemRow
+import com.zamzamint.ims.data.BatchRow
+import com.zamzamint.ims.data.CapitalDueRow
+import com.zamzamint.ims.data.CapitalPaidRow
+import com.zamzamint.ims.data.CapitalReturns
+import com.zamzamint.ims.data.Choice
+import com.zamzamint.ims.data.Money
+import com.zamzamint.ims.data.MoneyAccount
+import com.zamzamint.ims.data.PayBack
+import com.zamzamint.ims.data.Session
+import com.zamzamint.ims.data.SettlementDetail
+import com.zamzamint.ims.data.SettlementPayoutRow
+import com.zamzamint.ims.data.SettlementRow
+import com.zamzamint.ims.ui.components.InkButton
+import com.zamzamint.ims.ui.components.PillTone
+import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.theme.Ims
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+/*
+ * Phase 2 office pages for money going out (docs/mobile-app/ARCHITECTURE.md
+ * O11, O12, O13): settlements, capital paid back and payout batches. The ERP's
+ * own services decide (SettlementService, PayoutCompletionService,
+ * CapitalReturnService, PayoutBatchService); the app shows only the buttons
+ * the server says this person may use. Settling a project, making a batch and
+ * its CSV stay on the website.
+ */
+
+@Composable
+private fun settlementPill(status: String, label: String) = StatusPill(
+    label.ifBlank { status },
+    when (status) {
+        "draft" -> PillTone.Amber
+        "confirmed" -> PillTone.Lime
+        "voided" -> PillTone.Red
+        else -> PillTone.Neutral
+    },
+)
+
+@Composable
+private fun batchPill(status: String, label: String) = StatusPill(
+    label.ifBlank { status },
+    when (status) {
+        "draft" -> PillTone.Amber
+        "approved", "exported" -> PillTone.Lime
+        "cancelled" -> PillTone.Red
+        else -> PillTone.Neutral
+    },
+)
+
+@Composable
+private fun BigFigure(label: String, value: String, red: Boolean = false) {
+    Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
+    Text(value, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = if (red) Ims.Red else Ims.Ink, maxLines = 1)
+}
+
+// ================================================================ O11 Settlements
+
+/** O11 Settlements: drafts to confirm first, then confirmed ones with payouts still to send. */
+@Composable
+fun SettlementsScreen(session: Session, load: suspend () -> List<SettlementRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (SettlementRow) -> Unit) {
+    PageFrame(stringResource(R.string.settlements_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows, header = { Muted(stringResource(R.string.settlement_web_note)) }, emptyArt = "ill_approvals") { r ->
+                RowCard(onClick = { onOpen(r) }) {
+                    Pills {
+                        settlementPill(r.status, r.statusLabel)
+                        if (r.isLoss) StatusPill(stringResource(R.string.proposal_loss), PillTone.Red)
+                    }
+                    Title(listOfNotNull(r.projectCode, r.project.takeIf { it.isNotBlank() }).joinToString(" — "))
+                    Text(Money.full(r.netProfit, r.currency), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = if (r.isLoss) Ims.Red else Ims.Ink, maxLines = 1)
+                    Muted(listOfNotNull(r.company.takeIf { it.isNotBlank() }, r.outcomeLabel.takeIf { it.isNotBlank() }).joinToString(" · "))
+                    if (r.pendingPayouts > 0) Muted(stringResource(R.string.settlement_pending_payouts, r.pendingPayouts))
+                }
+            }
+        }
+    }
+}
+
+/** O11 One settlement: the figures, "Confirm" for a draft, and each investor's payout. */
+@Composable
+fun SettlementDetailScreen(
+    session: Session,
+    load: suspend () -> SettlementDetail,
+    confirm: suspend () -> String?,
+    markPaid: suspend (Long) -> String?,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var reload by remember { mutableIntStateOf(0) }
+    var confirming by remember { mutableStateOf(false) }
+    var paying by remember { mutableStateOf<SettlementPayoutRow?>(null) }
+    val run = runner(actions) { confirming = false; paying = null; reload++ }
+    var currency by remember { mutableStateOf("BDT") }
+
+    PageFrame(stringResource(R.string.settlement_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut, reloadKey = reload) { d ->
+            currency = d.currency
+            CardList(d.payouts, header = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pills {
+                                settlementPill(d.status, d.statusLabel)
+                                if (d.byHand) StatusPill(stringResource(R.string.settlement_by_hand), PillTone.Neutral)
+                            }
+                            Text(listOfNotNull(d.projectCode, d.project.takeIf { it.isNotBlank() }).joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                            Muted(listOf(d.company, d.outcomeLabel).filter { it.isNotBlank() }.joinToString(" · "))
+                            BigFigure(stringResource(R.string.net_profit), Money.full(d.netProfit, d.currency), red = d.isLoss)
+                            Line(stringResource(R.string.revenue), Money.full(d.totalRevenue, d.currency))
+                            Line(stringResource(R.string.proposal_costs), Money.full(d.totalCost, d.currency))
+                            if ((d.channelPartnerAmount.toBigDecimalOrNull()?.signum() ?: 0) != 0) {
+                                Line(stringResource(R.string.settlement_partner), Money.full(d.channelPartnerAmount, d.currency))
+                            }
+                            Line(stringResource(R.string.settlement_investor_pool), Money.full(d.investorPool, d.currency))
+                            Line(stringResource(R.string.settlement_company_net), Money.full(d.companyNet, d.currency))
+                            d.settledAt?.let { Line(stringResource(R.string.settlement_settled_on), day(it)) }
+                            d.lossReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.reason_given, it), color = Ims.Red, style = MaterialTheme.typography.bodyMedium) }
+                            if (d.canConfirm) {
+                                Muted(stringResource(R.string.settlement_confirm_note))
+                                Buttons { InkButton(stringResource(R.string.confirm), onClick = { confirming = true }, enabled = !actions.busy) }
+                            }
+                        }
+                    }
+                    Section(stringResource(R.string.settlement_payouts))
+                }
+            }) { p ->
+                SoftCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pills {
+                            if (p.status == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
+                            else StatusPill(stringResource(R.string.payout_not_paid), PillTone.Amber)
+                            p.inBatch?.let { StatusPill(stringResource(R.string.payout_in_batch, it), PillTone.Neutral) }
+                        }
+                        Title(p.investor)
+                        Amount(Money.full(p.totalPayout, d.currency))
+                        Line(stringResource(R.string.payout_invested), Money.full(p.investmentAmount, d.currency))
+                        Line(stringResource(R.string.payout_profit_share), Money.full(p.profitShare, d.currency))
+                        if ((p.capitalLoss.toBigDecimalOrNull()?.signum() ?: 0) != 0) {
+                            Line(stringResource(R.string.payout_capital_loss), Money.full(p.capitalLoss, d.currency))
+                        }
+                        p.paidAt?.let { Muted(stringResource(R.string.payout_paid_on, day(it))) }
+                        if (p.canMarkPaid) Buttons { InkButton(stringResource(R.string.payout_mark_paid), onClick = { paying = p }, enabled = !actions.busy) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirming) {
+        ConfirmDialog(
+            stringResource(R.string.confirm), stringResource(R.string.settlement_confirm_q), stringResource(R.string.confirm),
+            actions.busy, onDismiss = { confirming = false },
+        ) { run { confirm() } }
+    }
+    paying?.let { p ->
+        ConfirmDialog(
+            stringResource(R.string.payout_mark_paid), stringResource(R.string.payout_mark_paid_q, p.investor, Money.full(p.totalPayout, currency)),
+            stringResource(R.string.payout_mark_paid), actions.busy, onDismiss = { paying = null },
+        ) { run { markPaid(p.id) } }
+    }
+    ActionErrorDialog(actions)
+}
+
+// ================================================================ O12 Capital returns
+
+private data class Heading(val text: Int)
+private data class Note(val text: Int)
+
+/** O12 Capital to pay back (due within 30 days) and what was already paid back. */
+@Composable
+fun CapitalReturnsScreen(
+    session: Session,
+    load: suspend () -> CapitalReturns,
+    pay: suspend (CapitalDueRow, PayBack) -> String?,
+    void: suspend (CapitalPaidRow, String) -> String?,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var reload by remember { mutableIntStateOf(0) }
+    var paying by remember { mutableStateOf<CapitalDueRow?>(null) }
+    var voiding by remember { mutableStateOf<CapitalPaidRow?>(null) }
+    var data by remember { mutableStateOf<CapitalReturns?>(null) }
+    val run = runner(actions) { paying = null; voiding = null; reload++ }
+
+    PageFrame(stringResource(R.string.capital_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut, reloadKey = reload) { c ->
+            data = c
+            val rows: List<Any> = buildList {
+                add(Heading(R.string.capital_due))
+                if (c.due.isEmpty()) add(Note(R.string.capital_none_due))
+                addAll(c.due)
+                add(Heading(R.string.capital_paid))
+                if (c.paid.isEmpty()) add(Note(R.string.empty_list))
+                addAll(c.paid)
+            }
+            CardList(rows) { row ->
+                when (row) {
+                    is CapitalDueRow -> SoftCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pills {
+                                if (row.overdue) StatusPill(stringResource(R.string.capital_overdue), PillTone.Red)
+                                else StatusPill(stringResource(R.string.capital_due_on, row.maturityDate), PillTone.Amber)
+                            }
+                            Title(row.investor)
+                            Muted(listOfNotNull(row.place, row.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                            Amount(Money.full(row.outstanding, row.currency), big = true)
+                            if (row.overdue) Muted(stringResource(R.string.capital_due_on, row.maturityDate))
+                            if (c.canPay) Buttons { InkButton(stringResource(R.string.capital_pay_back), onClick = { paying = row }, enabled = !actions.busy) }
+                        }
+                    }
+                    is CapitalPaidRow -> SoftCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pills {
+                                if (row.status == "voided") StatusPill(stringResource(R.string.capital_voided), PillTone.Red)
+                                else StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
+                                if (row.hasProof) StatusPill(stringResource(R.string.capital_has_proof), PillTone.Neutral)
+                            }
+                            Title(row.investor)
+                            Amount(Money.full(row.amount, row.currency))
+                            Muted(listOfNotNull(row.returnedOn, row.method, row.reference?.takeIf { it.isNotBlank() }).joinToString(" · "))
+                            row.voidReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.reason_given, it), color = Ims.Red, style = MaterialTheme.typography.bodyMedium) }
+                            if (row.canVoid) DangerTextButton(stringResource(R.string.capital_void), enabled = !actions.busy) { voiding = row }
+                        }
+                    }
+                    is Heading -> Section(stringResource(row.text))
+                    is Note -> Muted(stringResource(row.text))
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    paying?.let { due ->
+        val c = data
+        PayBackDialog(
+            due,
+            accounts = c?.accounts.orEmpty().filter { it.companyId == due.companyId },
+            methods = c?.methods.orEmpty(),
+            busy = actions.busy,
+            onDismiss = { paying = null },
+        ) { form -> run { pay(due, form) } }
+    }
+    voiding?.let { r ->
+        TextDialog(
+            stringResource(R.string.capital_void), stringResource(R.string.capital_void_reason), stringResource(R.string.capital_void),
+            actions.busy, minLength = 10, danger = true, onDismiss = { voiding = null }, tooShortText = R.string.capital_void_short,
+        ) { reason -> run { void(r, reason) } }
+    }
+    ActionErrorDialog(actions)
+}
+
+/** The web's "Pay back capital" form: amount, day, money account, method, reference, note and an optional proof. */
+@Composable
+private fun PayBackDialog(
+    due: CapitalDueRow,
+    accounts: List<MoneyAccount>,
+    methods: List<Choice>,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (PayBack) -> Unit,
+) {
+    val context = LocalContext.current
+    var amount by remember { mutableStateOf(due.outstanding) }
+    var date by remember { mutableStateOf(LocalDate.now().toString()) }
+    var account by remember { mutableStateOf(accounts.singleOrNull()?.id) }
+    var method by remember { mutableStateOf<String?>(null) }
+    var reference by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var proof by remember { mutableStateOf<Uri?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) proof = uri }
+    val value = amount.trim().toBigDecimalOrNull()
+    val ok = value != null && value.signum() > 0 && Regex("""\d{4}-\d{2}-\d{2}""").matches(date.trim()) && account != null && method != null
+    var sending by remember { mutableStateOf<PayBack?>(null) }
+
+    // The proof's bytes are read only when the form is sent, and kept in memory only.
+    sending?.let { form ->
+        androidx.compose.runtime.LaunchedEffect(form) {
+            val uri = proof
+            val withProof = if (uri == null) form else withContext(Dispatchers.IO) {
+                runCatching {
+                    val type = context.contentResolver.getType(uri)
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    form.copy(proof = bytes, proofType = type)
+                }.getOrDefault(form)
+            }
+            reading = false
+            sending = null
+            onConfirm(withProof)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy && !reading) onDismiss() },
+        title = { Text(stringResource(R.string.capital_pay_back)) },
+        text = {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(due.investor, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+                Muted(stringResource(R.string.capital_left_to_pay, Money.full(due.outstanding, due.currency)))
+                OutlinedTextField(
+                    value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    label = { Text(stringResource(R.string.capital_amount, due.currency)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
+                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.capital_account), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                if (accounts.isEmpty()) Text(stringResource(R.string.capital_no_account), color = Ims.Red, style = MaterialTheme.typography.bodyMedium)
+                accounts.forEach { a -> Choose(a.name, account == a.id) { account = a.id } }
+                Text(stringResource(R.string.capital_method), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                methods.forEach { m -> Choose(m.label, method == m.key) { method = m.key } }
+                OutlinedTextField(value = reference, onValueChange = { if (it.length <= 255) reference = it }, label = { Text(stringResource(R.string.capital_reference)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.capital_note)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { pick.launch("*/*") }, enabled = !busy) {
+                        Text(stringResource(if (proof == null) R.string.capital_add_proof else R.string.capital_change_proof), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (proof != null) {
+                        Spacer(Modifier.weight(1f))
+                        DangerTextButton(stringResource(R.string.capital_remove_proof), enabled = !busy) { proof = null }
+                    }
+                }
+                Muted(stringResource(R.string.capital_proof_hint))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    reading = true
+                    sending = PayBack(due.target, amount, date, account ?: 0, method.orEmpty(), reference, note)
+                },
+                enabled = !busy && !reading && ok,
+            ) { Text(stringResource(R.string.capital_pay_back), color = Ims.Ink) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        containerColor = Ims.Surface,
+    )
+}
+
+@Composable
+private fun Choose(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = Ims.Ink))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+    }
+}
+
+// ================================================================ O13 Payout batches
+
+/** O13 Payout batches: the live ones first. Making a batch and its bank list stay on the website. */
+@Composable
+fun BatchesScreen(session: Session, load: suspend () -> List<BatchRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (BatchRow) -> Unit) {
+    PageFrame(stringResource(R.string.batches_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows, header = { Muted(stringResource(R.string.batch_web_note)) }, emptyArt = "ill_approvals") { b ->
+                RowCard(onClick = { onOpen(b) }) {
+                    Pills { batchPill(b.status, b.statusLabel) }
+                    Title(b.label)
+                    Amount(Money.full(b.total, b.currency))
+                    Muted(listOfNotNull(stringResource(R.string.batch_items, b.itemCount), b.payoutDate, b.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                }
+            }
+        }
+    }
+}
+
+/** O13 One batch: approve (a different person from the maker), record as paid, cancel, and mark one payment failed. */
+@Composable
+fun BatchDetailScreen(
+    session: Session,
+    load: suspend () -> BatchDetail,
+    approve: suspend () -> String?,
+    complete: suspend (String, String) -> String?,
+    cancel: suspend (String) -> String?,
+    itemFailed: suspend (Long, String) -> String?,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var reload by remember { mutableIntStateOf(0) }
+    var approving by remember { mutableStateOf(false) }
+    var completing by remember { mutableStateOf(false) }
+    var cancelling by remember { mutableStateOf(false) }
+    var failing by remember { mutableStateOf<BatchItemRow?>(null) }
+    val run = runner(actions) { approving = false; completing = false; cancelling = false; failing = null; reload++ }
+
+    PageFrame(stringResource(R.string.batch_title), session, onBack, art = "ill_approvals") {
+        Loadable(load, onSignedOut, reloadKey = reload) { b ->
+            CardList(b.items, header = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pills { batchPill(b.status, b.statusLabel) }
+                            Text(b.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                            Muted(b.company)
+                            BigFigure(stringResource(R.string.batch_total), Money.full(b.total, b.currency))
+                            Line(stringResource(R.string.batch_items_label), b.itemCount.toString())
+                            b.payoutDate?.let { Line(stringResource(R.string.batch_pay_day), it) }
+                            b.madeBy?.let { Line(stringResource(R.string.batch_made_by), it) }
+                            b.approvedBy?.let { Line(stringResource(R.string.batch_approved_by), it) }
+                            b.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                            if (b.status == "draft" && b.madeByYou) Muted(stringResource(R.string.batch_other_person))
+                            if (b.canApprove || b.canComplete) {
+                                Buttons {
+                                    if (b.canApprove) InkButton(stringResource(R.string.batch_approve), onClick = { approving = true }, enabled = !actions.busy)
+                                    if (b.canComplete) InkButton(stringResource(R.string.batch_record_paid), onClick = { completing = true }, enabled = !actions.busy)
+                                }
+                            }
+                            if (b.canCancel) DangerTextButton(stringResource(R.string.batch_cancel), enabled = !actions.busy) { cancelling = true }
+                            if (!b.canApprove && !b.canComplete && !b.canCancel && b.live) Muted(stringResource(R.string.review_view_only))
+                        }
+                    }
+                    Section(stringResource(R.string.batch_payments))
+                }
+            }) { item ->
+                SoftCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pills {
+                            StatusPill(
+                                item.statusLabel.ifBlank { item.status },
+                                when (item.status) { "paid" -> PillTone.Lime; "failed" -> PillTone.Red; else -> PillTone.Amber },
+                            )
+                            if (item.kind.isNotBlank()) StatusPill(item.kind, PillTone.Neutral)
+                        }
+                        Title(item.payee)
+                        Amount(Money.full(item.amount, b.currency))
+                        Muted(listOfNotNull(item.account.takeIf { it.isNotBlank() }, item.project).joinToString(" · "))
+                        item.failureReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.reason_given, it), color = Ims.Red, style = MaterialTheme.typography.bodyMedium) }
+                        if (item.canMarkFailed) DangerTextButton(stringResource(R.string.batch_mark_failed), enabled = !actions.busy) { failing = item }
+                    }
+                }
+            }
+        }
+    }
+
+    if (approving) {
+        ConfirmDialog(
+            stringResource(R.string.batch_approve), stringResource(R.string.batch_approve_q), stringResource(R.string.batch_approve),
+            actions.busy, onDismiss = { approving = false },
+        ) { run { approve() } }
+    }
+    if (completing) {
+        CompleteDialog(actions.busy, onDismiss = { completing = false }) { reference, paidOn -> run { complete(reference, paidOn) } }
+    }
+    if (cancelling) {
+        TextDialog(
+            stringResource(R.string.batch_cancel), stringResource(R.string.batch_cancel_reason), stringResource(R.string.batch_cancel),
+            actions.busy, minLength = 1, danger = true, onDismiss = { cancelling = false },
+        ) { reason -> run { cancel(reason) } }
+    }
+    failing?.let { item ->
+        TextDialog(
+            stringResource(R.string.batch_mark_failed), stringResource(R.string.batch_failed_reason), stringResource(R.string.batch_mark_failed),
+            actions.busy, minLength = 1, danger = true, onDismiss = { failing = null },
+        ) { reason -> run { itemFailed(item.id, reason) } }
+    }
+    ActionErrorDialog(actions)
+}
+
+/** "Record as paid": the bank's reference and the day the money went out (the web's complete form). */
+@Composable
+private fun CompleteDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+    var reference by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(LocalDate.now().toString()) }
+    val ok = Regex("""\d{4}-\d{2}-\d{2}""").matches(date.trim())
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.batch_record_paid)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = reference, onValueChange = { if (it.length <= 255) reference = it }, label = { Text(stringResource(R.string.batch_bank_reference)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
+                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+                )
+                Muted(stringResource(R.string.batch_record_note))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(reference, date) }, enabled = !busy && ok) { Text(stringResource(R.string.batch_record_paid), color = Ims.Ink) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        containerColor = Ims.Surface,
+    )
+}
