@@ -48,6 +48,13 @@ Task 7 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-ci-tests`).
 
 Commit status: committed on `feature/ims-app-ci-tests`, not pushed.
 
+## 2026-12-08 — IMS Android app: Bangla office user guide
+
+Task 8 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-user-guide`).
+- Added `docs/mobile-app/USER-GUIDE-BN.md` covering sign-in, bottom navigation, sample mode ("CEO হিসেবে খুলুন"), role permissions from `User::ROLE_PERMISSIONS` (`super_admin`, `manager`, `accountant`), and every implemented office screen (O1–O10, O14–O16, C8–C10) with exact button names from `values-bn/strings.xml` and what stays on the website.
+
+Commit status: committed on `feature/ims-app-user-guide`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).
