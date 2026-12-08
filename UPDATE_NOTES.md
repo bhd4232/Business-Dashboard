@@ -55,6 +55,14 @@ Task 8 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-user-guide`).
 
 Commit status: committed on `feature/ims-app-user-guide`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
+## 2026-12-08 — IMS Android app: mobile API route guard test
+
+Task 5 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-api-guard-test`).
+- Added `tests/Feature/Api/MobileAppRouteGuardTest.php` inspecting `Route::getRoutes()` for all `api/v1/app/*` routes: verifies `AuthenticateMobileApp:office` on all office routes, `AuthenticateMobileApp:investor` on all investor routes, an explicit public-route allowlist (`auth/login`, `auth/code-options`, `auth/code/*`, `auth/password/*`), and `throttle` middleware on every `POST`/`PUT`/`PATCH`/`DELETE` route.
+- Verified with `php artisan test --filter=MobileAppRouteGuardTest`.
+
+Commit status: committed on `feature/ims-app-api-guard-test`, not pushed.
+
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 
 Owner (Bangla): "ফেজ ২ আগে" — phase 2 before the live-server check. Work done on the second PC (`C:\Users\USER\…`, tools installed with the owner's approval, see NEXT-SESSION §1).

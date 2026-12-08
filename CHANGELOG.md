@@ -17,6 +17,8 @@
 - **IMS app CI: run JVM unit tests (`testDebugUnitTest`) before building the debug APK** in `.github/workflows/ims-app.yml`, uploading the HTML test report artifact even on failure (`if: always()`, `continue-on-error: true`).
 - **IMS app: Bangla office user guide** (`docs/mobile-app/USER-GUIDE-BN.md`) documenting current office screens, exact Bangla button labels, role permissions (`super_admin`, `manager`, `accountant`), sample mode, and website-only actions.
 
+- **IMS app: mobile API route guard test** (`tests/Feature/Api/MobileAppRouteGuardTest.php`) enforcing `AuthenticateMobileApp:office` / `:investor`, an explicit public-route allowlist, and throttle middleware on every mutating `api/v1/app/*` route.
+
 ### Changed
 
 - **IMS app: lime/black adaptive launcher icon** with the Business Command crown and bold "Z" on charcoal (`#111311`), plus an Android 13+ themed monochrome icon.
