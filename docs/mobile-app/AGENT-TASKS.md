@@ -19,11 +19,11 @@
 | [x] | ১ | Money unit test | `feature/ims-app-money-tests` | merge হয়েছে |
 | [x] | ২ | CI `ims-app.yml` | `feature/ims-app-ci` | merge হয়েছে |
 | [x] | ৩ | lime/black app icon | `feature/ims-app-icon` | merge হয়েছে |
-| [x] | ৪ | দুই ভাষার string মেলানোর test | `feature/ims-app-strings-parity` | commit 7118831a; মূল agent merge করছে |
+| [x] | ৪ | দুই ভাষার string মেলানোর test | `feature/ims-app-strings-parity` | commit 7118831a; merge হয়েছে |
 | [~] | ৫ | mobile API route পাহারা test | `feature/ims-app-api-guard-test` | worktree আছে, কাজ শুরু হয়নি |
-| [x] | ৬ | app-এর JSON পড়ার unit test | `feature/ims-app-json-tests` | commit e84a80d8; মূল agent merge করছে |
-| [x] | ৭ | CI-তে unit test | `feature/ims-app-ci-tests` | commit b5a7737c; মূল agent merge করছে |
-| [x] | ৮ | বাংলা ব্যবহার-নির্দেশিকা | `feature/ims-app-user-guide` | commit 995eaebd; মূল agent merge করছে |
+| [x] | ৬ | app-এর JSON পড়ার unit test | `feature/ims-app-json-tests` | commit e84a80d8; merge হয়েছে |
+| [x] | ৭ | CI-তে unit test | `feature/ims-app-ci-tests` | commit b5a7737c; merge হয়েছে |
+| [x] | ৮ | বাংলা ব্যবহার-নির্দেশিকা | `feature/ims-app-user-guide` | commit 995eaebd; merge হয়েছে |
 | [~] | ৯ | ইনভেস্টর তথ্য আলাদা থাকার test | `feature/ims-app-investor-isolation-test` | চলছে (file আছে, commit হয়নি) |
 | [ ] | ১০ | O11–O13-এর JSON unit test | `feature/ims-app-json-tests-2` | |
 | [ ] | ১১ | O11–O13-এর server-এর কিনারার test | `feature/ims-app-money-out-edge-tests` | |

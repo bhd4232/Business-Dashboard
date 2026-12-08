@@ -30,7 +30,7 @@ Task 4 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-strings-parity`).
 - Added `tests/Feature/ImsAppStringsParityTest.php` checking key parity, placeholder parity (`%1$s`, `%1$d`, etc.), non-empty values, and escaped apostrophes between `ims-app/app/src/main/res/values/strings.xml` and `values-bn/strings.xml`.
 - Verified with `php artisan test --filter=ImsAppStringsParityTest`.
 
-Commit status: committed on `feature/ims-app-strings-parity`, not pushed.
+Commit status: committed on `feature/ims-app-strings-parity`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app: JSON decoding unit tests
 
@@ -38,7 +38,7 @@ Task 6 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-json-tests`).
 - Added `ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt` using the same `Json` settings as `ApiFactory` (`ignoreUnknownKeys = true`, `explicitNulls = false`, `coerceInputValues = true`) to verify decoding of server-shaped payloads for `ProposalList`, `ThreadDetail`, `KycDetail` (including tri-state `checks[].ok`), `RequestRow`, `DraftRow` (`issues`), unknown extra server keys, and money amounts preserved as decimal strings (`"12000.00"`).
 - Verified with `.\gradlew.bat testDebugUnitTest`.
 
-Commit status: committed on `feature/ims-app-json-tests`, not pushed.
+Commit status: committed on `feature/ims-app-json-tests`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app CI: run JVM unit tests before APK build
 
@@ -46,14 +46,14 @@ Task 7 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-ci-tests`).
 - Updated `.github/workflows/ims-app.yml` to run `./gradlew testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"` before `Build debug APK`, and upload `ims-app/app/build/reports/tests/testDebugUnitTest` as artifact `ims-app-unit-test-report` with `if: always()` and `continue-on-error: true`.
 - Verified YAML structure locally.
 
-Commit status: committed on `feature/ims-app-ci-tests`, not pushed.
+Commit status: committed on `feature/ims-app-ci-tests`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app: Bangla office user guide
 
 Task 8 from `docs/mobile-app/AGENT-TASKS.md` (`feature/ims-app-user-guide`).
 - Added `docs/mobile-app/USER-GUIDE-BN.md` covering sign-in, bottom navigation, sample mode ("CEO হিসেবে খুলুন"), role permissions from `User::ROLE_PERMISSIONS` (`super_admin`, `manager`, `accountant`), and every implemented office screen (O1–O10, O14–O16, C8–C10) with exact button names from `values-bn/strings.xml` and what stays on the website.
 
-Commit status: committed on `feature/ims-app-user-guide`, not pushed.
+Commit status: committed on `feature/ims-app-user-guide`; merged into `feature/ims-mobile-app` by the main agent (2026-12-08).
 
 ## 2026-12-08 — IMS Android app: phase 2 office pages O9 KYC, O14 requests, O15 new applications
 

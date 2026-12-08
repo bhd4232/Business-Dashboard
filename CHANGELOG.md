@@ -13,11 +13,8 @@
 - **IMS app: GitHub Actions workflow (`.github/workflows/ims-app.yml`)** builds the debug APK on the self-hosted runner whenever `ims-app/**` changes on push or pull request and uploads it as an artifact.
 - **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
 - **IMS app: bilingual Android strings parity test** (`tests/Feature/ImsAppStringsParityTest.php`) verifying identical keys, matching placeholders, non-empty values, and escaped apostrophes across `values/strings.xml` and `values-bn/strings.xml`.
-
 - **IMS app: JSON decoding unit tests** (`ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt`) locking `ProposalList`, `ThreadDetail`, `KycDetail` (tri-state `ok`), `RequestRow`, `DraftRow`, unknown server keys, and decimal money strings.
-
 - **IMS app CI: run JVM unit tests (`testDebugUnitTest`) before building the debug APK** in `.github/workflows/ims-app.yml`, uploading the HTML test report artifact even on failure (`if: always()`, `continue-on-error: true`).
-
 - **IMS app: Bangla office user guide** (`docs/mobile-app/USER-GUIDE-BN.md`) documenting current office screens, exact Bangla button labels, role permissions (`super_admin`, `manager`, `accountant`), sample mode, and website-only actions.
 
 ### Changed
