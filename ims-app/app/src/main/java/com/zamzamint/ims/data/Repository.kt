@@ -193,6 +193,33 @@ class Repository(private val context: Context) {
         return call { it.recordCustomerPayment(company, id, body) }
     }
 
+    // ---- ERP Inventory, Purchases & Suppliers ----
+    suspend fun inventoryStock(session: Session, warehouseId: Long?, lowOnly: Boolean, q: String): StockList =
+        if (session.sample) SampleData.stockList(lowOnly, q)
+        else call { it.inventoryStock(warehouseId, if (lowOnly) 1 else null, q.trim().ifBlank { null }) }
+
+    suspend fun adjustStock(session: Session, company: Long, body: AdjustStockRequest): String? =
+        sampleGuard(session) { call { it.adjustStock(company, body) }.message }
+
+    suspend fun transferStock(session: Session, company: Long, body: TransferStockRequest): String? =
+        sampleGuard(session) { call { it.transferStock(company, body) }.message }
+
+    suspend fun purchases(session: Session, inTransitOnly: Boolean, q: String): List<PurchaseRow> =
+        if (session.sample) SampleData.purchases.filter { (!inTransitOnly || it.inTransit) && (q.isBlank() || it.purchaseNumber.contains(q, true) || it.supplierName.contains(q, true)) }
+        else call { it.purchases(if (inTransitOnly) 1 else null, q.trim().ifBlank { null }) }.items
+
+    suspend fun purchase(session: Session, company: Long, id: Long): PurchaseDetail =
+        if (session.sample) SampleData.purchaseDetail else call { it.purchase(company, id) }
+
+    suspend fun advancePurchase(session: Session, company: Long, id: Long, status: String, note: String?): PurchaseDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.advancePurchase(company, id, AdvancePurchaseRequest(status, note?.trim()?.ifBlank { null })) }
+    }
+
+    suspend fun suppliers(session: Session, q: String): List<SupplierRow> =
+        if (session.sample) SampleData.suppliers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
+        else call { it.suppliers(q.trim().ifBlank { null }) }.items
+
     // ---- Office ----
     suspend fun investors(session: Session, q: String): List<InvestorRow> =
         if (session.sample) SampleData.investors.filter { q.isBlank() || it.name.contains(q, true) } else call { it.investors(q.trim().ifBlank { null }) }.items
@@ -764,6 +791,41 @@ object SampleData {
         ),
         deliveryMethods = listOf(Choice("courier", "Courier"), Choice("instant", "Instant delivery"), Choice("pickup", "Office pickup")),
         paymentMethods = listOf(Choice("cash", "Cash"), Choice("mobile_banking", "Mobile Banking"), Choice("bank", "Bank")),
+    )
+    private val sampleStock = listOf(
+        StockRow(1, "Sample Company", "BDT", 1, "Solar Table Fan", "SF-001", 25, 10, false, "1800.00", true),
+        StockRow(1, "Sample Company", "BDT", 2, "Mini Quran Lamp", "MQ-002", 3, 10, true, "750.00", true),
+    )
+    fun stockList(lowOnly: Boolean, q: String) = StockList(
+        inStockCount = 2, lowStockCount = 1, canUpdate = true,
+        warehouses = listOf(WarehouseOption(1, 1, "Main Warehouse"), WarehouseOption(1, 2, "Chittagong")),
+        damageSources = listOf(Choice("other", "Warehouse damage"), Choice("shipment", "Shipment damage"), Choice("customer_return", "Customer return damage")),
+        items = sampleStock.filter { (!lowOnly || it.isLowStock) && (q.isBlank() || it.name.contains(q, true) || (it.sku?.contains(q, true) == true)) },
+    )
+    val purchases = listOf(
+        PurchaseRow(1, "Sample Company", "BDT", 11, "PUR-2026-0011", "Shenzhen Solar Co.", "2026-11-25", "in_transit_to_warehouse", "On the way to warehouse", true, 3, "450000.00", "150000.00"),
+        PurchaseRow(1, "Sample Company", "BDT", 10, "PUR-2026-0010", "Guangzhou Electronics", "2026-11-05", "received", "Received", false, 5, "680000.00", "0.00"),
+    )
+    val purchaseDetail = PurchaseDetail(
+        1, "Sample Company", "BDT", 11, "PUR-2026-0011", "2026-11-25", "Shenzhen Solar Co.", "+86 13800000001", "Main Warehouse",
+        "in_transit_to_warehouse", "On the way to warehouse", "450000.00", "300000.00", "150000.00", true,
+        allowedTransitions = listOf(Choice("warehouse_unloaded", "Warehouse unloaded"), Choice("cancelled", "Cancelled")),
+        flow = listOf(
+            PurchaseFlowStep("china_purchased", "China purchased", true),
+            PurchaseFlowStep("factory_pickup", "Factory pickup", true),
+            PurchaseFlowStep("china_port_shipped", "China port shipped", true),
+            PurchaseFlowStep("chittagong_arrived", "Chittagong arrived", true),
+            PurchaseFlowStep("chittagong_unloaded", "Chittagong unload", true),
+            PurchaseFlowStep("in_transit_to_warehouse", "On the way to warehouse", true),
+            PurchaseFlowStep("warehouse_unloaded", "Warehouse unloaded", false),
+            PurchaseFlowStep("received", "Received", false),
+        ),
+        items = listOf(PurchaseItemRow(1, "Solar Table Fan", 200, "950.00"), PurchaseItemRow(2, "Mini LED Light", 300, "400.00")),
+        shipments = listOf(PurchaseShipmentRow(1, "CONT-8891", "Sea Cargo", "In Transit", "2026-12-10")),
+    )
+    val suppliers = listOf(
+        SupplierRow(1, "Sample Company", "BDT", 1, "Shenzhen Solar Co.", "Shenzhen Ltd", "+86 13800000001", "sales@shenzhen.test", "150000.00"),
+        SupplierRow(1, "Sample Company", "BDT", 2, "Guangzhou Electronics", null, "+86 13900000002", null, "0.00"),
     )
     fun profile(user: AppUser) = ProfileInfo(
         name = user.name,

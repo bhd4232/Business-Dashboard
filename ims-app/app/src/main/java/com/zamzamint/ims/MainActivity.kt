@@ -78,9 +78,13 @@ import com.zamzamint.ims.ui.pages.CreateOrderScreen
 import com.zamzamint.ims.ui.pages.CustomerDetailScreen
 import com.zamzamint.ims.ui.pages.CustomersScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
+import com.zamzamint.ims.ui.pages.InventoryScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
 import com.zamzamint.ims.ui.pages.OrderDetailScreen
 import com.zamzamint.ims.ui.pages.OrdersScreen
+import com.zamzamint.ims.ui.pages.PurchaseDetailScreen
+import com.zamzamint.ims.ui.pages.PurchasesScreen
+import com.zamzamint.ims.ui.pages.SuppliersScreen
 import com.zamzamint.ims.ui.pages.UpdatesScreen
 import com.zamzamint.ims.ui.pages.BatchDetailScreen
 import com.zamzamint.ims.ui.pages.RequestsScreen
@@ -152,6 +156,10 @@ private object Routes {
     const val OrderOne = "orders/{company}/{id}"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
+    const val Inventory = "inventory"
+    const val Purchases = "purchases"
+    const val PurchaseOne = "purchases/{company}/{id}"
+    const val Suppliers = "suppliers"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -325,6 +333,7 @@ fun ImsApp() {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
                         CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
+                        CeoArea.Warehouse -> nav.navigate(Routes.Inventory)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -358,6 +367,8 @@ fun ImsApp() {
                         StaffArea.ImsProjects -> nav.navigate(Routes.Projects)
                         StaffArea.ImsCompanies -> nav.navigate(Routes.AllCompanies)
                         StaffArea.Orders -> nav.navigate(Routes.Orders)
+                        StaffArea.Inventory -> nav.navigate(Routes.Inventory)
+                        StaffArea.Purchasing -> nav.navigate(Routes.Purchases)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
                 }
@@ -573,6 +584,45 @@ fun ImsApp() {
                     onBack = back,
                     onOpenOrder = { cId, oId -> nav.navigate("orders/$cId/$oId") },
                 )
+            }
+            composable(Routes.Inventory) {
+                val s = session ?: return@composable
+                InventoryScreen(
+                    s,
+                    load = { wh, low, q -> repo.inventoryStock(s, wh, low, q) },
+                    onAdjust = { companyId, body -> repo.adjustStock(s, companyId, body) },
+                    onTransfer = { companyId, body -> repo.transferStock(s, companyId, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onPurchases = { nav.navigate(Routes.Purchases) },
+                    onSuppliers = { nav.navigate(Routes.Suppliers) },
+                )
+            }
+            composable(Routes.Purchases) {
+                val s = session ?: return@composable
+                PurchasesScreen(
+                    s,
+                    load = { inTransit, q -> repo.purchases(s, inTransit, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onSuppliers = { nav.navigate(Routes.Suppliers) },
+                    onOpenPurchase = { p -> nav.navigate("purchases/${p.companyId}/${p.id}") },
+                )
+            }
+            composable(Routes.PurchaseOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                PurchaseDetailScreen(
+                    s,
+                    load = { repo.purchase(s, company, id) },
+                    onAdvance = { status, note -> repo.advancePurchase(s, company, id, status, note) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Suppliers) {
+                val s = session ?: return@composable
+                SuppliersScreen(s, load = { q -> repo.suppliers(s, q) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Proposals) {
                 val s = session ?: return@composable

@@ -463,4 +463,26 @@
     <string name="customer_receive_payment">Receive payment</string>
     <string name="customer_payment_account">Account</string>
     <string name="customer_payment_ref">Reference (optional)</string>
+
+    <!-- ERP Inventory, Purchases & Suppliers -->
+    <string name="inventory_title">Inventory &amp; Stock</string>
+    <string name="purchases_title">Purchases</string>
+    <string name="suppliers_title">Suppliers</string>
+    <string name="stock_all_warehouses">All warehouses</string>
+    <string name="stock_low_only">Low stock (%1$d)</string>
+    <string name="stock_reorder_at">Reorder ≤ %1$d</string>
+    <string name="stock_adjust_btn">Adjust / Damage</string>
+    <string name="stock_transfer_btn">Transfer</string>
+    <string name="stock_type_adjustment">Adjustment</string>
+    <string name="stock_type_damage">Damage</string>
+    <string name="stock_qty_label">Quantity</string>
+    <string name="stock_reason_label">Reason</string>
+    <string name="stock_from_warehouse">From warehouse</string>
+    <string name="stock_to_warehouse">To warehouse</string>
+    <string name="purchases_in_transit">In transit</string>
+    <string name="purchases_all">All purchases</string>
+    <string name="purchase_flow_title">Import progress</string>
+    <string name="purchase_shipments_title">Shipments</string>
+    <string name="purchase_advance_btn">Advance status</string>
+    <string name="supplier_payable">Payable</string>
 </resources>

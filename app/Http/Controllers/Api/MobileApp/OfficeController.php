@@ -4,7 +4,12 @@ namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
 use App\Ims\Office\AllCompaniesFigures;
+use App\Models\Company;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\Shipment;
 use App\Models\User;
+use App\Services\CompanyContext;
 use App\Services\ImsOfficeCompanies;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,13 +27,15 @@ class OfficeController extends Controller
     public function __construct(
         protected ImsOfficeCompanies $companies,
         protected AllCompaniesFigures $figures,
+        protected CompanyContext $context,
     ) {}
 
-    /** O1 CEO home: the four tiles and the to-do count. */
+    /** O1 CEO home: the four tiles (including live O20 Warehouse status) and the to-do count. */
     public function home(Request $request): JsonResponse
     {
         [$rows, $totals, $currency] = $this->read($request);
         $todo = $this->todo($rows);
+        [$inStock, $inTransit] = $this->warehouseStatus($request);
 
         return response()->json([
             'ok' => true,
@@ -36,12 +43,54 @@ class OfficeController extends Controller
             'investment_pool' => $this->money($totals[$currency]['capital_at_work'] ?? 0),
             'office_pending' => array_sum(array_column($todo, 'count')),
             'todo' => $todo,
-            // Warehouse and Website are phase 3 (ARCHITECTURE.md §4); the app shows "soon" while these are null.
-            'warehouse_in_stock' => null,
-            'warehouse_in_transit' => null,
+            'warehouse_in_stock' => $inStock,
+            'warehouse_in_transit' => $inTransit,
             'website_online' => null,
             'companies' => count($rows),
         ]);
+    }
+
+    /**
+     * O20 live Warehouse tile (docs/mobile-app/STOCK-API-PLAN.md §3):
+     * - in_stock: any active product with stock > 0 in the user's open companies.
+     * - in_transit: any active import purchase between China purchased and Warehouse unloaded,
+     *   or any booked/shipped/in_transit/customs shipment.
+     *
+     * @return array{0: bool, 1: bool}
+     */
+    protected function warehouseStatus(Request $request): array
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $inStock = false;
+        $inTransit = false;
+        $transitPurchaseStatuses = [
+            Purchase::STATUS_CHINA_PURCHASED,
+            Purchase::STATUS_FACTORY_PICKUP,
+            Purchase::STATUS_CHINA_PORT_SHIPPED,
+            Purchase::STATUS_CHITTAGONG_ARRIVED,
+            Purchase::STATUS_CHITTAGONG_UNLOADED,
+            Purchase::STATUS_IN_TRANSIT_TO_WAREHOUSE,
+            Purchase::STATUS_WAREHOUSE_UNLOADED,
+        ];
+        $transitShipmentStatuses = ['booked', 'shipped', 'in_transit', 'customs'];
+
+        foreach ($this->companies->for($user) as $company) {
+            if ($inStock && $inTransit) {
+                break;
+            }
+            $this->context->within($company, function () use (&$inStock, &$inTransit, $transitPurchaseStatuses, $transitShipmentStatuses): void {
+                if (! $inStock) {
+                    $inStock = Product::query()->where('is_active', true)->where('stock', '>', 0)->exists();
+                }
+                if (! $inTransit) {
+                    $inTransit = Purchase::query()->whereIn('status', $transitPurchaseStatuses)->exists()
+                        || Shipment::query()->whereIn('status', $transitShipmentStatuses)->exists();
+                }
+            });
+        }
+
+        return [$inStock, $inTransit];
     }
 
     /** O2 Investment Center. */

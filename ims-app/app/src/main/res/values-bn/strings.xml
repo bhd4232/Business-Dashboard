@@ -458,4 +458,26 @@
     <string name="customer_receive_payment">বকেয়া পেমেন্ট নিন</string>
     <string name="customer_payment_account">অ্যাকাউন্ট</string>
     <string name="customer_payment_ref">রেফারেন্স (ইচ্ছা হলে)</string>
+
+    <!-- ERP Inventory, Purchases & Suppliers -->
+    <string name="inventory_title">স্টক ও গুদাম</string>
+    <string name="purchases_title">ক্রয় ও আমদানি</string>
+    <string name="suppliers_title">সাপ্লায়ার</string>
+    <string name="stock_all_warehouses">সব গুদাম</string>
+    <string name="stock_low_only">কম স্টক (%1$d)</string>
+    <string name="stock_reorder_at">রিঅর্ডার ≤ %1$d</string>
+    <string name="stock_adjust_btn">সমন্বয় / ক্ষতি</string>
+    <string name="stock_transfer_btn">ট্রান্সফার</string>
+    <string name="stock_type_adjustment">স্টক সমন্বয়</string>
+    <string name="stock_type_damage">ক্ষতি / নষ্ট</string>
+    <string name="stock_qty_label">পরিমাণ</string>
+    <string name="stock_reason_label">কারণ</string>
+    <string name="stock_from_warehouse">যে গুদাম থেকে</string>
+    <string name="stock_to_warehouse">যে গুদামে</string>
+    <string name="purchases_in_transit">পথে আছে</string>
+    <string name="purchases_all">সব ক্রয়</string>
+    <string name="purchase_flow_title">আমদানির ধাপ</string>
+    <string name="purchase_shipments_title">শিপমেন্ট</string>
+    <string name="purchase_advance_btn">পরের ধাপে নিন</string>
+    <string name="supplier_payable">পাওনা</string>
 </resources>

@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: ERP Orders & Customers part 2 (quick order create, courier booking, handover, PDF share, customer due payment)
+## 2026-12-08 (latest) — IMS Android app: ERP Inventory, Purchases, Suppliers & live O20 CEO Warehouse tile
+
+Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
+
+- **Server:** updated `OfficeController::home()` with live O20 `warehouse_in_stock` and `warehouse_in_transit` checks across open companies (`Product`, `Purchase`, `Shipment`). New `app/Http/Controllers/Api/MobileApp/OfficeInventoryController.php` + 7 routes in `routes/api.php` (`GET office/inventory/stock`, `POST office/inventory/{company}/adjust`, `POST office/inventory/{company}/transfer`, `GET office/purchases`, `GET office/purchases/{company}/{purchase}`, `POST office/purchases/{company}/{purchase}/advance`, `GET office/suppliers`). Reuses `StockMovement`, `StockMovementService`, `WarehouseTransferService::transfer()`, and `PurchaseWorkflowService::transition()` directly. 6 new bilingual keys in `lang/en.json` + `lang/bn.json`. New `tests/Feature/Api/MobileAppInventoryApiTest.php`.
+- **App:** `data/Api.kt` + `data/Repository.kt` (Inventory / Purchase / Supplier DTOs, 7 calls, sample data), new `ui/pages/InventoryScreens.kt` (`InventoryScreen` with warehouse & low-stock filters + Adjust/Damage & Transfer dialogs, `PurchasesScreen`, `PurchaseDetailScreen` with 8-step import flow & Advance dialog, `SuppliersScreen`), `StaffHomeScreen.kt` (Inventory & Purchasing tiles live), `MainActivity.kt` (CEO 3D Warehouse tile + Staff Inventory & Purchasing wired to live screens), 20 new bilingual string pairs in `values/strings.xml` + `values-bn/strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParityTest|TranslationParity"` — 86 passed; `.\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: ERP Orders & Customers part 2 (quick order create, courier booking, handover, PDF share, customer due payment)
 
 Owner (Bangla, 2026-12-08): continue step-by-step in priority order.
 

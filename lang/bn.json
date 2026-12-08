@@ -10262,5 +10262,11 @@
     "Could not book courier.": "কুরিয়ার বুক করা যায়নি।",
     "Could not mark handed over.": "হাতে বুঝিয়ে দেওয়া রেকর্ড করা যায়নি।",
     "PDF is not available right now.": "এই মুহূর্তে PDF তৈরি করা যাচ্ছে না।",
-    "Could not record payment.": "পেমেন্ট রেকর্ড করা যায়নি।"
+    "Could not record payment.": "পেমেন্ট রেকর্ড করা যায়নি।",
+    "Could not update stock.": "স্টক আপডেট করা যায়নি।",
+    "Stock updated.": "স্টক আপডেট হয়েছে।",
+    "Could not transfer stock.": "স্টক ট্রান্সফার করা যায়নি।",
+    "Stock transferred.": "স্টক ট্রান্সফার হয়েছে।",
+    "No supplier": "কোনো সাপ্লায়ার নেই",
+    "Could not update purchase status.": "পারচেজের অবস্থা বদলানো যায়নি।"
 }

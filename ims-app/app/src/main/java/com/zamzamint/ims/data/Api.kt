@@ -1024,6 +1024,28 @@ interface ImsApi {
     @POST("api/v1/app/office/customers/{company}/{id}/payments")
     suspend fun recordCustomerPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: CustomerPaymentRequest): CustomerDetail
 
+    // ERP Inventory, Purchases & Suppliers
+    @GET("api/v1/app/office/inventory/stock")
+    suspend fun inventoryStock(@Query("warehouse_id") warehouseId: Long? = null, @Query("low_stock") lowStock: Int? = null, @Query("q") q: String? = null): StockList
+
+    @POST("api/v1/app/office/inventory/{company}/adjust")
+    suspend fun adjustStock(@Path("company") company: Long, @Body body: AdjustStockRequest): OkMessage
+
+    @POST("api/v1/app/office/inventory/{company}/transfer")
+    suspend fun transferStock(@Path("company") company: Long, @Body body: TransferStockRequest): OkMessage
+
+    @GET("api/v1/app/office/purchases")
+    suspend fun purchases(@Query("in_transit") inTransit: Int? = null, @Query("q") q: String? = null): ItemList<PurchaseRow>
+
+    @GET("api/v1/app/office/purchases/{company}/{id}")
+    suspend fun purchase(@Path("company") company: Long, @Path("id") id: Long): PurchaseDetail
+
+    @POST("api/v1/app/office/purchases/{company}/{id}/advance")
+    suspend fun advancePurchase(@Path("company") company: Long, @Path("id") id: Long, @Body body: AdvancePurchaseRequest): PurchaseDetail
+
+    @GET("api/v1/app/office/suppliers")
+    suspend fun suppliers(@Query("q") q: String? = null): ItemList<SupplierRow>
+
     // Investor
     @GET("api/v1/app/investor/projects")
     suspend fun myProjects(): ItemList<MyProject>
@@ -1281,6 +1303,131 @@ data class CustomerPaymentRequest(
     val method: String,
     val reference: String? = null,
     val note: String? = null,
+)
+
+// ---- ERP Inventory, Purchases & Suppliers DTOs ----
+
+@Serializable
+data class WarehouseOption(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+)
+
+@Serializable
+data class StockRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    @SerialName("is_low_stock") val isLowStock: Boolean = false,
+    val price: String = "0.00",
+    @SerialName("can_update") val canUpdate: Boolean = false,
+)
+
+@Serializable
+data class StockList(
+    @SerialName("in_stock_count") val inStockCount: Int = 0,
+    @SerialName("low_stock_count") val lowStockCount: Int = 0,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val warehouses: List<WarehouseOption> = emptyList(),
+    @SerialName("damage_sources") val damageSources: List<Choice> = emptyList(),
+    val items: List<StockRow> = emptyList(),
+)
+
+@Serializable
+data class AdjustStockRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("warehouse_id") val warehouseId: Long? = null,
+    val type: String,
+    val quantity: Int,
+    @SerialName("damage_source") val damageSource: String? = null,
+    val reason: String,
+    val note: String? = null,
+)
+
+@Serializable
+data class TransferStockRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("from_warehouse_id") val fromWarehouseId: Long,
+    @SerialName("to_warehouse_id") val toWarehouseId: Long,
+    val quantity: Int,
+    val note: String? = null,
+)
+
+@Serializable
+data class PurchaseRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String,
+    @SerialName("supplier_name") val supplierName: String = "",
+    @SerialName("purchase_date") val purchaseDate: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("in_transit") val inTransit: Boolean = false,
+    @SerialName("items_count") val itemsCount: Int = 0,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class PurchaseFlowStep(val key: String, val label: String, val done: Boolean = false)
+
+@Serializable
+data class PurchaseItemRow(val id: Long, val name: String, val quantity: Int = 0, @SerialName("unit_cost") val unitCost: String = "0.00")
+
+@Serializable
+data class PurchaseShipmentRow(
+    val id: Long,
+    @SerialName("tracking_number") val trackingNumber: String? = null,
+    val carrier: String? = null,
+    val status: String = "",
+    @SerialName("estimated_arrival") val estimatedArrival: String? = null,
+)
+
+@Serializable
+data class PurchaseDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String,
+    @SerialName("purchase_date") val purchaseDate: String? = null,
+    @SerialName("supplier_name") val supplierName: String = "",
+    @SerialName("supplier_phone") val supplierPhone: String? = null,
+    @SerialName("warehouse_name") val warehouseName: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("allowed_transitions") val allowedTransitions: List<Choice> = emptyList(),
+    val flow: List<PurchaseFlowStep> = emptyList(),
+    val items: List<PurchaseItemRow> = emptyList(),
+    val shipments: List<PurchaseShipmentRow> = emptyList(),
+)
+
+@Serializable
+data class AdvancePurchaseRequest(val status: String, val note: String? = null)
+
+@Serializable
+data class SupplierRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("company_label") val companyLabel: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    val balance: String = "0.00",
 )
 
 object ApiFactory {

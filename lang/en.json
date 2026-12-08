@@ -10262,5 +10262,11 @@
     "Could not book courier.": "Could not book courier.",
     "Could not mark handed over.": "Could not mark handed over.",
     "PDF is not available right now.": "PDF is not available right now.",
-    "Could not record payment.": "Could not record payment."
+    "Could not record payment.": "Could not record payment.",
+    "Could not update stock.": "Could not update stock.",
+    "Stock updated.": "Stock updated.",
+    "Could not transfer stock.": "Could not transfer stock.",
+    "Stock transferred.": "Stock transferred.",
+    "No supplier": "No supplier",
+    "Could not update purchase status.": "Could not update purchase status."
 }
