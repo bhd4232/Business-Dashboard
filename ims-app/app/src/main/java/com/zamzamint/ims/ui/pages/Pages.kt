@@ -257,6 +257,10 @@ fun OfficeWorkScreen(
     onSettlements: () -> Unit,
     onCapital: () -> Unit,
     onBatches: () -> Unit,
+    onUpdates: () -> Unit,
+    onFeed: () -> Unit,
+    onInvites: () -> Unit,
+    onCompanies: () -> Unit,
 ) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
@@ -295,6 +299,10 @@ fun OfficeWorkScreen(
                     R.string.capital_title to onCapital,
                     R.string.batches_title to onBatches,
                     R.string.support_title to onSupport,
+                    R.string.project_updates_title to onUpdates,
+                    R.string.feed_title to onFeed,
+                    R.string.invites_title to onInvites,
+                    R.string.all_companies_title to onCompanies,
                 )
                 items(more) { (title, open) ->
                     RowCard(onClick = open) {

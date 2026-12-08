@@ -101,9 +101,9 @@ CEO Home (Executive Command Center)
 | O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | ✅ (top-up / emergency: web-এ) |
 | O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | ✅ (সম্পাদনা web-এ) |
 | O16 | Support বার্তা | ইনভেস্টরের সাথে কথোপকথন | `SupportThreadResource`, `SupportService` | ✅ |
-| O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | 🔵 |
-| O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | 🔵 |
-| O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | 🔵 |
+| O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | ✅ (আপডেট লেখা ১২টা ছবিসহ, পরে ইনভেস্টরদের দেখানো; ফিড পোস্ট ৬টা ছবিসহ; উপরে আটকানো বদলানো, মন্তব্য বন্ধ/লুকানো, পোস্ট মোছা: web-এ) |
+| O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | ✅ (তালিকা, আমন্ত্রণ বানানো, লিংক শেয়ার/কপি, বাতিল) |
+| O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার | Storefront settings | ⚪ |
 

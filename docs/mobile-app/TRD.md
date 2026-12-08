@@ -59,6 +59,13 @@
 | POST | `office/capital-returns/{company}/pay` (multipart: target, amount, returned_on ≤ আজ, account_id, method, reference, note, proof), `…/{id}/void` {reason ≥ ১০} | `CapitalReturnService::record()` / `void()` | ✅ ২ |
 | GET | `office/payout-batches`, `office/payout-batches/{company}/{id}` | O13 ব্যাচ (চালু আগে); `can_approve` (বানানো মানুষ নিজে না), `can_complete`, `can_cancel`, item-এ শুধু account-এর শেষ ৪ সংখ্যা | ✅ ২ |
 | POST | `office/payout-batches/{company}/{id}/approve`, `…/complete` {bank_reference, paid_on}, `…/cancel` {reason}, `…/items/{item}/failed` {reason} | `PayoutBatchService`; approve = `investments.payout_batch_approve`, বাকি = `…_create` (cancel দুটোর যেকোনো) | ✅ ২ |
+| GET | `office/project-updates` | O17 আপডেট, `projects` (settled নয় এমন), `max_photos` ১২; খোলে `ims.updates.manage` | ✅ ২ |
+| POST | `office/project-updates/{company}` (multipart: project_id, title, body, video_url, visible, `photos[]`), `…/{id}/show` | `ProjectUpdateService::create()` / `show()` | ✅ ২ |
+| GET | `office/feed` | O17 পোস্ট (দেখা, লাইক, মন্তব্যের সংখ্যা), `can_write`, `kinds`, `max_images` ৬; খোলে `ims.feed.write` বা `ims.feed.moderate` | ✅ ২ |
+| POST | `office/feed/{company}` (multipart: kind, title, body, link_url, pinned, comments, `images[]`) | `FeedService::post()`, অনুমতি `ims.feed.write` | ✅ ২ |
+| GET | `office/invites` | O18 আমন্ত্রণ, `companies` (`ims_live`, `joining_on`), `valid_days`; খোলে `investments.portal_manage` | ✅ ২ |
+| POST | `office/invites/{company}` {contact, name}, `…/{id}/cancel` | `InviteService::invite()` (উত্তরে `link`, `sent`) / `revoke()` | ✅ ২ |
+| GET | `office/companies` | O19 প্রতিটা company আলাদা (`AllCompaniesFigures::perCompany`), নিজের currency-তে | ✅ ২ |
 | GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
 | GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
 | GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |

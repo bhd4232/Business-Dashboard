@@ -69,6 +69,10 @@ import com.zamzamint.ims.ui.pages.SettlementsScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
+import com.zamzamint.ims.ui.pages.CompaniesScreen
+import com.zamzamint.ims.ui.pages.FeedScreen
+import com.zamzamint.ims.ui.pages.InvitesScreen
+import com.zamzamint.ims.ui.pages.UpdatesScreen
 import com.zamzamint.ims.ui.pages.BatchDetailScreen
 import com.zamzamint.ims.ui.pages.RequestsScreen
 import com.zamzamint.ims.ui.pages.SupportListScreen
@@ -129,6 +133,10 @@ private object Routes {
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
     const val BatchOne = "payout-batches/{company}/{id}"
+    const val Updates = "project-updates"
+    const val Feed = "feed"
+    const val Invites = "invites"
+    const val AllCompanies = "all-companies"
     const val MyProjects = "my-projects"
     const val MyProjectOne = "my-projects/{company}/{id}/{currency}"
     const val Payouts = "payouts"
@@ -330,6 +338,10 @@ fun ImsApp() {
                     onSettlements = { nav.navigate(Routes.Settlements) },
                     onCapital = { nav.navigate(Routes.Capital) },
                     onBatches = { nav.navigate(Routes.Batches) },
+                    onUpdates = { nav.navigate(Routes.Updates) },
+                    onFeed = { nav.navigate(Routes.Feed) },
+                    onInvites = { nav.navigate(Routes.Invites) },
+                    onCompanies = { nav.navigate(Routes.AllCompanies) },
                 )
             }
             composable(Routes.Settlements) {
@@ -376,6 +388,36 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
+            }
+            composable(Routes.Updates) {
+                val s = session ?: return@composable
+                UpdatesScreen(
+                    s,
+                    load = { repo.updates(s) },
+                    write = { company, form -> repo.writeUpdate(s, company, form) },
+                    show = { row -> repo.showUpdate(s, row) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.Feed) {
+                val s = session ?: return@composable
+                FeedScreen(s, load = { repo.feed(s) }, write = { company, form -> repo.writePost(s, company, form) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.Invites) {
+                val s = session ?: return@composable
+                InvitesScreen(
+                    s,
+                    load = { repo.invites(s) },
+                    invite = { company, contact, name -> repo.invite(s, company, contact, name) },
+                    cancel = { row -> repo.cancelInvite(s, row) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.AllCompanies) {
+                val s = session ?: return@composable
+                CompaniesScreen(s, load = { repo.companies(s) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Proposals) {
                 val s = session ?: return@composable

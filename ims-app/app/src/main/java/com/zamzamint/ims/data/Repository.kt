@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.io.File
@@ -266,6 +267,62 @@ class Repository(private val context: Context) {
     suspend fun batchItemFailed(session: Session, company: Long, id: Long, item: Long, reason: String): String? =
         sampleGuard(session) { call { it.batchItemFailed(company, id, item, ReasonRequest(reason.trim())) }.message }
 
+    // O17 Project updates and feed posts, with photos from the phone (pin, comments and delete stay on the website).
+    suspend fun updates(session: Session): UpdateList =
+        if (session.sample) SampleData.updates else call { it.updates() }
+
+    suspend fun writeUpdate(session: Session, company: Long, form: NewUpdate): String? = sampleGuard(session) {
+        val fields = buildMap {
+            put("project_id", text(form.projectId.toString()))
+            put("title", text(form.title.trim()))
+            put("visible", text(if (form.visible) "1" else "0"))
+            if (form.body.isNotBlank()) put("body", text(form.body.trim()))
+            if (form.videoUrl.isNotBlank()) put("video_url", text(form.videoUrl.trim()))
+        }
+        call { it.writeUpdate(company, fields, photoParts("photos[]", form.photos)) }.message
+    }
+
+    suspend fun showUpdate(session: Session, row: UpdateRow): String? =
+        sampleGuard(session) { call { it.showUpdate(row.companyId, row.id) }.message }
+
+    suspend fun feed(session: Session): FeedList =
+        if (session.sample) SampleData.feed else call { it.feed() }
+
+    suspend fun writePost(session: Session, company: Long, form: NewPost): String? = sampleGuard(session) {
+        val fields = buildMap {
+            put("kind", text(form.kind))
+            put("body", text(form.body.trim()))
+            put("pinned", text(if (form.pinned) "1" else "0"))
+            put("comments", text(if (form.comments) "1" else "0"))
+            if (form.title.isNotBlank()) put("title", text(form.title.trim()))
+            if (form.linkUrl.isNotBlank()) put("link_url", text(form.linkUrl.trim()))
+        }
+        call { it.writePost(company, fields, photoParts("images[]", form.images)) }.message
+    }
+
+    // O18 Investor invites: the server makes the link; the app shares it by WhatsApp, SMS or anything else.
+    suspend fun invites(session: Session): InviteList =
+        if (session.sample) SampleData.invites else call { it.invites() }
+
+    suspend fun invite(session: Session, company: Long, contact: String, name: String): InviteMade {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null })) }
+    }
+
+    suspend fun cancelInvite(session: Session, row: InviteRow): String? =
+        sampleGuard(session) { call { it.cancelInvite(row.companyId, row.id) }.message }
+
+    // O19 All companies: each company's own figures.
+    suspend fun companies(session: Session): List<CompanyBoard> =
+        if (session.sample) SampleData.companies else call { it.companies() }.items
+
+    private fun text(value: String): RequestBody = value.toRequestBody("text/plain".toMediaType())
+
+    private fun photoParts(field: String, photos: List<Photo>): List<MultipartBody.Part> = photos.mapIndexed { i, p ->
+        val ext = when (p.type) { "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+        MultipartBody.Part.createFormData(field, "photo-${i + 1}.$ext", p.bytes.toRequestBody(p.type.toMediaType()))
+    }
+
     private suspend fun sampleGuard(session: Session, block: suspend () -> String?): String? {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
         return block()
@@ -500,6 +557,36 @@ object SampleData {
             BatchItemRow(1, "Karima Begum", "Profit", "P-001", "City Bank •••• 4821", "280000.00", "pending", "Pending", null, false),
             BatchItemRow(2, "Rahim Uddin", "Profit", "P-001", "bKash •••• 0001", "560000.00", "pending", "Pending", null, false),
         ),
+    )
+    val updates = UpdateList(
+        items = listOf(
+            UpdateRow(1, "Sample Company", 2, "Sample project", "Ship left Dubai", "The goods are on the way to Chattogram.", null, false, 3, "2026-12-06"),
+            UpdateRow(1, "Sample Company", 1, "Sample project", "Goods arrived", "All 400 cartons are in the warehouse.", null, true, 5, "2026-10-15"),
+        ),
+        projects = listOf(ProjectChoice(1, 1, "Sample project"), ProjectChoice(1, 2, "Second sample")),
+    )
+    val feed = FeedList(
+        canWrite = true,
+        items = listOf(
+            FeedRow(1, "Sample Company", 2, "news", "Eid holiday", "The office is closed for three days.", true, 42, 18, 5, "2026-12-05"),
+            FeedRow(1, "Sample Company", 1, "post", null, "A new project opens next month.", false, 60, 25, 9, "2026-11-20"),
+        ),
+        kinds = listOf(Choice("post", "Post"), Choice("news", "News"), Choice("link", "Link")),
+    )
+    val invites = InviteList(
+        items = listOf(
+            InviteRow(1, "Sample Company", 2, "01700000005", "phone", "Selim Reza", "waiting", "Waiting", "2026-12-20", "CEO", "2026-12-06T10:00:00+06:00", true),
+            InviteRow(1, "Sample Company", 1, "nasima@example.com", "email", "Nasima Akter", "joined", "Joined", "2026-12-10", "CEO", "2026-11-26T10:00:00+06:00", false),
+        ),
+        companies = listOf(InviteCompany(1, "Sample Company", true, true)),
+    )
+    val companies = listOf(
+        CompanyBoard(
+            1, "Sample Company", "BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4, 3,
+            listOf(WaitingLine("pending_money", "Money to confirm (investments waiting)", 2, "warning"), WaitingLine("support", "Support messages to answer", 2, "info")),
+            listOf(CompanyProject(1, "Sample project", "running", "1500000.00"), CompanyProject(2, "Second sample", "open", "400000.00")),
+        ),
+        CompanyBoard(2, "Second Company", "USD", "120000.00", "90000.00", "0.00", "0.00", "0.00", 0, 0, emptyList(), listOf(CompanyProject(3, "Dates import", "running", "90000.00"))),
     )
     val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
     val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))

@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: O11 settlements, O12 capital returns, O13 payout batches; owner's full app plan written down
+## 2026-12-08 (latest) — IMS Android app: O17 project updates and feed, O18 investor invites, O19 all companies (phase 2 done); helper tasks merged
+
+Owner (Bangla): "do the remaining work".
+
+- **Server:** `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` + 9 routes in `routes/api.php` (`office/project-updates*`, `office/feed*`, `office/invites*`, `office/companies`). Rules read from the web, none invented: project updates need `ims.updates.manage` (projects not settled, up to 12 photos, "Show to investors now", later "Show to investors" — `ProjectUpdateService`); feed opens with `ims.feed.write` or `ims.feed.moderate`, writing needs `ims.feed.write` (kind, title, text, link, up to 6 pictures, pin, comments — `FeedService::post()`); invites need `investments.portal_manage` (`InviteService::invite()` refuses a wrong contact, an existing investor or a company whose IMS is off, and returns the join link and whether it was sent; `revoke()`); all companies is `AllCompaniesFigures::perCompany()` with each company's own currency. 9 new keys in `lang/en.json` / `lang/bn.json`.
+- **Web only (on purpose):** pinning or unpinning a post later, closing or hiding comments, deleting a post, who saw a post.
+- **App:** `data/Api.kt` (UpdateRow/List, ProjectChoice, FeedRow/List, Photo, NewUpdate, NewPost, InviteRow/Company/List, InviteRequest, InviteMade, CompanyBoard, WaitingLine, CompanyProject; 9 calls, photos as multipart), `data/Repository.kt` (calls, sample data), new `ui/pages/OutreachScreens.kt` (UpdatesScreen, FeedScreen, InvitesScreen with the share sheet and copy, CompaniesScreen; photos from the camera — `TakePicture` into the `FileProvider` cache `photos/` — or the gallery, read only when sent, turned upright and shrunk to 1600 px JPEG like the web's resize), `Choose` in `MoneyOutScreens.kt` made `internal`, `Pages.kt` ("More work" lists the four pages), `MainActivity.kt` (4 routes), `res/xml/file_paths.xml`, 64 strings in `values/` + `values-bn/`.
+- **Helper agent:** tasks 5, 9 and 10–15 merged (route guard test, investor isolation test, O11–O13 JSON and edge tests, user guide O11–O13, `ERP-MODULES.md`, `PUSH-PLAN.md`, `ROLE-SPLIT.md`); tasks 16–19 added to `AGENT-TASKS.md`.
+- **Verified:** `MobileAppOutreachApiTest` 6 passed; `MobileAppMoneyOutEdgeTest` 4 passed. `assembleDebug testDebugUnitTest` built on the first try. On the Nokia G10 (sample mode): Office work lists the four pages; Project updates (hidden / shown pills, "Show to investors"), the write form (project, title, text, video link, a photo taken with the phone's camera counted "1 of 12", saving says "Not available in sample mode"), Feed, Investor invites and All companies (BDT and USD cards apart). Compared with `final-ceo-home-lime.webp`: same raised white plates, black pill buttons with lime text, lime pills. Fixes from that check, then one more build: the photo buttons were squeezed by "Remove photos" (now on its own line), the quote marks in the updates note were dropped by Android (escaped), and "Works until" shows only on a waiting invite. The share dialog after a real invite and the live server were not checked (sample mode refuses sending).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: O11 settlements, O12 capital returns, O13 payout batches; owner's full app plan written down
 
 Owner (Bangla): "O11–O13 next"; then, mid-work, the owner described the whole app (three sides by login, ERP modules beyond investment, Firebase push through the VPS agent) and asked that the helper agent be given more work through a shared checklist.
 

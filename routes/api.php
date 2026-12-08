@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
+use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOfficeOutreachController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
@@ -184,6 +185,15 @@ Route::prefix('v1/app')
             Route::post('payout-batches/{company}/{id}/complete', [MobileAppOfficeMoneyOutController::class, 'batchComplete'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('payout-batches/{company}/{id}/cancel', [MobileAppOfficeMoneyOutController::class, 'batchCancel'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('payout-batches/{company}/{id}/items/{item}/failed', [MobileAppOfficeMoneyOutController::class, 'batchItemFailed'])->whereNumber(['company', 'id', 'item'])->middleware('throttle:30,1');
+            Route::get('project-updates', [MobileAppOfficeOutreachController::class, 'updates']);
+            Route::post('project-updates/{company}', [MobileAppOfficeOutreachController::class, 'updateCreate'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('project-updates/{company}/{id}/show', [MobileAppOfficeOutreachController::class, 'updateShow'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('feed', [MobileAppOfficeOutreachController::class, 'feed']);
+            Route::post('feed/{company}', [MobileAppOfficeOutreachController::class, 'feedCreate'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('invites', [MobileAppOfficeOutreachController::class, 'invites']);
+            Route::post('invites/{company}', [MobileAppOfficeOutreachController::class, 'inviteCreate'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('invites/{company}/{id}/cancel', [MobileAppOfficeOutreachController::class, 'inviteRevoke'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('companies', [MobileAppOfficeOutreachController::class, 'companies']);
         });
 
         Route::prefix('investor')->middleware(AuthenticateMobileApp::class.':investor')->group(function (): void {

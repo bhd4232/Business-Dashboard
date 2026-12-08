@@ -386,7 +386,7 @@ private fun PayBackDialog(
 }
 
 @Composable
-private fun Choose(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Choose(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = Ims.Ink))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)

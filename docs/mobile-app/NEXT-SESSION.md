@@ -7,6 +7,8 @@
 ## এখনকার অবস্থা (2026-12-08)
 - 🔴 **সবার আগে `APP-VISION.md` পড়ো।** মালিকের পুরো চাওয়া ওখানে আছে: login অনুযায়ী তিন দিক, ERP-র বাকি module, আর Firebase push (VPS agent করবে)। ওখানে মালিকের জন্য খোলা প্রশ্নও আছে।
 - 🔴 **Repo এখন `D:\Projects\code\Business-Dashboard-main`-এ** (অন্য একটা tool `Documents\code` ফোল্ডারটা D:-তে সরিয়েছে)। helper worktree-গুলোও `D:\Projects\code\bd-*`-এ।
+- ✅ ফেজ ২-এর শেষ অংশ: O17 প্রজেক্ট আপডেট (ফোনের ক্যামেরা বা গ্যালারির ছবি, ১৬০০px JPEG করে পাঠানো) ও ফিড পোস্ট, O18 ইনভেস্টর আমন্ত্রণ (লিংক শেয়ার/কপি, বাতিল), O19 সব company। `OfficeOutreachController.php`, `OutreachScreens.kt`। ৬টা নতুন test। ফোনে দেখা হয়েছে। **ফেজ ২ শেষ।**
+- ✅ Helper-এর কাজ ৫, ৯, ১০–১৫ merge হয়েছে (ERP-MODULES.md, PUSH-PLAN.md, ROLE-SPLIT.md এখন আছে)। তাকে ১৬–১৯ দেওয়া হয়েছে।
 - ✅ ফেজ ২-এর তৃতীয় অংশ: O11 সেটেলমেন্ট (খসড়া নিশ্চিত, একটা পেআউট পরিশোধিত), O12 মূলধন ফেরত (৩০ দিনের তালিকা, প্রমাণসহ ফেরত, বাতিল), O13 পেমেন্ট ব্যাচ (অনুমোদন, পরিশোধিত রেকর্ড, বাতিল, একটা পেমেন্ট ব্যর্থ)। ৬টা নতুন test। ফোনে দেখা হয়েছে।
 - **Helper agent:** মালিক চান সে নিয়মিত কাজ পাক। কাজ যায় `AGENT-TASKS.md`-এর checklist দিয়ে। মূল agent প্রতিটা অংশ শেষে checklist দেখবে, শেষ হওয়া branch merge করবে, আর নতুন কাজ লিখবে।
 - ✅ ফেজ ২-এর প্রথম অংশ: O9 KYC যাচাই, O14 ইনভেস্টরের অনুরোধ, O15 নতুন আবেদন (API + app)। ফোনে দেখা ও reference ছবির সাথে মেলানো হয়েছে।
@@ -18,7 +20,7 @@
 - **শিক্ষা:** design-এর প্রতিটা কাজের পর ফোনের screenshot `final-ceo-home-lime.webp`-এর পাশে রেখে নিজে মিলিয়ে দেখো, তারপর মালিককে জানাও। মালিক পার্থক্য খুব ভালো ধরেন।
 - এখনো reference থেকে আলাদা: illustration file-গুলো কালো-ধাতু ধাঁচের, reference-এ হালকা রুপালি (ছবির file-এর ব্যাপার, `IMAGE-PROMPTS.md`; নতুন বানাতে হলে মালিককে জিজ্ঞেস করো)। সরু ফোনে "Executive Command Center" দুই লাইনে।
 - মালিককে শেষ APK দেওয়া হয়েছে (debug, নমুনা মোডসহ)। নতুন APK চাইলে `ims-app/app/build/outputs/apk/debug/`-এর file `SendUserFile` দিয়ে পাঠাও।
-- **পরের কাজ:** `APP-VISION.md` §৬-এর ক্রম মেনে চলো: ফেজ ২-এর বাকি অংশ (O17–O19), তারপর মালিক আর কর্মচারীকে আলাদা দিকে নেওয়া, তারপর Firebase push, তারপর ERP module; অথবা §৩খ (মালিক login করলে আসল server-এ পরীক্ষা)। শুরুর আগে মালিককে এক লাইনে জিজ্ঞেস করো। এই PC-তে full test-এর আগে একবার `npm run build` লাগে (না হলে admin পেজের test "Vite manifest not found"-এ fail করে)।
+- **পরের কাজ:** `APP-VISION.md` §৬-এর ক্রম মেনে চলো: ফেজ ২ শেষ; এখন মালিক আর কর্মচারীকে আলাদা দিকে নেওয়া (`ROLE-SPLIT.md`-এর প্রশ্নের উত্তর মালিকের কাছে লাগবে), তারপর Firebase push, তারপর ERP module; অথবা §৩খ (মালিক login করলে আসল server-এ পরীক্ষা)। শুরুর আগে মালিককে এক লাইনে জিজ্ঞেস করো। এই PC-তে full test-এর আগে একবার `npm run build` লাগে (না হলে admin পেজের test "Vite manifest not found"-এ fail করে)।
 
 ---
 

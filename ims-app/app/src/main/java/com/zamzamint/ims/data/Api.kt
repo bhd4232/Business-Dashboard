@@ -576,6 +576,130 @@ data class BatchDetail(
 @Serializable
 data class CompleteBatchRequest(@SerialName("bank_reference") val bankReference: String, @SerialName("paid_on") val paidOn: String)
 
+// ---- Office phase 2 (O17 project updates and feed, O18 invites, O19 all companies)
+
+@Serializable
+data class UpdateRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val project: String = "",
+    val title: String = "",
+    val body: String? = null,
+    @SerialName("video_url") val videoUrl: String? = null,
+    val visible: Boolean = false,
+    val photos: Int = 0,
+    @SerialName("written_on") val writtenOn: String? = null,
+)
+
+@Serializable
+data class ProjectChoice(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+
+@Serializable
+data class UpdateList(
+    val items: List<UpdateRow> = emptyList(),
+    val projects: List<ProjectChoice> = emptyList(),
+    @SerialName("max_photos") val maxPhotos: Int = 12,
+)
+
+@Serializable
+data class FeedRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    val title: String? = null,
+    val body: String = "",
+    val pinned: Boolean = false,
+    val seen: Int = 0,
+    val likes: Int = 0,
+    val comments: Int = 0,
+    @SerialName("posted_on") val postedOn: String? = null,
+)
+
+@Serializable
+data class FeedList(
+    @SerialName("can_write") val canWrite: Boolean = false,
+    val items: List<FeedRow> = emptyList(),
+    val kinds: List<Choice> = emptyList(),
+    @SerialName("max_images") val maxImages: Int = 6,
+)
+
+/** A picture picked or taken on the phone, read into memory only when the form is sent. */
+class Photo(val bytes: ByteArray, val type: String)
+
+/** What the "Write an update" form sends. */
+data class NewUpdate(val projectId: Long, val title: String, val body: String, val videoUrl: String, val visible: Boolean, val photos: List<Photo> = emptyList())
+
+/** What the "Write a post" form sends. */
+data class NewPost(val kind: String, val title: String, val body: String, val linkUrl: String, val pinned: Boolean, val comments: Boolean, val images: List<Photo> = emptyList())
+
+@Serializable
+data class InviteRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val contact: String = "",
+    @SerialName("contact_type") val contactType: String = "phone",
+    val name: String? = null,
+    val status: String = "waiting",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("works_until") val worksUntil: String? = null,
+    @SerialName("sent_by") val sentBy: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+)
+
+@Serializable
+data class InviteCompany(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    @SerialName("ims_live") val imsLive: Boolean = false,
+    @SerialName("joining_on") val joiningOn: Boolean = false,
+)
+
+@Serializable
+data class InviteList(
+    val items: List<InviteRow> = emptyList(),
+    val companies: List<InviteCompany> = emptyList(),
+    @SerialName("valid_days") val validDays: Int = 14,
+)
+
+@Serializable
+data class InviteRequest(val contact: String, val name: String? = null)
+
+@Serializable
+data class InviteMade(
+    val ok: Boolean = true,
+    val message: String? = null,
+    val sent: Boolean = false,
+    val link: String = "",
+    val company: String = "",
+    @SerialName("valid_days") val validDays: Int = 14,
+)
+
+@Serializable
+data class WaitingLine(val key: String, val label: String = "", val count: Int = 0, val tone: String = "")
+
+@Serializable
+data class CompanyProject(val id: Long, val name: String = "", val status: String = "", val invested: String = "0")
+
+@Serializable
+data class CompanyBoard(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val invested: String = "0",
+    @SerialName("capital_at_work") val capitalAtWork: String = "0",
+    @SerialName("received_this_month") val receivedThisMonth: String = "0",
+    @SerialName("profit_paid_this_month") val profitPaidThisMonth: String = "0",
+    @SerialName("payouts_due") val payoutsDue: String = "0",
+    @SerialName("payouts_due_count") val payoutsDueCount: Int = 0,
+    @SerialName("new_investors") val newInvestors: Int = 0,
+    val waiting: List<WaitingLine> = emptyList(),
+    val projects: List<CompanyProject> = emptyList(),
+)
+
 @Serializable
 data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
 
@@ -810,6 +934,35 @@ interface ImsApi {
 
     @POST("api/v1/app/office/payout-batches/{company}/{id}/items/{item}/failed")
     suspend fun batchItemFailed(@Path("company") company: Long, @Path("id") id: Long, @Path("item") item: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/project-updates")
+    suspend fun updates(): UpdateList
+
+    @Multipart
+    @POST("api/v1/app/office/project-updates/{company}")
+    suspend fun writeUpdate(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part photos: List<MultipartBody.Part>): OkMessage
+
+    @POST("api/v1/app/office/project-updates/{company}/{id}/show")
+    suspend fun showUpdate(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/feed")
+    suspend fun feed(): FeedList
+
+    @Multipart
+    @POST("api/v1/app/office/feed/{company}")
+    suspend fun writePost(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part images: List<MultipartBody.Part>): OkMessage
+
+    @GET("api/v1/app/office/invites")
+    suspend fun invites(): InviteList
+
+    @POST("api/v1/app/office/invites/{company}")
+    suspend fun invite(@Path("company") company: Long, @Body body: InviteRequest): InviteMade
+
+    @POST("api/v1/app/office/invites/{company}/{id}/cancel")
+    suspend fun cancelInvite(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/companies")
+    suspend fun companies(): ItemList<CompanyBoard>
 
     // Investor
     @GET("api/v1/app/investor/projects")
