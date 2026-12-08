@@ -92,6 +92,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 
 ## 6. Owner decisions log
 
+- 2026-12-08 — Owner (Bangla): **Warehouse** = the import chain (buy from China → LC → papers → shipment → warehouse). ERP has all of it (Purchase 8-step flow, Trade Portal LC file + papers + landed cost, Shipments, Containers). The owner wants it in the app "very simply", built by a **helper agent, not the main agent**: task file `WAREHOUSE-AGENT-TASK.md` (branch `feature/ims-app-warehouse`, worktree `..d-warehouse`). The main agent merges it later and checks it on the phone.
+- 2026-12-08 — Owner: the app needs a **built-in e-mail inbox** as the **first tile of "More work"** on the CEO home; the owner will connect the business mailboxes himself. Main agent does this **after** the company investor / nominee / new project work.
 - 2026-12-08 — Owner (Bangla): the Investment area must be whole for the executive, not spread over tabs. Done:
   - Investors has a "+": either send an invite, or the office adds the person itself (the web's New investor form, `investments.manage`; NID front/back scanned with Google's scanner, saved as "investor_nid" papers).
   - The investor page shows everything in one place (details, masked ID, KYC with a link to the KYC review, nominees, papers, investments).

@@ -5,6 +5,8 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- 🟡 **Warehouse (import → LC → shipment) সহকারী agent করবে:** কাজের ফাইল `WAREHOUSE-AGENT-TASK.md`, branch `feature/ims-app-warehouse`। শেষ হলে মূল agent merge করে ফোনে দেখবে।
+- 🟡 **Email inbox:** CEO হোমের "More work"-এর প্রথম টাইল। মূল agent করবে, কোম্পানি investor / নমিনি / নতুন project-এর পরে। mailbox মালিক নিজে যোগ করবেন।
 - ✅ **Investment অংশ এক জায়গায় (2026-12-08):**
   - Investors-এ "+" দিয়ে দাওয়াত পাঠানো বা অফিস থেকে যোগ করা যায়, NID স্ক্যান সহ (`OfficeInvestorManageController`, `InvestmentManageScreens.kt`)।
   - পূর্ণ investor পেজ, project পেজ, Profit distribution আর Documents পেজ।
