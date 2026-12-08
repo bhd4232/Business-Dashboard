@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: step 1 of the soft redesign — Approvals, Notifications, Profile, More + floating glass bar
+## 2026-12-08 (latest) — IMS Android app: step 2 of the soft redesign — the 8 Staff ERP pages
+
+Owner (Bangla, 2026-12-08): "হ্যাঁ, শুরু করো" — step 2 = the 8 Staff ERP pages in the same Soft Minimalist + Bento Grid + Subtle Liquid Glass style; small separate jobs go to the helper agent through `AGENT-TASKS.md` (tasks 26–29 added).
+
+- **New shared pieces in `SoftBento.kt`:** `SoftSurface`, `SoftPanel` (replaces the old grey 3D `SoftCard` on every inner page), `SoftChip`, `SoftSearchField`, `NewPill`, `LimeActionButton`, `SoftEmpty`, `BentoStat` + `BentoSummary`, `RoundIconAction`.
+- **Pages:** `OrdersScreens.kt` (Orders, Customers), `ProductsScreens.kt`, `InventoryScreens.kt` (Inventory, Purchases, Suppliers), `OperationsScreens.kt` (Sales Reports, Courier bookings/returns, Email inbox/sent, SMS, Resellers, Payouts) — each list opens with a Bento summary; soft cards, round search, soft chips, pastel tint action pills, lime "New" pills; dark ink buttons → lime pills. Summary figures are counts of what the API already sends (no new business rule); Sales Reports shows one summary per company in its own currency (money is never added across companies).
+- **Strings:** 24 new keys in `values/strings.xml` + `values-bn/strings.xml`.
+- **Verified:** `assembleDebug` + `testDebugUnitTest` pass; `php artisan test --filter=ImsAppStringsParity` 4 passed. Installed on the Nokia G10 (portrait, sample Staff): Orders, Courier, Products, Inventory, Purchases, Sales Reports, Email & SMS and Resellers screenshots compared with `final-inner-pages-soft-bento.webp` and `07`/`08`.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-08 — IMS Android app: step 1 of the soft redesign — Approvals, Notifications, Profile, More + floating glass bar
 
 Owner (Bangla, 2026-12-08): build every inner page in the final Soft Minimalist + Bento Grid + Subtle Liquid Glass style, step by step; step 1 = shared Soft Bento pieces + floating liquid-glass bottom bar, then Approvals (Office work), Notifications, Profile and More, checked on the phone.
 

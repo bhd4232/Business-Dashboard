@@ -108,7 +108,7 @@ import com.zamzamint.ims.ui.components.WhitePillButton
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SampleBadge
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.illustrationId
 import com.zamzamint.ims.ui.components.pressable
@@ -420,7 +420,7 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
         Loadable(load, onSignedOut) { d ->
             CardList(d.investments, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(d.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(listOfNotNull(d.phone, d.email, d.company.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -468,7 +468,7 @@ fun ProjectDetailScreen(session: Session, load: suspend () -> ProjectDetail, onS
         Loadable(load, onSignedOut) { p ->
             CardList(p.investors, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.group, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
@@ -522,7 +522,7 @@ fun MoneyScreen(
     PageFrame(stringResource(R.string.money_title), session, onBack, art = "ill_investment_safe") {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows) { m ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Title(m.investor)
                         Muted(listOfNotNull(m.into, m.company.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -678,7 +678,7 @@ fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -
         Loadable(load, onSignedOut) { d ->
             CardList(d.updates, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(listOf(d.plan.code, d.plan.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(dates(d.plan.startDate, d.plan.endDate))
@@ -687,7 +687,7 @@ fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -
                         }
                     }
                     d.figures?.let { f ->
-                        SoftCard(Modifier.fillMaxWidth()) {
+                        SoftPanel(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (f.estimated) StatusPill(stringResource(R.string.estimated), PillTone.Amber)
                                 Line(stringResource(R.string.my_capital), Money.full(f.myCapital, currency))
@@ -699,7 +699,7 @@ fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -
                     }
                     if (d.milestones.isNotEmpty()) {
                         Section(stringResource(R.string.milestones_title))
-                        SoftCard(Modifier.fillMaxWidth()) {
+                        SoftPanel(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 d.milestones.forEach { m ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {

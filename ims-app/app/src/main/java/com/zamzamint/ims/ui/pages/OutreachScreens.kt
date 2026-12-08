@@ -64,7 +64,7 @@ import com.zamzamint.ims.data.UpdateList
 import com.zamzamint.ims.data.UpdateRow
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
@@ -208,7 +208,7 @@ fun UpdatesScreen(
                     else Buttons { InkButton(stringResource(R.string.update_write), onClick = { writing = true }, enabled = !actions.busy) }
                 }
             }, emptyArt = "ill_my_projects") { u ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             if (u.visible) StatusPill(stringResource(R.string.update_visible), PillTone.Lime)
@@ -314,7 +314,7 @@ fun FeedScreen(
                     if (list.canWrite) Buttons { InkButton(stringResource(R.string.feed_write), onClick = { writing = true }, enabled = !actions.busy) }
                 }
             }, emptyArt = "ill_notifications") { p ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             StatusPill(list.kinds.firstOrNull { it.key == p.kind }?.label ?: p.kind, PillTone.Neutral)
@@ -439,7 +439,7 @@ fun InvitesScreen(
                     if (list.companies.any { it.imsLive }) Buttons { InkButton(stringResource(R.string.invite_new), onClick = { inviting = true }, enabled = !actions.busy) }
                 }
             }, emptyArt = "ill_investors_people") { r ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills { invitePill(r) }
                         Title(r.name?.takeIf { it.isNotBlank() } ?: r.contact)
@@ -553,7 +553,7 @@ fun CompaniesScreen(session: Session, load: suspend () -> List<CompanyBoard>, on
     PageFrame(stringResource(R.string.all_companies_title), session, onBack, art = "ill_investment_safe") {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, header = { Muted(stringResource(R.string.companies_note)) }, emptyArt = "ill_investment_safe") { c ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills { StatusPill(c.currency, PillTone.Neutral) }
                         Text(c.company, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)

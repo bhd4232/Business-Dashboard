@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.BentoStat
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -74,6 +77,16 @@ import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.components.LimeActionButton
+import com.zamzamint.ims.ui.components.NewPill
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
+import com.zamzamint.ims.ui.components.SoftChip
+import com.zamzamint.ims.ui.components.SoftEmpty
+import com.zamzamint.ims.ui.components.SoftSearchField
+import com.zamzamint.ims.ui.components.SoftSurface
+import com.zamzamint.ims.ui.components.TintPillButton
+import com.zamzamint.ims.ui.components.RoundIconAction
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -114,21 +127,7 @@ fun InventoryScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.order_search_product)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Ims.Ink,
-                    unfocusedBorderColor = Ims.Outline,
-                    focusedContainerColor = Ims.Surface,
-                    unfocusedContainerColor = Ims.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            SoftSearchField(query, { query = it }, stringResource(R.string.order_search_product))
 
             Loadable(
                 load = { load(warehouseId, lowOnly, query).also { latestData = it } },
@@ -147,16 +146,24 @@ fun InventoryScreen(
                         }
                     }
 
-                    if (data.items.isEmpty()) {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                        }
-                    } else {
+                    run {
                         LazyColumn(
                             Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            item { Spacer(Modifier.height(4.dp)) }
+                            item {
+                                BentoSummary(
+                                    value = data.inStockCount.toString(),
+                                    label = stringResource(R.string.stat_in_stock),
+                                    icon = Icons.Rounded.Warehouse,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    stats = listOf(
+                                        BentoStat(data.lowStockCount.toString(), stringResource(R.string.stat_low_stock), Icons.Rounded.WarningAmber, Pastel.Rose) { lowOnly = !lowOnly },
+                                        BentoStat(data.warehouses.size.toString(), stringResource(R.string.stat_warehouses), Icons.Rounded.Store, Pastel.Sky),
+                                    ),
+                                )
+                            }
+                            if (data.items.isEmpty()) item { SoftEmpty() }
                             items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                                 val companyWarehouses = data.warehouses.filter { it.companyId == row.companyId }
                                 StockCard(
@@ -166,7 +173,7 @@ fun InventoryScreen(
                                     onTransfer = { transferTarget = row },
                                 )
                             }
-                            item { Spacer(Modifier.height(16.dp)) }
+                            item { Spacer(Modifier.height(pageBottom())) }
                         }
                     }
                 }
@@ -209,12 +216,7 @@ fun InventoryScreen(
 
 @Composable
 private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Ims.Surface,
-        border = BorderStroke(1.dp, Ims.Outline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    SoftSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -232,9 +234,9 @@ private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit,
             }
             if (row.canUpdate) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onAdjust) { Text(stringResource(R.string.stock_adjust_btn), color = Ims.Ink) }
+                    TintPillButton(stringResource(R.string.stock_adjust_btn), onAdjust, tone = Pastel.Sky)
                     if (canTransfer) {
-                        TextButton(onClick = onTransfer) { Text(stringResource(R.string.stock_transfer_btn), color = Ims.Ink) }
+                        TintPillButton(stringResource(R.string.stock_transfer_btn), onTransfer, tone = Pastel.Sky)
                     }
                 }
             }
@@ -266,40 +268,29 @@ fun PurchasesScreen(
                 InvChip(stringResource(R.string.suppliers_title), selected = false, onClick = onSuppliers)
             }
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Ims.Ink,
-                    unfocusedBorderColor = Ims.Outline,
-                    focusedContainerColor = Ims.Surface,
-                    unfocusedContainerColor = Ims.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
 
             Loadable(load = { load(inTransitOnly, query) }, onSignedOut = onSignedOut, reloadKey = "$inTransitOnly|$query") { items ->
-                if (items.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                    }
-                } else {
+                run {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        item { Spacer(Modifier.height(4.dp)) }
+                        item {
+                            BentoSummary(
+                                value = items.size.toString(),
+                                label = stringResource(R.string.purchases_title),
+                                icon = Icons.Rounded.ShoppingCart,
+                                modifier = Modifier.padding(top = 4.dp),
+                                stats = listOf(
+                                    BentoStat(items.count { it.inTransit }.toString(), stringResource(R.string.stat_in_transit), Icons.Rounded.LocalShipping, Pastel.Sky),
+                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), Icons.Rounded.Payments, Pastel.Rose),
+                                ),
+                            )
+                        }
+                        if (items.isEmpty()) item { SoftEmpty() }
                         items(items, key = { "${it.companyId}-${it.id}" }) { row ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Ims.Surface,
-                                border = BorderStroke(1.dp, Ims.Outline),
-                                modifier = Modifier.fillMaxWidth().pressable { onOpenPurchase(row) },
-                            ) {
+                            SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenPurchase(row) }) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(row.purchaseNumber, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -325,7 +316,7 @@ fun PurchasesScreen(
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(16.dp)) }
+                        item { Spacer(Modifier.height(pageBottom())) }
                     }
                 }
             }
@@ -421,7 +412,7 @@ fun PurchaseDetailScreen(
                 }
 
                 if (p.canUpdate && p.allowedTransitions.isNotEmpty()) {
-                    InkButton(stringResource(R.string.purchase_advance_btn), { showAdvance = true }, Modifier.fillMaxWidth())
+                    LimeActionButton(stringResource(R.string.purchase_advance_btn), { showAdvance = true }, Modifier.fillMaxWidth())
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -454,40 +445,29 @@ fun SuppliersScreen(
 
     PageFrame(stringResource(R.string.suppliers_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Ims.Ink,
-                    unfocusedBorderColor = Ims.Outline,
-                    focusedContainerColor = Ims.Surface,
-                    unfocusedContainerColor = Ims.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { items ->
-                if (items.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                    }
-                } else {
+                run {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        item { Spacer(Modifier.height(4.dp)) }
+                        item {
+                            BentoSummary(
+                                value = items.size.toString(),
+                                label = stringResource(R.string.suppliers_title),
+                                icon = Icons.Rounded.Handshake,
+                                modifier = Modifier.padding(top = 4.dp),
+                                stats = listOf(
+                                    BentoStat(items.count { (it.balance.toDoubleOrNull() ?: 0.0) != 0.0 }.toString(), stringResource(R.string.stat_with_balance), Icons.Rounded.Payments, Pastel.Amber),
+                                    BentoStat(items.count { !it.phone.isNullOrBlank() }.toString(), stringResource(R.string.stat_with_phone), Icons.Rounded.Call, Pastel.Mint),
+                                ),
+                            )
+                        }
+                        if (items.isEmpty()) item { SoftEmpty() }
                         items(items, key = { "${it.companyId}-${it.id}" }) { row ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Ims.Surface,
-                                border = BorderStroke(1.dp, Ims.Outline),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
+                            SoftSurface(modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(row.name, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -506,16 +486,14 @@ fun SuppliersScreen(
                                         }
                                     }
                                     row.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                        TextButton(onClick = {
+                                        RoundIconAction(Icons.Rounded.Call, null, {
                                             context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-                                        }) {
-                                            Icon(Icons.Rounded.Call, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
-                                        }
+                                        })
                                     }
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(16.dp)) }
+                        item { Spacer(Modifier.height(pageBottom())) }
                     }
                 }
             }
@@ -525,22 +503,13 @@ fun SuppliersScreen(
 
 @Composable
 private fun InvCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Ims.Surface,
-        border = BorderStroke(1.dp, Ims.Outline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    SoftSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 
 @Composable
-private fun InvChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).background(if (selected) Ims.Lime else Ims.SurfaceDim).pressable(onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    ) { Text(text, style = MaterialTheme.typography.labelMedium, color = Ims.Ink) }
-}
+private fun InvChip(text: String, selected: Boolean, onClick: () -> Unit) = SoftChip(text, selected, onClick)
 
 @Composable
 private fun AdjustStockDialog(

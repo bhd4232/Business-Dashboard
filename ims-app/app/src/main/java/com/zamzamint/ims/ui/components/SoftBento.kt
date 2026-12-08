@@ -24,7 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.res.stringResource
+import com.zamzamint.ims.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -447,3 +453,173 @@ fun GlassBottomBar(tabs: List<GlassTab>, current: String?, onSelect: (String) ->
 
 /** Height the floating bar covers above the system navigation bar (bar 64 + margins). */
 val GlassBarHeight = 86.dp
+
+// ---------------------------------------------------------------- ERP / list pages (step 2)
+
+/** A soft Bento surface without padding, for cards that lay out their own inner padding. */
+@Composable
+fun SoftSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier
+            .shadow(10.dp, Soft.Card24, ambientColor = Soft.Shadow.copy(alpha = 0.18f), spotColor = Soft.Shadow.copy(alpha = 0.14f))
+            .clip(Soft.Card24)
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFCF9))))
+            .border(1.dp, Soft.Rim, Soft.Card24),
+    ) { content() }
+}
+
+/** Soft Bento panel with inner padding (BoxScope), replacing the old 3D SoftCard on inner pages. */
+@Composable
+fun SoftPanel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier
+            .shadow(10.dp, Soft.Card24, ambientColor = Soft.Shadow.copy(alpha = 0.18f), spotColor = Soft.Shadow.copy(alpha = 0.14f))
+            .clip(Soft.Card24)
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFCF9))))
+            .border(1.dp, Soft.Rim, Soft.Card24)
+            .padding(18.dp),
+        content = content,
+    )
+}
+
+/** Compact frosted chip for filter rows and tab switches on list pages. */
+@Composable
+fun SoftChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .heightIn(min = 38.dp)
+            .shadow(if (selected) 6.dp else 2.dp, CircleShape, ambientColor = if (selected) Ims.Lime else Soft.Shadow.copy(alpha = 0.2f), spotColor = if (selected) Ims.Lime else Soft.Shadow.copy(alpha = 0.12f))
+            .clip(CircleShape)
+            .background(if (selected) Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime)) else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.78f))))
+            .border(1.dp, Color.White, CircleShape)
+            .pressable(onClick)
+            .padding(horizontal = 15.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = Ims.Ink, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/** Frosted pill search field with a soft search icon (like "Search orders…" in the reference). */
+@Composable
+fun SoftSearchField(value: String, onValueChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(hint, color = Ims.TextMuted) },
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Ims.Ink.copy(alpha = 0.7f)) },
+        singleLine = true,
+        shape = CircleShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Ims.Lime,
+            unfocusedBorderColor = Color.White,
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White.copy(alpha = 0.88f),
+            cursorColor = Ims.Ink,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .shadow(4.dp, CircleShape, ambientColor = Soft.Shadow.copy(alpha = 0.15f), spotColor = Soft.Shadow.copy(alpha = 0.1f)),
+    )
+}
+
+/** Small lime "+ New …" pill for the top of a list page. */
+@Composable
+fun NewPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .heightIn(min = 38.dp)
+            .shadow(8.dp, CircleShape, ambientColor = Ims.Lime, spotColor = Ims.Lime)
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime)))
+            .pressable(onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text.removePrefix("+").trim(), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/** The main action on an inner page: a soft lime pill (no heavy black slab). */
+@Composable
+fun LimeActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+    Row(
+        modifier
+            .heightIn(min = if (compact) 44.dp else 52.dp)
+            .shadow(if (enabled) 10.dp else 0.dp, CircleShape, ambientColor = Ims.Lime, spotColor = Ims.Lime.copy(alpha = 0.7f))
+            .clip(CircleShape)
+            .background(if (enabled) Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime)) else Brush.verticalGradient(listOf(Pastel.Neutral.bg, Pastel.Neutral.bg)))
+            .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+            .then(if (enabled) Modifier.pressable(onClick) else Modifier)
+            .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(text, color = if (enabled) Ims.Ink else Ims.TextMuted, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 14.sp else 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = if (enabled) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** "Nothing here yet" for list pages, as a complete soft Bento card. */
+@Composable
+fun SoftEmpty(art: String = "ill_empty_box") {
+    Box(Modifier.fillMaxWidth().padding(16.dp)) { EmptyBento(stringResource(R.string.empty_list), art) }
+}
+
+/** One small number tile of a [BentoSummary]. */
+data class BentoStat(val value: String, val label: String, val icon: ImageVector, val tone: Pastel, val onClick: (() -> Unit)? = null)
+
+/**
+ * The Bento summary at the top of every list page (DESIGN.md §9): a soft lime highlight card
+ * with the page's main number (and an optional white pill action), then 2 or 3 small tiles.
+ */
+@Composable
+fun BentoSummary(
+    value: String,
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    art: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    stats: List<BentoStat> = emptyList(),
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LimeHighlightCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(value, fontSize = if (value.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (action != null) {
+                        Spacer(Modifier.height(12.dp))
+                        action()
+                    }
+                }
+                val id = illustrationId(art)
+                if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(92.dp))
+                else PastelBadge(icon, Pastel.Lime, 56.dp)
+            }
+        }
+        if (stats.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                stats.forEach { s ->
+                    MetricTile(s.value, s.label, s.icon, s.tone, Modifier.weight(1f), inline = stats.size < 3, onClick = s.onClick)
+                }
+            }
+        }
+    }
+}
+
+/** Small round pastel icon action (call, open …) for list cards. */
+@Composable
+fun RoundIconAction(icon: ImageVector, description: String?, onClick: () -> Unit, tone: Pastel = Pastel.Mint) {
+    Box(
+        Modifier.size(42.dp).clip(CircleShape).background(tone.bg).border(1.dp, Color.White, CircleShape).pressable(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = tone.fg, modifier = Modifier.size(20.dp))
+    }
+}

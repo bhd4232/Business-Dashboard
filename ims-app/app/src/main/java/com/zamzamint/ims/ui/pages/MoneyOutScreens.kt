@@ -51,7 +51,7 @@ import com.zamzamint.ims.data.SettlementPayoutRow
 import com.zamzamint.ims.data.SettlementRow
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
@@ -141,7 +141,7 @@ fun SettlementDetailScreen(
             currency = d.currency
             CardList(d.payouts, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills {
                                 settlementPill(d.status, d.statusLabel)
@@ -168,7 +168,7 @@ fun SettlementDetailScreen(
                     Section(stringResource(R.string.settlement_payouts))
                 }
             }) { p ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             if (p.status == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
@@ -240,7 +240,7 @@ fun CapitalReturnsScreen(
             }
             CardList(rows) { row ->
                 when (row) {
-                    is CapitalDueRow -> SoftCard(Modifier.fillMaxWidth()) {
+                    is CapitalDueRow -> SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills {
                                 if (row.overdue) StatusPill(stringResource(R.string.capital_overdue), PillTone.Red)
@@ -253,7 +253,7 @@ fun CapitalReturnsScreen(
                             if (c.canPay) Buttons { InkButton(stringResource(R.string.capital_pay_back), onClick = { paying = row }, enabled = !actions.busy) }
                         }
                     }
-                    is CapitalPaidRow -> SoftCard(Modifier.fillMaxWidth()) {
+                    is CapitalPaidRow -> SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills {
                                 if (row.status == "voided") StatusPill(stringResource(R.string.capital_voided), PillTone.Red)
@@ -436,7 +436,7 @@ fun BatchDetailScreen(
         Loadable(load, onSignedOut, reloadKey = reload) { b ->
             CardList(b.items, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills { batchPill(b.status, b.statusLabel) }
                             Text(b.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
@@ -461,7 +461,7 @@ fun BatchDetailScreen(
                     Section(stringResource(R.string.batch_payments))
                 }
             }) { item ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             StatusPill(

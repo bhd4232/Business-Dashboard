@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.BentoStat
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -45,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -75,6 +79,16 @@ import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.components.LimeActionButton
+import com.zamzamint.ims.ui.components.NewPill
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
+import com.zamzamint.ims.ui.components.SoftChip
+import com.zamzamint.ims.ui.components.SoftEmpty
+import com.zamzamint.ims.ui.components.SoftSearchField
+import com.zamzamint.ims.ui.components.SoftSurface
+import com.zamzamint.ims.ui.components.TintPillButton
+import com.zamzamint.ims.ui.components.RoundIconAction
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -108,6 +122,16 @@ fun ReportsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     report.companies.forEach { co ->
+                        BentoSummary(
+                            value = Money.short(co.periodSales, co.currency),
+                            label = "${co.companyName} · ${stringResource(R.string.report_period_sales)}",
+                            icon = Icons.Rounded.TrendingUp,
+                            stats = listOf(
+                                BentoStat(Money.short(co.salesToday, co.currency), stringResource(R.string.stat_sales), Icons.Rounded.ShoppingBag, Pastel.Mint),
+                                BentoStat(Money.short(co.collectionsToday, co.currency), stringResource(R.string.stat_collected), Icons.Rounded.Savings, Pastel.Sky),
+                                BentoStat(Money.short(co.expensesToday, co.currency), stringResource(R.string.stat_spent), Icons.Rounded.Receipt, Pastel.Peach),
+                            ),
+                        )
                         OpsCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(co.companyName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -136,7 +160,7 @@ fun ReportsScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(pageBottom()))
                 }
             }
         }
@@ -181,22 +205,23 @@ fun CourierScreen(
                         OpsChip(stringResource(R.string.courier_filter_active), bookingStatus == "active") { bookingStatus = "active" }
                         OpsChip(stringResource(R.string.product_filter_all), bookingStatus == "all") { bookingStatus = "all" }
                     }
-                    OutlinedTextField(
-                        value = query, onValueChange = { query = it },
-                        placeholder = { Text(stringResource(R.string.orders_search_hint)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        singleLine = true, shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedBorderColor = Ims.Outline, focusedContainerColor = Ims.Surface, unfocusedContainerColor = Ims.Surface),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
+                    SoftSearchField(query, { query = it }, stringResource(R.string.orders_search_hint))
                     Loadable(load = { loadBookings(bookingStatus, query) }, onSignedOut = onSignedOut, reloadKey = "$bookingStatus|$query|$reload") { items ->
-                        if (items.isEmpty()) {
-                            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                            }
-                        } else {
-                            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                item { Spacer(Modifier.height(4.dp)) }
+                        run {
+                            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                item {
+                                    BentoSummary(
+                                        value = items.size.toString(),
+                                        label = stringResource(R.string.courier_tab_bookings),
+                                        icon = Icons.Rounded.LocalShipping,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                        stats = listOf(
+                                            BentoStat(items.count { !it.trackingId.isNullOrBlank() }.toString(), stringResource(R.string.stat_tracked), Icons.Rounded.QrCode2, Pastel.Sky),
+                                            BentoStat(items.map { it.provider }.filter { it.isNotBlank() }.distinct().size.toString(), stringResource(R.string.stat_providers), Icons.Rounded.Business, Pastel.Lavender),
+                                        ),
+                                    )
+                                }
+                                if (items.isEmpty()) item { SoftEmpty() }
                                 items(items, key = { "${it.companyId}-${it.id}" }) { b ->
                                     OpsCard {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,12 +232,11 @@ fun CourierScreen(
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Text("${stringResource(R.string.courier_cod_label)}: ${Money.full(b.codAmount, b.currency)}", style = MaterialTheme.typography.titleSmall, color = Ims.Ink, modifier = Modifier.weight(1f))
                                             b.recipientPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }) {
-                                                    Icon(Icons.Rounded.Call, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
-                                                }
+                                                RoundIconAction(Icons.Rounded.Call, null, { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) })
+                                                Spacer(Modifier.width(8.dp))
                                             }
                                             if (b.canSync) {
-                                                TextButton(enabled = !busy, onClick = {
+                                                TintPillButton(stringResource(R.string.courier_sync_btn), tone = Pastel.Lime, strong = true, enabled = !busy, onClick = {
                                                     busy = true
                                                     scope.launch {
                                                         runCatching { onSync(b.companyId, b.id) }
@@ -220,12 +244,12 @@ fun CourierScreen(
                                                             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                         busy = false
                                                     }
-                                                }) { Text(stringResource(R.string.courier_sync_btn), color = Ims.Ink) }
+                                                })
                                             }
                                         }
                                     }
                                 }
-                                item { Spacer(Modifier.height(16.dp)) }
+                                item { Spacer(Modifier.height(pageBottom())) }
                             }
                         }
                     }
@@ -240,8 +264,8 @@ fun CourierScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                             )
-                            InkButton(stringResource(R.string.fraud_check_btn), onClick = {
-                                if (busy || fraudPhone.isBlank()) return@InkButton
+                            LimeActionButton(stringResource(R.string.fraud_check_btn), onClick = {
+                                if (busy || fraudPhone.isBlank()) return@LimeActionButton
                                 busy = true; fraudError = null
                                 scope.launch {
                                     runCatching { onFraudCheck(fraudPhone) }
@@ -284,13 +308,20 @@ fun CourierScreen(
 
                 else -> {
                     Loadable(load = loadReturns, onSignedOut = onSignedOut, reloadKey = reload) { items ->
-                        if (items.isEmpty()) {
-                            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                            }
-                        } else {
-                            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                item { Spacer(Modifier.height(4.dp)) }
+                        run {
+                            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                item {
+                                    BentoSummary(
+                                        value = items.size.toString(),
+                                        label = stringResource(R.string.courier_tab_returns),
+                                        icon = Icons.Rounded.AssignmentReturn,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                        stats = listOf(
+                                            BentoStat(items.count { it.canComplete }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
+                                        ),
+                                    )
+                                }
+                                if (items.isEmpty()) item { SoftEmpty() }
                                 items(items, key = { "${it.companyId}-${it.id}" }) { r ->
                                     OpsCard {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +330,7 @@ fun CourierScreen(
                                         }
                                         Text(listOfNotNull(r.provider, r.trackingId, r.reason).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
                                         if (r.canComplete) {
-                                            TextButton(enabled = !busy, onClick = {
+                                            TintPillButton(stringResource(R.string.courier_return_receive), tone = Pastel.Lime, strong = true, enabled = !busy, onClick = {
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onCompleteReturn(r.companyId, r.id) }
@@ -307,11 +338,11 @@ fun CourierScreen(
                                                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
-                                            }) { Text(stringResource(R.string.courier_return_receive), color = Ims.Ink) }
+                                            })
                                         }
                                     }
                                 }
-                                item { Spacer(Modifier.height(16.dp)) }
+                                item { Spacer(Modifier.height(pageBottom())) }
                             }
                         }
                     }
@@ -347,21 +378,22 @@ fun EmailSmsScreen(
                 OpsChip(stringResource(R.string.email_tab_sms), tab == "sms") { tab = "sms" }
                 Spacer(Modifier.weight(1f))
                 if (tab != "sms" && latestList?.canSend == true && latestList?.mailboxes?.isNotEmpty() == true) {
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(Ims.Ink).pressable { showCompose = true }.padding(horizontal = 12.dp, vertical = 7.dp)) {
-                        Text(stringResource(R.string.email_compose), style = MaterialTheme.typography.labelMedium, color = Ims.Lime)
-                    }
+                    NewPill(stringResource(R.string.email_compose), { showCompose = true })
                 }
             }
 
             if (tab == "sms") {
                 Loadable(load = loadSms, onSignedOut = onSignedOut, reloadKey = reload) { sms ->
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OpsCard {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.sms_sent_today, sms.sentToday), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
-                                StatusPill(stringResource(R.string.sms_failed_today, sms.failedToday), if (sms.failedToday > 0) PillTone.Red else PillTone.Lime)
-                            }
-                        }
+                        BentoSummary(
+                            value = sms.sentToday.toString(),
+                            label = stringResource(R.string.stat_sms_sent_today),
+                            icon = Icons.Rounded.Sms,
+                            stats = listOf(
+                                BentoStat(sms.failedToday.toString(), stringResource(R.string.stat_failed), Icons.Rounded.ErrorOutline, if (sms.failedToday > 0) Pastel.Rose else Pastel.Mint),
+                                BentoStat(sms.broadcasts.size.toString(), stringResource(R.string.sms_broadcasts_title), Icons.Rounded.Campaign, Pastel.Lavender),
+                            ),
+                        )
                         if (sms.broadcasts.isNotEmpty()) {
                             Text(stringResource(R.string.sms_broadcasts_title), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
                             sms.broadcasts.forEach { b ->
@@ -387,27 +419,25 @@ fun EmailSmsScreen(
                     }
                 }
             } else {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true, shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedBorderColor = Ims.Outline, focusedContainerColor = Ims.Surface, unfocusedContainerColor = Ims.Surface),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+                SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
                 Loadable(load = { loadThreads(tab, query).also { latestList = it } }, onSignedOut = onSignedOut, reloadKey = "$tab|$query|$reload") { data ->
-                    if (data.items.isEmpty()) {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                        }
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            item { Spacer(Modifier.height(4.dp)) }
+                    run {
+                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item {
+                                BentoSummary(
+                                    value = data.items.size.toString(),
+                                    label = stringResource(R.string.stat_threads),
+                                    icon = Icons.Rounded.Email,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    stats = listOf(
+                                        BentoStat(data.unreadTotal.toString(), stringResource(R.string.stat_unread), Icons.Rounded.MarkEmailUnread, Pastel.Rose),
+                                        BentoStat(data.mailboxes.size.toString(), stringResource(R.string.stat_mailboxes), Icons.Rounded.Inbox, Pastel.Sky),
+                                    ),
+                                )
+                            }
+                            if (data.items.isEmpty()) item { SoftEmpty() }
                             items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp), color = Ims.Surface, border = BorderStroke(1.dp, Ims.Outline),
-                                    modifier = Modifier.fillMaxWidth().pressable { onOpenThread(row) },
-                                ) {
+                                SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenThread(row) }) {
                                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(row.subject, style = MaterialTheme.typography.titleMedium, fontWeight = if (row.unreadCount > 0) FontWeight.Bold else FontWeight.Medium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -418,7 +448,7 @@ fun EmailSmsScreen(
                                     }
                                 }
                             }
-                            item { Spacer(Modifier.height(16.dp)) }
+                            item { Spacer(Modifier.height(pageBottom())) }
                         }
                     }
                 }
@@ -456,14 +486,14 @@ fun EmailThreadScreen(
 
     PageFrame(stringResource(R.string.erp_email_sms), session, onBack) {
         Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { thread ->
-            Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(thread.subject, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(thread.messages, key = { it.id }) { m ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (m.direction == "out") Ims.LimeSoft else Ims.Surface,
-                            border = BorderStroke(1.dp, Ims.Outline),
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (m.direction == "out") Pastel.Lime.bg else Ims.Surface,
+                            border = BorderStroke(1.dp, Color(0xFFEDEFE8)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -481,8 +511,8 @@ fun EmailThreadScreen(
                             placeholder = { Text(stringResource(R.string.email_reply_hint)) },
                             modifier = Modifier.weight(1f),
                         )
-                        InkButton(stringResource(R.string.email_send_btn), onClick = {
-                            if (busy || replyText.isBlank()) return@InkButton
+                        LimeActionButton(stringResource(R.string.email_send_btn), onClick = {
+                            if (busy || replyText.isBlank()) return@LimeActionButton
                             busy = true; error = null
                             scope.launch {
                                 runCatching { onReply(replyText) }
@@ -573,22 +603,23 @@ fun ResellersScreen(
             }
 
             if (tab == "list") {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true, shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedBorderColor = Ims.Outline, focusedContainerColor = Ims.Surface, unfocusedContainerColor = Ims.Surface),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+                SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
                 Loadable(load = { loadResellers(query) }, onSignedOut = onSignedOut, reloadKey = "$query|$reload") { items ->
-                    if (items.isEmpty()) {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                        }
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            item { Spacer(Modifier.height(4.dp)) }
+                    run {
+                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item {
+                                BentoSummary(
+                                    value = items.size.toString(),
+                                    label = stringResource(R.string.erp_resellers),
+                                    icon = Icons.Rounded.Storefront,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    stats = listOf(
+                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
+                                        BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), Icons.Rounded.ShoppingBag, Pastel.Sky),
+                                    ),
+                                )
+                            }
+                            if (items.isEmpty()) item { SoftEmpty() }
                             items(items, key = { "${it.companyId}-${it.id}" }) { r ->
                                 OpsCard {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -604,7 +635,7 @@ fun ResellersScreen(
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (r.canApprove) {
-                                            TextButton(enabled = !busy, onClick = {
+                                            TintPillButton(stringResource(R.string.reseller_approve_btn), tone = Pastel.Lime, strong = true, enabled = !busy, onClick = {
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApproveReseller(r.companyId, r.id) }
@@ -612,10 +643,10 @@ fun ResellersScreen(
                                                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
-                                            }) { Text(stringResource(R.string.reseller_approve_btn), color = Ims.Ink) }
+                                            })
                                         }
                                         if (r.canReject) {
-                                            TextButton(enabled = !busy, onClick = {
+                                            TintPillButton(stringResource(R.string.reseller_reject_btn), tone = Pastel.Rose, enabled = !busy, onClick = {
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectReseller(r.companyId, r.id, "") }
@@ -623,24 +654,31 @@ fun ResellersScreen(
                                                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
-                                            }) { Text(stringResource(R.string.reseller_reject_btn), color = Ims.Red) }
+                                            })
                                         }
                                     }
                                 }
                             }
-                            item { Spacer(Modifier.height(16.dp)) }
+                            item { Spacer(Modifier.height(pageBottom())) }
                         }
                     }
                 }
             } else {
                 Loadable(load = loadPayouts, onSignedOut = onSignedOut, reloadKey = reload) { items ->
-                    if (items.isEmpty()) {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                        }
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            item { Spacer(Modifier.height(4.dp)) }
+                    run {
+                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item {
+                                BentoSummary(
+                                    value = items.size.toString(),
+                                    label = stringResource(R.string.stat_payouts),
+                                    icon = Icons.Rounded.Payments,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    stats = listOf(
+                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
+                                    ),
+                                )
+                            }
+                            if (items.isEmpty()) item { SoftEmpty() }
                             items(items, key = { "${it.companyId}-${it.id}" }) { p ->
                                 OpsCard {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -651,7 +689,7 @@ fun ResellersScreen(
                                     if (p.accountDetails.isNotBlank()) Text(p.accountDetails, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (p.canApprove) {
-                                            TextButton(enabled = !busy, onClick = {
+                                            TintPillButton(stringResource(R.string.reseller_approve_btn), tone = Pastel.Lime, strong = true, enabled = !busy, onClick = {
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApprovePayout(p.companyId, p.id) }
@@ -659,10 +697,10 @@ fun ResellersScreen(
                                                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
-                                            }) { Text(stringResource(R.string.reseller_approve_btn), color = Ims.Ink) }
+                                            })
                                         }
                                         if (p.canReject) {
-                                            TextButton(enabled = !busy, onClick = {
+                                            TintPillButton(stringResource(R.string.reseller_reject_btn), tone = Pastel.Rose, enabled = !busy, onClick = {
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectPayout(p.companyId, p.id, "") }
@@ -670,12 +708,12 @@ fun ResellersScreen(
                                                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
-                                            }) { Text(stringResource(R.string.reseller_reject_btn), color = Ims.Red) }
+                                            })
                                         }
                                     }
                                 }
                             }
-                            item { Spacer(Modifier.height(16.dp)) }
+                            item { Spacer(Modifier.height(pageBottom())) }
                         }
                     }
                 }
@@ -686,17 +724,13 @@ fun ResellersScreen(
 
 @Composable
 private fun OpsCard(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Ims.Surface, border = BorderStroke(1.dp, Ims.Outline), modifier = Modifier.fillMaxWidth()) {
+    SoftSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 
 @Composable
-private fun OpsChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) Ims.Lime else Ims.SurfaceDim).pressable(onClick).padding(horizontal = 14.dp, vertical = 7.dp)) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = Ims.Ink)
-    }
-}
+private fun OpsChip(text: String, selected: Boolean, onClick: () -> Unit) = SoftChip(text, selected, onClick)
 
 @Composable
 private fun OpsLine(label: String, value: String, bold: Boolean = false) {

@@ -69,7 +69,7 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
@@ -227,7 +227,7 @@ fun KycDetailScreen(
         Loadable(load, onSignedOut, reloadKey = reload) { d ->
             CardList(d.pictures, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(d.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(listOfNotNull(d.phone, d.company.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -249,7 +249,7 @@ fun KycDetailScreen(
                         }
                     }
                     Section(stringResource(R.string.kyc_checklist))
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             d.checks.forEach { c ->
                                 Row(verticalAlignment = Alignment.Top) {
@@ -293,7 +293,7 @@ fun KycDetailScreen(
 /** One KYC picture, fetched with the sign-in token and kept in memory only. */
 @Composable
 private fun KycPictureCard(p: KycPicture, sample: Boolean, load: suspend (Long) -> ByteArray) {
-    SoftCard(Modifier.fillMaxWidth()) {
+    SoftPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Title(p.label)
             val id = p.id
@@ -346,7 +346,7 @@ fun RequestsScreen(
     PageFrame(stringResource(R.string.requests_title), session, onBack, art = "ill_approvals") {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows, emptyArt = "ill_approvals") { r ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills { StatusPill(r.typeLabel, PillTone.Amber) }
                         Title(r.investor)
@@ -407,7 +407,7 @@ fun DraftsScreen(
     PageFrame(stringResource(R.string.drafts_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows) { d ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             if (d.ready) StatusPill(stringResource(R.string.draft_ready), PillTone.Lime)
@@ -473,7 +473,7 @@ fun ProposalsScreen(
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             outcomes = list.outcomes
             CardList(list.items, emptyArt = "ill_approvals") { p ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             if (p.isLoss) StatusPill(stringResource(R.string.proposal_loss), PillTone.Red)
@@ -632,7 +632,7 @@ fun SupportThreadScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills {
                                 if (t.status == "open") StatusPill(stringResource(R.string.support_open), PillTone.Lime)
@@ -648,7 +648,7 @@ fun SupportThreadScreen(
                 items(t.messages) { m -> MessageBubble(m) }
                 item {
                     if (t.canReply) {
-                        SoftCard(Modifier.fillMaxWidth()) {
+                        SoftPanel(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedTextField(
                                     value = body, onValueChange = { if (it.length <= 3000) body = it },

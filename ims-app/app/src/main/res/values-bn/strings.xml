@@ -567,4 +567,29 @@
     <string name="tile_password">পাসওয়ার্ড</string>
     <string name="tile_open">খুলুন</string>
     <string name="tile_bye">বের হন</string>
+    <!-- Bento summaries on ERP list pages -->
+    <string name="bento_orders_total">মোট অর্ডার</string>
+    <string name="stat_confirmed">কনফার্ম</string>
+    <string name="stat_shipping">পথে</string>
+    <string name="stat_completed">শেষ</string>
+    <string name="stat_with_due">বাকি আছে</string>
+    <string name="stat_low_stock">স্টক কম</string>
+    <string name="stat_active">চালু</string>
+    <string name="stat_in_stock">স্টকে আছে</string>
+    <string name="stat_warehouses">গুদাম</string>
+    <string name="stat_in_transit">পথে আছে</string>
+    <string name="stat_with_balance">হিসাব বাকি</string>
+    <string name="stat_with_phone">ফোন আছে</string>
+    <string name="stat_tracked">ট্র্যাক হচ্ছে</string>
+    <string name="stat_providers">কুরিয়ার</string>
+    <string name="stat_waiting">অপেক্ষায়</string>
+    <string name="stat_threads">কথোপকথন</string>
+    <string name="stat_unread">না-পড়া</string>
+    <string name="stat_mailboxes">মেইলবক্স</string>
+    <string name="stat_payouts">টাকা তোলার অনুরোধ</string>
+    <string name="stat_sales">আজ বিক্রি</string>
+    <string name="stat_collected">আজ আদায়</string>
+    <string name="stat_spent">আজ খরচ</string>
+    <string name="stat_sms_sent_today">আজ SMS গেছে</string>
+    <string name="stat_failed">ব্যর্থ</string>
 </resources>

@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.BentoStat
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.LocalShipping
@@ -83,6 +86,15 @@ import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.components.LimeActionButton
+import com.zamzamint.ims.ui.components.NewPill
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
+import com.zamzamint.ims.ui.components.SoftChip
+import com.zamzamint.ims.ui.components.SoftEmpty
+import com.zamzamint.ims.ui.components.SoftSearchField
+import com.zamzamint.ims.ui.components.SoftSurface
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -124,34 +136,12 @@ fun OrdersScreen(
                 FilterChipPill(stringResource(R.string.customers_title), selected = false, onClick = onCustomers)
                 Spacer(Modifier.weight(1f))
                 if (session.user.hasPermission("sales.create")) {
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Ims.Ink)
-                            .pressable(onNewOrder)
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                    ) {
-                        Text(stringResource(R.string.order_new), style = MaterialTheme.typography.labelMedium, color = Ims.Lime)
-                    }
+                    NewPill(stringResource(R.string.order_new), onNewOrder)
                 }
             }
 
             // Search box
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it; appliedQuery = it },
-                placeholder = { Text(stringResource(R.string.orders_search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Ims.Ink,
-                    unfocusedBorderColor = Ims.Outline,
-                    focusedContainerColor = Ims.Surface,
-                    unfocusedContainerColor = Ims.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            SoftSearchField(query, { query = it; appliedQuery = it }, stringResource(R.string.orders_search_hint))
 
             Loadable(
                 load = { load(status, appliedQuery) },
@@ -174,21 +164,31 @@ fun OrdersScreen(
                         FilterChipPill(stringResource(R.string.order_status_completed, data.counts.completed), status == "completed") { status = "completed" }
                     }
 
-                    if (data.items.isEmpty()) {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
+                    LazyColumn(
+                        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item {
+                            BentoSummary(
+                                value = data.counts.all.toString(),
+                                label = stringResource(R.string.bento_orders_total),
+                                icon = Icons.Rounded.ShoppingBag,
+                                modifier = Modifier.padding(top = 4.dp),
+                                stats = listOf(
+                                    BentoStat(data.counts.confirmed.toString(), stringResource(R.string.stat_confirmed), Icons.Rounded.CheckCircle, Pastel.Mint) { status = "confirmed" },
+                                    BentoStat(data.counts.shipping.toString(), stringResource(R.string.stat_shipping), Icons.Rounded.LocalShipping, Pastel.Sky) { status = "shipping" },
+                                    BentoStat(data.counts.completed.toString(), stringResource(R.string.stat_completed), Icons.Rounded.DoneAll, Pastel.Lavender) { status = "completed" },
+                                ),
+                            )
                         }
-                    } else {
-                        LazyColumn(
-                            Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            item { Spacer(Modifier.height(4.dp)) }
+                        if (data.items.isEmpty()) {
+                            item { SoftEmpty() }
+                        } else {
                             items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                                 OrderListCard(row) { onOpenOrder(row) }
                             }
-                            item { Spacer(Modifier.height(16.dp)) }
                         }
+                        item { Spacer(Modifier.height(pageBottom())) }
                     }
                 }
             }
@@ -198,12 +198,7 @@ fun OrdersScreen(
 
 @Composable
 private fun OrderListCard(row: OrderRow, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Ims.Surface,
-        border = BorderStroke(1.dp, Ims.Outline),
-        modifier = Modifier.fillMaxWidth().pressable(onClick),
-    ) {
+    SoftSurface(modifier = Modifier.fillMaxWidth().pressable(onClick)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -317,13 +312,9 @@ fun OrderDetailScreen(
                             }
                         }
                         order.customerPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                            TextButton(onClick = {
+                            TintPillButton(stringResource(R.string.order_call_customer), {
                                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-                            }) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.order_call_customer), color = Ims.Ink)
-                            }
+                            }, tone = Pastel.Mint)
                         }
                     }
                 }
@@ -399,26 +390,22 @@ fun OrderDetailScreen(
                 if (order.canUpdate) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (order.allowedStages.isNotEmpty()) {
-                            InkButton(stringResource(R.string.order_change_stage), { showStageDialog = true }, Modifier.weight(1f))
+                            LimeActionButton(stringResource(R.string.order_change_stage), { showStageDialog = true }, Modifier.weight(1f))
                         }
                         if (due > 0.0) {
-                            InkButton(stringResource(R.string.order_add_payment), { showPaymentDialog = true }, Modifier.weight(1f))
+                            LimeActionButton(stringResource(R.string.order_add_payment), { showPaymentDialog = true }, Modifier.weight(1f))
                         }
                     }
                     if (order.canBookCourier) {
-                        InkButton(stringResource(R.string.order_book_courier), { showCourierDialog = true }, Modifier.fillMaxWidth())
+                        LimeActionButton(stringResource(R.string.order_book_courier), { showCourierDialog = true }, Modifier.fillMaxWidth())
                     }
                     if (order.canHandover) {
-                        InkButton(stringResource(R.string.order_handover), { showHandoverDialog = true }, Modifier.fillMaxWidth())
+                        LimeActionButton(stringResource(R.string.order_handover), { showHandoverDialog = true }, Modifier.fillMaxWidth())
                     }
                 }
 
                 // Share summary PDF button
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Ims.Surface,
-                    border = BorderStroke(1.dp, Ims.Outline),
-                    modifier = Modifier.fillMaxWidth().pressable {
+                SoftSurface(modifier = Modifier.fillMaxWidth().pressable {
                         if (pdfBusy) return@pressable
                         pdfBusy = true; pdfError = null
                         scope.launch {
@@ -437,8 +424,7 @@ fun OrderDetailScreen(
                                 }
                             pdfBusy = false
                         }
-                    },
-                ) {
+                    }) {
                     Row(
                         Modifier.padding(14.dp),
                         horizontalArrangement = Arrangement.Center,
@@ -523,40 +509,29 @@ fun CustomersScreen(
 
     PageFrame(stringResource(R.string.customers_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Ims.Ink,
-                    unfocusedBorderColor = Ims.Outline,
-                    focusedContainerColor = Ims.Surface,
-                    unfocusedContainerColor = Ims.Surface,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { items ->
-                if (items.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-                    }
-                } else {
+                run {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        item { Spacer(Modifier.height(4.dp)) }
+                        item {
+                            BentoSummary(
+                                value = items.size.toString(),
+                                label = stringResource(R.string.customers_title),
+                                icon = Icons.Rounded.Groups,
+                                modifier = Modifier.padding(top = 4.dp),
+                                stats = listOf(
+                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), Icons.Rounded.Payments, Pastel.Rose),
+                                    BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), Icons.Rounded.ShoppingBag, Pastel.Sky),
+                                ),
+                            )
+                        }
+                        if (items.isEmpty()) item { SoftEmpty() }
                         items(items, key = { "${it.companyId}-${it.id}" }) { row ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Ims.Surface,
-                                border = BorderStroke(1.dp, Ims.Outline),
-                                modifier = Modifier.fillMaxWidth().pressable { onOpenCustomer(row) },
-                            ) {
+                            SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenCustomer(row) }) {
                                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(row.name, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -573,7 +548,7 @@ fun CustomersScreen(
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(16.dp)) }
+                        item { Spacer(Modifier.height(pageBottom())) }
                     }
                 }
             }
@@ -614,13 +589,9 @@ fun CustomerDetailScreen(
                             c.address?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted) }
                         }
                         c.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                            TextButton(onClick = {
+                            TintPillButton(stringResource(R.string.order_call_customer), {
                                 context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-                            }) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.order_call_customer), color = Ims.Ink)
-                            }
+                            }, tone = Pastel.Mint)
                         }
                     }
                 }
@@ -632,18 +603,13 @@ fun CustomerDetailScreen(
                 }
 
                 if (c.canRecordPayment && due > 0.0) {
-                    InkButton(stringResource(R.string.customer_receive_payment), { showPaymentDialog = true }, Modifier.fillMaxWidth())
+                    LimeActionButton(stringResource(R.string.customer_receive_payment), { showPaymentDialog = true }, Modifier.fillMaxWidth())
                 }
 
                 if (c.recentOrders.isNotEmpty()) {
                     Text(stringResource(R.string.customer_recent_orders), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
                     c.recentOrders.forEach { o ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Ims.Surface,
-                            border = BorderStroke(1.dp, Ims.Outline),
-                            modifier = Modifier.fillMaxWidth().pressable { onOpenOrder(c.companyId, o.id) },
-                        ) {
+                        SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenOrder(c.companyId, o.id) }) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(o.orderNumber, style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
@@ -864,12 +830,12 @@ fun CreateOrderScreen(
 
                 ErrorLine(localError?.let { stringResource(it) } ?: error?.let { errorText(it) })
 
-                InkButton(stringResource(R.string.order_create_submit), onClick = {
-                    if (busy) return@InkButton
+                LimeActionButton(stringResource(R.string.order_create_submit), onClick = {
+                    if (busy) return@LimeActionButton
                     val invalidCustomer = if (useExistingCustomer) selectedCustomerId == null else customerName.isBlank()
                     if (invalidCustomer || cart.isEmpty()) {
                         localError = R.string.error_fill_all
-                        return@InkButton
+                        return@LimeActionButton
                     }
                     localError = null; error = null; busy = true
                     scope.launch {
@@ -1045,12 +1011,7 @@ private fun CustomerPaymentDialog(
 
 @Composable
 private fun FlatCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Ims.Surface,
-        border = BorderStroke(1.dp, Ims.Outline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    SoftSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             content()
         }
@@ -1071,17 +1032,7 @@ private fun MoneyLine(label: String, value: String, bold: Boolean = false, alert
 }
 
 @Composable
-private fun FilterChipPill(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Ims.Lime else Ims.SurfaceDim)
-            .pressable(onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = Ims.Ink)
-    }
-}
+private fun FilterChipPill(text: String, selected: Boolean, onClick: () -> Unit) = SoftChip(text, selected, onClick)
 
 @Composable
 private fun StagePickerDialog(
@@ -1162,7 +1113,7 @@ private fun OrderPaymentDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.order_add_payment)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },

@@ -572,4 +572,29 @@
     <string name="tile_password">Password</string>
     <string name="tile_open">Open</string>
     <string name="tile_bye">Leave app</string>
+    <!-- Bento summaries on ERP list pages -->
+    <string name="bento_orders_total">Total orders</string>
+    <string name="stat_confirmed">Confirmed</string>
+    <string name="stat_shipping">Shipping</string>
+    <string name="stat_completed">Done</string>
+    <string name="stat_with_due">With due</string>
+    <string name="stat_low_stock">Low stock</string>
+    <string name="stat_active">Active</string>
+    <string name="stat_in_stock">Items in stock</string>
+    <string name="stat_warehouses">Warehouses</string>
+    <string name="stat_in_transit">In transit</string>
+    <string name="stat_with_balance">With balance</string>
+    <string name="stat_with_phone">With phone</string>
+    <string name="stat_tracked">Tracked</string>
+    <string name="stat_providers">Couriers</string>
+    <string name="stat_waiting">Waiting</string>
+    <string name="stat_threads">Conversations</string>
+    <string name="stat_unread">Unread</string>
+    <string name="stat_mailboxes">Mailboxes</string>
+    <string name="stat_payouts">Payout requests</string>
+    <string name="stat_sales">Sales today</string>
+    <string name="stat_collected">Collected today</string>
+    <string name="stat_spent">Spent today</string>
+    <string name="stat_sms_sent_today">SMS sent today</string>
+    <string name="stat_failed">Failed</string>
 </resources>
