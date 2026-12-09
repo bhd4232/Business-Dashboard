@@ -36,7 +36,7 @@
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
-| GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
+| GET | `office/investment` | Investment Center (`OfficeFigures`); `?company=<id>` narrows to one company (C11, also on `office/home`) | ১ |
 | GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত (তথ্য, ID শেষ ৪, KYC, নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজ শুধু `investments.manage`); অনুমতি `investments.view` | ✅ ১ |
 | GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর (+ কাগজ, `investments.manage` হলে); অনুমতি `investments.view` | ✅ ১ |
 | GET | `office/groups`, `office/groups/{company}/{id}` | O22 গ্রুপ: তালিকা (এখনকার project, টাইমলাইনের জন্য ২৪টা project) আর একটা গ্রুপ (project, সদস্য, নোট, cycle-এর সতর্কতা); অনুমতি `investments.view`; শুধু দেখা | ✅ ৩ |

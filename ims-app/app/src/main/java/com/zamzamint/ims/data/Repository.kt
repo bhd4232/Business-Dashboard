@@ -1,5 +1,7 @@
 package com.zamzamint.ims.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.edit
@@ -115,11 +117,18 @@ class Repository(private val context: Context) {
     suspend fun resetPassword(by: String, contact: String, code: String, password: String, confirm: String): Session =
         save(call { it.resetPassword(ResetPasswordRequest(by, contact.trim(), code.trim(), password, confirm, deviceName)) })
 
-    suspend fun ceoHome(session: Session): CeoHome =
-        if (session.sample) SampleData.ceoHome else call { it.ceoHome() }
+    /** [narrowed] false = every company (the counters of the bar and the to-do list), whatever the picker says. */
+    suspend fun ceoHome(session: Session, narrowed: Boolean = false): CeoHome {
+        val company = if (narrowed) CompanyFilter.selected else null
+        return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company) else call { it.ceoHome(company) }
+    }
 
-    suspend fun investmentCenter(session: Session): InvestmentCenter =
-        if (session.sample) SampleData.investmentCenter else call { it.investmentCenter() }
+    suspend fun investmentCenter(session: Session): InvestmentCenter {
+        val company = CompanyFilter.selected
+        if (!session.sample) return call { it.investmentCenter(company) }
+        val all = SampleData.investmentCenter
+        return all.copy(companies = all.companies.filter { company == null || it.id == company }, selectedCompany = company)
+    }
 
     suspend fun investorHome(session: Session): InvestorHome =
         if (session.sample) SampleData.investorHome else call { it.investorHome() }
@@ -713,6 +722,7 @@ class Repository(private val context: Context) {
     }
 
     suspend fun clear() {
+        CompanyFilter.selected = null
         token = null
         context.sessionStore.edit { it.clear() }
         // Downloaded papers belong to the person who signed out.
@@ -767,6 +777,11 @@ class Repository(private val context: Context) {
  * Release builds never use this (BuildConfig.SAMPLE_MODE is false there), and every
  * screen filled from it shows a "SAMPLE DATA" badge.
  */
+/** C11: the company the office pages are narrowed to; null = all of them. Kept only while the app runs. */
+object CompanyFilter {
+    var selected by androidx.compose.runtime.mutableStateOf<Long?>(null)
+}
+
 object SampleData {
     val ceoUser = AppUser(
         id = 0,
@@ -809,10 +824,12 @@ object SampleData {
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
     val investmentCenter = InvestmentCenter(
         totals = listOf(CurrencyTotals("BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4)),
-        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3)),
+        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3), CompanyFigures(2, "Second Company", "BDT", "0.00", 0, 0)),
+        companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
     val investorHome = InvestorHome(
         name = "Investor",

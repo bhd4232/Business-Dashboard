@@ -45,8 +45,10 @@ class OfficeController extends Controller
             'todo' => $todo,
             'warehouse_in_stock' => $inStock,
             'warehouse_in_transit' => $inTransit,
-            'website_online' => OfficeWebsiteController::anyOnline($this->companies->for($request->attributes->get('mobile_app_user'))),
+            'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
             'companies' => count($rows),
+            'company_options' => $this->companyOptions($request),
+            'selected_company' => $this->selectedCompanyId($request),
         ]);
     }
 
@@ -75,7 +77,7 @@ class OfficeController extends Controller
         ];
         $transitShipmentStatuses = ['booked', 'shipped', 'in_transit', 'customs'];
 
-        foreach ($this->companies->for($user) as $company) {
+        foreach ($this->openCompanies($request) as $company) {
             if ($inStock && $inTransit) {
                 break;
             }
@@ -120,6 +122,8 @@ class OfficeController extends Controller
 
         return response()->json([
             'ok' => true,
+            'company_options' => $this->companyOptions($request),
+            'selected_company' => $this->selectedCompanyId($request),
             'totals' => $byCurrency,
             'companies' => array_map(fn (array $row): array => [
                 'id' => (int) $row['company']->getKey(),
@@ -158,12 +162,40 @@ class OfficeController extends Controller
         ]);
     }
 
+    /** C11 Company picker: every company this person may open, for the chips on the top of the pages. */
+    protected function companyOptions(Request $request): array
+    {
+        return $this->companies->for($request->attributes->get('mobile_app_user'))
+            ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
+            ->values()
+            ->all();
+    }
+
+    /** The company chosen with ?company=<id>, only when this person may open it; null = all of them. */
+    protected function selectedCompanyId(Request $request): ?int
+    {
+        $id = (int) $request->query('company', 0);
+
+        return $id > 0 && $this->companies->for($request->attributes->get('mobile_app_user'))->contains(fn ($company): bool => (int) $company->getKey() === $id)
+            ? $id
+            : null;
+    }
+
+    /** The companies the figures are read from: the chosen one, else every company this person may open. */
+    protected function openCompanies(Request $request)
+    {
+        $open = $this->companies->for($request->attributes->get('mobile_app_user'));
+        $id = $this->selectedCompanyId($request);
+
+        return $id === null ? $open : $open->filter(fn ($company): bool => (int) $company->getKey() === $id)->values();
+    }
+
     /** @return array{0: list<array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: string} */
     protected function read(Request $request): array
     {
         /** @var User $user */
         $user = $request->attributes->get('mobile_app_user');
-        $rows = $this->figures->perCompany($this->companies->for($user));
+        $rows = $this->figures->perCompany($this->openCompanies($request));
         $totals = $this->figures->totals($rows);
 
         // The main currency: taka when any company uses it, else the first one.

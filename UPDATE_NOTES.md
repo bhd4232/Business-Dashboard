@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS app: investor Profit history like the web's Payouts page
+## 2026-12-09 (latest) — IMS app: company picker (C11)
+
+Owner chose "Company বাছাই" first from the profile-and-business group (C6 invite link, C7 side picker, C10 profile photo wait for later; the photo needs a new database field, the link needs a server verification file).
+
+- **Server:** `OfficeController` reads `?company=` for `home` and `investment` (`openCompanies`, `selectedCompanyId`, `companyOptions`); a company the person may not open is ignored. Two new tests in `MobileAppApiTest`.
+- **App:** `CompanyFilter` (in memory), `CompanyPicker` chips on `CeoHomeScreen` and `InvestmentCenterScreen`; the Approvals counter and the to-do list still count every company. Sample mode has two companies.
+- **Verified:** `php artisan test --filter=MobileAppApiTest` 34 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not yet seen on the phone** (none connected). Investor side is not narrowed: the investor home adds up by currency, a company filter there needs a server change first.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-08 — IMS app: investor Profit history like the web's Payouts page
 
 Owner: "do any other work that is left, like the investor portal". Compared the web `Investor/Pages/Payouts.php` with the app: the app was missing capital returned, the reference and "Your choice".
 

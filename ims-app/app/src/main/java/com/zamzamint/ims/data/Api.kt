@@ -137,7 +137,13 @@ data class CeoHome(
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,
     @SerialName("website_online") val websiteOnline: Boolean? = null,
     val companies: Int = 1,
+    // C11 company picker: every company this person may open, and the one the figures are narrowed to (null = all).
+    @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
+    @SerialName("selected_company") val selectedCompany: Long? = null,
 )
+
+@Serializable
+data class CompanyOption(val id: Long, val name: String)
 
 @Serializable
 data class CurrencyTotals(
@@ -161,7 +167,12 @@ data class CompanyFigures(
 )
 
 @Serializable
-data class InvestmentCenter(val totals: List<CurrencyTotals>, val companies: List<CompanyFigures>)
+data class InvestmentCenter(
+    val totals: List<CurrencyTotals>,
+    val companies: List<CompanyFigures>,
+    @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
+    @SerialName("selected_company") val selectedCompany: Long? = null,
+)
 
 @Serializable
 data class InvestorHome(
@@ -1025,10 +1036,10 @@ interface ImsApi {
     suspend fun changePassword(@Body body: ChangePasswordRequest): TokenResponse
 
     @GET("api/v1/app/office/home")
-    suspend fun ceoHome(): CeoHome
+    suspend fun ceoHome(@Query("company") company: Long? = null): CeoHome
 
     @GET("api/v1/app/office/investment")
-    suspend fun investmentCenter(): InvestmentCenter
+    suspend fun investmentCenter(@Query("company") company: Long? = null): InvestmentCenter
 
     @GET("api/v1/app/investor/home")
     suspend fun investorHome(): InvestorHome

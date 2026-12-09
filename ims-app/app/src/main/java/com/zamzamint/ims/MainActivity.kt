@@ -390,7 +390,7 @@ fun ImsApp() {
                 val titles = mapOf(
                     CeoArea.Warehouse to stringResource(R.string.tile_warehouse),
                 )
-                CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut) { area ->
+                CeoHomeScreen(s, load = { repo.ceoHome(s, narrowed = true).also { if (it.selectedCompany == null) pending = it.officePending } }, onSignedOut = ::signedOut) { area ->
                     when (area) {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)

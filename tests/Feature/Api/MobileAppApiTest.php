@@ -331,6 +331,41 @@ class MobileAppApiTest extends TestCase
         $this->assertSame([$alpha->id], array_column($response->json('companies'), 'id'));
     }
 
+    public function test_company_picker_narrows_the_office_figures_to_one_company(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $gamma = $this->imsCompany('Gamma');
+        $token = $this->tokenFor($this->staffOf($alpha, 'super_admin'));
+
+        $all = $this->getJson('/api/v1/app/office/investment', $this->bearer($token))->assertOk();
+        $this->assertContains($gamma->id, array_column($all->json('companies'), 'id'));
+        $this->assertContains($alpha->id, array_column($all->json('companies'), 'id'));
+        $this->assertContains($gamma->id, array_column($all->json('company_options'), 'id'));
+        $this->assertNull($all->json('selected_company'));
+
+        $one = $this->getJson('/api/v1/app/office/investment?company='.$gamma->id, $this->bearer($token))->assertOk();
+        $this->assertSame([$gamma->id], array_column($one->json('companies'), 'id'));
+        $this->assertSame($gamma->id, $one->json('selected_company'));
+        $this->assertGreaterThanOrEqual(2, count($one->json('company_options')));
+
+        $this->getJson('/api/v1/app/office/home?company='.$alpha->id, $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('companies', 1)
+            ->assertJsonPath('selected_company', $alpha->id);
+    }
+
+    public function test_company_picker_never_opens_a_company_the_person_may_not_open(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $gamma = $this->imsCompany('Gamma');
+        $manager = $this->staffOf($alpha, 'manager');
+
+        $response = $this->getJson('/api/v1/app/office/investment?company='.$gamma->id, $this->bearer($this->tokenFor($manager)))->assertOk();
+
+        $this->assertNull($response->json('selected_company'));
+        $this->assertSame([$alpha->id], array_column($response->json('companies'), 'id'));
+    }
+
     public function test_investor_home_shows_only_the_persons_own_money(): void
     {
         $company = $this->portalCompany('Beta');

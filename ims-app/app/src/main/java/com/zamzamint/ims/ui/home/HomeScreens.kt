@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,8 @@ import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CeoHome
+import com.zamzamint.ims.data.CompanyFilter
+import com.zamzamint.ims.data.CompanyOption
 import com.zamzamint.ims.data.InvestmentCenter
 import com.zamzamint.ims.data.InvestorHome
 import com.zamzamint.ims.data.Money
@@ -67,6 +70,7 @@ import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LimeAvatar
 import com.zamzamint.ims.ui.components.LimeHighlightCard
 import com.zamzamint.ims.ui.components.LocalBarSpace
+import com.zamzamint.ims.ui.components.GlassChip
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PastelBadge
@@ -142,7 +146,27 @@ enum class CeoArea {
 @Composable
 fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, onOpen: (CeoArea) -> Unit) {
     PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }) {
-        Loadable(load, onSignedOut) { home -> CeoBody(home, onOpen) }
+        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { home ->
+            Column {
+                CompanyPicker(home.companyOptions, home.selectedCompany)
+                CeoBody(home, onOpen)
+            }
+        }
+    }
+}
+
+/** C11: "All" and one chip per company; shown only when the person can open more than one company. */
+@Composable
+fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
+    if (options.size < 2) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassChip(stringResource(R.string.filter_all), selected == null, { CompanyFilter.selected = null })
+        options.forEach { option ->
+            GlassChip(option.name, selected == option.id, { CompanyFilter.selected = option.id })
+        }
     }
 }
 
@@ -303,7 +327,12 @@ enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Sett
 @Composable
 fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
     PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }) {
-        Loadable(load, onSignedOut) { data -> InvestmentBody(data, onBack, onOpen) }
+        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { data ->
+            Column {
+                CompanyPicker(data.companyOptions, data.selectedCompany)
+                InvestmentBody(data, onBack, onOpen)
+            }
+        }
     }
 }
 

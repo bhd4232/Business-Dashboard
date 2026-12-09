@@ -58,7 +58,7 @@ Login screen একটাই। Login-এর পর server জানায় `r
 | C8 | Notifications | সব নোটিফিকেশনের তালিকা, পড়া/না পড়া, চাপলে সংশ্লিষ্ট page | `ImsNotifier` | ✅ তালিকা · 🔵 push |
 | C9 | Settings ("More" tab) | ভাষা (বাংলা/English), নোটিফিকেশন চালু/বন্ধ, অ্যাপ লক (আঙুলের ছাপ), Sign out | — | ✅ Profile, ভাষা (Android 13+; পুরোনো ফোনে ফোনের ভাষা), Sign out · 🔵 নোটিফিকেশন সুইচ, অ্যাপ লক |
 | C10 | Profile | নাম, ফোন/ই-মেইল (শুধু দেখা), পাসওয়ার্ড বদল | `InvestorPortalAccountService`, Filament `EditProfile` | ✅ (ছবি 🔵) |
-| C11 | Business বদলানো | একাধিক company থাকলে উপরে company picker | `ImsOfficeCompanies`, `InvestorBusinessSwitchService` | 🔵 |
+| C11 | Business বদলানো | একাধিক company থাকলে উপরে company picker | `ImsOfficeCompanies`, `InvestorBusinessSwitchService` | ✅ অফিস দিক (CEO হোম + Investment Center, 2026-12-09); 🔵 ইনভেস্টর দিক |
 | C12 | No internet / Error | বন্ধুত্বপূর্ণ বার্তা + "আবার চেষ্টা" | — | ✅ (সাধারণ) |
 
 ### ৩.২ CEO / Office অংশ

@@ -2,6 +2,8 @@
 
 ### Added
 
+- **IMS app: company picker on the CEO home and the Investment Center (C11).** When a person can open more than one company, a row of chips ("All" and one per company) narrows the figures to that company. The server takes an optional `?company=<id>` on `office/home` and `office/investment`, honours it only for a company the person may open (otherwise it shows all), and sends `company_options` and `selected_company`. No new rule: the same per-company figures, just fewer companies. The choice lives only while the app runs.
+
 - **IMS app: the investor's Profit history shows what the website shows.** Each payout now also has the capital returned (or "Stays invested"), the payment reference and the investor's choice for the next cycle (Withdraw / Reinvest / Partial reinvest), from the same `InvestorPortfolio::payouts` rows as the web's Payouts page. The payment screenshot is still website-only.
 - **IMS app: built-in e-mail inbox for the executive (owner, 2026-12-08).** "Email inbox" is now the first row of "More work" on the CEO home. It uses the website's mailboxes (connected by the owner in "Email inbox settings") and the web's permissions: `crm.view` to read, `crm.manage` to answer or write.
   - **Inbox:** unread count, number of mailboxes and conversations, Inbox / Sent, a chip per mailbox with its unread count, search, and each conversation with its mailbox.
