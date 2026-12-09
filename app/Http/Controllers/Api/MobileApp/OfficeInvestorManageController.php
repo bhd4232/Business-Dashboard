@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\InvestmentDocument;
+use App\Ims\Onboarding\NomineeService;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorNominee;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
@@ -28,12 +30,21 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * (docs/mobile-app/ARCHITECTURE.md O3 / O7). The web's own rules, nothing new:
  *
  * - Adding follows ERP → Investments → Investors → New (InvestorResource::form and
- *   CreateInvestor): `investments.manage`; a person (a company investor stays on the
- *   web); name, phone and NID / passport required; the phone once per company
- *   (CompanyScopedUnique) and the NID once per company (Investor::booted checks it
- *   again); the NID paper copies are saved as the "investor_nid" category in the
- *   company's private storage, exactly like the form's "Paper copies" upload.
- *   Nominees stay optional, as on the web, and are added on the web.
+ *   CreateInvestor): `investments.manage`; name and phone required, the phone once per
+ *   company (CompanyScopedUnique).
+ *   - A person: NID / passport required, once per company (Investor::booted checks it
+ *     again); nominees optional, one to five, shares adding up to 100% (NomineeService).
+ *   - A company: trade licence, TIN and the authorised representative's name,
+ *     designation, NID and phone required, the licence and TIN once per company
+ *     (Investor::checkCompanyDetails); no nominees (owner 2026-11-28).
+ *   - Paper copies are saved in the company's private storage under the same categories
+ *     as the form's "Paper copies" upload (a person's and a company's papers differ).
+ * - Nominees of a person are replaced all at once, as the web's "Edit nominees".
+ * - A new project follows ERP → Investments → Projects → New (InvestmentProjectResource):
+ *   `investments.manage`; the code is made on save; the three profit shares must add up to
+ *   100% (InvestmentProject::booted checks it again); "Settled" cannot be chosen. Fund
+ *   sources, the investment window, a purchase link and the company's own contribution
+ *   stay on the web.
  * - Papers are shown to `investments.manage` only ("only users who can manage
  *   investments can see them", InvestorResource), and every download is logged.
  */
@@ -65,22 +76,43 @@ class OfficeInvestorManageController extends Controller
                 'key' => (string) $company->getKey(),
                 'label' => (string) $company->name,
             ])->values()->all(),
+            'max_nominees' => InvestorNominee::MAX,
+            'durations' => collect(InvestmentProject::DURATIONS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
+            'project_statuses' => collect(InvestmentProject::STATUSES)->except('settled')->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
+            // The web form's defaults (InvestmentProjectResource::form).
+            'default_shares' => ['investor' => '40', 'channel_partner' => '10', 'company' => '50'],
         ]);
     }
 
     public function store(Request $request, int $company): JsonResponse
     {
         return $this->inCompany($request, $company, function (Company $company) use ($request): JsonResponse {
+            $isCompany = $request->input('investor_type') === Investor::TYPE_COMPANY;
             $validator = Validator::make($request->all(), [
+                'investor_type' => ['nullable', 'in:'.implode(',', array_keys(Investor::TYPES))],
                 'name' => ['required', 'string', 'max:255'],
-                'guardian_name' => ['nullable', 'string', 'max:255'],
-                'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
                 'phone' => ['required', 'string', 'max:40'],
                 'email' => ['nullable', 'email', 'max:255'],
-                'nid_number' => ['required', 'string', 'max:40'],
                 'address' => ['nullable', 'string', 'max:2000'],
+                // A person
+                'guardian_name' => ['nullable', 'string', 'max:255'],
+                'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
+                'nid_number' => [$isCompany ? 'nullable' : 'required', 'string', 'max:40'],
                 'nid_files' => ['nullable', 'array', 'max:10'],
                 'nid_files.*' => self::FILE_RULE,
+                // A company
+                'trade_licence_number' => [$isCompany ? 'required' : 'nullable', 'string', 'max:80'],
+                'tin_number' => [$isCompany ? 'required' : 'nullable', 'string', 'max:40'],
+                'representative_name' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
+                'representative_designation' => [$isCompany ? 'required' : 'nullable', 'string', 'max:120'],
+                'representative_nid' => [$isCompany ? 'required' : 'nullable', 'string', 'max:40'],
+                'representative_phone' => [$isCompany ? 'required' : 'nullable', 'string', 'max:40'],
+                'trade_licence_files' => ['nullable', 'array', 'max:10'],
+                'trade_licence_files.*' => self::FILE_RULE,
+                'tin_files' => ['nullable', 'array', 'max:10'],
+                'tin_files.*' => self::FILE_RULE,
+                'representative_nid_files' => ['nullable', 'array', 'max:10'],
+                'representative_nid_files.*' => self::FILE_RULE,
             ]);
 
             if ($validator->fails()) {
@@ -93,39 +125,72 @@ class OfficeInvestorManageController extends Controller
                 return $this->refusedMessage(__('validation.unique', ['attribute' => __('phone')]));
             }
 
-            $owner = Investor::query()->where('nid_hash', InvestorIdentity::hash($data['nid_number']) ?? '-')->first();
+            if (! $isCompany) {
+                $owner = Investor::query()->where('nid_hash', InvestorIdentity::hash($data['nid_number']) ?? '-')->first();
 
-            if ($owner) {
-                return $this->refusedMessage(__('This NID / passport number already belongs to investor :name.', ['name' => $owner->name]));
+                if ($owner) {
+                    return $this->refusedMessage(__('This NID / passport number already belongs to investor :name.', ['name' => $owner->name]));
+                }
             }
 
-            /** @var list<UploadedFile> $files */
-            $files = array_values(array_filter((array) $request->file('nid_files', [])));
+            $nominees = $isCompany ? [] : $this->nomineeRows($request->input('nominees'));
 
             try {
-                $investor = DB::transaction(function () use ($company, $data, $files, $request): Investor {
+                app(NomineeService::class)->validate($nominees);
+            } catch (ValidationException $exception) {
+                return $this->refusedMessage((string) collect($exception->errors())->flatten()->first());
+            }
+
+            // Upload field => document category, a person's papers and a company's papers apart (InvestorResource).
+            $papers = $isCompany
+                ? ['trade_licence_files' => InvestmentDocument::CATEGORY_TRADE_LICENCE, 'tin_files' => InvestmentDocument::CATEGORY_TIN_CERTIFICATE, 'representative_nid_files' => InvestmentDocument::CATEGORY_REPRESENTATIVE_NID]
+                : ['nid_files' => InvestmentDocument::CATEGORY_INVESTOR_NID];
+
+            $clean = fn (string $key): ?string => filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
+
+            try {
+                $investor = DB::transaction(function () use ($company, $data, $papers, $request, $isCompany, $clean, $nominees): Investor {
                     $investor = Investor::query()->create([
                         'company_id' => $company->getKey(),
-                        'investor_type' => Investor::TYPE_INDIVIDUAL,
+                        'investor_type' => $isCompany ? Investor::TYPE_COMPANY : Investor::TYPE_INDIVIDUAL,
                         'name' => trim($data['name']),
-                        'guardian_name' => filled($data['guardian_name'] ?? null) ? trim($data['guardian_name']) : null,
-                        'date_of_birth' => $data['date_of_birth'] ?? null,
                         'phone' => trim($data['phone']),
-                        'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
-                        'nid_number' => trim($data['nid_number']),
-                        'address' => filled($data['address'] ?? null) ? trim($data['address']) : null,
+                        'email' => $clean('email'),
+                        'address' => $clean('address'),
+                        ...($isCompany ? [
+                            'trade_licence_number' => $clean('trade_licence_number'),
+                            'tin_number' => $clean('tin_number'),
+                            'representative_name' => $clean('representative_name'),
+                            'representative_designation' => $clean('representative_designation'),
+                            'representative_nid' => $clean('representative_nid'),
+                            'representative_phone' => $clean('representative_phone'),
+                        ] : [
+                            'guardian_name' => $clean('guardian_name'),
+                            'date_of_birth' => $data['date_of_birth'] ?? null,
+                            'nid_number' => $clean('nid_number'),
+                        ]),
                     ]);
 
                     $disk = $this->storage->privateDiskName();
                     $directory = $this->storage->privateDirectory($company, 'investment-documents');
 
-                    foreach ($files as $file) {
-                        $investor->documents()->create([
-                            'company_id' => $company->getKey(),
-                            'category' => InvestmentDocument::CATEGORY_INVESTOR_NID,
-                            'file_path' => $file->store($directory, $disk),
-                            'uploaded_by' => $this->user($request)->getKey(),
-                        ]);
+                    foreach ($papers as $field => $category) {
+                        /** @var list<UploadedFile> $files */
+                        $files = array_values(array_filter((array) $request->file($field, [])));
+
+                        foreach ($files as $file) {
+                            $investor->documents()->create([
+                                'company_id' => $company->getKey(),
+                                'category' => $category,
+                                'file_path' => $file->store($directory, $disk),
+                                'uploaded_by' => $this->user($request)->getKey(),
+                            ]);
+                        }
+                    }
+
+                    // One to five nominees (owner 2026-11-28); a company has none (CreateInvestor).
+                    if ($nominees !== []) {
+                        app(NomineeService::class)->replace($investor, $nominees, 'staff');
                     }
 
                     return $investor;
@@ -136,6 +201,106 @@ class OfficeInvestorManageController extends Controller
 
             return response()->json(['ok' => true, 'message' => __('Saved'), 'id' => (int) $investor->getKey(), 'company_id' => (int) $company->getKey()]);
         });
+    }
+
+    /** The web's "Edit nominees" (NomineesRelationManager): the whole list is replaced at once. */
+    public function nominees(Request $request, int $company, int $investor): JsonResponse
+    {
+        return $this->inCompany($request, $company, function () use ($request, $investor): JsonResponse {
+            $record = Investor::query()->findOrFail($investor);
+
+            if ($record->isCompany()) {
+                return $this->refusedMessage(__('A company investor has no nominees.'));
+            }
+
+            try {
+                app(NomineeService::class)->replace($record, $this->nomineeRows($request->input('nominees')), 'staff');
+            } catch (ValidationException $exception) {
+                return $this->refusedMessage((string) collect($exception->errors())->flatten()->first());
+            }
+
+            return response()->json(['ok' => true, 'message' => __('Nominees saved')]);
+        });
+    }
+
+    /** ERP → Investments → Projects → New, the fields a phone needs (InvestmentProjectResource::form). */
+    public function storeProject(Request $request, int $company): JsonResponse
+    {
+        return $this->inCompany($request, $company, function (Company $company) use ($request): JsonResponse {
+            $validator = Validator::make($request->all(), [
+                'name' => ['required', 'string', 'max:255'],
+                'deal_reference' => ['nullable', 'string', 'max:255'],
+                'duration_type' => ['required', 'in:'.implode(',', array_keys(InvestmentProject::DURATIONS))],
+                'trade_cycle_days' => ['nullable', 'required_if:duration_type,custom_days', 'integer', 'min:1'],
+                'start_date' => ['required', 'date'],
+                'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+                'target_amount' => ['nullable', 'numeric', 'min:0'],
+                'investor_share_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+                'channel_partner_share_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+                'company_share_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+                'status' => ['required', 'in:'.implode(',', array_keys(array_diff_key(InvestmentProject::STATUSES, ['settled' => true])))],
+                'description' => ['nullable', 'string', 'max:5000'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->refusedMessage((string) $validator->errors()->first());
+            }
+
+            $data = $validator->validated();
+            $total = (float) $data['investor_share_percent'] + (float) $data['channel_partner_share_percent'] + (float) $data['company_share_percent'];
+
+            if (abs($total - 100) > 0.001) {
+                return $this->refusedMessage(__('Investor, channel partner, and company shares must total exactly 100%.'));
+            }
+
+            try {
+                $project = InvestmentProject::query()->create([
+                    'company_id' => $company->getKey(),
+                    'name' => trim($data['name']),
+                    'deal_reference' => filled($data['deal_reference'] ?? null) ? trim($data['deal_reference']) : null,
+                    'duration_type' => $data['duration_type'],
+                    'trade_cycle_days' => $data['duration_type'] === 'custom_days' ? (int) $data['trade_cycle_days'] : null,
+                    'start_date' => $data['start_date'],
+                    'end_date' => $data['end_date'] ?? null,
+                    'target_amount' => $data['target_amount'] ?? null,
+                    'company_contribution_amount' => 0,
+                    'investor_share_percent' => $data['investor_share_percent'],
+                    'channel_partner_share_percent' => $data['channel_partner_share_percent'],
+                    'company_share_percent' => $data['company_share_percent'],
+                    'status' => $data['status'],
+                    'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refusedMessage((string) collect($exception->errors())->flatten()->first());
+            }
+
+            return response()->json(['ok' => true, 'message' => __('Saved'), 'id' => (int) $project->getKey(), 'company_id' => (int) $company->getKey(), 'code' => (string) $project->project_code]);
+        });
+    }
+
+    /**
+     * Nominee rows from the phone: a JSON list (a multipart form sends it as text) or an array.
+     *
+     * @return list<array{name: string, relation: ?string, phone: ?string, nid: ?string, address: ?string, share_percent: float}>
+     */
+    protected function nomineeRows(mixed $input): array
+    {
+        if (is_string($input)) {
+            $input = json_decode($input, true);
+        }
+
+        return collect(is_array($input) ? $input : [])
+            ->filter(fn ($row): bool => is_array($row) && filled($row['name'] ?? null))
+            ->map(fn (array $row): array => [
+                'name' => mb_substr(trim((string) $row['name']), 0, 255),
+                'relation' => filled($row['relation'] ?? null) ? mb_substr(trim((string) $row['relation']), 0, 100) : null,
+                'phone' => filled($row['phone'] ?? null) ? mb_substr(trim((string) $row['phone']), 0, 30) : null,
+                'nid' => filled($row['nid'] ?? null) ? mb_substr(trim((string) $row['nid']), 0, 40) : null,
+                'address' => filled($row['address'] ?? null) ? mb_substr(trim((string) $row['address']), 0, 500) : null,
+                'share_percent' => max(0, min(100, (float) ($row['share_percent'] ?? 100))),
+            ])
+            ->values()
+            ->all();
     }
 
     /** O7 Documents: the latest investment papers of every company, newest first. */

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Add
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -452,14 +453,20 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 
 /** O5 Projects: running first, then open, closed, settled. */
 @Composable
-fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ProjectRow) -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
+fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (ProjectRow) -> Unit) {
+    // A new project needs `investments.manage`, as on the web (InvestmentProjectResource::canCreate).
+    val add = onAdd?.takeIf { session.user.hasPermission("investments.manage") }
+    PageFrame(
+        stringResource(R.string.projects_title), session, onBack, art = if (add == null) "ill_my_projects" else null,
+        action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(Icons.Rounded.Add, stringResource(R.string.project_add), it) } },
+    ) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, header = {
                 BentoSummary(
                     value = rows.size.toString(),
                     label = stringResource(R.string.projects_title),
                     icon = Icons.Rounded.Work,
+                    action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = Icons.Rounded.Add) } },
                     stats = listOf(
                         BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime),
                         BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber),
@@ -753,11 +760,18 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
                     Title(p.project ?: "—")
                     Muted(listOfNotNull(p.paidAt, p.company.takeIf { it.isNotBlank() }).joinToString(" · "))
                     Spacer(Modifier.height(4.dp))
+                    Line(stringResource(R.string.payout_capital_returned), if (p.staysInvested) stringResource(R.string.payout_stays_invested) else Money.full(p.principalReturned, p.currency))
                     Line(stringResource(R.string.profit_share), Money.full(p.profitShare, p.currency))
                     Line(stringResource(R.string.total_payout), Money.full(p.totalPayout, p.currency))
+                    p.paymentReference?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.reference, it)) }
                     Pills {
                         if (p.paymentStatus == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
                         else StatusPill(stringResource(R.string.payout_pending), PillTone.Amber)
+                        when (p.election) {
+                            "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
+                            "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
+                            "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                        }
                     }
                 }
             }

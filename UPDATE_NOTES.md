@@ -46,6 +46,67 @@ Owner asked for a full redesign of the Staff side only (CEO 3D home and Investor
 - **Verified:** mockup rendered with Playwright and checked by eye.
 
 Commit status: committed and pushed to `feature/ims-app-staff-design`.
+## 2026-12-08 — IMS app: investor Profit history like the web's Payouts page
+
+Owner: "do any other work that is left, like the investor portal". Compared the web `Investor/Pages/Payouts.php` with the app: the app was missing capital returned, the reference and "Your choice".
+
+- **Server:** `Api\MobileApp\InvestorController::payouts` also sends `payment_reference` and `election` (already in `InvestorPortfolio::payouts`).
+- **App:** `PayoutRow` gets `stays_invested`, `payment_reference`, `election`; `PayoutsScreen` (Pages.kt) shows capital returned / "Stays invested", "Ref:", and a "Your choice" pill. 5 new strings in EN + BN.
+- **Still website-only:** the payment screenshot and the printable report per payout (they need a token download route; noted in NEXT-SESSION.md).
+- **Verified:** `MobileAppInvestorIsolationTest` checks the two new keys; `php artisan test --filter="MobileAppInvestor|ImsAppStringsParity|TranslationParity"` 33 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not seen on the phone** (the owner had taken the phone away).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push).
+
+## 2026-12-08 — IMS docs: list of the work still left
+
+- `docs/mobile-app/NEXT-SESSION.md` now lists what is still not done: phone checks (company investor, nominees, new project), phase-2 pages that exist on the web but not in the app (statement and slip PDFs, project photos, profile photo, business switch, invite link, role choice), what needs the owner (group actions, Firebase, channel partner), and other agents' branches (Warehouse, Staff design). Documentation only.
+- Full `php artisan test` on this PC: only the known local failures (Backup*, OrderSummaryCardPdfTest, …, listed in NEXT-SESSION.md §1) were seen.
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push); `main` not touched.
+
+## 2026-12-08 — IMS Android app: e-mail inbox on the CEO home
+
+Owner decision (CONTEXT.md, 2026-12-08): a built-in e-mail inbox as the first tile of "More work"; the owner connects the mailboxes himself. Built on the existing `OfficeEmailSmsController` (threads, one thread, reply, compose); nothing new on the server except `mailbox_id` on each thread row.
+
+- **Server:** `OfficeEmailSmsController::threads` sends `mailbox_id`; `MobileAppEmailResellersApiTest` checks it.
+- **App:** new `ui/pages/EmailInboxScreens.kt` (`EmailInboxScreen`: summary, Inbox / Sent, mailbox chips, search, conversation cards; `EmailConversationScreen`: header, bubbles, reply; compose dialog with the "From" mailbox). `CeoArea.Inbox` is the first row of the CEO "More work". Routes `inbox`, `inbox/{company}/{id}`. Sample mode has 2 mailboxes and 3 conversations. The staff Email & SMS page (`OperationsScreens.kt`) was not touched, because the Staff design is being redone on another PC.
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php`, `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt`, `ui/home/HomeScreens.kt`, `MainActivity.kt`, `data/Api.kt`, `data/Repository.kt`, both `strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 129 passed, 1 failed once (`MobileAppOfficeInvestorManageTest` › office adds an investor with NID scans); that file then passed 3 runs out of 3 and was not changed here, so it looks flaky. `assembleDebug` and `testDebugUnitTest` pass. **Checked on the Nokia G10 (sample, "Open as CEO"):** the "Email inbox" row, the inbox (summary, chips, search, cards) and a conversation with the reply box.
+
+Commit status: committed and pushed to `feature/ims-mobile-app`.
+
+## 2026-12-08 — IMS docs: Staff design task for another PC
+
+- New `docs/mobile-app/STAFF-DESIGN-TASK.md` (written by the Staff UI planning session): the Staff portal design is done on another PC, branch `feature/ims-app-staff-design`; `CONTEXT.md` says this PC leaves `StaffHomeScreen.kt` and `ui/staff/` alone meanwhile. Documentation only.
+
+Commit status: committed to `feature/ims-mobile-app`; push waits for the owner.
+
+## 2026-12-08 — IMS Android app: Investment by group
+
+Owner approved the HTML flow (`docs/mobile-app/mockups/investment-flow.html`) and said "start". The group rules were read from `InvestorGroupResource`, `ViewInvestorGroup`, `InvestorGroup`, `InvestorGroupMember` and `InvestorGroupService`; nothing new was made up and nothing can be changed from the app yet (start group, add member, next project stay on the website).
+
+- **Server:** new `OfficeGroupsController` (extends `OfficeRecordsController`): `groups` (list with the current project and up to 24 projects for the timeline) and `group` (projects with settlement status, members with KYC and `leaves_after_sequence`, notes, `InvestorGroupResource::cycleNote()`); permission `investments.view`, another company's group is 404. `OfficeRecordsController`: investor rows have `groups`, project rows `group_id`, `sequence`, `company_contribution` and the split. `OfficeMoneyOutController::settlementRow` has `group_id`.
+- **App:** new `GroupScreens.kt` (Groups list + timeline, pins kept on the phone per person, Group page, `MemberTable`, 3D `MoneyRing`, `GroupChips`); Investment Center rearranged (documents as a small icon); Investors page uses group chips + table; project page shows the ring and its group; Profit distribution picks a group. Routes `groups`, `groups/{company}/{id}`. Sample mode has 4 groups.
+- **Verified:** new `tests/Feature/Api/MobileAppOfficeGroupsTest.php` (2 tests); `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 130 passed; `assembleDebug` and `testDebugUnitTest` pass; `--filter="InvestorGroup|Group|MobileApp|Settlement|TranslationParity|ImsAppStringsParity|MultiCompanyIsolation"` 379 passed. Full `php artisan test` started after the last change (result in the session report). **Checked on the Nokia G10 (sample, "Open as CEO"):** Investment Center, Groups list + pin + timeline, G1 page, project ring, Investors with G1 chip, Profit distribution with G1. The last small fix (a dash instead of "No investment" in the table) was not seen on the phone (it was lying sideways).
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
+
+## 2026-12-08 — IMS Android app: company investors, nominees and new projects
+
+Owner asked to add company investors, nominees and new projects from the app, following the web's rules (read from code, nothing new).
+
+- **Server:** `OfficeInvestorManageController`
+  - `store` takes `investor_type` (company fields and papers as `InvestorResource::form`, `Investor::checkCompanyDetails`; nominees for a person through `NomineeService`).
+  - New `nominees` (`POST office/investors/{c}/{id}/nominees`, the web's "Edit nominees"; refused for a company investor).
+  - New `storeProject` (`POST office/projects/{c}`, `InvestmentProjectResource::form` fields; split = 100, no "settled").
+  - `new-options` also sends durations, project statuses, the default split and the nominee maximum.
+  - `OfficeRecordsController::investor` sends the company fields, and nominee phone / NID / address to `investments.manage` only (so the app can send the full list back).
+  - New lang key "A company investor has no nominees." (EN + BN).
+- **App:** new `InvestmentFormScreens.kt` (`AddInvestorScreen` moved here with Person / Company, `NomineeEditor`, `EditNomineesScreen`, `AddProjectScreen`); investor page shows company details and "Edit nominees"; Projects has "+" (white pill in the summary). New routes `investors/{company}/{id}/nominees`, `projects/add`.
+- **Docs:** `WAREHOUSE-AGENT-TASK.md` (helper agent's Warehouse task) and the e-mail inbox decision in `CONTEXT.md`.
+- **Verified:** 4 new feature tests in `MobileAppOfficeInvestorManageTest`; `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 128 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not yet seen on the phone** (the phone was disconnected).
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed (owner decides).
 
 ## 2026-12-08 — IMS Android app: Investment pages checked on the phone
 

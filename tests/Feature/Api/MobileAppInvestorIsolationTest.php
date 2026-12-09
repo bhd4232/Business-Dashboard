@@ -62,6 +62,9 @@ class MobileAppInvestorIsolationTest extends TestCase
         $payoutKeys = array_column($payouts, 'key');
         $this->assertContains("{$company->id}-{$dataA['payout']->id}", $payoutKeys);
         $this->assertNotContains("{$company->id}-{$dataB['payout']->id}", $payoutKeys);
+        // The row carries the reference and the next-cycle choice, as the web's Payouts page.
+        $this->assertArrayHasKey('payment_reference', $payouts[0]);
+        $this->assertArrayHasKey('election', $payouts[0]);
 
         // Statement: only A's project entries, never B's.
         $statement = $this->getJson('/api/v1/app/investor/statement', $headersA)->assertOk()->json('items');

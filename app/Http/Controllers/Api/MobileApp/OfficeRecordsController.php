@@ -45,7 +45,7 @@ class OfficeRecordsController extends Controller
         // "Lifetime invested" as the web's investor list, without money still waiting to be confirmed (not invested yet).
         $items = $this->eachCompany($request, 'investments.view', fn (Company $company): array => Investor::query()
             ->withSum(['investments' => fn (Builder $query) => $query->where('status', '!=', Investment::STATUS_PENDING)], 'amount')
-            ->with('investments:id,investor_id,status')
+            ->with(['investments:id,investor_id,status', 'groupMemberships' => fn ($query) => $query->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)->with('group:id,group_code')])
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', '%'.$search.'%')
                 ->orWhere('phone', 'like', '%'.$search.'%')))
@@ -60,6 +60,11 @@ class OfficeRecordsController extends Controller
                 'kyc_status' => (string) $investor->kyc_status,
                 'status' => $investor->investmentStatus(),
                 'lifetime_invested' => $this->decimal($investor->investments_sum_amount ?? 0),
+                // The groups this investor is in now (not those left), for the app's group chips.
+                'groups' => $investor->groupMemberships->map(fn (InvestorGroupMember $member): array => [
+                    'id' => (int) $member->group_id,
+                    'code' => (string) $member->group?->group_code,
+                ])->unique('id')->values()->all(),
             ])->all());
 
         if ($items === null) {
@@ -103,7 +108,15 @@ class OfficeRecordsController extends Controller
                     'name' => (string) $nominee->name,
                     'relation' => $nominee->relation,
                     'share_percent' => $nominee->share_percent === null ? null : (float) $nominee->share_percent,
+                    // The web's "Edit nominees" form shows these to `investments.manage` only; the app
+                    // sends the whole list back when it saves, so nothing is lost.
+                    ...($canManage ? ['phone' => $nominee->phone, 'nid' => $nominee->nid, 'address' => $nominee->address] : []),
                 ])->values()->all(),
+                'trade_licence_number' => $record->isCompany() ? $record->trade_licence_number : null,
+                'tin_number' => $record->isCompany() ? $record->tin_number : null,
+                'representative_name' => $record->isCompany() ? $record->representative_name : null,
+                'representative_designation' => $record->isCompany() ? $record->representative_designation : null,
+                'representative_phone' => $record->isCompany() ? $record->representative_phone : null,
                 'bank_accounts' => (int) $record->bank_accounts_count,
                 'can_manage' => $canManage,
                 'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
@@ -303,6 +316,12 @@ class OfficeRecordsController extends Controller
             'name' => (string) $project->name,
             'status' => (string) $project->status,
             'group' => $project->group ? trim($project->group->group_code.' — '.$project->group->name, ' —') : null,
+            'group_id' => $project->group_id === null ? null : (int) $project->group_id,
+            'sequence' => $project->sequence_in_group === null ? null : (int) $project->sequence_in_group,
+            'company_contribution' => $this->decimal($project->company_contribution_amount),
+            'investor_share_percent' => (float) $project->investor_share_percent,
+            'channel_partner_share_percent' => (float) $project->channel_partner_share_percent,
+            'company_share_percent' => (float) $project->company_share_percent,
             'target' => $project->target_amount === null ? null : $this->decimal($project->target_amount),
             'invested' => $this->decimal($project->totalInvested()),
             'start_date' => $project->start_date?->toDateString(),

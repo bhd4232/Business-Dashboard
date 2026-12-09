@@ -5,8 +5,15 @@
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
 ## এখনকার অবস্থা (2026-12-08)
+- 📋 **বাকি কাজের তালিকা (লেখা 2026-12-08 রাত ১০টা, push-এর আগে মালিক বলেছেন "বাকি কাজ করো"; সময় ছিল না):**
+  - **ফোনে দেখা বাকি (কোনো সিদ্ধান্ত লাগবে না):** Investor-এর Profit history (মূলধন ফেরত, Ref, "আপনার পছন্দ" — 2026-12-08 রাতে যোগ হয়েছে; payment screenshot আর রিপোর্ট এখনো শুধু ওয়েবে); কোম্পানি investor যোগ, "Edit nominees", Projects-এ "+" নতুন project; Investors টেবিলে "—" (টাকা নেই)।
+  - **🔵 ফেজ ২, ওয়েবে আছে, app-এ নেই (সিদ্ধান্ত লাগবে না, ওয়েবের service দিয়ে):** I5 স্টেটমেন্ট প্রিন্ট কপি (ওয়েবে PDF নেই: `Investor/Pages/Statement.php` ব্রাউজারের "Save as PDF" দিয়ে, কারণ dompdf বাংলা লিখতে পারে না — app-এ কীভাবে দেবে আগে ঠিক করতে হবে), I4 লাভের slip PDF, I3 প্রজেক্টের ছবি আর রিপোর্ট PDF, C10 প্রোফাইল ছবি, C11 business বদলানো, C6 invite লিংক app-এ খোলা, C7 অফিস/ইনভেস্টর বাছাই।
+  - **মালিককে জিজ্ঞেস করে:** app থেকে গ্রুপ শুরু, সদস্য যোগ, পরের project, payout-এর রসিদ upload; Firebase push; I13 চ্যানেল পার্টনার।
+  - **অন্যের কাজ:** Warehouse (সহকারী agent, branch `feature/ims-app-warehouse` এখনো GitHub-এ নেই); Staff design (অন্য PC, `feature/ims-app-staff-design`) — শেষ হলে merge করে ফোনে দেখা।
+- ✅ **Investment group অনুযায়ী সাজানো (O22, 2026-12-08):** মালিক HTML flow (`mockups/investment-flow.html`) দেখে "শুরু করো" বলেছেন। Groups (তালিকা/টাইমলাইন, পিন), Group পেজ, project-এ 3D চাকা, Investors-এ group chip + ৫ কলামের টেবিল, Profit distribution-এ group বাছাই, Documents ছোট আইকন। শুধু দেখা।
+  - **বাকি:** গ্রুপ শুরু করা, সদস্য যোগ, পরের project শুরু, লাভের রসিদ upload: app থেকে করা (ওয়েবের `InvestorGroupService`, `PayoutProofService` দিয়ে)। মালিককে জিজ্ঞেস করে।
 - 🟡 **Warehouse (import → LC → shipment) সহকারী agent করবে:** কাজের ফাইল `WAREHOUSE-AGENT-TASK.md`, branch `feature/ims-app-warehouse`। শেষ হলে মূল agent merge করে ফোনে দেখবে।
-- 🟡 **Email inbox:** CEO হোমের "More work"-এর প্রথম টাইল। মূল agent করবে, কোম্পানি investor / নমিনি / নতুন project-এর পরে। mailbox মালিক নিজে যোগ করবেন।
+- ✅ **Email inbox (O23, 2026-12-08):** CEO হোমের "More work"-এর প্রথম সারি। ওয়েবের mailbox (মালিক "Email inbox settings"-এ যোগ করবেন), পড়া `crm.view`, উত্তর/নতুন মেইল `crm.manage`। Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন পেজ, উত্তর। ফোনে দেখা হয়েছে (sample)।
 - ✅ **Investment অংশ এক জায়গায় (2026-12-08):**
   - Investors-এ "+" দিয়ে দাওয়াত পাঠানো বা অফিস থেকে যোগ করা যায়, NID স্ক্যান সহ (`OfficeInvestorManageController`, `InvestmentManageScreens.kt`)।
   - পূর্ণ investor পেজ, project পেজ, Profit distribution আর Documents পেজ।
@@ -14,8 +21,8 @@
   - Sample-এ ১০ জন investor আর ৫টা project।
   - Antigravity-র Feed branch merge হয়েছে।
   - ✅ ফোনে সব পেজ দেখা হয়েছে (2026-12-08): টাইলের উচ্চতা সমান, Investors-এ সাদা "Add" pill, Projects আর Documents-এ Bento সারাংশ, sample-এ project-এর ভাগ মোটের সমান।
+  - ✅ কোম্পানি investor, নমিনি আর নতুন প্রজেক্ট app থেকে যোগ করা যায় (2026-12-08, ওয়েবের নিয়মে)। **ফোনে দেখা বাকি** (ফোন সংযুক্ত ছিল না)।
   - **বাকি:**
-    - কোম্পানি investor, নমিনি আর নতুন প্রজেক্ট app থেকে যোগ করা (এখন ওয়েবে)
     - Firebase
 - ✅ **ছোট agent-এর বাকি কাজ খ–ঙ সম্পন্ন (2026-12-08):** `ApiJsonOrdersTest.kt`, `ApiJsonInventoryProductsTest.kt`, `ApiJsonOperationsTest.kt` (মোট ১৫টি নতুন JVM JSON test, সব পাস) এবং `docs/mobile-app/USER-GUIDE-BN.md`-এ Staff ERP-র ৮টি মডিউলের বাংলা নির্দেশিকা যোগ করে `feature/ims-mobile-app`-এ push করা হয়েছে।
 - ✅ **CEO Website টাইল (O21, 2026-12-08):** `OfficeWebsiteController` + `WebsiteScreens.kt`। টাইলে ONLINE বা OFFLINE দেখায়, চাপলে প্রতিটা company-র সাইট আর আজকের অর্ডারের পেজ খোলে। পেজে শুধু দেখা যায়। ফোনে দেখা হয়েছে, push হয়নি।

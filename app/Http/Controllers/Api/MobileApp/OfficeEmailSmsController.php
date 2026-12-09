@@ -98,6 +98,7 @@ class OfficeEmailSmsController extends Controller
                         'company_id' => (int) $company->getKey(),
                         'company_name' => (string) $company->name,
                         'id' => (int) $t->getKey(),
+                        'mailbox_id' => (int) $t->mailbox_id,
                         'mailbox_name' => (string) ($t->mailbox?->name ?? ''),
                         'subject' => (string) ($t->subject ?: __('(No subject)')),
                         'snippet' => (string) ($t->snippet ?? ''),
