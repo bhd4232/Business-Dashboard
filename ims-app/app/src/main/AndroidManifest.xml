@@ -20,9 +20,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- C6: an invite link (https://<host>/investor/join/<token>) can open the app. Not auto-verified:
-                 the phone offers "open with" until the host serves a Digital Asset Links file. -->
-            <intent-filter>
+            <!-- C6: an invite link (https://<host>/investor/join/<token>) can open the app. Auto-verified through
+                 https://<host>/.well-known/assetlinks.json (served by the ERP, needs the release key fingerprint). -->
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -16,6 +18,11 @@ val imsApiBaseUrl: String = (project.findProperty("imsApiBaseUrl") as String?)
     }
     ?: ""
 
+// Release signing: the key and passwords live ONLY on the owner's PC in ims-app/keystore.properties
+// (git-ignored). Without that file, release builds are unsigned.
+val keystoreProps = Properties()
+rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { keystoreProps.load(it) }
+
 android {
     namespace = "com.zamzamint.ims"
     compileSdk = 36
@@ -30,6 +37,17 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$imsApiBaseUrl\"")
     }
 
+    signingConfigs {
+        if (keystoreProps.containsKey("storeFile")) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Debug builds only: lets the team look at the screens with sample numbers before the API exists.
@@ -37,6 +55,7 @@ android {
         }
         release {
             buildConfigField("boolean", "SAMPLE_MODE", "false")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

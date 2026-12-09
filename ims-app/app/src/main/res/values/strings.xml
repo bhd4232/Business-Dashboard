@@ -323,6 +323,7 @@
     <string name="payout_not_paid">Not paid yet</string>
     <string name="join_title">Join with your invite</string>
     <string name="join_subtitle">Invited by %1$s</string>
+    <string name="join_off">Joining by invite is switched off right now. Please contact the office.</string>
     <string name="join_invalid">This invite link is not valid any more. Please ask the office for a new one.</string>
     <string name="join_send_note">We will send a 6-digit code to %1$s.</string>
     <string name="join_code_sent">We sent a code to %1$s. Type it below.</string>

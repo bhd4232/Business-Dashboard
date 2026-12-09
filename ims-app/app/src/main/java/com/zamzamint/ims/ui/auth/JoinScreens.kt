@@ -48,6 +48,7 @@ fun JoinScreen(
 ) {
     var info by remember { mutableStateOf<JoinInfo?>(null) }
     var invalid by remember { mutableStateOf(false) }
+    var joinOff by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<Throwable?>(null) }
     var step by rememberSaveable { mutableStateOf(1) }
     var code by rememberSaveable { mutableStateOf("") }
@@ -78,7 +79,13 @@ fun JoinScreen(
                 if (email.isBlank()) email = i.email.orEmpty()
             }
             .onFailure { e ->
-                if ((e as? com.zamzamint.ims.data.AppException)?.error == com.zamzamint.ims.data.AppError.InviteInvalid) invalid = true else loadError = e
+                val err = (e as? com.zamzamint.ims.data.AppException)?.error
+                when {
+                    err == com.zamzamint.ims.data.AppError.InviteInvalid -> invalid = true
+                    // The server answers 404 when "Joining by invite" is switched off in the office settings.
+                    err is com.zamzamint.ims.data.AppError.Server && err.code == 404 -> joinOff = true
+                    else -> loadError = e
+                }
             }
     }
 
@@ -95,6 +102,9 @@ fun JoinScreen(
     AuthFrame(stringResource(R.string.join_title), info?.let { stringResource(R.string.join_subtitle, it.company) } ?: "") {
         val i = info
         when {
+            joinOff -> {
+                JoinNote(stringResource(R.string.join_off))
+            }
             invalid -> {
                 JoinNote(stringResource(R.string.join_invalid))
                 TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }

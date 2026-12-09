@@ -2,6 +2,12 @@
 
 ### Added
 
+- **IMS app links: `/.well-known/assetlinks.json` (2026-12-09).** The server now serves the Digital Asset Links file so a tapped invite link opens the app instead of Chrome. It reads the package (`IMS_ANDROID_PACKAGE`, default `com.zamzamint.invest`) and the release certificate fingerprint(s) (`IMS_ANDROID_CERT_SHA256`, comma separated) from the environment; without a valid fingerprint it answers 404. The app's invite filter is now `autoVerify`.
+
+- **Username on the web sign-in and the admin user form (2026-12-09).** The admin sign-in field is now "Email or username" and the investor portal field "Phone or username"; a username signs in as the account it belongs to (same gate, throttle and 2FA as before; a wrong name fails like a wrong password). The staff user form has an optional Username field (same rules and uniqueness as the app: letters, digits, `.` `_` `-`, 3-30 characters), locked for a user whose credentials the editor may not change.
+
+- **IMS app: release signing and a clear message when joining is off (2026-12-09).** `ims-app/keystore.properties` (git-ignored, on the owner's PC only) turns on release signing; `assembleRelease` with R8 builds (3.8 MB unsigned without it). A 404 from the join pages now shows "Joining by invite is switched off right now" instead of "Something went wrong (404)".
+
 - **IMS app: the profile picture also shows in the investor Home header (C10 follow-up, 2026-12-09).** Checked on the Nokia G10 against the live server (zamzaminv.app, v2.158.0): invite link, code, join, sign-in, picture upload and username save all worked.
 
 ### Added

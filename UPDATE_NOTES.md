@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-09 (latest) — IMS app links, web username sign-in, release signing, join-off message
+
+- `routes/web.php` serves `/.well-known/assetlinks.json` from `config/ims.php` (`IMS_ANDROID_CERT_SHA256`); `AssetLinksTest` (3 tests).
+- `AdminLogin` and the investor `Login` accept a username; `UserForm` + `User::$fillable` + `EditUser` carry `username`; `WebUsernameLoginTest` (2 tests). New keys in `lang/en.json` + `lang/bn.json`.
+- App: `autoVerify` invite filter, `keystore.properties` release signing in `app/build.gradle.kts`, `join_off` message (values + values-bn). `assembleRelease` (R8) builds.
+- Checked: `AssetLinksTest`, `WebUsernameLoginTest`, `LoginGateTest`, `TranslationParity`, `InfoTip` pass. Full suite not run in this step. Not checked on the phone. Release key not made yet (owner).
+- Owner decisions still open: Firebase project, final package name, privacy policy text.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-09 (latest) — IMS app on the live server: join, picture, username checked; picture in the Home header
 
 - Live checks (phone, real server): join with an invite (info, code, verify, complete), picture upload, username save. `join/*` answered 404 until the owner switched on "Joining by invite" in IMS settings.
