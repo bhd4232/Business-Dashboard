@@ -80,6 +80,76 @@ Owner chose "Company বাছাই" first from the profile-and-business group 
 
 Commit status: committed to `feature/ims-mobile-app`, not pushed.
 
+## 2026-12-09 — IMS Android app: Staff design phone check & layout/text fixes
+
+Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, Sample mode "Open as Staff") and fixed the visual/text issues found:
+
+- **Profile (`ui/staff/StaffAccount.kt`):** replaced the half-width `StatBento` tiles for Phone and E-mail (which clipped `staff@example.com` to `staff@exa`) with full-width `StaffRow` cards (`titleMaxLines = 2`), and passed `titleMaxLines = 3` to the `profile_change_note` row so the full note is readable instead of truncating at `"please contact the ..."`.
+- **More & Kit (`ui/staff/StaffKit.kt`, `StaffAccount.kt`):** added `titleMaxLines` on `StaffRow`, `valueSize` + `TextOverflow.Ellipsis` on `StatBento` (passing `22.sp` for the `View` card in `StaffMoreScreen`), and capped `StaffBarChart` bar width at `64.dp` so 1–2 item charts stay crisp pill columns.
+- **Singular item count (`ui/staff/StaffKit.kt`, `StaffPages.kt`, `StaffModules.kt`, EN/BN `strings.xml`):** added `order_item_single` (`1 item` / `১টি পণ্য`) and `staffItemsLabel()` so 1-item orders and purchases do not show `"1 items"`.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: every Staff page in the Staff look (shared switch)
+
+Owner: redesign every Staff page, quickly, and do not overlap with the agent redesigning the Investor portal. Owner chose (question in chat): a small Staff switch in the shared pieces instead of ~40 separate copies.
+
+- **Merged** `origin/feature/ims-mobile-app` into this branch first (normal merge; CHANGELOG, UPDATE_NOTES and EN/BN strings only had both sides appending — kept both, 882 = 882 keys, no duplicates).
+- **New:** `ims-app/.../ui/staff/StaffLook.kt` — `StaffLookProvider` (sets `LocalStaffLook` + lighter Staff type), Staff drawing of every shared piece, Rounded → Outlined line-icon map (explicit, safe with R8).
+- **Changed (shared files, one guard line per piece, owner-approved 2026-12-09):** `ui/components/SoftBento.kt` (`LocalStaffLook`; SoftBackground, GlassIconButton, BentoCard, LimeHighlightCard, WhitePillButton, TintPillButton, PastelBadge, MetricTile, GlassChip, SoftListRow, CountBubble, SoftSection, EmptyBento, LimeAvatar, SoftSurface, SoftPanel, SoftChip, SoftSearchField, NewPill, LimeActionButton, BentoSummary, RoundIconAction), `ui/components/Components.kt` (ImsBackground, ScreenHeader, StatusPill, illustrationId, IllustrationPuck, SoftCard, SampleBadge), `ui/pages/Pages.kt` (PageFrame). `MainActivity.kt`: `StaffLookProvider(staffLook)` around the NavHost; `staffLook` = office user in Staff mode.
+- **Not changed:** any page's logic, loaders, permissions; CEO and Investor look (switch off); investor page files (`Investor*Screens.kt`, investor home) untouched.
+- **Verified:** `assembleDebug`, `testDebugUnitTest` pass. **Not yet checked on the phone** (no device reachable from this session).
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: Staff look for Approvals, Notifications, More, Profile
+
+Owner tested the app: only the Staff home looked new; Notifications, Approvals and More still showed the executive (CEO) look. Asked to identify the problem.
+
+- **Cause:** the Staff navbar tabs (Approvals, Notifications, More) and Profile were shared pages from `ui/pages/` with no Staff version; only Home and the ERP list pages had been redone.
+- **New:** `ims-app/.../ui/staff/StaffAccount.kt` — `StaffApprovalsScreen`, `StaffNotificationsScreen`, `StaffMoreScreen`, `StaffProfileScreen`. `StaffPageFrame` back button is now optional (tab pages show the brand dots instead).
+- **Changed:** `MainActivity.kt` — `Routes.OfficeWork`, `Notifications`, `More`, `Profile` open the Staff version only when `officeMode == OfficeMode.Staff`. 4 new `staff_*` strings (EN + BN).
+- **Still in the old look on the Staff side (next batches, listed in `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` §7):** ERP detail/form pages (8) and Investment-office pages (25).
+- **Verified:** `assembleDebug`, `testDebugUnitTest`, EN/BN parity (777 = 777) pass. Not yet checked on the phone.
+- **Needs Bangla review:** `staff_approvals_b` ("দেখার অপেক্ষায়").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff look for the remaining 7 pages
+
+Owner: "baki thaka kaj gulo kro" (do the remaining pages; phone check later).
+
+- **New:** `ims-app/.../ui/staff/StaffModules.kt` — `StaffProductsScreen`, `StaffCourierScreen`, `StaffEmailSmsScreen` (+ staff compose dialog), `StaffResellersScreen`, `StaffInventoryScreen` (+ staff adjust / transfer dialogs, same request fields), `StaffPurchasesScreen`, `StaffSuppliersScreen`. `StaffKit.kt`: `StaffActionPill`, `StatBento`.
+- **Changed:** `MainActivity.kt` — the 7 routes open the Staff version only when `officeMode == OfficeMode.Staff`; the CEO path is untouched. Strings: 15 new `staff_*` keys (EN + BN).
+- **Not changed:** `ui/pages/*` (incl. `InventoryScreens.kt`, the Warehouse agent's area), shared components, CEO and Investor screens, server code. Detail pages (one product / purchase / e-mail thread, new product) stay shared.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN parity check (773 = 773 keys, placeholders, apostrophes) passes. **Not yet checked on a phone** — owner will connect it later.
+- **Needs Bangla review:** `staff_purchases_b` ("পথে আছে"), `staff_suppliers_b` ("ও পাওনা").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: new Staff portal look (Staff side only)
+
+Owner approved the Staff design sample and said "continue"; answered: Staff pill navbar may be switched in `MainActivity.kt`, new look for ERP pages is Staff-only, new `staff_*` strings allowed.
+
+- **New:** `ims-app/.../ui/staff/StaffKit.kt` (Staff colours, light-weight font, lime hero card, bar chart with striped highlight, module tile, row, KPI strip, search, pill navbar) and `ui/staff/StaffPages.kt` (`StaffReportsScreen`, `StaffOrdersScreen`, `StaffPageFrame`).
+- **Changed:** `ui/home/StaffHomeScreen.kt` rebuilt (greeting, period chips, sales card from `office/reports/sales`, module grid with order / low-stock counts, "Orders by stage" chart from `office/orders` counts, Investment office rows). `MainActivity.kt`: Staff tabs use line icons and the new `StaffPillNav`; Orders and Reports routes open the Staff pages when the office mode is Staff; the CEO keeps the old pages and bar. `values/strings.xml` + `values-bn/strings.xml`: 25 new `staff_*` keys.
+- **Not changed:** CEO 3D home, Investor side, shared components (`SoftBento.kt`, `Components.kt`, `Pages.kt`, `Theme.kt`), server code.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN key, placeholder, empty and apostrophe checks (same rules as `ImsAppStringsParityTest`) pass. **Not yet checked on a phone/emulator** — screenshots next.
+- **Needs Bangla review:** `staff_greet_afternoon` ("শুভ দুপুর"), `staff_web_pending`.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff portal design plan (sample only)
+
+Owner asked for a full redesign of the Staff side only (CEO 3D home and Investor side unchanged), based on four reference images, plan first and a design sample before code.
+
+- **Files:** `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` (plan, in Bangla), `staff-mockup.html` + `staff-mockup.png` (4 sample screens: Staff home top/scrolled, Sales report, Orders), `docs/mobile-app/references/staff-samples/01`–`04` (owner's reference images).
+- **No app or server code changed.** Open owner questions are listed in the plan §4 (navbar in `MainActivity.kt`, whether ERP pages change for the CEO too, new strings).
+- **Verified:** mockup rendered with Playwright and checked by eye.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
 ## 2026-12-08 — IMS app: investor Profit history like the web's Payouts page
 
 Owner: "do any other work that is left, like the investor portal". Compared the web `Investor/Pages/Payouts.php` with the app: the app was missing capital returned, the reference and "Your choice".

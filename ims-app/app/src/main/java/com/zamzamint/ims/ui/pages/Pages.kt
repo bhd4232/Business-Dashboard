@@ -122,6 +122,8 @@ import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 import java.io.File
+import com.zamzamint.ims.ui.staff.StaffLookFrame
+import com.zamzamint.ims.ui.components.LocalStaffLook
 
 /*
  * The list and detail pages of phase 1 (docs/mobile-app/ARCHITECTURE.md O3–O8,
@@ -140,6 +142,7 @@ fun PageFrame(
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
     SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {

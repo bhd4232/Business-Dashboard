@@ -1,24 +1,30 @@
 ## [Unreleased]
 
-## [2.158.0] - 2026-12-09
-
-**Release type:** Minor Feature Update
-
 ### Added
 
 - **IMS app: the profile picture also shows in the CEO home and Investment Center headers (2026-12-09).** `ScreenHeader` takes an optional picture; without one it shows the person icon as before. The staff screens (`ui/staff/`, `StaffHomeScreen.kt`) are untouched; they belong to the staff-design branch.
-
 - **IMS app: push notifications through the ERP's Firebase project (C8, owner decision 2026-12-09: the old ERP project).** The phone sends its Firebase token to `POST /api/v1/app/push/token` (`DELETE` removes it); it is stored encrypted on the sign-in itself (`mobile_app_tokens.push_token`, new migration), so signing out, an idle expiry or a revoked sign-in ends the pushes, and a token that moves to a newer sign-in is taken from the older one. `MobileAppPushService` sends through the existing `FirebaseHttpV1Sender` (same credentials as Settings → Push Notifications) in the `ims-news` channel and drops a dead token at once. Investors get a push with every IMS news item (`ImsNotifier`), staff with every business alert (`BusinessNotificationService`). The app asks for the notification permission on Android 13+, shows pushes in an "IMS news" channel, and starts Firebase only when `ims-app/app/google-services.json` is present (git-ignored); without it the app builds and runs without push. Tapping a push opens the app; opening the exact page is not done yet.
-
 - Not yet pushed: approvals waiting for staff (KYC, profit proposal, payout batch, support, money to confirm) - they need their own staff alert calls.
-
 - **IMS app links: `/.well-known/assetlinks.json` (2026-12-09).** The server now serves the Digital Asset Links file so a tapped invite link opens the app instead of Chrome. It reads the package (`IMS_ANDROID_PACKAGE`, default `com.zamzamint.invest`) and the release certificate fingerprint(s) (`IMS_ANDROID_CERT_SHA256`, comma separated) from the environment; without a valid fingerprint it answers 404. The app's invite filter is now `autoVerify`.
-
 - **Username on the web sign-in and the admin user form (2026-12-09).** The admin sign-in field is now "Email or username" and the investor portal field "Phone or username"; a username signs in as the account it belongs to (same gate, throttle and 2FA as before; a wrong name fails like a wrong password). The staff user form has an optional Username field (same rules and uniqueness as the app: letters, digits, `.` `_` `-`, 3-30 characters), locked for a user whose credentials the editor may not change.
-
 - **IMS app: release signing and a clear message when joining is off (2026-12-09).** `ims-app/keystore.properties` (git-ignored, on the owner's PC only) turns on release signing; `assembleRelease` with R8 builds (3.8 MB unsigned without it). A 404 from the join pages now shows "Joining by invite is switched off right now" instead of "Something went wrong (404)".
-
 - **IMS app: the profile picture also shows in the investor Home header (C10 follow-up, 2026-12-09).** Checked on the Nokia G10 against the live server (zamzaminv.app, v2.158.0): invite link, code, join, sign-in, picture upload and username save all worked.
+- **IMS Android app — every Staff page in the Staff look.** The shared page pieces (page frame, cards, lime card, badges, rows, chips, pills, search, empty state, summary, Investment-center header, 3D pictures) now ask one Staff switch and draw the Staff look when the office mode is Staff; line icons replace the rounded ones and 3D pictures are left out there. So every remaining Staff page — order / product / purchase / e-mail details and forms, Customers, Inbox, and all Investment-office pages (Investors, Projects, Groups, KYC, Money, Requests, Drafts, Proposals, Support, Settlements, Capital, Batches, Updates, Feed, Invites, Profit, Documents, All companies, Investment center) — matches the Staff Home. The switch is off for the CEO and the Investor side, so nothing changes there; no page logic changed.
+- **IMS Android app — Staff look for the navbar pages (Staff side only).** Approvals, Notifications, More and Profile now open in the Staff look when the office mode is Staff (they still showed the executive look). Same to-do keys, notification list, language switch, quiet view switch and password-change steps as before; the CEO keeps the old pages. 4 new `staff_*` strings in English and Bangla.
+- **IMS Android app — Staff look for the remaining pages (Staff side only).** Products, Courier (bookings, fraud check, returns), Email & SMS (with compose), Resellers (list, payouts), Stock (adjust, transfer), Purchases and Suppliers now open in the new Staff look when the office mode is Staff: two-tone title, chips, summary boxes counted from the loaded list, rounded rows with pastel line icons, black action pills. Same APIs, actions and `can_*` / permission checks as before; the CEO keeps the old pages. 15 new `staff_*` strings in English and Bangla.
+- **IMS Android app — new Staff portal look (Staff side only).** Staff Home rebuilt to the owner-approved sample (`docs/mobile-app/staff-design/`): greeting with role and company, Today / 7 days / month chips, one lime "sales" card (period sales, collected today, customer due), module grid with line icons and counts (new orders, low stock), "Orders by stage" chart, Investment office rows. New floating pill navbar for the Staff side, and Staff-only versions of the Sales report and Orders pages. All figures come from the existing `office/reports/sales` and `office/orders` APIs with the same permission checks; the CEO 3D home, the CEO's ERP pages and the Investor side are unchanged. New strings `staff_*` in English and Bangla.
+
+### Fixed
+
+- **IMS app (Staff design): checked on the phone (Nokia G10) and fixed layout/text clipping.** On `Profile & password` (`StaffAccount.kt`), moved Phone and E-mail from half-width `StatBento` tiles (which clipped `staff@example.com` at `staff@exa`) into full-width `StaffRow` cards and enabled multi-line wrapping (`titleMaxLines = 3`) on the office contact note so the full sentence is readable; gave `StatBento` an ellipsis and `22.sp` `valueSize` on `More & settings` ("View") so Bangla/English labels do not overflow; capped `StaffBarChart` bar width at `64.dp` (`StaffKit.kt`) so 1–2 item charts (e.g., `Sales report` top products) stay column-shaped; added `order_item_single` (`1 item` / `১টি পণ্য`) in EN/BN `strings.xml` via `staffItemsLabel()` (`StaffPages.kt`, `StaffModules.kt`) so single-item orders/purchases no longer display `"1 items"`.
+
+### Technical Notes
+
+- IMS Android app (Staff portal): design plan and sample screens for the new Staff look (pill navbar, analytics cards, line icons) in `docs/mobile-app/staff-design/`, with the owner's reference images in `docs/mobile-app/references/staff-samples/`. Documentation only; no app code changed yet.
+
+## [2.158.0] - 2026-12-09
+
+**Release type:** Minor Feature Update
 
 ### Added
 

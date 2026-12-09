@@ -65,6 +65,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
 import kotlin.math.min
+import com.zamzamint.ims.ui.staff.StaffLookBackground
+import com.zamzamint.ims.ui.staff.StaffLookPanel
+import com.zamzamint.ims.ui.staff.StaffLookPuck
+import com.zamzamint.ims.ui.staff.StaffLookHeader
+import com.zamzamint.ims.ui.staff.StaffLookSampleBadge
+import com.zamzamint.ims.ui.staff.StaffLookStatusPill
+import com.zamzamint.ims.ui.components.LocalStaffLook
 
 /** Octagon with softly rounded corners — the tile shape from the final design. */
 class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 14.dp) : Shape {
@@ -101,6 +108,7 @@ class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 1
 /** Soft near-white page with faint lime glows in the corners. */
 @Composable
 fun ImsBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
     Box(
         modifier
             .fillMaxSize()
@@ -146,6 +154,7 @@ fun ScreenHeader(
     profileLabel: String,
     photo: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) {
+    if (LocalStaffLook.current) return StaffLookHeader(title, subtitle, onAvatar, onSettings, settingsLabel, profileLabel)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -185,6 +194,7 @@ enum class PillTone { Lime, Amber, Red, Neutral }
 
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Lime, dot: Boolean = false, big: Boolean = false, compact: Boolean = false) {
+    if (LocalStaffLook.current) return StaffLookStatusPill(text, tone, dot, big, compact)
     val (bg, dotColor) = when (tone) {
         PillTone.Lime -> listOf(Ims.LimeBright, Ims.Lime) to Ims.Green
         PillTone.Amber -> listOf(Color(0xFFFFF7D1), Ims.AmberSoft) to Ims.Amber
@@ -291,6 +301,7 @@ fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
  */
 @Composable
 fun illustrationId(art: String?): Int {
+    if (LocalStaffLook.current) return 0
     val context = LocalContext.current
     return remember(art) {
         @Suppress("DiscouragedApi")
@@ -304,6 +315,7 @@ fun illustrationId(art: String?): Int {
  */
 @Composable
 fun IllustrationPuck(icon: ImageVector, size: Dp = 92.dp, art: String? = null) {
+    if (LocalStaffLook.current) return StaffLookPuck(icon, size)
     val id = illustrationId(art)
     if (id != 0) {
         Image(painterResource(id), contentDescription = null, modifier = Modifier.size(size * 1.18f))
@@ -606,6 +618,7 @@ fun HubConnectors(modifier: Modifier = Modifier, hubSize: Dp = 128.dp) {
 /** White raised card (a lower Plate3D) used for summary rows and list rows. */
 @Composable
 fun SoftCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalStaffLook.current) return StaffLookPanel(modifier, content)
     Plate3D(
         RoundedCornerShape(26.dp), modifier,
         depth = 5.dp, elevation = 12.dp, contentPadding = PaddingValues(18.dp), content = content,
@@ -615,6 +628,7 @@ fun SoftCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
 /** Small "SAMPLE DATA" tag shown on screens filled from the debug sample, never in release. */
 @Composable
 fun SampleBadge(text: String) {
+    if (LocalStaffLook.current) return StaffLookSampleBadge(text)
     Box(
         Modifier.clip(CircleShape).background(Ims.AmberSoft).padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
