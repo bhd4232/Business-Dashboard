@@ -12,6 +12,7 @@ use App\Services\InvestorBusinessSwitchService;
 use App\Services\InvestorPortalAccountService;
 use App\Services\LoginGate;
 use App\Services\MobileAppStaffAccess;
+use App\Support\AppUsername;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +51,19 @@ class AuthController extends Controller
         ]);
 
         $login = trim($data['login']);
+
+        // One field: an e-mail address (staff), a phone number (investor) or a username (either side).
+        if (! str_contains($login, '@') && AppUsername::looksLikeUsername($login)) {
+            $name = AppUsername::normalize($login);
+
+            if ($user = User::query()->withoutGlobalScopes()->withoutTrashed()->where('username', $name)->first()) {
+                return $this->staffLogin($request, (string) $user->email, $data);
+            }
+
+            if ($account = InvestorPortalAccount::query()->withoutGlobalScopes()->where('username', $name)->first()) {
+                return $this->investorLogin($request, (string) $account->phone, $data);
+            }
+        }
 
         return str_contains($login, '@')
             ? $this->staffLogin($request, $login, $data)

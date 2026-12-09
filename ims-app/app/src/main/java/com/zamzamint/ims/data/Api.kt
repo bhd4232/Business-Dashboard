@@ -104,7 +104,14 @@ data class ProfileInfo(
     @SerialName("erp_role") val erpRole: String? = null,
     val phone: String? = null,
     val email: String? = null,
+    val username: String? = null,
 )
+
+@Serializable
+data class SetUsernameRequest(val username: String?, @SerialName("current_password") val currentPassword: String)
+
+@Serializable
+data class UsernameResponse(val username: String? = null)
 
 @Serializable
 data class ProfileResponse(val profile: ProfileInfo)
@@ -1031,6 +1038,9 @@ interface ImsApi {
 
     @GET("api/v1/app/profile")
     suspend fun profile(): ProfileResponse
+
+    @POST("api/v1/app/profile/username")
+    suspend fun setUsername(@Body body: SetUsernameRequest): UsernameResponse
 
     @POST("api/v1/app/profile/password")
     suspend fun changePassword(@Body body: ChangePasswordRequest): TokenResponse

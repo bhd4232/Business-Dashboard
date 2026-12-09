@@ -2,6 +2,8 @@
 
 ### Added
 
+- **IMS app: one sign-in field for e-mail, phone or username (owner, 2026-12-09).** The app's sign-in page stays one page; the field now says "Phone, email or username". A username is optional and set in Profile (current password needed): lower-case letters, digits, dot, dash, underscore, 3–30 characters with at least one letter, never taken by a staff member or an investor twice. A username signs in a staff member (office side, with the authenticator code when asked) or an investor (investor side) through the same checks and limits as e-mail or phone. New nullable `username` column on `users` and `investor_portal_accounts`; `POST /api/v1/app/profile/username`.
+
 - **IMS app: company picker on the CEO home and the Investment Center (C11).** When a person can open more than one company, a row of chips ("All" and one per company) narrows the figures to that company. The server takes an optional `?company=<id>` on `office/home` and `office/investment`, honours it only for a company the person may open (otherwise it shows all), and sends `company_options` and `selected_company`. No new rule: the same per-company figures, just fewer companies. The choice lives only while the app runs.
 
 - **IMS app: the investor's Profit history shows what the website shows.** Each payout now also has the capital returned (or "Stays invested"), the payment reference and the investor's choice for the next cycle (Withdraw / Reinvest / Partial reinvest), from the same `InvestorPortfolio::payouts` rows as the web's Payouts page. The payment screenshot is still website-only.

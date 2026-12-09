@@ -4,7 +4,7 @@
 
     <string name="welcome_title">আবার স্বাগতম</string>
     <string name="welcome_subtitle">আপনার ব্যবসা দেখতে সাইন ইন করুন</string>
-    <string name="field_phone_or_email">ফোন বা ইমেইল</string>
+    <string name="field_phone_or_email">ফোন, ইমেইল বা ইউজারনেম</string>
     <string name="field_password">পাসওয়ার্ড</string>
     <string name="field_full_name">পুরো নাম</string>
     <string name="field_phone">ফোন নম্বর</string>
@@ -21,7 +21,7 @@
     <string name="error_password_mismatch">দুটো পাসওয়ার্ড এক না।</string>
     <string name="error_no_server">অ্যাপ এখনো সার্ভারের সাথে যুক্ত হয়নি।</string>
     <string name="error_network">সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</string>
-    <string name="error_sign_in_failed">ফোন/ইমেইল বা পাসওয়ার্ড ভুল।</string>
+    <string name="error_sign_in_failed">ফোন, ইমেইল, ইউজারনেম বা পাসওয়ার্ড ভুল।</string>
     <string name="sample_mode_title">নমুনা দেখা (শুধু টেস্ট বিল্ডে)</string>
     <string name="sample_as_ceo">CEO হিসেবে খুলুন</string>
     <string name="sample_as_investor">ইনভেস্টর হিসেবে খুলুন</string>
@@ -317,6 +317,10 @@
     <string name="batch_failed_reason">পেমেন্ট ব্যর্থ হলো কেন?</string>
     <string name="payout_not_paid">এখনো দেওয়া হয়নি</string>
     <string name="save">সেভ করুন</string>
+    <string name="username_title">ইউজারনেম</string>
+    <string name="username_note">ঐচ্ছিক। ইউজারনেম দিলে ফোন বা ইমেইল না লিখেই sign in করা যায়। অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর; অন্তত একটি অক্ষর থাকতে হবে।</string>
+    <string name="field_username">ইউজারনেম</string>
+    <string name="username_saved_note">আপনার ইউজারনেম সংরক্ষণ করা হয়েছে।</string>
     <string name="close">বন্ধ করুন</string>
     <string name="company_label">কোম্পানি</string>
     <string name="capital_at_work_label">কাজে থাকা মূলধন</string>

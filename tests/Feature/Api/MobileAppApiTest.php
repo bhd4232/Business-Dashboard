@@ -366,6 +366,40 @@ class MobileAppApiTest extends TestCase
         $this->assertSame([$alpha->id], array_column($response->json('companies'), 'id'));
     }
 
+    public function test_a_username_signs_staff_and_investors_in_from_the_one_field(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $staff = $this->staffOf($alpha, 'super_admin');
+        $staff->forceFill(['username' => 'boss.one'])->saveQuietly();
+
+        $this->postJson('/api/v1/app/auth/login', ['login' => 'Boss.One', 'password' => self::PASSWORD])
+            ->assertOk()->assertJsonPath('user.role', 'office');
+
+        $this->postJson('/api/v1/app/auth/login', ['login' => 'boss.one', 'password' => 'wrong'])
+            ->assertStatus(422)->assertJsonPath('error', 'invalid_credentials');
+    }
+
+    public function test_a_username_is_set_with_the_password_and_never_taken_twice(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $one = $this->staffOf($alpha, 'super_admin');
+        $two = $this->staffOf($alpha, 'manager');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'Nice.Name', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($one)))
+            ->assertOk()->assertJsonPath('username', 'nice.name');
+        $this->assertSame('nice.name', $one->fresh()->username);
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'nice.name', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('username');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => '017123456', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('username');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'fine.name', 'current_password' => 'wrong'], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->assertNull($two->fresh()->username);
+    }
+
     public function test_investor_home_shows_only_the_persons_own_money(): void
     {
         $company = $this->portalCompany('Beta');

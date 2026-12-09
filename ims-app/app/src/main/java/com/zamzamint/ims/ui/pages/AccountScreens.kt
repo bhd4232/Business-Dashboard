@@ -236,6 +236,7 @@ fun ProfileScreen(
     session: Session,
     load: suspend () -> ProfileInfo,
     changePassword: suspend (current: String, new: String, confirm: String) -> Session,
+    saveUsername: suspend (username: String, password: String) -> String?,
     onPasswordChanged: (Session) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
@@ -272,6 +273,7 @@ fun ProfileScreen(
                         Text(stringResource(R.string.profile_change_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                     }
                 }
+                UsernameCard(session, p.username, saveUsername)
                 PasswordCard(session, p.role, changePassword, onPasswordChanged, onSignedOut)
             }
         }
@@ -285,6 +287,49 @@ private fun DetailTile(icon: ImageVector, tone: Pastel, label: String, value: St
         Spacer(Modifier.height(10.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
         Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun UsernameCard(session: Session, current: String?, save: suspend (String, String) -> String?) {
+    var username by remember(current) { mutableStateOf(current.orEmpty()) }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var done by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(Icons.Rounded.Person, Pastel.Sky, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.username_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+            }
+            if (session.sample) {
+                Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                return@Column
+            }
+            Text(stringResource(R.string.username_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+            ImsField(username, { username = it; done = false }, stringResource(R.string.field_username))
+            ImsField(password, { password = it; done = false }, stringResource(R.string.field_current_password), password = true)
+            ErrorLine(error?.let { errorText(it) })
+            if (done) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Pastel.Lime.bg).padding(12.dp)) {
+                    Text(stringResource(R.string.username_saved_note), color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            SubmitButton(stringResource(R.string.save), busy) {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { save(username, password) }
+                        .onSuccess { saved -> username = saved.orEmpty(); password = ""; done = true }
+                        .onFailure { error = it }
+                    busy = false
+                }
+            }
+        }
     }
 }
 

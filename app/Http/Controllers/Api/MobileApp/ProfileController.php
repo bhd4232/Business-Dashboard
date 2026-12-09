@@ -8,6 +8,7 @@ use App\Models\MobileAppToken;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\InvestorPortalAccountService;
+use App\Support\AppUsername;
 use App\Support\ImsPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class ProfileController extends Controller
                 'erp_role' => $user->effectiveRole(),
                 'phone' => null,
                 'email' => $user->email,
+                'username' => $user->username,
             ]]);
         }
 
@@ -69,7 +71,49 @@ class ProfileController extends Controller
             'role' => MobileAppToken::SIDE_INVESTOR,
             'phone' => $account->phone,
             'email' => $investor?->email ?? $partner?->email,
+            'username' => $account->username,
         ]]);
+    }
+
+    /** Sets or clears the username used to sign in (owner request 2026-12-09); the current password confirms it. */
+    public function setUsername(Request $request): JsonResponse
+    {
+        $user = $request->attributes->get('mobile_app_user');
+        $owner = $user instanceof User ? $user : $request->attributes->get('mobile_app_account');
+
+        $data = $request->validate([
+            'username' => ['nullable', 'string', 'max:30'],
+            'current_password' => ['required', 'string', 'max:190'],
+        ]);
+
+        $key = 'app-username:'.$owner::class.':'.$owner->getKey();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['current_password' => __('Too many attempts. Please try again later.')]);
+        }
+
+        if (! Hash::check((string) $data['current_password'], (string) $owner->password)) {
+            RateLimiter::hit($key, 15 * 60);
+
+            throw ValidationException::withMessages(['current_password' => __('Your current password is incorrect.')]);
+        }
+
+        RateLimiter::clear($key);
+
+        $name = filled($data['username'] ?? null) ? AppUsername::normalize((string) $data['username']) : null;
+
+        if ($name !== null && ! AppUsername::isValid($name)) {
+            throw ValidationException::withMessages(['username' => __('Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.')]);
+        }
+
+        if ($name !== null && ! AppUsername::isFree($name, $owner)) {
+            throw ValidationException::withMessages(['username' => __('This username is already taken.')]);
+        }
+
+        $owner->forceFill(['username' => $name])->saveQuietly();
+        $this->audit->record('mobile_app.username_changed', $owner, null, ['username' => $name]);
+
+        return response()->json(['ok' => true, 'username' => $name, 'message' => $name === null ? __('Your username was removed.') : __('Your username is saved.')]);
     }
 
     public function changePassword(Request $request): JsonResponse

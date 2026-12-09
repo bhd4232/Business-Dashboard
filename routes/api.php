@@ -153,6 +153,7 @@ Route::prefix('v1/app')
             // which would share the IP key with sign-in and lock sign-in out.
             Route::get('profile', [MobileAppProfileController::class, 'show']);
             Route::post('profile/password', [MobileAppProfileController::class, 'changePassword']);
+            Route::post('profile/username', [MobileAppProfileController::class, 'setUsername']);
         });
 
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {

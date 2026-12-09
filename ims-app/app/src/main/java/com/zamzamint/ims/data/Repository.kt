@@ -91,6 +91,12 @@ class Repository(private val context: Context) {
     suspend fun profile(session: Session): ProfileInfo =
         if (session.sample) SampleData.profile(session.user) else call { it.profile() }.profile
 
+    /** Sets (or, when blank, clears) the username used to sign in; the current password confirms it. */
+    suspend fun setUsername(session: Session, username: String, password: String): String? {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.setUsername(SetUsernameRequest(username.trim().ifBlank { null }, password)) }.username
+    }
+
     /** Changes the password; every other phone is signed out and this one keeps going with the new token. */
     suspend fun changePassword(session: Session, current: String, new: String, confirm: String): Session {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -100,7 +106,7 @@ class Repository(private val context: Context) {
         return session.copy(token = r.token)
     }
 
-    /** E-mail = office staff, phone = investor; [code] is the staff authenticator code when asked for. */
+    /** E-mail = office staff, phone = investor, a username = either one; [code] is the staff authenticator code when asked for. */
     suspend fun login(login: String, password: String, code: String?): Session =
         save(call { it.login(LoginRequest(login.trim(), password, code?.trim()?.ifBlank { null }, deviceName)) })
 

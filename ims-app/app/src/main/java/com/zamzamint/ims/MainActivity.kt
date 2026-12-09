@@ -503,6 +503,7 @@ fun ImsApp() {
                     s,
                     load = { repo.profile(s) },
                     changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
+                    saveUsername = { name, password -> repo.setUsername(s, name, password) },
                     onPasswordChanged = { session = it },
                     onSignedOut = ::signedOut,
                     onBack = back,

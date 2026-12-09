@@ -5,7 +5,7 @@
     <!-- Sign in / register (same screens for everyone) -->
     <string name="welcome_title">Welcome back</string>
     <string name="welcome_subtitle">Sign in to see your business</string>
-    <string name="field_phone_or_email">Phone or email</string>
+    <string name="field_phone_or_email">Phone, email or username</string>
     <string name="field_password">Password</string>
     <string name="field_full_name">Full name</string>
     <string name="field_phone">Phone number</string>
@@ -22,7 +22,7 @@
     <string name="error_password_mismatch">The two passwords are not the same.</string>
     <string name="error_no_server">The app is not connected to the server yet.</string>
     <string name="error_network">Could not reach the server. Check the internet and try again.</string>
-    <string name="error_sign_in_failed">Phone/email or password is wrong.</string>
+    <string name="error_sign_in_failed">Phone, email, username or password is wrong.</string>
     <string name="sample_mode_title">Sample preview (test build only)</string>
     <string name="sample_as_ceo">Open as CEO</string>
     <string name="sample_as_investor">Open as Investor</string>
@@ -322,6 +322,10 @@
     <string name="batch_failed_reason">Why did the payment fail?</string>
     <string name="payout_not_paid">Not paid yet</string>
     <string name="save">Save</string>
+    <string name="username_title">Username</string>
+    <string name="username_note">Optional. With a username you can sign in without typing your phone or email. Letters, digits, dot, dash or underscore; at least one letter.</string>
+    <string name="field_username">Username</string>
+    <string name="username_saved_note">Your username is saved.</string>
     <string name="close">Close</string>
     <string name="company_label">Company</string>
     <string name="capital_at_work_label">Capital at work</string>

@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS app: C7 checked (documentation only)
+## 2026-12-09 (latest) — IMS app: sign in with e-mail, phone or username
+
+Owner: the sign-in stays one page and everyone signs in with their own credentials; add a username option. Staff have no phone number in the ERP, so a staff member signs in with e-mail or username; an investor with phone or username.
+
+- **Server:** migration `2026_12_09_100000_add_username_to_users_and_investor_accounts`; `App\Support\AppUsername` (format and "free in both tables"); `AuthController::login` finds the person by username and then runs the normal staff or investor path (same `LoginGate`, limits, two-factor); `ProfileController::setUsername` + route `profile/username`; `username` in `GET profile`. 4 new keys in `lang/en.json` and `lang/bn.json`.
+- **App:** the sign-in label, a Username card in Profile, 6 strings in both languages.
+- **Verified:** `MobileAppApiTest` (2 new tests), `TranslationParity`, `ImsAppStringsParity`, `MigrationIdentifierLength` pass; `assembleDebug` and `testDebugUnitTest` pass. Not seen on a phone. The web sign-in pages and the admin forms do not know usernames yet.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: C7 checked (documentation only)
 
 Side choice already works at sign-in (e-mail = office, phone = investor). A switch inside the app needs a staff-to-investor account link the web does not have, so it is left for the owner's decision. Only docs changed.
 
