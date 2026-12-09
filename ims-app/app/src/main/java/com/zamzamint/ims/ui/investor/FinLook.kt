@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -150,14 +153,14 @@ fun FinLookMetric(value: String, label: String, icon: ImageVector, tone: Pastel,
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(value, fontSize = if (value.length > 5) 17.sp else 22.sp, fontWeight = FontWeight.ExtraBold, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(label, fontSize = 13.sp, color = Fin.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, fontSize = 13.sp, lineHeight = 16.sp, color = Fin.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else {
             FinLookBadge(icon, tone, 36.dp)
             Spacer(Modifier.size(10.dp))
             Text(value, fontSize = if (value.length > 5) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, fontSize = 12.5.sp, color = Fin.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, fontSize = 12.5.sp, lineHeight = 15.5.sp, color = Fin.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -297,8 +300,8 @@ fun FinLookSummary(value: String, label: String, icon: ImageVector, modifier: Mo
             }
         }
         if (stats.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                stats.forEach { s -> FinLookMetric(s.value, s.label, s.icon, s.tone, Modifier.weight(1f), stats.size < 3, s.onClick) }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                stats.forEach { s -> FinLookMetric(s.value, s.label, s.icon, s.tone, Modifier.weight(1f).fillMaxHeight(), stats.size < 3, s.onClick) }
             }
         }
     }

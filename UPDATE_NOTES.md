@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS Android app: the investor side's own "Clean Minimal Fintech" look
+## 2026-12-09 (latest) — IMS Android app: Investor Fintech phone check & metric label wrap fix
+
+Verified `claude/lucid-mendel-4vrp10` on the connected Nokia G10 (720×1600, live `https://zamzaminv.app/` `Test Invite` investor session + Sample mode) across all 5 bottom tabs and all 8 `Services` buttons (`Feed`, `Requests`, `Agreements`, `KYC`, `Support`, `My businesses`, `My details`, `Documents`).
+
+- **Fixed (`ui/investor/FinLook.kt`):** updated `FinLookMetric` labels to `maxLines = 2` (with `16.sp` / `15.5.sp` line height) and `FinLookSummary` row to `IntrinsicSize.Min` + `fillMaxHeight()` so `"Payment accounts"` on `My details` wraps cleanly without truncating to `"Payment accou..."` while sibling cards keep equal height.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; `My details` and live `Test Invite` session verified on Nokia G10 with zero crashes (`AndroidRuntime:E` empty).
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-09 — IMS Android app: the investor side's own "Clean Minimal Fintech" look
 
 Owner request (Bangla), with two reference images: give the investor portal a finance-investor look like the images, using the same colours (`#5ED21C`, `#111411`, `#FFFFFF`) and the bottom navigation bar of image 2. Notifications, the dashboard and all figures should use this style, and the two earlier UIs stay untouched. Asked which "investor portal" was meant: the owner chose **the Android app's investor part** (not the web `/investor` panel). The owner also asked what this style is called: "Clean Minimal Fintech UI" / Soft UI.
 
