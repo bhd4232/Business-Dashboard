@@ -79,6 +79,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
@@ -103,3 +105,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// Firebase starts only when the owner's google-services.json (same Firebase project as the ERP app) is in ims-app/app/.
+// It is git-ignored; without it the app builds and runs, just without push.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")

@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zamzamint.ims.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -749,6 +751,22 @@ class Repository(private val context: Context) {
         return withContext(Dispatchers.IO) {
             body.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } }
             file
+        }
+    }
+
+    /**
+     * Gives the ERP this phone's Firebase token so it can push news. Does nothing in a build without
+     * google-services.json (Firebase is then not started) and never fails the screen it runs from.
+     */
+    suspend fun registerPush() {
+        if (api == null || token == null) return
+        runCatching {
+            if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) return
+            val fcm = suspendCancellableCoroutine<String?> { cont ->
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                    .addOnCompleteListener { t -> cont.resume(if (t.isSuccessful) t.result else null) }
+            } ?: return
+            call { it.pushToken(PushTokenRequest(fcm)) }
         }
     }
 

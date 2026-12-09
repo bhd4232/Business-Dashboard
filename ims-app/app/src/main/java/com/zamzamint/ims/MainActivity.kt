@@ -146,7 +146,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         DeepLink.fromIntent(intent)
+        ImsPushService.createChannel(this)
+        askNotificationPermission()
         setContent { ImsTheme { ImsApp() } }
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
+    /** Android 13+ asks before an app may show notifications. */
+    private fun askNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -312,6 +324,7 @@ fun ImsApp() {
             else -> Routes.Staff
         }
         nav.navigate(home) { popUpTo(0) { inclusive = true } }
+        if (!s.sample) scope.launch { repo.registerPush() }
     }
 
     fun switchOfficeMode() {

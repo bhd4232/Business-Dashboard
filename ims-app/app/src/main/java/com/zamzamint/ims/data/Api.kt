@@ -251,6 +251,9 @@ data class InvestorHome(
 data class ItemList<T>(val items: List<T> = emptyList())
 
 @Serializable
+data class PushTokenRequest(val token: String)
+
+@Serializable
 data class OkMessage(val ok: Boolean = true, val message: String? = null)
 
 @Serializable
@@ -1069,6 +1072,9 @@ data class DocumentRow(@SerialName("company_id") val companyId: Long, val id: Lo
 interface ImsApi {
     @POST("api/v1/app/auth/login")
     suspend fun login(@Body body: LoginRequest): AuthResponse
+
+    @POST("api/v1/app/push/token")
+    suspend fun pushToken(@Body body: PushTokenRequest): OkMessage
 
     @POST("api/v1/app/auth/logout")
     suspend fun logout()

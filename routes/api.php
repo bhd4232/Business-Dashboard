@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
 use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOfficeOutreachController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
+use App\Http\Controllers\Api\MobileApp\PushController as MobileAppPushController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
 use App\Http\Middleware\EnsureMobileImsOfficeAccess;
@@ -164,6 +165,9 @@ Route::prefix('v1/app')
             Route::get('profile/photo', [MobileAppProfileController::class, 'photo']);
             Route::post('profile/photo', [MobileAppProfileController::class, 'setPhoto']);
             Route::delete('profile/photo', [MobileAppProfileController::class, 'removePhoto']);
+            // The phone's Firebase token, so the ERP can push news (sign-out and expiry end it with the sign-in).
+            Route::post('push/token', [MobileAppPushController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('push/token', [MobileAppPushController::class, 'destroy']);
         });
 
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {

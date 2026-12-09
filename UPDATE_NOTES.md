@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-09 (latest) — IMS app push (Firebase, the ERP's own project)
+
+- Server: migration `2026_12_09_120000_add_push_token_to_mobile_app_tokens`, `MobileAppPushService`, `Api\MobileApp\PushController`, routes `push/token`; hooks in `ImsNotifier::deliver` and `BusinessNotificationService::dispatch`. `MobileAppPushTest` (4 tests) pass; parity, isolation and API tests pass.
+- App: Firebase BOM + messaging, `ImsPushService`, notification permission, `Repository.registerPush()` after sign-in. `assembleDebug` and `assembleRelease` (R8) build. Not tried on a phone: there is no `google-services.json` yet.
+- **Needed from the VPS agent / owner:** in the old ERP Firebase project add an Android app with package `com.zamzamint.invest`, download `google-services.json` into `ims-app/app/` (never to git), and check Settings → Push Notifications is enabled with its service account. Then push can be tried on the Nokia G10.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-09 (latest) — IMS app links, web username sign-in, release signing, join-off message
 
 - `routes/web.php` serves `/.well-known/assetlinks.json` from `config/ims.php` (`IMS_ANDROID_CERT_SHA256`); `AssetLinksTest` (3 tests).

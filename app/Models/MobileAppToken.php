@@ -30,17 +30,20 @@ class MobileAppToken extends Model
         'investor_portal_account_id',
         'token_hash',
         'device_name',
+        'push_token',
+        'push_token_hash',
         'ip',
         'last_used_at',
         'expires_at',
     ];
 
     protected $casts = [
+        'push_token' => 'encrypted',
         'last_used_at' => 'datetime',
         'expires_at' => 'datetime',
     ];
 
-    protected $hidden = ['token_hash'];
+    protected $hidden = ['token_hash', 'push_token', 'push_token_hash'];
 
     public function user(): BelongsTo
     {
