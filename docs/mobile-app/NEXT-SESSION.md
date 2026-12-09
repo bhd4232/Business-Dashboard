@@ -4,6 +4,13 @@
 > `feature/ims-mobile-app`-এ `main`-এর চেয়ে বেশি আছে শুধু app-এর লুক (৩ক + 3D redesign + font) আর docs — server code একই।
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
+## 🆕 শেষ অবস্থা (2026-12-09, session শেষে) — আগে এটা পড়ো
+- **`main`-এ push হয়েছে (মালিকের অনুমতিতে):** commit `38fa0648` (CI সবুজ), তারপর bot-এর `ebb8aee0` (v2.158.0)। সার্ভারে (`zamzaminv.app` আর `app.zamzamint.com`) 2.158.0 চলছে, ২টা নতুন migration (`username`, `avatar_path`) আছে। এরপর `feature/ims-mobile-app`-এ আরও ২টা commit (Home header-এ ছবি) আছে যা `main`-এ নেই। **`main`-এ আবার push করার আগে মালিকের হ্যাঁ।**
+- **CI এখন GitHub-hosted runner (`ubuntu-latest`)।** পুরোনো self-hosted runner `vm13057053` মারা গেছে (OOM)। `deploy.yml` `tests` ≈৫০ মিনিট/run: মালিকের GitHub plan-এর মিনিট কেমন যাচ্ছে তা দেখা বাকি। staff-design branch (`feature/ims-app-staff-design`) এখনো পুরোনো workflow-এ।
+- **আসল সার্ভারে ফোনে (Nokia G10) পরীক্ষা হয়ে গেছে:** invite লিংক → কোড → join → Investor হোম; প্রোফাইল ছবি (আপলোড, প্রোফাইলে ও Home header-এ দেখা); ইউজারনেম সেভ। **বাকি:** ইউজারনেম দিয়ে লগআউটের পর লগইন; CEO/staff header-এ ছবি; আসল CEO/staff login (মালিক নিজে পাসওয়ার্ড দেবেন); company picker আসল ডেটায়।
+- **শিক্ষা:** (১) `join/*` 404 দিচ্ছিল কারণ IMS settings-এ "Joining by invite" বন্ধ ছিল; মালিক/VPS agent চালু করেছেন। (২) SMS-এর লিংক ট্যাপে Chrome খোলে, অ্যাপ নয়, `assetlinks.json` ছাড়া Android অ্যাপ-লিংক যাচাই করে না। (৩) "Test Invite" (মালিকের নিজের নম্বর 01351654474, username `testinvte1`) আসল ডাটাবেসে আছে: মালিককে বলে সরাতে হবে। (৪) আসল ডাটাবেসে হাতে রেকর্ড বানাবে না; VPS agent প্যানেল দিয়ে বানায়।
+- **পরের বড় কাজ (ক্রম):** ১) assetlinks.json (মালিককে release signing key বানাতে বলো) ২) Firebase push (C8) ৩) Play Store প্রস্তুতি (icon, splash, privacy policy, release signing, `assembleRelease` R8) ৪) ইউজারনেম ওয়েব লগইন/অ্যাডমিন ফর্মে ৫) investor-পাশে company picker (সার্ভার বদল লাগবে) ৬) join-এ একাধিক নমিনি ৭) Warehouse (সহকারী agent, branch `feature/ims-app-warehouse`) আর Staff design merge ৮) বাকি ফেজ ২ ও ৩ (নিচের তালিকা) ৯) অ্যাপে join বন্ধ থাকলে ভালো বার্তা (এখন "Something went wrong (404)")।
+
 ## এখনকার অবস্থা (2026-12-08)
 - 📋 **বাকি কাজের তালিকা (লেখা 2026-12-08 রাত ১০টা, push-এর আগে মালিক বলেছেন "বাকি কাজ করো"; সময় ছিল না):**
   - **ফোনে দেখা বাকি (কোনো সিদ্ধান্ত লাগবে না):** Investor-এর Profit history (মূলধন ফেরত, Ref, "আপনার পছন্দ" — 2026-12-08 রাতে যোগ হয়েছে; payment screenshot আর রিপোর্ট এখনো শুধু ওয়েবে); কোম্পানি investor যোগ, "Edit nominees", Projects-এ "+" নতুন project; Investors টেবিলে "—" (টাকা নেই)।
