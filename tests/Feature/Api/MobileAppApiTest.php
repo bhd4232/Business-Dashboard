@@ -12,7 +12,9 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\InvestorPortalAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -398,6 +400,40 @@ class MobileAppApiTest extends TestCase
         $this->postJson('/api/v1/app/profile/username', ['username' => 'fine.name', 'current_password' => 'wrong'], $this->bearer($this->tokenFor($two)))
             ->assertStatus(422)->assertJsonValidationErrors('current_password');
         $this->assertNull($two->fresh()->username);
+    }
+
+    public function test_a_profile_picture_is_set_shown_only_to_its_owner_and_removed(): void
+    {
+        Storage::fake('local');
+        $alpha = $this->imsCompany('Alpha');
+        $one = $this->staffOf($alpha, 'super_admin');
+        $two = $this->staffOf($alpha, 'manager');
+        $mine = $this->bearer($this->tokenFor($one));
+        $json = $mine + ['Accept' => 'application/json'];
+
+        $this->getJson('/api/v1/app/profile/photo', $mine)->assertStatus(404);
+        $this->getJson('/api/v1/app/profile', $mine)->assertJsonPath('profile.has_photo', false);
+
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->image('me.jpg', 300, 300)], $json)->assertOk();
+        $first = $one->fresh()->avatar_path;
+        $this->assertNotNull($first);
+        Storage::disk('local')->assertExists($first);
+        $this->getJson('/api/v1/app/profile', $mine)->assertJsonPath('profile.has_photo', true);
+        $this->get('/api/v1/app/profile/photo', $mine)->assertOk();
+
+        // Replacing deletes the old file; another person never gets this one.
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->image('me2.png', 200, 200)], $json)->assertOk();
+        Storage::disk('local')->assertMissing($first);
+        $this->getJson('/api/v1/app/profile/photo', $this->bearer($this->tokenFor($two)))->assertStatus(404);
+
+        // Not a picture: refused, nothing changes.
+        $before = $one->fresh()->avatar_path;
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], $json)->assertStatus(422);
+        $this->assertSame($before, $one->fresh()->avatar_path);
+
+        $this->deleteJson('/api/v1/app/profile/photo', [], $mine)->assertOk();
+        $this->assertNull($one->fresh()->avatar_path);
+        Storage::disk('local')->assertMissing($before);
     }
 
     public function test_investor_home_shows_only_the_persons_own_money(): void

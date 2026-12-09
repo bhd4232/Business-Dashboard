@@ -37,6 +37,7 @@
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | POST | `join/info`, `join/code/send`, `join/code/verify`, `join/complete` | C6 invite-link join (no sign-in; token in the body) | — |
+| GET / POST / DELETE | `profile/photo` | the person's own picture (C10); POST is multipart `photo` | ১ |
 | POST | `profile/username` | set or clear the sign-in username (current password needed); `auth/login` also takes a username | ১ |
 | GET | `office/investment` | Investment Center (`OfficeFigures`); `?company=<id>` narrows to one company (C11, also on `office/home`) | ১ |
 | GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত (তথ্য, ID শেষ ৪, KYC, নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজ শুধু `investments.manage`); অনুমতি `investments.view` | ✅ ১ |

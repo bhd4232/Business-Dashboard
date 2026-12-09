@@ -161,6 +161,9 @@ Route::prefix('v1/app')
             Route::get('profile', [MobileAppProfileController::class, 'show']);
             Route::post('profile/password', [MobileAppProfileController::class, 'changePassword']);
             Route::post('profile/username', [MobileAppProfileController::class, 'setUsername']);
+            Route::get('profile/photo', [MobileAppProfileController::class, 'photo']);
+            Route::post('profile/photo', [MobileAppProfileController::class, 'setPhoto']);
+            Route::delete('profile/photo', [MobileAppProfileController::class, 'removePhoto']);
         });
 
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {

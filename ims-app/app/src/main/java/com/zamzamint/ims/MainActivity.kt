@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -548,6 +549,9 @@ fun ImsApp() {
                     load = { repo.profile(s) },
                     changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
                     saveUsername = { name, password -> repo.setUsername(s, name, password) },
+                    loadPhoto = { repo.profilePhoto(s)?.asImageBitmap() },
+                    setPhoto = { repo.setProfilePhoto(s, it) },
+                    removePhoto = { repo.removeProfilePhoto(s) },
                     onPasswordChanged = { session = it },
                     onSignedOut = ::signedOut,
                     onBack = back,

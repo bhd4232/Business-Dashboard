@@ -94,6 +94,24 @@ class Repository(private val context: Context) {
     suspend fun profile(session: Session): ProfileInfo =
         if (session.sample) SampleData.profile(session.user) else call { it.profile() }.profile
 
+    /** C10: the person's own picture, or null when there is none. */
+    suspend fun profilePhoto(session: Session): android.graphics.Bitmap? {
+        if (session.sample) return null
+        val bytes = withContext(Dispatchers.IO) { call { it.profilePhoto() }.use { it.bytes() } }
+        return withContext(Dispatchers.IO) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+    }
+
+    suspend fun setProfilePhoto(session: Session, photo: Photo) {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val part = MultipartBody.Part.createFormData("photo", "me.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        call { it.setProfilePhoto(part) }
+    }
+
+    suspend fun removeProfilePhoto(session: Session) {
+        if (session.sample) throw AppException(AppError.NoServer)
+        call { it.removeProfilePhoto() }
+    }
+
     /** Sets (or, when blank, clears) the username used to sign in; the current password confirms it. */
     suspend fun setUsername(session: Session, username: String, password: String): String? {
         if (session.sample) throw AppException(AppError.NoServer)

@@ -93,13 +93,13 @@ private const val PHOTO_SIDE = 1600
  * [PHOTO_SIDE] and makes it a JPEG. Kept in memory only; null when it is not
  * a picture the phone can read.
  */
-private fun readPhoto(context: Context, uri: Uri): Photo? = runCatching {
+internal fun readPhoto(context: Context, uri: Uri, side: Int = PHOTO_SIDE): Photo? = runCatching {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PHOTO_SIDE) sample *= 2
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= side) sample *= 2
     val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
     val degrees = resolver.openInputStream(uri)?.use {
         when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
@@ -109,7 +109,7 @@ private fun readPhoto(context: Context, uri: Uri): Photo? = runCatching {
             else -> 0f
         }
     } ?: 0f
-    val scale = minOf(1f, PHOTO_SIDE.toFloat() / maxOf(decoded.width, decoded.height))
+    val scale = minOf(1f, side.toFloat() / maxOf(decoded.width, decoded.height))
     val matrix = Matrix().apply { postScale(scale, scale); postRotate(degrees) }
     val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
     val out = ByteArrayOutputStream()

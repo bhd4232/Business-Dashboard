@@ -12,6 +12,7 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -155,6 +156,7 @@ data class ProfileInfo(
     val phone: String? = null,
     val email: String? = null,
     val username: String? = null,
+    @SerialName("has_photo") val hasPhoto: Boolean = false,
 )
 
 @Serializable
@@ -1100,6 +1102,17 @@ interface ImsApi {
 
     @GET("api/v1/app/profile")
     suspend fun profile(): ProfileResponse
+
+    @Streaming
+    @GET("api/v1/app/profile/photo")
+    suspend fun profilePhoto(): ResponseBody
+
+    @Multipart
+    @POST("api/v1/app/profile/photo")
+    suspend fun setProfilePhoto(@Part photo: MultipartBody.Part): OkMessage
+
+    @DELETE("api/v1/app/profile/photo")
+    suspend fun removeProfilePhoto(): OkMessage
 
     @POST("api/v1/app/profile/username")
     suspend fun setUsername(@Body body: SetUsernameRequest): UsernameResponse

@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS app: join with an invite link (C6)
+## 2026-12-09 (latest) — IMS app: profile picture (C10)
+
+Owner chose C10 next; the website has no picture field, so this adds one (owner-approved by asking for it).
+
+- **Server:** migration `2026_12_09_110000_add_avatar_path_to_users_and_investor_accounts`; `ProfileController::photo/setPhoto/removePhoto` and 3 routes; `has_photo` in `GET profile`; 2 new keys in `lang/en.json` + `lang/bn.json`; test `test_a_profile_picture_is_set_shown_only_to_its_owner_and_removed` (set, replace deletes the old file, other people get 404, a PDF is refused, remove).
+- **App:** a "Your picture" card in Profile (camera, gallery, remove), the round avatar shows it (`LimeAvatar(photo=)`), `readPhoto` reused with a 512 px side. 3 new strings in both languages.
+- **Not done:** the picture is shown only on the Profile page, not in the headers or on the website. Not seen on a phone.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: join with an invite link (C6)
 
 Owner chose C6 next.
 

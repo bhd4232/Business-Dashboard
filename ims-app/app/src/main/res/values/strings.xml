@@ -342,6 +342,8 @@
     <string name="field_address">Address</string>
     <string name="field_nominee_name">Nominee name (optional)</string>
     <string name="field_nominee_relation">Nominee relation</string>
+    <string name="photo_title">Your picture</string>
+    <string name="photo_remove">Remove my picture</string>
     <string name="save">Save</string>
     <string name="username_title">Username</string>
     <string name="username_note">Optional. With a username you can sign in without typing your phone or email. Letters, digits, dot, dash or underscore; at least one letter.</string>

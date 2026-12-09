@@ -337,6 +337,8 @@
     <string name="field_address">ঠিকানা</string>
     <string name="field_nominee_name">নমিনির নাম (ঐচ্ছিক)</string>
     <string name="field_nominee_relation">নমিনির সম্পর্ক</string>
+    <string name="photo_title">আপনার ছবি</string>
+    <string name="photo_remove">আমার ছবি মুছুন</string>
     <string name="save">সেভ করুন</string>
     <string name="username_title">ইউজারনেম</string>
     <string name="username_note">ঐচ্ছিক। ইউজারনেম দিলে ফোন বা ইমেইল না লিখেই sign in করা যায়। অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর; অন্তত একটি অক্ষর থাকতে হবে।</string>

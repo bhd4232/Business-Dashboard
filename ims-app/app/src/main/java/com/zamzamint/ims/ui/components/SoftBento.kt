@@ -364,7 +364,7 @@ fun EmptyBento(text: String, art: String? = "ill_empty_box", icon: ImageVector? 
 
 /** Avatar: soft lime orb with the person's initial (or an icon). */
 @Composable
-fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null) {
+fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null, photo: androidx.compose.ui.graphics.ImageBitmap? = null) {
     Box(
         Modifier
             .size(size)
@@ -375,7 +375,9 @@ fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null) {
         contentAlignment = Alignment.Center,
     ) {
         val initial = name.trim().firstOrNull()?.uppercaseChar()
-        if (icon != null || initial == null) {
+        if (photo != null) {
+            androidx.compose.foundation.Image(photo, contentDescription = name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+        } else if (icon != null || initial == null) {
             Icon(icon ?: Icons.Rounded.Face, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(size * 0.5f))
         } else {
             Text(initial.toString(), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)

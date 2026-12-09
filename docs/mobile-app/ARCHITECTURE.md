@@ -57,7 +57,7 @@ Login screen একটাই। Login-এর পর server জানায় `r
 | C7 | অংশ বাছাই | একই মানুষ স্টাফ ও ইনভেস্টর হলে: "অফিস" / "ইনভেস্টর" | — | ✅ login-এই মেটে: e-mail দিলে অফিস, ফোন নম্বর দিলে ইনভেস্টর (`AuthController::login`)। app-এর ভেতরে এক চাপে দুই দিক বদলাতে স্টাফ ও ইনভেস্টর অ্যাকাউন্ট জোড়া লাগাতে হবে — ওয়েবে সেই জোড় নেই, তাই মালিকের সিদ্ধান্ত লাগবে |
 | C8 | Notifications | সব নোটিফিকেশনের তালিকা, পড়া/না পড়া, চাপলে সংশ্লিষ্ট page | `ImsNotifier` | ✅ তালিকা · 🔵 push |
 | C9 | Settings ("More" tab) | ভাষা (বাংলা/English), নোটিফিকেশন চালু/বন্ধ, অ্যাপ লক (আঙুলের ছাপ), Sign out | — | ✅ Profile, ভাষা (Android 13+; পুরোনো ফোনে ফোনের ভাষা), Sign out · 🔵 নোটিফিকেশন সুইচ, অ্যাপ লক |
-| C10 | Profile | নাম, ফোন/ই-মেইল (শুধু দেখা), পাসওয়ার্ড বদল | `InvestorPortalAccountService`, Filament `EditProfile` | ✅ (ছবি 🔵) |
+| C10 | Profile | নাম, ফোন/ই-মেইল (শুধু দেখা), পাসওয়ার্ড বদল | `InvestorPortalAccountService`, Filament `EditProfile` | ✅ (ছবি ✅ 2026-12-09) |
 | C11 | Business বদলানো | একাধিক company থাকলে উপরে company picker | `ImsOfficeCompanies`, `InvestorBusinessSwitchService` | ✅ অফিস দিক (CEO হোম + Investment Center, 2026-12-09); 🔵 ইনভেস্টর দিক |
 | C12 | No internet / Error | বন্ধুত্বপূর্ণ বার্তা + "আবার চেষ্টা" | — | ✅ (সাধারণ) |
 

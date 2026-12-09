@@ -10290,5 +10290,7 @@
     "Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.": "৩ থেকে ৩০টি অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর দিন, অন্তত একটি অক্ষর থাকতে হবে।",
     "This username is already taken.": "এই ইউজারনেম আগেই নেওয়া হয়েছে।",
     "Your username was removed.": "আপনার ইউজারনেম মুছে ফেলা হয়েছে।",
-    "Your username is saved.": "আপনার ইউজারনেম সংরক্ষণ করা হয়েছে।"
+    "Your username is saved.": "আপনার ইউজারনেম সংরক্ষণ করা হয়েছে।",
+    "Your picture is saved.": "আপনার ছবি সংরক্ষণ করা হয়েছে।",
+    "Your picture was removed.": "আপনার ছবি মুছে ফেলা হয়েছে।"
 }
