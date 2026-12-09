@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.159.0] - 2026-12-09
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS app: the profile picture also shows in the CEO home and Investment Center headers (2026-12-09).** `ScreenHeader` takes an optional picture; without one it shows the person icon as before. The staff screens (`ui/staff/`, `StaffHomeScreen.kt`) are untouched; they belong to the staff-design branch.
@@ -49,7 +53,6 @@
   - 24 new strings in `values` + `values-bn` (`fin_*`).
   - Sample data (debug builds only) has more investor rows so the lists can be previewed.
 - IMS Android app (Staff portal): design plan and sample screens for the new Staff look (pill navbar, analytics cards, line icons) in `docs/mobile-app/staff-design/`, with the owner's reference images in `docs/mobile-app/references/staff-samples/`. Documentation only; no app code changed yet.
-
 ## [2.158.0] - 2026-12-09
 
 **Release type:** Minor Feature Update
