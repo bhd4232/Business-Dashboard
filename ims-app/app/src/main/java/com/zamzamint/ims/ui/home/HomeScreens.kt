@@ -432,7 +432,7 @@ enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Setting
  * a calm 2-column Bento grid for every investor portal area.
  */
 @Composable
-fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, onOpen: (InvestorArea) -> Unit) {
+fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestorArea) -> Unit) {
     SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(
@@ -440,7 +440,7 @@ fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSig
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.pressable { onOpen(InvestorArea.Profile) }) {
-                    LimeAvatar(session.user.name, size = 46.dp)
+                    LimeAvatar(session.user.name, size = 46.dp, photo = photo)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

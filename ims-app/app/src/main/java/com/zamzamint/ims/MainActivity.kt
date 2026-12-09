@@ -290,6 +290,12 @@ fun ImsApp() {
     val repo = remember { Repository(context.applicationContext) }
     val nav = rememberNavController()
     var session by remember { mutableStateOf<Session?>(null) }
+    // The person's own picture for the header avatar (C10); null = none, shows the initial.
+    var myPhoto by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(session?.user?.id) {
+        val s = session
+        myPhoto = if (s == null || s.sample) null else runCatching { repo.profilePhoto(s)?.asImageBitmap() }.getOrNull()
+    }
     var officeMode by remember { mutableStateOf(OfficeMode.Owner) }
     // The Approvals badge: the office's waiting count from the last home / to-do load.
     var pending by remember { mutableIntStateOf(0) }
@@ -512,7 +518,7 @@ fun ImsApp() {
             }
             composable(Routes.Investor) {
                 val s = session ?: return@composable
-                InvestorHomeScreen(s, load = { repo.investorHome(s) }, onSignedOut = ::signedOut) { area ->
+                InvestorHomeScreen(s, load = { repo.investorHome(s) }, onSignedOut = ::signedOut, photo = myPhoto) { area ->
                     when (area) {
                         InvestorArea.Settings -> nav.goTab(Routes.More, Routes.Investor)
                         InvestorArea.Projects -> nav.goTab(Routes.MyProjects, Routes.Investor)
@@ -550,8 +556,8 @@ fun ImsApp() {
                     changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
                     saveUsername = { name, password -> repo.setUsername(s, name, password) },
                     loadPhoto = { repo.profilePhoto(s)?.asImageBitmap() },
-                    setPhoto = { repo.setProfilePhoto(s, it) },
-                    removePhoto = { repo.removeProfilePhoto(s) },
+                    setPhoto = { repo.setProfilePhoto(s, it); myPhoto = runCatching { repo.profilePhoto(s)?.asImageBitmap() }.getOrNull() },
+                    removePhoto = { repo.removeProfilePhoto(s); myPhoto = null },
                     onPasswordChanged = { session = it },
                     onSignedOut = ::signedOut,
                     onBack = back,
