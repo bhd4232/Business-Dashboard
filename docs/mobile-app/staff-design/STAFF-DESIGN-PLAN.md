@@ -85,4 +85,10 @@
 
 **এখনো পুরোনো লুকে (পরের ধাপ):**
 - ERP বিস্তারিত / ফর্ম (৮টা): নতুন অর্ডার, একটা অর্ডার, Customers, একজন customer, নতুন পণ্য, একটা পণ্য, একটা purchase, একটা ইমেইল thread।
-- Investment office (৩৩টার মধ্যে ২৫টা, শুধু যাদের IMS access আছে): Investment center, Investors, নতুন investor, একজন investor, Projects, একটা project, All companies, Profit hub, Documents, Money, KYC (তালিকা + একটা), Requests, Drafts, Proposals, Support (তালিকা + একটা), Settlements (তালিকা + একটা), Capital, Batches (তালিকা + একটা), Updates, Feed, Invites।
+- Investment office (২৫টা, শুধু যাদের IMS access আছে): Investment center, Investors, নতুন investor, একজন investor, Projects, একটা project, All companies, Profit hub, Documents, Money, KYC (তালিকা + একটা), Requests, Drafts, Proposals, Support (তালিকা + একটা), Settlements (তালিকা + একটা), Capital, Batches (তালিকা + একটা), Updates, Feed, Invites।
+
+## ৮. সব Staff পেজ নতুন লুকে (২০২৬-১২-০৯)
+
+মালিক বেছে নিলেন: common অংশে একটা Staff সুইচ (`LocalStaffLook`)। MainActivity শুধু Staff mode-এ সুইচ চালু করে; তখন পেজের মাথা, কার্ড, ব্যাজ, সারি, চিপ, বোতাম, খালি অবস্থা সব `ui/staff/StaffLook.kt` থেকে আঁকা হয়, আইকন line (Outlined) হয়, 3D ছবি বাদ যায়। ফলে §৭-এর বাকি সব পেজ (৮টা ERP বিস্তারিত/ফর্ম + Investment office-এর সব পেজ + Investment center) এখন Staff লুকে। CEO আর Investor-এর জন্য সুইচ বন্ধ, তাদের কিছু বদলায়নি।
+
+**নতুন common অংশ বানালে:** ফাংশনের শুরুতে এক লাইনের Staff guard দিতে হবে (`if (LocalStaffLook.current) return StaffLook…(…)`)।

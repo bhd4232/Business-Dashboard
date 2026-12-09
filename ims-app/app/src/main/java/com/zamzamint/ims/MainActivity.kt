@@ -70,6 +70,7 @@ import com.zamzamint.ims.ui.home.InvestorArea
 import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.staff.StaffLookProvider
 import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
 import com.zamzamint.ims.ui.staff.StaffMoreScreen
 import com.zamzamint.ims.ui.staff.StaffNotificationsScreen
@@ -360,9 +361,12 @@ fun ImsApp() {
 
     // The floating liquid-glass bar (DESIGN.md §9) sits over the page; scrolling pages end
     // with LocalBarSpace of room so their last card is never hidden under it.
+    // Staff office mode: the shared pages draw the Staff look (owner 2026-12-09, ui/staff/StaffLook.kt).
+    val staffLook = session?.user?.role == AppRole.Office && officeMode == OfficeMode.Staff
     Scaffold(containerColor = Ims.Background) { inner ->
       CompositionLocalProvider(LocalBarSpace provides if (showBar) GlassBarHeight else 0.dp) {
       Box(Modifier.fillMaxSize()) {
+        StaffLookProvider(staffLook) {
         NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
@@ -1301,9 +1305,10 @@ fun ImsApp() {
                 ComingSoonScreen(entry.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
             }
         }
+        }
         if (showBar) {
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, if (it.route == Routes.OfficeWork) pending else 0) }
-            if (session?.user?.role == AppRole.Office && officeMode == OfficeMode.Staff) {
+            if (staffLook) {
                 StaffPillNav(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
             } else {
                 GlassBottomBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))

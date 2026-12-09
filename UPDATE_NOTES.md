@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS Android app: Staff look for Approvals, Notifications, More, Profile
+## 2026-12-09 (latest) — IMS Android app: every Staff page in the Staff look (shared switch)
+
+Owner: redesign every Staff page, quickly, and do not overlap with the agent redesigning the Investor portal. Owner chose (question in chat): a small Staff switch in the shared pieces instead of ~40 separate copies.
+
+- **Merged** `origin/feature/ims-mobile-app` into this branch first (normal merge; CHANGELOG, UPDATE_NOTES and EN/BN strings only had both sides appending — kept both, 882 = 882 keys, no duplicates).
+- **New:** `ims-app/.../ui/staff/StaffLook.kt` — `StaffLookProvider` (sets `LocalStaffLook` + lighter Staff type), Staff drawing of every shared piece, Rounded → Outlined line-icon map (explicit, safe with R8).
+- **Changed (shared files, one guard line per piece, owner-approved 2026-12-09):** `ui/components/SoftBento.kt` (`LocalStaffLook`; SoftBackground, GlassIconButton, BentoCard, LimeHighlightCard, WhitePillButton, TintPillButton, PastelBadge, MetricTile, GlassChip, SoftListRow, CountBubble, SoftSection, EmptyBento, LimeAvatar, SoftSurface, SoftPanel, SoftChip, SoftSearchField, NewPill, LimeActionButton, BentoSummary, RoundIconAction), `ui/components/Components.kt` (ImsBackground, ScreenHeader, StatusPill, illustrationId, IllustrationPuck, SoftCard, SampleBadge), `ui/pages/Pages.kt` (PageFrame). `MainActivity.kt`: `StaffLookProvider(staffLook)` around the NavHost; `staffLook` = office user in Staff mode.
+- **Not changed:** any page's logic, loaders, permissions; CEO and Investor look (switch off); investor page files (`Investor*Screens.kt`, investor home) untouched.
+- **Verified:** `assembleDebug`, `testDebugUnitTest` pass. **Not yet checked on the phone** (no device reachable from this session).
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: Staff look for Approvals, Notifications, More, Profile
 
 Owner tested the app: only the Staff home looked new; Notifications, Approvals and More still showed the executive (CEO) look. Asked to identify the problem.
 
