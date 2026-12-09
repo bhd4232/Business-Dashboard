@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- **IMS app push: skip Firebase config check when a user has no active mobile app push tokens (`MobileAppPushService::send()`).** Prevents extra `FirebaseHttpV1Sender::isConfigured()` calls during `BusinessNotificationService::dispatch()` and keeps `BusinessNotificationServiceTest` green.
 - **IMS app (Investor Fintech look): checked on the phone (Nokia G10, live `Test Invite` session) and fixed metric label truncation.** In `FinLookMetric` / `FinLookSummary` (`ui/investor/FinLook.kt`), allowed 2-line wrapping (`maxLines = 2`) on metric labels and matched sibling card heights (`IntrinsicSize.Min` + `fillMaxHeight()`) so `"Payment accounts"` on `My details` no longer truncates to `"Payment accou..."`.
 - **IMS app (Staff design): checked on the phone (Nokia G10) and fixed layout/text clipping.** On `Profile & password` (`StaffAccount.kt`), moved Phone and E-mail from half-width `StatBento` tiles (which clipped `staff@example.com` at `staff@exa`) into full-width `StaffRow` cards and enabled multi-line wrapping (`titleMaxLines = 3`) on the office contact note so the full sentence is readable; gave `StatBento` an ellipsis and `22.sp` `valueSize` on `More & settings` ("View") so Bangla/English labels do not overflow; capped `StaffBarChart` bar width at `64.dp` (`StaffKit.kt`) so 1–2 item charts (e.g., `Sales report` top products) stay column-shaped; added `order_item_single` (`1 item` / `১টি পণ্য`) in EN/BN `strings.xml` via `staffItemsLabel()` (`StaffPages.kt`, `StaffModules.kt`) so single-item orders/purchases no longer display `"1 items"`.
 

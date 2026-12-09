@@ -52,11 +52,11 @@ class MobileAppPushService
     protected function send($query, string $title, string $body, array $data): void
     {
         try {
-            if (! $this->firebase->isConfigured()) {
+            $signs = $query->whereNotNull('push_token_hash')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->get();
+
+            if ($signs->isEmpty() || ! $this->firebase->isConfigured()) {
                 return;
             }
-
-            $signs = $query->whereNotNull('push_token_hash')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->get();
 
             foreach ($signs as $sign) {
                 $result = $this->firebase->send((string) $sign->push_token, $title, $body, ['kind' => 'ims-app', ...$data], self::CHANNEL);

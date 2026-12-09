@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-09 (latest) — Play Store readiness: ZamZam International (`com.zamzamint.app`) & authorized-only single login
+## 2026-12-09 (latest) — Merge Staff design, Investor Fintech, and IMS mobile app work into `main`
+
+Owner requested pushing all pending IMS app branches (`feature/ims-mobile-app`, `feature/ims-app-staff-design`, `claude/lucid-mendel-4vrp10`) to `main`.
+
+- **Merged:** `origin/main` (`v2.158.0`), `origin/feature/ims-app-staff-design` (`faf01b43`), and `origin/claude/lucid-mendel-4vrp10` (`1237d182`) with normal merges, preserving all unreleased entries under `## [Unreleased]` in `CHANGELOG.md` (along with `7db955d3` Play Store readiness).
+- **Fixed (`app/Services/MobileAppPushService.php`):** check for active mobile push tokens before calling `FirebaseHttpV1Sender::isConfigured()`, fixing 8 `BusinessNotificationServiceTest` failures found during the pre-`main` full test run.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; `npm.cmd run build` passed; `php artisan test` ran (5,664 passed; 15 Windows-only environment failures in `Backup*`/`R2Backup`/`SesTracking`/`OrderSummaryCardPdf`; `BusinessNotificationServiceTest` + `MobileAppPushTest` 14/14 passed after fix).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` and fast-forward pushed to `main`.
+
+## 2026-12-09 — Play Store readiness: ZamZam International (`com.zamzamint.app`) & authorized-only single login
 
 - **Reason:** Owner finalized universal company branding and authorized-only Play Store positioning (Business category, no public registration, no demo page in release builds, no in-app payments/transfers).
 - **App (`ims-app/`):**
