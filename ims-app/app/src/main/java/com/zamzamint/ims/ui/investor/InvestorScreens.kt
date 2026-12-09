@@ -701,6 +701,8 @@ fun InvestorProfileScreen(
                         },
                         rule = {},
                         submit = { text, busy, onClick -> FinButton(text, onClick, Modifier.fillMaxWidth(), busy = busy) },
+                        field = { v, c, l -> FinPasswordField(v, c, l) },
+                        message = { t, err -> FinMessage(t, err) },
                     )
                 }
                 Spacer(Modifier.height(16.dp))

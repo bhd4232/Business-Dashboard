@@ -217,6 +217,17 @@ internal fun PasswordForm(
     title: @Composable () -> Unit = { Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, color = Ims.Ink) },
     rule: @Composable () -> Unit = { Text(stringResource(R.string.password_rule), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted) },
     submit: @Composable (text: String, busy: Boolean, onClick: () -> Unit) -> Unit = { t, b, c -> SubmitButton(t, b, c) },
+    field: @Composable (value: String, onChange: (String) -> Unit, label: String) -> Unit = { v, c, l -> ImsField(v, c, l, password = true) },
+    // A message under the fields: an error (red) or the "password changed" note.
+    message: @Composable (text: String, isError: Boolean) -> Unit = { t, err ->
+        if (err) {
+            ErrorLine(t)
+        } else {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.LimeSoft).padding(12.dp)) {
+                Text(t, color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    },
 ) {
     var current by remember { mutableStateOf("") }
     var new by remember { mutableStateOf("") }
@@ -233,17 +244,13 @@ internal fun PasswordForm(
             Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
             return@Column
         }
-        ImsField(current, { current = it; done = false }, stringResource(R.string.field_current_password), password = true)
-        ImsField(new, { new = it; done = false }, stringResource(R.string.field_new_password), password = true)
-        ImsField(confirm, { confirm = it; done = false }, stringResource(R.string.field_confirm_new_password), password = true)
+        field(current, { current = it; done = false }, stringResource(R.string.field_current_password))
+        field(new, { new = it; done = false }, stringResource(R.string.field_new_password))
+        field(confirm, { confirm = it; done = false }, stringResource(R.string.field_confirm_new_password))
         // The investor portal's rule; staff follow the website's own password rule (the server says which is missing).
         if (role == AppRole.Investor) rule()
-        ErrorLine(localError?.let { stringResource(it) } ?: error?.let { errorText(it) })
-        if (done) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.LimeSoft).padding(12.dp)) {
-                Text(stringResource(R.string.password_changed_note), color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
+        (localError?.let { stringResource(it) } ?: error?.let { errorText(it) })?.let { message(it, true) }
+        if (done) message(stringResource(R.string.password_changed_note), false)
         submit(stringResource(R.string.action_reset_password), busy) {
             localError = when {
                 current.isBlank() || new.isBlank() -> R.string.error_fill_all

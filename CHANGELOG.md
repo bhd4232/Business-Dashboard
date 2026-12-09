@@ -5,7 +5,7 @@
 - **IMS Android app: the investor side has a new look of its own, "Clean Minimal Fintech".** Owner request 2026-12-09, with two reference images (`docs/mobile-app/references/investor-fintech-*`). Three colours: green `#5ED21C`, near-black `#111411` and white. Figures are big and bold, cards are rounded white or black, and filters are pill chips. Every investor page was redrawn:
   - **Home:** the capital at work as one big number with the profit received under it, four quick buttons, four figure cards, a black card whose ring shows running projects, and the newest transactions.
   - **Lists:** My projects, Profit history (filter: all / paid / to be paid), **Transactions** (filter: all / money in / money out, plus search) and Documents, each grouped by day (Today / Yesterday / date).
-  - **Other pages:** Project detail, Notifications, More and Profile.
+  - **Other pages:** Project detail, Notifications, More and Profile. The password form on Profile uses the same rounded fields and coloured message boxes.
   - **Bottom bar:** Home · Projects · a round green **Transactions** button in the middle · Notifications (with the unread count) · More.
   - The bell on Home shows the unread count too.
 

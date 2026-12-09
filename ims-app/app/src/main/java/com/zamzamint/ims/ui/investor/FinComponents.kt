@@ -29,6 +29,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -363,6 +374,49 @@ fun InfoTip(text: String) {
             confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.Bold) } },
             containerColor = Fin.White,
         )
+    }
+}
+
+/** Password field in the investor look: soft grey pill, black border when typing, show/hide eye. */
+@Composable
+fun FinPasswordField(value: String, onChange: (String) -> Unit, label: String) {
+    var visible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        shape = RoundedCornerShape(22.dp),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            IconButton(onClick = { visible = !visible }) {
+                Icon(
+                    if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    contentDescription = stringResource(if (visible) R.string.action_hide_password else R.string.action_show_password),
+                    tint = Fin.Muted,
+                )
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Fin.Ink, unfocusedBorderColor = Color.Transparent,
+            focusedLabelColor = Fin.Ink, unfocusedLabelColor = Fin.Muted, cursorColor = Fin.Ink,
+            focusedContainerColor = Fin.White, unfocusedContainerColor = Fin.Field,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** A short message in a soft box: red for an error, green for "done". */
+@Composable
+fun FinMessage(text: String, isError: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (isError) Fin.RedSoft else Fin.GreenSoft).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, contentDescription = null, tint = if (isError) Fin.Red else Fin.GreenText, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = Fin.Ink, fontSize = 14.sp, lineHeight = 19.sp)
     }
 }
 
