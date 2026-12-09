@@ -247,11 +247,12 @@ private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
  * the in-app invite flow (ARCHITECTURE.md C6) comes in phase 2. Open sign-up needs an owner decision.
  */
 @Composable
-fun RegisterScreen(onBackToLogin: () -> Unit) {
+fun RegisterScreen(onOpenInvite: (String) -> Unit, onBackToLogin: () -> Unit) {
     AuthFrame(stringResource(R.string.register_title), stringResource(R.string.register_subtitle)) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft).padding(16.dp)) {
             Text(stringResource(R.string.register_invite_only), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
         }
+        InviteLinkBox(onOpenInvite)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.have_account), color = Ims.TextMuted)
             TextButton(onClick = onBackToLogin) { Text(stringResource(R.string.action_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }

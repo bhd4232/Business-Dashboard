@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS app: sign in with e-mail, phone or username
+## 2026-12-09 (latest) — IMS app: join with an invite link (C6)
+
+Owner chose C6 next.
+
+- **Server:** `Api\MobileApp\JoinController` (4 routes in `routes/api.php`) over `InviteService`, `OtpService`; `MobileAppJoinInviteTest` (7 tests: link info, bad links, full join and sign-in, no details without a code, wrong code, proof of another invite, weak password / under-age).
+- **App:** `JoinScreens.kt` (3 steps + paste box on Register), `JoinLink` parser (`JoinLinkTest`), deep link filter for `https://<host>/investor/join/<token>` in the manifest, `DeepLink` in `MainActivity`, 21 strings in both languages.
+- **Open:** to open the app without the phone asking, each IMS host must serve `/.well-known/assetlinks.json` with the app's package and signing fingerprint (server/VPS work; the release key is not made yet). The phone-side steps are not yet seen on a phone (none connected). The nominee step has one nominee; more are edited later in My details.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: sign in with e-mail, phone or username
 
 Owner: the sign-in stays one page and everyone signs in with their own credentials; add a username option. Staff have no phone number in the ERP, so a staff member signs in with e-mail or username; an investor with phone or username.
 

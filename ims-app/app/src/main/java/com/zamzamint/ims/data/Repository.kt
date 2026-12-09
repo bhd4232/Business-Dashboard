@@ -43,6 +43,9 @@ sealed interface AppError {
     data object NoPermission : AppError
     /** The one-time code was wrong, used, or expired. */
     data object CodeInvalid : AppError
+
+    /** C6: the invite link is wrong, used, expired or switched off. */
+    data object InviteInvalid : AppError
     /** The ERP said no, with its own reason (e.g. "The investor's KYC is not verified yet"). */
     data class Refused(val message: String) : AppError
     data class Server(val code: Int) : AppError
@@ -109,6 +112,15 @@ class Repository(private val context: Context) {
     /** E-mail = office staff, phone = investor, a username = either one; [code] is the staff authenticator code when asked for. */
     suspend fun login(login: String, password: String, code: String?): Session =
         save(call { it.login(LoginRequest(login.trim(), password, code?.trim()?.ifBlank { null }, deviceName)) })
+
+    // ---- Joining with an invite link (investors; ARCHITECTURE.md C6) ----
+    suspend fun joinInfo(token: String): JoinInfo = call { it.joinInfo(JoinTokenRequest(token)) }
+
+    suspend fun joinSendCode(token: String) { call { it.joinSendCode(JoinTokenRequest(token)) } }
+
+    suspend fun joinVerify(token: String, code: String): String = call { it.joinVerify(JoinVerifyRequest(token, code.trim())) }.proof
+
+    suspend fun joinComplete(request: JoinCompleteRequest): Session = save(call { it.joinComplete(request.copy(deviceName = deviceName)) })
 
     // ---- One-time codes (investors; ARCHITECTURE.md C4, C5) ----
     suspend fun codeOptions(): CodeOptions = call { it.codeOptions() }
@@ -766,8 +778,9 @@ class Repository(private val context: Context) {
             "too_many_attempts" -> AppError.TooMany(body.retryAfter ?: 60)
             "unauthenticated" -> AppError.SignedOut
             "no_permission", "wrong_side" -> AppError.NoPermission
-            "refused", "unavailable", "website_only" -> AppError.Refused(body.message.orEmpty())
+            "refused", "unavailable", "website_only", "code_not_sent", "code_required" -> AppError.Refused(body.message.orEmpty())
             "code_invalid" -> AppError.CodeInvalid
+            "invite_invalid" -> AppError.InviteInvalid
             else -> when {
                 e.code() == 401 -> AppError.SignedOut
                 // A Laravel form check (e.g. the password rule) answers with its own, translated reason.
