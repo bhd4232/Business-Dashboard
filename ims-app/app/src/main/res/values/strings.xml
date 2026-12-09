@@ -418,6 +418,7 @@
     <string name="order_status_processing">Processing (%1$d)</string>
     <string name="order_status_shipping">Shipping (%1$d)</string>
     <string name="order_status_completed">Completed (%1$d)</string>
+    <string name="order_item_single">1 item</string>
     <string name="order_items_count">%1$d items</string>
     <string name="order_due_label">Due</string>
     <string name="order_paid_label">Paid</string>

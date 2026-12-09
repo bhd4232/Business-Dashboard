@@ -302,7 +302,7 @@ fun StaffMoreScreen(
                 StatBento(
                     stringResource(R.string.view_label),
                     stringResource(if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
-                    Icons.Outlined.TaskAlt, lime = false, modifier = Modifier.weight(1f).fillMaxHeight(),
+                    Icons.Outlined.TaskAlt, lime = false, valueSize = 22.sp, modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
             SectionHead(stringResource(R.string.profile_and_password))
@@ -394,11 +394,9 @@ fun StaffProfileScreen(
                         }
                     }
                 }
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatBento(stringResource(R.string.field_phone), p.phone ?: "—", Icons.Outlined.Call, lime = false, modifier = Modifier.weight(1f).fillMaxHeight())
-                    StatBento(stringResource(R.string.field_email), p.email ?: "—", Icons.Outlined.Mail, lime = false, modifier = Modifier.weight(1f).fillMaxHeight())
-                }
-                StaffRow(Icons.Outlined.Info, Tint.Plain, stringResource(R.string.profile_change_note), onClick = null)
+                StaffRow(Icons.Outlined.Call, Tint.Mint, title = p.phone ?: "—", note = stringResource(R.string.field_phone), onClick = null, titleMaxLines = 2)
+                StaffRow(Icons.Outlined.Mail, Tint.Sky, title = p.email ?: "—", note = stringResource(R.string.field_email), onClick = null, titleMaxLines = 2)
+                StaffRow(Icons.Outlined.Info, Tint.Plain, stringResource(R.string.profile_change_note), onClick = null, titleMaxLines = 3)
                 StaffPasswordCard(session, changePassword, onPasswordChanged, onSignedOut)
             }
         }

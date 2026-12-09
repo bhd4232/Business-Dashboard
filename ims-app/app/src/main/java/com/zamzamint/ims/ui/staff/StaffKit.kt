@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -373,7 +374,7 @@ fun StaffBarChart(items: List<BarItem>, height: Dp = 130.dp, limeIndex: Int? = n
                     }
                     Spacer(Modifier.height(6.dp))
                 }
-                Canvas(Modifier.fillMaxWidth().height(barH)) {
+                Canvas(Modifier.widthIn(max = 64.dp).fillMaxWidth().height(barH)) {
                     val r = CornerRadius(minOf(size.width / 2f, 14.dp.toPx()))
                     when (i) {
                         limeIndex -> drawRoundRect(Staff.LimeStrong, cornerRadius = r)
@@ -440,6 +441,7 @@ fun StaffRow(
     note: String? = null,
     onClick: (() -> Unit)?,
     showArrow: Boolean = true,
+    titleMaxLines: Int = 1,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -456,7 +458,7 @@ fun StaffRow(
         TintIcon(icon, tint, size = 42.dp, iconSize = 20.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = staffText(14.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = staffText(14.sp, FontWeight.SemiBold), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (note != null) {
                 Text(note, style = staffText(12.sp, FontWeight.Normal, Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -659,6 +661,7 @@ fun StatBento(
     modifier: Modifier = Modifier,
     pill: String? = null,
     pillTint: Tint = Tint.Mint,
+    valueSize: TextUnit = 30.sp,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -675,10 +678,16 @@ fun StatBento(
             Text(label, style = staffText(12.sp, FontWeight.Medium, if (lime) Staff.Ink.copy(alpha = 0.65f) else Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
-        Text(value, style = staffText(30.sp, FontWeight.Light).copy(letterSpacing = (-0.6).sp), maxLines = 1)
+        Text(value, style = staffText(valueSize, FontWeight.Light).copy(letterSpacing = (-0.6).sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (pill != null) {
             Spacer(Modifier.height(8.dp))
             StaffPill(pill, if (lime) Tint.Plain else pillTint, white = lime)
         }
     }
 }
+
+/** Singular-aware item count label for order and purchase rows. */
+@Composable
+fun staffItemsLabel(count: Int): String =
+    if (count == 1) stringResource(R.string.order_item_single)
+    else stringResource(R.string.order_items_count, count)

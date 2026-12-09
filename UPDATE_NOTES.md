@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS Android app: every Staff page in the Staff look (shared switch)
+## 2026-12-09 (latest) — IMS Android app: Staff design phone check & layout/text fixes
+
+Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, Sample mode "Open as Staff") and fixed the visual/text issues found:
+
+- **Profile (`ui/staff/StaffAccount.kt`):** replaced the half-width `StatBento` tiles for Phone and E-mail (which clipped `staff@example.com` to `staff@exa`) with full-width `StaffRow` cards (`titleMaxLines = 2`), and passed `titleMaxLines = 3` to the `profile_change_note` row so the full note is readable instead of truncating at `"please contact the ..."`.
+- **More & Kit (`ui/staff/StaffKit.kt`, `StaffAccount.kt`):** added `titleMaxLines` on `StaffRow`, `valueSize` + `TextOverflow.Ellipsis` on `StatBento` (passing `22.sp` for the `View` card in `StaffMoreScreen`), and capped `StaffBarChart` bar width at `64.dp` so 1–2 item charts stay crisp pill columns.
+- **Singular item count (`ui/staff/StaffKit.kt`, `StaffPages.kt`, `StaffModules.kt`, EN/BN `strings.xml`):** added `order_item_single` (`1 item` / `১টি পণ্য`) and `staffItemsLabel()` so 1-item orders and purchases do not show `"1 items"`.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: every Staff page in the Staff look (shared switch)
 
 Owner: redesign every Staff page, quickly, and do not overlap with the agent redesigning the Investor portal. Owner chose (question in chat): a small Staff switch in the shared pieces instead of ~40 separate copies.
 

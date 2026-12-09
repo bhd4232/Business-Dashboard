@@ -413,6 +413,7 @@
     <string name="order_status_processing">প্রস্তুত (%1$d)</string>
     <string name="order_status_shipping">পথে (%1$d)</string>
     <string name="order_status_completed">সম্পন্ন (%1$d)</string>
+    <string name="order_item_single">১টি পণ্য</string>
     <string name="order_items_count">%1$dটি পণ্য</string>
     <string name="order_due_label">বাকি</string>
     <string name="order_paid_label">জমা</string>

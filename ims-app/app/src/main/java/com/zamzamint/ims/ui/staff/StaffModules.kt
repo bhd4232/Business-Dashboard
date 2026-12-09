@@ -905,7 +905,7 @@ fun StaffPurchasesScreen(
                 StaffRow(
                     Icons.AutoMirrored.Outlined.Assignment, tint,
                     title = row.purchaseNumber,
-                    note = listOfNotNull(row.supplierName.ifBlank { null }, stringResource(R.string.order_items_count, row.itemsCount)).joinToString(" · "),
+                    note = listOfNotNull(row.supplierName.ifBlank { null }, staffItemsLabel(row.itemsCount)).joinToString(" · "),
                     onClick = { onOpenPurchase(row) },
                     showArrow = false,
                 ) {

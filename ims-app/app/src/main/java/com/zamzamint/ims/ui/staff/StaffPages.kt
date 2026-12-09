@@ -371,7 +371,7 @@ private fun OrderLine(row: OrderRow, onClick: () -> Unit) {
         title = row.orderNumber,
         note = listOfNotNull(
             row.customerName.ifBlank { null },
-            stringResource(R.string.order_items_count, row.itemsCount),
+            staffItemsLabel(row.itemsCount),
         ).joinToString(" · "),
         onClick = onClick,
         showArrow = false,
