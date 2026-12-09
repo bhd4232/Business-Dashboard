@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.158.0] - 2026-12-09
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS app: the profile picture also shows in the CEO home and Investment Center headers (2026-12-09).** `ScreenHeader` takes an optional picture; without one it shows the person icon as before. The staff screens (`ui/staff/`, `StaffHomeScreen.kt`) are untouched; they belong to the staff-design branch.
@@ -104,7 +108,6 @@
 - **IMS app: Investment pages checked on the phone (Nokia G10) and tidied.** The office tiles on the CEO home and the Investment tiles now all have the same height; the "Add" button on the Investors summary is a white pill; the "Add an investor" box is white like the other boxes and its notes are no longer cut off (also the note in the invite box); Projects and Documents now open with a Bento summary (count, running / open / finished); Documents shows one "Download" pill instead of a pill and an arrow; in sample mode a project's investor shares now add up to the project's total.
 - **IMS app: narrow-screen (360 dp Nokia G10) polish on Products filter bar and Login sample buttons.** Verified on physical Nokia G10 against `final-ceo-home-lime.webp`: made the Products filter chip row horizontally scrollable so `+ New product` stays pinned cleanly on narrow screens, centered wrapped text inside the debug Login sample chips, and gave `SampleData.staffUser` full Manager permissions so staff sample preview shows all Manager actions.
 - **IMS app: on a narrow phone (360 dp, e.g. Nokia G10) the centre hub of the CEO home no longer covers the Warehouse tile's "In-Stock / In-Transit" pills.** On narrow screens the hub is smaller, each tile's title and status sit on the side away from the hub, and the two warehouse pills are smaller and stacked.
-
 ## [2.157.0] - 2026-12-07
 
 **Release type:** Minor Feature Update
