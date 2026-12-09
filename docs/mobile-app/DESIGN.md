@@ -128,6 +128,8 @@
 
 ## ১০. Investor অংশের নিজস্ব লুক — Clean Minimal Fintech (মালিক, 2026-12-09)
 
+> **চূড়ান্ত সিদ্ধান্ত (মালিক, 2026-12-09):** §৯-এর Soft Bento নিয়ম ("কালো বড় কার্ড নয়") শুধু CEO আর Staff অংশের জন্য। Investor অংশের সব পেজ এই §১০-এর লুকে থাকবে; কালো project-ring কার্ড আর কালো pill ইচ্ছা করেই রাখা। অন্য agent investor পেজ আবার Soft Bento-তে বদলাবে না।
+
 - **সব investor পেজ (2026-12-09):** Feed, Requests, Agreements, KYC, Support, My businesses, My details-এর মতো যে পেজগুলো শেয়ার্ড Soft Bento অংশ দিয়ে বানানো, সেগুলোও `LocalFinLook` চালু থাকলে এই লুকে আঁকা হয় (`ui/investor/FinLook.kt`)। প্রতিটা শেয়ার্ড অংশের শুরুতে Staff guard-এর পাশে এক লাইনের Fin guard আছে। নতুন শেয়ার্ড অংশ বানালে দুটো guard-ই দিতে হবে।
 
 > Reference: `references/investor-fintech-1.png` আর `references/investor-fintech-2.webp`।

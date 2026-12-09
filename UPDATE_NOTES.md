@@ -26,6 +26,8 @@ Verification:
 - Not tried on a real phone or against the real server.
 - The PHP suite could not run in this session: the container has PHP 8.3 and the project's Composer lock needs PHP 8.4. No PHP or lang file changed.
 
+- Owner decision recorded (final): the Investor side keeps the Fintech look; the Soft Bento "no black slab" rule is for CEO and Staff only (`CLAUDE.md`, `CONTEXT.md`, `DESIGN.md` §10).
+
 Needs Bangla review: the 24 new `fin_*` strings in `ims-app/app/src/main/res/values-bn/strings.xml`.
 
 Commit status: committed and pushed to `claude/lucid-mendel-4vrp10` (not merged to `main`).

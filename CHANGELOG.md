@@ -54,6 +54,7 @@
 
 ### Technical Notes
 
+- **IMS app design rule (owner, final 2026-12-09):** the Investor side keeps its own Clean Minimal Fintech look; the Soft Bento "no black slab" rule covers the CEO and Staff sides only. Recorded in `CLAUDE.md`, `docs/mobile-app/CONTEXT.md` and `DESIGN.md` §10.
 - **IMS app investor look:**
   - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
   - `MainActivity` sends the investor role to these screens, wraps the investor side in `FinTheme` and sets `LocalFinLook`.
