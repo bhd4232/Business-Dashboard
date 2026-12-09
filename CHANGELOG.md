@@ -1,5 +1,25 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app: the investor side has a new look of its own, "Clean Minimal Fintech".** Owner request 2026-12-09, with two reference images (`docs/mobile-app/references/investor-fintech-*`). Three colours: green `#5ED21C`, near-black `#111411` and white. Figures are big and bold, cards are rounded white or black, and filters are pill chips. Every investor page was redrawn:
+  - **Home:** the capital at work as one big number with the profit received under it, four quick buttons, four figure cards, a black card whose ring shows running projects, and the newest transactions.
+  - **Lists:** My projects, Profit history (filter: all / paid / to be paid), **Transactions** (filter: all / money in / money out, plus search) and Documents, each grouped by day (Today / Yesterday / date).
+  - **Other pages:** Project detail, Notifications, More and Profile.
+  - **Bottom bar:** Home · Projects · a round green **Transactions** button in the middle · Notifications (with the unread count) · More.
+  - The bell on Home shows the unread count too.
+
+  The data and the API are the same as before, and the app still does no money maths. The CEO/office side keeps its Executive Command Center look, and the web `/investor` and `/office` panels are unchanged.
+
+### Technical Notes
+
+- **IMS app investor look:**
+  - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
+  - `MainActivity` sends the investor role to these screens. The old investor screens in `HomeScreens.kt` / `Pages.kt` are removed, and office screens are unchanged.
+  - Shared pieces were made reusable without changing how the office side looks: `Loadable(retryButton = …)`, `PasswordForm` (split from `PasswordCard`), `appLanguage()` / `setAppLanguage()`, `openFile()`.
+  - 23 new strings in `values` + `values-bn` (`fin_*`).
+  - Sample data (debug builds only) has more investor rows so the lists can be previewed.
+
 ## [2.157.0] - 2026-12-07
 
 **Release type:** Minor Feature Update

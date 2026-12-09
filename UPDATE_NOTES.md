@@ -1,6 +1,33 @@
 # Update Notes
 
-## 2026-12-06 (latest) — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
+## 2026-12-09 (latest) — IMS Android app: the investor side's own "Clean Minimal Fintech" look
+
+Owner request (Bangla), with two reference images: give the investor portal a finance-investor look like the images, using the same colours (`#5ED21C`, `#111411`, `#FFFFFF`) and the bottom navigation bar of image 2. Notifications, the dashboard and all figures should use this style, and the two earlier UIs stay untouched. Asked which "investor portal" was meant: the owner chose **the Android app's investor part** (not the web `/investor` panel). The owner also asked what this style is called: "Clean Minimal Fintech UI" / Soft UI.
+
+- **New:** `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)`), `ui/investor/FinComponents.kt` (frame with round back button and centred title, white and black cards, hero figure, pill chips, day headings, money rows, ⓘ `InfoTip`, progress ring, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`. The screens are Home (dashboard), My projects, Project detail, Profit history (all / paid / to be paid), Transactions (all / money in / money out, plus search), Documents, Notifications, More and Profile.
+- **Changed:**
+  - `MainActivity`: when an investor is signed in, every investor route opens the new screens and the investor bottom bar becomes Home · Projects · round green Transactions · Notifications (unread count) · More. The home load also fetches the newest 5 statement lines and the unread count, and a failure in either leaves only that part empty.
+  - Office screens and the office bar are unchanged.
+  - Shared helpers were made reusable with the office look unchanged: `Loadable(retryButton)`, `PasswordForm`, `appLanguage()` / `setAppLanguage()`, `openFile()`.
+  - The old investor screens were removed from `HomeScreens.kt` / `Pages.kt`.
+  - Sample data (debug only) has more investor rows.
+- **Docs:**
+  - `docs/mobile-app/CONTEXT.md` (decision log), `DESIGN.md` §9 (the investor look), `ARCHITECTURE.md` §3.4 (bottom bar).
+  - The reference images are in `docs/mobile-app/references/investor-fintech-*`.
+  - Also updated: `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/investments-ims.md`.
+- **No web, API or PHP change.**
+
+Verification:
+- `assembleDebug` and `assembleRelease` pass (Android SDK 36 installed in this cloud session).
+- All 9 investor screens were rendered to PNG in a scratch copy with Robolectric (sample data, 393×852 dp, English, plus Home in Bangla) and checked by eye. The test harness is not part of the repo.
+- Not tried on a real phone or against the real server.
+- The PHP suite could not run in this session: the container has PHP 8.3 and the project's Composer lock needs PHP 8.4. No PHP or lang file changed.
+
+Needs Bangla review: the 23 new `fin_*` strings in `ims-app/app/src/main/res/values-bn/strings.xml`.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10` (not merged to `main`).
+
+## 2026-12-06 — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
 
 Owner report: the imported Nuport orders do not adjust against the total stock he entered; the earlier fix "does not work properly" and stock still shows pieces that should be gone.
 

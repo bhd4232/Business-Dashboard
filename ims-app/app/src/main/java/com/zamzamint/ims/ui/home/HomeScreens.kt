@@ -84,7 +84,14 @@ import com.zamzamint.ims.ui.theme.Ims
  * A token the server no longer accepts calls [onSignedOut] (back to the sign-in screen).
  */
 @Composable
-fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any = Unit, content: @Composable (T) -> Unit) {
+fun <T> Loadable(
+    load: suspend () -> T,
+    onSignedOut: () -> Unit,
+    reloadKey: Any = Unit,
+    // The investor side draws its own green button (ui/investor); the office keeps the ink one.
+    retryButton: @Composable (onClick: () -> Unit) -> Unit = { InkButton(stringResource(R.string.retry), onClick = it) },
+    content: @Composable (T) -> Unit,
+) {
     var attempt by remember { mutableIntStateOf(0) }
     val state by produceState<Result<T>?>(null, attempt, reloadKey) { value = null; value = runCatching { load() } }
     val r = state
@@ -98,7 +105,7 @@ fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any 
         else -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(errorText(r.exceptionOrNull()!!), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
             Spacer(Modifier.height(16.dp))
-            InkButton(stringResource(R.string.retry), onClick = { attempt++ })
+            retryButton { attempt++ }
         }
     }
 }
@@ -305,74 +312,7 @@ private fun FigureRow(icon: ImageVector, label: String, value: String, note: Str
     }
 }
 
-// ---------------------------------------------------------------- Investor
-
-enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Settings, Profile }
-
-@Composable
-fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, onOpen: (InvestorArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.investor_title), stringResource(R.string.investor_subtitle), { onOpen(InvestorArea.Profile) }, { onOpen(InvestorArea.Settings) }) {
-        Loadable(load, onSignedOut) { home -> InvestorBody(home, onOpen) }
-    }
-}
-
-@Composable
-private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(14.dp))
-        SoftCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Figure(Icons.Rounded.Payments, stringResource(R.string.invested_amount)) {
-                        Text(Money.full(home.capitalAtWork, home.currency), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                    }
-                    Figure(Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.profit_received)) {
-                        Text("+" + Money.full(home.profitReceived, home.currency), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.LimeDeep)
-                    }
-                    Figure(Icons.Rounded.VerifiedUser, stringResource(R.string.status)) {
-                        StatusPill(stringResource(if (home.active) R.string.status_active else R.string.offline), if (home.active) PillTone.Lime else PillTone.Neutral)
-                    }
-                }
-                IllustrationPuck(Icons.Rounded.Lock, size = 90.dp, art = "ill_investor_vault")
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiniTile(stringResource(R.string.tile_my_projects), Icons.Rounded.Work, Modifier.weight(1f), { onOpen(InvestorArea.Projects) }, "ill_my_projects") {
-                StatusPill(stringResource(R.string.active_count, home.activeProjects), PillTone.Lime)
-            }
-            MiniTile(stringResource(R.string.tile_profit_history), Icons.AutoMirrored.Rounded.TrendingUp, Modifier.weight(1f), { onOpen(InvestorArea.ProfitHistory) }, "ill_profit_coins") {
-                StatusPill(stringResource(R.string.last_paid), PillTone.Amber)
-            }
-            MiniTile(stringResource(R.string.tile_documents), Icons.Rounded.Description, Modifier.weight(1f), { onOpen(InvestorArea.Documents) }, "ill_documents") {
-                StatusPill(stringResource(R.string.download), PillTone.Lime)
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.profit_pending), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
-        Spacer(Modifier.height(10.dp))
-        SoftCard(Modifier.fillMaxWidth()) {
-            Text(Money.full(home.profitPending, home.currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-        }
-        Spacer(Modifier.height(20.dp))
-        InkButton(stringResource(R.string.view_full_statement), onClick = { onOpen(InvestorArea.Statement) }, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun Figure(icon: ImageVector, label: String, value: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(Ims.LimeSoft), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-            value()
-        }
-    }
-}
+// The investor home is ui/investor/InvestorScreens.kt (InvestorDashboardScreen), in the investor side's own look.
 
 @Composable
 private fun MiniTile(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit, art: String? = null, pill: @Composable () -> Unit) {

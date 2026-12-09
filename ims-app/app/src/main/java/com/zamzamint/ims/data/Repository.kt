@@ -286,20 +286,38 @@ object SampleData {
     val money = listOf(
         MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Second sample", "250000.00", "bank", "TXN-123", "pending", null, true),
     )
-    val notifications = listOf(NotificationRow("1", "Money received", "Sample notification.", false, null))
-    val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))
+    val notifications = listOf(
+        NotificationRow("1", "Money received", "Your investment of ৳5,00,000 is now active.", false, "2026-12-08T10:30:00"),
+        NotificationRow("2", "Profit paid", "৳60,000 profit was sent to your bank account.", false, "2026-12-08T09:10:00"),
+        NotificationRow("3", "Project update", "Goods arrived for Sample project.", true, "2026-12-01T15:00:00"),
+    )
+    val myProjects = listOf(
+        MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"),
+        MyProject(2, 1, "Sample Company", "P-002", "Second sample", "open", "BDT", "2027-01-01", null),
+        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30"),
+    )
     val myProjectDetail = MyProjectDetail(
         1, ProjectPlan("P-001", "Sample project", null, "running", "2026-09-01", "2026-12-31"), true,
         listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
         listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
         ProjectFigures(true, "500000.00", "40000.00", "1800000.00", "300000.00", 120, 40),
     )
-    val payouts = listOf(PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"))
+    val payouts = listOf(
+        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Sample project", "80000.00", "0", "80000.00", "pending", null),
+        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"),
+        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "180000.00", "0", "180000.00", "paid", "2026-06-30"),
+    )
     val statement = listOf(
         StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Sample project", "Sample Company", "BDT", "500000.00"),
         StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
+        StatementLine("2026-08-30", "withdrawal", "Capital returned", "P-000 — Earlier project", "Sample Company", "BDT", "-200000.00"),
+        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00"),
+        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00"),
     )
-    val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
+    val documents = listOf(
+        DocumentRow(1, 1, "Sample Company", "Agreement", "P-001 — Sample project", "2026-09-01"),
+        DocumentRow(1, 2, "Sample Company", "Investment certificate", "P-001 — Sample project", "2026-09-01"),
+    )
     fun profile(user: AppUser) = ProfileInfo(
         user.name, user.role,
         phone = if (user.role == AppRole.Investor) "01700000000" else null,

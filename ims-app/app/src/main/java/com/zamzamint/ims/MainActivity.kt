@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
@@ -58,24 +60,34 @@ import com.zamzamint.ims.ui.home.CeoHomeScreen
 import com.zamzamint.ims.ui.home.ComingSoonScreen
 import com.zamzamint.ims.ui.home.InvestmentArea
 import com.zamzamint.ims.ui.home.InvestmentCenterScreen
-import com.zamzamint.ims.ui.home.InvestorArea
-import com.zamzamint.ims.ui.home.InvestorHomeScreen
-import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.InvestorDetailScreen
 import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
 import com.zamzamint.ims.ui.pages.MoreScreen
-import com.zamzamint.ims.ui.pages.MyProjectDetailScreen
-import com.zamzamint.ims.ui.pages.MyProjectsScreen
 import com.zamzamint.ims.ui.pages.NotificationsScreen
 import com.zamzamint.ims.ui.pages.OfficeWorkScreen
-import com.zamzamint.ims.ui.pages.PayoutsScreen
 import com.zamzamint.ims.ui.pages.ProfileScreen
 import com.zamzamint.ims.ui.pages.ProjectDetailScreen
 import com.zamzamint.ims.ui.pages.ProjectsScreen
-import com.zamzamint.ims.ui.pages.StatementScreen
+import com.zamzamint.ims.ui.investor.FinBottomBar
+import com.zamzamint.ims.ui.investor.FinTab
+import com.zamzamint.ims.ui.investor.InvestorDashboard
+import com.zamzamint.ims.ui.investor.InvestorDashboardScreen
+import com.zamzamint.ims.ui.investor.InvestorDest
+import com.zamzamint.ims.ui.investor.InvestorDocumentsScreen
+import com.zamzamint.ims.ui.investor.InvestorMoreScreen
+import com.zamzamint.ims.ui.investor.InvestorNotificationsScreen
+import com.zamzamint.ims.ui.investor.InvestorPayoutsScreen
+import com.zamzamint.ims.ui.investor.InvestorProfileScreen
+import com.zamzamint.ims.ui.investor.InvestorProjectDetailScreen
+import com.zamzamint.ims.ui.investor.InvestorProjectsScreen
+import com.zamzamint.ims.ui.investor.InvestorStatementScreen
+import com.zamzamint.ims.ui.theme.Fin
+import com.zamzamint.ims.ui.theme.FinTheme
 import com.zamzamint.ims.ui.theme.Ims
 import com.zamzamint.ims.ui.theme.ImsTheme
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -126,12 +138,18 @@ private val officeTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
 )
 
-private val investorTabs = listOf(
-    Tab(Routes.Investor, R.string.nav_home, Icons.Rounded.Home),
-    Tab(Routes.MyProjects, R.string.projects_title, Icons.Rounded.Work),
-    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
-    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+// Investor bottom bar (owner, 2026-12-09, reference image 2): two tabs, the round green
+// Statement button in the middle, two tabs.
+private val investorLeft = listOf(
+    FinTab(Routes.Investor, R.string.nav_home, Icons.Rounded.Home),
+    FinTab(Routes.MyProjects, R.string.projects_title, Icons.Rounded.Work),
 )
+private val investorCentre = FinTab(Routes.Statement, R.string.fin_transactions, Icons.AutoMirrored.Rounded.ReceiptLong)
+private val investorRight = listOf(
+    FinTab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
+    FinTab(Routes.More, R.string.nav_more, Icons.Rounded.GridView),
+)
+private val investorTabRoutes = (investorLeft + investorCentre + investorRight).map { it.route }
 
 @Composable
 fun ImsApp() {
@@ -141,12 +159,15 @@ fun ImsApp() {
     var session by remember { mutableStateOf<Session?>(null) }
     // The Approvals badge: the office's waiting count from the last home / to-do load.
     var pending by remember { mutableIntStateOf(0) }
+    // The investor bell / Notifications badge: unread count from the last home or notifications load.
+    var unread by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     // One login screen for everyone; the account's role decides which side opens.
     fun open(s: Session) {
         session = s
         pending = 0
+        unread = 0
         val home = if (s.user.role == AppRole.Office) Routes.Ceo else Routes.Investor
         nav.navigate(home) { popUpTo(0) { inclusive = true } }
     }
@@ -174,12 +195,23 @@ fun ImsApp() {
 
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val tabs = when (session?.user?.role) {
-        AppRole.Office -> officeTabs
-        AppRole.Investor -> investorTabs
+    val investor = session?.user?.role == AppRole.Investor
+    val tabRoutes = when (session?.user?.role) {
+        AppRole.Office -> officeTabs.map { it.route }
+        AppRole.Investor -> investorTabRoutes
         null -> emptyList()
     }
-    val showBar = tabs.any { it.route == route }
+    val showBar = route in tabRoutes
+    val homeRoute = if (investor) Routes.Investor else Routes.Ceo
+
+    // Investor: the dashboard, the newest statement lines and the unread count in one load;
+    // a list that fails leaves its part empty instead of failing the home screen.
+    suspend fun investorDashboard(s: Session): InvestorDashboard = coroutineScope {
+        val recent = async { runCatching { repo.statement(s).take(5) }.getOrDefault(emptyList()) }
+        val notes = async { runCatching { repo.notifications(s) }.getOrDefault(emptyList()) }
+        val home = repo.investorHome(s)
+        InvestorDashboard(home, recent.await(), notes.await().count { !it.read }).also { unread = it.unread }
+    }
 
     // The screen was rebuilt (language changed, app restored by Android) on a signed-in page
     // but the in-memory session is gone: go through the splash, which restores a saved
@@ -190,9 +222,18 @@ fun ImsApp() {
         }
     }
 
+    FinTheme(enabled = investor) {
     Scaffold(
-        containerColor = Ims.Background,
-        bottomBar = { if (showBar) BottomBar(tabs, route, pending) { nav.goTab(it, tabs.first().route) } },
+        containerColor = if (investor) Fin.Background else Ims.Background,
+        bottomBar = {
+            if (showBar) {
+                if (investor) {
+                    FinBottomBar(investorLeft, investorCentre, investorRight, route, mapOf(Routes.Notifications to unread)) { nav.goTab(it, homeRoute) }
+                } else {
+                    BottomBar(officeTabs, route, pending) { nav.goTab(it, homeRoute) }
+                }
+            }
+        },
     ) { inner ->
         NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
             composable(Routes.Splash) {
@@ -264,31 +305,37 @@ fun ImsApp() {
             }
             composable(Routes.Investor) {
                 val s = session ?: return@composable
-                InvestorHomeScreen(s, load = { repo.investorHome(s) }, onSignedOut = ::signedOut) { area ->
-                    when (area) {
-                        InvestorArea.Settings -> nav.goTab(Routes.More, Routes.Investor)
-                        InvestorArea.Projects -> nav.goTab(Routes.MyProjects, Routes.Investor)
-                        InvestorArea.ProfitHistory -> nav.navigate(Routes.Payouts)
-                        InvestorArea.Documents -> nav.navigate(Routes.Documents)
-                        InvestorArea.Statement -> nav.navigate(Routes.Statement)
-                        InvestorArea.Profile -> nav.navigate(Routes.Profile)
-                    }
-                }
+                InvestorDashboardScreen(s, load = { investorDashboard(s) }, unread = unread, onSignedOut = ::signedOut, onOpen = { nav.openInvestor(it) })
             }
             composable(Routes.More) {
                 val s = session ?: return@composable
-                MoreScreen(s, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::signOut, onBack = null)
+                if (s.user.role == AppRole.Investor) {
+                    InvestorMoreScreen(s, onOpen = { nav.openInvestor(it) }, onSignOut = ::signOut)
+                } else {
+                    MoreScreen(s, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::signOut, onBack = null)
+                }
             }
             composable(Routes.Profile) {
                 val s = session ?: return@composable
-                ProfileScreen(
-                    s,
-                    load = { repo.profile(s) },
-                    changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
-                    onPasswordChanged = { session = it },
-                    onSignedOut = ::signedOut,
-                    onBack = back,
-                )
+                if (s.user.role == AppRole.Investor) {
+                    InvestorProfileScreen(
+                        s,
+                        load = { repo.profile(s) },
+                        changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
+                        onPasswordChanged = { session = it },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                } else {
+                    ProfileScreen(
+                        s,
+                        load = { repo.profile(s) },
+                        changePassword = { current, new, confirm -> repo.changePassword(s, current, new, confirm) },
+                        onPasswordChanged = { session = it },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                }
             }
             composable(Routes.OfficeWork) {
                 val s = session ?: return@composable
@@ -331,11 +378,15 @@ fun ImsApp() {
             }
             composable(Routes.Notifications) {
                 val s = session ?: return@composable
-                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
+                if (s.user.role == AppRole.Investor) {
+                    InvestorNotificationsScreen(s, load = { repo.notifications(s).also { list -> unread = list.count { !it.read } } }, onSignedOut = ::signedOut)
+                } else {
+                    NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
+                }
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable
-                MyProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onBack = null) { p ->
+                InvestorProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut) { p ->
                     nav.navigate("my-projects/${p.companyId}/${p.id}/${android.net.Uri.encode(p.currency)}")
                 }
             }
@@ -343,25 +394,38 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
                 val currency = e.arguments?.getString("currency") ?: "BDT"
-                MyProjectDetailScreen(s, currency, load = { repo.myProject(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
+                InvestorProjectDetailScreen(s, currency, load = { repo.myProject(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Payouts) {
                 val s = session ?: return@composable
-                PayoutsScreen(s, load = { repo.payouts(s) }, onSignedOut = ::signedOut, onBack = back)
+                InvestorPayoutsScreen(s, load = { repo.payouts(s) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Statement) {
                 val s = session ?: return@composable
-                StatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = back)
+                // A bottom-bar tab (the round centre button): no back arrow.
+                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null)
             }
             composable(Routes.Documents) {
                 val s = session ?: return@composable
-                DocumentsScreen(s, load = { repo.documents(s) }, download = { d -> repo.downloadDocument(s, d) }, onSignedOut = ::signedOut, onBack = back)
+                InvestorDocumentsScreen(s, load = { repo.documents(s) }, download = { d -> repo.downloadDocument(s, d) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Soon) { entry ->
                 ComingSoonScreen(entry.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
             }
         }
     }
+    }
+}
+
+/** Where an investor-side button leads: bottom-bar pages as tabs, the rest on top. */
+private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
+    InvestorDest.Projects -> goTab(Routes.MyProjects, Routes.Investor)
+    InvestorDest.Statement -> goTab(Routes.Statement, Routes.Investor)
+    InvestorDest.Notifications -> goTab(Routes.Notifications, Routes.Investor)
+    InvestorDest.More -> goTab(Routes.More, Routes.Investor)
+    InvestorDest.Payouts -> navigate(Routes.Payouts)
+    InvestorDest.Documents -> navigate(Routes.Documents)
+    InvestorDest.Profile -> navigate(Routes.Profile)
 }
 
 /** Switches to a tab: one copy of each tab, Home at the bottom of the stack, so Back from a tab goes Home. */

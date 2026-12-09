@@ -11,7 +11,7 @@
 | `ARCHITECTURE.md` | Big picture, **every page** (common / CEO-office / investor) with its ERP source and phase, code layout, why one repo |
 | `PRD.md` | What and why: goals, users, requirements, open questions |
 | `TRD.md` | How: stack, API endpoints, security, tests, build |
-| `DESIGN.md` | Final lime design system: colours, type, shapes, components, motion |
+| `DESIGN.md` | Final lime design system (CEO/office side) and, in §9, the investor side's fintech look (2026-12-09) |
 | `IMAGE-PROMPTS.md` | Prompts for the 3D illustrations; drop files in `illustrations/source/` |
 | `NEXT-SESSION.md` | Hand-over prompt with the remaining work (2026-12-06) |
 
@@ -91,6 +91,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 - **Before Play Store:** ~~encrypt the stored token (Android Keystore)~~ done 2026-12-07; release signing; final app name/package; real 3D illustrations; privacy policy.
 
 ## 6. Owner decisions log
+
+- 2026-12-09 — Owner: the app's **investor side gets its own look**, a "Clean Minimal Fintech" (Soft UI) design copied from two reference images (`references/investor-fintech-1.png`, `references/investor-fintech-2.webp`). The colours are the same as in the images (`#5ED21C` green, `#111411` near-black, `#FFFFFF` white). The bottom bar follows image 2, with a round green button in the middle (Statement / Transactions). Notifications, the dashboard and all figures use this style. The CEO/office side (Executive Command Center), the web `/investor` panel and the web `/office` panel must not be touched. Asked which "investor portal" was meant: the owner chose "the Android app's investor part". Built the same day: `ui/theme/FinTheme.kt`, `ui/investor/` (every investor page: Home, My projects, Project detail, Profit history, Transactions, Documents, Notifications, More, Profile). Design notes: `DESIGN.md` §9. Same data and API as before; the app still adds nothing up.
 
 - 2026-12-07 — Owner gave the live addresses: `https://zamzaminv.app/investor/login` (investor portal), `https://zamzaminv.app/office/login` (IMS office), `https://app.zamzamint.com/admin` (main ERP admin). The app uses **`https://zamzaminv.app/`** (set in `ims-app/local.properties`, not in git). Checked the same day: `/api/v1/app/*` answers **404 on both servers** — the app API (built 2026-12-06/07 in this folder) is not deployed yet, so the app can only run in sample mode until this work is put in git, merged and deployed (owner approval needed for `main`).
 

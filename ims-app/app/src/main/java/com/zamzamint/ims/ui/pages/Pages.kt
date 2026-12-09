@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
 import android.widget.Toast
@@ -466,173 +467,12 @@ private fun Badge(icon: ImageVector) {
     }
 }
 
-// ================================================================ Investor
+// The investor pages (I2–I6) are in ui/investor/InvestorScreens.kt, in the investor side's own look.
 
-/** I2 My projects. */
-@Composable
-fun MyProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: (MyProject) -> Unit) {
-    PageFrame(stringResource(R.string.tile_my_projects), session, onBack) {
-        Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { p ->
-                RowCard(onClick = { onOpen(p) }) {
-                    Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))
-                    Muted(listOfNotNull(p.company.takeIf { it.isNotBlank() }, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
-                    Pills { projectPill(p.status) }
-                }
-            }
-        }
-    }
-}
-
-/** I3 One of my projects: my money, my share, the steps and the updates. */
-@Composable
-fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -> MyProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.tile_my_projects), session, onBack) {
-        Loadable(load, onSignedOut) { d ->
-            CardList(d.updates, header = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(listOf(d.plan.code, d.plan.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                            Muted(dates(d.plan.startDate, d.plan.endDate))
-                            Pills { projectPill(d.plan.status) }
-                            d.plan.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink) }
-                        }
-                    }
-                    d.figures?.let { f ->
-                        SoftCard(Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (f.estimated) StatusPill(stringResource(R.string.estimated), PillTone.Amber)
-                                Line(stringResource(R.string.my_capital), Money.full(f.myCapital, currency))
-                                Line(stringResource(R.string.my_share), Money.full(f.myShare, currency))
-                                Line(stringResource(R.string.revenue), Money.full(f.revenue, currency))
-                                Line(stringResource(R.string.net_profit), Money.full(f.netProfit, currency))
-                            }
-                        }
-                    }
-                    if (d.milestones.isNotEmpty()) {
-                        Section(stringResource(R.string.milestones_title))
-                        SoftCard(Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                d.milestones.forEach { m ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(if (m.done) "✓" else "○", color = if (m.done) Ims.LimeDeep else Ims.TextMuted, fontWeight = FontWeight.ExtraBold)
-                                        Spacer(Modifier.width(10.dp))
-                                        Text(m.title, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
-                                        Muted((m.doneOn ?: m.dueOn).orEmpty())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (d.updates.isNotEmpty()) Section(stringResource(R.string.updates_title))
-                }
-            }) { u ->
-                RowCard {
-                    Title(u.title)
-                    u.publishedAt?.let { Muted(it) }
-                    u.body?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink) }
-                }
-            }
-        }
-    }
-}
-
-/** I4 Profit history (payouts). */
-@Composable
-fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.tile_profit_history), session, onBack) {
-        Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { p ->
-                RowCard {
-                    Title(p.project ?: "—")
-                    Muted(listOfNotNull(p.paidAt, p.company.takeIf { it.isNotBlank() }).joinToString(" · "))
-                    Spacer(Modifier.height(4.dp))
-                    Line(stringResource(R.string.profit_share), Money.full(p.profitShare, p.currency))
-                    Line(stringResource(R.string.total_payout), Money.full(p.totalPayout, p.currency))
-                    Pills {
-                        if (p.paymentStatus == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
-                        else StatusPill(stringResource(R.string.payout_pending), PillTone.Amber)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** I5 Statement: money in is plus, money out or lost is minus. */
-@Composable
-fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.statement_title), session, onBack) {
-        Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { l ->
-                RowCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Title(l.label)
-                            Muted(listOfNotNull(l.date, l.project).joinToString(" · "))
-                        }
-                        val negative = l.amount.trim().startsWith("-")
-                        Text(
-                            (if (negative) "" else "+") + Money.full(l.amount, l.currency),
-                            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                            color = if (negative) Ims.Red else Ims.LimeDeep,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** I6 Documents: tap to download into the app's private cache and open. */
-@Composable
-fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var opening by remember { mutableStateOf<Long?>(null) }
-    var error by remember { mutableStateOf<Throwable?>(null) }
-    val noApp = stringResource(R.string.no_app_to_open)
-
-    PageFrame(stringResource(R.string.tile_documents), session, onBack) {
-        Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { d ->
-                RowCard(onClick = {
-                    if (opening == null) {
-                        opening = d.id
-                        scope.launch {
-                            runCatching { download(d) }
-                                .onSuccess { file ->
-                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-                                    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
-                                    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(context, noApp, Toast.LENGTH_LONG).show() }
-                                }
-                                .onFailure { error = it }
-                            opening = null
-                        }
-                    }
-                }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Badge(Icons.Rounded.Description)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Title(d.label)
-                            Muted(listOfNotNull(d.about.takeIf { it.isNotBlank() }, d.createdAt).joinToString(" · "))
-                        }
-                        StatusPill(stringResource(if (opening == d.id) R.string.opening_document else R.string.download), PillTone.Lime)
-                    }
-                }
-            }
-        }
-    }
-
-    error?.let { e ->
-        AlertDialog(
-            onDismissRequest = { error = null },
-            text = { Text(if (e is AppException) errorText(e) else errorText(e)) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
-            containerColor = Ims.Surface,
-        )
-    }
+/** Opens a downloaded file (in the app's private cache) with an app on the phone that can show it. */
+internal fun openFile(context: Context, file: File, noApp: String) {
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(context, noApp, Toast.LENGTH_LONG).show() }
 }
