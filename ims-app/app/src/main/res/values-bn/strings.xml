@@ -946,4 +946,29 @@
     <string name="payout_choice_withdraw">আপনার পছন্দ: তুলে নেওয়া</string>
     <string name="payout_choice_reinvest">আপনার পছন্দ: পুরোটা আবার বিনিয়োগ</string>
     <string name="payout_choice_partial">আপনার পছন্দ: আংশিক আবার বিনিয়োগ</string>
+    <!-- Investor side, fintech look (owner 2026-12-09) -->
+    <string name="fin_dashboard">ড্যাশবোর্ড</string>
+    <string name="fin_welcome">আবার স্বাগতম, %1$s</string>
+    <string name="fin_profit_received_pill">এ পর্যন্ত +%1$s লাভ পেয়েছেন</string>
+    <string name="fin_profit_short">লাভ</string>
+    <string name="fin_paid_out">আপনাকে দেওয়া হয়েছে</string>
+    <string name="fin_not_active">সচল নয়</string>
+    <string name="fin_active_of">%2$dটি প্রজেক্টের মধ্যে %1$dটি চলছে</string>
+    <string name="fin_view_projects">প্রজেক্ট দেখুন</string>
+    <string name="fin_recent">সাম্প্রতিক লেনদেন</string>
+    <string name="fin_view_all">সব দেখুন</string>
+    <string name="fin_transactions">লেনদেন</string>
+    <string name="fin_all">সব</string>
+    <string name="fin_money_in">টাকা এসেছে</string>
+    <string name="fin_money_out">টাকা গেছে</string>
+    <string name="fin_today">আজ</string>
+    <string name="fin_yesterday">গতকাল</string>
+    <string name="fin_not_paid_yet">এখনো দেওয়া হয়নি</string>
+    <string name="fin_search">খুঁজুন</string>
+    <string name="fin_search_statement">নাম বা প্রজেক্ট দিয়ে খুঁজুন</string>
+    <string name="fin_no_match">খোঁজার সাথে কিছু মেলেনি</string>
+    <string name="fin_your_details">আপনার তথ্য</string>
+    <string name="fin_more_info">আরও তথ্য</string>
+    <string name="fin_ok">ঠিক আছে</string>
+    <string name="fin_services">সেবাসমূহ</string>
 </resources>

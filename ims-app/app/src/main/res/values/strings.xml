@@ -951,4 +951,29 @@
     <string name="payout_choice_withdraw">Your choice: Withdraw</string>
     <string name="payout_choice_reinvest">Your choice: Reinvest (Full)</string>
     <string name="payout_choice_partial">Your choice: Partial Reinvest</string>
+    <!-- Investor side, fintech look (owner 2026-12-09) -->
+    <string name="fin_dashboard">Dashboard</string>
+    <string name="fin_welcome">Welcome back, %1$s</string>
+    <string name="fin_profit_received_pill">+%1$s profit received so far</string>
+    <string name="fin_profit_short">Profit</string>
+    <string name="fin_paid_out">Paid out to you</string>
+    <string name="fin_not_active">Not active</string>
+    <string name="fin_active_of">%1$d of %2$d projects running</string>
+    <string name="fin_view_projects">View projects</string>
+    <string name="fin_recent">Recent transactions</string>
+    <string name="fin_view_all">View all</string>
+    <string name="fin_transactions">Transactions</string>
+    <string name="fin_all">All</string>
+    <string name="fin_money_in">Money in</string>
+    <string name="fin_money_out">Money out</string>
+    <string name="fin_today">Today</string>
+    <string name="fin_yesterday">Yesterday</string>
+    <string name="fin_not_paid_yet">Not paid yet</string>
+    <string name="fin_search">Search</string>
+    <string name="fin_search_statement">Search by name or project</string>
+    <string name="fin_no_match">Nothing matches your search</string>
+    <string name="fin_your_details">Your details</string>
+    <string name="fin_more_info">More information</string>
+    <string name="fin_ok">OK</string>
+    <string name="fin_services">Services</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.investor.FinLookFrame
+import com.zamzamint.ims.ui.investor.LocalFinLook
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.MimeTypeMap
@@ -142,6 +144,7 @@ fun PageFrame(
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    if (LocalFinLook.current) return FinLookFrame(title, session, onBack, action, content)
     if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
     SoftBackground {

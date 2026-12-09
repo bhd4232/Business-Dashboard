@@ -91,6 +91,47 @@ Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, S
 
 Commit status: committed and pushed to `feature/ims-app-staff-design`.
 
+## 2026-12-09 — IMS Android app: Investor Fintech phone check & metric label wrap fix
+
+Verified `claude/lucid-mendel-4vrp10` on the connected Nokia G10 (720×1600, live `https://zamzaminv.app/` `Test Invite` investor session + Sample mode) across all 5 bottom tabs and all 8 `Services` buttons (`Feed`, `Requests`, `Agreements`, `KYC`, `Support`, `My businesses`, `My details`, `Documents`).
+
+- **Fixed (`ui/investor/FinLook.kt`):** updated `FinLookMetric` labels to `maxLines = 2` (with `16.sp` / `15.5.sp` line height) and `FinLookSummary` row to `IntrinsicSize.Min` + `fillMaxHeight()` so `"Payment accounts"` on `My details` wraps cleanly without truncating to `"Payment accou..."` while sibling cards keep equal height.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; `My details` and live `Test Invite` session verified on Nokia G10 with zero crashes (`AndroidRuntime:E` empty).
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-09 — IMS Android app: the investor side's own "Clean Minimal Fintech" look
+
+Owner request (Bangla), with two reference images: give the investor portal a finance-investor look like the images, using the same colours (`#5ED21C`, `#111411`, `#FFFFFF`) and the bottom navigation bar of image 2. Notifications, the dashboard and all figures should use this style, and the two earlier UIs stay untouched. Asked which "investor portal" was meant: the owner chose **the Android app's investor part** (not the web `/investor` panel). The owner also asked what this style is called: "Clean Minimal Fintech UI" / Soft UI.
+
+- **New:** `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)`), `ui/investor/FinComponents.kt` (frame with round back button and centred title, white and black cards, hero figure, pill chips, day headings, money rows, ⓘ `InfoTip`, progress ring, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`. The screens are Home (dashboard), My projects, Project detail, Profit history (all / paid / to be paid), Transactions (all / money in / money out, plus search), Documents, Notifications, More and Profile.
+- **Changed:**
+  - `MainActivity`: when an investor is signed in, every investor route opens the new screens and the investor bottom bar becomes Home · Projects · round green Transactions · Notifications (unread count) · More. The home load also fetches the newest 5 statement lines and the unread count, and a failure in either leaves only that part empty.
+  - Office screens and the office bar are unchanged.
+  - Owner follow-up (2026-12-09): "make sure the whole investor portal is redesigned, not a few pages, and that nothing conflicts with the other agents". The newest app code was on `feature/ims-app-staff-design` (it holds `feature/ims-mobile-app`, `ims-app-investor-feed`, `-ci`, `-icon`, `-money-tests` and `main`). **Merged it into this branch with a normal merge** (no force, no rebase). Conflicts in `MainActivity`, `Repository`, `HomeScreens`, `AccountScreens`, `Pages`, the two `strings.xml` and the docs were resolved by keeping the Staff branch's code and adding the investor changes on top.
+  - The investor pages that exist only on that branch (Feed, My requests / New request, Agreements, KYC, Support list / new question / conversation, My businesses, My details, Add payment account) get the Fin look through `LocalFinLook` (`ui/investor/FinLook.kt`): one guard line in each shared piece, next to its Staff guard, the same pattern the owner approved for Staff. Home has a **Services** card and More a list that open each of them.
+  - Investor-only helpers live in `ui/investor/FinSupport.kt` (language, open file, password form), so `AccountScreens.kt` and `Pages.kt` are as the Staff branch left them apart from the `PageFrame` guard. The older investor screens are no longer routed for investors but their files are left in place.
+  - Sample data (debug only) has more investor rows.
+- **Docs:**
+  - `docs/mobile-app/CONTEXT.md` (decision log), `DESIGN.md` §9 (the investor look), `ARCHITECTURE.md` §3.4 (bottom bar).
+  - The reference images are in `docs/mobile-app/references/investor-fintech-*`.
+  - Also updated: `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/investments-ims.md`.
+- **No web, API or PHP change.**
+
+Verification:
+- `assembleDebug` and `assembleRelease` pass (Android SDK 36 installed in this cloud session).
+- After the merge: `assembleDebug` passes; every investor route (9 own screens + the 11 pages from the merged branch) was checked in `MainActivity` to open in the Fin look.
+- After the merge, Home (full length), Requests, KYC, Agreements, Feed, My businesses, My details, Support, Transactions and More were rendered with Robolectric (sample data) and checked by eye. Two fixes came from that: a page title no longer overlaps a "+ New …" button, and "Transactions" on Home's quick buttons stays on one line.
+- All 9 investor screens were rendered to PNG in a scratch copy with Robolectric (sample data, 393×852 dp, English, plus Home in Bangla) and checked by eye. The test harness is not part of the repo.
+- Not tried on a real phone or against the real server.
+- The PHP suite could not run in this session: the container has PHP 8.3 and the project's Composer lock needs PHP 8.4. No PHP or lang file changed.
+
+- Owner decision recorded (final): the Investor side keeps the Fintech look; the Soft Bento "no black slab" rule is for CEO and Staff only (`CLAUDE.md`, `CONTEXT.md`, `DESIGN.md` §10).
+
+Needs Bangla review: the 24 new `fin_*` strings in `ims-app/app/src/main/res/values-bn/strings.xml`.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10` (not merged to `main`).
+
 ## 2026-12-09 — IMS Android app: every Staff page in the Staff look (shared switch)
 
 Owner: redesign every Staff page, quickly, and do not overlap with the agent redesigning the Investor portal. Owner chose (question in chat): a small Staff switch in the shared pieces instead of ~40 separate copies.

@@ -1,5 +1,13 @@
 package com.zamzamint.ims.ui.components
 
+import com.zamzamint.ims.ui.investor.FinLookBackground
+import com.zamzamint.ims.ui.investor.FinLookHeader
+import com.zamzamint.ims.ui.investor.FinLookInkButton
+import com.zamzamint.ims.ui.investor.FinLookPanel
+import com.zamzamint.ims.ui.investor.FinLookPuck
+import com.zamzamint.ims.ui.investor.FinLookSampleBadge
+import com.zamzamint.ims.ui.investor.FinLookStatusPill
+import com.zamzamint.ims.ui.investor.LocalFinLook
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -108,6 +116,7 @@ class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 1
 /** Soft near-white page with faint lime glows in the corners. */
 @Composable
 fun ImsBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalFinLook.current) return FinLookBackground(modifier, content)
     if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
     Box(
         modifier
@@ -154,6 +163,7 @@ fun ScreenHeader(
     profileLabel: String,
     photo: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) {
+    if (LocalFinLook.current) return FinLookHeader(title, subtitle)
     if (LocalStaffLook.current) return StaffLookHeader(title, subtitle, onAvatar, onSettings, settingsLabel, profileLabel)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -194,6 +204,7 @@ enum class PillTone { Lime, Amber, Red, Neutral }
 
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Lime, dot: Boolean = false, big: Boolean = false, compact: Boolean = false) {
+    if (LocalFinLook.current) return FinLookStatusPill(text, tone, dot, big, compact)
     if (LocalStaffLook.current) return StaffLookStatusPill(text, tone, dot, big, compact)
     val (bg, dotColor) = when (tone) {
         PillTone.Lime -> listOf(Ims.LimeBright, Ims.Lime) to Ims.Green
@@ -265,6 +276,7 @@ fun SwitchPill(text: String, on: Boolean) {
 /** The main call to action: black pill, lime text, chevron. */
 @Composable
 fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+    if (LocalFinLook.current) return FinLookInkButton(text, onClick, modifier, enabled)
     Row(
         modifier
             .shadow(14.dp, CircleShape, ambientColor = Ims.Shadow, spotColor = Ims.Shadow)
@@ -301,6 +313,7 @@ fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
  */
 @Composable
 fun illustrationId(art: String?): Int {
+    if (LocalFinLook.current) return 0
     if (LocalStaffLook.current) return 0
     val context = LocalContext.current
     return remember(art) {
@@ -315,6 +328,7 @@ fun illustrationId(art: String?): Int {
  */
 @Composable
 fun IllustrationPuck(icon: ImageVector, size: Dp = 92.dp, art: String? = null) {
+    if (LocalFinLook.current) return FinLookPuck(icon, size)
     if (LocalStaffLook.current) return StaffLookPuck(icon, size)
     val id = illustrationId(art)
     if (id != 0) {
@@ -618,6 +632,7 @@ fun HubConnectors(modifier: Modifier = Modifier, hubSize: Dp = 128.dp) {
 /** White raised card (a lower Plate3D) used for summary rows and list rows. */
 @Composable
 fun SoftCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalFinLook.current) return FinLookPanel(modifier, content)
     if (LocalStaffLook.current) return StaffLookPanel(modifier, content)
     Plate3D(
         RoundedCornerShape(26.dp), modifier,
@@ -628,6 +643,7 @@ fun SoftCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
 /** Small "SAMPLE DATA" tag shown on screens filled from the debug sample, never in release. */
 @Composable
 fun SampleBadge(text: String) {
+    if (LocalFinLook.current) return FinLookSampleBadge(text)
     if (LocalStaffLook.current) return StaffLookSampleBadge(text)
     Box(
         Modifier.clip(CircleShape).background(Ims.AmberSoft).padding(horizontal = 10.dp, vertical = 3.dp),

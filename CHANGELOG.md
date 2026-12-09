@@ -14,12 +14,35 @@
 - **IMS Android app — Staff look for the remaining pages (Staff side only).** Products, Courier (bookings, fraud check, returns), Email & SMS (with compose), Resellers (list, payouts), Stock (adjust, transfer), Purchases and Suppliers now open in the new Staff look when the office mode is Staff: two-tone title, chips, summary boxes counted from the loaded list, rounded rows with pastel line icons, black action pills. Same APIs, actions and `can_*` / permission checks as before; the CEO keeps the old pages. 15 new `staff_*` strings in English and Bangla.
 - **IMS Android app — new Staff portal look (Staff side only).** Staff Home rebuilt to the owner-approved sample (`docs/mobile-app/staff-design/`): greeting with role and company, Today / 7 days / month chips, one lime "sales" card (period sales, collected today, customer due), module grid with line icons and counts (new orders, low stock), "Orders by stage" chart, Investment office rows. New floating pill navbar for the Staff side, and Staff-only versions of the Sales report and Orders pages. All figures come from the existing `office/reports/sales` and `office/orders` APIs with the same permission checks; the CEO 3D home, the CEO's ERP pages and the Investor side are unchanged. New strings `staff_*` in English and Bangla.
 
+### Changed
+
+- **IMS Android app: the investor side has a new look of its own, "Clean Minimal Fintech".** Owner request 2026-12-09, with two reference images (`docs/mobile-app/references/investor-fintech-*`). Three colours: green `#5ED21C`, near-black `#111411` and white. Figures are big and bold, cards are rounded white or black, and filters are pill chips. Every investor page was redrawn:
+  - **Home:** the capital at work as one big number with the profit received under it, four quick buttons, four figure cards, a black card whose ring shows running projects, and the newest transactions.
+  - **Lists:** My projects, Profit history (filter: all / paid / to be paid), **Transactions** (filter: all / money in / money out, plus search) and Documents, each grouped by day (Today / Yesterday / date).
+  - **Other pages:** Project detail, Notifications, More and Profile. The password form on Profile uses the same rounded fields and coloured message boxes.
+  - **The portal's newer pages in the same look:** Feed, My requests and New request, Agreements, KYC, Support (list, new question, conversation), My businesses, My details and Add payment account. Home has a **Services** card with a button for each, and More lists them too.
+  - **Bottom bar:** Home · Projects · a round green **Transactions** button in the middle · Notifications (with the unread count) · More.
+  - The bell on Home shows the unread count too.
+
+  The data and the API are the same as before, and the app still does no money maths. The CEO/office side keeps its Executive Command Center look, and the web `/investor` and `/office` panels are unchanged.
+
 ### Fixed
 
+- **IMS app (Investor Fintech look): checked on the phone (Nokia G10, live `Test Invite` session) and fixed metric label truncation.** In `FinLookMetric` / `FinLookSummary` (`ui/investor/FinLook.kt`), allowed 2-line wrapping (`maxLines = 2`) on metric labels and matched sibling card heights (`IntrinsicSize.Min` + `fillMaxHeight()`) so `"Payment accounts"` on `My details` no longer truncates to `"Payment accou..."`.
 - **IMS app (Staff design): checked on the phone (Nokia G10) and fixed layout/text clipping.** On `Profile & password` (`StaffAccount.kt`), moved Phone and E-mail from half-width `StatBento` tiles (which clipped `staff@example.com` at `staff@exa`) into full-width `StaffRow` cards and enabled multi-line wrapping (`titleMaxLines = 3`) on the office contact note so the full sentence is readable; gave `StatBento` an ellipsis and `22.sp` `valueSize` on `More & settings` ("View") so Bangla/English labels do not overflow; capped `StaffBarChart` bar width at `64.dp` (`StaffKit.kt`) so 1–2 item charts (e.g., `Sales report` top products) stay column-shaped; added `order_item_single` (`1 item` / `১টি পণ্য`) in EN/BN `strings.xml` via `staffItemsLabel()` (`StaffPages.kt`, `StaffModules.kt`) so single-item orders/purchases no longer display `"1 items"`.
 
 ### Technical Notes
 
+- **IMS app design rule (owner, final 2026-12-09):** the Investor side keeps its own Clean Minimal Fintech look; the Soft Bento "no black slab" rule covers the CEO and Staff sides only. Recorded in `CLAUDE.md`, `docs/mobile-app/CONTEXT.md` and `DESIGN.md` §10.
+- **IMS app investor look:**
+  - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
+  - `MainActivity` sends the investor role to these screens, wraps the investor side in `FinTheme` and sets `LocalFinLook`.
+  - `ui/investor/FinLook.kt`: `LocalFinLook` and the Fin drawing of every shared piece. Each shared piece in `SoftBento.kt`, `Components.kt` (also `InkButton`, the "Try again" button) and `PageFrame` got one guard line next to its Staff guard, the same pattern the owner approved for `LocalStaffLook`. Off for CEO and Staff.
+  - `ui/investor/FinSupport.kt`: the language switch, file opening and the password form for the investor pages, so the shared `AccountScreens.kt` / `Pages.kt` stay as the Staff branch left them.
+  - The older investor screens (`InvestorHomeScreen`, `MyProjectsScreen`, `PayoutsScreen`, `StatementScreen`, `DocumentsScreen` …) are no longer routed for investors; their files are left in place for now.
+  - Merged `feature/ims-app-staff-design` (normal merge, which brings the investor feed, requests, KYC, agreements, support and my-details pages and the Staff look) into this branch.
+  - 24 new strings in `values` + `values-bn` (`fin_*`).
+  - Sample data (debug builds only) has more investor rows so the lists can be previewed.
 - IMS Android app (Staff portal): design plan and sample screens for the new Staff look (pill navbar, analytics cards, line icons) in `docs/mobile-app/staff-design/`, with the owner's reference images in `docs/mobile-app/references/staff-samples/`. Documentation only; no app code changed yet.
 
 ## [2.158.0] - 2026-12-09
