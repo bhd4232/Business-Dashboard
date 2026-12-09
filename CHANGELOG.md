@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- **CI runs on GitHub-hosted runners (owner decision, 2026-12-09).** `deploy.yml` (`tests`, `cut-release`, `build-android`), `mysql-migrations.yml` (`migrate`) and `android-mail.yml` (`build-android-mail`) now use `runs-on: ubuntu-latest` instead of the self-hosted `zamzam` runner, which the out-of-memory killer stopped on 2026-12-08 and left runs queued. The steps that kept a copy of the APK on the runner (`~/zamzam-erp-apk`, `~/zamzam-mail-apk`) are removed (a hosted machine is new each run); the APK stays as the run's artifact and in the ERP. No application code changed.
+
 ## [2.157.0] - 2026-12-07
 
 **Release type:** Minor Feature Update

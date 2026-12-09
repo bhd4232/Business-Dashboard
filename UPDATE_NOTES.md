@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-09 (latest) — CI moves to GitHub-hosted runners
+
+Owner decision (message to the dev agent): stop using the self-hosted runner `vm13057053` (OOM-killed 2026-12-08, 30 runs queued).
+
+- **Files:** `.github/workflows/deploy.yml`, `mysql-migrations.yml`, `android-mail.yml` (`runs-on: ubuntu-latest`; comments updated; the two "keep a copy on the runner" steps in android-mail and the one in deploy removed). `dependency-audit.yml` and `docker-image.yml` already used `ubuntu-latest`.
+- **Checked by reading:** Android SDK is downloaded each run when `~/android-sdk` is missing (works on a clean machine); signing uses `ERP_KEYSTORE_BASE64`, with a warning when unset; MySQL is a service container; `cut-release` pushes with the job's own token and `contents: write`.
+- **Not changed:** the "Publish APK to VPS" step named in the request is not in `main`'s workflows; its secrets stay unset and nothing was added.
+- **Verified:** all five workflow files parse as YAML; the real proof is the run on this branch (see the branch's Actions page).
+
+Commit status: committed to `feature/ci-github-hosted-runners`, not merged to `main`.
+
 ## 2026-12-06 (latest) — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
 
 Owner report: the imported Nuport orders do not adjust against the total stock he entered; the earlier fix "does not work properly" and stock still shows pieces that should be gone.
