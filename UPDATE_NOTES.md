@@ -1,6 +1,12 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS app: company picker (C11)
+## 2026-12-09 (latest) — IMS app: C7 checked (documentation only)
+
+Side choice already works at sign-in (e-mail = office, phone = investor). A switch inside the app needs a staff-to-investor account link the web does not have, so it is left for the owner's decision. Only docs changed.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: company picker (C11) — IMS app: company picker (C11)
 
 Owner chose "Company বাছাই" first from the profile-and-business group (C6 invite link, C7 side picker, C10 profile photo wait for later; the photo needs a new database field, the link needs a server verification file).
 

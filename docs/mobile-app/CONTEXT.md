@@ -147,3 +147,4 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 - 2026-12-06 — Project started; rules in §0; two sides (CEO/Office same permissions, Investor separate); shared login/registration UI; Play Store target; lightweight and non-tech-friendly.
 
 - 2026-12-09 — Owner: start with C11 from the profile/business group. Built the office-side company picker (chips on the CEO home and Investment Center, `?company=` on the API). Left for later: C7 side picker, C6 invite link (needs a server verification file), C10 profile photo (needs a new database field — a new decision), investor-side picker.
+- 2026-12-09 — C7 checked, not built: `AuthController::login` already picks the side from what is typed (e-mail = office, phone = investor), and the web has no link between a staff user and an investor account. A one-tap switch inside the app would need that link (a new rule), so it waits for the owner. No code changed.
