@@ -70,6 +70,10 @@ import com.zamzamint.ims.ui.home.InvestorArea
 import com.zamzamint.ims.ui.home.InvestorHomeScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
+import com.zamzamint.ims.ui.staff.StaffMoreScreen
+import com.zamzamint.ims.ui.staff.StaffNotificationsScreen
+import com.zamzamint.ims.ui.staff.StaffProfileScreen
 import com.zamzamint.ims.ui.staff.StaffInventoryScreen
 import com.zamzamint.ims.ui.staff.StaffPurchasesScreen
 import com.zamzamint.ims.ui.staff.StaffSuppliersScreen
@@ -491,6 +495,10 @@ fun ImsApp() {
             }
             composable(Routes.More) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffMoreScreen(s, officeMode, if (s.user.canOpenExecutive) ::switchOfficeMode else null, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::signOut, onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) })
+                    return@composable
+                }
                 MoreScreen(
                     s,
                     officeMode = officeMode,
@@ -503,6 +511,10 @@ fun ImsApp() {
             }
             composable(Routes.Profile) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffProfileScreen(s, load = { repo.profile(s) }, changePassword = { c, n, cf -> repo.changePassword(s, c, n, cf) }, onPasswordChanged = { session = it }, onSignedOut = ::signedOut, onBack = back)
+                    return@composable
+                }
                 ProfileScreen(
                     s,
                     load = { repo.profile(s) },
@@ -514,6 +526,27 @@ fun ImsApp() {
             }
             composable(Routes.OfficeWork) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffApprovalsScreen(
+                        s,
+                        load = { repo.ceoHome(s).also { pending = it.officePending }.todo },
+                        onSignedOut = ::signedOut,
+                        onMoney = { nav.navigate(Routes.Money) },
+                        onKyc = { nav.navigate(Routes.Kyc) },
+                        onRequests = { nav.navigate(Routes.Requests) },
+                        onDrafts = { nav.navigate(Routes.Drafts) },
+                        onProposals = { nav.navigate(Routes.Proposals) },
+                        onSupport = { nav.navigate(Routes.Support) },
+                        onSettlements = { nav.navigate(Routes.Settlements) },
+                        onCapital = { nav.navigate(Routes.Capital) },
+                        onBatches = { nav.navigate(Routes.Batches) },
+                        onUpdates = { nav.navigate(Routes.Updates) },
+                        onFeed = { nav.navigate(Routes.Feed) },
+                        onInvites = { nav.navigate(Routes.Invites) },
+                        onCompanies = { nav.navigate(Routes.AllCompanies) },
+                    )
+                    return@composable
+                }
                 OfficeWorkScreen(
                     s,
                     load = { repo.ceoHome(s).also { pending = it.officePending }.todo },
@@ -1052,6 +1085,10 @@ fun ImsApp() {
             }
             composable(Routes.Notifications) {
                 val s = session ?: return@composable
+                if (officeMode == OfficeMode.Staff) {
+                    StaffNotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut)
+                    return@composable
+                }
                 NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
             }
             composable(Routes.MyProjects) {

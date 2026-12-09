@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -77,14 +78,20 @@ fun StaffPageFrame(
     session: Session,
     titleA: String,
     titleB: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     StaffBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircleButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onBack)
+                if (onBack != null) CircleButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onBack)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Tab pages have no back button: the brand dots sit there instead, as on Staff Home.
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Staff.Ink))
+                    Spacer(Modifier.width(4.dp))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Staff.LimeStrong))
+                }
                 Spacer(Modifier.weight(1f))
                 if (session.sample) {
                     StaffSampleMark(stringResource(R.string.sample_badge))

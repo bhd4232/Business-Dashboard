@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Staff look for the remaining 7 pages
+## 2026-12-09 (latest) — IMS Android app: Staff look for Approvals, Notifications, More, Profile
+
+Owner tested the app: only the Staff home looked new; Notifications, Approvals and More still showed the executive (CEO) look. Asked to identify the problem.
+
+- **Cause:** the Staff navbar tabs (Approvals, Notifications, More) and Profile were shared pages from `ui/pages/` with no Staff version; only Home and the ERP list pages had been redone.
+- **New:** `ims-app/.../ui/staff/StaffAccount.kt` — `StaffApprovalsScreen`, `StaffNotificationsScreen`, `StaffMoreScreen`, `StaffProfileScreen`. `StaffPageFrame` back button is now optional (tab pages show the brand dots instead).
+- **Changed:** `MainActivity.kt` — `Routes.OfficeWork`, `Notifications`, `More`, `Profile` open the Staff version only when `officeMode == OfficeMode.Staff`. 4 new `staff_*` strings (EN + BN).
+- **Still in the old look on the Staff side (next batches, listed in `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` §7):** ERP detail/form pages (8) and Investment-office pages (25).
+- **Verified:** `assembleDebug`, `testDebugUnitTest`, EN/BN parity (777 = 777) pass. Not yet checked on the phone.
+- **Needs Bangla review:** `staff_approvals_b` ("দেখার অপেক্ষায়").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff look for the remaining 7 pages
 
 Owner: "baki thaka kaj gulo kro" (do the remaining pages; phone check later).
 

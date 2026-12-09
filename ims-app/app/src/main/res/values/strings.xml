@@ -810,4 +810,8 @@
     <string name="staff_stock_b">by warehouse</string>
     <string name="staff_suppliers_a">Suppliers</string>
     <string name="staff_suppliers_b">&amp; payables</string>
+    <string name="staff_approvals_b">to review</string>
+    <string name="staff_notif_b">for you</string>
+    <string name="staff_more_b">&amp; settings</string>
+    <string name="staff_profile_b">&amp; password</string>
 </resources>

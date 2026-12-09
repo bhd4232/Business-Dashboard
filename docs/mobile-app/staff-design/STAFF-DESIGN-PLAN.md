@@ -74,3 +74,15 @@
 - ধাপ ১–৪ শেষ: Staff Home, পিল নেভবার, Reports, Orders, আর বাকি ৭টা পেজ (Products, Courier, Email/SMS, Resellers, Stock, Purchases, Suppliers) নতুন লুকে (`ui/staff/StaffModules.kt`)।
 - CEO-র পেজ আর Warehouse-এর `InventoryScreens.kt` ছোঁয়া হয়নি।
 - বাকি: ধাপ ৫ — ফোনে screenshot নিয়ে মেলানো (মালিক ফোন যুক্ত করলে)।
+
+## ৭. Staff দিকের সব পেজ — কোনটা নতুন লুকে, কোনটা বাকি (২০২৬-১২-০৯)
+
+মালিক app-এ দেখে জানালেন: শুধু Home নতুন, Notifications / Approvals / More পুরোনো (executive) লুকে। কারণ: এই পেজগুলো CEO-র সাথে common, Staff-এর আলাদা version ছিল না।
+
+**নতুন লুকে (Staff mode-এ):**
+- নেভবার: Home, Approvals, Notifications, More; আর Profile।
+- ERP তালিকা: Orders, Reports, Products, Courier, Email/SMS, Resellers, Stock, Purchases, Suppliers।
+
+**এখনো পুরোনো লুকে (পরের ধাপ):**
+- ERP বিস্তারিত / ফর্ম (৮টা): নতুন অর্ডার, একটা অর্ডার, Customers, একজন customer, নতুন পণ্য, একটা পণ্য, একটা purchase, একটা ইমেইল thread।
+- Investment office (৩৩টার মধ্যে ২৫টা, শুধু যাদের IMS access আছে): Investment center, Investors, নতুন investor, একজন investor, Projects, একটা project, All companies, Profit hub, Documents, Money, KYC (তালিকা + একটা), Requests, Drafts, Proposals, Support (তালিকা + একটা), Settlements (তালিকা + একটা), Capital, Batches (তালিকা + একটা), Updates, Feed, Invites।

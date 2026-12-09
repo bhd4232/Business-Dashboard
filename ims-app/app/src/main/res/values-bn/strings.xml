@@ -805,4 +805,8 @@
     <string name="staff_stock_b">গুদাম অনুযায়ী</string>
     <string name="staff_suppliers_a">সাপ্লায়ার</string>
     <string name="staff_suppliers_b">ও পাওনা</string>
+    <string name="staff_approvals_b">দেখার অপেক্ষায়</string>
+    <string name="staff_notif_b">আপনার জন্য</string>
+    <string name="staff_more_b">ও সেটিংস</string>
+    <string name="staff_profile_b">ও পাসওয়ার্ড</string>
 </resources>
