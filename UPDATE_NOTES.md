@@ -1,5 +1,11 @@
 # Update Notes
 
+## 2026-12-09 (latest) — Picture in the CEO and Investment Center headers
+
+- `ScreenHeader`, `PageColumn`, `CeoHomeScreen`, `InvestmentCenterScreen` take the picture (`MainActivity` passes `myPhoto`). `assembleDebug` builds. Not seen on the phone: sample mode has no picture and a real CEO sign-in needs the owner's password.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-09 (latest) — IMS app push (Firebase, the ERP's own project)
 
 - Server: migration `2026_12_09_120000_add_push_token_to_mobile_app_tokens`, `MobileAppPushService`, `Api\MobileApp\PushController`, routes `push/token`; hooks in `ImsNotifier::deliver` and `BusinessNotificationService::dispatch`. `MobileAppPushTest` (4 tests) pass; parity, isolation and API tests pass.

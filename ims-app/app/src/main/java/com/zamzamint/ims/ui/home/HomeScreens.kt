@@ -117,6 +117,7 @@ private fun PageColumn(
     subtitle: String,
     onProfile: () -> Unit,
     onSettings: () -> Unit,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
     body: @Composable () -> Unit,
 ) {
     ImsBackground {
@@ -128,6 +129,7 @@ private fun PageColumn(
                 onSettings = onSettings,
                 settingsLabel = stringResource(R.string.settings),
                 profileLabel = stringResource(R.string.profile),
+                photo = photo,
             )
             if (session.sample) Box(Modifier.padding(start = 20.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
             body()
@@ -144,8 +146,8 @@ enum class CeoArea {
 }
 
 @Composable
-fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, onOpen: (CeoArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }) {
+fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (CeoArea) -> Unit) {
+    PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo) {
         Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { home ->
             Column {
                 CompanyPicker(home.companyOptions, home.selectedCompany)
@@ -325,8 +327,8 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
 enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile }
 
 @Composable
-fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }) {
+fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
+    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo) {
         Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { data ->
             Column {
                 CompanyPicker(data.companyOptions, data.selectedCompany)

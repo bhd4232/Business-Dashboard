@@ -144,6 +144,7 @@ fun ScreenHeader(
     onSettings: () -> Unit,
     settingsLabel: String,
     profileLabel: String,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -158,7 +159,16 @@ fun ScreenHeader(
                 .pressable(onAvatar),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Person, contentDescription = profileLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
+            if (photo != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = photo,
+                    contentDescription = profileLabel,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(Icons.Rounded.Person, contentDescription = profileLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
+            }
         }
         Box(Modifier.padding(horizontal = 14.dp).width(1.5.dp).height(40.dp).background(Ims.Outline))
         Column(Modifier.weight(1f)) {

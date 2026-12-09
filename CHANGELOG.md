@@ -2,6 +2,8 @@
 
 ### Added
 
+- **IMS app: the profile picture also shows in the CEO home and Investment Center headers (2026-12-09).** `ScreenHeader` takes an optional picture; without one it shows the person icon as before. The staff screens (`ui/staff/`, `StaffHomeScreen.kt`) are untouched; they belong to the staff-design branch.
+
 - **IMS app: push notifications through the ERP's Firebase project (C8, owner decision 2026-12-09: the old ERP project).** The phone sends its Firebase token to `POST /api/v1/app/push/token` (`DELETE` removes it); it is stored encrypted on the sign-in itself (`mobile_app_tokens.push_token`, new migration), so signing out, an idle expiry or a revoked sign-in ends the pushes, and a token that moves to a newer sign-in is taken from the older one. `MobileAppPushService` sends through the existing `FirebaseHttpV1Sender` (same credentials as Settings → Push Notifications) in the `ims-news` channel and drops a dead token at once. Investors get a push with every IMS news item (`ImsNotifier`), staff with every business alert (`BusinessNotificationService`). The app asks for the notification permission on Android 13+, shows pushes in an "IMS news" channel, and starts Firebase only when `ims-app/app/google-services.json` is present (git-ignored); without it the app builds and runs without push. Tapping a push opens the app; opening the exact page is not done yet.
 
 - Not yet pushed: approvals waiting for staff (KYC, profit proposal, payout batch, support, money to confirm) - they need their own staff alert calls.
