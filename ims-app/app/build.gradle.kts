@@ -28,8 +28,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Provisional id: the Play Store name and package are still the owner's decision (CONTEXT.md §5).
-        applicationId = "com.zamzamint.invest"
+        // Owner decision 2026-12-09 (CONTEXT.md §6): universal company package for ZamZam International.
+        applicationId = "com.zamzamint.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

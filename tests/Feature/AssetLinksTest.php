@@ -30,7 +30,7 @@ class AssetLinksTest extends TestCase
             ->assertOk()
             ->assertJsonPath('0.relation.0', 'delegate_permission/common.handle_all_urls')
             ->assertJsonPath('0.target.namespace', 'android_app')
-            ->assertJsonPath('0.target.package_name', 'com.zamzamint.invest')
+            ->assertJsonPath('0.target.package_name', 'com.zamzamint.app')
             ->assertJsonPath('0.target.sha256_cert_fingerprints.0', self::FP);
     }
 }

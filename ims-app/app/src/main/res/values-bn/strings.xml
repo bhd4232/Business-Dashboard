@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">জমজম ইনভেস্ট</string>
+    <string name="app_name">জমজম ইন্টারন্যাশনাল</string>
 
-    <string name="welcome_title">আবার স্বাগতম</string>
-    <string name="welcome_subtitle">আপনার ব্যবসা দেখতে সাইন ইন করুন</string>
+    <string name="welcome_title">জমজম ইন্টারন্যাশনাল</string>
+    <string name="welcome_subtitle">শুধুমাত্র অনুমোদিত কর্মকর্তা ও পার্টনারদের জন্য</string>
+    <string name="login_authorized_note">শুধুমাত্র অনুমোদিত ব্যক্তিদের জন্য। লগইন তথ্যের জন্য জমজম ইন্টারন্যাশনাল অফিসে যোগাযোগ করুন।</string>
     <string name="field_phone_or_email">ফোন, ইমেইল বা ইউজারনেম</string>
     <string name="field_password">পাসওয়ার্ড</string>
     <string name="field_full_name">পুরো নাম</string>
@@ -318,7 +319,7 @@
     <string name="payout_not_paid">এখনো দেওয়া হয়নি</string>
     <string name="join_title">আমন্ত্রণ দিয়ে যোগ দিন</string>
     <string name="join_subtitle">%1$s আপনাকে আমন্ত্রণ জানিয়েছে</string>
-    <string name="push_channel_name">IMS-এর খবর</string>
+    <string name="push_channel_name">জমজম আপডেট</string>
     <string name="join_off">এখন আমন্ত্রণ লিংকে যোগ দেওয়া বন্ধ আছে। অফিসের সাথে যোগাযোগ করুন।</string>
     <string name="join_invalid">এই আমন্ত্রণ লিংক আর কাজ করছে না। অফিসের কাছে নতুন লিংক চান।</string>
     <string name="join_send_note">আমরা %1$s-এ ৬ সংখ্যার একটি কোড পাঠাব।</string>

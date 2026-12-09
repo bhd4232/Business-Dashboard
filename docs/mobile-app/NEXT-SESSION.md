@@ -130,7 +130,7 @@
 
 ## ৪. মালিকের সিদ্ধান্ত দরকার (নিজে ঠিক করবে না, সময় হলে বাংলায় জিজ্ঞেস করো)
 - কোন company-র Play Store account থেকে publish হবে।
-- Package `com.zamzamint.invest` চূড়ান্ত কিনা (প্রথম upload-এর পর বদলানো যায় না)।
+- ~~Package `com.zamzamint.invest` চূড়ান্ত কিনা~~ — **সিদ্ধান্ত (2026-12-09):** নাম **ZamZam International**, package **`com.zamzamint.app`**, Single Login (no in-app registration), Business ক্যাটাগরি (`PLAY-STORE-PREP.md`)।
 - Release signing key (নতুন বানানো ও নিরাপদে রাখা) আর privacy policy-র লেখা।
 - Warehouse / Website tile কবে (ফেজ ৩), কোন ডেটা দেখাবে।
 - টাকার স্ক্রিনে screenshot বন্ধ করা হবে কিনা।

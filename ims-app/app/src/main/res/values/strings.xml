@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ZamZam Invest</string>
+    <string name="app_name">ZamZam International</string>
 
-    <!-- Sign in / register (same screens for everyone) -->
-    <string name="welcome_title">Welcome back</string>
-    <string name="welcome_subtitle">Sign in to see your business</string>
+    <!-- Single login screen for authorized personnel & registered partners (no public sign-up) -->
+    <string name="welcome_title">ZamZam International</string>
+    <string name="welcome_subtitle">Authorized staff &amp; partners only</string>
+    <string name="login_authorized_note">Authorized access only. Contact ZamZam International office for credentials.</string>
     <string name="field_phone_or_email">Phone, email or username</string>
     <string name="field_password">Password</string>
     <string name="field_full_name">Full name</string>
@@ -323,7 +324,7 @@
     <string name="payout_not_paid">Not paid yet</string>
     <string name="join_title">Join with your invite</string>
     <string name="join_subtitle">Invited by %1$s</string>
-    <string name="push_channel_name">IMS news</string>
+    <string name="push_channel_name">ZamZam updates</string>
     <string name="join_off">Joining by invite is switched off right now. Please contact the office.</string>
     <string name="join_invalid">This invite link is not valid any more. Please ask the office for a new one.</string>
     <string name="join_send_note">We will send a 6-digit code to %1$s.</string>

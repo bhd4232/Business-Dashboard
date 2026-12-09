@@ -56,8 +56,6 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.CodeSignInScreen
 import com.zamzamint.ims.ui.auth.ForgotPasswordScreen
 import com.zamzamint.ims.ui.auth.LoginScreen
-import com.zamzamint.ims.ui.auth.JoinScreen
-import com.zamzamint.ims.ui.auth.RegisterScreen
 import com.zamzamint.ims.ui.components.GlassBarHeight
 import com.zamzamint.ims.ui.components.GlassBottomBar
 import com.zamzamint.ims.ui.components.GlassTab
@@ -178,7 +176,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        DeepLink.fromIntent(intent)
         ImsPushService.createChannel(this)
         askNotificationPermission()
         setContent { ImsTheme { ImsApp() } }
@@ -193,30 +190,11 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
-
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        DeepLink.fromIntent(intent)
-    }
-}
-
-/** C6: an invite link opened from outside the app (WhatsApp, SMS). Used once, then forgotten. */
-object DeepLink {
-    var joinToken by androidx.compose.runtime.mutableStateOf<String?>(null)
-
-    fun fromIntent(intent: android.content.Intent?) {
-        val text = intent?.data?.toString() ?: return
-        com.zamzamint.ims.data.JoinLink.tokenOf(text)?.let { joinToken = it }
-    }
-
-    fun take(): String? = joinToken.also { joinToken = null }
 }
 
 private object Routes {
     const val Splash = "splash"
     const val Login = "login"
-    const val Register = "register"
-    const val Join = "join/{token}"
     const val CodeSignIn = "sign-in-code"
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
@@ -297,7 +275,7 @@ private object Routes {
 }
 
 /** Pages that need no signed-in person. */
-private val publicRoutes = setOf(Routes.Splash, Routes.Login, Routes.Register, Routes.Join, Routes.CodeSignIn, Routes.Forgot)
+private val publicRoutes = setOf(Routes.Splash, Routes.Login, Routes.CodeSignIn, Routes.Forgot)
 
 /** One button of the bottom bar (ARCHITECTURE.md §3.4): at most four, big icon + word. */
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
@@ -416,14 +394,6 @@ fun ImsApp() {
     // The screen was rebuilt (language changed, app restored by Android) on a signed-in page
     // but the in-memory session is gone: go through the splash, which restores a saved
     // sign-in from storage or shows the sign-in screen (a sample session is not saved).
-    LaunchedEffect(DeepLink.joinToken, route) {
-        val link = DeepLink.joinToken
-        if (link != null && session == null && route != null && route != Routes.Splash) {
-            DeepLink.take()
-            nav.navigate("join/$link") { popUpTo(0) { inclusive = true } }
-        }
-    }
-
     LaunchedEffect(route, session) {
         if (session == null && route != null && route !in publicRoutes) {
             nav.navigate(Routes.Splash) { popUpTo(0) { inclusive = true } }
@@ -462,11 +432,10 @@ fun ImsApp() {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
                     val s = repo.restore()
-                    val link = if (s == null) DeepLink.take() else null
-                    when {
-                        s != null -> open(s)
-                        link != null -> nav.navigate("join/$link") { popUpTo(0) { inclusive = true } }
-                        else -> nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
+                    if (s != null) {
+                        open(s)
+                    } else {
+                        nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
                     }
                 }
                 ImsBackground { CircularProgressIndicator(color = Ims.Ink, modifier = Modifier.align(Alignment.Center)) }
@@ -475,7 +444,6 @@ fun ImsApp() {
                 LoginScreen(
                     onLogin = repo::login,
                     onSignedIn = ::open,
-                    onRegister = { nav.navigate(Routes.Register) },
                     onForgot = { nav.navigate(Routes.Forgot) },
                     onCodeSignIn = { nav.navigate(Routes.CodeSignIn) },
                     loadOptions = repo::codeOptions,
@@ -487,20 +455,6 @@ fun ImsApp() {
                         }
                         open(Session("", user, sample = true))
                     },
-                )
-            }
-            composable(Routes.Register) {
-                RegisterScreen(onOpenInvite = { token -> nav.navigate("join/$token") }, onBackToLogin = { nav.popBackStack() })
-            }
-            composable(Routes.Join, arguments = listOf(navArgument("token") { type = NavType.StringType })) { e ->
-                JoinScreen(
-                    token = e.arguments?.getString("token").orEmpty(),
-                    loadInfo = repo::joinInfo,
-                    sendCode = repo::joinSendCode,
-                    verify = repo::joinVerify,
-                    complete = repo::joinComplete,
-                    onSignedIn = ::open,
-                    onBack = { nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } } },
                 )
             }
             composable(Routes.CodeSignIn) {

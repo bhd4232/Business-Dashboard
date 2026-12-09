@@ -21,15 +21,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- C6: an invite link (https://<host>/investor/join/<token>) can open the app. Auto-verified through
-                 https://<host>/.well-known/assetlinks.json (served by the ERP, needs the release key fingerprint). -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:pathPattern="/investor/join/.*" />
-            </intent-filter>
         </activity>
         <!-- Pushes from the ERP's Firebase project. Active only in a build that has google-services.json. -->
         <service android:name=".ImsPushService" android:exported="false">

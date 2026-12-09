@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-12-09 (latest) — Play Store readiness: ZamZam International (`com.zamzamint.app`) & authorized-only single login
+
+- **Reason:** Owner finalized universal company branding and authorized-only Play Store positioning (Business category, no public registration, no demo page in release builds, no in-app payments/transfers).
+- **App (`ims-app/`):**
+  - `app/build.gradle.kts`: `applicationId` updated from `com.zamzamint.invest` to `com.zamzamint.app` (Kotlin namespace stays `com.zamzamint.ims`).
+  - `values/strings.xml` & `values-bn/strings.xml`: `app_name` & `welcome_title` set to `ZamZam International` / `জমজম ইন্টারন্যাশনাল`; `welcome_subtitle` set to authorized staff & partners only; added bilingual `login_authorized_note`; `push_channel_name` updated to `ZamZam updates` / `জমজম আপডেট`.
+  - `ui/auth/AuthScreens.kt`, `MainActivity.kt`, `AndroidManifest.xml`: removed "Create account" / `RegisterScreen`, `Routes.Register`, `Routes.Join`, `DeepLink`, and the `/investor/join/*` deep-link intent filter; replaced bottom prompt on `LoginScreen` with a centered authorized-only notice; centered `AuthFrame` title & subtitle. Release builds keep `SAMPLE_MODE = false`.
+  - `res/drawable/ic_launcher_foreground.xml`: updated header comment.
+- **Server & tests:** `config/ims.php` default `android_package` updated to `com.zamzamint.app`; `tests/Feature/AssetLinksTest.php` updated.
+- **Docs:** Added `docs/mobile-app/PLAY-STORE-PREP.md` (ready-to-use Play Console store copy, App Access reviewer instructions, Data Safety & Privacy Policy / Account Deletion checklist); updated `CONTEXT.md`, `APP-VISION.md`, `PUSH-PLAN.md`, `NEW-SESSION-PROMPT.md`, `NEXT-SESSION.md`, `USER-GUIDE-BN.md`.
+- **Important for VPS agent / owner:** When registering the Android app in the ERP Firebase project for `google-services.json`, use package **`com.zamzamint.app`** (not `com.zamzamint.invest`).
+- **Verification:**
+  - Android: `.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease --no-daemon` — **BUILD SUCCESSFUL** (unit tests, debug APK, release R8 + lintVital all passed).
+  - Laravel: `AssetLinksTest`, `ImsAppStringsParityTest`, `MobileAppRouteGuardTest`, `MobileAppApiTest` (47 passed, 6847 assertions) and `TranslationParityTest` (2 passed, 41202 assertions).
+
+Commit status: committed locally on `feature/ims-mobile-app` (not pushed; awaiting owner approval to push).
+
 ## 2026-12-09 (latest) — Picture in the CEO and Investment Center headers
 
 - `ScreenHeader`, `PageColumn`, `CeoHomeScreen`, `InvestmentCenterScreen` take the picture (`MainActivity` passes `myPhoto`). `assembleDebug` builds. Not seen on the phone: sample mode has no picture and a real CEO sign-in needs the owner's password.
