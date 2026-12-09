@@ -80,4 +80,7 @@ dependencies {
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.converter.kotlinx)
     implementation(libs.okhttp)
+    implementation(libs.mlkit.document.scanner)
+
+    testImplementation("junit:junit:4.13.2")
 }

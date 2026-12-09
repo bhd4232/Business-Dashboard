@@ -5,8 +5,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import com.zamzamint.ims.R
 import androidx.compose.ui.unit.sp
 
 /**
@@ -49,6 +54,26 @@ private val colors = lightColorScheme(
     error = Ims.Red,
 )
 
+/**
+ * Plus Jakarta Sans (SIL Open Font License, ims-app/licenses/PlusJakartaSans-OFL.txt):
+ * one variable file, res/font/plus_jakarta_sans.ttf, for every weight. The modern rounded
+ * look of the reference image. Bangla letters fall back to the phone's own Bangla font.
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun jakarta(weight: FontWeight) = Font(
+    R.font.plus_jakarta_sans,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
+
+val ImsFont = FontFamily(
+    jakarta(FontWeight.Normal),
+    jakarta(FontWeight.Medium),
+    jakarta(FontWeight.SemiBold),
+    jakarta(FontWeight.Bold),
+    jakarta(FontWeight.ExtraBold),
+)
+
 private val typography = Typography(
     headlineLarge = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, lineHeight = 36.sp),
     headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp, lineHeight = 28.sp),
@@ -58,7 +83,16 @@ private val typography = Typography(
     bodyMedium = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp),
     labelLarge = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
     labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-)
+).let { t ->
+    fun TextStyle.j() = copy(fontFamily = ImsFont)
+    t.copy(
+        displayLarge = t.displayLarge.j(), displayMedium = t.displayMedium.j(), displaySmall = t.displaySmall.j(),
+        headlineLarge = t.headlineLarge.j(), headlineMedium = t.headlineMedium.j(), headlineSmall = t.headlineSmall.j(),
+        titleLarge = t.titleLarge.j(), titleMedium = t.titleMedium.j(), titleSmall = t.titleSmall.j(),
+        bodyLarge = t.bodyLarge.j(), bodyMedium = t.bodyMedium.j(), bodySmall = t.bodySmall.j(),
+        labelLarge = t.labelLarge.j(), labelMedium = t.labelMedium.j(), labelSmall = t.labelSmall.j(),
+    )
+}
 
 @Composable
 fun ImsTheme(content: @Composable () -> Unit) {

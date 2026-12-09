@@ -35,13 +35,45 @@
 | GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
+| GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
-| GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত; অনুমতি `investments.view` | ✅ ১ |
-| GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর; অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত (তথ্য, ID শেষ ৪, KYC, নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজ শুধু `investments.manage`); অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর (+ কাগজ, `investments.manage` হলে); অনুমতি `investments.view` | ✅ ১ |
+| GET | `office/groups`, `office/groups/{company}/{id}` | O22 গ্রুপ: তালিকা (এখনকার project, টাইমলাইনের জন্য ২৪টা project) আর একটা গ্রুপ (project, সদস্য, নোট, cycle-এর সতর্কতা); অনুমতি `investments.view`; শুধু দেখা | ✅ ৩ |
+| GET/POST | `office/email/threads` (folder, q), `office/email/threads/{company}/{id}`, `.../reply`, `office/email/{company}/compose` | O23 CEO-র Email inbox (আগে থেকে থাকা staff Email & SMS-এর route); thread row-এ এখন `mailbox_id`; পড়া `crm.view`, পাঠানো `crm.manage` | ✅ ৩ |
+| GET | `office/investors/new-options` | যে company-তে যোগ করা যায় (`investments.manage`), নমিনির সর্বোচ্চ সংখ্যা, প্রজেক্টের মেয়াদ আর অবস্থার তালিকা, লাভের ভাগের default (৪০/১০/৫০) | ✅ ৩ |
+| POST | `office/investors/{company}` multipart: `investor_type` (individual/company), name, phone, email, address; ব্যক্তি: nid_number (দরকারি), guardian_name, date_of_birth, `nominees` (JSON), `nid_files[]`; কোম্পানি: trade_licence_number, tin_number, representative_name/designation/nid/phone (সব দরকারি), `trade_licence_files[]`, `tin_files[]`, `representative_nid_files[]` | ওয়েবের New investor ফর্ম; ফোন, NID, লাইসেন্স আর TIN company-তে একবারই; কোম্পানির নমিনি নেই; কাগজ নিজের category-তে private storage-এ | ✅ ৩ |
+| POST | `office/investors/{company}/{id}/nominees` JSON `nominees[]` (name, relation, phone, nid, address, share_percent) | ওয়েবের "Edit nominees": পুরো তালিকা একসাথে বদলায়, সর্বোচ্চ ৫, একাধিক হলে ভাগ = ১০০ (`NomineeService`); কোম্পানি ইনভেস্টর হলে 422 | ✅ ৩ |
+| POST | `office/projects/{company}` JSON: name, deal_reference, duration_type, trade_cycle_days, start_date, end_date, target_amount, investor/channel_partner/company_share_percent, status, description | ওয়েবের New project; কোড সেভে তৈরি; ভাগ = ১০০; "settled" দেওয়া যায় না; ফান্ড সোর্স ইত্যাদি ওয়েবে | ✅ ৩ |
+| GET | `office/documents`, `office/documents/{company}/{id}/download` | সব ইনভেস্টমেন্ট কাগজ (ইনভেস্টর ও প্রজেক্টের), ডাউনলোড audit log-এ লেখা হয়; অনুমতি `investments.manage` | ✅ ৩ |
 | GET | `office/todo` | অপেক্ষার কাজ ও সংখ্যা | ✅ ১ |
 | GET | `office/money` | যে টাকা নিশ্চিত হওয়ার অপেক্ষায় (web-এর `PendingMoney`-এর একই নিয়মে দেখা) | ✅ ১ |
 | POST | `office/money/{company}/{deposit\|investment}/{id}/confirm`, `…/remove` {reason} | টাকা এসেছে / বাদ (`MoneyConfirmationService`, অনুমতি `ims.investments.confirm`) | ✅ ১ |
 | GET | `office/notifications` | স্টাফের নিজের notification | ✅ ১ |
+| GET | `office/kyc`, `office/kyc/{company}/{investor}` | O9 KYC যাচাইয়ের অপেক্ষায় থাকা তালিকা; একজনের ছবি (id), checklist, `can_review` (অনুমতি `ims.kyc.review` বা `investments.manage`, web-এর `KycReviewResource`) | ✅ ২ |
+| GET | `office/kyc/{company}/pictures/{document}` | একটা KYC ছবি (log `ims.kyc_picture_viewed`, `no-store`; app শুধু memory-তে রাখে) | ✅ ২ |
+| POST | `office/kyc/{company}/{investor}/approve`, `…/reject` {reason ≥ ৫ অক্ষর} | `KycService::approve()` / `reject()`, অনুমতি `ims.kyc.review` | ✅ ২ |
+| GET | `office/requests` | O14 অপেক্ষায় থাকা অনুরোধ; প্রতিটায় `can_decide`, `app_can_approve`, `note_required` (`investments.view`) | ✅ ২ |
+| POST | `office/requests/{company}/{id}/approve` {note}, `…/reject` {note} | `InvestorRequestService`; অনুমতি `permissionFor(type)`; top-up / emergency → 422 `website_only` (টাকার form web-এ) | ✅ ২ |
+| GET | `office/drafts` | O15 নতুন আবেদন / import করা draft: `ready`, `issues` (`blockingIssues()`), `is_application` (`investments.manage`) | ✅ ২ |
+| POST | `office/drafts/{company}/{id}/confirm`, `…/reject` {reason} | `InvestorImportService::confirm()`; বাতিল শুধু portal আবেদন (`InvestorOnboardingService::reject()`), অন্যটা 422 `website_only` | ✅ ২ |
+| GET | `office/proposals` | O10 অপেক্ষায় থাকা লাভ প্রস্তাব (বিক্রি, মোট খরচ, নিট লাভ, `is_loss`, `shared_products`, `can_decide`) + `outcomes` (ক্ষতি কে বহন করবে); খোলে `ims.proposals.approve` বা `investments.view` (web-এর `ProfitProposalResource`) | ✅ ২ |
+| POST | `office/proposals/{company}/{id}/accept` {outcome, loss_reason}, `…/by-hand` {net_profit ≥ 0}, `…/dismiss` {reason ≥ ৫ অক্ষর} | `ProposalService::accept()` / `enterByHand()` / `dismiss()`, অনুমতি `ims.proposals.approve`; ক্ষতি হলে web-এর form-এর মতো দুইটা উত্তর লাগে; ফল খসড়া settlement (নিশ্চিত web-এ) | ✅ ২ |
+| GET | `office/support`, `office/support/{company}/{id}` | O16 খোলা কথোপকথন (না-পড়া আগে); একটা খুললে বার্তাগুলো + `can_reply`, `can_close`, আর web-এর মতো "পড়া হয়েছে" (`markReadByStaff`); খোলে `ims.support.reply` বা `investments.view` | ✅ ২ |
+| POST | `office/support/{company}/{id}/reply` {body ≤ ৩০০০, close}, `…/close` | `SupportService::staffReply()` / `close()`, অনুমতি `ims.support.reply`; বন্ধটা আবার বন্ধ করলে 422 | ✅ ২ |
+| GET | `office/settlements`, `office/settlements/{company}/{id}` | O11 সেটেলমেন্ট (খসড়া আগে); বিস্তারিত: হিসাব + পেআউট, `can_confirm`, প্রতি পেআউটে `can_mark_paid`, `in_batch` (`investments.view`) | ✅ ২ |
+| POST | `office/settlements/{company}/{id}/confirm`, `…/payouts/{payout}/paid` | `SettlementService::confirmSettlement()` / `PayoutCompletionService::markPaid()`, অনুমতি `investments.settle`; ব্যাচে থাকা পেআউট এখানে না | ✅ ২ |
+| GET | `office/capital-returns` | O12 `due` (`MaturityQueue::dueWithin(30)`), `paid`, `can_pay`, `accounts` (`FundSource::moneyAccountOptions()`), `methods`; খোলে `ims.capital_returns.manage` বা `investments.view` | ✅ ২ |
+| POST | `office/capital-returns/{company}/pay` (multipart: target, amount, returned_on ≤ আজ, account_id, method, reference, note, proof), `…/{id}/void` {reason ≥ ১০} | `CapitalReturnService::record()` / `void()` | ✅ ২ |
+| GET | `office/payout-batches`, `office/payout-batches/{company}/{id}` | O13 ব্যাচ (চালু আগে); `can_approve` (বানানো মানুষ নিজে না), `can_complete`, `can_cancel`, item-এ শুধু account-এর শেষ ৪ সংখ্যা | ✅ ২ |
+| POST | `office/payout-batches/{company}/{id}/approve`, `…/complete` {bank_reference, paid_on}, `…/cancel` {reason}, `…/items/{item}/failed` {reason} | `PayoutBatchService`; approve = `investments.payout_batch_approve`, বাকি = `…_create` (cancel দুটোর যেকোনো) | ✅ ২ |
+| GET | `office/project-updates` | O17 আপডেট, `projects` (settled নয় এমন), `max_photos` ১২; খোলে `ims.updates.manage` | ✅ ২ |
+| POST | `office/project-updates/{company}` (multipart: project_id, title, body, video_url, visible, `photos[]`), `…/{id}/show` | `ProjectUpdateService::create()` / `show()` | ✅ ২ |
+| GET | `office/feed` | O17 পোস্ট (দেখা, লাইক, মন্তব্যের সংখ্যা), `can_write`, `kinds`, `max_images` ৬; খোলে `ims.feed.write` বা `ims.feed.moderate` | ✅ ২ |
+| POST | `office/feed/{company}` (multipart: kind, title, body, link_url, pinned, comments, `images[]`) | `FeedService::post()`, অনুমতি `ims.feed.write` | ✅ ২ |
+| GET | `office/invites` | O18 আমন্ত্রণ, `companies` (`ims_live`, `joining_on`), `valid_days`; খোলে `investments.portal_manage` | ✅ ২ |
+| POST | `office/invites/{company}` {contact, name}, `…/{id}/cancel` | `InviteService::invite()` (উত্তরে `link`, `sent`) / `revoke()` | ✅ ২ |
+| GET | `office/companies` | O19 প্রতিটা company আলাদা (`AllCompaniesFigures::perCompany`), নিজের currency-তে | ✅ ২ |
 | GET | `investor/home` | `InvestorPortfolio::summary` | ✅ ১ |
 | GET | `investor/projects`, `investor/projects/{company}/{id}` | তালিকা; বিস্তারিত শুধু `InvestorProjectSummary` যা দেখাতে দেয় | ✅ ১ |
 | GET | `investor/payouts`, `investor/statement`, `investor/documents` | তালিকা (সব company মিলিয়ে) | ✅ ১ |
@@ -53,7 +85,7 @@
 **Office home-এর সংখ্যা কোথা থেকে আসবে:**
 - `investment_pool` আসবে `OfficeFigures::capitalAtWork()` থেকে।
 - `office_pending` হলো Office Home-এর to-do গণনার যোগফল।
-- `warehouse_*` আর `website_online` ফেজ ৩ পর্যন্ত `null` থাকবে। App তখন tile-এ "শীঘ্রই" দেখাবে।
+- `warehouse_*` এখন আসল তথ্য দেখায় (O20)। `website_online` কোনো সাইট খোলা থাকলে true, সব বন্ধ থাকলে false, আর কোনো সাইট না থাকলে null। null হলে tile-এ "শীঘ্রই" দেখায়। নিয়ম: `WEBSITE-TILE-PLAN.md`।
 
 ## ৩. নিরাপত্তা
 

@@ -45,7 +45,7 @@ class OfficeRecordsController extends Controller
         // "Lifetime invested" as the web's investor list, without money still waiting to be confirmed (not invested yet).
         $items = $this->eachCompany($request, 'investments.view', fn (Company $company): array => Investor::query()
             ->withSum(['investments' => fn (Builder $query) => $query->where('status', '!=', Investment::STATUS_PENDING)], 'amount')
-            ->with('investments:id,investor_id,status')
+            ->with(['investments:id,investor_id,status', 'groupMemberships' => fn ($query) => $query->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)->with('group:id,group_code')])
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', '%'.$search.'%')
                 ->orWhere('phone', 'like', '%'.$search.'%')))
@@ -60,6 +60,11 @@ class OfficeRecordsController extends Controller
                 'kyc_status' => (string) $investor->kyc_status,
                 'status' => $investor->investmentStatus(),
                 'lifetime_invested' => $this->decimal($investor->investments_sum_amount ?? 0),
+                // The groups this investor is in now (not those left), for the app's group chips.
+                'groups' => $investor->groupMemberships->map(fn (InvestorGroupMember $member): array => [
+                    'id' => (int) $member->group_id,
+                    'code' => (string) $member->group?->group_code,
+                ])->unique('id')->values()->all(),
             ])->all());
 
         if ($items === null) {
@@ -73,8 +78,12 @@ class OfficeRecordsController extends Controller
 
     public function investor(Request $request, int $company, int $investor): JsonResponse
     {
-        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($investor): JsonResponse {
-            $record = Investor::query()->with(['investments.project:id,project_code,name,status'])->findOrFail($investor);
+        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($request, $investor): JsonResponse {
+            $record = Investor::query()->with(['investments.project:id,project_code,name,status', 'nominees'])->withCount('bankAccounts')->findOrFail($investor);
+            $user = $this->user($request);
+            // Papers only for investments.manage, as on the web (InvestorResource "Paper copies").
+            $canManage = $user->hasPermission('investments.manage');
+            $investorId = $record->investorId();
 
             return response()->json([
                 'ok' => true,
@@ -87,6 +96,31 @@ class OfficeRecordsController extends Controller
                 'status' => $record->investmentStatus(),
                 'lifetime_invested' => $this->decimal($record->totalInvestedLifetime()),
                 'profit_received' => $this->decimal($record->totalProfitReceivedLifetime()),
+                'investor_type' => (string) $record->investor_type,
+                'guardian_name' => $record->guardian_name,
+                'date_of_birth' => $record->date_of_birth?->toDateString(),
+                'address' => $record->address,
+                // Masked like the investor's own "My details" page: only the last 4 characters.
+                'investor_id' => $investorId === null ? null : str_repeat('•', max(0, mb_strlen($investorId) - 4)).mb_substr($investorId, -4),
+                'kyc_submitted_at' => $record->kyc_submitted_at?->toIso8601String(),
+                'kyc_can_open' => ($user->hasPermission('ims.kyc.review') || $user->hasPermission('investments.manage')) && $record->kyc_status !== Investor::KYC_NOT_SUBMITTED,
+                'nominees' => $record->nominees->map(fn ($nominee): array => [
+                    'name' => (string) $nominee->name,
+                    'relation' => $nominee->relation,
+                    'share_percent' => $nominee->share_percent === null ? null : (float) $nominee->share_percent,
+                    // The web's "Edit nominees" form shows these to `investments.manage` only; the app
+                    // sends the whole list back when it saves, so nothing is lost.
+                    ...($canManage ? ['phone' => $nominee->phone, 'nid' => $nominee->nid, 'address' => $nominee->address] : []),
+                ])->values()->all(),
+                'trade_licence_number' => $record->isCompany() ? $record->trade_licence_number : null,
+                'tin_number' => $record->isCompany() ? $record->tin_number : null,
+                'representative_name' => $record->isCompany() ? $record->representative_name : null,
+                'representative_designation' => $record->isCompany() ? $record->representative_designation : null,
+                'representative_phone' => $record->isCompany() ? $record->representative_phone : null,
+                'bank_accounts' => (int) $record->bank_accounts_count,
+                'can_manage' => $canManage,
+                'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
+                    ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investments' => $record->investments->sortByDesc('id')->values()->map(fn (Investment $investment): array => [
                     'id' => (int) $investment->getKey(),
                     'project' => $investment->project ? trim($investment->project->project_code.' — '.$investment->project->name, ' —') : null,
@@ -116,13 +150,17 @@ class OfficeRecordsController extends Controller
 
     public function project(Request $request, int $company, int $project): JsonResponse
     {
-        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($project): JsonResponse {
+        return $this->inCompany($request, $company, 'investments.view', function (Company $company) use ($request, $project): JsonResponse {
             $record = InvestmentProject::query()->with(['group:id,group_code,name', 'investments.investor:id,name'])->findOrFail($project);
+            $canManage = $this->user($request)->hasPermission('investments.manage');
 
             return response()->json([
                 'ok' => true,
                 ...$this->companyKeys($company),
                 ...$this->projectRow($record),
+                'investor_count' => $record->investments->pluck('investor_id')->unique()->count(),
+                'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
+                    ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investors' => $record->investments->sortByDesc('amount')->values()->map(fn (Investment $investment): array => [
                     'investor_id' => (int) $investment->investor_id,
                     'name' => (string) $investment->investor?->name,
@@ -278,6 +316,12 @@ class OfficeRecordsController extends Controller
             'name' => (string) $project->name,
             'status' => (string) $project->status,
             'group' => $project->group ? trim($project->group->group_code.' — '.$project->group->name, ' —') : null,
+            'group_id' => $project->group_id === null ? null : (int) $project->group_id,
+            'sequence' => $project->sequence_in_group === null ? null : (int) $project->sequence_in_group,
+            'company_contribution' => $this->decimal($project->company_contribution_amount),
+            'investor_share_percent' => (float) $project->investor_share_percent,
+            'channel_partner_share_percent' => (float) $project->channel_partner_share_percent,
+            'company_share_percent' => (float) $project->company_share_percent,
             'target' => $project->target_amount === null ? null : $this->decimal($project->target_amount),
             'invested' => $this->decimal($project->totalInvested()),
             'start_date' => $project->start_date?->toDateString(),

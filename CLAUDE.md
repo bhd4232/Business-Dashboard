@@ -11,7 +11,8 @@ These rules are mandatory for any AI agent working in this repository.
 
 ## IMS Android app (owner request 2026-12-06)
 
-- **Before any work on the IMS mobile app, read `docs/mobile-app/CONTEXT.md`** (owner brief, design references, decisions log). New owner decisions for the app are added there, with the date.
+- **Before any work on the IMS mobile app, read `docs/mobile-app/CONTEXT.md` and `docs/mobile-app/DESIGN.md`** (owner brief, design references, decisions log). New owner decisions for the app are added to `CONTEXT.md`, with the date.
+- **Final end-to-end cohesive design system — Soft Minimalist + Bento Grid + Subtle Liquid Glass (owner approved 2026-12-08):** NEVER design only the homepage richly while leaving inner pages (Approvals, Notifications, Profile, More, Orders, Products, Inventory, Reports, Courier, Email/SMS, Resellers, Investor screens, detail pages) bare or empty — AND **NEVER use harsh/brutal dark black slabs**. **Every single screen from Home to the very last page** must follow one ultra-soft, serene visual flow matching `docs/mobile-app/references/final-ceo-home-lime.webp` and `docs/mobile-app/references/cohesive-flow-samples/07-soft-lime-bento-minimalist.jpg` + `08-soft-lime-top-glow-minimalist.jpg`: (1) **Minimalist first** (airy, calm, generous breathing room); (2) **Soft Bento Grid** (asymmetric 2-col & 3-col metric cards, soft pastel-lime highlight Bento cards with crisp white pill buttons inside, rounded white 24dp cards with whisper-pastel circular icon badges); (3) **Subtle Liquid Glass** (dreamy soft pastel-lime top header wash, frosted translucent chips, floating frosted liquid-glass pill bottom nav bar with soft dark pill ONLY on the active tab). Full spec: `docs/mobile-app/DESIGN.md` §9.
 - **Never save anything from this project to Claude memory.** Teammates share the same Claude account; all context stays in this repository.
 
 ## Release notes are part of every commit

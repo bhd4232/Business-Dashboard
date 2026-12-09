@@ -33,6 +33,13 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
@@ -84,10 +91,6 @@ import com.zamzamint.ims.data.StatementLine
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
-import com.zamzamint.ims.ui.pages.PasswordForm
-import com.zamzamint.ims.ui.pages.appLanguage
-import com.zamzamint.ims.ui.pages.openFile
-import com.zamzamint.ims.ui.pages.setAppLanguage
 import com.zamzamint.ims.ui.theme.Fin
 import kotlinx.coroutines.launch
 import java.io.File
@@ -103,14 +106,14 @@ import java.util.Locale
  */
 
 /** Where a button on the investor side leads. */
-enum class InvestorDest { Projects, Payouts, Statement, Documents, Notifications, More, Profile }
+enum class InvestorDest { Projects, Payouts, Statement, Documents, Notifications, More, Profile, Feed, Requests, Agreements, Kyc, Support, Businesses, Account }
 
 /** Home's data: the summary, the newest statement lines and the unread count. */
 data class InvestorDashboard(val home: InvestorHome, val recent: List<StatementLine>, val unread: Int)
 
 @Composable
 private fun <T> FinLoadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any = Unit, content: @Composable (T) -> Unit) =
-    Loadable(load, onSignedOut, reloadKey, retryButton = { FinButton(stringResource(R.string.retry), it, Modifier.width(200.dp)) }, content = content)
+    Loadable(load, onSignedOut, reloadKey, content = content) // its "Try again" is drawn by InkButton, which follows LocalFinLook
 
 // ---------------------------------------------------------------- dates
 
@@ -254,6 +257,17 @@ private fun DashboardBody(session: Session, d: InvestorDashboard, unread: Int, o
             }
         }
 
+        // Every other investor page, one tap from Home (the portal's own pages: feed, requests, papers …).
+        SectionHeader(stringResource(R.string.fin_services))
+        FinCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+            investorServices.chunked(4).forEachIndexed { i, row ->
+                if (i > 0) Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { (dest, label, icon) -> ServiceTile(icon, stringResource(label), Modifier.weight(1f)) { onOpen(dest) } }
+                }
+            }
+        }
+
         // Newest statement lines (reference image 2 "Transaction History").
         SectionHeader(stringResource(R.string.fin_recent), stringResource(R.string.fin_view_all)) { onOpen(InvestorDest.Statement) }
         FinCard(Modifier.fillMaxWidth(), padding = 14.dp) {
@@ -269,6 +283,30 @@ private fun DashboardBody(session: Session, d: InvestorDashboard, unread: Int, o
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The investor pages reached from Home's "Services" card and from More. */
+private val investorServices = listOf(
+    Triple(InvestorDest.Feed, R.string.feed_title, Icons.Rounded.DynamicFeed),
+    Triple(InvestorDest.Requests, R.string.my_requests_title, Icons.Rounded.Forum),
+    Triple(InvestorDest.Agreements, R.string.home_tile_agreements, Icons.Rounded.FactCheck),
+    Triple(InvestorDest.Kyc, R.string.home_tile_kyc, Icons.Rounded.VerifiedUser),
+    Triple(InvestorDest.Support, R.string.my_support_title, Icons.Rounded.SupportAgent),
+    Triple(InvestorDest.Businesses, R.string.my_businesses_title, Icons.Rounded.Business),
+    Triple(InvestorDest.Account, R.string.my_account_title, Icons.Rounded.Badge),
+    Triple(InvestorDest.Documents, R.string.tile_documents, Icons.Rounded.Description),
+)
+
+@Composable
+private fun ServiceTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).pressable(onClick).padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconDisc(icon, size = 50.dp, fill = Fin.Field)
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = Fin.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 15.sp, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -620,6 +658,11 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
                 MenuRow(Icons.Rounded.Description, stringResource(R.string.tile_documents)) { onOpen(InvestorDest.Documents) }
                 MenuRow(Icons.Rounded.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
             }
+            FinCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                investorServices.filter { it.first != InvestorDest.Documents }.forEach { (dest, label, icon) ->
+                    MenuRow(icon, stringResource(label)) { onOpen(dest) }
+                }
+            }
             FinCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconDisc(Icons.Rounded.Language, size = 40.dp, fill = Fin.Field)
@@ -691,18 +734,14 @@ fun InvestorProfileScreen(
                     p.email?.let { Detail(stringResource(R.string.field_email), it) }
                 }
                 FinCard(Modifier.fillMaxWidth()) {
-                    PasswordForm(
-                        session, p.role, changePassword, onPasswordChanged, onSignedOut,
+                    FinPasswordForm(
+                        session, changePassword, onPasswordChanged, onSignedOut,
                         title = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
                                 InfoTip(stringResource(R.string.password_rule))
                             }
                         },
-                        rule = {},
-                        submit = { text, busy, onClick -> FinButton(text, onClick, Modifier.fillMaxWidth(), busy = busy) },
-                        field = { v, c, l -> FinPasswordField(v, c, l) },
-                        message = { t, err -> FinMessage(t, err) },
                     )
                 }
                 Spacer(Modifier.height(16.dp))

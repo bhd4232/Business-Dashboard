@@ -4,17 +4,24 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
+import retrofit2.http.Url
 import java.util.concurrent.TimeUnit
 
 /*
@@ -25,7 +32,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable
 enum class AppRole {
-    @SerialName("office") Office,     // CEO and office staff: same side (owner, 2026-12-06)
+    @SerialName("office") Office,     // Owner (3D Command Center) and office staff (ERP workspace)
     @SerialName("investor") Investor,
 }
 
@@ -33,7 +40,22 @@ enum class AppRole {
 data class CompanyRef(val id: Long, val name: String)
 
 @Serializable
-data class AppUser(val id: Long, val name: String, val role: AppRole, val companies: List<CompanyRef> = emptyList())
+data class AppUser(
+    val id: Long,
+    val name: String,
+    val role: AppRole,
+    @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("erp_role") val erpRole: String? = null,
+    @SerialName("has_ims_access") val hasImsAccess: Boolean = true,
+    val permissions: List<String> = emptyList(),
+    val companies: List<CompanyRef> = emptyList(),
+) {
+    /** Whether this account may open the 3D Executive Command Center and IMS office screens. */
+    val canOpenExecutive: Boolean get() = role == AppRole.Office && (isOwner || hasImsAccess)
+
+    fun hasPermission(permission: String): Boolean =
+        isOwner || permissions.contains("*") || permissions.contains(permission)
+}
 
 @Serializable
 data class LoginRequest(
@@ -75,7 +97,14 @@ data class ResetPasswordRequest(
 
 /** C10: what the ERP holds about the signed-in person (read-only; changes go through the office). */
 @Serializable
-data class ProfileInfo(val name: String, val role: AppRole, val phone: String? = null, val email: String? = null)
+data class ProfileInfo(
+    val name: String,
+    val role: AppRole,
+    @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("erp_role") val erpRole: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+)
 
 @Serializable
 data class ProfileResponse(val profile: ProfileInfo)
@@ -170,7 +199,12 @@ data class InvestorRow(
     @SerialName("kyc_status") val kycStatus: String = "",
     val status: String? = null,
     @SerialName("lifetime_invested") val lifetimeInvested: String = "0",
+    val groups: List<GroupTag> = emptyList(),
 )
+
+/** A group an investor is in now (O22), for the group chips on the Investors page. */
+@Serializable
+data class GroupTag(val id: Long, val code: String = "")
 
 @Serializable
 data class InvestorInvestment(val id: Long, val project: String? = null, val amount: String, val status: String, @SerialName("invested_at") val investedAt: String? = null)
@@ -189,6 +223,103 @@ data class InvestorDetail(
     @SerialName("lifetime_invested") val lifetimeInvested: String = "0",
     @SerialName("profit_received") val profitReceived: String = "0",
     val investments: List<InvestorInvestment> = emptyList(),
+    @SerialName("investor_type") val investorType: String = "individual",
+    @SerialName("guardian_name") val guardianName: String? = null,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
+    val address: String? = null,
+    /** Masked: only the last 4 characters. */
+    @SerialName("investor_id") val investorId: String? = null,
+    @SerialName("kyc_submitted_at") val kycSubmittedAt: String? = null,
+    @SerialName("kyc_can_open") val kycCanOpen: Boolean = false,
+    val nominees: List<NomineeLine> = emptyList(),
+    @SerialName("bank_accounts") val bankAccounts: Int = 0,
+    @SerialName("can_manage") val canManage: Boolean = false,
+    val documents: List<DocumentRow> = emptyList(),
+    @SerialName("trade_licence_number") val tradeLicenceNumber: String? = null,
+    @SerialName("tin_number") val tinNumber: String? = null,
+    @SerialName("representative_name") val representativeName: String? = null,
+    @SerialName("representative_designation") val representativeDesignation: String? = null,
+    @SerialName("representative_phone") val representativePhone: String? = null,
+) {
+    val isCompany: Boolean get() = investorType == "company"
+}
+
+@Serializable
+data class NomineeLine(
+    val name: String,
+    val relation: String? = null,
+    @SerialName("share_percent") val sharePercent: Double? = null,
+    /** Phone, NID and address come only to people who may edit the nominees (as on the web). */
+    val phone: String? = null,
+    val nid: String? = null,
+    val address: String? = null,
+)
+
+/** One nominee as the office types it; the whole list is saved at once (the web's "Edit nominees"). */
+@Serializable
+data class NomineeInput(
+    val name: String,
+    val relation: String? = null,
+    val phone: String? = null,
+    val nid: String? = null,
+    val address: String? = null,
+    @SerialName("share_percent") val sharePercent: Double = 100.0,
+)
+
+@Serializable
+data class NomineesRequest(val nominees: List<NomineeInput>)
+
+/** What the office's "Add investor" form sends: a person (NID, nominees) or a company (licence, TIN, representative). */
+data class NewInvestor(
+    val companyId: Long,
+    val name: String,
+    val guardianName: String,
+    val dateOfBirth: String,
+    val phone: String,
+    val email: String,
+    val nidNumber: String,
+    val address: String,
+    val nidPictures: List<Photo>,
+    val isCompany: Boolean = false,
+    val tradeLicenceNumber: String = "",
+    val tinNumber: String = "",
+    val representativeName: String = "",
+    val representativeDesignation: String = "",
+    val representativeNid: String = "",
+    val representativePhone: String = "",
+    val tradeLicencePictures: List<Photo> = emptyList(),
+    val tinPictures: List<Photo> = emptyList(),
+    val representativeNidPictures: List<Photo> = emptyList(),
+    val nominees: List<NomineeInput> = emptyList(),
+)
+
+/** ERP → Investments → Projects → New, the fields the phone sends. */
+@Serializable
+data class NewProject(
+    val name: String,
+    @SerialName("deal_reference") val dealReference: String? = null,
+    @SerialName("duration_type") val durationType: String,
+    @SerialName("trade_cycle_days") val tradeCycleDays: Int? = null,
+    @SerialName("start_date") val startDate: String,
+    @SerialName("end_date") val endDate: String? = null,
+    @SerialName("target_amount") val targetAmount: String? = null,
+    @SerialName("investor_share_percent") val investorShare: String,
+    @SerialName("channel_partner_share_percent") val partnerShare: String,
+    @SerialName("company_share_percent") val companyShare: String,
+    val status: String,
+    val description: String? = null,
+)
+
+@Serializable
+data class DefaultShares(val investor: String = "40", @SerialName("channel_partner") val channelPartner: String = "10", val company: String = "50")
+
+@Serializable
+data class CompanyChoices(
+    val companies: List<Choice> = emptyList(),
+    @SerialName("max_nominees") val maxNominees: Int = 5,
+    val durations: List<Choice> = emptyList(),
+    @SerialName("project_statuses") val projectStatuses: List<Choice> = emptyList(),
+    @SerialName("default_shares") val defaultShares: DefaultShares = DefaultShares(),
 )
 
 @Serializable
@@ -224,7 +355,15 @@ data class ProjectDetail(
     val invested: String = "0",
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
+    @SerialName("group_id") val groupId: Long? = null,
+    val sequence: Int? = null,
+    @SerialName("company_contribution") val companyContribution: String = "0",
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
     val investors: List<ProjectInvestor> = emptyList(),
+    @SerialName("investor_count") val investorCount: Int = 0,
+    val documents: List<DocumentRow> = emptyList(),
 )
 
 @Serializable
@@ -242,6 +381,540 @@ data class MoneyRow(
     @SerialName("kyc_status") val kycStatus: String = "",
     @SerialName("recorded_at") val recordedAt: String? = null,
     @SerialName("can_confirm") val canConfirm: Boolean = false,
+)
+
+// ---- Office phase 2 (O9 KYC, O14 requests, O15 new applications) -----------
+
+@Serializable
+data class KycRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class KycPicture(val type: String, val label: String, val id: Long? = null)
+
+/** One checklist line: ok = true (green), false (red) or null (check by eye). */
+@Serializable
+data class KycCheck(val key: String, val ok: Boolean? = null, val label: String)
+
+@Serializable
+data class KycDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
+    val nid: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    val note: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    val pictures: List<KycPicture> = emptyList(),
+    val checks: List<KycCheck> = emptyList(),
+    @SerialName("can_review") val canReview: Boolean = false,
+)
+
+@Serializable
+data class RequestRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val type: String,
+    @SerialName("type_label") val typeLabel: String,
+    val investor: String = "",
+    val phone: String? = null,
+    val details: String = "",
+    val message: String? = null,
+    val amount: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @SerialName("can_decide") val canDecide: Boolean = false,
+    @SerialName("app_can_approve") val appCanApprove: Boolean = false,
+    @SerialName("note_required") val noteRequired: Boolean = false,
+)
+
+@Serializable
+data class DraftRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String? = null,
+    val phone: String? = null,
+    @SerialName("existing_investor") val existingInvestor: String? = null,
+    @SerialName("source_label") val sourceLabel: String = "",
+    @SerialName("is_application") val isApplication: Boolean = false,
+    val ready: Boolean = false,
+    val issues: List<String> = emptyList(),
+    val notes: List<String> = emptyList(),
+    val target: String? = null,
+    val amount: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class NoteRequest(val note: String? = null)
+
+@Serializable
+data class ReasonRequest(val reason: String)
+
+// ---- Office phase 2 (O10 profit proposals, O16 support messages) -----------
+
+@Serializable
+data class ProposalRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("period_start") val periodStart: String? = null,
+    @SerialName("period_end") val periodEnd: String? = null,
+    val revenue: String = "0",
+    val costs: String = "0",
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("shared_products") val sharedProducts: Int = 0,
+    @SerialName("can_decide") val canDecide: Boolean = false,
+)
+
+/** A choice the ERP offers, with its label in the person's language. */
+@Serializable
+data class Choice(val key: String, val label: String)
+
+@Serializable
+data class ProposalList(val items: List<ProposalRow> = emptyList(), val outcomes: List<Choice> = emptyList())
+
+@Serializable
+data class AcceptRequest(val outcome: String? = null, @SerialName("loss_reason") val lossReason: String? = null)
+
+@Serializable
+data class ByHandRequest(@SerialName("net_profit") val netProfit: String)
+
+@Serializable
+data class ThreadRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val subject: String = "",
+    val investor: String = "",
+    val phone: String? = null,
+    val project: String? = null,
+    val status: String = "open",
+    val unread: Boolean = false,
+    @SerialName("last_message_at") val lastMessageAt: String? = null,
+)
+
+@Serializable
+data class SupportMessageRow(
+    val id: Long,
+    @SerialName("from_staff") val fromStaff: Boolean = false,
+    val by: String = "",
+    val body: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class ThreadDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val subject: String = "",
+    val investor: String = "",
+    val phone: String? = null,
+    val project: String? = null,
+    val status: String = "open",
+    @SerialName("can_reply") val canReply: Boolean = false,
+    @SerialName("can_close") val canClose: Boolean = false,
+    val messages: List<SupportMessageRow> = emptyList(),
+)
+
+@Serializable
+data class ReplyRequest(val body: String, val close: Boolean = false)
+
+// ---- Office O22 Investor groups (read only) --------------------------------
+
+/** One project of a group, as the timeline draws it. */
+@Serializable
+data class GroupProjectLine(
+    val id: Long,
+    val sequence: Int? = null,
+    val status: String = "",
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    val code: String = "",
+    val invested: String = "0",
+    @SerialName("company_contribution") val companyContribution: String = "0",
+    val target: String? = null,
+    @SerialName("settlement_status") val settlementStatus: String? = null,
+)
+
+@Serializable
+data class GroupRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val status: String = "open",
+    @SerialName("cycle_months") val cycleMonths: Int = 2,
+    @SerialName("auto_cycle") val autoCycle: Boolean = false,
+    @SerialName("running_since") val runningSince: String? = null,
+    @SerialName("active_members") val activeMembers: Int = 0,
+    @SerialName("pending_members") val pendingMembers: Int = 0,
+    @SerialName("active_deposits") val activeDeposits: String = "0",
+    @SerialName("projects_count") val projectsCount: Int = 0,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
+    @SerialName("current_project") val currentProject: GroupProjectLine? = null,
+    val timeline: List<GroupProjectLine> = emptyList(),
+)
+
+@Serializable
+data class GroupMemberLine(
+    val id: Long,
+    @SerialName("investor_id") val investorId: Long,
+    val name: String = "",
+    val phone: String? = null,
+    @SerialName("kyc_status") val kycStatus: String = "",
+    val amount: String = "0",
+    val status: String = "active",
+    @SerialName("leaves_after_sequence") val leavesAfterSequence: Int? = null,
+    @SerialName("invested_at") val investedAt: String? = null,
+)
+
+@Serializable
+data class GroupDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val status: String = "open",
+    @SerialName("cycle_months") val cycleMonths: Int = 2,
+    @SerialName("auto_cycle") val autoCycle: Boolean = false,
+    @SerialName("running_since") val runningSince: String? = null,
+    @SerialName("active_members") val activeMembers: Int = 0,
+    @SerialName("pending_members") val pendingMembers: Int = 0,
+    @SerialName("active_deposits") val activeDeposits: String = "0",
+    @SerialName("projects_count") val projectsCount: Int = 0,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("channel_partner_share_percent") val partnerSharePercent: Double = 0.0,
+    @SerialName("company_share_percent") val companySharePercent: Double = 0.0,
+    @SerialName("current_project") val currentProject: GroupProjectLine? = null,
+    val notes: String? = null,
+    @SerialName("opened_on") val openedOn: String? = null,
+    @SerialName("closed_on") val closedOn: String? = null,
+    @SerialName("close_reason") val closeReason: String? = null,
+    @SerialName("cycle_note") val cycleNote: String? = null,
+    val projects: List<GroupProjectLine> = emptyList(),
+    val members: List<GroupMemberLine> = emptyList(),
+)
+
+// ---- Office phase 2 (O11 settlements, O12 capital returns, O13 payout batches)
+
+@Serializable
+data class SettlementRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("project_code") val projectCode: String? = null,
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("investor_pool") val investorPool: String = "0",
+    @SerialName("company_net") val companyNet: String = "0",
+    @SerialName("outcome_label") val outcomeLabel: String = "",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("by_hand") val byHand: Boolean = false,
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("settled_at") val settledAt: String? = null,
+    @SerialName("pending_payouts") val pendingPayouts: Int = 0,
+    @SerialName("group_id") val groupId: Long? = null,
+)
+
+@Serializable
+data class SettlementPayoutRow(
+    val id: Long,
+    val investor: String = "",
+    @SerialName("investment_amount") val investmentAmount: String = "0",
+    @SerialName("profit_share") val profitShare: String = "0",
+    @SerialName("capital_loss") val capitalLoss: String = "0",
+    @SerialName("total_payout") val totalPayout: String = "0",
+    val status: String = "pending",
+    @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("in_batch") val inBatch: String? = null,
+    @SerialName("can_mark_paid") val canMarkPaid: Boolean = false,
+)
+
+@Serializable
+data class SettlementDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val project: String = "",
+    @SerialName("project_code") val projectCode: String? = null,
+    @SerialName("net_profit") val netProfit: String = "0",
+    @SerialName("investor_pool") val investorPool: String = "0",
+    @SerialName("company_net") val companyNet: String = "0",
+    @SerialName("outcome_label") val outcomeLabel: String = "",
+    @SerialName("is_loss") val isLoss: Boolean = false,
+    @SerialName("by_hand") val byHand: Boolean = false,
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("settled_at") val settledAt: String? = null,
+    @SerialName("total_revenue") val totalRevenue: String = "0",
+    @SerialName("total_cost") val totalCost: String = "0",
+    @SerialName("channel_partner_amount") val channelPartnerAmount: String = "0",
+    @SerialName("loss_reason") val lossReason: String? = null,
+    @SerialName("can_confirm") val canConfirm: Boolean = false,
+    val payouts: List<SettlementPayoutRow> = emptyList(),
+)
+
+@Serializable
+data class CapitalDueRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val target: String,
+    val investor: String = "",
+    val place: String? = null,
+    val outstanding: String = "0",
+    @SerialName("maturity_date") val maturityDate: String = "",
+    val overdue: Boolean = false,
+)
+
+@Serializable
+data class CapitalPaidRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val investor: String = "",
+    val amount: String = "0",
+    @SerialName("returned_on") val returnedOn: String? = null,
+    val method: String? = null,
+    val reference: String? = null,
+    val status: String = "paid",
+    @SerialName("void_reason") val voidReason: String? = null,
+    @SerialName("has_proof") val hasProof: Boolean = false,
+    @SerialName("can_void") val canVoid: Boolean = false,
+)
+
+@Serializable
+data class MoneyAccount(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+
+@Serializable
+data class CapitalReturns(
+    @SerialName("can_pay") val canPay: Boolean = false,
+    val due: List<CapitalDueRow> = emptyList(),
+    val paid: List<CapitalPaidRow> = emptyList(),
+    val accounts: List<MoneyAccount> = emptyList(),
+    val methods: List<Choice> = emptyList(),
+)
+
+/** What the "Pay back capital" form sends (the proof file goes as its own part). */
+data class PayBack(
+    val target: String,
+    val amount: String,
+    val returnedOn: String,
+    val accountId: Long,
+    val method: String,
+    val reference: String,
+    val note: String,
+    val proof: ByteArray? = null,
+    val proofType: String? = null,
+)
+
+@Serializable
+data class BatchRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val label: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    val live: Boolean = false,
+    @SerialName("item_count") val itemCount: Int = 0,
+    val total: String = "0",
+    @SerialName("payout_date") val payoutDate: String? = null,
+    @SerialName("made_by") val madeBy: String? = null,
+    @SerialName("approved_by") val approvedBy: String? = null,
+)
+
+@Serializable
+data class BatchItemRow(
+    val id: Long,
+    val payee: String = "",
+    val kind: String = "",
+    val project: String? = null,
+    val account: String = "",
+    val amount: String = "0",
+    val status: String = "pending",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("failure_reason") val failureReason: String? = null,
+    @SerialName("can_mark_failed") val canMarkFailed: Boolean = false,
+)
+
+@Serializable
+data class BatchDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val label: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    val live: Boolean = false,
+    @SerialName("item_count") val itemCount: Int = 0,
+    val total: String = "0",
+    @SerialName("payout_date") val payoutDate: String? = null,
+    @SerialName("made_by") val madeBy: String? = null,
+    @SerialName("approved_by") val approvedBy: String? = null,
+    val notes: String? = null,
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("made_by_you") val madeByYou: Boolean = false,
+    @SerialName("can_complete") val canComplete: Boolean = false,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+    val items: List<BatchItemRow> = emptyList(),
+)
+
+@Serializable
+data class CompleteBatchRequest(@SerialName("bank_reference") val bankReference: String, @SerialName("paid_on") val paidOn: String)
+
+// ---- Office phase 2 (O17 project updates and feed, O18 invites, O19 all companies)
+
+@Serializable
+data class UpdateRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val project: String = "",
+    val title: String = "",
+    val body: String? = null,
+    @SerialName("video_url") val videoUrl: String? = null,
+    val visible: Boolean = false,
+    val photos: Int = 0,
+    @SerialName("written_on") val writtenOn: String? = null,
+)
+
+@Serializable
+data class ProjectChoice(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+
+@Serializable
+data class UpdateList(
+    val items: List<UpdateRow> = emptyList(),
+    val projects: List<ProjectChoice> = emptyList(),
+    @SerialName("max_photos") val maxPhotos: Int = 12,
+)
+
+@Serializable
+data class FeedRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    val title: String? = null,
+    val body: String = "",
+    val pinned: Boolean = false,
+    val seen: Int = 0,
+    val likes: Int = 0,
+    val comments: Int = 0,
+    @SerialName("posted_on") val postedOn: String? = null,
+)
+
+@Serializable
+data class FeedList(
+    @SerialName("can_write") val canWrite: Boolean = false,
+    val items: List<FeedRow> = emptyList(),
+    val kinds: List<Choice> = emptyList(),
+    @SerialName("max_images") val maxImages: Int = 6,
+)
+
+/** A picture picked or taken on the phone, read into memory only when the form is sent. */
+class Photo(val bytes: ByteArray, val type: String)
+
+/** What the "Write an update" form sends. */
+data class NewUpdate(val projectId: Long, val title: String, val body: String, val videoUrl: String, val visible: Boolean, val photos: List<Photo> = emptyList())
+
+/** What the "Write a post" form sends. */
+data class NewPost(val kind: String, val title: String, val body: String, val linkUrl: String, val pinned: Boolean, val comments: Boolean, val images: List<Photo> = emptyList())
+
+@Serializable
+data class InviteRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val contact: String = "",
+    @SerialName("contact_type") val contactType: String = "phone",
+    val name: String? = null,
+    val status: String = "waiting",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("works_until") val worksUntil: String? = null,
+    @SerialName("sent_by") val sentBy: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+)
+
+@Serializable
+data class InviteCompany(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    @SerialName("ims_live") val imsLive: Boolean = false,
+    @SerialName("joining_on") val joiningOn: Boolean = false,
+)
+
+@Serializable
+data class InviteList(
+    val items: List<InviteRow> = emptyList(),
+    val companies: List<InviteCompany> = emptyList(),
+    @SerialName("valid_days") val validDays: Int = 14,
+)
+
+@Serializable
+data class InviteRequest(val contact: String, val name: String? = null)
+
+@Serializable
+data class InviteMade(
+    val ok: Boolean = true,
+    val message: String? = null,
+    val sent: Boolean = false,
+    val link: String = "",
+    val company: String = "",
+    @SerialName("valid_days") val validDays: Int = 14,
+)
+
+@Serializable
+data class WaitingLine(val key: String, val label: String = "", val count: Int = 0, val tone: String = "")
+
+@Serializable
+data class CompanyProject(val id: Long, val name: String = "", val status: String = "", val invested: String = "0")
+
+@Serializable
+data class CompanyBoard(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val invested: String = "0",
+    @SerialName("capital_at_work") val capitalAtWork: String = "0",
+    @SerialName("received_this_month") val receivedThisMonth: String = "0",
+    @SerialName("profit_paid_this_month") val profitPaidThisMonth: String = "0",
+    @SerialName("payouts_due") val payoutsDue: String = "0",
+    @SerialName("payouts_due_count") val payoutsDueCount: Int = 0,
+    @SerialName("new_investors") val newInvestors: Int = 0,
+    val waiting: List<WaitingLine> = emptyList(),
+    val projects: List<CompanyProject> = emptyList(),
 )
 
 @Serializable
@@ -311,6 +984,10 @@ data class PayoutRow(
     @SerialName("total_payout") val totalPayout: String,
     @SerialName("payment_status") val paymentStatus: String,
     @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("stays_invested") val staysInvested: Boolean = false,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    /** withdraw, reinvest or partial_reinvest (InvestorCycleElection::ELECTIONS), or none. */
+    val election: String? = null,
 )
 
 @Serializable
@@ -363,8 +1040,35 @@ interface ImsApi {
     @GET("api/v1/app/office/investors/{company}/{id}")
     suspend fun investor(@Path("company") company: Long, @Path("id") id: Long): InvestorDetail
 
+    // Add an investor by the office, and the investment papers (investments.manage)
+    @GET("api/v1/app/office/investors/new-options")
+    suspend fun newInvestorOptions(): CompanyChoices
+
+    @Multipart
+    @POST("api/v1/app/office/investors/{company}")
+    suspend fun addInvestor(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part files: List<MultipartBody.Part>): OkMessage
+
+    @POST("api/v1/app/office/investors/{company}/{id}/nominees")
+    suspend fun saveNominees(@Path("company") company: Long, @Path("id") id: Long, @Body body: NomineesRequest): OkMessage
+
+    @POST("api/v1/app/office/projects/{company}")
+    suspend fun addProject(@Path("company") company: Long, @Body body: NewProject): OkMessage
+
+    @GET("api/v1/app/office/documents")
+    suspend fun officeDocuments(): ItemList<DocumentRow>
+
+    @Streaming
+    @GET("api/v1/app/office/documents/{company}/{id}/download")
+    suspend fun downloadOfficeDocument(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
+
     @GET("api/v1/app/office/projects")
     suspend fun projects(): ItemList<ProjectRow>
+
+    @GET("api/v1/app/office/groups")
+    suspend fun groups(): ItemList<GroupRow>
+
+    @GET("api/v1/app/office/groups/{company}/{id}")
+    suspend fun group(@Path("company") company: Long, @Path("id") id: Long): GroupDetail
 
     @GET("api/v1/app/office/projects/{company}/{id}")
     suspend fun project(@Path("company") company: Long, @Path("id") id: Long): ProjectDetail
@@ -380,6 +1084,273 @@ interface ImsApi {
 
     @GET("api/v1/app/office/notifications")
     suspend fun officeNotifications(): ItemList<NotificationRow>
+
+    // Office phase 2
+    @GET("api/v1/app/office/kyc")
+    suspend fun kycList(): ItemList<KycRow>
+
+    @GET("api/v1/app/office/kyc/{company}/{id}")
+    suspend fun kyc(@Path("company") company: Long, @Path("id") id: Long): KycDetail
+
+    @GET("api/v1/app/office/kyc/{company}/pictures/{document}")
+    suspend fun kycPicture(@Path("company") company: Long, @Path("document") document: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/kyc/{company}/{id}/approve")
+    suspend fun approveKyc(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/kyc/{company}/{id}/reject")
+    suspend fun rejectKyc(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/requests")
+    suspend fun requests(): ItemList<RequestRow>
+
+    @POST("api/v1/app/office/requests/{company}/{id}/approve")
+    suspend fun approveRequest(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @POST("api/v1/app/office/requests/{company}/{id}/reject")
+    suspend fun rejectRequest(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @GET("api/v1/app/office/drafts")
+    suspend fun drafts(): ItemList<DraftRow>
+
+    @POST("api/v1/app/office/drafts/{company}/{id}/confirm")
+    suspend fun confirmDraft(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/drafts/{company}/{id}/reject")
+    suspend fun rejectDraft(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/proposals")
+    suspend fun proposals(): ProposalList
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/accept")
+    suspend fun acceptProposal(@Path("company") company: Long, @Path("id") id: Long, @Body body: AcceptRequest): OkMessage
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/by-hand")
+    suspend fun proposalByHand(@Path("company") company: Long, @Path("id") id: Long, @Body body: ByHandRequest): OkMessage
+
+    @POST("api/v1/app/office/proposals/{company}/{id}/dismiss")
+    suspend fun dismissProposal(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/support")
+    suspend fun support(): ItemList<ThreadRow>
+
+    @GET("api/v1/app/office/support/{company}/{id}")
+    suspend fun supportThread(@Path("company") company: Long, @Path("id") id: Long): ThreadDetail
+
+    @POST("api/v1/app/office/support/{company}/{id}/reply")
+    suspend fun replySupport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReplyRequest): OkMessage
+
+    @POST("api/v1/app/office/support/{company}/{id}/close")
+    suspend fun closeSupport(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/settlements")
+    suspend fun settlements(): ItemList<SettlementRow>
+
+    @GET("api/v1/app/office/settlements/{company}/{id}")
+    suspend fun settlement(@Path("company") company: Long, @Path("id") id: Long): SettlementDetail
+
+    @POST("api/v1/app/office/settlements/{company}/{id}/confirm")
+    suspend fun confirmSettlement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/settlements/{company}/{id}/payouts/{payout}/paid")
+    suspend fun payoutPaid(@Path("company") company: Long, @Path("id") id: Long, @Path("payout") payout: Long): OkMessage
+
+    @GET("api/v1/app/office/capital-returns")
+    suspend fun capitalReturns(): CapitalReturns
+
+    @Multipart
+    @POST("api/v1/app/office/capital-returns/{company}/pay")
+    suspend fun payCapital(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part proof: MultipartBody.Part?): OkMessage
+
+    @POST("api/v1/app/office/capital-returns/{company}/{id}/void")
+    suspend fun voidCapitalReturn(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/payout-batches")
+    suspend fun batches(): ItemList<BatchRow>
+
+    @GET("api/v1/app/office/payout-batches/{company}/{id}")
+    suspend fun batch(@Path("company") company: Long, @Path("id") id: Long): BatchDetail
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/approve")
+    suspend fun approveBatch(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/complete")
+    suspend fun completeBatch(@Path("company") company: Long, @Path("id") id: Long, @Body body: CompleteBatchRequest): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/cancel")
+    suspend fun cancelBatch(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReasonRequest): OkMessage
+
+    @POST("api/v1/app/office/payout-batches/{company}/{id}/items/{item}/failed")
+    suspend fun batchItemFailed(@Path("company") company: Long, @Path("id") id: Long, @Path("item") item: Long, @Body body: ReasonRequest): OkMessage
+
+    @GET("api/v1/app/office/project-updates")
+    suspend fun updates(): UpdateList
+
+    @Multipart
+    @POST("api/v1/app/office/project-updates/{company}")
+    suspend fun writeUpdate(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part photos: List<MultipartBody.Part>): OkMessage
+
+    @POST("api/v1/app/office/project-updates/{company}/{id}/show")
+    suspend fun showUpdate(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/feed")
+    suspend fun feed(): FeedList
+
+    @Multipart
+    @POST("api/v1/app/office/feed/{company}")
+    suspend fun writePost(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part images: List<MultipartBody.Part>): OkMessage
+
+    @GET("api/v1/app/office/invites")
+    suspend fun invites(): InviteList
+
+    @POST("api/v1/app/office/invites/{company}")
+    suspend fun invite(@Path("company") company: Long, @Body body: InviteRequest): InviteMade
+
+    @POST("api/v1/app/office/invites/{company}/{id}/cancel")
+    suspend fun cancelInvite(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/companies")
+    suspend fun companies(): ItemList<CompanyBoard>
+
+    // ERP Orders & Customers
+    @GET("api/v1/app/office/orders")
+    suspend fun orders(@Query("status") status: String? = null, @Query("q") q: String? = null): OrderList
+
+    @GET("api/v1/app/office/orders/create-options")
+    suspend fun orderCreateOptions(@Query("company_id") companyId: Long? = null, @Query("q") q: String? = null): OrderCreateOptions
+
+    @POST("api/v1/app/office/orders/{company}")
+    suspend fun createOrder(@Path("company") company: Long, @Body body: CreateOrderRequest): OrderDetail
+
+    @GET("api/v1/app/office/orders/{company}/{id}")
+    suspend fun order(@Path("company") company: Long, @Path("id") id: Long): OrderDetail
+
+    @Streaming
+    @GET("api/v1/app/office/orders/{company}/{id}/summary-pdf")
+    suspend fun orderSummaryPdf(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/orders/{company}/{id}/stage")
+    suspend fun transitionOrderStage(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderStageRequest): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/payment")
+    suspend fun recordOrderPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: OrderPaymentRequest): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/book-courier")
+    suspend fun bookCourier(@Path("company") company: Long, @Path("id") id: Long, @Body body: BookCourierRequest): OrderDetail
+
+    @POST("api/v1/app/office/orders/{company}/{id}/handover")
+    suspend fun handoverOrder(@Path("company") company: Long, @Path("id") id: Long, @Body body: HandoverRequest): OrderDetail
+
+    @GET("api/v1/app/office/customers")
+    suspend fun customers(@Query("q") q: String? = null): ItemList<CustomerRow>
+
+    @GET("api/v1/app/office/customers/{company}/{id}")
+    suspend fun customer(@Path("company") company: Long, @Path("id") id: Long): CustomerDetail
+
+    @POST("api/v1/app/office/customers/{company}/{id}/payments")
+    suspend fun recordCustomerPayment(@Path("company") company: Long, @Path("id") id: Long, @Body body: CustomerPaymentRequest): CustomerDetail
+
+    // ERP Inventory, Purchases & Suppliers
+    @GET("api/v1/app/office/inventory/stock")
+    suspend fun inventoryStock(@Query("warehouse_id") warehouseId: Long? = null, @Query("low_stock") lowStock: Int? = null, @Query("q") q: String? = null): StockList
+
+    @POST("api/v1/app/office/inventory/{company}/adjust")
+    suspend fun adjustStock(@Path("company") company: Long, @Body body: AdjustStockRequest): OkMessage
+
+    @POST("api/v1/app/office/inventory/{company}/transfer")
+    suspend fun transferStock(@Path("company") company: Long, @Body body: TransferStockRequest): OkMessage
+
+    @GET("api/v1/app/office/purchases")
+    suspend fun purchases(@Query("in_transit") inTransit: Int? = null, @Query("q") q: String? = null): ItemList<PurchaseRow>
+
+    @GET("api/v1/app/office/purchases/{company}/{id}")
+    suspend fun purchase(@Path("company") company: Long, @Path("id") id: Long): PurchaseDetail
+
+    @POST("api/v1/app/office/purchases/{company}/{id}/advance")
+    suspend fun advancePurchase(@Path("company") company: Long, @Path("id") id: Long, @Body body: AdvancePurchaseRequest): PurchaseDetail
+
+    @GET("api/v1/app/office/suppliers")
+    suspend fun suppliers(@Query("q") q: String? = null): ItemList<SupplierRow>
+
+    // ERP Products
+    @GET("api/v1/app/office/products")
+    suspend fun products(@Query("q") q: String? = null, @Query("status") status: String? = null, @Query("low_stock") lowStock: Int? = null): ProductList
+
+    @GET("api/v1/app/office/products/categories")
+    suspend fun productCategories(): ProductCategoriesResponse
+
+    @GET("api/v1/app/office/products/{company}/{id}")
+    suspend fun product(@Path("company") company: Long, @Path("id") id: Long): ProductDetail
+
+    @Multipart
+    @POST("api/v1/app/office/products/{company}")
+    suspend fun createProduct(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part image: MultipartBody.Part?): ProductDetail
+
+    @PATCH("api/v1/app/office/products/{company}/{id}")
+    suspend fun updateProduct(@Path("company") company: Long, @Path("id") id: Long, @Body body: UpdateProductRequest): ProductDetail
+
+    @Multipart
+    @POST("api/v1/app/office/products/{company}/{id}/image")
+    suspend fun uploadProductImage(@Path("company") company: Long, @Path("id") id: Long, @Part image: MultipartBody.Part): ProductDetail
+
+    // ERP Sales Reports
+    @GET("api/v1/app/office/reports/sales")
+    suspend fun salesReport(@Query("period") period: String = "today"): SalesReportResponse
+
+    // O21 Website (read only)
+    @GET("api/v1/app/office/website")
+    suspend fun website(): WebsiteResponse
+
+    // ERP Courier & Fraud Check
+    @GET("api/v1/app/office/courier/bookings")
+    suspend fun courierBookings(@Query("status") status: String? = null, @Query("q") q: String? = null): ItemList<CourierBookingRow>
+
+    @POST("api/v1/app/office/courier/{company}/bookings/{id}/sync")
+    suspend fun syncCourierBooking(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/courier/fraud-check")
+    suspend fun fraudCheck(@Query("phone") phone: String): FraudCheckResponse
+
+    @GET("api/v1/app/office/courier/returns")
+    suspend fun courierReturns(): ItemList<CourierReturnRow>
+
+    @POST("api/v1/app/office/courier/{company}/returns/{id}/complete")
+    suspend fun completeCourierReturn(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    // ERP Email & SMS
+    @GET("api/v1/app/office/email/threads")
+    suspend fun emailThreads(@Query("folder") folder: String = "inbox", @Query("q") q: String? = null): EmailThreadList
+
+    @GET("api/v1/app/office/email/threads/{company}/{id}")
+    suspend fun emailThread(@Path("company") company: Long, @Path("id") id: Long): EmailThreadDetail
+
+    @POST("api/v1/app/office/email/threads/{company}/{id}/reply")
+    suspend fun replyEmail(@Path("company") company: Long, @Path("id") id: Long, @Body body: EmailReplyRequest): OkMessage
+
+    @POST("api/v1/app/office/email/{company}/compose")
+    suspend fun composeEmail(@Path("company") company: Long, @Body body: ComposeEmailRequest): OkMessage
+
+    @GET("api/v1/app/office/sms/summary")
+    suspend fun smsSummary(): SmsSummaryResponse
+
+    // ERP Resellers & Withdrawals
+    @GET("api/v1/app/office/resellers")
+    suspend fun resellers(@Query("status") status: String? = null, @Query("q") q: String? = null): ItemList<ResellerRow>
+
+    @POST("api/v1/app/office/resellers/{company}/{id}/approve")
+    suspend fun approveReseller(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/resellers/{company}/{id}/reject")
+    suspend fun rejectReseller(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    @GET("api/v1/app/office/resellers/payout-requests")
+    suspend fun resellerPayouts(@Query("status") status: String? = null): ItemList<ResellerPayoutRow>
+
+    @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/approve")
+    suspend fun approveResellerPayout(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/reject")
+    suspend fun rejectResellerPayout(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
 
     // Investor
     @GET("api/v1/app/investor/projects")
@@ -403,7 +1374,947 @@ interface ImsApi {
 
     @GET("api/v1/app/investor/notifications")
     suspend fun investorNotifications(): ItemList<NotificationRow>
+
+    // Investor Portal phase 2: I12 My businesses, I7 Requests
+    @GET("api/v1/app/investor/businesses")
+    suspend fun myBusinesses(): ItemList<BusinessRow>
+
+    @GET("api/v1/app/investor/requests")
+    suspend fun myRequests(): ItemList<MyRequestRow>
+
+    @GET("api/v1/app/investor/requests/options")
+    suspend fun requestOptions(): RequestOptions
+
+    @POST("api/v1/app/investor/requests")
+    suspend fun sendRequest(@Body body: NewInvestorRequest): OkMessage
+
+    @POST("api/v1/app/investor/requests/{company}/{id}/cancel")
+    suspend fun cancelRequest(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    // I9 Support, I10 Profile / payment accounts / nominees
+    @GET("api/v1/app/investor/support")
+    suspend fun mySupport(): InvestorSupportList
+
+    @GET("api/v1/app/investor/support/{company}/{id}")
+    suspend fun mySupportThread(@Path("company") company: Long, @Path("id") id: Long): ThreadDetail
+
+    @POST("api/v1/app/investor/support")
+    suspend fun askSupport(@Body body: NewSupportQuestion): OkMessage
+
+    @POST("api/v1/app/investor/support/{company}/{id}/reply")
+    suspend fun replyMySupport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ReplyRequest): OkMessage
+
+    @GET("api/v1/app/investor/account")
+    suspend fun myAccount(): InvestorAccountDetails
+
+    @POST("api/v1/app/investor/account/payment-accounts")
+    suspend fun addPaymentAccount(@Body body: NewPaymentAccount): OkMessage
+
+    // I11 KYC and I6 Agreements
+    @GET("api/v1/app/investor/kyc")
+    suspend fun myKyc(): KycList
+
+    @Multipart
+    @POST("api/v1/app/investor/kyc")
+    suspend fun sendKyc(@PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part pictures: List<MultipartBody.Part>): OkMessage
+
+    @GET("api/v1/app/investor/agreements")
+    suspend fun myAgreements(): AgreementList
+
+    @POST("api/v1/app/investor/agreements/{company}/{id}/accept")
+    suspend fun acceptAgreement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+    // I8 Feed
+    @GET("api/v1/app/investor/feed")
+    suspend fun investorFeed(): InvestorFeedList
+
+    @POST("api/v1/app/investor/feed/{company}/{post}/like")
+    suspend fun toggleFeedLike(@Path("company") company: Long, @Path("post") post: Long): FeedLikeResponse
+
+    @POST("api/v1/app/investor/feed/{company}/{post}/comments")
+    suspend fun addFeedComment(@Path("company") company: Long, @Path("post") post: Long, @Body body: FeedCommentRequest): FeedCommentResponse
+
+    @POST("api/v1/app/investor/feed/{company}/comments/{comment}/delete")
+    suspend fun deleteFeedComment(@Path("company") company: Long, @Path("comment") comment: Long): OkMessage
+
+    @GET
+    suspend fun feedImage(@Url url: String): Response<ResponseBody>
 }
+
+// ---- Investor Portal phase 2 DTOs (I12 My businesses, I7 Requests) ----
+
+/** One business the person invests in; figures are that company's own, in its own currency. */
+@Serializable
+data class BusinessRow(
+    @SerialName("company_id") val companyId: Long,
+    val name: String,
+    val currency: String = "BDT",
+    val current: Boolean = false,
+    val investor: Boolean = false,
+    val partner: Boolean = false,
+    @SerialName("capital_at_work") val capitalAtWork: String = "0.00",
+    @SerialName("total_invested") val totalInvested: String = "0.00",
+    @SerialName("profit_received") val profitReceived: String = "0.00",
+    @SerialName("profit_pending") val profitPending: String = "0.00",
+    @SerialName("commission_due") val commissionDue: String = "0.00",
+)
+
+/** One of the person's own requests and the company's answer. */
+@Serializable
+data class MyRequestRow(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val type: String,
+    @SerialName("type_label") val typeLabel: String = "",
+    val about: String = "",
+    val amount: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    val answer: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+)
+
+/** The new-request form's choices; every target / payout key is "<company id>:<key>". */
+@Serializable
+data class RequestOptions(
+    val types: List<Choice> = emptyList(),
+    val targets: List<Choice> = emptyList(),
+    @SerialName("withdrawal_targets") val withdrawalTargets: List<Choice> = emptyList(),
+    val payouts: List<Choice> = emptyList(),
+    val elections: List<Choice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewInvestorRequest(
+    val type: String,
+    val target: String? = null,
+    val amount: String? = null,
+    @SerialName("payment_method") val paymentMethod: String? = null,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    @SerialName("sent_on") val sentOn: String? = null,
+    @SerialName("settlement_payout_id") val settlementPayoutId: String? = null,
+    val election: String? = null,
+    @SerialName("next_target") val nextTarget: String? = null,
+    val message: String? = null,
+)
+
+// ---- Investor Portal phase 2 DTOs (I9 Support, I10 Profile / payment accounts / nominees) ----
+
+@Serializable
+data class InvestorSupportList(
+    val items: List<ThreadRow> = emptyList(),
+    /** Companies where a new question can go (key = company id). */
+    val companies: List<Choice> = emptyList(),
+    /** Projects the investor has money in (key = "<company id>:<project id>"). */
+    val projects: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewSupportQuestion(
+    @SerialName("company_id") val companyId: Long? = null,
+    @SerialName("project_id") val projectId: Long? = null,
+    val subject: String,
+    val body: String,
+)
+
+@Serializable
+data class NomineeInfo(val name: String, val relation: String? = null, val phone: String? = null, val share: Double? = null)
+
+@Serializable
+data class RepresentativeInfo(val name: String? = null, val designation: String? = null, val phone: String? = null)
+
+@Serializable
+data class PaymentAccountRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val type: String = "bank",
+    val display: String = "",
+    @SerialName("account_name") val accountName: String? = null,
+    val status: String = "pending",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
+    @SerialName("is_default") val isDefault: Boolean = false,
+)
+
+@Serializable
+data class InvestorAccountDetails(
+    val name: String = "",
+    val phone: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    @SerialName("is_company") val isCompany: Boolean = false,
+    @SerialName("investor_id_masked") val investorIdMasked: String? = null,
+    @SerialName("tin_number") val tinNumber: String? = null,
+    val representative: RepresentativeInfo? = null,
+    val nominees: List<NomineeInfo> = emptyList(),
+    @SerialName("payment_accounts") val paymentAccounts: List<PaymentAccountRow> = emptyList(),
+    val companies: List<Choice> = emptyList(),
+    @SerialName("mfs_providers") val mfsProviders: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class NewPaymentAccount(
+    @SerialName("company_id") val companyId: Long? = null,
+    val type: String,
+    @SerialName("bank_name") val bankName: String? = null,
+    @SerialName("branch_name") val branchName: String? = null,
+    @SerialName("routing_number") val routingNumber: String? = null,
+    @SerialName("account_name") val accountName: String? = null,
+    @SerialName("account_number") val accountNumber: String? = null,
+    @SerialName("mfs_provider") val mfsProvider: String? = null,
+    @SerialName("mfs_number") val mfsNumber: String? = null,
+)
+
+// ---- ERP Orders & Customers DTOs ----
+
+@Serializable
+data class OrderCounts(
+    val all: Int = 0,
+    val confirmed: Int = 0,
+    val processing: Int = 0,
+    val shipping: Int = 0,
+    val completed: Int = 0,
+)
+
+@Serializable
+data class OrderRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("order_date") val orderDate: String? = null,
+    val status: String = "",
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("delivery_method") val deliveryMethod: String = "courier",
+    @SerialName("delivery_status") val deliveryStatus: String = "",
+    @SerialName("tracking_code") val trackingCode: String? = null,
+    @SerialName("items_count") val itemsCount: Int = 0,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class OrderList(
+    val counts: OrderCounts = OrderCounts(),
+    val items: List<OrderRow> = emptyList(),
+)
+
+@Serializable
+data class OrderCourierInfo(
+    val provider: String? = null,
+    @SerialName("tracking_code") val trackingCode: String? = null,
+    val status: String = "",
+)
+
+@Serializable
+data class OrderStageOption(
+    val key: String,
+    val label: String,
+    @SerialName("reason_required") val reasonRequired: Boolean = false,
+)
+
+@Serializable
+data class OrderItemRow(
+    val id: Long,
+    val name: String,
+    val variant: String? = null,
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: String = "0.00",
+    val subtotal: String = "0.00",
+)
+
+@Serializable
+data class OrderPaymentRow(
+    val id: Long,
+    val amount: String = "0.00",
+    val method: String = "",
+    val type: String = "",
+    @SerialName("paid_at") val paidAt: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+data class OrderDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("order_date") val orderDate: String? = null,
+    val status: String = "",
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("delivery_method") val deliveryMethod: String = "courier",
+    @SerialName("delivery_status") val deliveryStatus: String = "",
+    val note: String? = null,
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("customer_address") val customerAddress: String? = null,
+    val subtotal: String = "0.00",
+    val discount: String = "0.00",
+    @SerialName("shipping_fee") val shippingFee: String = "0.00",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    val courier: OrderCourierInfo? = null,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("can_book_courier") val canBookCourier: Boolean = false,
+    @SerialName("can_handover") val canHandover: Boolean = false,
+    @SerialName("courier_providers") val courierProviders: List<CourierProviderOption> = emptyList(),
+    @SerialName("allowed_stages") val allowedStages: List<OrderStageOption> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+    val items: List<OrderItemRow> = emptyList(),
+    val payments: List<OrderPaymentRow> = emptyList(),
+)
+
+@Serializable
+data class OrderStageRequest(val stage: String, val reason: String? = null)
+
+@Serializable
+data class OrderPaymentRequest(val amount: String, val method: String, val note: String? = null)
+
+@Serializable
+data class CustomerRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    val address: String? = null,
+    @SerialName("customer_type") val customerType: String = "regular",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class CustomerOrderRef(
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String,
+    @SerialName("order_date") val orderDate: String? = null,
+    val stage: String = "",
+    @SerialName("stage_label") val stageLabel: String = "",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class CustomerDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    @SerialName("customer_type") val customerType: String = "regular",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("total_purchased") val totalPurchased: String = "0.00",
+    @SerialName("total_paid") val totalPaid: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    @SerialName("can_record_payment") val canRecordPayment: Boolean = false,
+    val accounts: List<SimpleAccount> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+    @SerialName("recent_orders") val recentOrders: List<CustomerOrderRef> = emptyList(),
+)
+
+@Serializable
+data class CourierProviderOption(val id: Long, val name: String, val driver: String = "")
+
+@Serializable
+data class SimpleAccount(val id: Long, val name: String)
+
+@Serializable
+data class ProductVariantOption(val id: Long, val label: String, val price: String = "0.00", val stock: Int = 0)
+
+@Serializable
+data class OrderProductOption(
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val price: String = "0.00",
+    val stock: Int = 0,
+    val variants: List<ProductVariantOption> = emptyList(),
+)
+
+@Serializable
+data class OrderCustomerOption(val id: Long, val name: String, val phone: String? = null, val address: String? = null)
+
+@Serializable
+data class OrderCompanyOption(val id: Long, val name: String, val currency: String = "BDT")
+
+@Serializable
+data class OrderCreateOptions(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<OrderCompanyOption> = emptyList(),
+    val products: List<OrderProductOption> = emptyList(),
+    val customers: List<OrderCustomerOption> = emptyList(),
+    @SerialName("delivery_methods") val deliveryMethods: List<Choice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class CreateOrderItemRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("product_variant_id") val productVariantId: Long? = null,
+    val quantity: Int,
+    @SerialName("unit_price") val unitPrice: String? = null,
+)
+
+@Serializable
+data class CreateOrderRequest(
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("customer_name") val customerName: String? = null,
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("customer_address") val customerAddress: String? = null,
+    @SerialName("delivery_method") val deliveryMethod: String,
+    @SerialName("shipping_fee") val shippingFee: String? = null,
+    val discount: String? = null,
+    @SerialName("advance_amount") val advanceAmount: String? = null,
+    @SerialName("advance_method") val advanceMethod: String? = null,
+    val note: String? = null,
+    val items: List<CreateOrderItemRequest>,
+)
+
+@Serializable
+data class BookCourierRequest(@SerialName("provider_id") val providerId: Long, val note: String? = null)
+
+@Serializable
+data class HandoverRequest(val reference: String? = null)
+
+@Serializable
+data class CustomerPaymentRequest(
+    val amount: String,
+    @SerialName("account_id") val accountId: Long,
+    val method: String,
+    val reference: String? = null,
+    val note: String? = null,
+)
+
+// ---- ERP Inventory, Purchases & Suppliers DTOs ----
+
+@Serializable
+data class WarehouseOption(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+)
+
+@Serializable
+data class StockRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    @SerialName("is_low_stock") val isLowStock: Boolean = false,
+    val price: String = "0.00",
+    @SerialName("can_update") val canUpdate: Boolean = false,
+)
+
+@Serializable
+data class StockList(
+    @SerialName("in_stock_count") val inStockCount: Int = 0,
+    @SerialName("low_stock_count") val lowStockCount: Int = 0,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val warehouses: List<WarehouseOption> = emptyList(),
+    @SerialName("damage_sources") val damageSources: List<Choice> = emptyList(),
+    val items: List<StockRow> = emptyList(),
+)
+
+@Serializable
+data class AdjustStockRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("warehouse_id") val warehouseId: Long? = null,
+    val type: String,
+    val quantity: Int,
+    @SerialName("damage_source") val damageSource: String? = null,
+    val reason: String,
+    val note: String? = null,
+)
+
+@Serializable
+data class TransferStockRequest(
+    @SerialName("product_id") val productId: Long,
+    @SerialName("from_warehouse_id") val fromWarehouseId: Long,
+    @SerialName("to_warehouse_id") val toWarehouseId: Long,
+    val quantity: Int,
+    val note: String? = null,
+)
+
+@Serializable
+data class PurchaseRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String,
+    @SerialName("supplier_name") val supplierName: String = "",
+    @SerialName("purchase_date") val purchaseDate: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("in_transit") val inTransit: Boolean = false,
+    @SerialName("items_count") val itemsCount: Int = 0,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+)
+
+@Serializable
+data class PurchaseFlowStep(val key: String, val label: String, val done: Boolean = false)
+
+@Serializable
+data class PurchaseItemRow(val id: Long, val name: String, val quantity: Int = 0, @SerialName("unit_cost") val unitCost: String = "0.00")
+
+@Serializable
+data class PurchaseShipmentRow(
+    val id: Long,
+    @SerialName("tracking_number") val trackingNumber: String? = null,
+    val carrier: String? = null,
+    val status: String = "",
+    @SerialName("estimated_arrival") val estimatedArrival: String? = null,
+)
+
+@Serializable
+data class PurchaseDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String,
+    @SerialName("purchase_date") val purchaseDate: String? = null,
+    @SerialName("supplier_name") val supplierName: String = "",
+    @SerialName("supplier_phone") val supplierPhone: String? = null,
+    @SerialName("warehouse_name") val warehouseName: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    @SerialName("paid_amount") val paidAmount: String = "0.00",
+    @SerialName("due_amount") val dueAmount: String = "0.00",
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("allowed_transitions") val allowedTransitions: List<Choice> = emptyList(),
+    val flow: List<PurchaseFlowStep> = emptyList(),
+    val items: List<PurchaseItemRow> = emptyList(),
+    val shipments: List<PurchaseShipmentRow> = emptyList(),
+)
+
+@Serializable
+data class AdvancePurchaseRequest(val status: String, val note: String? = null)
+
+@Serializable
+data class SupplierRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("company_label") val companyLabel: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    val balance: String = "0.00",
+)
+
+// ---- ERP Products DTOs ----
+
+@Serializable
+data class ProductRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    @SerialName("sale_price") val salePrice: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    @SerialName("is_low_stock") val isLowStock: Boolean = false,
+    val status: String = "available",
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("image_url") val imageUrl: String? = null,
+)
+
+@Serializable
+data class ProductList(
+    @SerialName("can_create") val canCreate: Boolean = false,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val items: List<ProductRow> = emptyList(),
+)
+
+@Serializable
+data class CategoryOption(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+)
+
+@Serializable
+data class ProductCategoriesResponse(
+    val companies: List<OrderCompanyOption> = emptyList(),
+    val categories: List<CategoryOption> = emptyList(),
+    val statuses: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class ProductVariantDetail(
+    val id: Long,
+    val name: String,
+    val sku: String? = null,
+    val price: String = "0.00",
+    val stock: Int = 0,
+)
+
+@Serializable
+data class ProductDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("name_bn") val nameBn: String? = null,
+    val sku: String? = null,
+    val barcode: String? = null,
+    val unit: String = "pcs",
+    @SerialName("category_id") val categoryId: Long? = null,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    @SerialName("sale_price") val salePrice: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    val status: String = "available",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("is_active") val isActive: Boolean = true,
+    val description: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val variants: List<ProductVariantDetail> = emptyList(),
+)
+
+@Serializable
+data class UpdateProductRequest(
+    val name: String? = null,
+    @SerialName("name_bn") val nameBn: String? = null,
+    val sku: String? = null,
+    @SerialName("cost_price") val costPrice: String? = null,
+    @SerialName("sale_price") val salePrice: String? = null,
+    @SerialName("reorder_level") val reorderLevel: Int? = null,
+    val status: String? = null,
+    @SerialName("is_active") val isActive: Boolean? = null,
+    val description: String? = null,
+)
+
+data class NewProductForm(
+    val name: String,
+    val nameBn: String = "",
+    val sku: String = "",
+    val categoryId: Long? = null,
+    val costPrice: String,
+    val salePrice: String,
+    val openingStock: String = "",
+    val reorderLevel: String = "5",
+    val status: String = "available",
+    val description: String = "",
+    val photo: Photo? = null,
+)
+
+// ---- ERP Sales Reports DTOs ----
+
+@Serializable
+data class TopProductRow(val name: String, val quantity: Int = 0, val revenue: String = "0.00")
+
+@Serializable
+data class CompanySalesReport(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    @SerialName("period_sales") val periodSales: String = "0.00",
+    @SerialName("period_orders") val periodOrders: Int = 0,
+    @SerialName("sales_today") val salesToday: String = "0.00",
+    @SerialName("collections_today") val collectionsToday: String = "0.00",
+    @SerialName("expenses_today") val expensesToday: String = "0.00",
+    @SerialName("customer_due") val customerDue: String = "0.00",
+    @SerialName("supplier_due") val supplierDue: String = "0.00",
+    @SerialName("account_balance") val accountBalance: String = "0.00",
+    @SerialName("low_stock_count") val lowStockCount: Int = 0,
+    @SerialName("purchases_in_progress") val purchasesInProgress: Int = 0,
+    @SerialName("storefront_pending") val storefrontPending: Int = 0,
+    @SerialName("top_products") val topProducts: List<TopProductRow> = emptyList(),
+)
+
+@Serializable
+data class SalesReportResponse(
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val companies: List<CompanySalesReport> = emptyList(),
+)
+
+// ---- O21 Website DTOs ----
+
+/** One website of a company. type: "store" (Blade storefront) or "nextjs" (main site). */
+@Serializable
+data class WebsiteSite(val type: String, val domain: String? = null, val online: Boolean = false)
+
+@Serializable
+data class CompanyWebsite(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val sites: List<WebsiteSite> = emptyList(),
+    @SerialName("orders_today") val ordersToday: Int = 0,
+    @SerialName("orders_today_amount") val ordersTodayAmount: String = "0.00",
+    @SerialName("pending_orders") val pendingOrders: Int = 0,
+    @SerialName("pending_amount") val pendingAmount: String = "0.00",
+)
+
+@Serializable
+data class WebsiteResponse(val companies: List<CompanyWebsite> = emptyList())
+
+// ---- ERP Courier & Fraud Check DTOs ----
+
+@Serializable
+data class CourierBookingRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("order_id") val orderId: Long? = null,
+    @SerialName("order_number") val orderNumber: String = "",
+    val provider: String = "",
+    @SerialName("tracking_id") val trackingId: String? = null,
+    @SerialName("recipient_name") val recipientName: String = "",
+    @SerialName("recipient_phone") val recipientPhone: String? = null,
+    @SerialName("cod_amount") val codAmount: String = "0.00",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("booked_at") val bookedAt: String? = null,
+    @SerialName("can_sync") val canSync: Boolean = false,
+)
+
+@Serializable
+data class FraudCourierStat(val name: String, val total: Int = 0, val delivered: Int = 0, val cancelled: Int = 0, val ratio: Double? = null)
+
+@Serializable
+data class FraudLocalOrders(val total: Int = 0, val completed: Int = 0, val cancelled: Int = 0, val returned: Int = 0)
+
+@Serializable
+data class FraudCheckResponse(
+    val phone: String = "",
+    @SerialName("overall_ratio") val overallRatio: Double? = null,
+    val couriers: List<FraudCourierStat> = emptyList(),
+    @SerialName("local_orders") val localOrders: FraudLocalOrders = FraudLocalOrders(),
+)
+
+@Serializable
+data class CourierReturnRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("order_number") val orderNumber: String = "",
+    @SerialName("tracking_id") val trackingId: String? = null,
+    val provider: String = "",
+    val reason: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("requested_at") val requestedAt: String? = null,
+    @SerialName("can_complete") val canComplete: Boolean = false,
+)
+
+// ---- ERP Email & SMS DTOs ----
+
+@Serializable
+data class MailboxOption(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val name: String,
+    val address: String,
+)
+
+@Serializable
+data class EmailThreadRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("mailbox_name") val mailboxName: String = "",
+    val subject: String = "",
+    val snippet: String = "",
+    @SerialName("contact_name") val contactName: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    @SerialName("unread_count") val unreadCount: Int = 0,
+    @SerialName("last_message_at") val lastMessageAt: String? = null,
+    @SerialName("mailbox_id") val mailboxId: Long? = null,
+)
+
+@Serializable
+data class EmailThreadList(
+    @SerialName("can_send") val canSend: Boolean = false,
+    @SerialName("unread_total") val unreadTotal: Int = 0,
+    val mailboxes: List<MailboxOption> = emptyList(),
+    val items: List<EmailThreadRow> = emptyList(),
+)
+
+@Serializable
+data class EmailMessageRow(
+    val id: Long,
+    val direction: String = "in",
+    @SerialName("from_name") val fromName: String? = null,
+    @SerialName("from_address") val fromAddress: String? = null,
+    @SerialName("body_text") val bodyText: String = "",
+    val status: String = "",
+    @SerialName("sent_at") val sentAt: String? = null,
+)
+
+@Serializable
+data class EmailThreadDetail(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    @SerialName("mailbox_name") val mailboxName: String = "",
+    val subject: String = "",
+    @SerialName("contact_name") val contactName: String? = null,
+    @SerialName("contact_email") val contactEmail: String? = null,
+    @SerialName("can_reply") val canReply: Boolean = false,
+    val messages: List<EmailMessageRow> = emptyList(),
+)
+
+@Serializable
+data class EmailReplyRequest(val body: String)
+
+@Serializable
+data class ComposeEmailRequest(@SerialName("mailbox_id") val mailboxId: Long, val to: String, val subject: String, val body: String)
+
+@Serializable
+data class SmsLogRow(
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val phone: String = "",
+    val kind: String = "",
+    val status: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class BroadcastRow(
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long,
+    val name: String = "",
+    val channel: String = "",
+    val status: String = "",
+    @SerialName("sent_count") val sentCount: Int = 0,
+)
+
+@Serializable
+data class SmsSummaryResponse(
+    @SerialName("sent_today") val sentToday: Int = 0,
+    @SerialName("failed_today") val failedToday: Int = 0,
+    val logs: List<SmsLogRow> = emptyList(),
+    val broadcasts: List<BroadcastRow> = emptyList(),
+)
+
+// ---- ERP Resellers DTOs ----
+
+@Serializable
+data class ResellerRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val name: String,
+    @SerialName("business_name") val businessName: String? = null,
+    val phone: String? = null,
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("deposit_balance") val depositBalance: String = "0.00",
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("can_reject") val canReject: Boolean = false,
+)
+
+@Serializable
+data class ResellerPayoutRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    @SerialName("reseller_name") val resellerName: String = "",
+    @SerialName("reseller_phone") val resellerPhone: String? = null,
+    val amount: String = "0.00",
+    val method: String = "",
+    @SerialName("account_details") val accountDetails: String = "",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("requested_at") val requestedAt: String? = null,
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    @SerialName("can_reject") val canReject: Boolean = false,
+)
+
+// I8 Feed
+
+@Serializable
+data class InvestorFeedComment(
+    val id: Long,
+    val author: String = "",
+    val body: String = "",
+    val mine: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class InvestorFeedPost(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    val title: String? = null,
+    val body: String = "",
+    @SerialName("link_url") val linkUrl: String? = null,
+    @SerialName("is_pinned") val isPinned: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("likes_count") val likesCount: Int = 0,
+    @SerialName("liked_by_me") val likedByMe: Boolean = false,
+    @SerialName("comments_enabled") val commentsEnabled: Boolean = true,
+    val images: List<String> = emptyList(),
+    val comments: List<InvestorFeedComment> = emptyList(),
+)
+
+@Serializable
+data class InvestorFeedList(
+    @SerialName("ims_live") val imsLive: Boolean = true,
+    val items: List<InvestorFeedPost> = emptyList(),
+)
+
+@Serializable
+data class FeedLikeResponse(
+    val ok: Boolean = true,
+    val liked: Boolean = false,
+    @SerialName("likes_count") val likesCount: Int = 0,
+)
+
+@Serializable
+data class FeedCommentRequest(val body: String)
+
+@Serializable
+data class FeedCommentResponse(
+    val ok: Boolean = true,
+    val comment: InvestorFeedComment? = null,
+)
 
 object ApiFactory {
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
@@ -428,3 +2339,37 @@ object ApiFactory {
             .create(ImsApi::class.java)
     }
 }
+
+// ---- I11 KYC and I6 Agreements ----
+
+@Serializable
+data class KycList(val items: List<KycItem> = emptyList())
+
+@Serializable
+data class KycItem(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val status: String = "not_submitted",
+    @SerialName("status_label") val statusLabel: String = "",
+    val note: String? = null,
+    @SerialName("can_send") val canSend: Boolean = false,
+    @SerialName("needs_nid_number") val needsNidNumber: Boolean = false,
+    @SerialName("needs_date_of_birth") val needsDateOfBirth: Boolean = false,
+)
+
+/** The three KYC pictures (JPEG) and the details the web form asks for only when missing. */
+class KycForm(val companyId: Long, val nidFront: Photo, val nidBack: Photo, val selfie: Photo, val nidNumber: String = "", val dateOfBirth: String = "")
+
+@Serializable
+data class AgreementList(val waiting: List<AgreementRow> = emptyList(), val accepted: List<AgreementRow> = emptyList())
+
+@Serializable
+data class AgreementRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val title: String = "",
+    val version: Int = 0,
+    val body: String = "",
+    @SerialName("accepted_at") val acceptedAt: String? = null,
+)

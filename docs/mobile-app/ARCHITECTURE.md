@@ -79,33 +79,35 @@ CEO Home (Executive Command Center)
 │     ├── ইনভেস্টরের অনুরোধ (Requests)
 │     └── Support বার্তা
 ├── Warehouse ──────────── (⚪ ERP stock — সিদ্ধান্ত লাগবে)
-├── Website ────────────── (⚪ storefront অনলাইন/অফলাইন — সিদ্ধান্ত লাগবে)
+├── Website ────────────── (✅ সাইট অনলাইন/অফলাইন + আজকের অর্ডার, শুধু দেখা)
 └── Business Command / Go to Dashboard ── সব company-র সারাংশ
 ```
 
 | # | Page | ভেতরে কী থাকবে | উৎস (ERP) | ফেজ |
 |---|---|---|---|---|
 | O1 | **CEO Home** | ৪ tile (Investment, Warehouse, Website, Office), মাঝে Business Command hub, Business Health, "Go to Dashboard" | `OfficeFigures`, To-do গণনা | ✅ UI · 🟡 API |
-| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; ৩ tile: ইনভেস্টর / লাভ বণ্টন / ডকুমেন্ট; সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
-| O3 | ইনভেস্টর তালিকা | খোঁজা (নাম/ফোন), ফিল্টার (গ্রুপ, KYC), প্রতি সারিতে নাম + মোট বিনিয়োগ | `InvestorResource` | ✅ |
-| O4 | ইনভেস্টর বিস্তারিত | পরিচয়, KYC অবস্থা, বিনিয়োগ, payout, নমিনি, ব্যাংক; কল/হোয়াটসঅ্যাপ বোতাম | `Investor`, `CapitalCalculator` | ✅ দেখা · 🔵 বদলানো |
-| O5 | প্রজেক্ট/গ্রুপ তালিকা | অবস্থা (open/running/closed/settled), লক্ষ্য বনাম জমা, মেয়াদ | `InvestmentProjectResource`, `InvestorGroupResource` | ✅ |
-| O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর তালিকা, আপডেট, রিপোর্ট | `ProjectFinancials`, `ProjectReportService` | ✅ টাকা + ইনভেস্টর · 🔵 রিপোর্ট |
+| O2 | **Investment Center** | মোট মূলধন (capital at work), এই মাসে টাকা এসেছে, এই মাসে লাভ দেওয়া, বাকি payout; বড় টাইল গ্রুপ / ইনভেস্টর, তারপর লাভ বণ্টন (group বাছাই; প্রস্তাব → নিষ্পত্তি → ব্যাচ, মূলধন ফেরত, টাকা নিশ্চিত) আর সব প্রজেক্ট; ডকুমেন্ট ওপরে ছোট আইকন (`office/documents`); সাম্প্রতিক টাকা আসা | `OfficeFigures::capitalAtWork/receivedThisMonth/profitPaidThisMonth/payoutsDue/latestMoneyIn` | 🟡 |
+| O3 | ইনভেস্টর তালিকা | Bento সারাংশ (মোট, KYC হয়েছে/বাকি/নেই), খোঁজা (নাম/ফোন), **"+": দাওয়াত পাঠানো বা অফিস থেকে যোগ (ব্যক্তি: NID স্ক্যান আর নমিনি; কোম্পানি: ট্রেড লাইসেন্স, TIN, প্রতিনিধি)**; investor পেজে "নমিনি বদলান" | `InvestorResource` form + `CreateInvestor`, `OfficeInvestorManageController` | ✅ |
+| O4 | ইনভেস্টর বিস্তারিত | এক পেজে সব: টাকা, তথ্য (ID শেষ ৪ অক্ষর), KYC (চাপলে KYC যাচাই খোলে), নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজপত্র (শুধু `investments.manage`), বিনিয়োগ | `Investor`, `InvestmentDocument` | ✅ দেখা · 🔵 বদলানো (ওয়েবে) |
+| O5 | প্রজেক্ট/গ্রুপ তালিকা | অবস্থা (open/running/closed/settled), লক্ষ্য বনাম জমা, মেয়াদ; **"+" নতুন প্রজেক্ট** (নাম, ডিল, মেয়াদ, তারিখ, লক্ষ্য, অবস্থা, লাভের ভাগ = ১০০) | `InvestmentProjectResource`, `InvestorGroupResource` | ✅ |
+| O6 | প্রজেক্ট বিস্তারিত | টাকার সারাংশ, ইনভেস্টর (চাপলে ইনভেস্টর খোলে), কাগজপত্র, "আপডেট লিখুন" | `ProjectFinancials`, `InvestmentDocument` | ✅ · 🔵 রিপোর্ট, নতুন প্রজেক্ট (ওয়েবে) |
 | O7 | **অনুমোদন / To-do** (Office tile) | যা অপেক্ষায়: টাকা নিশ্চিত, KYC, আবেদন, অনুরোধ, লাভ প্রস্তাব — প্রতিটায় সংখ্যা | Office `Home` to-do | ✅ |
 | O8 | টাকা আসা নিশ্চিত | ইনভেস্টর টাকা পাঠিয়েছে → প্রমাণ দেখে "নিশ্চিত" / "বাতিল" | `PendingMoney`, `MoneyConfirmationService` | ✅ |
-| O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | 🔵 |
-| O10 | লাভ প্রস্তাব | প্রতিদিনের অটো প্রস্তাব → দেখে অনুমোদন | `ProfitProposalResource`, `ProposalService` | 🔵 |
-| O11 | Settlement / লাভ বণ্টন | প্রজেক্ট শেষে লাভ ভাগের হিসাব দেখা ও নিশ্চিত | `SettlementService`, `ProjectProfitShareService` | 🔵 |
-| O12 | মূলধন ফেরত | মেয়াদ শেষের ফেরতের তালিকা, প্রমাণ সহ পরিশোধ | `CapitalReturnResource`, `MaturityQueue` | 🔵 |
-| O13 | Payout batch | ব্যাচ অনুমোদন, পরিশোধ হয়েছে চিহ্ন | `PayoutBatchResource` | 🔵 |
-| O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | 🔵 |
-| O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | 🔵 |
-| O16 | Support বার্তা | ইনভেস্টরের সাথে কথোপকথন | `SupportThreadResource`, `SupportService` | 🔵 |
-| O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | 🔵 |
-| O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | 🔵 |
-| O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | 🔵 |
+| O9 | KYC যাচাই | NID ছবি + OCR তথ্য পাশাপাশি → অনুমোদন / ফেরত | `KycReviewResource`, `KycService` | ✅ |
+| O10 | লাভ প্রস্তাব | প্রতিদিনের অটো প্রস্তাব → দেখে অনুমোদন | `ProfitProposalResource`, `ProposalService` | ✅ (খসড়া settlement নিশ্চিত করা web-এ, O11) |
+| O11 | Settlement / লাভ বণ্টন | প্রজেক্ট শেষে লাভ ভাগের হিসাব দেখা ও নিশ্চিত | `SettlementService`, `ProjectProfitShareService` | ✅ (খসড়া নিশ্চিত + একটা পেআউট পরিশোধিত চিহ্ন; সেটেলমেন্ট করা, বাতিল, election, প্রমাণের ছবি: web-এ) |
+| O12 | মূলধন ফেরত | মেয়াদ শেষের ফেরতের তালিকা, প্রমাণ সহ পরিশোধ | `CapitalReturnResource`, `MaturityQueue` | ✅ (৩০ দিনের তালিকা থেকে; প্রমাণ ছবি/PDF; ভুল হলে বাতিল) |
+| O13 | Payout batch | ব্যাচ অনুমোদন, পরিশোধ হয়েছে চিহ্ন | `PayoutBatchResource` | ✅ (অনুমোদন, পরিশোধিত রেকর্ড, বাতিল, একটা পেমেন্ট ব্যর্থ; ব্যাচ বানানো ও CSV: web-এ) |
+| O14 | ইনভেস্টরের অনুরোধ | উত্তোলন/পুনঃবিনিয়োগ অনুরোধ → সিদ্ধান্ত | `InvestorRequestResource` | ✅ (top-up / emergency: web-এ) |
+| O15 | নতুন আবেদন | Draft ইনভেস্টর → নিশ্চিত/বাতিল | `InvestorDraftResource` | ✅ (সম্পাদনা web-এ) |
+| O16 | Support বার্তা | ইনভেস্টরের সাথে কথোপকথন | `SupportThreadResource`, `SupportService` | ✅ |
+| O17 | প্রজেক্ট আপডেট / ফিড পোস্ট | ছবি তুলে আপডেট দেওয়া (ফোনের ক্যামেরা) | `ProjectUpdateService`, `FeedService` | ✅ (আপডেট লেখা ১২টা ছবিসহ, পরে ইনভেস্টরদের দেখানো; ফিড পোস্ট ৬টা ছবিসহ; উপরে আটকানো বদলানো, মন্তব্য বন্ধ/লুকানো, পোস্ট মোছা: web-এ) |
+| O18 | ইনভেস্টর আমন্ত্রণ | লিংক বানিয়ে WhatsApp/SMS-এ শেয়ার | `InvestorInviteResource` | ✅ (তালিকা, আমন্ত্রণ বানানো, লিংক শেয়ার/কপি, বাতিল) |
+| O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | Warehouse | স্টকে আছে / পথে আছে সারাংশ | ERP inventory / import | ⚪ |
-| O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার | Storefront settings | ⚪ |
+| O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
+| O23 | **Email inbox** (CEO "More work"-এর প্রথম সারি, 2026-12-08) | ব্যবসার mailbox-গুলোর মেইল: Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন, উত্তর, নতুন মেইল (কোন mailbox থেকে) | `EmailInbox` (ওয়েব), `OfficeEmailSmsController` | ✅ · mailbox যোগ ওয়েবে |
+| O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 
 ### ৩.৩ Investor অংশ
 
@@ -128,13 +130,13 @@ Investor Home (Portfolio & Returns)
 | I3 | প্রজেক্ট বিস্তারিত | অগ্রগতি, ছবি-আপডেট, রিপোর্ট PDF | `ProjectUpdateService`, report PDF | ✅ লেখা · 🔵 ছবি, PDF |
 | I4 | লাভের হিসাব | payout তালিকা (তারিখ, পরিমাণ, প্রজেক্ট), slip PDF | `InvestorPortfolio::payouts` | ✅ তালিকা · 🔵 slip PDF |
 | I5 | স্টেটমেন্ট | লেনদেনের তালিকা, প্রজেক্ট ফিল্টার, মাসিক PDF ডাউনলোড | `InvestorPortfolio::statement`, `StatementService` | ✅ তালিকা · 🔵 মাসিক PDF |
-| I6 | ডকুমেন্ট ও চুক্তি | চুক্তি, সার্টিফিকেট; ডাউনলোড; নতুন চুক্তি গ্রহণ | `InvestorPortfolio::documents`, `Agreements` | ✅ দেখা ও ডাউনলোড · 🔵 গ্রহণ |
-| I7 | অনুরোধ | নতুন অনুরোধ (উত্তোলন/পুনঃবিনিয়োগ), আগেরগুলোর অবস্থা | `InvestorPortfolio::requests`, `Requests` | 🔵 |
-| I8 | ফিড | প্রজেক্টের খবর, লাইক, কমেন্ট | `FeedService` | 🔵 |
-| I9 | Support | অফিসকে বার্তা | `SupportService` | 🔵 |
-| I10 | Profile / ব্যাংক / নমিনি | তথ্য দেখা, ব্যাংক অ্যাকাউন্ট যোগ (অফিসের অনুমোদন সাপেক্ষে) | `Profile`, `BankAccounts`, `NomineeService` | 🔵 |
-| I11 | KYC জমা | NID-এর ছবি তোলা (ক্যামেরা) | `KycService` | 🔵 |
-| I12 | আমার ব্যবসাগুলো | একাধিক company-তে বিনিয়োগ থাকলে প্রতিটার কার্ড | `MyBusinesses` | 🔵 |
+| I6 | ডকুমেন্ট ও চুক্তি | চুক্তি, সার্টিফিকেট; ডাউনলোড; নতুন চুক্তি গ্রহণ | `InvestorPortfolio::documents`, `Agreements` | ✅ দেখা, ডাউনলোড ও গ্রহণ |
+| I7 | অনুরোধ | নতুন অনুরোধ (উত্তোলন/পুনঃবিনিয়োগ), আগেরগুলোর অবস্থা | `InvestorPortfolio::requests`, `Requests` | ✅ তালিকা, নতুন অনুরোধ, বাতিল (`InvestorRequestsController`) |
+| I8 | ফিড | প্রজেক্টের খবর, লাইক, কমেন্ট | `FeedService` | ✅ (`InvestorFeedController`) |
+| I9 | Support | অফিসকে বার্তা | `SupportService` | ✅ (`InvestorAccountController`) |
+| I10 | Profile / ব্যাংক / নমিনি | তথ্য দেখা, ব্যাংক অ্যাকাউন্ট যোগ (অফিসের অনুমোদন সাপেক্ষে) | `Profile`, `BankAccounts`, `NomineeService` | ✅ দেখা + ব্যাংক যোগ · নমিনি বদল website-এ |
+| I11 | KYC জমা | NID-এর ছবি তোলা (Google ডকুমেন্ট স্ক্যানার + সেলফি) | `KycService` | ✅ |
+| I12 | আমার ব্যবসাগুলো | একাধিক company-তে বিনিয়োগ থাকলে প্রতিটার কার্ড | `MyBusinesses` | ✅ (`InvestorRequestsController::businesses`) |
 | I13 | চ্যানেল পার্টনার: আমার ইনভেস্টর, কমিশন, আমন্ত্রণ | শুধু পার্টনারদের | `MyInvestors`, `Commissions`, `Invite` | ⚪ |
 
 ### ৩.৪ নিচের Navigation

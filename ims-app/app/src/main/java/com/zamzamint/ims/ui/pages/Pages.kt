@@ -1,12 +1,14 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.investor.FinLookFrame
+import com.zamzamint.ims.ui.investor.LocalFinLook
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +29,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DynamicFeed
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Add
+import com.zamzamint.ims.ui.components.BentoStat
+import com.zamzamint.ims.ui.components.BentoSummary
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,11 +71,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,11 +99,24 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.data.StatementLine
 import com.zamzamint.ims.data.TodoItem
 import com.zamzamint.ims.ui.auth.errorText
-import com.zamzamint.ims.ui.components.ImsBackground
+import com.zamzamint.ims.ui.components.BentoCard
+import com.zamzamint.ims.ui.components.CountBubble
+import com.zamzamint.ims.ui.components.EmptyBento
+import com.zamzamint.ims.ui.components.GlassChip
+import com.zamzamint.ims.ui.components.GlassIconButton
+import com.zamzamint.ims.ui.components.LimeHighlightCard
+import com.zamzamint.ims.ui.components.LocalBarSpace
+import com.zamzamint.ims.ui.components.MetricTile
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
+import com.zamzamint.ims.ui.components.SoftBackground
+import com.zamzamint.ims.ui.components.SoftListRow
+import com.zamzamint.ims.ui.components.SoftSection
+import com.zamzamint.ims.ui.components.WhitePillButton
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SampleBadge
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.illustrationId
 import com.zamzamint.ims.ui.components.pressable
@@ -86,6 +124,8 @@ import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 import java.io.File
+import com.zamzamint.ims.ui.staff.StaffLookFrame
+import com.zamzamint.ims.ui.components.LocalStaffLook
 
 /*
  * The list and detail pages of phase 1 (docs/mobile-app/ARCHITECTURE.md O3–O8,
@@ -96,32 +136,56 @@ import java.io.File
 // ---------------------------------------------------------------- frame
 
 @Composable
-fun PageFrame(title: String, session: Session, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    ImsBackground {
+fun PageFrame(
+    title: String,
+    session: Session,
+    onBack: (() -> Unit)?,
+    art: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    if (LocalFinLook.current) return FinLookFrame(title, session, onBack, action, content)
+    if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
+    val artId = illustrationId(art)
+    SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // A tab of the bottom bar has no back arrow (onBack = null).
-                if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Ims.Ink)
-                    }
-                } else {
-                    Spacer(Modifier.width(12.dp).height(48.dp))
+            // Soft Minimalist header (DESIGN.md §9): a frosted round back button, the title in
+            // the middle, and the page's action or its small 3D illustration on the right.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.CenterStart) {
+                    // A tab of the bottom bar has no back arrow (onBack = null).
+                    if (onBack != null) GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
                 }
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                )
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.CenterEnd) {
+                    when {
+                        action != null -> action()
+                        artId != 0 -> Image(painterResource(artId), contentDescription = null, modifier = Modifier.size(48.dp))
+                    }
+                }
             }
-            if (session.sample) Box(Modifier.padding(start = 20.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
+            if (session.sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
             content()
         }
     }
 }
 
+/** Bottom padding for a scrolling page: room for the floating glass bar when it is shown. */
 @Composable
-private fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
+internal fun pageBottom() = 32.dp + LocalBarSpace.current
+
+@Composable
+internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (header != null) item { header() }
         if (rows.isEmpty()) {
@@ -132,41 +196,39 @@ private fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null
     }
 }
 
-/** "Nothing here yet", with the empty-state illustration once its file is in the app. */
+/** "Nothing here yet" as a complete soft Bento card with the page's illustration. */
 @Composable
-private fun Empty(art: String) {
-    val id = illustrationId(art)
-    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (id != 0) {
-            Image(painterResource(id), contentDescription = null, modifier = Modifier.size(140.dp))
-            Spacer(Modifier.height(8.dp))
-        }
-        Text(stringResource(R.string.empty_list), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
-    }
+internal fun Empty(art: String) {
+    EmptyBento(stringResource(R.string.empty_list), art)
 }
 
 @Composable
-private fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    SoftCard(Modifier.fillMaxWidth().let { if (onClick != null) it.pressable(onClick) else it }) {
+internal fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    BentoCard(Modifier.fillMaxWidth(), onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { content() }
-            if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+            if (onClick != null) {
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Pastel.Lime.bg), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun Muted(text: String, maxLines: Int = 2) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Amount(text: String, big: Boolean = false) =
+internal fun Amount(text: String, big: Boolean = false) =
     Text(text, fontSize = if (big) 28.sp else 18.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Line(label: String, value: String) {
+internal fun Line(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -174,16 +236,16 @@ private fun Line(label: String, value: String) {
 }
 
 @Composable
-private fun Section(text: String) {
+internal fun Section(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = Ims.Ink, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
 }
 
 @Composable
-private fun Pills(content: @Composable () -> Unit) {
+internal fun Pills(content: @Composable () -> Unit) {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
-private fun dates(start: String?, end: String?) = listOfNotNull(start, end).joinToString(" – ")
+internal fun dates(start: String?, end: String?) = listOfNotNull(start, end).joinToString(" – ")
 
 // ---------------------------------------------------------------- labels (the ERP's statuses in plain words)
 
@@ -214,23 +276,125 @@ fun projectPill(status: String) = when (status) {
 
 // ================================================================ CEO / Office
 
-/** O7 Office work: the to-do lines; money opens its page, the rest is on the web until phase 2. */
+/**
+ * O7 Office work: the to-do lines. Money, KYC and investor requests open their
+ * pages in the app; the rest is on the web for now. New applications (drafts)
+ * are not a to-do line on the web, so they have their own row at the end.
+ */
 @Composable
-fun OfficeWorkScreen(session: Session, load: suspend () -> List<TodoItem>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onMoney: () -> Unit) {
+fun OfficeWorkScreen(
+    session: Session,
+    load: suspend () -> List<TodoItem>,
+    onSignedOut: () -> Unit,
+    onBack: (() -> Unit)?,
+    onMoney: () -> Unit,
+    onKyc: () -> Unit,
+    onRequests: () -> Unit,
+    onDrafts: () -> Unit,
+    onProposals: () -> Unit,
+    onSupport: () -> Unit,
+    onSettlements: () -> Unit,
+    onCapital: () -> Unit,
+    onBatches: () -> Unit,
+    onUpdates: () -> Unit,
+    onFeed: () -> Unit,
+    onInvites: () -> Unit,
+    onCompanies: () -> Unit,
+    /** On the CEO side these tools sit on the home under the hub (owner, 2026-12-08); only "All companies" stays here. */
+    toolsOnHome: Boolean = false,
+) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
-    PageFrame(stringResource(R.string.office_work_title), session, onBack) {
+    // Opens the page of a to-do line; lines the app does not cover yet stay on the website.
+    fun open(key: String) = when (key) {
+        "pending_money" -> onMoney()
+        "kyc" -> onKyc()
+        "requests" -> onRequests()
+        "proposals" -> onProposals()
+        "support" -> onSupport()
+        "payouts" -> onSettlements()
+        "capital_returns" -> onCapital()
+        else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
+    }
+    PageFrame(stringResource(R.string.nav_approvals), session, onBack) {
         Loadable(load, onSignedOut) { items ->
-            CardList(items) { item ->
-                RowCard(onClick = { if (item.key == "pending_money") onMoney() else Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show() }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
-                        StatusPill(item.count.toString(), if (item.tone == "danger") PillTone.Red else PillTone.Lime, big = true)
+            val count = { key: String -> items.firstOrNull { it.key == key }?.count ?: 0 }
+            val total = items.sumOf { it.count }
+            val next = items.firstOrNull { it.count > 0 }
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Hero: how much waits, and one soft button to the next waiting job.
+                item {
+                    LimeHighlightCard(Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(total.toString(), fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 54.sp)
+                                Text(
+                                    stringResource(if (total > 0) R.string.approvals_pending else R.string.approvals_all_clear),
+                                    fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                WhitePillButton(stringResource(R.string.review_next), onClick = { next?.let { open(it.key) } }, enabled = next != null)
+                            }
+                            val id = illustrationId("ill_approvals")
+                            if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(118.dp))
+                        }
                     }
+                }
+                // Bento: two wide tiles, then three small ones.
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MetricTile(count("pending_money").toString(), stringResource(R.string.bento_money), Icons.Rounded.Payments, Pastel.Lime, Modifier.weight(1f), onClick = onMoney)
+                        MetricTile(count("kyc").toString(), stringResource(R.string.bento_kyc), Icons.Rounded.VerifiedUser, Pastel.Mint, Modifier.weight(1f), onClick = onKyc)
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetricTile(count("proposals").toString(), stringResource(R.string.bento_proposals), Icons.Rounded.Lightbulb, Pastel.Lavender, Modifier.weight(1f), inline = false, onClick = onProposals)
+                        MetricTile(count("support").toString(), stringResource(R.string.bento_support), Icons.Rounded.SupportAgent, Pastel.Sky, Modifier.weight(1f), inline = false, onClick = onSupport)
+                        MetricTile(count("requests").toString(), stringResource(R.string.bento_requests), Icons.Rounded.Forum, Pastel.Peach, Modifier.weight(1f), inline = false, onClick = onRequests)
+                    }
+                }
+                item { SoftSection(stringResource(R.string.todo_section)) }
+                if (items.isEmpty()) item { EmptyBento(stringResource(R.string.approvals_all_clear), "ill_approvals") }
+                items(items) { item ->
+                    val (icon, tone) = todoLook(item.key)
+                    SoftListRow(icon, tone, item.label, onClick = { open(item.key) }, trailing = { CountBubble(item.count, danger = item.tone == "danger") })
+                }
+                item { SoftSection(stringResource(R.string.more_office_work)) }
+                val more = listOf(
+                    Triple(R.string.drafts_title, Icons.Rounded.NoteAdd to Pastel.Sky, onDrafts),
+                    Triple(R.string.proposals_title, Icons.Rounded.Lightbulb to Pastel.Lavender, onProposals),
+                    Triple(R.string.settlements_title, Icons.Rounded.AccountBalance to Pastel.Lime, onSettlements),
+                    Triple(R.string.capital_title, Icons.Rounded.Savings to Pastel.Amber, onCapital),
+                    Triple(R.string.batches_title, Icons.Rounded.Layers to Pastel.Mint, onBatches),
+                    Triple(R.string.support_title, Icons.Rounded.SupportAgent to Pastel.Sky, onSupport),
+                    Triple(R.string.project_updates_title, Icons.Rounded.PhotoCamera to Pastel.Peach, onUpdates),
+                    Triple(R.string.feed_title, Icons.Rounded.DynamicFeed to Pastel.Lavender, onFeed),
+                    Triple(R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint, onInvites),
+                    Triple(R.string.all_companies_title, Icons.Rounded.Apartment to Pastel.Neutral, onCompanies),
+                )
+                items(if (toolsOnHome) more.filter { it.first == R.string.all_companies_title } else more) { (title, look, open) ->
+                    SoftListRow(look.first, look.second, stringResource(title), onClick = open)
                 }
             }
         }
     }
+}
+
+/** Icon and pastel for each Office-work line (the web's to-do keys). */
+private fun todoLook(key: String): Pair<ImageVector, Pastel> = when (key) {
+    "pending_money" -> Icons.Rounded.Payments to Pastel.Lime
+    "kyc" -> Icons.Rounded.VerifiedUser to Pastel.Mint
+    "proposals" -> Icons.Rounded.Lightbulb to Pastel.Lavender
+    "support" -> Icons.Rounded.SupportAgent to Pastel.Sky
+    "requests" -> Icons.Rounded.Forum to Pastel.Peach
+    "payouts" -> Icons.Rounded.AccountBalance to Pastel.Lime
+    "capital_returns" -> Icons.Rounded.Savings to Pastel.Amber
+    else -> Icons.Rounded.Checklist to Pastel.Neutral
 }
 
 /** O3 Investors, with search by name or phone. */
@@ -238,7 +402,7 @@ fun OfficeWorkScreen(session: Session, load: suspend () -> List<TodoItem>, onSig
 fun InvestorsScreen(session: Session, load: suspend (String) -> List<InvestorRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestorRow) -> Unit) {
     var query by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf("") }
-    PageFrame(stringResource(R.string.investors_title), session, onBack) {
+    PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
@@ -266,11 +430,11 @@ fun InvestorsScreen(session: Session, load: suspend (String) -> List<InvestorRow
 /** O4 One investor (view only in phase 1). */
 @Composable
 fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.investors_title), session, onBack) {
+    PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut) { d ->
             CardList(d.investments, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(d.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(listOfNotNull(d.phone, d.email, d.company.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -295,10 +459,27 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 
 /** O5 Projects: running first, then open, closed, settled. */
 @Composable
-fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (ProjectRow) -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack) {
+fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (ProjectRow) -> Unit) {
+    // A new project needs `investments.manage`, as on the web (InvestmentProjectResource::canCreate).
+    val add = onAdd?.takeIf { session.user.hasPermission("investments.manage") }
+    PageFrame(
+        stringResource(R.string.projects_title), session, onBack, art = if (add == null) "ill_my_projects" else null,
+        action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(Icons.Rounded.Add, stringResource(R.string.project_add), it) } },
+    ) {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows) { p ->
+            CardList(rows, header = {
+                BentoSummary(
+                    value = rows.size.toString(),
+                    label = stringResource(R.string.projects_title),
+                    icon = Icons.Rounded.Work,
+                    action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = Icons.Rounded.Add) } },
+                    stats = listOf(
+                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime),
+                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber),
+                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), Icons.Rounded.TaskAlt, Pastel.Neutral),
+                    ),
+                )
+            }) { p ->
                 RowCard(onClick = { onOpen(p) }) {
                     Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))
                     Muted(listOfNotNull(p.group, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
@@ -314,11 +495,11 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
 /** O6 One project and who has money in it. */
 @Composable
 fun ProjectDetailScreen(session: Session, load: suspend () -> ProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.projects_title), session, onBack) {
+    PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { p ->
             CardList(p.investors, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftCard(Modifier.fillMaxWidth()) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             Muted(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.group, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
@@ -369,10 +550,10 @@ fun MoneyScreen(
         }
     }
 
-    PageFrame(stringResource(R.string.money_title), session, onBack) {
+    PageFrame(stringResource(R.string.money_title), session, onBack, art = "ill_investment_safe") {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows) { m ->
-                SoftCard(Modifier.fillMaxWidth()) {
+                SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Title(m.investor)
                         Muted(listOfNotNull(m.into, m.company.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -437,22 +618,166 @@ fun MoneyScreen(
 
 // ================================================================ Both sides
 
-/** C8 Notifications (list only; push comes in phase 2). */
+/** C8 Notifications (list only; push comes in phase 2). All / New is a filter on this phone only. */
 @Composable
 fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?) {
+    var onlyNew by remember { mutableStateOf(false) }
     PageFrame(stringResource(R.string.notifications_title), session, onBack) {
-        Loadable(load, onSignedOut) { rows ->
-            CardList(rows, emptyArt = "ill_notifications") { n ->
-                RowCard {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Badge(Icons.Rounded.Notifications)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Title(n.title.ifBlank { n.body })
-                            if (n.title.isNotBlank() && n.body.isNotBlank()) Muted(n.body)
-                            n.createdAt?.let { Muted(it.take(10)) }
+        Loadable(load, onSignedOut) { all ->
+            val unread = all.count { !it.read }
+            val rows = if (onlyNew) all.filter { !it.read } else all
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassChip(stringResource(R.string.filter_all), !onlyNew, { onlyNew = false })
+                        GlassChip(stringResource(R.string.filter_new), onlyNew, { onlyNew = true })
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LimeHighlightCard(Modifier.weight(1.35f), padding = PaddingValues(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PastelBadge(Icons.Rounded.NotificationsActive, Pastel.Lime, 46.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(unread.toString(), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 32.sp)
+                                    Text(stringResource(R.string.notif_unread_label), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
                         }
-                        if (!n.read) StatusPill(stringResource(R.string.unread), PillTone.Lime)
+                        MetricTile(all.size.toString(), stringResource(R.string.notif_total_label), Icons.Rounded.Inbox, Pastel.Sky, Modifier.weight(1f), inline = false)
+                    }
+                }
+                if (rows.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_notifications") }
+                items(rows) { n -> NotificationCard(n) }
+            }
+        }
+    }
+}
+
+private val notificationTones = listOf(Pastel.Lime, Pastel.Sky, Pastel.Lavender, Pastel.Peach, Pastel.Mint)
+
+@Composable
+private fun NotificationCard(n: NotificationRow) {
+    // A gentle colour per message, so the list does not read as one grey block.
+    val tone = if (n.read) Pastel.Neutral else notificationTones[Math.floorMod(n.id.hashCode(), notificationTones.size)]
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            PastelBadge(if (n.read) Icons.Rounded.Notifications else Icons.Rounded.NotificationsActive, tone, 46.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(n.title.ifBlank { n.body }, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (n.title.isNotBlank() && n.body.isNotBlank()) {
+                    Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+                n.createdAt?.let { Text(it.take(16).replace('T', ' '), fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
+            }
+            if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
+        }
+    }
+}
+
+@Composable
+private fun Badge(icon: ImageVector) = PastelBadge(icon, Pastel.Lime, 40.dp)
+
+// ================================================================ Investor
+
+/** I2 My projects. */
+@Composable
+fun MyProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: (MyProject) -> Unit) {
+    PageFrame(stringResource(R.string.tile_my_projects), session, onBack, art = "ill_my_projects") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows) { p ->
+                RowCard(onClick = { onOpen(p) }) {
+                    Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))
+                    Muted(listOfNotNull(p.company.takeIf { it.isNotBlank() }, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
+                    Pills { projectPill(p.status) }
+                }
+            }
+        }
+    }
+}
+
+/** I3 One of my projects: my money, my share, the steps and the updates. */
+@Composable
+fun MyProjectDetailScreen(session: Session, currency: String, load: suspend () -> MyProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
+    PageFrame(stringResource(R.string.tile_my_projects), session, onBack, art = "ill_my_projects") {
+        Loadable(load, onSignedOut) { d ->
+            CardList(d.updates, header = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftPanel(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(listOf(d.plan.code, d.plan.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                            Muted(dates(d.plan.startDate, d.plan.endDate))
+                            Pills { projectPill(d.plan.status) }
+                            d.plan.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink) }
+                        }
+                    }
+                    d.figures?.let { f ->
+                        SoftPanel(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (f.estimated) StatusPill(stringResource(R.string.estimated), PillTone.Amber)
+                                Line(stringResource(R.string.my_capital), Money.full(f.myCapital, currency))
+                                Line(stringResource(R.string.my_share), Money.full(f.myShare, currency))
+                                Line(stringResource(R.string.revenue), Money.full(f.revenue, currency))
+                                Line(stringResource(R.string.net_profit), Money.full(f.netProfit, currency))
+                            }
+                        }
+                    }
+                    if (d.milestones.isNotEmpty()) {
+                        Section(stringResource(R.string.milestones_title))
+                        SoftPanel(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                d.milestones.forEach { m ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(if (m.done) "✓" else "○", color = if (m.done) Ims.LimeDeep else Ims.TextMuted, fontWeight = FontWeight.ExtraBold)
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(m.title, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                        Muted((m.doneOn ?: m.dueOn).orEmpty())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (d.updates.isNotEmpty()) Section(stringResource(R.string.updates_title))
+                }
+            }) { u ->
+                RowCard {
+                    Title(u.title)
+                    u.publishedAt?.let { Muted(it) }
+                    u.body?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink) }
+                }
+            }
+        }
+    }
+}
+
+/** I4 Profit history (payouts). */
+@Composable
+fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSignedOut: () -> Unit, onBack: () -> Unit) {
+    PageFrame(stringResource(R.string.tile_profit_history), session, onBack, art = "ill_profit_coins") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows) { p ->
+                RowCard {
+                    Title(p.project ?: "—")
+                    Muted(listOfNotNull(p.paidAt, p.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                    Spacer(Modifier.height(4.dp))
+                    Line(stringResource(R.string.payout_capital_returned), if (p.staysInvested) stringResource(R.string.payout_stays_invested) else Money.full(p.principalReturned, p.currency))
+                    Line(stringResource(R.string.profit_share), Money.full(p.profitShare, p.currency))
+                    Line(stringResource(R.string.total_payout), Money.full(p.totalPayout, p.currency))
+                    p.paymentReference?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.reference, it)) }
+                    Pills {
+                        if (p.paymentStatus == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
+                        else StatusPill(stringResource(R.string.payout_pending), PillTone.Amber)
+                        when (p.election) {
+                            "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
+                            "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
+                            "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                        }
                     }
                 }
             }
@@ -460,19 +785,41 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
     }
 }
 
+/** I5 Statement: money in is plus, money out or lost is minus. */
 @Composable
-private fun Badge(icon: ImageVector) {
-    Box(Modifier.size(36.dp).clip(CircleShape).background(Ims.LimeSoft), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(19.dp))
+fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, onSignedOut: () -> Unit, onBack: () -> Unit) {
+    PageFrame(stringResource(R.string.statement_title), session, onBack, art = "ill_statement") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows) { l ->
+                RowCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Title(l.label)
+                            Muted(listOfNotNull(l.date, l.project).joinToString(" · "))
+                        }
+                        val negative = l.amount.trim().startsWith("-")
+                        Text(
+                            (if (negative) "" else "+") + Money.full(l.amount, l.currency),
+                            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            color = if (negative) Ims.Red else Ims.LimeDeep,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-// The investor pages (I2–I6) are in ui/investor/InvestorScreens.kt, in the investor side's own look.
-
-/** Opens a downloaded file (in the app's private cache) with an app on the phone that can show it. */
-internal fun openFile(context: Context, file: File, noApp: String) {
-    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(context, noApp, Toast.LENGTH_LONG).show() }
+/** I6 Documents: tap to download into the app's private cache and open. */
+@Composable
+fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit) {
+    val open = rememberDocumentOpener(download)
+    PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
+        Loadable(load, onSignedOut) { rows ->
+            CardList(rows, header = {
+                BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+            }) { d -> DocumentLine(d, open) }
+        }
+    }
+    open.ErrorDialog()
 }

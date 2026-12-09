@@ -1,10 +1,14 @@
 package com.zamzamint.ims.ui.pages
 
 import android.app.LocaleManager
-import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +28,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,23 +51,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.ProfileInfo
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.auth.ImsField
 import com.zamzamint.ims.ui.auth.SubmitButton
 import com.zamzamint.ims.ui.auth.errorText
+import com.zamzamint.ims.ui.components.BentoCard
+import com.zamzamint.ims.ui.components.LimeAvatar
+import com.zamzamint.ims.ui.components.LimeHighlightCard
+import com.zamzamint.ims.ui.components.MetricTile
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
-import com.zamzamint.ims.ui.components.SoftCard
+import com.zamzamint.ims.ui.components.SoftListRow
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.home.erpRoleLabel
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -64,86 +90,142 @@ import kotlinx.coroutines.launch
  * the server, its reason shown as it is).
  */
 
-/** C9: the "More" tab — profile, language, sign out. */
+/** C9: the "More" tab — profile, language, sign out, and a quiet corner switch between Owner 3D & Staff ERP. */
 @Composable
-fun MoreScreen(session: Session, onProfile: () -> Unit, onSignOut: () -> Unit, onBack: (() -> Unit)?) {
+fun MoreScreen(
+    session: Session,
+    officeMode: OfficeMode,
+    onSwitchOfficeMode: (() -> Unit)?,
+    onProfile: () -> Unit,
+    onSignOut: () -> Unit,
+    onBack: (() -> Unit)?,
+    onNotifications: (() -> Unit)? = null,
+) {
+    val user = session.user
     PageFrame(stringResource(R.string.more_title), session, onBack) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MoreRow(Icons.Rounded.Person, stringResource(R.string.profile), stringResource(R.string.profile_and_password), onProfile)
-            LanguageCard()
-            MoreRow(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.sign_out), null, onSignOut)
-        }
-    }
-}
-
-@Composable
-private fun MoreRow(icon: ImageVector, title: String, note: String?, onClick: () -> Unit) {
-    SoftCard(Modifier.fillMaxWidth().pressable(onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(icon)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
-                if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
-        }
-    }
-}
-
-@Composable
-private fun RoundIcon(icon: ImageVector) {
-    Box(Modifier.size(40.dp).clip(CircleShape).background(Ims.LimeSoft), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(21.dp))
-    }
-}
-
-/**
- * Bangla / English for this app only (Android 13+ per-app language, no extra library).
- * Older phones follow the phone's own language.
- */
-@Composable
-private fun LanguageCard() {
-    val context = LocalContext.current
-    SoftCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.Rounded.Language)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
-                val current = appLanguage(context)
-                if (current != null) {
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LanguageChip(stringResource(R.string.language_bangla), current == "bn") { setAppLanguage(context, "bn") }
-                        LanguageChip(stringResource(R.string.language_english), current != "bn") { setAppLanguage(context, "en") }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Bento: who is signed in (left), and two small facts (right).
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BentoCard(Modifier.weight(1.1f).fillMaxHeight(), onClick = onProfile, padding = PaddingValues(14.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        LimeAvatar(user.name, 68.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(6.dp))
+                        StatusPill(sideLabel(user.role, user.erpRole, user.isOwner), PillTone.Lime, compact = true)
                     }
-                } else {
-                    Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetricTile(
+                        user.companies.size.takeIf { it > 0 }?.toString() ?: "1",
+                        stringResource(R.string.companies_title), Icons.Rounded.Apartment, Pastel.Mint, Modifier.fillMaxWidth(),
+                    )
+                    MetricTile(
+                        stringResource(if (user.role == AppRole.Investor) R.string.view_portal else if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
+                        stringResource(R.string.view_label), Icons.Rounded.Dashboard, Pastel.Sky, Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            // Three small soft tiles: profile, notifications, sign out.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SmallTile(Icons.Rounded.Person, Pastel.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), Modifier.weight(1f), onProfile)
+                SmallTile(Icons.Rounded.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), Modifier.weight(1f), onNotifications)
+                SmallTile(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), Modifier.weight(1f), onSignOut)
+            }
+            // Language as the soft lime highlight card with white pill buttons.
+            LanguageCard()
+            SoftListRow(Icons.Rounded.Person, Pastel.Lime, stringResource(R.string.profile), subtitle = stringResource(R.string.profile_and_password), onClick = onProfile)
+            if (onSwitchOfficeMode != null) {
+                // Quiet, unhighlighted corner switch (owner, 2026-12-08).
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.7f))
+                            .border(1.dp, Color.White, CircleShape)
+                            .pressable(onSwitchOfficeMode)
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(if (officeMode == OfficeMode.Owner) R.string.switch_to_staff_erp else R.string.switch_to_executive),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Ims.TextMuted,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** The app's own language ("bn" / "en"), or null before Android 13 (the phone's language is used). */
-internal fun appLanguage(context: Context): String? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val manager = context.getSystemService(LocaleManager::class.java)
-    return manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-        ?: context.resources.configuration.locales.get(0).language
-}
-
-internal fun setAppLanguage(context: Context, tag: String) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+@Composable
+private fun SmallTile(icon: ImageVector, tone: Pastel, title: String, note: String, modifier: Modifier, onClick: (() -> Unit)?) {
+    BentoCard(modifier, onClick, padding = PaddingValues(horizontal = 8.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            PastelBadge(icon, tone, 40.dp)
+            Spacer(Modifier.height(8.dp))
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(note, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
-private fun LanguageChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).background(if (selected) Ims.Lime else Ims.SurfaceDim).pressable(onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+private fun sideLabel(role: AppRole, erpRole: String?, isOwner: Boolean): String =
+    if (role == AppRole.Office) erpRoleLabel(erpRole, isOwner) else stringResource(R.string.side_investor)
+
+/**
+ * Bangla / English for this app only (Android 13+ per-app language, no extra library),
+ * as the soft pastel-lime highlight card with white pill buttons. Older phones follow the phone.
+ */
+@Composable
+private fun LanguageCard() {
+    val context = LocalContext.current
+    LimeHighlightCard(Modifier.fillMaxWidth()) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(Icons.Rounded.Language, Pastel.Lime, 42.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+            }
+            Spacer(Modifier.height(12.dp))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val manager = context.getSystemService(LocaleManager::class.java)
+                val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
+                    ?: context.resources.configuration.locales.get(0).language
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LanguageChip(stringResource(R.string.language_bangla), current == "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
+                    LanguageChip(stringResource(R.string.language_english), current != "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("en") }
+                }
+            } else {
+                Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChip(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(if (selected) Color.White else Color.White.copy(alpha = 0.45f))
+            .pressable(onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selected) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
         Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
     }
 }
@@ -161,32 +243,48 @@ fun ProfileScreen(
     PageFrame(stringResource(R.string.profile), session, onBack) {
         Loadable(load, onSignedOut) { p ->
             Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SoftCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(p.name, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, modifier = Modifier.weight(1f))
-                            StatusPill(stringResource(if (p.role == AppRole.Office) R.string.side_office else R.string.side_investor), PillTone.Lime)
+                // Hero: avatar, name and role on the soft lime card.
+                LimeHighlightCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LimeAvatar(p.name, 72.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(8.dp))
+                            Box(Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                                Text(sideLabel(p.role, p.erpRole, p.isOwner), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ims.Ink, maxLines = 1)
+                            }
                         }
-                        p.phone?.let { DetailLine(stringResource(R.string.field_phone), it) }
-                        p.email?.let { DetailLine(stringResource(R.string.field_email), it) }
+                    }
+                }
+                // Contact details as two soft Bento tiles.
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DetailTile(Icons.Rounded.Phone, Pastel.Mint, stringResource(R.string.field_phone), p.phone ?: "—", Modifier.weight(1f).fillMaxHeight())
+                    DetailTile(Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.field_email), p.email ?: "—", Modifier.weight(1f).fillMaxHeight())
+                }
+                BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PastelBadge(Icons.Rounded.Info, Pastel.Neutral, 36.dp)
+                        Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.profile_change_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                     }
                 }
                 PasswordCard(session, p.role, changePassword, onPasswordChanged, onSignedOut)
-                Spacer(Modifier.height(24.dp))
             }
         }
     }
 }
 
 @Composable
-private fun DetailLine(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+private fun DetailTile(icon: ImageVector, tone: Pastel, label: String, value: String, modifier: Modifier) {
+    BentoCard(modifier, padding = PaddingValues(14.dp)) {
+        PastelBadge(icon, tone, 40.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -198,37 +296,6 @@ private fun PasswordCard(
     onPasswordChanged: (Session) -> Unit,
     onSignedOut: () -> Unit,
 ) {
-    SoftCard(Modifier.fillMaxWidth()) {
-        PasswordForm(session, role, changePassword, onPasswordChanged, onSignedOut)
-    }
-}
-
-/**
- * The password change itself (current + new + again, the ERP's own rules), without its card,
- * so the investor side can show it in its own look. [title], [rule] and [submit] are drawn by the caller's style.
- */
-@Composable
-internal fun PasswordForm(
-    session: Session,
-    role: AppRole,
-    changePassword: suspend (String, String, String) -> Session,
-    onPasswordChanged: (Session) -> Unit,
-    onSignedOut: () -> Unit,
-    title: @Composable () -> Unit = { Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, color = Ims.Ink) },
-    rule: @Composable () -> Unit = { Text(stringResource(R.string.password_rule), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted) },
-    submit: @Composable (text: String, busy: Boolean, onClick: () -> Unit) -> Unit = { t, b, c -> SubmitButton(t, b, c) },
-    field: @Composable (value: String, onChange: (String) -> Unit, label: String) -> Unit = { v, c, l -> ImsField(v, c, l, password = true) },
-    // A message under the fields: an error (red) or the "password changed" note.
-    message: @Composable (text: String, isError: Boolean) -> Unit = { t, err ->
-        if (err) {
-            ErrorLine(t)
-        } else {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.LimeSoft).padding(12.dp)) {
-                Text(t, color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    },
-) {
     var current by remember { mutableStateOf("") }
     var new by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -238,39 +305,49 @@ internal fun PasswordForm(
     var done by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        title()
-        if (session.sample) {
-            Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-            return@Column
-        }
-        field(current, { current = it; done = false }, stringResource(R.string.field_current_password))
-        field(new, { new = it; done = false }, stringResource(R.string.field_new_password))
-        field(confirm, { confirm = it; done = false }, stringResource(R.string.field_confirm_new_password))
-        // The investor portal's rule; staff follow the website's own password rule (the server says which is missing).
-        if (role == AppRole.Investor) rule()
-        (localError?.let { stringResource(it) } ?: error?.let { errorText(it) })?.let { message(it, true) }
-        if (done) message(stringResource(R.string.password_changed_note), false)
-        submit(stringResource(R.string.action_reset_password), busy) {
-            localError = when {
-                current.isBlank() || new.isBlank() -> R.string.error_fill_all
-                new != confirm -> R.string.error_passwords_differ
-                else -> null
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(Icons.Rounded.Lock, Pastel.Lavender, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
             }
-            if (localError != null) return@submit
-            busy = true
-            error = null
-            scope.launch {
-                runCatching { changePassword(current, new, confirm) }
-                    .onSuccess { s ->
-                        current = ""; new = ""; confirm = ""
-                        done = true
-                        onPasswordChanged(s)
-                    }
-                    .onFailure { e ->
-                        if ((e as? com.zamzamint.ims.data.AppException)?.error == com.zamzamint.ims.data.AppError.SignedOut) onSignedOut() else error = e
-                    }
-                busy = false
+            if (session.sample) {
+                Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                return@Column
+            }
+            ImsField(current, { current = it; done = false }, stringResource(R.string.field_current_password), password = true)
+            ImsField(new, { new = it; done = false }, stringResource(R.string.field_new_password), password = true)
+            ImsField(confirm, { confirm = it; done = false }, stringResource(R.string.field_confirm_new_password), password = true)
+            // The investor portal's rule; staff follow the website's own password rule (the server says which is missing).
+            if (role == AppRole.Investor) Text(stringResource(R.string.password_rule), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+            ErrorLine(localError?.let { stringResource(it) } ?: error?.let { errorText(it) })
+            if (done) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Pastel.Lime.bg).padding(12.dp)) {
+                    Text(stringResource(R.string.password_changed_note), color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            SubmitButton(stringResource(R.string.action_reset_password), busy) {
+                localError = when {
+                    current.isBlank() || new.isBlank() -> R.string.error_fill_all
+                    new != confirm -> R.string.error_passwords_differ
+                    else -> null
+                }
+                if (localError != null) return@SubmitButton
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { changePassword(current, new, confirm) }
+                        .onSuccess { s ->
+                            current = ""; new = ""; confirm = ""
+                            done = true
+                            onPasswordChanged(s)
+                        }
+                        .onFailure { e ->
+                            if ((e as? com.zamzamint.ims.data.AppException)?.error == com.zamzamint.ims.data.AppError.SignedOut) onSignedOut() else error = e
+                        }
+                    busy = false
+                }
             }
         }
     }

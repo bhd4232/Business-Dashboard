@@ -143,22 +143,34 @@ fun FinFrame(
 ) {
     FinBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp)) {
-                if (onBack != null) {
-                    Box(Modifier.align(Alignment.CenterStart)) {
-                        CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
+            if (action == null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp)) {
+                    if (onBack != null) {
+                        Box(Modifier.align(Alignment.CenterStart)) {
+                            CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
+                        }
                     }
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Fin.Ink,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 60.dp),
+                    )
                 }
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Fin.Ink,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 60.dp),
-                )
-                if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
+            } else {
+                // With a page action (e.g. "+ New request") the title sits beside the back button so the two never overlap.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (onBack != null) {
+                        CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(title, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    action()
+                }
             }
             if (sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleTag() }
             content()
@@ -267,7 +279,8 @@ fun RowScope.QuickAction(icon: ImageVector, label: String, highlighted: Boolean,
             Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text(label, color = Fin.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 16.sp)
+        // One line: a long word ("Transactions") shrinks a little instead of breaking in the middle.
+        Text(label, color = Fin.Ink, fontSize = if (label.length > 10) 11.5.sp else 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 

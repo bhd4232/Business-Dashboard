@@ -1,24 +1,108 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS Android app — every Staff page in the Staff look.** The shared page pieces (page frame, cards, lime card, badges, rows, chips, pills, search, empty state, summary, Investment-center header, 3D pictures) now ask one Staff switch and draw the Staff look when the office mode is Staff; line icons replace the rounded ones and 3D pictures are left out there. So every remaining Staff page — order / product / purchase / e-mail details and forms, Customers, Inbox, and all Investment-office pages (Investors, Projects, Groups, KYC, Money, Requests, Drafts, Proposals, Support, Settlements, Capital, Batches, Updates, Feed, Invites, Profit, Documents, All companies, Investment center) — matches the Staff Home. The switch is off for the CEO and the Investor side, so nothing changes there; no page logic changed.
+- **IMS Android app — Staff look for the navbar pages (Staff side only).** Approvals, Notifications, More and Profile now open in the Staff look when the office mode is Staff (they still showed the executive look). Same to-do keys, notification list, language switch, quiet view switch and password-change steps as before; the CEO keeps the old pages. 4 new `staff_*` strings in English and Bangla.
+- **IMS Android app — Staff look for the remaining pages (Staff side only).** Products, Courier (bookings, fraud check, returns), Email & SMS (with compose), Resellers (list, payouts), Stock (adjust, transfer), Purchases and Suppliers now open in the new Staff look when the office mode is Staff: two-tone title, chips, summary boxes counted from the loaded list, rounded rows with pastel line icons, black action pills. Same APIs, actions and `can_*` / permission checks as before; the CEO keeps the old pages. 15 new `staff_*` strings in English and Bangla.
+- **IMS Android app — new Staff portal look (Staff side only).** Staff Home rebuilt to the owner-approved sample (`docs/mobile-app/staff-design/`): greeting with role and company, Today / 7 days / month chips, one lime "sales" card (period sales, collected today, customer due), module grid with line icons and counts (new orders, low stock), "Orders by stage" chart, Investment office rows. New floating pill navbar for the Staff side, and Staff-only versions of the Sales report and Orders pages. All figures come from the existing `office/reports/sales` and `office/orders` APIs with the same permission checks; the CEO 3D home, the CEO's ERP pages and the Investor side are unchanged. New strings `staff_*` in English and Bangla.
+
+- **IMS app: the investor's Profit history shows what the website shows.** Each payout now also has the capital returned (or "Stays invested"), the payment reference and the investor's choice for the next cycle (Withdraw / Reinvest / Partial reinvest), from the same `InvestorPortfolio::payouts` rows as the web's Payouts page. The payment screenshot is still website-only.
+- **IMS app: built-in e-mail inbox for the executive (owner, 2026-12-08).** "Email inbox" is now the first row of "More work" on the CEO home. It uses the website's mailboxes (connected by the owner in "Email inbox settings") and the web's permissions: `crm.view` to read, `crm.manage` to answer or write.
+  - **Inbox:** unread count, number of mailboxes and conversations, Inbox / Sent, a chip per mailbox with its unread count, search, and each conversation with its mailbox.
+  - **One conversation:** the subject, the contact and the mailbox, the messages as bubbles (ours in lime), and a reply box at the bottom.
+  - **Write:** pick the mailbox to send from, then to, subject and message.
+  - Server: each thread row in `GET office/email/threads` now carries `mailbox_id`.
+- **IMS app: Investment area arranged by investor group (owner, 2026-12-08).** Read only, permission `investments.view`, numbers from the web's group pages:
+  - **Investment Center:** big tiles "Groups" and "Investors", then "Profit distribution" and "All projects"; documents & agreements are now a small icon at the top.
+  - **Groups:** money in groups now, running / taking money / closed; a list (each group with its current project, days left, members and a bar of investors' money against the company's top-up) or a timeline of every group's projects over six months. A person can pin groups to the top; pins stay on that phone.
+  - **One group:** summary, the web's late-cycle note, projects (open one to see it), members as a 5-column table (name, group, money, status, KYC; who leaves after which project), and the office note, marked "investors never see this".
+  - **One project:** the money as a 3D ring (investors' money and the company's top-up), days left, the profit split and a link to its group.
+  - **Investors:** group chips and a 5-column table instead of long cards; a chip shows that group's members with their money in the group.
+  - **Profit distribution:** pick a group to see its settlements, the investors' share, what is still to check and what is still to send; with no group picked, what is waiting in every group.
+  - Server: new `OfficeGroupsController` (`GET office/groups`, `GET office/groups/{company}/{id}`); investor rows carry their groups, project and settlement rows their group, project rows the company's top-up and the split.
+- **IMS app: company investors, nominees and new projects from the phone.** By the web's own rules (`investments.manage`):
+  - **Add investor** asks "Person or Company". A company needs its trade licence, TIN and authorised representative (name, designation, NID, phone); the licence and TIN belong to one investor only; licence, TIN and representative NID copies are scanned and saved under their own paper categories; a company has no nominees.
+  - **Nominees:** a person can get up to five nominees when added, and "Edit nominees" on the investor's page replaces the whole list; with more than one, the shares must add up to 100 (`NomineeService`).
+  - **New project** ("+" on Projects): name, deal, duration (2 / 6 / 12 months or custom days), dates, target, status (not "Settled") and the profit split, which must add up to 100; the code is made on save. Fund sources, the investment window, a linked purchase and the company's own money stay on the website.
+- **IMS app: the Investment area made whole for the executive.**
+  - **Investors:** the list has a Bento summary (total; KYC done / to check / missing) and a "+" with two choices: send an invite, or add the investor by the office. Adding uses the web's New investor rules: `investments.manage`; a person only; name, phone and NID required; one phone and one NID per company; the NID front and back are scanned with Google's document scanner and saved as "investor_nid" papers in private storage.
+  - **One investor:** details (masked ID), KYC (opens the KYC review), nominees, payment accounts, papers (only `investments.manage`, every download logged) and investments, all on one page.
+  - **Projects:** a project opens its investors and papers, and can write a project update.
+  - **"Profit distribution"** opens the steps in the web's order: proposals, settlements, payout batches, capital returns, money to confirm.
+  - **"Documents"** lists every investment paper.
+  - **CEO home:** the office tools moved from the Approvals tab to the CEO home, between "Today's work" and "Go to Dashboard".
+  - **Sample mode:** 10 investors and 5 projects.
+
+  Under the hood: new `OfficeInvestorManageController` (`office/investors/new-options`, `POST office/investors/{company}`, `office/documents`, `office/documents/{company}/{id}/download`), `MobileAppOfficeInvestorManageTest` (4 tests), `InvestmentManageScreens.kt`, 43 new Android bilingual keys.
+- **IMS app: merged the second agent's Feed (I8) and Bento investor home;** the home's KYC and Agreements tiles open their pages.
+- **IMS app: live CEO Website tile and Website page (O21).** The CEO home's Website tile now shows ONLINE / OFFLINE from the ERP's own rules (store site: the company is active and has a `domain`, as `ResolveCompanyFromDomain` serves it; Next.js site: "Enable Next.js site API" in its Storefront Settings row, as `EnsureNextjsSiteEnabled` checks), and "soon" only when no website is set up. Tapping it opens a read-only Website page: each company's sites with their domain and status, today's website orders and sales, and orders waiting to be confirmed (`storefront` / `offer` sources, as `ReportService`). Only people who may open Storefront Settings on the web (`settings.manage`) can open it; switching a site on or off stays on the web. New `OfficeWebsiteController` (`GET /api/v1/app/office/website`), `MobileAppOfficeWebsiteTest` (4 tests), `WebsiteScreens.kt`, 9 new Android bilingual keys, `docs/mobile-app/WEBSITE-TILE-PLAN.md`.
+- **IMS app: Investor Portal phase 2, part 3 — KYC (I11) with Google's document scanner and accepting agreements (I6) on the phone.** Investors scan the front and back of the NID card with Google's on-device ML Kit Document Scanner (edges found, straightened and cropped on the phone; falls back to the camera when Google Play services cannot run it), take a selfie, and send them through the same `KycService` as the web IMS KYC page (only companies where IMS is live; NID number and date of birth asked only when missing). Agreements waiting to be accepted are shown in full with "I have read and agree" (`AgreementService::accept`, time, IP and device recorded); accepted ones can be read again. Both open from My details.
+- **IMS app: Investor Feed (I8) and Investor Home Soft Bento redesign.** Investors and channel partners (`portalRole = holder`) can now read published company feed posts (pinned first, newest first, up to 30; opening records `seen`), view authenticated post photos, like/unlike, post comments (other investors' comments remain unnamed), and delete their own comments via `FeedService` across IMS-live companies (`InvestorFeedController`, 5 routes under `/api/v1/app/investor/feed*`, `MobileAppInvestorFeedTest`, `InvestorFeedScreens.kt`, 20 new Android bilingual keys). Redesigned `InvestorHomeScreen` in the approved Soft Minimalist + Bento Grid + Subtle Liquid Glass style (`DESIGN.md` §9) with a pastel-lime capital highlight Bento card, 2-column profit KPIs, and a 2-column Bento tile grid adding Feed, KYC, and Agreements tiles.
+- **IMS app: Investor Portal phase 2, part 2 — Support (I9) and My details / nominees / payment accounts (I10) on the phone.** Investors can read their conversations with the office (opening one marks it read), ask a new question (optionally about one of their projects) and answer, in every company where IMS is live — the same `SupportService` as the web IMS portal Support page. "My details" shows what the company holds (read-only; a change goes through the office, as on the web Profile page; the investor ID shows only its last 4 characters), the nominees (view only — changing them stays on the website), and the payment accounts in every company; a new bank or mobile-banking account is sent with `InvestorBankAccountService::add()` and waits for the company's approval. New `InvestorAccountController` with 6 routes under `/api/v1/app/investor/` (POST routes throttled), `MobileAppInvestorAccountTest` (6 tests), `InvestorAccountScreens.kt`; the support chat screen is shared with the office side and its bubbles are now soft (no dark slab); two more investor home tiles; 33 new Android bilingual keys.
+- **IMS app: Investor Portal phase 2, part 1 — "My businesses" (I12) and "Requests" (I7) on the phone.** Investors see each business they invest in with that company's own figures in its own currency (capital at work, total invested, profit received and due, commission due for channel partners; never added across companies), and their requests with the company's answer. They can send a new request — add money (top-up), withdrawal notice, emergency withdrawal (only when the company allowed it), payout choice (withdraw / reinvest / partial reinvest; reinvested money stays in the payout's company) or a question (only while IMS is not live) — and cancel a pending one. Same choices, rules and `InvestorRequestService` as the web `/investor` Requests page; every choice keyed `<company id>:<key>` and all choices of one request must belong to one company. New `InvestorRequestsController` with 5 routes under `/api/v1/app/investor/` (POST routes throttled), `MobileAppInvestorRequestsTest` (5 tests), `InvestorRequestScreens.kt`, two new tiles on the investor home, 31 new Android bilingual keys.
+- **IMS app: final 4 Staff ERP modules — Sales Reports, Courier & Fraud Check, Email & SMS, and Resellers (all 8/8 ERP modules live).** Staff Workspace now exposes all 8 core ERP modules from the phone with the ERP's own services and permissions: (1) **Sales Reports** (`OfficeReportsController`, `reports.view`, today/week/month per-company revenue, orders, dues, net profit via `ReportService` and top products); (2) **Courier & Fraud Check** (`OfficeCourierController`, `sales.view` / `sales.update`, parcel bookings list with one-tap `CourierManager::sync()`, phone fraud check via `ExternalCourierFraudService` + local order history, and courier returns completion via `CourierService::updateStatus()`); (3) **Email & SMS** (`OfficeEmailSmsController`, `crm.view` / `crm.update`, mailbox-scoped threads via `EmailMailboxAccess`, reply & compose via `OutboundEmailService`, plus SMS logs and broadcasts summary); (4) **Resellers** (`OfficeResellersController`, `sales.view` / `sales.update`, reseller list with approve/reject matching `ResellersTable`, plus payout requests with approve/reject matching `ResellerPayoutRequestResource`). Also fixed `CourierBooking` tracking column mapping (`tracking_id`) in `OfficeOrdersController`. 17 new routes in `routes/api.php` (all POST routes throttled), 18 new server bilingual keys, 41 new Android bilingual keys, `OperationsScreens.kt`, `MobileAppReportsCourierApiTest` and `MobileAppEmailResellersApiTest`.
+- **IMS app: ERP Products module (list, detail, quick edit, add product with camera/gallery photo).** Active ERP staff with `inventory.view` can browse and search products (filter by All, Low stock, Coming soon) and view full pricing, stock, and variations. Staff with `inventory.create` can add a new product from the phone with a camera/gallery photo (resized to 1600 px upright JPEG, stored via `CompanyMedia`), Bangla/English names, category, cost/sale price, and opening stock recorded through `Product::setStockFromProductForm()` (`StockMovement` ledger). Staff with `inventory.update` can quick-edit prices, reorder level, and active status, or upload a new photo. New `OfficeProductsController` with 6 routes under `/api/v1/app/office/`, `MobileAppProductsApiTest`, `ProductsScreens.kt`, 21 new Android bilingual string keys.
+- **IMS app: ERP Inventory, Purchases, Suppliers & live CEO Warehouse tile (O20).** `OfficeController::home()` now calculates live `warehouse_in_stock` (active products with `stock > 0`) and `warehouse_in_transit` (open import purchases or in-transit shipments) across the user's open companies, and tapping the 3D Warehouse tile opens the new Inventory screen. New `OfficeInventoryController` with 7 routes under `/api/v1/app/office/`: stock list by warehouse with low-stock filter (`inventory.view`), stock adjustment / damage recording (`StockMovement`, `inventory.update`), warehouse-to-warehouse transfer (`WarehouseTransferService`, `inventory.update`), purchases list & 8-step import flow detail with step advance (`PurchaseWorkflowService::transition()`, `purchasing.view` / `purchasing.update`), and suppliers list (`purchasing.view`). New `InventoryScreens.kt`, `MobileAppInventoryApiTest`, 6 server bilingual keys, 20 Android bilingual keys.
+- **IMS app: ERP Orders & Customers part 2 — quick order creation, courier booking, handover, summary PDF share and customer due payments.** Staff with `sales.create` can create confirmed orders from the phone (picking an existing customer or creating/restoring one via `Customer::matchOrRestore()`, selecting products with live stock checked by `OrderStockCheckService`, delivery method, shipping/discount, optional advance) and record customer ledger payments (`CustomerPayment`, validated against due amount). Staff with `sales.update` can book a courier (`CourierManager::create()`, respecting `courierBookingBlocker()`) or mark instant/pickup orders handed over (`OrderDeliveryService::markHandedOver()`). Staff with `sales.view` can download and share the 1-page order summary PDF (`OrderSummaryCardPdfService`) via Android's share sheet. 6 new routes in `OfficeOrdersController`, 6 new server bilingual keys, 21 new Android bilingual keys, `CreateOrderScreen` + dialogs in `OrdersScreens.kt`, expanded `MobileAppOrdersApiTest`.
+- **IMS app: ERP Orders & Customers on the phone (Staff Workspace module 1).** Active ERP staff with `sales.view` (including `sales_staff` without `ims.office.access`) can now browse and search orders across their assigned companies with status filter counts (`All`, `Confirmed`, `Processing`, `Shipping`, `Completed`), open order details (customer with one-tap call, items, bill totals, courier tracking, payments), advance or change workflow stages (`sales.update`, through `OrderStatusWorkflowService::transition()`, enforcing required reasons for `cancelled`/`returned`/`refunded`), record partial/final order payments (`sales.update`, validating against due amount and syncing ledgers via `OrderPayment` + `OrderDeliveryService::completeWhenSettled()`), and browse/view customers with `CustomerOrderSummaryService` totals and recent orders. New `OfficeOrdersController` with 6 routes under `/api/v1/app/office/`, `MobileAppOrdersApiTest`, `OrdersScreens.kt`, 32 new bilingual string keys in `values/strings.xml` + `values-bn/strings.xml`.
+- **IMS app: owner vs office staff role split, Staff ERP workspace and quiet view switcher.** Per owner decision (2026-12-08, `APP-VISION.md` §1 & `ROLE-SPLIT.md`), active ERP staff (including `sales_staff` and `inventory_staff` with company access) can now sign in to the app alongside Super Admins, Managers and Accountants. `AuthController` and `ProfileController` now include `is_owner`, `erp_role`, `has_ims_access` and `permissions` via `MobileAppStaffAccess`, while IMS-only `/api/v1/app/office/*` routes remain guarded by `EnsureMobileImsOfficeAccess` (`403 no_permission` without `ims.office.access`; bell `notifications` works for all staff). In `ims-app/`, Super Admins land on the 3D Executive Command Center and other staff land on the new clean, non-3D **Staff Workspace** (`StaffHomeScreen.kt`) with permission-gated ERP modules and (for IMS-enabled staff) quick IMS links. Eligible office users (`isOwner` or `hasImsAccess`) can switch between Executive View and Staff ERP via an unhighlighted button in the corner of the More screen. Debug sample mode adds "Open as Staff". 21 new bilingual string keys in `values/strings.xml` + `values-bn/strings.xml`; `MobileAppApiTest` updated and expanded.
+- **IMS app: project updates, feed posts, investor invites and all companies on the phone (phase 2: O17, O18, O19).** Office staff can write a project update with up to 12 photos taken with the phone's camera or picked from the gallery and show a hidden update to investors; write a feed post with up to 6 pictures; invite an investor by mobile number or e-mail and share the join link by WhatsApp, SMS or any app (or copy it), or cancel an unused invite; and see each company's own figures in its own currency. Same permissions and services as the web (`ProjectUpdateService`, `FeedService`, `InviteService`, `AllCompaniesFigures`); pinning, closing or hiding comments and deleting a post stay on the website. New `OfficeOutreachController` with 9 routes under `/api/v1/app/office/`, 9 new bilingual keys, `MobileAppOutreachApiTest`.
+- **IMS app: settlements, capital returns and payout batches on the phone (phase 2: O11, O12, O13).** Office staff can confirm a draft settlement and mark a single investor payout paid; see capital due within 30 days and pay it back (amount, day, money account, method, reference, note and an optional picture or PDF proof) or void a wrong entry; and approve a payout batch (not the person who made it), record it as paid, cancel it or mark one payment failed. Same permissions and services as the web (`SettlementService`, `PayoutCompletionService`, `CapitalReturnService`, `PayoutBatchService`); settling a project, making a batch and its CSV stay on the website. New `OfficeMoneyOutController` with 13 routes under `/api/v1/app/office/`, 6 new bilingual keys, `MobileAppMoneyOutApiTest`.
+- **IMS app: profit proposals and support messages on the phone (phase 2: O10, O16).** Office staff can accept a profit proposal, enter the profit by hand or dismiss it (a loss asks who bears it and why, as on the website; the result is a draft settlement confirmed on the website), and read and answer investors' support conversations, or close them. Same permissions and services as the web pages (`ProfitProposalResource` / `ProposalService`, `SupportThreadResource` / `SupportService`); new `OfficeProposalSupportController` with 8 routes under `/api/v1/app/office/`, 9 new bilingual keys, `MobileAppProposalSupportApiTest`.
+- **IMS app: KYC review, investor requests and new applications on the phone (phase 2: O9, O14, O15).** From the Office work tab, staff can now open the KYC waiting for review (the three pictures, the checklist with green ticks and red crosses, and Approve / Turn down with a reason), the investor requests (answer a question, approve a withdrawal notice or a payout choice, reject any request with a reason; a top-up or an emergency withdrawal needs the money details, so the app says to approve it on the website) and the new applications (confirm one that is ready; reject an application from the investor portal with a reason; fixing a draft stays on the website). The same permissions and the same steps as the office website; KYC pictures are shown from memory only and every opening is logged.
+
+### Technical Notes
+
+- **IMS app investor look:**
+  - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
+  - `MainActivity` sends the investor role to these screens, wraps the investor side in `FinTheme` and sets `LocalFinLook`.
+  - `ui/investor/FinLook.kt`: `LocalFinLook` and the Fin drawing of every shared piece. Each shared piece in `SoftBento.kt`, `Components.kt` (also `InkButton`, the "Try again" button) and `PageFrame` got one guard line next to its Staff guard, the same pattern the owner approved for `LocalStaffLook`. Off for CEO and Staff.
+  - `ui/investor/FinSupport.kt`: the language switch, file opening and the password form for the investor pages, so the shared `AccountScreens.kt` / `Pages.kt` stay as the Staff branch left them.
+  - The older investor screens (`InvestorHomeScreen`, `MyProjectsScreen`, `PayoutsScreen`, `StatementScreen`, `DocumentsScreen` …) are no longer routed for investors; their files are left in place for now.
+  - Merged `feature/ims-app-staff-design` (normal merge, which brings the investor feed, requests, KYC, agreements, support and my-details pages and the Staff look) into this branch.
+  - 24 new strings in `values` + `values-bn` (`fin_*`).
+  - Sample data (debug builds only) has more investor rows so the lists can be previewed.
+
+- IMS Android app (Staff portal): design plan and sample screens for the new Staff look (pill navbar, analytics cards, line icons) in `docs/mobile-app/staff-design/`, with the owner's reference images in `docs/mobile-app/references/staff-samples/`. Documentation only; no app code changed yet.
+
+- **IMS app: ERP JSON decoding unit tests and Staff ERP Bangla user guide (helper tasks খ–ঙ completed).** Added 15 JVM unit tests in `ApiJsonOrdersTest.kt`, `ApiJsonInventoryProductsTest.kt`, and `ApiJsonOperationsTest.kt` locking server JSON decoding, decimal money strings, omitted nullable fields, and unknown server keys across Orders/Customers, Inventory/Purchases/Suppliers, Products, Sales Reports, Courier/Fraud Check, Email/SMS, and Resellers DTOs; added section §৬ ("অফিস কর্মচারীর ERP (৮টি মডিউল)") with exact Bangla button labels and the Executive/Staff switcher note to `docs/mobile-app/USER-GUIDE-BN.md`.
+- **IMS app: final approved end-to-end design style locked into repo rules for all agents — Soft Minimalist + Bento Grid + Subtle Liquid Glass.** Per owner confirmation (2026-12-08), saved soft-lime Bento Grid & top-glow reference screens (`07-soft-lime-bento-minimalist.jpg`, `08-soft-lime-top-glow-minimalist.jpg`) alongside `01`–`06` in `docs/mobile-app/references/cohesive-flow-samples/` and updated `CLAUDE.md` (loaded via `AGENTS.md` across Cursor, Claude Code, Codex and cloud agents), `docs/mobile-app/DESIGN.md` (§9), `CONTEXT.md`, `APP-VISION.md`, `NEXT-SESSION.md` and `AGENT-TASKS.md` so every inner page from Home to the last screen uses Soft Minimalist + Bento Grid + Subtle Liquid Glass (zero harsh/brutal dark slabs, zero bare empty pages).
+- **IMS app: office home / Investment Center / to-do edge-case tests and ERP mobile API design docs (helper tasks 16–19 merged):** `tests/Feature/Api/MobileAppOfficeHomeEdgeTest.php`, `docs/mobile-app/ORDERS-API-PLAN.md`, `docs/mobile-app/PRODUCTS-API-PLAN.md` and `docs/mobile-app/STOCK-API-PLAN.md`; new helper tasks 20–22 added in `AGENT-TASKS.md`.
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
+- **IMS app: JVM unit tests for `Money` formatter** (`ims-app/app/src/test/java/com/zamzamint/ims/data/MoneyTest.kt`) covering `full()` and `short()` across BDT, USD, CNY, unknown currencies, rounding, negatives, and invalid strings.
+- **IMS app: GitHub Actions workflow (`.github/workflows/ims-app.yml`)** builds the debug APK on the self-hosted runner whenever `ims-app/**` changes on push or pull request and uploads it as an artifact.
+- **IMS app: small, separate tasks for helper agents** are listed with ready prompts in `docs/mobile-app/AGENT-TASKS.md` (Money unit tests, CI build of the app, app icon); each works on its own branch so it never touches the main agent's files.
+- **IMS app: bilingual Android strings parity test** (`tests/Feature/ImsAppStringsParityTest.php`) verifying identical keys, matching placeholders, non-empty values, and escaped apostrophes across `values/strings.xml` and `values-bn/strings.xml`.
+- **IMS app: JSON decoding unit tests** (`ims-app/app/src/test/java/com/zamzamint/ims/data/ApiJsonTest.kt`) locking `ProposalList`, `ThreadDetail`, `KycDetail` (tri-state `ok`), `RequestRow`, `DraftRow`, unknown server keys, and decimal money strings.
+- **IMS app CI: run JVM unit tests (`testDebugUnitTest`) before building the debug APK** in `.github/workflows/ims-app.yml`, uploading the HTML test report artifact even on failure (`if: always()`, `continue-on-error: true`).
+- **IMS app: Bangla office user guide** (`docs/mobile-app/USER-GUIDE-BN.md`) documenting current office screens, exact Bangla button labels, role permissions (`super_admin`, `manager`, `accountant`), sample mode, and website-only actions.
+- **IMS app: mobile API route guard test** (`tests/Feature/Api/MobileAppRouteGuardTest.php`) enforcing `AuthenticateMobileApp:office` / `:investor`, an explicit public-route allowlist, and throttle middleware on every mutating `api/v1/app/*` route.
+- **IMS app: investor API isolation feature tests** (`tests/Feature/Api/MobileAppInvestorIsolationTest.php`) verifying same-company and cross-company isolation across projects, payouts, statement, and documents, plus office/investor cross-side refusal.
+
 ### Changed
 
 - **IMS Android app: the investor side has a new look of its own, "Clean Minimal Fintech".** Owner request 2026-12-09, with two reference images (`docs/mobile-app/references/investor-fintech-*`). Three colours: green `#5ED21C`, near-black `#111411` and white. Figures are big and bold, cards are rounded white or black, and filters are pill chips. Every investor page was redrawn:
   - **Home:** the capital at work as one big number with the profit received under it, four quick buttons, four figure cards, a black card whose ring shows running projects, and the newest transactions.
   - **Lists:** My projects, Profit history (filter: all / paid / to be paid), **Transactions** (filter: all / money in / money out, plus search) and Documents, each grouped by day (Today / Yesterday / date).
   - **Other pages:** Project detail, Notifications, More and Profile. The password form on Profile uses the same rounded fields and coloured message boxes.
+  - **The portal's newer pages in the same look:** Feed, My requests and New request, Agreements, KYC, Support (list, new question, conversation), My businesses, My details and Add payment account. Home has a **Services** card with a button for each, and More lists them too.
   - **Bottom bar:** Home · Projects · a round green **Transactions** button in the middle · Notifications (with the unread count) · More.
   - The bell on Home shows the unread count too.
 
   The data and the API are the same as before, and the app still does no money maths. The CEO/office side keeps its Executive Command Center look, and the web `/investor` and `/office` panels are unchanged.
 
-### Technical Notes
+- **IMS app: the 8 Staff ERP pages (Orders & Customers, Products, Inventory, Purchases & Suppliers, Courier, Sales Reports, Email & SMS, Resellers & Payouts) in the Soft Minimalist + Bento Grid + Subtle Liquid Glass style (soft redesign step 2).** Every list page now opens with a Bento summary (`BentoSummary` in `SoftBento.kt`: soft lime highlight card with the page's main number + 1–3 pastel `MetricTile`s, e.g. orders confirmed / shipping / done, low stock, in transit, unread, waiting approvals; Sales Reports shows one per company in that company's own currency, never summed). Cards are soft white surfaces (`SoftSurface` / `SoftPanel` replace the grey 3D `SoftCard` on all inner pages), searches are round soft fields, chips are soft pills, card actions are pastel tint pills, "New" buttons are lime pills, and the dark ink buttons on these pages are lime gradient pills. Figures are counted only from what the API already returns; no new business rules. 24 new bilingual string keys.
+- **IMS app: Approvals, Notifications, Profile and More pages in the final Soft Minimalist + Bento Grid + Subtle Liquid Glass style** (owner-approved design, `DESIGN.md` §9, reference `docs/mobile-app/references/final-inner-pages-soft-bento.webp`). New shared pieces in `ui/components/SoftBento.kt`: pearl page with a pastel-lime top wash, white 24 dp Bento cards, a pastel-lime highlight card with white pill buttons, pastel icon badges, frosted filter chips, and a floating frosted-glass bottom bar where only the active tab has the soft dark pill. Approvals shows a "N Pending / Review next" hero card, 2 + 3 Bento count tiles and soft list rows; Notifications has All / New chips and a summary Bento; More and Profile have an avatar Bento, small tiles and the language highlight card. Every inner page now uses the soft centred header and the soft empty-state card. No business rule or server change.
+- **IMS app: lime/black adaptive launcher icon** with the Business Command crown and bold "Z" on charcoal (`#111311`), plus an Android 13+ themed monochrome icon.
+- **IMS app: real 3D look, as in the owner's reference image.** Owner comparison 2026-12-07 ("mine is 3D and real, yours is flat"). Every tile and card is now a raised plate (white top face over a grey side band, bright top rim, soft shadow); the CEO home tiles are octagons whose inner corner is cut deep so the hub nests in it; the "Business Command" hub is a glossy white dome on a glowing lime rim with a 3D crown; the illustrations fill about 60% of a tile; pills and black buttons are glossy; the hard lime cross behind the hub is replaced by a soft glow. The app now uses the Plus Jakarta Sans font (SIL Open Font License, one 176 KB variable file; Bangla letters use the phone's Bangla font).
+- **IMS app: every page now has the final lime/black look.** List and detail pages (Office work, Money to confirm, Investors, Projects, Notifications, My projects, Profit history, Statement, Documents) get the home screens' header — a round white back button, a big black title and the page's 3D illustration — and a lime arrow on rows that open something. The Office work page and an empty to-do list show the `ill_approvals` illustration; the Statement page and a new Statement card on the investor home show `ill_statement`.
 
-- **IMS app investor look:**
-  - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
-  - `MainActivity` sends the investor role to these screens. The old investor screens in `HomeScreens.kt` / `Pages.kt` are removed, and office screens are unchanged.
-  - Shared pieces were made reusable without changing how the office side looks: `Loadable(retryButton = …)`, `PasswordForm` (split from `PasswordCard`), `appLanguage()` / `setAppLanguage()`, `openFile()`.
-  - 23 new strings in `values` + `values-bn` (`fin_*`).
-  - Sample data (debug builds only) has more investor rows so the lists can be previewed.
+### Fixed
+
+- **IMS app: Investment pages checked on the phone (Nokia G10) and tidied.** The office tiles on the CEO home and the Investment tiles now all have the same height; the "Add" button on the Investors summary is a white pill; the "Add an investor" box is white like the other boxes and its notes are no longer cut off (also the note in the invite box); Projects and Documents now open with a Bento summary (count, running / open / finished); Documents shows one "Download" pill instead of a pill and an arrow; in sample mode a project's investor shares now add up to the project's total.
+- **IMS app: narrow-screen (360 dp Nokia G10) polish on Products filter bar and Login sample buttons.** Verified on physical Nokia G10 against `final-ceo-home-lime.webp`: made the Products filter chip row horizontally scrollable so `+ New product` stays pinned cleanly on narrow screens, centered wrapped text inside the debug Login sample chips, and gave `SampleData.staffUser` full Manager permissions so staff sample preview shows all Manager actions.
+- **IMS app: on a narrow phone (360 dp, e.g. Nokia G10) the centre hub of the CEO home no longer covers the Warehouse tile's "In-Stock / In-Transit" pills.** On narrow screens the hub is smaller, each tile's title and status sit on the side away from the hub, and the two warehouse pills are smaller and stacked.
 
 ## [2.157.0] - 2026-12-07
 
@@ -39,6 +123,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **IMS app:** new table `mobile_app_tokens` (migration `2026_12_06_100000_create_mobile_app_tokens_table`; deploy runs `php artisan migrate`). `mobile_app_tokens.user_id` is listed in `UserTrashService::NOT_RECORDS`. New `App\Models\MobileAppToken`, `App\Http\Middleware\AuthenticateMobileApp`, `App\Http\Controllers\Api\MobileApp\*`, `InvestorBusinessSwitchService::usableCompanyFor()`. Tests: `tests/Feature/Api/MobileAppApiTest.php` (30).
 ## [2.156.0] - 2026-12-07
 
@@ -294,6 +379,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Merge `origin/main` into the ERP design branch: 135 conflicts resolved by keeping the redesigned compact UI and main's Bangla/business changes. Merge-side fixes: removed duplicate `CustomerPaymentResource` labels, added `email_mailbox_user.user_id` to `UserTrashService::NOT_RECORDS`, localized the courier provider/booking labels and phone card, and restored `Booked at` on the courier booking table. Full suite has only the pre-existing `ReportsTest::purchase_list_shows_custom_cost_summary` failure.
 - Sales automation KPI spacing follow-up: the scoped stats grid uses `gap: 0.5rem !important`; `CrmSalesMetrics` no longer calls `->description()` for the three metrics that carried captions, so the card body is label + value only. No metric/query changed. Tests: `SalesOperationsPilotTest` 5 passed (38 assertions).
 - Sales automation KPI grid follow-up: the scoped `.zz-sales-automation-page` rules now force the stats `.fi-section-content.fi-grid` to 2 columns by default, 3 at 48–63.9375rem and 5 at 64rem+, with vertical stat cards; descriptions are hidden below 64rem. The status badge/card wording normalises underscores before translation. No metric or query changed. Tests: `SalesOperationsPilotTest` 5 passed (34 assertions).
@@ -444,6 +530,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Step 4d (CSV, first response): `WebsiteRequestCsvService` (`chunkByIdDesc(200)`, `CsvSafe::row()` on every row, Needs attention times read per chunk), `Admin\WebsiteRequestCsvController` (`viewAny` on `Lead`), route `leads.export.website-requests`, `Lead::attentionItem()` (hasOne), two entries in `LeadInfolist`. `tests/Feature/LeadWebsiteRequestExportTest.php` (12 tests). Five new lang keys. No migration.
 - Step 6a: `App\Services\NoorImport\*` (`NoorImportService`, `ExportFile`, `ImportContext`, `ImportReport`, `Importer`, `Importers\*`), command `noorsolar:import`, model `ImportRecord` and migration `2026_11_24_100000_create_import_records_table` (unique `import_records_source_unique` on company, source, entity, source id). A dry run is the real code inside `DB::beginTransaction()` / `rollBack()`; `NullWebsiteWebhookDispatcher` replaces `WebsiteWebhookDispatcher` while it runs. The website's `scripts/export-for-erp.ts` and the fixture `tests/fixtures/noor-export/` (made by running that script against a synthetic Prisma/SQLite database). `tests/Feature/NoorImportContentTest.php` (31 tests). `ImportRecord` added to `MultiCompanyIsolationTest`. 24 new lang keys.
 - Step 4d: `QuoteRequestEmailService` + `SendQuoteRequestEmailJob` (queued after commit by `StorefrontQuoteRequestController@store` only when the company has written `quote.received` or the site row lists alert addresses; a failure is logged and swallowed). New migration `2026_11_23_120000_add_quote_alert_emails_to_storefront_settings` (`quote_alert_emails`, nullable string 500; `StorefrontSetting::quoteAlertAddresses()` keeps valid, distinct addresses, at most five, and the form field refuses a bad one). `EmailTemplateService::QUOTE_RECEIVED` / `GROUP_QUOTE` / `quotePlaceholders()`; Email Log kinds `quote_request` and `quote_alert` (usage group `quote`). Duplicate guards use the cache like the order e-mails. `tests/Feature/QuoteRequestEmailTest.php` (21 tests). 23 new lang keys.
@@ -494,6 +581,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - In-app Android update (server): table `android_releases` (`App\Models\AndroidRelease`, global, never deleted by users: draft / published / retired; the newest 5 drafts are kept) and `push_devices.app_version_code` (derived from the registered `app_version` "name+build"); `App\Services\AndroidReleaseService` (APK check: a zip with AndroidManifest.xml and classes.dex, 1 KB to 40 MB; store; publish only a version newer than the published one; `infoFor()`), `AndroidReleasePushService` + `SendAndroidReleasePushJob` (push kind `android-app-update` to active Android ERP devices below the new version code; stale tokens switched off; the job clears the company context), `App\Support\AndroidReleaseUploadToken` (token in `app_settings`, only its SHA-256 stored, shown once). Routes: `POST /api/android-releases` (Bearer, throttled), `GET /admin/android-app-info` (login), `GET /android-app/download/{release}` (signed, 15 minutes). `android_releases.published_by` is a record column in `UserTrashService`. The APK size limit is 12 MB (server upload limits).
 - In-app Android update (screens): `App\Filament\Pages\AndroidAppUpdate` (slug `android-app`, every signed-in person), `App\Filament\Resources\AndroidReleases\AndroidReleaseResource` (+ `ListAndroidReleases`; Settings cluster, super admin only, no delete), the notice element `filament.partials.android-app-update` as a `BODY_END` render hook inside `ModuleGuard`, a profile-menu item, `resources/js/android-app-update.js` (Vite entry; `npm run test:android-app-update`, 9 tests), push tap handling `deliverAndroidAppUpdatePush` in `push-notifications.js`. 74 new keys in `lang/en.json` and `lang/bn.json`.
 - In-app Android update (app): `AppUpdateBridge` (`window.ZzAppUpdate`, `getInstalledVersion`, `downloadAndInstall`, `openInstallPermissionSettings`; downloads with `HttpURLConnection` without redirects into the app cache, PackageInstaller session, `zz:app-update` events), `AppUpdatePolicy` (url, version, size and SHA-256 rules; `AppUpdatePolicyTest`, 9 tests), `AppUpdateReceiver`; `android/app/src/erp/AndroidManifest.xml` adds `REQUEST_INSTALL_PACKAGES` and the receiver for the `erp` flavor only (checked in the built APKs: the Mail APK has neither); `versionName` is now `1.0.<versionCode>`.
@@ -538,6 +626,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Release versions of the latest deploys fixed** (owner request 2026-11-18). The deploy job (`release:cut`) only creates a new version when `[Unreleased]` holds notes. Twelve notes from the latest deploys (the reseller discount limit, the ZamZam Mail layout and Firebase distribution notes, the voucher and product view pages, the phone-header logo and the reseller invoice sale rate) had been written under versions that were already cut (2.153.0, 2.152.2, 2.152.1, 2.151.0, 2.148.0), so those deploys never got a version of their own. They are moved back under `[Unreleased]`; the next deploy cuts them into a new version. `docs/rules/release-notes.md` now says to re-check after every merge of `origin/main` that new notes are still under `[Unreleased]`.
 - `origin/main` merged into this branch: the redesigned Orders ledger cards, Customers, Products, Quotations and Vouchers screens now show amounts, counts and dates in Bangla digits too (`screenCurrency`, `BanglaDigits::numberFormat`, `localFormat`), and the new reseller order-activity lines and card texts read in Bangla.
 - Screen-only formatters: `MoneyFormatter::screenNumber()` / `screenCurrency()` and `BanglaDigits::numberFormat()` (+ `lakhGroups()`). `MoneyFormatter::number()` / `currency()` and PHP's `number_format()` stay Latin and are the ones to use for anything a program reads (input values, exports, API fields, messages, documents). Rule: text a person reads on an admin screen uses the screen variants; everything else uses the plain ones. About 440 call sites under `app/Filament` and `resources/views/filament` were switched; the Filament money macros, `ReportFormatter::screen($column, $value, onScreen: true)` (the Reports page only), `OrderActivityFeedService` and `CustomerDueAlertService` too. `LocalizedStat` (bound over Filament's `Stat`), `LocalizedTab` and the sidebar item view convert only a value that is a number or an amount. `tests/Feature/BanglaAmountsTest.php`.
@@ -575,6 +664,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `InboundEmailTest` (reply joins by subject) depended on today's date: its fixtures are dated 2 Nov 2026 and the subject window is 14 days, so it began failing on 16 Nov. The test now pins the date.
 ## [2.152.2] - 2026-11-16
 
@@ -591,6 +681,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - ZamZam Mail company switch: `AdminBottomNavigation::companyData()` (the company data the ERP bar already built, now shared) feeds both bars; the company sheet moved to the partial `filament/partials/admin-bottom-company-sheet.blade.php`, included by both; the mail nav gets a fifth `data-bottom-nav="company"` button when `CompanySwitcher::for()` returns data; CSS `.zz-bottom-tab-icon > .zz-company-avatar` (round 1.5rem). Needs `npm run build` (deploy does it). No new translation keys (`Company`, `Switch company`, `Search companies`, `Current` exist). Tests: `MailAppModeTest` (+2).
 - `.github/workflows/deploy.yml` (`build-android`): "Show the APK signing certificate" now runs before the upload; new step "Keep a copy of the APK on the runner" (`cp` into `$HOME/zamzam-erp-apk`, `ls -1t | tail -n +11 | xargs -r rm -f --` keeps 10; checked in a throwaway folder: 12 copies leave the newest 10); "Upload APK" has `continue-on-error: true`. Same approach as `android-mail.yml`. `docs/deployment.md` ("Android app signing key") says where to find the APK.
 - Two tests made CI on `main` red on 2026-11-16 (run #416, which also kept `build-android` and the release cut from running): `InboundEmailTest` "a reply without headers joins by subject and sender" used fixture mails dated 2 Nov 2026 against the real clock, and a subject match only joins a thread whose last message is within `EmailThreadResolver::SUBJECT_WINDOW_DAYS` (14) of now, so it failed from 16 Nov 10:42 UTC on; it now fixes the clock with `travelTo` (the product code is unchanged). `AllCompaniesImsTest` built company invoice prefixes with `random_int(1000, 9999)` and now and then two companies of one test drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`); it now counts up. About ten other test files use the same random prefix pattern; they are not changed.
@@ -608,6 +699,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 
 - `.github/workflows/android-mail.yml`: `runs-on: [self-hosted, linux, X64, zamzam]`; new "Install Android SDK" step (same as `deploy.yml`); the Firebase file is decoded into `$RUNNER_TEMP` instead of `/tmp`; the release keystore is removed by a `trap` even when the build fails; "Keep a copy of the … APK on the runner" steps; `continue-on-error: true` on both artifact uploads. `docs/mail-app-install.md` and `mobile-shell/README.md` say where the APK is when the artifact is missing.
 - `android/app/build.gradle`: `signingConfigs.debug` reads `ZZ_DEBUG_KEYSTORE_FILE`, `ZZ_DEBUG_KEYSTORE_PASSWORD`, `ZZ_DEBUG_KEY_ALIAS`, `ZZ_DEBUG_KEY_PASSWORD` (password and alias default to `android` / `androiddebugkey`); without `ZZ_DEBUG_KEYSTORE_FILE` Gradle keeps its own debug key, so a local build is unchanged. The release signing for ZamZam Mail (`ZZ_KEYSTORE_*`) is untouched.
@@ -627,6 +719,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Quotations pilot: `QuotationListData` + `filament/quotations/list-kpis.blade.php`; `ListQuotations` uses `HasListPageDesign` with real-status tabs; `QuotationsTable` has the party/valid/total/status columns, Edit + `ActionGroup`, expiring filter and phone card `filament/quotations/list-card.blade.php`; `QuotationForm` uses the two-column open-card layout and `CreateQuotation`/`EditQuotation` use `HasStickyHeaderFormActions`; `TrashedQuotations` opts into the same page layer and overrides Trash actions (Restore button, permanent delete under `⋯`; `TrashedRecords::restoreRecord()` is now protected). Tests: `QuotationsPilotTest` (3). No migration.
 - Dark menu icons: `.dark .zz-quick-icon, .dark .zz-more-icon`, `.dark .zz-company-avatar` and `.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon` in `resources/css/filament/admin/theme.css` now use `background: var(--primary-950)`; regression test in `AdminBottomNavigationTest`. No migration.
 ## [2.151.1] - 2026-11-15
@@ -635,6 +728,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Tests\Concerns\InDefaultCompany` (new test trait): a test that does not care about companies acts as a signed-in admin of the default company, so it also passes with `COMPANY_SCOPE_FAIL_CLOSED=true` (audit SEC-18). Used by 25 test classes; a test about several companies or about a webhook, job or command chooses its companies itself.
 
 ### Security
@@ -678,6 +772,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Saved the remaining design review captures and plan links for the phone shell, company switcher and order-ledger work (`docs/design/`); documentation only, no code.
 - Fund Transfers fold: `FundTransfersWidget` is a guarded custom `Widget` with `HasActions`/`HasSchemas`; `resources/views/filament/vouchers/fund-transfers.blade.php`; `.zz-ft-*` in `theme.css`. It keeps `ftStatus` deep links, supports View all beyond five rows, and renders approve/reject actions through Filament action modals. `VoucherResource` reads `?type=fund_transfer` in the form type default, so the **New transfer** link lands on the transfer fields. The old `filament/vouchers/fund-transfer-card.blade.php` and the Vouchers-specific `fi-wi-table` rules were removed. Tests: `FundTransfersWidgetTest` (5), `VouchersPilotTest` (KPI/table + widget), `TranslationParityTest`, `InfoTipGuardTest`; `DashboardSummaryCardsTest` now asserts the four approved Vouchers KPIs. No migration.
 - List-page pilot: `app/Filament/Concerns/HasListPageDesign.php`; `.zz-list-page` replaces the Orders-list selectors in `theme.css`; `Customers/Support/CustomerListData.php`, `filament/customers/list-kpis.blade.php`, `filament/customers/list-card.blade.php`; `CustomersTable` adds the two-line rows, status badge, eager-loaded risk profile and phone card; `ListCustomers` adds `content()` + `getTabs()`. Tests: `ListPageDesignTest`, `CustomersPilotTest`, `TranslationParityTest`, `InfoTipGuardTest`. No migration.
@@ -699,6 +794,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `.github/workflows/deploy.yml`: `build-android` `runs-on: [self-hosted, linux, X64, zamzam]`; new step "Install Android SDK" (Google's command-line tools 11076708 from `dl.google.com`, `sdkmanager --licenses`, `platforms;android-35`, `build-tools;35.0.0`, `ANDROID_HOME` exported through `GITHUB_ENV`; the zip is opened with `unzip` or, if the runner has none, `python3 -m zipfile`). The same commands were run in a clean folder here: `npx cap sync android` and `./gradlew assembleErpDebug` finished in 2 minutes and the APK holds `ShareBridge.shareFile`. Needs on the runner: `curl`, `unzip` or `python3`, Java comes from `actions/setup-java`. No application code changed.
 - `AdminPanelProvider` user menu: `languageEnglish` and `languageBangla` actions replace the single `language` action; new keys `English` and `Bangla` in both lang files; `AdminLanguageSwitchTest` checks both links are present in each language.
 
@@ -713,6 +809,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `android/app/build.gradle`: `flavorDimensions "app"`, flavors `erp` / `mail`. `android/app/src/mail/`: `res/values/strings.xml`, adaptive launcher icon, `assets/capacitor.config.json` (start URL + `android.appendUserAgent`); this file replaces the one `cap sync` generates for `main` and is **not** updated by `cap sync`.
 - CI: `build-android` in `deploy.yml` now runs `assembleErpDebug` and uploads `apk/erp/debug/app-erp-debug.apk` (flavors change the task and the path). New workflow `.github/workflows/android-mail.yml` builds `assembleMailDebug` only when `android/` changes on `main` or when run by hand; it builds without Firebase until `google-services.json` lists `com.zamzamint.mail`.
 - `App\Support\MailApp` (User-Agent check, open paths, mail-mode navigation), `App\Http\Middleware\RestrictMailAppToEmailPages` (panel middleware; GET page loads of a signed-in user only), `AdminPanelProvider::navigation()` (returns `true`, Filament's own navigation, outside the mail app). `npm run mobile:build:mail`. Tests: `MailAppModeTest`.
@@ -741,6 +838,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Services\NuportHistoryStockService` (`plan()`, `apply()`, `undoPlan()`, `undo()`, `summary()`) and the command `App\Console\Commands\DeductNuportOrderStock`. The movements use the same key as a normal order's sale (product, variant, `sale`, the order), are dated like the order and carry the reason `Nuport import: stock deducted afterwards` (`NuportHistoryStockService::MARKER`), which is how undo finds exactly them. Each order is saved as a whole or not at all, oldest first, with negative stock allowed. `StockMovement::$skipWebsiteWebhook` (not persisted) stops one `product.updated` webhook per movement; the website gets one per product at the end. `NuportOrderImportService::run(..., $deductStock)` calls `NuportHistoryStockService::apply()` after a real import without errors (the report gets `deduct_stock` / `stock`); `ListOrders::deductNuportStockAction()` is the new button and the import action gets the `deduct_stock` toggle. Tests: `NuportHistoryStockTest` (15), `NuportOrderImportTest` (+4). 31 new bilingual keys (the command's and the buttons' texts). No migration.
 - `CourierService::confirmDraftOrder()` runs first in `syncOrderDeliveryStatus()` for every courier status that means a parcel exists (booking pending, booked, picked up, in transit, partial, delivered) and moves a Draft order to Confirmed through `OrderStatusWorkflowService::transition()` (source `courier`); a `ValidationException` (stock) leaves the order as it is. `assertUsesCourier()` (used by every booking method) now also calls the new `OrderStatusWorkflowService::assertCanConfirm()`, so a draft that cannot be confirmed is refused before the courier API is called. Test: `CourierBookingConfirmsOrderTest` (7).
 - `App\Services\OrderSummaryCardPdfService` is rewritten on **mPDF 8.3** (`composer require mpdf/mpdf`; PHP packages `mpdf/mpdf`, `mpdf/psr-http-message-shim`, `mpdf/psr-log-aware-trait`, `paragonie/random_compat`, `setasign/fpdi`; `myclabs/deep-copy` moves from dev to production; **mPDF is licensed GPL-2.0-only**, used on the server only, never shipped to a browser or app). It needs only `ext-gd` and `ext-mbstring` (no Pango/Imagick any more for the PDF). The card is written section by section (`resources/views/orders/summary-card-pdf/{style,header,details,items,totals,due,footer}.blade.php`) twice: once on a 3000 mm page to learn where each section ends, then on a page of exactly that height. mPDF cannot round a table cell, so the rounded boxes (cards, button, items header, note card, due box) are drawn by the service behind the text of their section; the link on the button is written with a placeholder address (`https://track-button.invalid/`), widened to the whole button (207 × 31 pt) and given the real address afterwards, so an `&` or a space in a tracking link is kept (the space is percent-encoded). The font is Anek Bangla (SIL OFL): the ERP ships it as variable woff2 subsets, which mPDF cannot read, so `resources/fonts/anek-bangla/AnekBangla-{Regular,Bold}.ttf` are static files built from those same woff2 files by `scripts/build-anek-bangla-ttf.py` (Regular 400 and Bold 700; bengali + latin + latin-ext in one font; two changes to the shaping tables that keep what the font does but let mPDF read it: a `ContextSubst` format 3 rule becomes the identical `ChainContextSubst` format 3 rule, and the lookups of `blws` and `pres` are listed in another order, because mPDF keeps one feature per first lookup number and had dropped `blws` and `cjct`, which carry the special u-kar forms). The shaping was checked against Chrome (HarfBuzz) with the same text: identical. mPDF's cache is `storage/framework/cache/mpdf`. `OrderSummaryCardImageService` (the picture for the automatic WhatsApp card) is unchanged.
@@ -792,6 +890,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Order view ledgers: `ViewOrder::getRelationManagersContentComponent()` stacks the relation managers and mounts each eagerly (`lazy(false)`, with `lazy` removed from the child data); mobile cards are `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`, `zz-rm-table` / `zz-rm-card` in `resources/css/filament/admin/theme.css`, and desktop columns use `visibleFrom('md')`. The `.zz-ov-relations` card styling gives each `.fi-resource-relation-manager` the `--ov-*` surface/line/radius and the uppercase heading; empty header toolbars and the summary row are hidden. Tests: `OrderMobileViewTest` (+1), `OrderLedgersTest`. No migration.
 - `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 - **CI runs on the owner's own runner to stop the monthly GitHub-hosted minutes from running out.** Owner report 2026-11-12: about 96% of the 2,000 free minutes were gone by the 12th (1,915 minutes; `deploy.yml` 1,130, `mysql-migrations.yml` 676, `docker-image.yml` 58, plus 51 from another repository). A self-hosted GitHub Actions runner (AWS EC2 `t3.small`, Ubuntu 24.04, x86_64, labels `self-hosted, linux, X64, zamzam, aws`) now takes the `tests` and `cut-release` jobs of `.github/workflows/deploy.yml` and the `migrate` job of `.github/workflows/mysql-migrations.yml` (`runs-on: [self-hosted, linux, X64, zamzam]`). `build-android` stays on `ubuntu-latest` because the runner has no Android SDK. `mysql-migrations.yml` gets a `concurrency` group per ref that cancels an older unfinished run when a newer push arrives, since one runner takes one job at a time. No application code changed.
@@ -811,6 +910,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves; an `ActionGroup` is skipped with `method_exists()`. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
 - Floating save bar: `resources/views/filament/partials/floating-save.blade.php` (rendered by `AdminPanelProvider` on `BODY_END`), CSS `.zz-floating-save` / `[data-floating-save-source]` in `resources/css/filament/admin/theme.css`. The script snapshots the form controls (Filament fields often have no `name`, so it reads `wire:model…`/id), shows the bar on any change, submits the real form by id, resets on Filament's `fi-status-success` notification, and leaves the header button in place if JavaScript does not run. Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button says Create; edit pages say Save changes. `PageHeaderMobileMenuTest` (+1), `PhaseFourAdminPagesTest` / `CompanySettingsTest` label expectations updated. No migration; 1 new bilingual key (`Create`).
 
@@ -825,6 +925,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
 - `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
 ## [2.145.0] - 2026-11-13
@@ -842,6 +943,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `companies.dashboard_color_foreground` (migration `2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php`, default `auto`); `DynamicColorService::color()`, `foregroundColor()` (WCAG relative luminance for Auto) and `cssVariables(..., $foregroundMode)`; `AdminPanelProvider` injects `--primary-foreground` and `--company-color`; CSS overrides in `resources/css/filament/admin/theme.css`; `CompanySettings` / `CompanySettingsService` / `CompanyResource` fields; 8 new bilingual keys. Tests: `DashboardColorTest` (8), `CompanySettingsTest` (27). `npm run build` with the sandbox's Node heap raised.
 
 ## [2.144.0] - 2026-11-12
@@ -858,6 +960,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Reseller wholesale rate backend:** migration `2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants` adds nullable `reseller_wholesale_rate` decimals to `products` and `product_variants`; both models add the field to fillable/casts. `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the tier/sale-price fallback, so `ResellerPricing` and `ResellerOrderAssignmentService` pick it up. Admin fields: `ProductForm` (simple product and variation repeater, before Suggested selling price) and `TextInputColumn`s plus “No reseller wholesale rate yet” filters in `ResellerProductPriceResource` / `ResellerVariationPriceResource`. Tests: `ResellerProductPriceToolTest`, `ResellerVariationPriceToolTest`, `ResellerVariationPricingTest`, `ResellerPortalCreateOrderTest`. 4 new bilingual keys (en + bn). Run the migration on deploy; no frontend build needed.
 - **Reseller order pricing without a wholesale rate:** `ResellerOrderPlacementService::defaultPrice()` now reads the reseller's saved price before the fallback, and `resolveLines()` / `planEdit()` set the normal (suggested) price as the base for a simple product with no wholesale tier, so the entered price is honoured and `ResellerCommissionService` books the difference. `CreateOrder` enables the price field and shows the store price / profit for those products; `EditOrder` unlocks new lines (an old line whose base is still null keeps its saved price). Tests: new/updated cases in `ResellerPortalCreateOrderTest` and `ResellerOrderEditTest`. No new user-visible strings, no migration, no frontend asset change.
 ## [2.143.0] - 2026-11-12
@@ -879,6 +982,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Both legs of a `WarehouseTransferService` transfer now share a `transfer_group` UUID (`stock_movements.transfer_group`, migration `2026_11_16_100000_add_transfer_group_to_stock_movements_table`, index `stock_movements_company_transfer_group_index`); `StockMovement::transferIn()` reads the positive leg. New page `App\Filament\Pages\WarehouseTransferHistory`; `WarehouseStockReport::filterLowStock()` is the report's only SQL predicate for the warehouse quantity. `ReportService::purchasesInProgress()` / `purchasesInProgressCount()`, `BusinessOverview::viewPurchasesInProgressAction()`. Tests: `WarehouseStockTest` (12), `SupplierReportTest` (16), `DashboardDrilldownTest` (3), `ReportsTest`. 5 new bilingual keys. No new frontend asset; no APK rebuild.
 - Browser media fallback: new `supplier_import_media` table/model (migration `2026_11_16_110000_create_supplier_import_media_table.php`, company-scoped), `POST /api/v1/purchase-import/media`, `SupplierImportMediaController`, private uploads attached by `SupplierImportController`, `ImportSupplierMediaJob` prefers them over the original URLs (videos streamed from the private disk), and `SupplierImportService::discard()` removes them. Extension `background.js` / `popup.js` / manifests 1.1.0. Dedicated Nginx/PHP upload route in `nginx.template.conf` and `docker/nginx.conf` (130 MB body, 120 MB video, 300s), PHP-FPM `request_terminate_timeout` raised to 300s; other requests unchanged. Tests: `SupplierImportTest` (15), `MultiCompanyIsolationTest`. API contract: `docs/api/purchase-import-api.md`. 4 new bilingual API error keys.
 - Variation review: `SupplierImportResource` renders a `Placeholder` preview and a `use_variants` toggle; `SupplierImportService::import()` skips captured variants when it is false. Tests: `SupplierImportTest` (18, including default variation import, simple-product import and popup preview). 5 new bilingual keys.
@@ -894,6 +998,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
 - **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
 ## [2.142.0] - 2026-11-11
@@ -908,6 +1013,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager` (relationship `videos`; open uses `CompanyMedia::publicUrl()`), registered in `ProductResource::getRelations()`. No migration; `product_videos` already existed. Test: `SupplierImportTest` (10). No APK rebuild.
 ## [2.141.0] - 2026-11-15
 
@@ -923,6 +1029,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Tables `order_extra_shipments` + `order_extra_shipment_items` (migration `2026_11_15_100000_...`), models `OrderExtraShipment` / `OrderExtraShipmentItem` (company-scoped, added to the isolation test), `Order::extraShipments()`, `OrderCost::HEAD_EXTRA_SHIPMENT`, `ResellerDepositEntry::TYPE_EXTRA_SHIPMENT`, `OrderExtraShipmentService::record()`, `ExtraShipmentsRelationManager`, reseller `Orders` action `extraShipment`, view `filament/orders/extra-shipment-proofs`. Proofs are kept on the company's public disk (`extra-shipment-proofs/`). Tests `OrderExtraShipmentTest`, `ResellerPortalPagesRedesignTest`.
 - `CourierService::recordManualParcel()` (new); `createManualBooking()` now saves `provider_reference` (Parcel ID) and `tracking_link`; `EditOrder::mutateFormDataBeforeFill()` / `recordManualParcel()`, `OrderForm::courierParcelSection()`, view `filament/orders/form-customer-address`, `list-customer` (address line). Test `ManualCourierParcelTest`.
 - Migration `2026_11_13_100000_create_reseller_balance_vouchers_table` (`ResellerBalanceVoucher`, company-scoped, permanent money record so no Trash). `ResellerOwnCourierService::payFromBalance()` / `canPayFromBalance()` / `unpaidAmount()` / `balanceAvailable()` / `refundEarnings()` (called with `refundDeposit()` when an order is cancelled); the earnings spent show as `spent` in `ResellerCommissionService::balances()` and lower `available`. Portal page `Pages/Vouchers.php`, route `reseller.portal.vouchers.pdf` (`ResellerBalanceVoucherPdfController`). Test: `ResellerBalanceVoucherTest` (7). 18 new lang keys (en + bn).
@@ -937,6 +1044,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Pages\WarehouseStockReport` (Inventory cluster, `inventory.view`, custom view `filament.pages.warehouse-stock-report`) and `StockMovementService::stockForProductInWarehouse()` now handles variable products through `product_variant_warehouse_stocks`. Tests: `WarehouseStockTest` (10). No migration, no new asset build.
 ## [2.139.0] - 2026-11-10
 
@@ -949,6 +1057,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
 
 ## [2.138.0] - 2026-11-10
@@ -964,6 +1073,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Warehouse backend:** migrations `2026_11_14_100000_create_warehouses_table` (warehouses + Main Warehouse backfill), `2026_11_14_110000_add_warehouse_id_to_stock_and_documents` (`stock_movements`, `purchases`, `orders`; backfilled to each company's Main), `2026_11_14_120000_create_product_variant_warehouse_stocks_table` (variant split, existing variant stock to Main) and `2026_11_14_130000_create_purchase_status_transitions_table`. `Warehouse` (`defaultForCompany()`, `ensureMainFor()`), `ProductVariantWarehouseStock`, `PurchaseStatusTransition`; `StockMovementService::stockForProductInWarehouse()` and warehouse-scoped validation; `WarehouseTransferService`; `Purchase::FLOW` / `TRANSITIONS` / `nextStatus()`; `PurchaseWorkflowService::transition()`. Tests: `WarehouseTest` (7), `WarehouseStockTest` (7), updated `PurchaseViewPageTest`, `PurchaseEditPageTest`, `PurchaseCreateWizardTest`, `MultiCompanyIsolationTest`. No APK rebuild; run `npm run build` for the purchase timeline CSS.
 - **Supplier import backend:** migrations `2026_11_14_140000_create_supplier_import_tables` (`supplier_import_tokens`, `supplier_imports`) and `2026_11_14_150000_add_supplier_import_fields_to_products` (`products.supplier_url`, `products.awaiting_purchase_id`, `product_videos`). Models `SupplierImportToken` (one-time HMAC pairing code → SHA-256 token), `SupplierImport`, `ProductVideo`; middleware `AuthenticateSupplierImportToken`; routes `POST /api/v1/purchase-import/pair|items` (no company API key; token sets `CompanyContext`); `SupplierImportService`; `ImportSupplierMediaJob` (allow-listed hosts, 10 MB images, 120 MB videos, FFmpeg 1280px H.264 CRF 28, original kept when FFmpeg is missing). Hidden `SupplierImports` resource opened from `CreatePurchase`; pairing modal `filament.supplier-import.pairing`. Extension `browser-extension/` (MV3 Chrome/Edge, Firefox manifest); contract `docs/api/purchase-import-api.md`. Tests: `SupplierImportTest` (7). No APK rebuild.
 ## [2.137.0] - 2026-11-10
@@ -1001,6 +1111,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `SmsTemplateService` has a new group `reseller` (`reseller.order.placed`, `reseller.order.<stage>`) with built-in text (`BUILT_IN_RESELLER_ORDER*`, translated through `__()`), `builtIn()`, `hasWording()`, `languageFor()` / `languageForSender()`, and `render()` takes an optional language. `OrderStatusSmsService` no longer skips orders with `reseller_customer_id`: `recipient()` picks the reseller's phone and name and `keyFor()` the reseller's template; imports and Delivery Challan sales are still skipped. `ResellerNotificationService::notify()` always queues and `send()` falls back to the built-in text.
 - No migration: templates use the existing `sms_templates` table. Email and WhatsApp for reseller orders are unchanged (still skipped).
 - Tests: new `ResellerOrderSmsTest` (7), `ResellerNotificationsTest` and `SmsTemplatesTest` updated for the new rule. 12 new bilingual keys, 4 reworded (old wording removed).
@@ -1025,6 +1136,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_11_12_100000_add_reseller_suggested_price_to_products_table` (nullable `products.reseller_suggested_price`). `Product::resellerSuggestedPrice()` (price, else `baseSellingPrice()`) replaces `baseSellingPrice()` in `ResellerPricing::priceFor()`, `ResellerOrderPlacementService::suggestedPrice()`, the portal Products page and the store's reseller product list. New `ResellerProductPriceResource` (auto-discovered, cluster Resellers). Test: `ResellerProductPriceToolTest` (7). 7 new lang keys (en + bn).
 - - `Product::effectiveMoq()` returns 1 while `ResellerPricing` has an active reseller (the same context that already hides wholesale tiers). Test: `ResellerStorefrontTest`. No migration, no new text.
 - `ResellerStaffEntryService` / `ResellerStaffPreview` / `ResellerPortalOpenController` / `ResellerStaffEntryController` (routes `reseller.portal-open`, `reseller.portal.staff-entry`); `.invoice-half` in `orders/partials/invoice-styles`. Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` (1 new).
@@ -1039,6 +1151,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `OpenRouterImageProvider` payload change only; no migration, no new settings. `ImageGenerationProviderAdaptersTest` updated to assert the new shape.
 ## [2.134.2] - 2026-11-07
 
@@ -1059,6 +1172,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Courier logo: `CourierProvider::logoPath()` / `logoUrl()` (stored in `settings.logo`, no migration), used by `OrderListData::courierLine()` only. Tests: `OrderSummaryCardPdfTest`, `CourierTrackingLinkTest`. Three new lang keys; the old key "Track your parcel" is renamed "Track your Parcel".
 - `AbstractCourierAdapter::trackingUrl()` uses the template, else `defaultTrackingUrl()` (overridden by the Steadfast, RedX and Pathao adapters). View partial `filament/orders/copy-value.blade.php`. Test: `CourierTrackingLinkTest`. One new lang key ("Tracking link"); no migrations.
 ## [2.134.1] - 2026-11-07
@@ -1078,6 +1192,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Orders list: `OrderListData::courierLine()`, `statusColor()`, `deliveryColor()`, `deliveryLabel()`, `itemLines()` (`trackingText()` removed); `OrdersTable` gets the phone-only columns `phone_status_row` and `items_visual` (the badge and item-text columns are `visibleFrom('md')`), `items.productVariant` is eager-loaded; new views `filament/orders/list-courier-line`, `list-phone-row`, `list-items-visual`; the phone grid in `theme.css` is `"sel num" "prow prow" "cust cust" "items items" "amount amount" "act act"`. Delivery and phone-row cells use `disabledClick()` so a click on the parcel ID does not open the order. Four new bilingual keys.
 - Courier activity: new nullable column `courier_bookings.provider_status` (migration `2026_11_10_100000_add_provider_status_to_courier_bookings_table`, guarded by `Schema::hasColumn`, starts every booking from the last "Synced from X: word" line); `CourierService::updateStatus()` takes `$providerStatus` and, when the courier's word and our status are both unchanged, only stamps `last_synced_at`; the four sync methods and `ProcessCourierWebhook` pass the courier's raw word (webhook note is now "Courier webhook: <word>"); `OrderActivityFeedService::courierEntries()` drops stored repeats and every entry gets `kind` / `tone`; new view `filament/orders/activity-timeline` used by `desktop-activity`, `mobile-view` and `OrderInfolist`; CSS `.zz-tl-*`.
 - CSS only (`resources/css/filament/admin/theme.css`, Orders list rules and `.zz-ol-card-*`); no PHP, no new text.
@@ -1095,6 +1210,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Real screens in the guide: the player (`guide/overlay.blade.php`) fetches `GET portal/guide-scenes` (`ResellerPortalGuideController::scenes()`, approved resellers only, route `filament.reseller.guide-scenes`) once and shows each scene in a phone-width `<iframe class="rg-frame">` whose head copies the portal page's own stylesheets and html/body classes (the frame is a real narrow viewport, so the phone layout and dark mode apply). A scene is a `<template data-rg-scene>` built in `guide/scenes.blade.php` from `resources/views/filament/reseller/guide/scenes/*.blade.php` (copies of the real pages' markup with example data and `__()` texts: dash, store, products, products-bulk, create, create-own, orders, fraud, payout, profile, earn, wd) inside `components/reseller-guide/shell.blade.php` (the real top-bar partials and `filament.reseller.bottom-nav` with the new `$activeKey`; `ResellerPanelProvider::bottomNavItems()` is now public). Marks the player reads: `id="rg-..."` targets (a step target may list several, `#a,#b`), `data-rg-fill` (typed in), `data-rg-show` / `data-rg-hide` groups (`show:a`), `data-rg-v1` / `data-rg-v2` (`swap:1`). Steps gained an optional `pre` (run before the step's spot is placed). The old drawn `rg-*` screen CSS is removed. `npm run build` needed.
 - Create-order guide: 10 new steps (`order-own` ... `order-sent`), 19 new keys in `lang/en.json` and `lang/bn.json`. No migration.
 - Guide timing and Products steps: `ResellerPortalGuide::PAGE_STEP_MS` and `OVERVIEW_STEP_MS` are both 3000; the player (`guide/overlay.blade.php`) uses shorter in-step delays (spotlight 200 ms, tap pulse 550 ms, customer typing 450 ms apart) and `portal-ui.css` shorter transitions (typing 0.7 s, spotlight 0.3 s, tap 0.45 s, fade 0.25 s). Eight new steps (`products-find` ... `products-share`), scenes `products-bulk` and `products-open` and the acts `type-search`, `set-price`, `pick-percent` are in `guide/scenes.blade.php` / the player; 13 new keys in `lang/en.json` and `lang/bn.json`. No migration.
@@ -1116,6 +1232,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Video guide: new column `customers.reseller_guide_seen_at` (migration `2026_11_09_100000_add_reseller_guide_seen_at_to_customers_table`, existing approved resellers back-filled so only new ones see the pop-up), `App\Support\ResellerPortalGuide` (steps), `Reseller\ResellerPortalGuideController` (`POST portal/guide-seen`), `ResellerPanelProvider::guideOverlay()` / `guideButton()` (both through `ModuleGuard`), views under `filament/reseller/guide/`, `rg-*` styles in `portal-ui.css`. 49 new bilingual keys. Test: `ResellerPortalGuideTest` (7).
 - Order editing: `ResellerOrderPlacementService::updateOwnCourierOrder()` is now `updateOrder()` (any portal order); `planEdit()` / `quoteEdit()` take the address and return `shipping_fee`, `commission`, `credit_now`, and the lines to keep, add and remove. `ResellerOwnCourierService::canEdit()` is open to every `source = reseller_portal` order that is not closed and, for a store-delivered one, not booked (`isBookedWithCourier()`: a delivery status other than not booked / cancelled / failed, or a live booking); an own-courier order stays open until `reseller_parcel_packed_at`. A verified payment no longer locks an order.
 - New `ResellerOwnCourierService::creditSurplus()` (the old `creditOverpayment()` now calls it), `heldAmount()`, `verifiedAmount()`: what an order holds is the payments waiting or verified **minus what was credited back to the deposit**, so `outstandingAmount()`, `paymentState()` and `creditReturn()` stay right after a lowered total, and `refundDeposit()` takes credits out of the money the reseller sent first, so a cancel never returns the same deposit money twice. No migration.
@@ -1139,6 +1256,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - The reseller panel's menu order changed (Create order is entry 2, Orders 3 ... Profile 10; Payout accounts is the short menu name, the page title stays "Payout accounts" with a sub-title). Tests that expected Create order outside the menu, the old payout page title, the full payout number on a card and the product brand in the line preview were updated.
 - Page header menu CSS moved out of the admin theme into `resources/css/filament/header-menu.css`, imported by both the admin and the reseller portal theme. An action with `extraAttributes(['data-header-pinned' => true])` stays a header button below 1024px and is left out of the menu (`.zz-header-has-pinned` on the header, set by `resources/views/vendor/filament-panels/components/header/index.blade.php`); a page without pinned actions behaves as before. Pinned: Dashboard (Create order, Share store / My Store) and Withdrawals (Request withdrawal). Needs `npm run build`. Tests: `PageHeaderMobileMenuTest` (shared CSS), `ResellerPortalDashboardRedesignTest`.
 - Portal theme: Hind Siliguri `@font-face` rules replaced by the three Anek Bangla variable ones (`resources/fonts/anek-bangla/`, already in the repo); `ResellerPanelProvider::font('Anek Bangla')`. New view `filament/reseller/language-toggle.blade.php` rendered through `ResellerPanelProvider::languageToggle()` (`ModuleGuard`, `USER_MENU_BEFORE` hook); it links `?lang=bn|en` on the current URL, handled by the existing `SetResellerPortalLocale`. Needs `npm run build`. Hind Siliguri files stay in `resources/fonts/hind-siliguri/` (other panels). Tests: `ResellerPortalDashboardRedesignTest`.
@@ -1167,6 +1285,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_11_08_100000_add_delivery_method_to_orders_table`: `orders.delivery_method` (default `courier`, so every old order stays a courier order), `instant_service`, `delivery_reference`, `handed_over_at`, `entered_at` (backfilled from `created_at`) and the index `orders_company_delivery_method_idx`. `Order` gets `DELIVERY_METHODS` / `INSTANT_SERVICES`, `usesCourier()`, `isInstantDelivery()`, `isPickup()`, `deliveryMethodLabel()`, `deliveryStatusLabel()`, `canChangeDeliveryMethod()`, `applyDeliveryMethodRules()` (a `saving` rule: no courier provider, no shipping fee, no instant service on other methods; a changed method with a live courier booking is refused), `shopPaidDeliveryFee()` and `netAfterShopPaidFee()`. `entered_at` is set in `creating` and is not fillable. `courierBookingBlocker()` explains why a non-courier order cannot be booked, `courierCodAmount()` is 0 for it, `CourierService` refuses to book it (`assertUsesCourier()`), and `OrderListData::notBookedCount()` ignores it. Delivery state of an instant / pickup order reuses the courier states (Not Booked = waiting, Delivered = handed over), so tracking, webhooks and filters keep working.
 - New `App\Services\OrderDeliveryService` (`markHandedOver()`, `recordPayment()`, `recordShopPaidFee()`, `completeWhenSettled()`) and page actions `Orders\Actions\DeliveryMethodActions` (`markHandedOver`, `completePayment`, `recordDeliveryFee`). `Order::recalculatePaidAmount()` calls `completeWhenSettled()` for non-courier orders (errors are reported, never block the payment). New cost head `OrderCost::HEAD_INSTANT_DELIVERY`. New view `filament/orders/delivery-card.blade.php`, shared by the phone and wide layouts. Tests: `OrderDeliveryMethodTest` (19).
 
@@ -1190,6 +1309,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `ResellerOrderAssignmentService` gains `canChangeReseller()` and `applyEdit()`; `Pages\EditOrder` remembers the reseller in `beforeSave()` and calls `applyEdit()` in `afterSave()` (re-stamp all lines on a change, only the missing ones otherwise, clear the frozen prices and the commission when taken back). `OrderForm`'s `reseller_customer_id` is disabled on edit only when `canChangeReseller()` is false. Tests `OrderAssignToResellerTest` (11). Keys: two new helper texts; "Assigned when the order was placed." removed (en + bn). No migration.
 ## [2.129.0] - 2026-11-05
 
@@ -1201,6 +1321,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Services\ResellerOrderAssignmentService` (`resellers()`, `label()`, `stampBasePrices()`): `Resources\Orders\Schemas\OrderForm` has a `reseller_customer_id` Select (create only; disabled on edit, not dehydrated there); `Pages\CreateOrder::afterCreate()` calls `stampBasePrices()`, which freezes `order_items.reseller_base_price` from `ResellerPricing::basePrice()` / `ProductVariant::resellerCost()` and runs `ResellerCommissionService::sync()` (a reseller who is not approved in the order's company is dropped). No migration. Tests `OrderAssignToResellerTest` (6). New keys: Assign to reseller, Not assigned, the helper text, Assigned when the order was placed. (en + bn).
 ## [2.128.0] - 2026-11-05
 
@@ -1212,6 +1333,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Reseller\Pages\Products` is no longer a Filament table (`HasTable` removed): Livewire state `search`, `filter`, `categoryId`, `limit`, `expanded`, `selecting`, `selected`; computed `products`, `counts`, `hasMore`, `categories`; `rowFor()` builds each row; `toggleStore`, `stepPrice`, `savePrice`, `applyPercent` are the row buttons; Filament page actions `viewDetails`, `variationPrices` (take `arguments['product']`) and `bulkAddToStore` / `bulkRemoveFromStore` / `bulkSetPrice` (use `selected`). The price rules (`setPrice`, `applySuggestedPercent`, variation prices) are untouched. View `resources/views/filament/reseller/pages/products.blade.php`. New keys (en + bn): Select, Suggested :amount, You pay the store :amount, Lower price, Raise price, = Suggested, Your profit per unit, Remove from my store, Add to my store, Show more, Variations: :count (and Price updated. / This product has no wholesale rate... / Actions from the first version). Tests rewritten for the new page (22). Needs `npm run build` on deploy (new utility classes). No migration.
 ## [2.127.0] - 2026-11-05
 
@@ -1240,6 +1362,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `OrderForm` `paid_amount`: no longer `readOnly` on edit (still `dehydrated(false)` there); `payment_account_id` is shown on edit when the typed amount is above the ledger total and required then (`OrderForm::ledgerTotal()`). `EditOrder` keeps `$loadedPaidAmount` (set in `afterFill()` and `refreshPaymentTotals()`) and, in `afterSave()`, hands a changed value to the new `App\Services\OrderPaidAmountService::set()`, which creates a `partial` / `advance` `OrderPayment` or lowers / deletes the newest rows; the rows' own hooks repost the account ledger and run `Order::recalculatePaidAmount()`. `PaymentsRelationManager` listens to `order-payment-updated` so it redraws. New keys (en + bn): the edit helper text and two notification titles. Tests in `OrderManagementFeaturesTest` (5 new); the regression test `OrderFormTest::test_saving_the_edit_form_does_not_revert_a_payment_added_via_the_ledger` still passes. No migration.
 - `Product::scopeAvailableToBuy()` (`stock > 0 OR is_preorder`, columns qualified with `products.` so it also works on the reseller catalog relation) is chained after every `status = available` check of the Blade storefront (`ProductIndexController`, `HomeController`, `ProductShowController`, `ResellerStoreController`, `PreviewController`), `ProductCarousel::forHomepage()`, `StorefrontSitemap`, `StorefrontCatalogService::visibleProducts()` and category counts, `Reseller\Pages\Products` and `ResellerOrderPlacementService::catalog()`. Cart resolvers (`StorefrontCart`, `StorefrontApiCartResolver`) are deliberately unchanged. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` is called from `StockMovementService::syncProductStock()` (single and pooled products) and `ProductVariant::syncProductStock()` because stock is written with a mass update that never fires `Product::saved`. No migration. Tests: `OutOfStockHiddenTest` (new, 11); four older tests that expected a sold-out product to be shown with an "Out of stock" label were updated (`StorefrontApiTest`, `StorefrontMarketplaceProPagesTest`, `StorefrontSeoTest`, `ResellerPortalCreateOrderTest`).
 - `Reseller\Pages\Products`: the table now uses a column layout (`Split` / `Stack` / collapsed `Panel`); every column keeps its name. New row action `quickPrice` and a shared `applySuggestedPercent()` that the bulk action also uses. Keys `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). The desktop row has its own columns `suggested_price_lg`, `your_cost_lg` and `your_price_lg` (shown from the `lg` breakpoint; the phone ones are in the panel, hidden by theme CSS from 1024px), built by shared closures so both save through `setPrice()`. Test `test_the_desktop_row_has_its_own_editable_price_that_saves_like_the_phone_one` and `test_the_row_quick_price_action_sets_suggested_plus_percent_for_a_product_in_the_store`. Theme CSS (44px touch targets) needs `npm run build` on deploy. No migration.
@@ -1271,6 +1394,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Tables `support_chat_threads` and `support_chat_messages` (company-scoped, both in `MultiCompanyIsolationTest`). Code in `App\Services\SupportChat\` (`SupportSurface`, `SupportChatSettingsService`, `SupportChatKnowledge`, `SupportChatService`, `SupportChatAccess`), `App\Http\Controllers\SupportChatController` (routes added per place by `SupportChatController::routes()`), `App\Support\SupportChatWidget`, `resources/views/support-chat/widget.blade.php`.
 - Settings are kept in the company's `settings` JSON under `support_chat.<place>`. The AI uses the company's existing Auto Messaging key, model, daily run limit and Practice mode (`ai_live`); while not live it answers from saved answers and the guide only.
 - `AiReplyService::HUMAN_KEYWORDS` and `COMPLAINT_KEYWORDS` are now public so the support chat and the Inbox share one list.
@@ -1299,6 +1423,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
 ## [2.124.1] - 2026-11-04
 
@@ -1316,6 +1441,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `resources/views/vendor/filament-panels/components/header/index.blade.php` is a copy of Filament's `components/header` (v5.8.4) with a mobile menu added: it clones the visible top-level header actions into `<x-filament-actions::group>` (an `ActionGroup` stays one entry with its own sub-menu), adds `zz-header-has-menu` to the `<header>` when there are two or more, and the CSS in `theme.css` (`max-width: 1023px`) hides `.fi-header-actions-ctn` and shows `.zz-header-menu`. Pages with their own header menu pass `:collapse-on-mobile="false"` (Storefront Settings does). **When Filament is upgraded, diff this file against `vendor/filament/filament/resources/views/components/header/index.blade.php`.**
 - The Products page's own phone-only "Product actions" group (`mobile*` actions, `.zz-products-mobile-actions`) is removed: the general menu replaces it; `ProductHeaderActionsResponsiveTest` is rewritten. New `PageHeaderMobileMenuTest`. Two new keys (`Import Orders`, `Page menu`) in `lang/en.json` and `lang/bn.json`. Needs `npm run build` on deploy (theme CSS). No migration.
 - `top-business-performers.blade.php`: the section gets `zz-performers-section`; the `@media (max-width: 640px)` block is rewritten (section content padding 12px with a selector as specific as Filament's, no card shadow, borderless divided rows, `28px 1fr auto` grid, name clamped to two lines, amount column `min-width: 100px`). The widget's inline `<style>` is used, so no `npm run build` is needed. No migration, no new keys (no new text). Looked at in a browser at 360, 390 and 768px with sample data (a very long product name, an empty Suppliers list); not tied to a test because it is layout only.
@@ -1339,6 +1465,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `ViewOrder::content()` shows `filament.orders.mobile-view` next to the infolist (wrapped in `.zz-ov-desktop`); CSS in `resources/css/filament/admin/theme.css` (`.zz-ov-*`) picks one by width and hides the page header on a phone. `ViewOrder::mobileActions()` lists the visible header actions for the bar and sheet. Tests: `OrderMobileViewTest` 5.
 - `OrderAutofillService` (`app/Services/OrderAutofill/`): the model gets the pasted message plus the products that look relevant (the whole catalog when it has 60 products or fewer) and answers with one JSON object, no tool calling, so any chat model works; `<think>` blocks, code fences and chatter around the JSON are tolerated. Everything it returns is re-checked: the phone number is found by code from the message (any spelling, Bangla digits) before the model's is used; a product or variation id that is not in the sent list is dropped; no price is asked for; a customer is matched by phone and never edited; the pasted text is not stored or logged. The daily limit is a per-company cache counter. `AiSettingsService::TOOL_ORDER_AUTOFILL` (`NO_LEGACY_FALLBACK`), `OrderForm::fillWithAi()`, `Integrations` tab. No schema change.
 - Tests: `OrderAutofillTest` 17 (reading, phone, made-up products, variations, wrapped answers, no `tools` key, large catalog, off/limit/provider errors, the form button, the Integrations tab). `AiSettingsServiceTest` now expects the new tool not to use the shared config. 35 new bilingual keys.
@@ -1424,6 +1551,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Language switching is still missing on the Blade storefront: `docs/i18n-bangla-english-plan.md` phases 1-2 (locale resolver, `SetStorefrontLocale`, switcher, `default_locale`) are not built, so the Blade pages render in `APP_LOCALE`. Admin-entered content (home page builder, trust strip, banners, menus, footer text, product and category names) is one language per field until plan phase 4, so the Next.js site's Bangla mode shows that content as typed. `SetStorefrontApiLocale` covers only the messages the ERP writes itself.
 - Next.js repo (`bhd4232/zamzamint-new-website-theme`): Footer.tsx renders both looks with `dark:` classes (`design.footer.background` = dark mode, `background_light` = light mode, text and chip classes chosen per colour), `layout.tsx` uses `branding.favicon_url`, `erp.ts` sends `X-Locale`, and five hardcoded aria-labels use the dictionary. That repo is committed separately.
 ## [2.121.0] - 2026-11-02
@@ -1457,6 +1585,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - The form moved from the `SmsTemplates` page to the Livewire component `App\Livewire\SmsTemplatesForm`, embedded in the SMS Gateway tab with `SchemaLivewire` like `WebsiteApiKeysTable`. It has no `<form>` of its own because it sits inside the Integrations form, and saving needs `Integrations::canAccess()` with a chosen company. Form field names (`data.sms_*`), the `sms_templates` table and the audit action `sms_templates.saved` are unchanged, so nothing is migrated.
 - Tests: `SmsTemplatesTest` and `ProjectCompletedMessageTest` now drive the component; `IntegrationsPageTest` has a new case (the tab holds the section, the old page class is gone, a saved template survives the page's Save changes). 3 new and 4 reworded bilingual keys, 5 old keys removed.
 - Report structure: `app/Reports/` (`ReportDefinition`, `ReportColumn`, `ReportFilters`, `ReportFormatter`, `ReportRegistry`, `SupplierStatement`, `Definitions/*`). A new report is one definition class plus one line in `ReportRegistry`; `Reports` page, `ReportExportService` (CSV with BOM, XLSX via openspout, print data), `ReportXlsxController`, `ReportPrintController` (`reports.export.xlsx`, `reports.print`) read it. `ReportService` keeps the dashboard methods. `Reports::REPORTS` is gone (use `ReportRegistry`).
@@ -1476,6 +1605,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Livewire\AdminBottomNavigation` (Filament `HasActions` + `HasSchemas`) is mounted by a `PanelsRenderHook::LAYOUT_END` hook in `AdminPanelProvider`, only for a signed-in user and inside `ModuleGuard::run()` (sections `admin.bottom-navigation.*`), like the reseller portal's bottom bar. Views: `filament/partials/admin-bottom-navigation.blade.php` and `admin-bottom-navigation-tab.blade.php` (under `resources/views/filament/` so Tailwind sees the classes); the bar is `lg:hidden` and `theme.css` adds the page's bottom padding and hides the top bar's company dropdown only while the bar is on the page (`body:has(.zz-bottom-nav)`). The view's root `<div>` is the Livewire root (an `@if` around the whole view made Livewire pick the `<nav>` and left the popups outside the component), the `<nav>` is `wire:ignore`, and the popups are drawn after it.
 - The four popups are `CreateAction`s that reuse `OrderResource::form()`, `ProductResource::form()`, `PurchaseResource::form()` and `ExpenseResource::form()` with the schema operation set to `create`, each gated by the resource's own `canCreate()`. Order: database transaction, stock-shortage check before saving (`OrderStockCheckService`), `payment_account_id` handed to `Order::$initialPaymentAccountId`, and a ValidationException outside the form fields is shown as a notification (as `ReportsStockErrors` does on the Create page). Product: `price = sale_price`, `setStockFromProductForm()` after the variants are saved.
 - `App\Support\CompanySwitcher::for()` is the one rule for who gets a company switcher and which company is active; the top bar's `company-switcher.blade.php` and the new bar both use it. No migrations. 19 new bilingual keys. Tests: `AdminBottomNavigationTest` (13).
@@ -1497,6 +1627,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Order history and cards: `CustomerOrderSummaryService::for()` (one aggregate query on the accounted orders plus the sum of `CustomerPayment`), `CustomerPurchaseSummaryWidget` (header widget of `ViewCustomer`, guarded with `GuardsWidgetRendering`), `Customers\RelationManagers\OrdersRelationManager` (read-only) and `OrderInfolist::customerUrl()` (Customer or Reseller resource, only when the user may view it). 18 new bilingual keys. Tests: `CustomerOrderHistoryTest`.
 - Stepping back: `Order::WORKFLOW_TRANSITIONS` (Processing and Shipping gain Confirmed / Processing), `Order::OPEN_STAGE_ORDER`, `openStageRank()`, `stepBackWorkflowStages()`, `allowedForwardWorkflowStages()`, `groupedWorkflowStageOptions()`; `OrderStatusWorkflowService` resets `delivery_status` on a step back from Shipping and skips the courier-booking sync; `OrderStatusTransition::isStepBack()` (worked out from the from/to status and delivery state, so direct edits count too) makes `OrderStatusSmsService::stageFor()` (SMS, e-mail and WhatsApp card all use it) and `StorefrontMetaDispatchService::dispatchForTransition()` do nothing. `ScanParcels` skips a step back. The bulk Change status on the Orders list uses the same service and can go back too. Tests: `OrderStepBackTest`. No migrations.
 - Courier amount: `CourierService::codMismatch()` (an active booking, `CourierBooking::ACTIVE_STATUSES`, whose `cod_amount` differs from `Order::courierCodAmount()`), `changesCodByItself()` (manual driver only) and `recordCodChange()` (booking COD and margin, one `CourierStatusLog` line, an `AuditLog` row `courier_cod_changed` shown in the order activity). The red box is the first section of `OrderInfolist`, `EditOrder::afterSave()` shows the warning, the actions are `courierAmountUpdated` and `shortShipment` on `ViewOrder`. Tests: `CourierCodMismatchTest`, `ShortShipmentTest`.
@@ -1513,6 +1644,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `SupplierReportService::build()` has a new `product_pages` key (one entry per product: `units`, `prices`, `sales_split`, `stock_check`, `batches`, `totals`), and the summary, purchase, product and batch rows gain `damaged_after`, `adjusted_out` and `loss_after`; `in_stock` is now sellable − sold − damaged after arrival − adjusted out, and `gross_profit` also subtracts `loss_after`. The FIFO loop handles sales (by order date, with their unit price), `damage` movements and negative `adjustment` movements in one date-ordered pass; what no recorded lot can cover is kept in `unmatched` and never put on a supplier. The units line `units.difference` is 0 by construction; `stock_check.difference` (system stock − the lots the report knows) is shown, not hidden: it is not 0 for returned orders not checked yet, imported (Nuport) order history, which never touched stock, or pooled stock. No migration.
 - Pieces damaged on arrival or short stay as before (purchase-item fields); the on-screen cards and the PDF follow the same rows. The PDF stays English (dompdf cannot shape Bangla) and amounts are plain numbers with "Amounts in BDT" in the header. Revenue is still units × the order line's unit price: order discount, shipping, VAT and packaging fees are not in it.
 - Tests: `SupplierReportTest` 16 (7 new: per-product accounts and tie-out, price list, damage and adjustments, positive adjustment lot, unmatched sales and stock difference, PDF page count, screen sections). 37 new bilingual keys.
@@ -1527,6 +1659,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - SMS switch: stored as `sms_enabled` in the site's `notification_credentials` (added to `StorefrontNotificationService::SMS_CREDENTIAL_KEYS`, so Storefront Settings keeps it). A missing, null or empty value means on; only a false value (false, 0, "0", "false") turns it off (`smsEnabled()`). `smsConfigured()` is now "gateway saved and switched on" and `smsUsable()` also needs the switch on, so every caller that asks "can this site text?" (customer and reseller sign-up and password codes, investor portal, broadcasts, reminders, `SmsTemplateService::gatewayFor()`) treats a switched-off site as having no gateway, the same way it treats a site with no gateway today (a phone number that already has a customer record cannot be proven and is refused until SMS is on; a brand-new number still signs up directly). `smsHasGateway()` is the old "a URL is saved" check. The single choke point is `deliverSms()`, which now returns reason `sms_off` before any request is made, so a caller that does not check first still sends nothing. A switched-off site is never used as the fallback gateway of a site whose own address is broken (`workingGateway()`), and a site does not borrow another site's gateway to send for itself while it is off. `SmsTemplateService::noGatewayReason()` gives the log reason (`sms_off` or `no_gateway`) for the order status and "order placed" SMS; `SmsLogService::other()` does not log `sms_off` or `no_gateway`. The balance check on the SMS Dashboard is not a send and still works while the switch is off. No migration. Tests: `SmsDashboardTest` (3 new), `SmsLogTest` (2 new), `IntegrationsPageTest` (1 new). 6 new bilingual keys.
 ## [2.116.0] - 2026-11-01
 
@@ -1623,6 +1756,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Services\Ses\SesUsageService` counts the company's `email_logs` rows whose `via` is an Amazon SES SMTP host (`smtp:email-smtp.%.amazonaws.com`), by status, kind, week and month, in a few indexed queries (`company_id`, `created_at`). "Sent" is what Amazon accepted (sent, delivered, bounced, complained); a failed email is not sent and not billed; skipped emails are not counted. Emails sent through the server's own default mailer are not counted. "Delivered", "Bounced" and "Marked as spam" need Amazon SES tracking (section 4); with tracking off the page says so and shows "—" for them.
 - The two cost numbers are kept as `ses_free_limit` and `ses_price_per_1000` in the site's `notification_credentials` (added to `StorefrontNotificationService::SES_CREDENTIAL_KEYS`, so saving Storefront Settings keeps them). No migration. The old "2. Your Amazon SES account" box is replaced by the daily-limit card of the new section, with the same facts (mode, sending on/paused, fastest rate, Amazon's view of the account).
 - The view is `resources/views/filament/pages/amazon-ses-usage.blade.php`; the gauge, bars and tables are plain CSS (`.zz-use-*` in `resources/css/filament/admin/theme.css`, no chart library). Deploy needs `npm run build`.
@@ -1666,6 +1800,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Forms\Components\FundSourceSelect`: options from `FundSource::moneyAccountOptions()` (company-scoped `Account::manual()`, active, type cash / bank / mobile_banking); a stored `fund_sources.id` is shown as its account (`FundSource::accountIdFor()`), and the picked account is saved as its fund source (`FundSource::forAccount()`: reuses the account's existing fund source, else creates one named and typed after the account). The columns, services and voucher booking are unchanged (`receiving_fund_source_id` / `payout_fund_source_id` / `fund_source_id` still hold fund source ids). Used by `InvestorGroupResource`, `InvestmentProjectResource`, the group members' withdraw action, the investment withdraw action, `ListCapitalReturns` and `ListPayoutBatches`. The reseller payout picker (ERP, not IMS) is unchanged. A fund source that is not linked to an account (a capital type) can no longer be picked; none can be created anyway. No migrations, no new language keys. Tests: `InvestorGroupFundSourcePickerTest` (5); `PayoutBatchTest` and `InvestmentWithdrawalTest` now pick the account.
 
 ## [2.115.1] - 2026-10-24
@@ -1678,6 +1813,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `nixpacks.toml` `[phases.setup] aptPkgs` gains `default-mysql-client`; `docs/deployment.md` updated. No code or migrations. Not built locally (no Nixpacks or Docker on this computer): the first Coolify deploy is the test — check `which mysqldump` in the app's terminal. The longer-term fix is still the planned switch of the Build Pack to `Dockerfile` (`docs/deployment.md`, "Dockerfile build and PHP security updates"), which also brings the PHP security update.
 ## [2.115.0] - 2026-10-24
 
@@ -1689,6 +1825,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Services\TradeTestDataCleanupService` (plan / remove in one transaction; a dry run rolls back) and `App\Console\Commands\RemoveTradeTestData`. Rows are deleted through their models so the existing hooks take out ledger rows, stock movements and customer / supplier balances; fund transfer ledger rows are deleted explicitly (the model has no hook). Test: `tests/Feature/TradeTestDataCleanupTest.php`. No migrations.
 ## [2.114.0] - 2026-10-24
 
@@ -1708,6 +1845,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Deploy: `php artisan migrate`** (creates `email_templates`; a company with no rows behaves exactly as before: codes, reset links and investor emails go out as the same plain text, and no order email is sent) **and `npm run build`** (the Amazon SES phone layout).
 - Email Templates: `email_templates` (company-scoped via `BelongsToCompany`, unique `(company_id, key)`; `key` = `order.placed`, `order.<stage>`, `code.customer_login`, `reset.reseller_password`, `code.ims_join`, `reset.investor_password`, `ims.invitation`, `ims.<event>`, or `custom.<ulid>` with `is_custom`), added to `MultiCompanyIsolationTest`. `EmailTemplateService` holds the definitions, `render()` (subject, text, escaped HTML), `brand()`, `wrap()` (a `TemplatedEmail`), `mailableOr()` (the template in the layout, else the built-in mailable passed in) and `save()` / `saveCustom()`. Call sites switched to `mailableOr()`: `StorefrontNotificationService::sendLoginOtpEmail()` and `sendResellerPasswordResetEmail()`, `OtpService`, `InviteService`, `InvestorPortalAccountService`; `ImsNotifier` renders the news template and passes it to `SendImsMessageJob` (new last argument `$template`). `OrderStatusEmailService` is hooked beside the SMS in `Order::created` and `OrderStatusTransition::created` (both inside the same try/report), queues `SendOrderEmailJob` (runs inside `CompanyContext::within()`, never retried) and picks the site's email account with `settingFor()`. Tests: `EmailTemplatesTest` (26). Docs: `docs/email-templates.md`. Codebase map updated. The login-code mail's `:minutes` is `CustomerAccountService::LOGIN_CODE_MINUTES`, so it follows the three-minute limit (`OtpLifetime`).
 - Amazon SES phone layout: the page root has the class `zz-ses` and the rules sit in `resources/css/filament/admin/theme.css` (heading `text-wrap: balance`, and under 40rem: the section header with an `afterHeader` action turns into a column, `margin-block: 0 !important` undoes Filament's negative margin for header buttons, buttons in a header and in a `zz-ses-actions` row are 100% wide, `.fi-btn` is 2.75rem high, section padding 1rem). Needs `npm run build`. Rows in the view are `flex-wrap` with the name `w-full sm:w-auto`. One new key, "Not checked yet" (en and bn). Test: `AmazonSesPageTest::test_the_page_carries_the_hooks_of_its_phone_layout`. Looked at in a browser at 320, 390 and 1280 px, light and dark: no sideways scroll.
@@ -1722,6 +1860,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Support\OtpLifetime::MAX_MINUTES` (3) is the one place the limit is written; `CustomerAccountService::REGISTRATION_CODE_MINUTES` / `LOGIN_CODE_MINUTES` / `RESET_CODE_MINUTES`, `InvestorOtpCode::VALID_MINUTES` and `InvestorPortalAccountService::EMAIL_CODE_VALID_MINUTES` all point at it, and the interface texts use `:minutes` with those constants. The Next.js API's `expires_in_minutes` for the sign-up code is now 3 (`docs/api/storefront-api.md` updated). Tests: `OtpLifetimeTest` (5), `Ims\OnboardingTest` and `Ims\EmailPasswordResetTest` now expect about 3 minutes. No migrations.
 ## [2.112.2] - 2026-10-23
 
@@ -1733,6 +1872,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `AmazonSes::canRemoveDomains()` (was `canRemoveOtherDomains()`) is the single check, used by the view and by the `deleteIdentity` action; the own-domain test `isOwnIdentity()` stays, but only for grouping the list. `AmazonSesPageTest` covers a settings manager (no button, both removals refused, no AWS call) and a super admin (button, both removals go through). Lang: one new key, one replaced.
 ## [2.112.1] - 2026-10-23
 
@@ -1744,6 +1884,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `StorefrontNotificationService::smsUsable()` (address saved and has `{phone}` and `{message}`) and `workingGateway()` (the site itself, else the company's primary / Blade / Next.js site that is usable); `sendSmsDetailed()` takes `ownGatewayOnly` (the test button passes it) and sends through `workingGateway()` otherwise. `SmsTemplateService::gatewayFor()` prefers a usable site and falls back to a configured-but-broken one only when none works, so the log can still say what is wrong. The `bad_gateway_url` detail now starts with the site's label. Tests in `SmsDashboardTest`. No migrations.
 ## [2.112.0] - 2026-10-23
 
@@ -1794,6 +1935,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Phase 6 (R2): new `App\Services\BackupDestination` interface (`key`, `label`, `isEnabled`, `autoUploadEnabled`, `isConfigured`, `assertReady`, `upload`, `listBackupFiles`, `download`, `delete`), implemented by `GoogleDriveBackupService` (unchanged behaviour) and the new `R2BackupService` (`aws/aws-sdk-php`, already installed through `league/flysystem-aws-s3-v3`; region `auto`, path-style endpoint, `request_checksum_calculation` / `response_checksum_validation` = `when_required` because R2 rejects the SDK's newer default checksum trailers; ≤ `BACKUP_R2_PART_BYTES` (16 MiB, minimum 5 MiB) one `PutObject`, bigger `MultipartUploader` resumed from its state up to 3 times then `AbortMultipartUpload`; `HeadObject` size check after the upload; list uses `Delimiter=/` so only direct children of the folder are seen; ids outside the folder, with `..` or deeper than the folder are refused). `OffsiteBackupService` now takes both places: `send($path, $automatic)` encrypts once and uploads to each ready place (a place that fails is reported as `backup:offsite:{key}` and returned under `failed`; an exception only when none succeeded; with one place the message is the place's own), `destinations()` / `autoDestinations()` / `destination($key)`, `latestDatabaseDump($place)`, `fetch()` reads `destination` from the file array, `prune()` loops over the places that are on (a switched-off place is left alone), `describe()` is public. The result key `google_drive` of `DatabaseBackupService::create()` / `AppBackupService::create()` is now `offsite` (`destinations`, `failed`, `encrypted`, `pruned`); `DatabaseBackupService::create($connection, $kind, $upload, $automatic)` and `AppBackupService::create($upload, $kind, $automatic)` (the named argument `uploadToGoogleDrive` is now `upload`); `--auto-upload` and `deploy:migrate` pass `automatic` so only places with Auto upload on receive it, `--upload` and the buttons reach every place that is on, or, with none on, the ones that are set up.
 - `BackupSettingsService` gains the R2 settings (`backup.r2.*` in `app_settings`, secret encrypted; a saved blank counts as not set, so the folder is never empty by accident; only `BACKUP_R2_PREFIX=` in the environment can choose the top of the bucket). New env/config `BACKUP_R2_ENABLED`, `_AUTO_UPLOAD`, `_ACCOUNT_ID` (or `_ENDPOINT`), `_BUCKET`, `_PREFIX` (default `erp-backups`), `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`, `_PART_BYTES`, `_USD_BDT_RATE`, and the prices in `backup.r2.pricing` (`BACKUP_R2_PRICE_STORAGE_GB`, `_CLASS_A`, `_CLASS_B`, `_FREE_STORAGE_GB`, `_FREE_CLASS_A`, `_FREE_CLASS_B`, `_PRICING_AS_OF`), in `.env.example` and `.env.production.example`.
 - New migration `2026_10_23_120000_add_offsite_to_to_backup_runs_table` (`backup_runs.offsite_to`, e.g. `r2,drive`; rows that already had `offsite_at` are filled with `drive`). `BackupRunRecorder` writes it only when the column exists and puts "Not sent to …" in `note` when a place was left out; `BackupRun::offsitePlaces()`, `BackupRun::DRILL_R2`. `BackupHealth::offsiteCheck()` now makes one check per auto-upload place with keys `offsite-r2` / `offsite-drive` (was `offsite`).
@@ -1842,6 +1984,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `ImsOfficePanelProvider::officeCompany()` prefers the open company (`CompanyContext`) over the IMS host company; CSS in `resources/css/filament/ims/theme.css`.
 ## [2.111.1] - 2026-10-23
 
@@ -1853,6 +1996,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `LcFileResource` form: `purchase_id` is `live()` and `afterStateUpdated` sets the `LcFileService::SUPPLIER_FIELDS` from the purchase's supplier. Test: `TradePortalQaRegressionTest::test_a_second_lc_form_brings_the_suppliers_saved_details_and_keeps_them`.
 
 **Release type:** Patch/Fix Update
@@ -1868,6 +2012,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `PanelErrorPages::PANELS` gains `'trade' => '/trade'`, so Trade Portal page crashes and failed Livewire updates get `panel-errors.module` and `ModuleGuard::report()` (→ `DeploymentErrorReporter`) instead of the storefront's 500 page.
 - `GoodsInResource::getCreateAuthorizationResponse()` returns `canCreate()`: Filament's `CreateAction` asks the Gate, not `canCreate()`, and `Gate::before` (AppServiceProvider) decides `Purchase` by the ERP's module permissions (`User::MODEL_MODULES`), which a Trade Owner does not have.
 - `TradePortalHome::openLcs()`: with an LC file, open = stage ≠ `cleared`; without one, the old rule (purchase not received). Cancelled purchases never count.
@@ -1902,6 +2047,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New services under `App\Services\Ses`: `AwsClientFactory` (the one place AWS SDK clients are built; tests bind a mock-handler subclass, so no test calls AWS), `SesApiService` (account, identities and their DKIM records, suppression list; failures become `SesApiException` with an actionable message), `SesTrackingService` (turns tracking on and off: STS caller identity, SNS topic with a policy that lets this account's SES publish, SES configuration set `zamzam-erp-<company>-<site>` with an SNS event destination for DELIVERY / BOUNCE / COMPLAINT / REJECT, https subscription), `SesEventService` (applies an SES event to the Email Log row by message ID, else by recipient among the last 7 days' unanswered sends, else as a new row), `SnsMessageValidator` (SNS signature versions 1 and 2).
 - `SesWebhookController` (`POST /webhooks/ses/{setting}/{token}`, route `webhooks.ses`, CSRF-exempt, throttled); the token is `hash_hmac(app key, "ses-events|<setting id>")`, so nothing is stored for it.
 - `StorefrontNotificationService`: mail through an SES SMTP host names the configuration set in the `X-SES-CONFIGURATION-SET` header while tracking is on (per site, no change to the SES identities), and the SES message ID is read from the SMTP answer (`250 Ok <id>`) and kept on the log row. New `SES_CREDENTIAL_KEYS` in the encrypted `notification_credentials` (`ses_api_key_id`, `ses_api_secret`, `ses_api_region`, `ses_config_set`, `ses_topic_arn`, `ses_tracking_enabled`, `ses_subscription_confirmed_at`); `EditStorefrontSetting` carries them over when Storefront Settings is saved.
@@ -1923,6 +2069,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Reseller landing page header: `StorefrontSiteConfigService::branding()` now holds the light/dark logo pair that `/site` (`branding`) already returned, and `ResellerGuideController` reads it for the page (`logos()`: Next.js row pair, else the company's `logoUrl()` / `darkLogoUrl(false)`; one `website()` lookup now feeds both the logos and the footer, each inside its own `ModuleGuard`). `guide.blade.php` draws `nb-logo--light` + `nb-logo--dark` only when a dark logo exists and swaps them with `.dark .nb-logo--*` rules in `reseller-landing.css`; the toggle (`data-theme-toggle`, `nb-btn--icon`) swaps the moon/sun icons with CSS and keeps its label in a small inline script. No new translation keys ("Apply", "Switch to dark mode" and "Switch to light mode" already exist). Tests: `ResellerLandingPageTest` (logo pair, single logo, company-logo fallback, toggle and saved choice).
 ## [2.109.0] - 2026-10-23
 
@@ -1942,6 +2089,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `StorefrontNotificationService`: `smsRequestUrl()` builds the gateway address (one place for the send and the preview, with the `88{phone}` / `880{phone}` rule), `smsRequestPreview()` hides the key (also when it is typed into the URL) and the text; `sendSmsDetailed()` returns it as `request`. Tests: `SmsDashboardTest` (+2).
 - `App\Support\SmsGatewayUrl`: `BULKSMSBD` (the placeholder address), `tidy()` (BulkSMSBD hosts only; parameter names `api_key`, `senderid`, `number`, `message`; a filled box wins over a value found in the address; sample words are dropped, never taken for a value), `preview()` (key shortened). `Integrations` calls it from `tidyGatewayUrl()` (URL box `afterStateUpdated`, the sparkle suffix action and the start of `save()`, before validation) and `fillEmptyGatewayUrl()` (API key / sender ID `afterStateUpdated`, only when the address is empty). Covered by `SmsGatewayUrlTest`.
 - `StorefrontNotificationService::smsTemplateMissing()` lists which of `{phone}` / `{message}` a URL template lacks; it feeds the save rule on `Integrations` (SMS gateway URL), the `bad_gateway_url` send reason in `deliverSms()` (no gateway call, reason label in `SmsLogService::reasonLabels()`, `detail` = "missing {phone}, {message}") and the red warning on the SMS Dashboard (`urlMissing`). A template saved before this check is not changed, only refused at send time.
@@ -2020,6 +2168,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Trade Portal: `TradePortalPanelProvider` (panel `trade`, guard `web`, `AdminLogin`, theme `resources/css/filament/trade/theme.css`), pages in `app/Filament/Trade` (`Home`, `BusinessProfile`, `TradeNavigation`), `TradePortalCompanies` (who opens which company; `trade.access` + `companies.trade_portal_enabled`; session key `trade_portal_company_id`, link `?trade_company=<id>`), `ResolveTradePortalCompany` (sets `CompanyContext` before `SubstituteBindings`, also a persistent middleware), `SetTradePortalLocale` + `GET trade/language/{locale}`, `TradePortalHome` (each card in `ModuleGuard::run()`; reuses `ReportService::salesTotals()` (new), `CustomerDueAlertService`, `LowStockAlertService`, `Purchase`). Views in `resources/views/filament/trade`.
 - `User::canAccessPanel()`: `trade` → `TradePortalCompanies::mayEnter()`; `admin` → `! isTradePortalOnly()` (role permissions all `trade.*`; `*` and empty lists are not); other panels → false. `RestrictPortalHosts::MAIN_HOST_PATHS = ['trade']` serves `/trade` on every non-portal host (an IMS / reseller host still redirects it). `ImsPanelSessions::forgetIntendedUrlOutside()` is used by `AdminLogin` on the trade panel.
 - Migration `2026_10_22_100000_add_trade_portal_columns_to_companies_table`: `companies.trade_portal_enabled` (default false), `registered_address`, `factory_address`, `challan_bin_number`, `bank_accounts` (JSON), `letterhead_path`; no index. Inserts the `trade_owner` row in `user_roles` (`trade.access`, `trade.profile.manage`) only when missing; no company or business data is created. `Company::tradePortalIsOn()`, `Company::challanBin()`.
@@ -2054,6 +2203,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `StorefrontNotificationService`: `smsRequestUrl()` builds the gateway address (one place for the send and the preview, with the `88{phone}` / `880{phone}` rule), `smsRequestPreview()` hides the key (also when it is typed into the URL) and the text; `sendSmsDetailed()` returns it as `request`. Tests: `SmsDashboardTest` (+2).
 - SMS dashboard: `App\Filament\Pages\SmsDashboard` (Settings cluster, "manage settings" permission), `SmsUsageService` (aggregates the SMS log; the company scope applies), `SmsBalanceService` (BulkSMSBD hosts only, host taken from the saved URL template, answer parsed from a `balance` field or a bare number, anything else shown as it came; the real reply for a valid key could not be checked here), `App\Support\SmsSegments`. `sms_logs.segments` (migration `2026_10_23_210000`, backfills older rows from their text and scrubs gateway URLs from old `detail` values); `SmsLog::KIND_OTHER`; `StorefrontNotificationService::sendSms()` now writes the `other` row through `SmsLogService::other()` and `sendSmsDetailed()` also returns `segments`; `scrubUrls()`. `sms_price_per_sms` and `sms_low_balance_alert` join `SMS_CREDENTIAL_KEYS` (kept by both Integrations and Storefront Settings). Tests: new `SmsDashboardTest` (13). Lang: 41 new keys.
 ## [2.106.0] - 2026-10-23
@@ -2072,6 +2222,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Order::courierInvoiceTotal()` (grand total incl. the zone-fee fallback, the old `courierCodAmount()` body) and `Order::courierCodAmount()` = that minus `paid_amount`, floored at 0. `CourierService::codHelperText()` feeds the helper text of `cod_amount` in `ViewOrder` and `OrdersTable`. `OrderForm` / `OrderInfolist` split Totals and Payment. Tests: `CourierIntegrationTest` (due-amount rule, advance + later payments, popup end to end), `OrderFormTest` (Payment section holds `paid_amount`, `payment_account_id`, `due_amount`, Totals does not). Lang: 10 new keys.
 - `resources/css/reseller-landing.css` starts with `@import 'tailwindcss' source(none);` and three `@source` lines (the guide view, `reseller/partials/*.blade.php` and the shared social icon partial); `guide.blade.php` loads only this file through `@vite`. A new class in another view that the landing includes needs that view added to those lines. The grids use `grid-cols-1` as the base and `minmax(0, …)` for the hero's two columns. Tests (`ResellerLandingPageTest`): the page links its own stylesheet and not `app.css`, every view it includes is scanned, and every grid has a base column count.
 ## [2.105.0] - 2026-10-23
@@ -2089,6 +2240,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New table `email_logs` (migration `2026_10_23_200000_create_email_logs_table.php`, short index name) and company-owned model `EmailLog` (registered in `MultiCompanyIsolationTest`). `EmailLogService` writes rows, never throws (a failed write is reported and ignored, so logging cannot stop an email), and `classify()` maps the server's error text to a reason key (`auth_failed`, `address_not_verified`, `limit_reached`, `unreachable`, `invalid_address`, `send_error`); `not_configured` and `log_only` are written by the sender itself.
 - `StorefrontNotificationService`: the three senders (`sendMailable()`, `sendResellerPasswordResetEmail()`, `sendLoginOtpEmail()`) now share one `deliver()`; the failure warning logged to `laravel.log` is unchanged (its context now always includes the mail class). `sendMailable()` takes the message kind as an optional last argument (IMS code, invitation, message, owner digest at their call sites). `sendTestEmail()` logs too. A send through a server mailer that is `log` or `array` still returns true as before but is logged as not sent (`log_only`).
 - `OtpService` and `ResellerPasswordResetService` log the "no email account" case before returning, since they stop before any send.
@@ -2114,6 +2266,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Logs page and SMS gateway hints: `App\Filament\Pages\Logs` (Settings cluster, needs the "manage settings" permission) builds its tabs from `App\Support\LogCatalog`, which lists the log resources and keeps those whose `canViewAny()` passes. Each tab embeds `App\Livewire\LogTable` (lazy, `#[Locked] $log`, re-checked on mount) which reuses the resource's own `table()` on the model's company-scoped query; a resource's `ViewAction` becomes a plain link to the resource's view page, and a resource may add a `logNotice()` (SMS and courier webhooks use it for the "queue worker not running" warning). The four resources set `$shouldRegisterNavigation = false` and keep their routes. `StorefrontNotificationService::sendSmsDetailed()` now also returns `reason` (`no_gateway`, `no_api_key`, `gateway_unreachable`, `gateway_refused`) and `smsGatewayHint()` maps codes to advice. Tests: `LogsPageTest` (8), extra cases in `SmsLogTest`. No migrations.
 ## [2.103.0] - 2026-10-23
 
@@ -2139,6 +2292,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Email keys (`mail_host`, `mail_port`, `mail_encryption`, `mail_username`, `mail_password`, `mail_from_address`, `mail_from_name`; new `StorefrontNotificationService::MAIL_CREDENTIAL_KEYS`) still live in the encrypted `storefront_settings.notification_credentials`; no migration. `Integrations::save()` merges only the SMS and email keys into the stored array (`ownedNotificationKeys()`), and `EditStorefrontSetting::mutateFormDataBeforeSave()` re-adds both sets so the Storefront Settings form, which no longer has these fields, cannot wipe them.
 - `StorefrontNotificationService`: new `mailFromAddress()` (From address, else an email-shaped user name, else null), `sendTestEmail()` (returns null or the server's error text, never throws); `companyMailer()` now calls `Mail::purge('storefront_dynamic')` before building the mailer and uses `mailFromAddress()`.
 - In this Laravel version the SMTP transport ignores the `encryption` setting: port 465 connects over SSL (`smtps`), any other port is plain SMTP that upgrades with STARTTLS when the server offers it. The SMTP encryption box therefore does not change how the connection is made; the tab says so. A site with no encryption saved (or a saved null) is shown as TLS; None is saved as an empty string.
@@ -2160,6 +2314,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Http\Middleware\SetResellerPortalLocale` (cookie `reseller_portal_locale`, values `en` / `bn`, set by `?lang=`): runs in the `web` group right after `RestrictPortalHosts` and in the reseller panel's middleware and `persistentMiddleware` (after `ResolveCompanyFromResellerPortalDomain`, so Livewire updates keep the language); it does nothing unless the request is on a reseller portal host (`reseller_portal_company` attribute). Views: `resources/views/reseller/partials/language-switch.blade.php` (landing) and `resources/views/filament/reseller/language-switch.blade.php` (sign-in / application pages, panel render hooks). The language names are `Language name: English` / `Language name: Bangla` and are read in their own language (`__('...', [], 'bn')`), so the switch always shows "বাংলা". 18 new keys in `lang/en.json` and `lang/bn.json`.
 - Font files under `resources/fonts/anek-bangla/` (Bengali, Latin and Latin-extended subsets of the variable font, plus `OFL.txt`) and their `@font-face` rules in `resources/css/reseller-landing.css`. **Deploy: `npm run build`.** Tests: `ResellerLandingPageTest` (+7: the questions and answers, figures following the settings, the Bangla version and cookie, the language kept on the landing and application pages, an unknown language ignored, the shop untouched, the font shipping with the ERP).
 ## [2.101.0] - 2026-10-23
@@ -2189,6 +2344,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New: `Dockerfile` (stages: PHP runtime + extensions `bcmath exif gd imagick intl opcache pcntl pdo_mysql zip`, Composer, Vite assets, final image), `.dockerignore`, `docker/` (`nginx.conf` = the Nixpacks template as plain nginx, `php.ini`, `php-fpm-pool.conf` with `clear_env = no`, `supervisord.conf`, `entrypoint.sh`).
 - `entrypoint.sh` fixes the owner of the persistent `/app/storage` volume once (files from the Nixpacks image belong to another user), links `public/storage`, then starts nginx + PHP-FPM, or the queue worker when `CONTAINER_ROLE=worker` (the worker app uses the same image).
 - `PHP_VERSION` in the `Dockerfile` is pinned to `8.4.27` and must be raised on each PHP security release.
@@ -2235,6 +2391,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Reseller landing page: `RestrictPortalHosts` lets the reseller host's `/` through while `Company::resellerLandingEnabled()` (the guide switch) is on and remembers the portal company on the request (`reseller_portal_company`); `ResolveCompanyFromDomain` in `optional` mode leaves such a host alone; `HomeController` sets the company and hands the request to `ResellerGuideController`. `Company::resellerJoinUrl()` returns the host root while the landing page is on (the application form otherwise). The footer is `StorefrontSiteConfigService::footer()` (blocks grouped into columns, links made absolute on the website's domain, colour darkness like the website's `isDarkColor`) drawn by `resources/views/reseller/partials/footer.blade.php`, built inside `ModuleGuard` so a footer problem only costs the page its footer. Banner: migration `2026_10_22_100000_add_reseller_banner_image_to_storefront_settings` (`storefront_settings.reseller_banner_image`, nullable, on the Blade row), `StorefrontSiteConfigService::resellerBannerUrl()`, the standard picture at `public/images/reseller-program-banner.png`. Tests: `ResellerLandingPageTest` (9); `StorefrontApiTest` and `ResellerGuidePageTest` updated for the new address. **Deploy: `php artisan migrate`, `npm run build` (new Tailwind classes in the footer partial), and deploy the website branch for the button.**
 - Neo-brutalist landing page: new Vite entry `resources/css/reseller-landing.css` (the `.nb-*` component classes and the self-hosted Hind Siliguri faces; Unbounded comes from `app.css`), loaded after `app.css` by `resources/views/reseller/guide.blade.php`. Those rules are not in a cascade layer, so they beat Tailwind's utilities: do not put a conflicting utility (display, background, border) on the same element, wrap it. `ResellerGuideController` also passes `onBrandColor` (`StorefrontSiteConfigService::isDarkColor()`, now public static, decides white or near-black text on the brand colour). No migration, no new text (no lang keys). Test: `ResellerLandingPageTest` (+1). **Deploy: `npm run build` (a new CSS entry); a deploy without it fails on `@vite` until the manifest has `reseller-landing.css`.**
 ## [2.98.0] - 2026-10-22
@@ -2254,6 +2411,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `OfficeNavigation::mobile()` builds the bar, the "+" list (`canAccess()` + `canCreate()` + a create page), the to-do (`OwnerTodo`) and the menu tiles; `resources/views/filament/ims/office/mobile-nav.blade.php` draws them at `BODY_END` through `ModuleGuard::run('ims-office-mobile-nav')` — if it fails nothing is drawn and the top-bar menu button comes back (it is hidden only while `.ims-tabbar` is on the page). `Home::quickActions()` (guarded too) feeds the round buttons; the welcome header takes `app: true` for the phone greeting.
 - Lists: `Table::configureUsing()` in `AppServiceProvider` sets Filament's `stackedOnMobile()` for the `office` and `investor` panels only; the card look is in `resources/css/filament/ims/theme.css` (below 640px).
 - The sheets lock the page by a veil with `touch-action: none` rather than `overflow: hidden` on the page, which made phones jump/zoom in testing. No migration, no new model or route. 10 new keys in `lang/en.json` + `lang/bn.json`. Test: `OfficeHomeTest` (+1).
@@ -2278,6 +2436,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Services\PurchaseCsvImportService` holds the rules (see its class comment); the Purchases list page action is `ListPurchases::importPurchasesAction()` and the sample is `GET /admin/purchases/import/sample` (`purchases.import.sample`, `PurchaseCsvController`). A created purchase carries `[csv:<12 hex>]` in its note, made from the supplier, the date and the typed lines, so a second upload of the same file is recognised and skipped. No migration, no new model. Tests: `PurchaseCsvImportTest` (10).
 - `PurchaseForm`: the items repeater no longer uses `->table()`; it is a 12-column grid (`columns(['default' => 1, 'md' => 12])`) and each field takes its share with `itemSpan()`.
 ## [2.96.1] - 2026-10-21
@@ -2290,6 +2449,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Maintenance: `.claude/settings.local.json` (each machine's own Claude Code permissions) is git-ignored.
 - Reminder age limits: `STALE_AFTER_DAYS = 3` on `SendAbandonedCartReminders` (carts with `updated_at` older than the delay + 3 days are skipped and stay unreminded), `SendLeadFollowUpReminders` (the staff notification and `follow_up_reminded_at` as before; `messageLead()` only when `next_follow_up_at` is within 3 days) and `Crm\SalesFollowUpService` (`process()` cancels a pending row whose `due_at` is older than 3 days). `docs/deployment.md` → Scheduler now has the Coolify scheduled-task steps. No migration, no new strings. Tests: `StorefrontResellerAndAbandonedCartTest`, `LeadFollowUpReminderTest`, `SalesFollowUpScheduleTest` (+1 each).
 ## [2.96.0] - 2026-10-21
@@ -2320,6 +2480,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Purchase branch `claude/purchase-module-automation` (2026-09-03/04, merged 2026-10-21): `PurchaseDocumentController` + route `purchases.documents`, `PurchaseDocumentActions`, `App\Support\NumberToWords`, views `purchases/documents/{pi,ci,pl}`; five migrations add trade-document columns to `companies` (BIN/IRC/TIN, signatory, signature), `suppliers` (country, bank/beneficiary details, signature), `products` (`hs_code`), `purchases` (PI/CI/PL numbers and dates, delivery terms, ports, freight, exchange rate, terms) and `purchase_items` (HS code, spec note, FOB price, weights); `CompanySettingsService::purchaseDocuments()` holds the default wording. `Shipment`'s same-company check uses `Company::resolveActiveCompanyId()` when `company_id` is still empty on a new record. On merge every admin string the branch added was wrapped in `__()` (63 new keys in `lang/en.json` / `lang/bn.json`); the printed documents stay English. Tests: `PurchaseDocumentTest`, `ShipmentTest`. **Deploy: `php artisan migrate`.**
 - Reseller branch `claude/reseller-module-status` (merged 2026-10-21). Reseller sales report: new `ResellerSalesReportService` (`rows()` / `totals()`, reads `Order`, `ResellerCommission` and `ResellerPayoutRequest` through their company scopes) and the `ResellerSalesReport` page in the Resellers cluster (table with `records()`, period + custom-date filters). No migration or new model. Damage source value `other` is unchanged; only its label is now *Warehouse damage* (lang key `Other damage` replaced). Tests: `ResellerSalesReportTest` (6).
 - Reseller SMS: migration `2026_10_16_100000_add_reseller_messages_to_storefront_settings` (three nullable text columns `reseller_message_approved`, `reseller_message_profit_payable`, `reseller_message_payout_paid`); `ResellerNotificationService` + queued `SendResellerNotificationJob` (one try; restores the request's company context afterwards so the sync queue is safe); model hooks in `Customer` (status becomes approved), `ResellerCommission` (becomes payable) and `ResellerPayoutRequest` (becomes paid); each hook only calls `notify()`, which never throws. Tests: `ResellerNotificationsTest` (11). **Deploy: `php artisan migrate`, and a running queue worker for the SMS to leave.**
@@ -2346,6 +2507,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Office / portal sign-in in one browser: root cause was Laravel's shared `url.intended` session key (set by the investor panel's `Authenticate` for a signed-out visit, consumed by Filament's `LoginResponse` / `Login::mount()` of the office panel on guard `web`) and Filament's `LogoutController` calling `session()->invalidate()` (which dropped the other guard's sign-in). No middleware redirected investors; `RestrictPortalHosts` was not involved. New `App\Support\ImsPanelSessions` (IMS panels `office` / `investor` only: `forgetForeignIntendedUrl()`, `otherPanelSignedIn()`, `forgetPanelKeys()`), `App\Filament\Auth\PanelLoginResponse` (bound to Filament's `LoginResponse` contract) and `App\Http\Controllers\Auth\PanelLogoutController` (bound over Filament's `LogoutController`; while the other IMS guard is signed in it logs out only this guard, forgets this panel's keys - office: `ims_office_company_id`, `password_hash_web`; portal: business switch, link, staff preview, `password_hash_investor` - and regenerates the session id and CSRF token), both bound in `AppServiceProvider::boot()`. `AdminLogin::mount()` and the investor `Login::mount()` drop a foreign intended URL first. Other panels: no change in behaviour. No migration, no new strings, no settings change. Tests: new `Ims\OfficeAndPortalSessionTest` (8; every request starts with fresh guards so only the session carries over, as in a browser).
 - IMS top bar and Projects (owner report 2026-10-21): `resources/css/filament/ims/theme.css` - `.fi-topbar-end > *` no longer shrinks; between 1024px and 1799.98px (office) / 1359.98px (portal) the top bar wraps (`::after` line break, nav `order: 3`, `--topbar-height: 7.75rem` so the rail and page start below it); office `<900px` shows the company picker and language switch only in the drawer; company picker name capped at 12rem below 1280px; Filament's user-menu theme switcher hidden (`.fi-dropdown-list:has(> .fi-theme-switcher)`). `PortalNavigation`: Projects moved from "More" to the top level after Home and into the rail's first group; `filament.investor.mobile-nav`: Projects replaces Feed; the Profile page list shows Feed instead of Projects. No migration, no new strings. Tests: `InvestorPortalTest` (1 changed, 1 new).
 ## [2.95.0] - 2026-10-20
@@ -2368,6 +2530,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Plan 18 phase E: `InvestorPortfolio::statement()`, `payouts()`, `documents()`, `requests()` (each company read under its own context, rows carry `company_name`, `currency`, `project_key` = "<company id>:<project id>" and links through `link()`), `projectOptions()`, `choices()` / `splitChoice()` / `entryFor()` / `inCompany()`. New trait `App\Filament\Investor\Concerns\CombinedPortalTable` (Project `SelectFilter`, `pageOfRows()` paging of array rows). `Payouts`, `Documents` and `Requests` tables use `->records()` (array rows, key "<company id>-<id>") instead of a single-company query; `Statement` has a `#[Url] $project` select. `Requests`: every choice keyed "<company id>:<key>", `send()` checks that all choices of one request belong to the same company and creates it there with that company's account; cancel runs in the request's company. `InvestorPortalService` statement lines carry `project_id`; the statement rows partial shows each line's company and currency. No migration, no new strings. Tests: `AllCompaniesImsTest` (+5, 24); `InvestorPortalStaffEntryTest`, `InvestorPortalGroupViewTest`, `PayoutPaymentProofTest` and `InvestorGroupMoneyFlowsTest` use the new row keys ("<company id>-<id>") and choice keys ("<company id>:g<id>") on the portal pages.
 - Plan 18 phase D: new `App\Services\InvestorPortfolio` (`entries()` = `InvestorBusinessSwitchService::businesses()` or just the current account for a staff preview / applicant; `summary()` per currency, `projects()`, `raising()`, `link()`; every read under its company via the new `CompanyContext::within()` and `ModuleGuard::run()`), new investor auth middleware `OpenLinkedInvestorBusiness` (a GET with `?business=<id>` switches through `InvestorBusinessSwitchService::switchTo()` - only to the person's own active account - then reloads the same page without the marker; anything else is ignored). `Projects` page uses the portfolio (`mine()` now returns rows with `company_name` and `url`; `openGroups()` / `openProjects()` replaced by `raising()`); `Dashboard::homeSummary()` / `otherCurrencies()` / `spansCompanies()`. `InvestorBusinessSwitchService::locateOnImsDomain()` (open company first, then other companies on the same IMS domain, each under its own context and `canAccessPanel`); `ForgotPassword` and `Login` (SMS code) keep the found account's company in a `#[Locked]` property for the second step; `Login` remembers the device under the account's company. `AllCompaniesFigures` uses `CompanyContext::within()`. 2 new strings. No migration. Tests: `AllCompaniesImsTest` (+5, 19).
 - Plan 18 phase C: new `App\Ims\Office\AllCompaniesFigures` (`perCompany()` reads each company under its own `CompanyContext` - `OfficeFigures`, `OwnerTodo`, open/running projects, new investors - inside `ModuleGuard::run()`, then puts the page's context back; `totals()` per currency) and office page `App\Filament\Ims\Office\Pages\AllCompanies` (`/office/all-companies`, not in the menu, `canAccess()` = more than one company in `ImsOfficeCompanies::for()`), view `filament/ims/office/pages/all-companies`, "All companies" entry in the company picker, `.ims-all-*` CSS. Total money invested = confirmed group deposits + ungrouped investments (active or withdrawn). 16 new strings in `lang/en.json` / `lang/bn.json`. No migration. Tests: `AllCompaniesImsTest` (+3, 14).
@@ -2386,6 +2549,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - IMS domain sign-in for every business: `InvestorBusinessSwitchService::imsHostCompany()`, `switchesInSession()`, `hasAccountsElsewhere()`; `attemptCentralLogin()` takes a preferred company. The investor `Login` uses the multi-business path on an IMS domain only in password mode and only when the phone has an active account in another business. `ResolveCompanyFromCentralInvestorSession` opens the chosen business on an IMS domain only when the session's `investor` guard account belongs to it. No migration, no new strings, no settings change. Tests: `InvestorBusinessSwitchTest` (+5, 21).
 
 ## [2.93.0] - 2026-10-20
@@ -2402,6 +2566,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `NuportOrderImportService`: `bookingPlan()` records every parcel with a Delivery ID (no more final-status filter), `reference` replaces `tracking_id` (stored in `provider_reference`; `tracking_id` stays empty), the report counter `open_consignments` became `active_bookings`, and one summary string changed (":count of these parcels are still on the way; the ERP keeps tracking them.", `lang/en.json` / `lang/bn.json`). `couriers:sync-statuses` polls only bookings that have a tracking id, so imported parcels are updated by Steadfast's callback or by the Sync button (it falls back to the order number as the invoice); a stale-booking alert may list them, since they are old. `ProcessCourierWebhook` matches `tracking_id` or `provider_reference` against all of `tracking_code`, `tracking_id` and `consignment_id`. Open orders: `Order::SOURCE_NUPORT_OPEN` (`isHistoricalImport()` is false for it, `isFromNuport()` covers both sources); `OrderWorkflowService` lets its sale movements run negative like a WooCommerce order; `OrderNotificationObserver::created()` and the creation-time risk check in `Order::saved` skip it; `NuportOrderImportService::run(..., openAsLive:)` plans `live` = option + APPROVED/PROCESSING + no Delivery ID, reads the stock at the start of the run for the shortage list, and counts an existing `nuport_open` order as unchanged. Known limit (existing, `StockMovement::applyVariantStockDelta()`): a colour's stock is clamped at 0, so cancelling an open order for a colour that was short gives back the full quantity - set the colour stock before importing. The dialog's `fillForm()` now repeats the switches' defaults (it replaced them, so "Preview only" would have started off). Tests: `NuportOrderImportTest` (3 new for open orders). Tests: `NuportOrderImportTest` (2 changed, 1 new: callback finds an imported parcel).
 ## [2.92.0] - 2026-10-20
 
@@ -2417,6 +2582,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `OrderForm`'s `courier_provider_id` select adds `OR id = <the order's courier_provider_id>` to its active-couriers query (covered by `NuportOrderImportTest::test_an_imported_order_of_a_zero_stock_product_shows_normally_and_never_asks_for_stock`, whose imported order has a switched-off courier). Migration `2026_10_20_100000_add_sales_channel_to_orders_and_returned_quantity_to_order_items` (nullable `orders.sales_channel` with a `company_id` + `sales_channel` index; `order_items.returned_quantity` unsigned, default 0). **Deploy: run `php artisan migrate --force`.** `Order::SALES_CHANNELS` / `Order::salesChannelLabel()`; a channel Nuport adds later is stored as snake case and shown as a headline.
 - `NuportOrderImportService`: `plan()` adds `sales_channel`, `booking` and `open_consignment`; `bookingPlan()` records only final courier statuses (`BOOKING_STATUSES`), so `couriers:sync-statuses` never polls an imported parcel and no stale-booking alert fires; `syncBooking()` saves quietly (no `CourierStatusLog`, no SMS, no customer risk review) and is idempotent per order + tracking id; `cod_amount` is Sales Amount + Delivery Fee for a COD order, else 0; `returned_at` is set only for Nuport's RETURNED sub-status (PENDING_RETURNED is still on its way back); delivery cost and margin stay empty (the file has none). `findProvider()` prefers an API driver named like the courier, then a slug or name match; `providerFor()` creates an inactive `manual` courier. Imported customers' bookings now count in `CustomerRiskService`'s delivered / returned / cancelled ratios. Tests: `NuportOrderImportTest` (3 new). 10 new interface strings in `lang/en.json` / `lang/bn.json`; `docs/codebase-map/sales-orders-couriers.md` updated.
 ## [2.91.0] - 2026-10-20
@@ -2441,6 +2607,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `InvestorBusinessSwitchService`, `InvestorBusinessSwitchController`, middleware `ResolveCompanyFromCentralInvestorSession` (after `StartSession`, also persistent for Livewire), page `App\Filament\Investor\Pages\MyBusinesses`, `Company::imsCentralHost()` / `isImsCentralHost()` (`app_settings.ims_central_domain`). `RestrictPortalHosts`, `ResolveCompanyFromInvestorPortalDomain`, `Company::hostIsTakenByThePlatform()` and the investor `Login` page know the central host.
 - Routes: `POST investor/switch-business/{company}` (signed in, throttled) and `GET investor/business-entry/{token}` (throttled). Top-bar view `filament/investor/business-switch` (inside `ModuleGuard::run`).
 - The central address may be a new name under a company's own domain (for example `ims.<company domain>`); `Company::centralHostIsTaken()` refuses only a host that already answers (company domain, any portal host, IMS or Next.js domain, a reseller's own domain or store subdomain). Once set, its label is reserved for that company's reseller store subdomains (`Company::reservedResellerSubdomains()`), and it never resolves as a reseller store.
@@ -2455,6 +2622,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Code map for AI agents** (owner request 2026-10-20): new `CODEBASE_MAP.md` (index) and one file per module in `docs/codebase-map/` (core platform, catalog/inventory, sales/orders/couriers, accounts/finance, Blade storefront, API/integrations, reseller, CRM/messaging, investments/IMS, AI/marketing tools, other apps) with where-to-start files, file tables, routes, main tables and rules. Agents read the index and one module file instead of scanning the repository. Drafted by another agent, then checked against the code: every path exists, every route matches `route:list`, every column appears in a migration; invented migration names, routes and behaviour were removed or corrected. `CLAUDE.md` and `AGENTS.md` now say to read the map first and to update it in the same commit as a structural change.
 ## [2.90.0] - 2026-10-20
 
@@ -2467,6 +2635,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Exchange rates: migrations `2026_10_19_100000_create_exchange_rates_table` (unique `company_id` + `currency` + `rate_date`, named index) and `2026_10_19_100100_add_foreign_currency_to_project_cost_items` (nullable `currency`, `original_amount`, `exchange_rate`, `cost_date`; guarded by `hasColumn`). New `ExchangeRate` model (company-scoped, in `MultiCompanyIsolationTest`), `ExchangeRate::rateOn()`, `ExchangeRateResource` in the Investments cluster. `ProjectCostItem` converts in its `saving` hook and rejects a foreign cost without both figures. Tests: `ExchangeRateTest` (13), mutation-checked (form amount kept instead of recomputed; rate from the day after). **Deploy: run `php artisan migrate --force`.** 19 new interface strings in `lang/en.json` / `lang/bn.json` (Bangla to review). The resource is registered in `ImsOfficePanelProvider` and listed in `OfficeNavigation` (Tools); `tests/Feature/Ims/ExchangeRatesInOfficeTest` (2) pins the office page, its menu entry and the redirect from the ERP address.
 ## [2.89.0] - 2026-10-20
 
@@ -2505,6 +2674,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migrations `2026_10_19_100000` … `100400`: `companies.ims_enabled` / `ims_domain`; KYC columns on `investors`; `investor_nominees` (the old single nominee is copied in at 100%, nothing deleted), `investor_kyc_documents`, `investor_invites`, `investor_otp_codes`; tenor / maturity / confirmation columns on `investments` and `investor_group_members`; `settlement_payouts.capital_loss_amount`; `project_settlements.investor_loss_percent` / `locked_at`; `investment_project_purchases`, `capital_returns`, `profit_proposals`, `project_updates`, `project_update_photos`, `project_milestones`, `project_reports`, `feed_*`, `support_threads` / `support_messages`, `statement_dispatches`, `bank_statement_imports` / `bank_statement_lines`; `shipments.ims_delay_alerted_at`. All long indexes named. **Deploy: `php artisan migrate --force`.**
 - New code in `app/Ims/` (Capital, Kyc, Onboarding, Profit, Transparency, Reports, Feed, Support, Notifications, Reconciliation, Todo, Settings, Files), `app/Filament/Ims/Office|Portal`, `ImsOfficePanelProvider` (panel id `office`), `ResolveCompanyFromImsDomain`, `RedirectInvestmentsToImsOffice`, `resources/css/filament/ims/theme.css` (both IMS panels). The ERP's investor resources are registered in the office panel unchanged; their file links go through `App\Support\ImsPanelLinks`.
 - KYC OCR: added `tesseract-ocr` and `tesseract-ocr-ben` packages to `nixpacks.toml` setup phase (`aptPkgs`), with Coolify container deployment documentation in `docs/deployment.md` and graceful manual fallback when unavailable.
@@ -2526,6 +2696,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New palette key `secondary_deep` (`StorefrontSetting::themePalette()`), printed as `--storefront-secondary-deep`; no migration. Test: `StorefrontThemeTest::test_light_secondary_colour_keeps_the_footer_surface_dark`.
 ## [2.88.0] - 2026-10-19
 
@@ -2592,6 +2763,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Language switching is still missing on the Blade storefront: `docs/i18n-bangla-english-plan.md` phases 1-2 (locale resolver, `SetStorefrontLocale`, switcher, `default_locale`) are not built, so the Blade pages render in `APP_LOCALE`. Admin-entered content (home page builder, trust strip, banners, menus, footer text, product and category names) is one language per field until plan phase 4, so the Next.js site's Bangla mode shows that content as typed. `SetStorefrontApiLocale` covers only the messages the ERP writes itself.
 - Next.js repo (`bhd4232/zamzamint-new-website-theme`): Footer.tsx renders both looks with `dark:` classes (`design.footer.background` = dark mode, `background_light` = light mode, text and chip classes chosen per colour), `layout.tsx` uses `branding.favicon_url`, `erp.ts` sends `X-Locale`, and five hardcoded aria-labels use the dictionary. That repo is committed separately.
 - New `conversations` columns `automation_mode` (`ai` | `human`), `handover_reason`, `mode_changed_at`, `mode_changed_by`; `human_handled_until` keeps its meaning and is the return-to-AI time (NULL = no time limit). Migration backfills `human` for every chat with AI switched off or held until a future time. New company-owned table `conversation_mode_events` (`ConversationModeEvent`, in `MultiCompanyIsolationTest`).
@@ -2634,6 +2806,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `ConversationMediaController` returns `206` / `416` for `Range`, sends `Accept-Ranges`, `Content-Length` and an exact `Content-Type` (declared audio/video type wins over byte sniffing; generic sniffed types fall back to the declared type). For an authorized user a missing or unreadable file answers JSON `{message}` with status 404 / 500; unauthorized requests stay a plain 404.
 - Inbox: messages with a saved file get a small Alpine `error.capture` handler that fetches the same URL with `Range: bytes=0-0` and prints the HTTP status, content type and reason. 5 new lang keys (en + bn).
 - `whatsapp-bridge`: `Outbox` option `independent` (used by the media queue only) defers a failed entry in memory with its own backoff and continues with the next one; the event queue is unchanged. Redeploy the ERP and the `whatsapp-bridge` app to get this. Tests: 2 new bridge tests, 5 new `WhatsAppWebArchiveTest` tests.
@@ -2647,6 +2820,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Guest redirect: `bootstrap/app.php` sets `$middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'))`, replacing Laravel's default `route('login')`. Every plain `auth` route in `routes/web.php` is under `/admin`, so the admin login is the right target; Filament's own panels (`/admin`, `/portal`, `/investor`) use their own authenticate middleware and are unchanged. No migration, no new string. Tests: `AdminGuestRedirectTest` (5).
 
 ## [2.87.0] - 2026-10-19
@@ -2659,6 +2833,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Manual-profit settlement: migration `2026_10_18_100000_add_basis_to_project_settlements` adds `project_settlements.basis` (`sales` default / `manual`, guarded by `hasColumn`); `ProjectSettlement::BASIS_SALES` / `BASIS_MANUAL`, `isManualBasis()`, `basis` is immutable like the other settlement figures. `SettlementService::calculateAndSettle()` takes a last optional `?float $manualNetProfit`: when set it ignores `$totalRevenue` and the cost-proof check, stores `total_revenue = total_cost + profit` so the stored figures still add up, and records `basis = manual` (also in the audit entry). Existing callers and the sales path are unchanged. Settle modal in `ViewInvestmentProject`, summary in `ProjectSettlementResource` (selling amount and gross profit hidden when manual) and `investments/reports/investor-payout.blade.php`. Tests: 8 new in `InvestmentSettlementTest` and 1 in `InvestorGroupExitTest`, mutation-checked (cost check kept for manual, basis not recorded). **Deploy: run `php artisan migrate --force`.** 10 new interface strings in `lang/en.json` / `lang/bn.json` (Bangla to review).
 
 ## [2.86.5] - 2026-10-19
@@ -2678,6 +2853,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `whatsapp-bridge`: `lidPairsFromMessages()` reads LID ↔ phone pairs from message keys (`remoteJid` / `remoteJidAlt`); `Session.learnLids()` runs before contacts are normalized, and `archiveContacts()` asks WhatsApp's LID mapping for any LID still unknown. Redeploy the `whatsapp-bridge` app to get this.
 - `WhatsAppWebArchiveService::upsertContact()` resolves a LID-only name through `whatsapp_contacts.lid`, merges a LID-keyed row's names into the number's row and names chats keyed by number or LID; `storeMessage()` now records the chat's LID on the contact. New `refreshNames()` (re-applies saved names, learns LID ↔ phone from `conversation_messages.raw_payload`) runs in the new `RefreshWhatsAppWebNamesJob`, so a queue worker must run. No migration.
 - Near real time: `WhatsAppWebWebhookController::importMessages()` runs live batches of up to 25 messages with `dispatch_sync` (history stays queued; a failure returns 500 so the bridge's outbox retries). `Inbox::checkForChanges()` (`wire:poll.visible.3s`) compares a cheap signature (`max(last_message_at)`, `max(id)`, and for the open chat `max(id)` / `max(updated_at)` of its messages) and calls `skipRender()` when nothing changed; a full refresh runs on a change and at least every 30 seconds. Bridge: `splitLiveMessages()` treats `append` upserts from the last 24 hours as live. This is polling, not push - true push needs a websocket service (Laravel Reverb) on Coolify.
@@ -2694,6 +2870,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `whatsapp-bridge`: new optional env var `BRIDGE_BROWSER` as `<system>:<browser>` (systems `ubuntu`, `macos`, `windows`, `baileys`), read by the new `src/browser.js`. A wrong value stops the bridge at start with a clear message. It applies the next time a QR code is scanned. `GET /health` now also returns `browser`.
 - `whatsapp-bridge`: every closed WhatsApp connection is logged as `connection closed` with `code` and `reason`; `GET /sessions/{id}` now returns `last_error_code` next to `last_error`. The ERP page shows both while the device is not connected.
 - Redeploy the `whatsapp-bridge` app in Coolify to get this. New lang key "Last error" (en + bn). Tests: bridge `test/browser.test.js` (5), two new page tests in `WhatsAppWebArchiveTest`.
@@ -2707,6 +2884,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `AdminPanelProvider::spaUrlExceptions()` lists `*/admin/reports/export/*` and `*/admin/reports/supplier/*`, so Filament no longer adds `wire:navigate` to those links. Another file link that Filament renders in the panel needs the same exception. Tests: `ReportDownloadLinksTest` (3).
 
 ## [2.86.2] - 2026-10-19
@@ -2719,6 +2897,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `whatsapp-bridge/src/session.js`: `Browsers.macOS('Desktop')` → `Browsers.ubuntu('Desktop')`. Checked 2026-10-19 against WhatsApp's servers with Baileys `7.0.0-rc14`: Mac OS + Desktop and Windows + Desktop were closed with 428 "Connection Terminated" after the handshake; Ubuntu + Desktop, Baileys + Desktop, and Chrome/Safari identities received a QR code in under a second. The platform type stays "Desktop" and full-history sync stays on.
 
 ## [2.86.1] - 2026-10-18
@@ -2736,6 +2915,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Support\BulkSmsBdPolicy` (OTP format check, single-quote rule, GSM-7 / Unicode part counting, masking sender check). `SmsTemplateService::problem()` applies it on save, `render()` applies `clean()` to every message and falls back to the built-in text for a code template that is not in the OTP format. `render()` no longer takes a locale; the investor and customer code messages are not translated (their `:portal ... OTP is :code. It expires in 1 minute.` language keys and `:company Investment Portal` were removed). Tests: `BulkSmsBdPolicyTest` (7), and new cases in `SmsTemplatesTest` and `InvestorPortalTest`.
 ## [2.86.0] - 2026-10-18
 
@@ -2759,6 +2939,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Supplier Report: migration `2026_10_18_000100_add_loss_quantities_and_product_costs_to_purchases` adds `purchase_items.short_quantity` / `damaged_quantity` (unsigned int, default 0) and `purchases.product_costs` (JSON `[{product_id, label, amount}]`); additive and safe to run on live data, no new company-owned model. `PurchaseItem` rejects negative values and short + damaged above the billed quantity; `sellableQuantity()` feeds `PurchaseWorkflowService::syncStockMovements()` (a product whose every unit was lost gets no stock movement). Landed cost is unchanged (`allocated_cost` / `landed_unit_cost` stay on the billed quantity).
 - `App\Services\SupplierReportService` holds the rules (documented in its class comment): only received purchases, date range on the purchase date, sales (accounted statuses, all time) handed to a product's units first-in-first-out (opening stock, then purchases by date, across all suppliers), costs after arrival and Meta ad spend (`meta_ads.spend` by `product_id`) counted in proportion to units sold. Page `App\Filament\Pages\SupplierReport` (Reports cluster, `reports.view`); PDF route `reports.supplier.pdf` (`reports.export`, audit log `report_exported` with `type = supplier`). The PDF is always English because dompdf cannot shape Bangla. Tests: `SupplierReportTest` (9).
 ## [2.85.1] - 2026-10-18
@@ -2784,6 +2965,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New: `App\Services\LoginGate` (decides with `begin()`, counts with `failed()` / `succeeded()`, device trust with `issueDeviceToken()` / `rememberDevice()`), `App\Support\LoginClient`, `LoginAttempt`, `LoginThrottled` (a `ValidationException`, so existing `catch` blocks keep working), `config/login_protection.php`, `App\Filament\Auth\AdminLogin` (the admin panel's `->login()`; it lives outside `Filament/Pages` so Filament does not discover it as a page). All counters are `RateLimiter` keys in the cache: production needs `CACHE_STORE=redis` for them to be shared between workers. No migration.
 - `CustomerAccountService::attemptLogin()` and `InvestorPortalAccountService::attemptPasswordLogin()` take an optional `LoginClient`; both services gained a `LoginGate` constructor argument. The old `storefront-login:<identifier>` limiter key is gone.
 - The gate fails open: if it throws (the cache is down) the error goes to Deploy Error Logs as `module:login-gate` through `ModuleGuard::run()` and the sign-in goes on to the normal password check.
@@ -2806,6 +2988,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New table `sms_templates` (`company_id`, `key`, `body`, unique per company and key) with the `SmsTemplate` model (`BelongsToCompany`, added to `MultiCompanyIsolationTest`). The migration copies a non-empty `companies.investor_project_completed_message` into the `investor_project.closed` row; the old column is left in place and no longer read.
 - `SmsTemplateService` holds the list of messages, their placeholders and built-in wording, and renders a template. `OrderStatusSmsService` reacts to `OrderStatusTransition::created` (the same stage mapping as the Meta status events) and queues `SendOrderStatusSmsJob`; `InvestorProjectMessageService` sends the project messages (`SendInvestorProjectStatusSmsJob` for a project outside a group changing to running or closed, and for a confirmed settlement; the group cycle listener `SendProjectCompletedMessages` for a group). Both use the company's SMS gateway row that has a gateway (the order's own site first, then the main site) and send each investor once per project and status.
 - `CustomerAccountService` and `InvestorPortalAccountService::sendCode()` now build their code SMS through `SmsTemplateService::render()`. Tests: `SmsTemplatesTest` (11), plus new cases in `ProjectCompletedMessageTest` and `InvestorPortalTest`.
@@ -2829,6 +3012,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `HandlesStockShortages::haltWhenStockIsShort()` returns early for a saved order with `isHistoricalImport()`; `OrderForm`'s item `product_id` select adds `OR products.id = <the line's product_id>` to its active-products query. Test: `NuportOrderImportTest::test_an_imported_order_of_a_zero_stock_product_shows_normally_and_never_asks_for_stock`.
 ## [2.83.0] - 2026-10-17
 
@@ -2843,6 +3027,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `NuportOrderImportService::run()` gained `$skuMap` (text) and `$createMissing`. The mapping wins over a direct SKU match. With `$createMissing` the service plans every invoice once first so a new product carries the last non-zero price in the file. New products are saved just before the order that needs them; a second run finds them by SKU (or by name for the SKU-less ones) and creates nothing twice. The remembered mapping is an `app_settings` row `nuport_import_sku_map_<company id>`. Tests: `NuportOrderImportTest` (22 tests).
 ## [2.82.0] - 2026-10-17
 
@@ -2862,6 +3047,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Services\NuportOrderImportService` (also `orders:import-nuport`, and `ListOrders::importNuportOrdersAction()`) reads Nuport's export, one row per product line with the order money only on the first row of each invoice. No migration. New `Order::SOURCE_NUPORT_IMPORT` (`nuport_import`, fits `orders.source` varchar 32) marks an imported order; `Order::isHistoricalImport()` makes `OrderWorkflowService::sync()` skip stock movements (for create, status change and later edits), `OrderNotificationObserver` skip the new-order and status alerts, and the `saved` hook skip `CustomerRiskService::evaluateOrder()`.
 - The invoice becomes `order_number` and `external_reference` (unique per company), so a second run finds the order again. `shipping_zone` is stored as `imported` so `Order::creating` does not replace Nuport's delivery fee with the zone fee. Lines are saved with `OrderItem::withoutEvents()` and the workflow is synced once per order; the real export (1,340 invoices, 2,311 lines) imports in about 20 seconds in the test database. Discount = list-price total of the lines minus Sales Amount, so the ERP total equals Sales Amount plus Delivery Fee; invoices where the file's own columns disagree (32 in the real export) are listed in the preview. One `OrderPayment` per order, `account_id` NULL, so no `TransactionLedger` row is posted; customer balances come from the imported due of accounted orders (`Customer::syncCurrentBalance()`), so a customer who already has an opening balance for the same dues is counted twice (the preview counts such customers).
 - Deploy note: the upload action runs in the web request (`set_time_limit(0)`, `ignore_user_abort`); on a slow server or a short proxy timeout use the artisan command. Tests: `NuportOrderImportTest` (17 tests).
@@ -2875,6 +3061,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `InvestorPortalAccountService::sendCode()` words its own message (portal name = `:company Investment Portal`, reason = `$purpose` `login` or `reset`); `CODE_VALID_MINUTES` 10 -> 1. The two "Use it to ... the investor portal" keys in `lang/` were replaced by three new keys, and the helper text key on `Investor\Pages\Auth\Login` / `ForgotPassword` changed from "...10 minutes." to "...1 minute.". Test: `InvestorPortalTest::test_the_investor_code_sms_names_the_portal_and_the_reason_and_lives_one_minute`.
 ## [2.81.0] - 2026-10-16
 
@@ -2886,6 +3073,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `CompanyApiKey::SCOPE_INVESTOR_SYNC`, `ResolveCompanyFromApiKey` hint per scope, `InvestorSyncFeed` (extends `ImsSyncFeed`), `InvestorSyncController`, `Investor::groupMemberships()`. Two interface strings added or reworded in both language files (the key-type name and the key helper text). Tests: `InvestorSyncApiTest` (10).
 ## [2.80.0] - 2026-10-15
 
@@ -2907,6 +3095,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Stock rules (2026-10-15): migration `2026_10_15_120000_add_damage_source_to_stock_movements` adds nullable `stock_movements.damage_source`; `StockMovement::damageSources()`, `StockMovementService::prepareForSave()` clears it on non-damage rows and refuses an unknown value (the form requires it only for new damage entries, so the IMS sync and older code paths still work). A damaged returned piece is booked as a `return` (+n) and straight away a `damage` (-n, source `customer_return`, tied to the order), so on-hand stock does not change and `Order::returnedQuantities()` counts it as checked. `OrderWorkflowService::deleteStockMovements()` removes `sale`, then `damage`, then `return` so stock never dips; `restoreFromTrash()` is called from the model's `restored` hook. `Order::canBeMovedToTrash()`, `OrderResource::canDelete()` and a `deleting` hook (not on force delete) enforce the trash rule.
 - Variation prices tool: new `ResellerVariationPriceResource` (model `ProductVariant`, Resellers cluster, index only; needs the reseller module and view rights on Products, editing needs update rights). No migration or new model.
 - Reseller portal: tab bar is `resources/views/filament/reseller/bottom-nav.blade.php`, drawn from the panel's `LAYOUT_END` hook through `ModuleGuard`; the portal theme CSS adds bottom padding on small screens, so **`npm run build` is needed**. Dashboard additions: migration `2026_10_15_130000_add_reseller_announcement_to_storefront_settings` (`reseller_announcement_enabled` boolean default false, `reseller_announcement` text), `Dashboard::announcement()`, `firstSteps()`, `bestSellers()`.
@@ -2927,6 +3116,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Reseller password reset by staff: no migration (it reuses `customers.password_reset_code` / `password_reset_expires_at`). `CustomerAccountService::issueResetLink()` (random 48-character token, hashed like the SMS code, `RESET_LINK_MINUTES` = 60, lifts an earlier lock), `cancelReset()`, `resetCodeIsValid()` (does not use the code up), `setPasswordByStaff()`; `ResellerPasswordResetService` (`setPassword()`, `sendLink()` with the statuses `sent` / `no_email` / `no_portal` / `mail_not_set_up` / `send_failed` / `not_a_reseller`, audit actions `reseller.password_set_by_staff` and `reseller.password_reset_link_sent`; Laravel signs the whole URL including the host, so the link is generated as if the request had come to the reseller's portal host, even though staff are on the admin host). `StorefrontNotificationService::emailDeliveryAvailable()` (company SMTP filled in, or a default mailer that is not `log` / `array`) and `sendResellerPasswordResetEmail()` with the `ResellerPasswordResetLink` mailable and a plain-text view that prints the link unescaped (`&` in the query string must not become `&amp;`). `ResellerPasswordResetActions` are shared by the Resellers table, `ViewReseller` and `EditReseller`. The portal panel's `passwordReset()` second page is now `ResetPasswordByLink` (Filament's signed `password-reset/reset` route; it looks the reseller up inside the portal's company only and checks the one-time token through `CustomerAccountService::resetPassword()`, so five wrong tries lock it). Tests: `ResellerPasswordResetByStaffTest` (19, including the real portal Livewire endpoint).
 - Portal ↔ admin audit: `ResellerPortalAdminFlowTest` (8) drives both sides through their real pages and actions: an order placed on the portal arrives with the right company, source, buyer, lines, variation and prices; a draft holds no stock; the admin's Change status action takes stock from the exact item (a product with variations shows the sum of its variations), gives it back on cancel and on return, makes the profit payable on completion and takes it back on return (plus the return charge); two resellers asking for the last pieces cannot both be confirmed and stock never goes negative; the portal refuses more than the shelf holds; own-courier orders with a variation follow the same rules; companies and resellers see only their own orders. No application bug was found.
 - Returned stock rule: `OrderWorkflowService::sync()` only deletes the order's sale movements when `Order::keepsStockOutUntilGoodsAreChecked()` is false (that is true for `returned` and `refunded`); `deleteStockMovements()` now removes the order's `sale` movements first and then its `return` movements; `Order::returnedQuantities()`; new `PutReturnedGoodsBackInStockAction` (header action on `ViewOrder`, needs `create` on `StockMovement`, quantities worked out under a row lock on the order, `reference_type` / `reference_id` point at the order). No migration. Tests: `OrderReturnedStockTest` (8); `ResellerPortalAdminFlowTest` follows the new rule.
@@ -2972,6 +3162,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Starter footer: new `App\Support\StorefrontFooterStarter::layout()` (blocks, Quick links menu and the labels of page links left out; pages matched by normalised title or slug among the site's published pages, `forSite()`), used by the `loadStarterFooter` header action of the Footer Builder section (`NextjsDesignSections::loadStarterFooterAction()`, section key `footer_builder`, visible on the Next.js row only). It only sets the form state (`footer_blocks`, `footer_menu`). The about text is the reference's Bangla sentence, read from `lang/bn.json` whatever language the admin uses. The contact block carries the reference's own office details (address, email, two phones, trade licence) as editable text; they are not read from another company. No migration. `bottom_bar` data gains `center_url` (`StorefrontSiteDesign::footerBlockData()`, cleaned like other links); the Blade footer ignores it. Website: `Footer.tsx` restyled, `{year}` / `{company_name}` filled in the copyright and middle text, `center_url` rendered as a link. New `NextjsFooterStarterTest` (10).
 ## [2.76.0] - 2026-10-14
 
@@ -2985,6 +3176,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Starter home page: new `App\Support\StorefrontHomeStarter` (sections, top bar links, category matching by normalised name, blank-only tagline/icon fills) used by two header actions of the Home Page Builder section (`NextjsDesignSections`: `loadStarterLayout` only sets the form state; `fillCategoryDetails` writes the blank category fields straight away, per category only when the user may update it, always inside the settings row's company). `product_row` data now holds `category_ids` (the old `category_id` is merged in by `StorefrontSiteDesign`); `GET /site` serves `category_slugs` plus `category_slug` (the first) for older websites; `PRODUCT_SOURCES['category']` reads "Chosen categories". 14 new keys in `lang/en.json` and `lang/bn.json`. New `NextjsHomeStarterTest` (11).
 ## [2.75.0] - 2026-10-14
 
@@ -3010,6 +3202,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Deposit refund: `ResellerDepositEntry::TYPE_REFUND` (positive entry, no migration); `ResellerOwnCourierService::refundDeposit()` returns `used - already refunded` for the order under the reseller's row lock (same as `applyDeposit()`), so it is idempotent; it runs from the `Order` `saved` hook when an own-courier order's `status` changes to cancelled (staff transition, WooCommerce sync or a direct update all pass through it). `refundedTo()` feeds the order page. Tests: 5 new in `ResellerOwnCourierOrderTest` (deposit part only, once only, not-cancelled/no-deposit, other reseller untouched, staff view).
 - Admin deposits: migration `2026_10_12_100000_add_created_by_to_reseller_deposit_entries` (nullable `created_by` → users); `ResellerDepositEntry::TYPE_ADJUSTMENT` (signed amount, reason in `note`) and `TYPES` labels; `ResellerDepositService::adjust()` validates direction / amount / reason and refuses a deduction above the balance under the reseller row lock shared with `applyDeposit()` and `refundDeposit()`; `ResellerDepositResource` (Resellers cluster, read-only table, header actions `addToDeposit` / `deductFromDeposit`, approved resellers of the current company only); `ResellerDepositEntry` is added to the audit observer list and to `User::MODEL_MODULES` (sales). Tests: `ResellerDepositAdminTest` (13).
 - Reseller payment methods: migration `2026_10_12_110000_add_reseller_payment_methods` (`storefront_payment_methods.reseller_only`, unique per `(company_id, reseller_only, name)` replacing `(company_id, name)` — new index created before the old is dropped for MySQL's foreign key; `storefront_settings.reseller_payment_method_ids` JSON, NULL = never chosen); `StorefrontPaymentMethod::scopeForStore()` is applied in `StorefrontCheckoutService::activePaymentMethods()` (storefront checkout + website API) and in the Payment Methods resource; `ResellerOwnCourierService::paymentMethods()` = reseller-only active + (chosen store ids, or all active store methods while NULL); `ResellerSettings::savePaymentMethods()` syncs the repeater (update in place, create, delete unless a `storefront_payments` row uses it — then switched off). Laravel's `Unique::where()` formats a boolean `false` as an empty string, so the store form's name rule uses `0`. Tests: `ResellerPaymentMethodsTest` (10) + 2 in `ResellerOwnCourierOrderTest`.
@@ -3092,6 +3285,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Product details: `Products::detailsFor()` builds the slide-over data (partial `filament.reseller.pages.partials.product-details`) from the table's own company-scoped, active+available query and `$this->picks` (this reseller's rows only). New `Product::allImagePaths()` (main + gallery + active variation photos, no repeats) feeds the zip (`ResellerProductPhotosController`) and the button. `CreateOrder::productPreview()`. 15 new lang keys (en + bn). `ResellerPortalProductsTest` +6 (details content, hidden cost/tiers, variations, thumbnail fallback, two-reseller isolation, zip with variation photos), `ResellerPortalCreateOrderTest` +1. No migration.
 - Dashboard redesign: `Dashboard::kpis()` (this month to date against the same days of last month, 14-day series, from one orders query and one commissions query for this reseller only), `pipeline()` (one grouped query, stage decided by `Order::workflowStage()`), `recentOrders()` / `orderSummary()` (first product's photo through `CompanyMedia::filamentPublicUrl`), `greeting()` (company time zone), `storeQrCode()` / `subdomainIsSettingUp()`. The old `thisMonth*()` helpers were folded into `kpis()`. New partial `filament.reseller.pages.partials.sparkline`. `CommissionTrend` is now a filled `line` chart with no hard-coded colour, so it follows the brand colour.
 - Stage filter: `Order::scopeInWorkflowStage()` mirrors `workflowStage()` in SQL (new `Order::SHIPPING_DELIVERY_STATUSES`, also used by `workflowStage()`); `Orders` has a `#[Url] $stage` property with `activeStage()` / `clearStage()`.
@@ -3119,6 +3313,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Support\StorefrontSeo` (kept on the request, so one request never inherits another's values), `StorefrontSchema` (JSON-LD builders) and `StorefrontSitemap`; new `Storefront\SeoFilesController` for `/robots.txt`, `/sitemap.xml` and `/sitemap-{n}.xml`, behind `ResolveCompanyFromDomain:optional`. The storefront layout prints the tags; `HomeController`, `ProductIndexController`, `ProductShowController`, `PageController`, `OfferController` and `ContactController` fill them in once for every theme.
 - `public/robots.txt` is deleted and the `location = /robots.txt` block is removed from `nginx.template.conf`: the route answers instead. A static file would shadow the route, and that nginx block (no fallback) would turn the missing file into a 404 that crawlers read as "no rules" even though Laravel produced the body. `SecurityHardeningTest` now fails if either comes back. The robots rules for the admin (`/admin`, `/livewire`) are unchanged.
 - `StorefrontListingCache::sitemap()` reuses the per-company generation that product and category saves already bump.
@@ -3142,6 +3337,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New migration `2026_10_11_100000_add_weight_kg_to_product_variants` adds nullable `product_variants.weight_kg` (`decimal(8,3)`, same as `products.weight_kg`). Existing variations stay NULL, so nothing changes for them until a weight is entered.
 - New `ProductVariant::effectiveWeightKg()` and `OrderItem::unitWeightKg()` (variation weight, else product weight). `StorefrontDeliveryService::quote()` reads the line's `variant` when present; `OfferCheckoutController` now passes the offer item's variation to it.
 - 2 new lang keys in `en.json` and `bn.json`. New `ProductVariantWeightTest` (8 tests).
@@ -3182,6 +3378,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Support\StorefrontListingFilters`, used by `ProductIndexController` and the preview listing. Filtered listings skip `StorefrontListingCache`. Price bounds are cast to `DECIMAL`, so SQLite compares them as numbers.
 - New `StorefrontUrl::home()` helper and a `@stack('head')` in the storefront layout.
 - The quick-add double-submit script moved to `storefront/partials/quick-add-script.blade.php`. The listing Meta Pixel events moved to `storefront/products/partials/listing-meta-events.blade.php`. Both are shared by every theme.
@@ -3207,6 +3404,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - SMS keys (`sms_api_url`, `sms_api_key`, `sms_sender_id`; `StorefrontNotificationService::SMS_CREDENTIAL_KEYS`) still live in the encrypted `storefront_settings.notification_credentials`; no migration. `Integrations::save()` merges only these keys into the stored array, and `EditStorefrontSetting::mutateFormDataBeforeSave()` re-adds them so the Storefront Settings form (which no longer has the fields) cannot wipe them. Tests: `IntegrationsPageTest` (+2).
 ## [2.69.3] - 2026-10-10
 
@@ -3260,6 +3458,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Subdomain set-up: migration `2026_10_10_100000_add_reseller_subdomain_status` (`customers.reseller_subdomain_changed_at` / `reseller_subdomain_live_at`, `storefront_settings.reseller_subdomain_setup_minutes` default 10). Subdomains chosen before it (no `changed_at`) count as live. `Customer::resellerSubdomainIsReady()` / `resellerSubdomainReadyAt()`; `resellerStoreUrl()` uses the subdomain only once it is ready. New `App\Services\ResellerSubdomainProbe` (DNS points at the company domain's IPs + an HTTPS request that succeeds), polled by `MyStore::checkSubdomain()`. `TlsAskController` also answers 200 for approved resellers' subdomains. Profile link: `ResellerPanelProvider` `userMenuItems(['profile' => ...->url(Profile::getUrl())])`. Tests: `ResellerSubdomainTest` +5, `ResellerPortalDashboardTest` +1, `ResellerSettingsPageTest` updated. 7 new lang keys (en + bn). `docs/deployment.md` updated.
 ## [2.67.0] - 2026-10-09
 
@@ -3284,6 +3483,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **New service to deploy:** `whatsapp-bridge/` (Node.js 20+, Baileys `7.0.0-rc14`, Dockerfile included). It needs `BRIDGE_API_KEY` and a **persistent** `DATA_DIR` volume; run it as its own Coolify app. See `whatsapp-bridge/README.md`. Unofficial WhatsApp Web client — not a Meta API.
 - Migration `2026_10_05_100000_add_whatsapp_web_archive_support`: `conversation_channels.web_status/web_phone/web_connected_at/web_disconnected_at/web_history_synced_at`, `conversation_messages.revoked_at`, new company-owned `whatsapp_contacts` table (channel_id nullOnDelete). `connection_type = 'web'` marks these channels.
 - New routes `POST /webhooks/whatsapp-web/{channel}` and `/media` (CSRF-exempt, throttle 600/min). Messages are archived by queued `ImportWhatsAppWebMessagesJob` / `SyncWhatsAppWebContactsJob` (idempotent on `waweb:{channel}:{id}`), so a queue worker must run. Media uploads need PHP `post_max_size` large enough for the attachments.
@@ -3315,6 +3515,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `App\Support\ModuleGuard::run($section, $callback, $fallback)` catches, logs and reports through `DeploymentErrorReporter` (source `module:<section>`, throttled 1/hour per section and error via `Cache::add`). `ModuleGuard::renderView()` renders a nested view and, on failure, restores the view factory's component/section/stack state that Laravel flushes, so the page around it survives. Isolation is on everywhere except `local` and `testing` (where errors still throw); override with `ISOLATE_MODULE_ERRORS` (`config('app.isolate_module_errors')`).
 - Badges: trait `App\Filament\Concerns\HasGuardedNavigationBadge` (write the count in `navigationBadge()`). Widgets: trait `GuardsWidgetRendering` (all 19 widgets; the widget view is rendered inside the guard in `filament.widgets.guarded`). Render hooks: `App\Support\GuardedViewManager` replaces Filament's `ViewManager` (`AppServiceProvider::register()`, `extend()`), so every render hook of every panel is guarded. Its `renderHook()` copies Filament's; re-check it on a Filament upgrade.
 - Crashed pages: `App\Support\PanelErrorPages` (first path segment `admin` / `investor` / `portal`; Livewire updates use the Referer) renders the self-contained `panel-errors.module` view from `bootstrap/app.php`'s exception renderer, only for real 500s.
@@ -3336,6 +3537,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `AiSettingsService::DEFAULTS` gains `proactive_mode_enabled`, `objection_handling_enabled`, `cross_sell_enabled`, `personalization_enabled` (all `false`), wired through `Integrations.php`'s existing per-tool fill-state/fields/save plumbing.
 - `AiReplyService::systemPrompt()` builds each rule as a ternary on its setting, defaulting to the exact prior rule text when off so the default prompt is byte-for-byte unchanged; two purely additive rules (cross-sell, personalization) are empty strings when off.
 - `AiReplyService::HANDOFF_KEYWORDS` split: refund/complaint/human-request keywords always hard-escalate; a new `OBJECTION_KEYWORDS` (discount/bargaining) escalates too unless `objection_handling_enabled`.
@@ -3355,6 +3557,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - The unique index now has a short explicit name (`agreement_acceptances_template_account_unique`). The migration skips any table that already exists and only adds the missing index, so the next deploy's `deploy:migrate` finishes it on a half-migrated database and then runs `2026_10_08_100300` / `100400`. No data is changed.
 - New `MigrationIdentifierLengthTest` fails when any table or index name is over 64 characters. The test suite runs on SQLite, which has no such limit, so this class of error used to show up only in production.
 - The same test found two older index names over the limit: `broadcast_recipients` (68) in `2026_08_28_000300` and `investment_documents` (71) in `2026_09_07_100200`. Both now have explicit short names, so a fresh MySQL install works. On production those migrations failed the same way earlier and were finished by `hasTable` guards (CHANGELOG: "Duplicate column name 'opted_out_at'"), so production has the tables but **not** these two indexes: the duplicate guard on broadcast recipients and a lookup index on documents. That is not urgent and is not fixed here.
@@ -3388,6 +3591,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Plan: `15_INVESTOR_PORTAL_IMPLEMENTATION_PLAN.md` Phases 3–4 (§15 build log). Migrations: `2026_10_08_100000_add_investor_portal_onboarding` (`channel_partners.invite_code` / `invite_enabled`, `investor_drafts.portal_account_id`, `investor_portal_accounts.investor_draft_id` / `rejection_reason`), `2026_10_08_100100_create_investor_bank_accounts_table`, `2026_10_08_100200_create_agreement_tables` (`agreement_templates`, `agreement_acceptances`), `2026_10_08_100300_create_investor_requests_table`. Additive; nothing backfilled.
 - New models `InvestorBankAccount`, `AgreementTemplate`, `AgreementAcceptance` (immutable), `InvestorRequest` (all company-scoped, in `User::MODEL_MODULES` as investments and in `MultiCompanyIsolationTest`). New services `InvestorOnboardingService` (sign-up → draft; `InvestorImportService::confirm()` calls `draftConfirmed()`; deleting a portal draft rejects the application), `InvestorBankAccountService`, `AgreementService`, `InvestorRequestService`. Portal accounts gain statuses `pending` / `rejected` (applicants may sign in to see their status only; new page role `holder`). New portal pages Register, Agreements, Payment accounts, Requests, Invite investors; new admin `AgreementTemplateResource`, `InvestorRequestResource`, `BankAccountsRelationManager` (investor and partner pages).
 - `InvestmentDocument` gains the `investor_photo` category (sensitive) and no longer writes a portal user's id into `uploaded_by` (staff only).
@@ -3412,6 +3616,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Plan: `15_INVESTOR_PORTAL_IMPLEMENTATION_PLAN.md` (Phases 1–2 built; §15 lists the answers assumed and where the build differs from the plan). Phases 3–7 (self sign-up/KYC, requests, payout batches, notifications, period pool engine) wait for the owner's answers.
 - Migrations: `2026_10_07_130000_add_investor_portal_to_companies_table` (`investor_portal_enabled` default false, `investor_portal_domain` unique), `2026_10_07_130100_create_investor_portal_accounts_table`, `2026_10_07_130200_add_actor_to_audit_logs_table` (nullable `actor_type` / `actor_id`). Additive; nothing is backfilled.
 - New Filament panel `investor` (`InvestorPanelProvider`, guard `investor`, provider `investor_portal_accounts`, theme `resources/css/filament/investor/theme.css` — `npm run build` needed on deploy). New `InvestorPortalAccount` model (company-scoped), `InvestorPortalAccountService` (invite, password, SMS codes: hashed, 10 min, 5 tries, 1 send/min), `InvestorPortalService` (every portal query, pinned to the signed-in investor/partner), `ResolveCompanyFromInvestorPortalDomain`, `Company::forInvestorPortalHost()` / `investorPortalHost()` / `investorPortalUrl()`, portal download/report controllers with ownership checks (`InvestmentReportController::investorPayoutView()` is shared).
@@ -3433,6 +3638,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_10_08_100000_add_site_design_to_storefront_settings_and_tagline_to_categories`: `storefront_settings.home_sections` and `site_design` (JSON, NULL = defaults), `categories.tagline` (80), `storefront_slides.eyebrow` (60). New `App\Support\StorefrontSiteDesign` cleans everything before it leaves the ERP (unknown section types dropped, text trimmed and cut, numbers clamped, colours `#RRGGBB` only, links only a path / http(s) / mailto: / tel: — never `javascript:`, `data:` or `//host`); `StorefrontSetting::homeSections()` / `siteDesign()` use it. `StorefrontSiteConfigService` adds `design` and `home_sections` to `GET /site` (category ids → slugs, banner / footer images resolved only inside the company's own storage, sections that would be empty dropped, SEO tokens filled) and cleans/resolves the footer blocks (custom links → slugs, contact blanks → the company's details). `GET /categories` adds `tagline`, `GET /slides` adds `eyebrow`, product cards add `collection_kinds`, `GET /products` takes `sort=discount` and `on_sale=1`, menu items carry `icon` (top bar). New concern `NotifiesWebsiteOfStorefrontChanges` (StorefrontSetting, StorefrontSlide, StorefrontPage, Category, Offer) → `WebsiteWebhookDispatcher::dispatchStorefrontUpdated()` (cache-debounced, queued with a 5 s delay); documented in `docs/api/website-integration.md`. Admin: `Filament\Resources\StorefrontSettings\Schemas\NextjsDesignSections` (new `nextjs_design` tab, Next.js row only; the Blade row never stores `home_sections` / `site_design`), the Footer Builder in `StorefrontSettingResource`, Blade partials `footer-blocks/{custom_links,custom_text,payment_methods,image}` plus tagline / contact / bottom-bar additions. Contract: `docs/api/storefront-api.md`.
 - Tests: new `NextjsSiteDesignTest` (22: defaults, cleaning and clamping, slug / image resolution and company isolation, trust-strip fallback, SEO tokens, top bar links, footer blocks and fallbacks, tagline, discount sort, collection kinds, admin form opens with the effective layout and saves, Blade row has no tab and stores nothing, Blade footer renders the new blocks). About 200 new keys in `lang/en.json` and `lang/bn.json`.
 - **The website (`zamzamint-new-website-theme`) must be deployed with this release:** it reads `design`, `home_sections`, the new footer blocks, `tagline`, `eyebrow` and `collection_kinds`; an older website simply ignores them.
@@ -3456,6 +3662,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Order::showsResellerBranding()` is now simply "the order has a reseller" (`reseller_customer_id` set — portal orders and reseller-store checkouts). New `ResellerCommissionTest::test_an_order_from_the_resellers_store_is_invoiced_in_the_resellers_name` (real checkout on `/store/<slug>`, then print and summary card); `ResellerOwnCourierOrderTest`'s company-invoice test now uses an order without a reseller. No migration, no new lang keys.
 
 ## [2.60.2] - 2026-10-07
@@ -3468,6 +3675,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `Order::showsResellerBranding()` (a reseller order whose `source` is `reseller_portal`, or any own-courier order) decides the invoice brand; `showsResellerPricesToBuyer()` (own courier only) still decides the prices. Used in `orders/partials/invoice.blade.php`, `orders/pdf.blade.php`, `OrderPdfController` (reseller logo) and `OrderSummaryCardService`. `ResellerOwnCourierOrderTest`: the store-delivered invoice test now expects the reseller's brand (print, bulk print, PDF, summary card), plus a new test that a non-portal order keeps the company invoice. No migration, no new lang keys.
 ## [2.60.1] - 2026-10-07
 
@@ -3479,6 +3687,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `User::canSeeUser()` and the `User::visibleTo()` query scope. `UserResource::getEloquentQuery()` applies the scope (list, view, edit, bulk actions, global search), and `Gate::before` denies every ability on a `User` the signed-in user can't see. `UserManagementEscalationTest` gains 3 tests (16 total); its test manager now shares the factory's default company unless a test gives it one.
 ## [2.60.0] - 2026-10-07
 
@@ -3490,6 +3699,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Reseller guide: migration `2026_10_07_110000_add_reseller_guide_to_storefront_settings_table` adds `reseller_guide_enabled` (default on), `reseller_guide_intro`, `reseller_guide_rules` (JSON list of `{title, body}`) and `reseller_guide_show_figures` (default off) to the Blade storefront row. New `Reseller\ResellerGuideController` + `resources/views/reseller/guide.blade.php` at `GET /portal/guide` (route `reseller.portal.guide`, portal host only via `ResolveCompanyFromResellerPortalDomain` / `RestrictResellerPortalHost`; 404 when the page is off). New `Company::resellerJoinUrl()` used by the storefront layout, Marketplace Pro home and account profile; the header's "Reseller status" link for someone who already applied goes to the portal. `ResellerPanelProvider` adds the guide link above the application form (`AUTH_REGISTER_FORM_BEFORE`). 70 new lang keys. New `ResellerGuidePageTest` (5 tests).
 
 ## [2.59.1] - 2026-10-07
@@ -3502,6 +3712,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `User::assignableCompanyIds()` (all active companies for a Super Admin, otherwise the user's own active companies) and `User::resolveCompanyAccessChange()`, used by `CreateUser`/`EditUser`. `UserForm` limits both company fields' options and their loaded values to the assignable companies. A request naming another company fails Filament's option validation; the target's other companies and their default are carried over on save. `UserManagementEscalationTest` gains 5 tests.
 ## [2.59.0] - 2026-10-07
 
@@ -3517,6 +3728,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_10_07_120000_add_storefront_setting_id_to_slides_and_pages`: nullable `storefront_setting_id` (NULL = all sites) on `storefront_slides` and `storefront_pages`, `nullOnDelete` (deleting a site returns its slides/pages to all sites). `StorefrontSlide::forCompanyTheme()` takes the site (the cached company list is filtered in memory, so the cache key is unchanged); `StorefrontPage::forSite()` is used by the Blade page route, layout menus/footer, the API pages, and the API menu/footer resolution.
 - `StorefrontSetting::primaryFor()` (Next.js row else Blade) and `isPrimary()` are read by `WooCommerceImportService`, `WooCommerceOrderSyncService`, `WooCommerceWebhookController`, the Integrations page, `Crm\BroadcastService`, `Crm\ConversationMessengerService` and `SendLeadFollowUpReminders`.
 - Tests: new `StorefrontSiteContentTest` (8); new cases in `StorefrontApiTest`, `WooCommerceOrderWebhookTest`, `LeadFollowUpReminderTest`; `IntegrationsPageTest` updated for the primary-row WooCommerce tab. 3 new lang keys in `lang/en.json` and `lang/bn.json`.
@@ -3530,6 +3742,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Pages\ResellerSettings` (Resellers cluster) writes `companies.reseller_*` (only for a Super Admin; the section is disabled for others and ignored on save) and `storefront_settings.reseller_*`; the portal domain is normalised and must be unique. `CompanyResource` and `StorefrontSettingResource` no longer have these fields; `HasStorefrontSettingsNavigation` drops the `reseller` section. No migration. New `ResellerSettingsPageTest` (5 tests); `ResellerCommissionTest` and `PhaseFourAdminPagesTest` updated. `docs/deployment.md` and `13_RESELLER_PORTAL_PLAN.md` point to the new page.
 ## [2.57.1] - 2026-10-07
 
@@ -3541,6 +3754,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `CustomerAccountService`: new `ensureCanRegister()`, `registrationVerification()` (`VERIFY_SMS` / `VERIFY_NONE` / `VERIFY_UNAVAILABLE`), `sendRegistrationCode()` / `verifyRegistrationCode()` (hashed code in the cache, keyed per company and normalized phone); `register()` accepts `password_hash`. Blade: `AccountAuthController::register()` keeps only the password hash in the session, new `account/register/verify` (GET/POST) and `account/register/resend` routes (domain + preview), new view `storefront/account/register-verify`. API: `POST /account/register` takes `code`; answers `202 verification_required`, `422 otp_invalid`, `422 verification_unavailable` (`docs/api/storefront-api.md`). Offer checkout's automatic account (random password) is unchanged. 11 new lang keys. `StorefrontApiAccountTest` +4, `StorefrontCustomerAuthTest` +2 (existing sign-up tests now go through the code). No migrations.
 - **The Next.js website must handle `202 verification_required` (show a code field and resend the form with `code`)**; until it does, sign-up on the Next.js site fails on a store with an SMS gateway.
 ## [2.57.0] - 2026-10-07
@@ -3561,6 +3775,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_10_07_100000_add_site_type_to_storefront_settings_table`: `storefront_settings.site_type` (`blade` default | `nextjs`), `unique(company_id, site_type)` replacing `unique(company_id)`, nullable `storefront_setting_id` on `orders` and `storefront_payments` (NULL = Blade storefront, every existing record), and the data split above (idempotent). Reversible.
 - `Company::storefrontSetting()` is now the **Blade** row (all earlier code keeps working); new `Company::nextjsSetting()` / `storefrontSettings()`, `StorefrontSetting::bladeFor()` / `nextjsFor()` / `siteDomain()` / `recordedSiteId()`, `Order::siteSetting()` and `StorefrontPayment::siteSetting()` (own Next.js row, else Blade). `StorefrontCheckoutService::createOrder()` takes the site; ZiniPay/PayStation webhooks, Meta conversions/dispatch and the website webhook dispatcher read the order's or payment's own site. Abandoned-cart reminders, CRM messaging, lead reminders, WooCommerce and the slide pages stay on the Blade row.
 - Tests: `NextjsSiteSettingsTest` rewritten (17 tests: separate rows, one per type, domain handling never touching the company domain, per-site sections, list, create with/without copy, migration split); new cases in `StorefrontApiTest`, `StorefrontApiCheckoutTest`, `StorefrontMetaTrackingTest`, `StorefrontPaystationPaymentTest`, `WebsiteWebhookDispatchTest`, `IntegrationsPageTest`. 9 new lang keys in `lang/en.json` and `lang/bn.json`.
@@ -3587,6 +3802,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_10_06_100000_add_reseller_packaging_cost`: `storefront_settings.reseller_packaging_cost_per_unit`, `orders.packaging_fee` (both default 0) and `order_items.reseller_retail_price` (nullable). `OrderWorkflowService::sync()` and the admin order form's live total now add `packaging_fee`. New `Order::showsResellerPricesToBuyer()` / `buyerTotal()` and `OrderItem::buyerUnitPrice()` / `buyerSubtotal()` are used by every buyer-facing view (invoice partial, `orders.pdf`, `OrderSummaryCardService`, storefront account and tracking pages). Run migrations on deploy.
 - Reseller order edits: `ResellerOrderPlacementService::quoteEdit()` / `updateOwnCourierOrder()`; new portal page `App\Filament\Reseller\Pages\EditOrder` (`/portal/orders/{record}/edit`). New `Order::resellerAdvancePayments()`; `ResellerOwnCourierService` gains `sentAmount()`, `outstandingAmount()`, `canEdit()`, and `submitPayment()` now records only the outstanding amount; `paymentState()` / `canMarkPacked()` look at all advance payments. `OrderPdfController` passes the reseller's logo. No new migration for this part.
 - Migration `2026_10_06_110000_create_reseller_deposit_entries_table` (new company-owned `ResellerDepositEntry`: +overpayment / −used, balance = sum). `ResellerOwnCourierService::depositBalance()`, `applyDeposit()` (a completed `StorefrontPayment` with gateway `reseller_deposit` plus an `OrderPayment` with no account — the cash was already posted with the earlier order's payment, which records the full amount received), `verifyPayment(..., $received)` credits the overpayment, new payment state `short`. Deposit payments do not lock an order for the reseller's changes. `OrderPayment` sets `received_by` only for a staff `User` (a reseller signed in to the portal is a `Customer`). Top-bar badge via `PanelsRenderHook::USER_MENU_BEFORE` on the reseller panel. Run migrations on deploy.
@@ -3603,6 +3819,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Support\FraudCheckReport` (summary, verdict, courier cards, store history, blacklist) and `App\Filament\Concerns\ChecksCourierFraud` (shared page logic; `showsStoreData()` / `canRefresh()` decide the differences), used by the admin `FraudChecker`, the new `App\Filament\Reseller\Pages\FraudChecker` and both create-order forms. Views moved to `resources/views/filament/fraud-check/` (`page`, new `compact`); the reseller theme now scans that folder. The page accepts `?phone=` and checks it on open. `OrderForm`'s inline-styled result table replaced by the compact card. 6 new lang keys. New `ResellerFraudCheckerTest` (6 tests); `FraudCheckerPageTest` +2 (10 total). No migrations.
 ## [2.54.1] - 2026-10-06
 
@@ -3624,6 +3841,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Http\Middleware\InvalidateStaleCustomerSession` (appended to the `web` group): stamps `password_hash_customer` (same key and format as the reseller panel's `AuthenticateSession`) after each request and signs the customer guard out when it no longer matches. Only the customer guard is touched, so a staff session in the same browser is kept. `CustomerAccountService::updatePassword()` / `resetPassword()` also rotate `remember_token`.
 - Each storefront controller's `previewStorefront()` now applies the same `canAccessCompany()` check as `PreviewController::previewCompany()`.
 - `StorefrontUrl::prepend()` used the key `slug` for the preview route's `{company}` parameter (it also clashed with a route's own `{slug}`); it now uses `company`.
@@ -3652,6 +3870,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `Order::courierBookingBlocker()` (reads `latestCourierBooking`, which the orders list eager-loads). `OrdersTable::canBookCourier()` / new `courierBookingBlocker()` (adds the current-company check) and `ViewOrder::canBookCourier()` use it; `bookCourierBulk()` lists per-order skip reasons. 10 new lang keys. `OrderCourierBookingFeedbackTest` +4 tests (10 total). No migrations.
 - `CourierWebhookController` logs rejected calls (`status = rejected`, deduped per body, payload kept only up to 16 KB) and answers Steadfast with 200. `CourierWebhookLogResource::processNowAction()` runs `ProcessCourierWebhook` inline; `ListCourierWebhookLogs::getSubheading()` warns on pending logs older than 5 minutes. `CourierBookingFeedback::run()` wraps the other courier actions. Status-sync client calls also go through `CourierService::callCourier()`. New `CourierStatusFlowAuditTest` (6 tests); `SteadfastApiGuideTest` / `CourierIntegrationTest` updated for the 200 response and the rejected-call log. 14 more lang keys.
 ## [2.53.0] - 2026-10-05
@@ -3677,6 +3896,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `CLAUDE.md` (agent memory) now records that zamzamint.com is the wholesale ZamZam International site and zamzamgadgetbd.com the retail ZamZam Gadget site, and the owner's decisions for the Next.js website. `Company::CORE_COMPANIES` and `docs/storefront-go-live.md` still carry the old "Gift Items / Gadget Items" labels (not changed here).
 - New migrations (run `php artisan migrate --force`; both only add columns, existing rows are unchanged): `2026_10_03_100000_add_nextjs_site_to_storefront_settings_table` (`nextjs_site_enabled` default off, unique `nextjs_site_domain`, `nextjs_site_domain_verified`) and `2026_10_03_110000_add_collection_fields_to_offers_tables` (`offers.collection_kind`, `starts_at`, `ends_at`; `offer_items.deal_price`).
 - `Offer::TYPE_COLLECTION`; scopes `landingPages()`, `collections()`, `liveCollections()`. `OfferController`, `OfferCheckoutController` and the image/video generation offer pickers now use `landingPages()`. Switching an offer away from *Collection* clears its kind and schedule.
@@ -3708,6 +3928,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `CourierService::callCourier()` wraps the Steadfast / Pathao / RedX / E-Courier create calls and turns `RequestException` / `ConnectionException` into a `ValidationException` (key `courier`) with the courier's message. New `Orders\Actions\CourierBookingFeedback` (notifications + `halt()`), used by the order list's **Book courier** and the order page's **Book courier** / **Book Steadfast**; `bookCourierBulk()` reports per-order reasons. `TernaryFilter has_upsell` on `OrdersTable` (`whereHas('items', is_upsell)`). New `OrderCourierBookingFeedbackTest` (6 tests). No migrations.
 ## [2.51.0] - 2026-10-05
 
@@ -3724,6 +3945,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `StockMovementService::validate()` blocks negative stock only when the movement lowers stock compared with what it booked before (new `takesStock()`). `OrderStockCheckService::shortages()` takes the saved order and subtracts its booked sale quantities; `short` now covers stock already below zero. Popup moved from `CreateOrder` into the new `Pages/Concerns/HandlesStockShortages` trait, used by `CreateOrder::beforeCreate()` and `EditOrder::beforeSave()`. Migration `2026_10_05_110000_add_is_upsell_to_order_items_table` adds `order_items.is_upsell` (boolean, default false); the order form's items repeater sets it on rows created on the edit page. New `OrderUpsellTest` (6 tests); `OrderStockShortageTest` now 11 tests.
 ## [2.50.0] - 2026-10-05
 
@@ -3735,6 +3957,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Reseller\Pages\Auth\ForgotPassword` (extends Filament's `RequestPasswordReset`, both steps on one page) registered with `->passwordReset()` on the reseller panel; reuses `CustomerAccountService::sendPasswordResetCode()` / `resetPassword()`. Filament's e-mailed link is not used. Tests: `ResellerPortalPasswordResetTest` (includes a run through the real portal Livewire endpoint).
 ## [2.49.0] - 2026-10-05
 
@@ -3775,6 +3998,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_10_05_100000_add_reseller_own_courier_to_orders_table`: `orders.reseller_own_courier`, `reseller_courier_name`, `reseller_parcel_id`, `reseller_parcel_packed_at` (+ index on reseller and parcel ID). Run migrations on deploy.
 - The advance is a manual `StorefrontPayment` with the new purpose `reseller_advance` (`Order::resellerAdvancePayment()`); new `App\Services\ResellerOwnCourierService` (submit, verify, reject, mark packed). `ResellerOrderPlacementService::place()` takes an optional own-courier array. Own-courier orders get no default courier provider and skip the courier fraud check. Tests: `ResellerOwnCourierOrderTest`.
 ## [2.47.0] - 2026-10-05
@@ -3791,6 +4015,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Services\OrderStockCheckService` (`shortages()` totals lines per product + variant like `OrderWorkflowService::syncStockMovements()`; `addStock()` books an `adjustment` movement). `CreateOrder::beforeCreate()` mounts the `stockShortage` action and halts. `CreateOrder` and `EditOrder` now use database transactions and the new `ReportsStockErrors` trait. New `OrderStockShortageTest` (7 tests). No migrations.
 ## [2.46.0] - 2026-10-04
 
@@ -3802,6 +4027,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Pages\FraudChecker` + `filament.pages.fraud-checker` view. Reuses `ExternalCourierFraudService::checkByPhone()` (same cache and `customer_risk_events` audit log as the order form's Courier Fraud Check); the service gains `configuredDrivers()` and a public `normalizePhone()`. Blacklist lookup filters company explicitly (global + current company). New `FraudCheckerPageTest` (8 tests). No migrations.
 ## [2.45.0] - 2026-10-04
 
@@ -3836,6 +4062,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Services\AdCreative\TextRenderingCapability` and `ad-creative:check-rendering` command. Checks: GD, the `imagick` extension, the ImageMagick `raqm` delegate (HarfBuzz/FriBidi shaping), and a probe: ক্ষ drawn shaped must be at most 0.60 of its three code points' combined width (measured: Imagick + raqm 0.51, GD 0.81). Exits non-zero when not ready.
 - **Deploy change:** `ext-imagick` added to `composer.json` `require`, the only way Nixpacks installs a PHP extension; `composer.lock` changes only its content-hash and platform list. CI (`.github/workflows/deploy.yml`) now installs `imagick`. Local machines without imagick: `composer install --ignore-platform-req=ext-imagick` (the app itself still boots).
 - Bundled font: Hind Siliguri Regular/Bold (SIL OFL 1.1, Indian Type Foundry) in `resources/fonts/ad-creative/` with `OFL.txt`.
@@ -3851,6 +4078,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `RestrictResellerPortalHost` lets every `livewire`/`livewire-<hash>` path through; `ResellerPanelProvider` marks `ResolveCompanyFromResellerPortalDomain` as persistent middleware. New `ResellerPortalLivewireHttpTest` posts the real Livewire update request (apply, wrong password, login).
 
 ## [2.42.1] - 2026-10-03
@@ -3863,6 +4091,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `bootstrap/app.php`: the production error-page render hook now skips `AuthenticationException`, `ValidationException` and `HttpResponseException`. New `ProductionErrorPagesTest` runs as the production environment.
 
 ## [2.42.0] - 2026-09-29
@@ -4042,6 +4271,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Migration:** `2026_09_28_120000_add_external_reference_to_leads_table` adds nullable `leads.external_reference` with a unique `(company_id, external_reference)` index. It is additive.
 - **API:** `POST /api/v1/leads` accepts optional `external_reference` (max 190). A repeat returns the existing lead with `200`; the response now includes `external_reference`.
 - **Webhook:** new `lead.status_updated` event (`id`, `external_reference`, `status`, `updated_at`) via `WebsiteWebhookDispatcher::dispatchLeadStatusUpdated()`, fired from `Lead::updated` when `status` changes and `external_reference` is set. Same signing, queue job and per-company settings as the existing events.
@@ -4120,6 +4350,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Migrations:**
   - `2026_09_28_110000_add_reseller_pricing_columns` adds nullable `reseller_products.price`, nullable `order_items.reseller_base_price`, and `storefront_settings.reseller_cost_per_unit` / `reseller_min_withdrawal` (default 0).
   - `2026_09_28_110100_create_reseller_commissions_table` (one row per order).
@@ -4204,6 +4435,7 @@
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `OpenRouterImageProvider` adapter, registered in `ImageProviderResolver` and `ImageProviderSettingsService::API_FORMATS`. It posts to OpenRouter's single `POST /api/v1/images` endpoint (appending `/images` when the Base URL is the bare API root), sends `aspect_ratio`/`resolution`/`n`, and for image-to-image adds the source photo as a base64 data URL in `input_references` on the same call. The generic "Custom" adapter assumes OpenAI's `/images/generations` + `/images/edits` routes, which OpenRouter does not have.
 - Production needs a running queue worker (`php artisan queue:work`) for Image Generation; without one, generations stay "Queued" forever.
 
@@ -4606,6 +4838,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Support\StorefrontListingCache` (`storefront-home-products:`, `storefront-categories:`, `storefront-products:` cache keys). The product-listing page is parameterized by category/sort/page, so instead of enumerating every combination to forget, its keys carry a per-company "generation" number that `forgetCompany()` bumps — old keys simply become unreachable and expire via TTL, on any cache driver. `Product`, `Category`, and `StorefrontSetting` now call it from their existing `saved`/`deleted` hooks (`Category`/`StorefrontSetting` already forgot the separate, pre-existing `storefront-home:{companyId}` slide cache there; that call is unchanged).
 - Production Redis is now also the recommended session backend: `SESSION_DRIVER=redis` with `SESSION_CONNECTION=session` (new `redis.session` connection in `config/database.php`, `REDIS_SESSION_DB` defaults to its own database `2`, separate from the queue's `0` and cache's `1`) so a busy storefront isn't reading/writing a session row in MySQL on every request, and a `cache:clear` can never sign out every active session along with it. `.env.production.example`/`.env.example` and `docs/deployment.md` ("Redis on Coolify") updated accordingly; `database` remains supported for both if Redis isn't available yet.
 - Full suite: 1213 passed (as of the Sales Automation navigation-sort fix above).
@@ -4627,6 +4860,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `generated_images.operation` column; `ImageGenerationRequest` carries `operation` + `referenceImage` + `strength`; each provider adapter declares `supportsOperation()` and `ImageProviderResolver::formatsSupporting()` reports which `api_format`s can run a given operation; `GenerateImageJob` loads the reference bytes from `reference_image_path` and rejects an unsupported operation before any HTTP call.
 
 ## [2.14.1] - 2026-09-10
@@ -4812,6 +5046,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Deploy error notifications**: new `nixpacks.toml` `[start]` command runs `php artisan deploy:migrate; heroku-php-apache2 /app/public` (`;` not `&&` — a total crash in the command must never stop the site from starting). New `App\Console\Commands\DeployMigrate` wraps `migrate --force --isolated` in a try/catch and always exits 0; a failure is handed to the new `App\Services\DeploymentErrorReporter`, which logs it, persists a new `deployment_errors` row (`App\Models\DeploymentError` — deliberately not company-scoped, same precedent as `MobileCrashReport`, excluded from `MultiCompanyIsolationTest` on purpose), and notifies every active `role = 'super_admin'` user via a new `App\Notifications\DeploymentErrorAlert` database notification (`danger()`, two actions: "Copy Error Log" using the identical Alpine `navigator.clipboard.writeText` + `$tooltip` snippet Filament's own `->copyable()` uses — extracted into `App\Support\ClipboardCopy` — and "View Full Log"). New super-admin-only `App\Filament\Resources\DeploymentErrors\DeploymentErrorResource` at Settings → Deploy Error Logs (list + view, row-level "Copy Log", delete/bulk-delete for housekeeping) is where the log survives after the notification is gone. New migration `2026_08_29_010000_create_deployment_errors_table`. New tests `DeploymentErrorReporterTest` (persistence + notification targeting/actions) and `DeployMigrateCommandTest` (a real forced migration failure via a throwaway `--path`, not a mock, confirms the command still exits 0).
 - **App version rollback**: new `App\Support\CoolifySettings` (global `AppSetting`-backed, encrypted — `base_url`, `api_token`, `application_uuid` — same pattern as `FirebaseSettings`) and `App\Services\CoolifyDeploymentService`, which calls Coolify's own public API (verified directly against `coollabsio/coolify`'s source, not guessed): `GET /api/v1/deployments/applications/{uuid}` to list recent deployments (filtered to `status === 'finished'`, current live one excluded) and `POST /api/v1/applications/{uuid}/rollback` (`{"commit": "<sha>"}`) to queue a redeploy of an older commit. New `App\Filament\Pages\CoolifyDeploymentSettings` (Settings → Deployment Settings, credential form + a "Test Connection" button) and `App\Filament\Pages\AppVersions` (Settings → App Versions, lists the last 5 rollback-eligible deployments with a confirm-then-rollback button per row) — both super-admin only. New tests `CoolifyDeploymentSettingsTest`, `CoolifyDeploymentServiceTest` (via `Http::fake`, including the exact request shape sent to Coolify), and `AppVersionsPageTest` (drives the real rollback action through Livewire).
 - Full `php artisan test` for both features together: 1023 passed, 0 failed. No frontend build assets changed (Blade + inline styles only), so `npm run build` was not required.
@@ -4830,6 +5065,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Parcel ID uses the existing `courier_bookings.provider_reference` column — no new migration. `resources/views/orders/partials/invoice.blade.php` reads `$order->latestCourierBooking?->provider_reference`; `OrderInfolist.php`'s Courier section gained a matching `TextEntry` right after Tracking ID. New/updated tests: `InvoiceDesignTest::test_invoice_shows_barcode_weight_delivery_partner_and_cut_slip` and `test_invoice_hides_parcel_id_when_the_booking_has_no_provider_reference`.
 
 ## [2.8.1] - 2026-08-29
@@ -4838,6 +5074,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Fixed a production `php artisan migrate --force` failure**: `2026_08_28_000300_create_broadcasts_tables` errored with `Duplicate column name 'opted_out_at'` when re-run, because an earlier deploy's run of it had been interrupted partway through — MySQL DDL isn't transactional, so `leads.opted_out_at` had already been added even though Laravel never recorded the migration as complete, and the retry replayed the whole thing from the top. All four schema changes in that migration's `up()` (`leads.opted_out_at`, `customers.opted_out_at`, `broadcasts`, `broadcast_recipients`) are now guarded with `Schema::hasColumn`/`Schema::hasTable`, so it can be safely re-run from any partially-applied state; `down()` is unchanged. No schema/behavior change on a fresh database. Deploy note: after this ships, re-run `php artisan migrate --force` in production — it will skip the already-applied `leads` column and create the rest. Full `php artisan test`: 1007 passed, 0 failed.
 
 ## [2.8.0] - 2026-08-29
@@ -4854,6 +5091,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New migration `2026_08_29_000100_add_marketplace_business_strip_enabled_to_storefront_settings_table` adds `marketplace_business_strip_enabled` (boolean, default `false`) to `storefront_settings`. Run `php artisan migrate --force`. Existing rows receive `false`, so the banner disappears from any live hero storefront until an owner re-enables it.
 - `resources/views/storefront/themes/marketplace-pro/home.blade.php`'s hero bottom banner now gates on `marketplace_business_strip_enabled` alone (was `marketplace_business_accounts_enabled`); the campaign template's "Open a business account" card and its section wrapper still use `marketplace_business_accounts_enabled`. New regression test `StorefrontThemeTest::test_hero_wholesale_buyers_banner_is_hidden_by_default_and_shown_by_its_dedicated_toggle`. Blade + PHP only — no frontend build assets changed, so `npm run build` was not required.
 
@@ -4867,6 +5105,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `media` table (`App\Models\Media`, company-scoped via `BelongsToCompany`/`CompanyScope`, added to `MultiCompanyIsolationTest`) records every image saved through the shared `App\Filament\Concerns\OptimizesUploadedImages` upload path (`Media::recordUpload()`, best-effort — never blocks the actual upload) plus anything added directly on the new Media Hub page. `mime_type`/`size` are read back from disk after `ImageOptimizerService` re-encodes the file, not from the original upload, since most raster images end up re-encoded to WebP. New `App\Filament\Concerns\SelectableFromMediaHub` trait supplies the reusable `selectFromMediaHubAction()` hint action (a Filament field-level action with its own modal `Select`, searchable, thumbnails via `allowHtml()`) wired onto every relevant `FileUpload::make(...)->image()` field; it re-resolves and re-checks the target company inside its own `action()` closure (not just when building the option list) so a tampered `media_id` can never attach another company's image. New `App\Filament\Resources\Media\MediaResource` (Settings cluster, `navigationSort = 7`, open to any panel user — same visibility as the image fields it complements) has no create/edit pages; uploading is a header action, deleting (`Media::deleteFile()`) removes the underlying object via `CompanyStorageService::locatePublic()` before the DB row. New `php artisan media:backfill` command (`App\Console\Commands\BackfillMediaHub`) registers every image already sitting in Products/Categories/Offers/Storefront Pages/Slides/Settings/Company logos before this feature existed; safe to re-run (skips paths already registered, and a `(company_id, path)` unique index on `media` backs that at the database level too), and silently skips a path whose file no longer exists on disk. Run it once after this ships — it isn't wired into any deploy step automatically. New `tests/Feature/MediaHubTest.php` and `tests/Feature/MediaHubBackfillTest.php`. OfferForm's `cover_image` field also picked up the standard `saveUploadedFileUsing(static::optimizeImageUpload())`/WebP-compression it was missing before (needed so it participates in the Media Hub the same as every other image field). No frontend build assets changed, so `npm run build` was not required.
 
 ## [2.6.1] - 2026-08-28
@@ -4879,6 +5118,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `resources/css/app.css`'s `.storefront-image-banner` rule changed from `height: calc(100vh / N)` to `aspect-ratio` (`45 / 16` mobile, `3 / 1` desktop from `1024px` up), matching `App\Support\StorefrontThemeRegistry::BANNER_SPECS`. Mobile now uses `object-fit: contain` on the slide `<img>` (was `object-fit: cover` via a Tailwind class on the element, removed so the CSS above is the single source of truth); desktop keeps `cover`. Also made the ratio itself explicit at the front of each Hero Slides form field's helper text (`StorefrontThemeRegistry::BANNER_SPECS['note']`) instead of only mentioning it mid-sentence. Regression test `StorefrontBannerTest::test_banner_height_uses_the_requested_viewport_ratios` (which had locked in the old, buggy vh-based CSS) replaced with `test_banner_height_is_driven_by_its_declared_aspect_ratio_not_viewport_height` and `test_banner_fits_to_screen_on_mobile_without_cropping`.
 
 ## [2.6.0] - 2026-08-28
@@ -4898,6 +5138,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Three new migrations ship with the CRM round above and must run before those features work: `add_delivery_channel_to_conversation_messages_table` (nullable `delivery_channel` on `conversation_messages`), `add_lead_follow_up_reminders_to_storefront_settings_and_leads` (`lead_follow_up_reminders_enabled` on `storefront_settings`, `follow_up_reminded_at` on `leads`), and `create_broadcasts_tables` (`broadcasts` + `broadcast_recipients` tables, plus `opted_out_at` on `leads` and `customers`). Run `php artisan migrate --force` before relying on any of the three features.
 - New scheduled command `crm:send-follow-up-reminders` (registered in `bootstrap/app.php`, `everyFifteenMinutes()`) needs the existing Laravel scheduler cron entry already running in production — no new cron setup required. Broadcast sending (`App\Jobs\SendBroadcastJob`) goes through the existing queue connection like every other queued job in this app — a broadcast queued while no queue worker is running simply sits at `status: queued` until one picks it up.
 - `Broadcast` is added to `MultiCompanyIsolationTest`'s per-model scope contract; `BroadcastRecipient` is deliberately excluded, scoped only through its parent `Broadcast` — same pattern as `ConversationMessage` under `Conversation`.
@@ -4917,6 +5158,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New shared trait `App\Filament\Concerns\HasDrilldownStatCards` (used by `VoucherSummaryWidget`, `AccountSummaryWidget`, `ExpenseCategorySummaryWidget`) provides the modal-building plumbing; `BusinessOverview`'s own existing drilldown code on the main Dashboard is untouched. All three widgets now reuse `BusinessOverview`'s view (`filament.widgets.business-overview` — genuinely generic markup, its docblock updated to say so) so the `<x-filament-actions::modals />` these mounted actions need actually render. Since Account/Expense have a variable number of cards (one per account/category, not a fixed set), each card's `wire:click` embeds only that record's numeric ID (never its name/text, which would need JS-string escaping) — the specific record is then re-resolved inside the modal's own closures via Filament's `array $arguments` closure-injection (any Action closure parameter literally named `$arguments` receives the mounted action's arguments). Voucher/Fund Transfer cards (a fixed, known set) pass a `type`/`bucket` or `status` argument the same way. New tests: 5 in `DashboardSummaryCardsTest` covering all three widgets' modal content.
 - **Unmatched-item total bug root cause**: `subtotal`/`total_amount` are always recalculated by `OrderWorkflowService::sync()` purely from the OrderItems that actually exist (triggered by every `OrderItem`'s own `saved`/`deleted` hook) — correct in general (it's the one place totals get computed everywhere in the app), but a line item that never became an `OrderItem` (because no ERP product matched it) was invisible to that calculation, silently vanishing from the total. `WooCommerceOrderSyncService::syncItems()` now returns which line items were unmatched; when any were, `reconcileTotalsWithWooCommerce()` recomputes `subtotal`/`total_amount`/`due_amount` using the exact same formula `OrderWorkflowService::sync()` uses, except the subtotal is summed directly from *every* line item WooCommerce reported (matched or not), not only the ones that became a real `OrderItem` row. New tests: `test_an_order_with_an_unmatched_item_still_gets_woocommerces_full_total_not_just_shipping`, `test_totals_still_reconcile_correctly_when_only_some_items_are_unmatched`.
 
@@ -4934,6 +5176,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Summary card sizing**: same technique the main Dashboard's own stat cards already use (`.zz-business-overview-stat` in `theme.css`) — a CSS class added to each `Stat` via `->extraAttributes(['class' => '...'], merge: true)`, scoped so it only affects these three widgets' cards. New `.zz-voucher-summary-stat`/`.zz-account-summary-stat`/`.zz-expense-summary-stat` rules shrink the label to 11px and the value to 18px (down from Filament's defaults of 14px/30px) and tighten padding to 10px. New test: `DashboardSummaryCardsTest::test_voucher_summary_cards_use_the_compact_stat_style`, plus assertions added to the existing Account/Expense summary tests.
 - Root cause of the print-inside-the-app issue: yesterday's mobile-browser fix made `window.print()` work correctly in real mobile browsers, but Android's own WebView (which is what the app's UI actually runs inside) never implements `window.print()` at all — calling it there was always a silent no-op, browser fix or not. Added a native bridge (`android/app/src/main/java/com/zamzamint/erp/PrintBridge.java`, registered by `MainActivity` as `window.ZzPrintBridge`) that drives Android's own `PrintManager`/`WebView.createPrintDocumentAdapter()` — the standard way a WebView page is printed natively. Both invoice print pages now call `window.ZzPrintBridge.print()` when it's present (i.e. running inside the app) and fall back to `window.print()` otherwise (real browsers, unaffected). **Requires a new Android app build to reach devices** — unlike a web-only fix, this doesn't take effect just by deploying the server; the owner needs to install the next app update once built. New tests: `InvoiceDesignTest::test_print_button_falls_back_to_the_native_android_bridge_inside_the_app`, plus an assertion added to `OrderBulkPrintTest`.
 
@@ -4954,6 +5197,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - **Mobile print fix root cause**: `window.print()` was called from inside a `setTimeout()` (added earlier to give `window.focus()` a moment to take effect). Most mobile browsers (Android Chrome, iOS Safari, and in-app WebViews) only treat `window.print()` as a genuine response to the user's tap — and open the native print dialog — when it runs *synchronously* inside the click event itself; a delay of any length, even 50ms, drops that "user activation" flag and the call is silently ignored. Desktop browsers are more lenient about this, which is why it worked there and went unnoticed. Fixed in both `resources/views/orders/print.blade.php` and `resources/views/orders/print-bulk.blade.php` by calling `window.print()` immediately in the click handler; the separate auto-print-on-page-load paths (`?print=1` on the single invoice, always-on for bulk print) aren't a click gesture either way, so they keep the short delay. New regression test `InvoiceDesignTest::test_print_button_calls_window_print_synchronously_on_click_for_mobile_browsers`.
 - Root cause of all the corrupted text above: at some point, UTF-8 bytes in these files were decoded as Windows-1252/Latin-1 and re-saved as UTF-8, corrupting every non-ASCII character (arrows, dashes, quotes, checkmarks, and — in one file — Bengali script) into a garbled multi-character sequence. Fixed via a byte-level script that detects any character run which round-trips cleanly back to valid UTF-8 through a CP1252 re-encode (the signature of this exact corruption) and restores the original character; verified programmatically (not by eye — the same class of encoding confusion can also affect how a terminal *displays* text, so visual inspection alone isn't reliable here) that zero such runs remain in any of the 9 affected files afterward. `resources/views/storefront/offers/thank-you.blade.php`'s Bengali text specifically was restored using `git show` against the last commit before the corruption (`3ab35b5e`), byte-verified as an exact match rather than reconstructed blind.
 - New `resources/views/storefront/partials/arrow-right-icon.blade.php` (reusable SVG, matches the existing hand-rolled stroke-icon style already used by the trust-strip icons) + new `.marketplace-link-arrow` CSS class for icon/text alignment.
@@ -4974,6 +5218,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `WooCommerceOrderSyncService::syncItems()`: SKU match first, then falls back to `Product.slug` matched against `Str::slug($lineItem['name'])` — the exact normalization `WooCommerceImportService::importProduct()` already applies when a product doesn't have its own WooCommerce-supplied slug, so a product previously imported through that flow matches correctly here too. Still skips (and now also notes) anything matching neither. New tests: `test_a_line_item_with_a_blank_sku_matches_by_product_name_instead`, `test_an_unmatched_line_item_leaves_a_visible_note_on_the_order`.
 
 ## [2.4.0] - 2026-08-27
@@ -4992,6 +5237,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `Flex::make([...])` in `OrderForm.php`'s fraud-check row had no responsive breakpoint (`fi-from-default`, Filament's own default, is *always* a row, full width down to phone-narrow). Added `->from('md')`, which Filament's own `flex.css` only switches to a row (`md:flex-row`) at tablet width and up, `flex-col` below it. Also wrapped the courier stats table in its own `overflow-x:auto` container and added `font-variant-numeric:tabular-nums` to its numeric columns as a second line of defense on anything still too narrow, and for cleaner number alignment generally. New regression test `SalesOrderTest::test_order_edit_form_stacks_the_fraud_check_result_below_the_button_on_mobile` (asserts the `fi-from-md` class actually renders — the earlier code loaded fine and wasn't caught by any existing test precisely because nothing asserted on responsive behavior, only that the page loads).
 - **Shipping-fee overwrite root cause**: `Order::creating()` auto-fills `shipping_zone`/`shipping_fee` from `ShippingFeeService::feeFor()` whenever `shipping_zone` is still `null` on a brand-new order — correct for admin-created orders (no shipping charge exists yet to preserve), wrong for a WooCommerce-synced order, which always already has a real `shipping_total` in its webhook payload. `WooCommerceOrderSyncService::upsertOrder()` now sets `shipping_zone` (via the same `ShippingFeeService::determineZone()`, for reporting/filtering consistency, defaulting to `''` rather than `null` when nothing matches) *before* filling in WooCommerce's real `shipping_fee`, so the `creating` hook's condition (`shipping_zone === null`) never fires and the real value survives. New regression test `WooCommerceOrderWebhookTest::test_shipping_fee_and_total_use_woocommerces_real_values_not_the_erp_zone_calculator` configures a company whose ERP-calculated fee would differ from WooCommerce's real one if the bug were still present — confirmed it fails without the fix (reverted the fix locally, re-ran, got the exact "70.0 is not 150.0" mismatch) before restoring it. The existing webhook tests never caught this because their fixture's `shipping_total` happened to be `'0.00'`, which coincidentally matches the ERP calculator's own zero-fee fallback for an unconfigured shipping zone.
 - **ERP → WooCommerce status push**: new `App\Jobs\PushWooCommerceOrderStatusJob` (queued) calls `WooCommerceOrderSyncService::pushStatusToWooCommerce()`, which `PUT`s `{status}` to `/wp-json/wc/v3/orders/{id}` using the same Consumer key/secret Basic Auth pattern `WooCommerceImportService` already uses. New `WooCommerceOrderSyncService::REVERSE_STATUS_MAP` (Order status → WooCommerce status — a reasonable default, not a confirmed business rule, same caveat as the existing forward `STATUS_MAP`; ERP's extra `confirmed` state and WooCommerce's simpler status list both collapse to WooCommerce `processing`, ERP `returned` maps to WooCommerce's closest equivalent `refunded`). Triggered from `Order::booted()`'s `updated()` hook whenever `status` changes on an existing WooCommerce-sourced order. **Loop prevention**: a new transient (non-persisted) `Order::$suppressWooCommercePush` property, set by `WooCommerceOrderSyncService::upsertOrder()`/`markCancelled()` before saving a status change that just arrived FROM a webhook — without it, every WooCommerce → ERP sync would immediately queue a push of that same status straight back to WooCommerce. New `tests/Feature/WooCommerceOrderStatusPushTest.php` (6 tests: queues correctly for a WooCommerce order's status change, never queues for a non-WooCommerce order, never queues for a webhook-originated change, sends the correctly-mapped status via the REST API, and two safe-no-op cases — missing credentials, non-WooCommerce source).
@@ -5007,6 +5253,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Reordering was a pure `navigationSort` change across the 13 `NavigationCluster` subclasses in `app/Filament/Clusters/` — no routes changed for anything except Customer Success. The `CustomerSuccess` cluster class is now deleted; its 5 owning Resources/Pages (`CustomerRiskProfileResource`, `CustomerBlacklistResource`, `CustomerRiskReviewResource`, `CustomerRiskEventResource`, `CustomerRiskSettings`) now declare `$cluster = Courier::class`, moving their URLs from `/admin/customer-success/*` to `/admin/courier/*` (updated in `tests/Feature/CustomerRiskTest.php`). Verified the full requested order programmatically (`getNavigationSort()` per cluster) before shipping.
 - **`tests/Feature/ReleaseNotesTest.php` made version-agnostic**: 6 assertions hardcoded the exact version/date/type-label string (`v2.2.0`, `Released 2026-08-26`, `Minor Feature`), so the very next `cut-release` CI run (this round auto-cut `v2.3.0`) broke this test file again — the same class of maintenance the auto-cut feature was supposed to reduce, just one file over. All 6 now read the expected value from `AppRelease::latestPublished()` at test time instead of a literal, so this file no longer needs a manual touch on every future release cut.
 
@@ -5045,6 +5292,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - The new summary-card widgets (`VoucherSummaryWidget`, `AccountSummaryWidget`, `ExpenseCategorySummaryWidget`) are hand-built on top of Filament's native `StatsOverviewWidget` (same `getColumns() => ['default' => 2, 'lg' => 5]` shape `BusinessOverview`'s Dashboard cards already use) with `$isLazy = false` — Filament widgets AJAX-load after first paint by default, but these cards are the point of the page, matching `FundTransfersWidget`/`ProductStatsOverview`'s own already-shipped `$isLazy = false`. Voucher card click-through deliberately avoids Filament's native `tableFilters` query-string hydration — `CourierMerchantDashboard`'s docblock already records that being confirmed broken on a cold GET in this Filament install — and instead reuses `ProductStatsOverview`'s "Total Shortage" pattern: a plain query string read via Livewire `#[Url]`-bound properties (`ListVouchers::$cardType`/`$cardStatuses`, `FundTransfersWidget::$ftStatus`) applied as an ordinary `->where()`/`->whereIn()`. Account/Expense-Category cards instead link straight to that exact record's own resource `view` page (`AccountResource`/`ExpenseCategoryResource`), needing none of that workaround. Voucher's "Requested" bucket groups `pending` + `verified` together (Credit vouchers normally pass through `verified` before `approved`; Debit vouchers can go straight from `pending` to `approved`) rather than showing `Voucher::STATUSES`' full 5 values. No schema changes; no new company-owned models (nothing to add to `MultiCompanyIsolationTest`).
 - New columns: `storefront_settings.footer_blocks`/`social_links`/`reseller_program_enabled` and `companies.google_maps_url`, all nullable/defaulted so existing rows behave exactly as before. `StorefrontSetting::footerBlocks()` returns the stored blocks or a documented `DEFAULT_FOOTER_BLOCKS` constant when null; `php artisan storefront:seed-default-footer-blocks` one-time backfills that default set into every company still on `NULL` (idempotent — only touches `whereNull('footer_blocks')` rows, safe to re-run). No new company-owned models — all four columns live on `Company`/`StorefrontSetting`, both already `BelongsToCompany`-scoped, so `MultiCompanyIsolationTest` needs no new entries.
 - All 22 storefront Blade views that previously hardcoded `@extends('storefront.layout')` now call `@extends(\App\Support\StorefrontThemeRegistry::layoutView($setting->storefrontTheme()))`; `layoutView()` falls back to `'storefront.layout'` for any theme without its own entry, so this is a no-op today for Built-in/Marketplace Pro/Noor Solar.
@@ -5128,6 +5376,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Applied the server-side follow-up deferred in `[1.8.1]`'s Android `net::ERR_SOCKET_NOT_CONNECTED` fix: the Nixpacks-managed app-server Nginx (`nginx.template.conf`) now sets an explicit `keepalive_timeout 120s` (was relying on Nginx's implicit 75s default), giving a kept-alive connection from the Android WebView more headroom across a Wi-Fi/mobile-data switch or a backgrounded app before this Nginx closes it. This only covers the Nixpacks Nginx in front of PHP-FPM inside the app container — the Coolify/Traefik edge reverse proxy sitting in front of it is configured in the Coolify dashboard, outside this repo, and its own idle-timeout is not changed by this entry. If the error still recurs after this change and reinstalling a freshly built APK, that edge timeout is the next thing to check.
 - `App\Models\StockMovement::save()`/`delete()` now wrap `parent::save()`/`parent::delete()` in `DB::transaction()` with `lockForUpdate()` on the affected Product/ProductVariant rows (always locked in the same product-then-variant order to avoid deadlocks), acquired before the `saving` hook's ledger-sum validation runs.
 - `App\Services\VoucherService::verify()/approve()/reject()/cancel()` now lock the target `Voucher` row (`lockForUpdate()`) inside `DB::transaction()` before re-checking status; `approve()` additionally locks the related `Purchase` row before summing already-approved funding vouchers against it.
@@ -5213,6 +5462,7 @@ On other devices:
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Added `three` as a production dependency. Vite emits the Noor controller and Three.js as separate lazy chunks, so the 3D library is not downloaded by visitors using other themes and only loads for Noor storefront visitors when the module lab nears the viewport. Focus/touch/reduced-motion safeguards, responsive rendering, palette contrast, theme registration, product-page inheritance, and ERP product output are covered by the focused storefront theme test and production build.
 - Added `predis/predis` (pure-PHP Redis client, no server extension to compile) and defaulted `config/database.php`'s `REDIS_CLIENT` to `predis`. Production is now recommended to run `QUEUE_CONNECTION=redis` and `CACHE_STORE=redis` (`.env.production.example` updated; concrete Coolify setup steps added under `docs/deployment.md` → "Redis on Coolify") instead of `sync`/`database`, so the CRM Inbox's AI auto-reply agent (up to 6 sequential LLM calls) runs on a real background worker instead of risking running inline inside the Meta webhook request. `QUEUE_CONNECTION=database` still works without a Redis service — it just misses the FAQ/delivery-charge lookup caching, which requires `CACHE_STORE=redis`. No local dev defaults changed (`.env` stays `sync`/`file`).
 - The WhatsApp Coexistence connection reuses the existing Cloud API pipeline: `conversation_channels` gained a `connection_type` column (`cloud_api` default | `coexistence`), and `MetaWebhookController`/`StoreIncomingMessageJob` now also route three Coexistence-only webhook `field` values alongside the standard `messages` field — `smb_app_state_sync` (contacts sync), `history` (queued to a new `ImportConversationHistoryJob`, idempotent, does not bump unread counts or trigger AI replies), and `smb_message_echoes` (phone-app-sent messages, archived with `generated_by = 'phone_app'`). New `EmbeddedSignupSettingsService`/`EmbeddedSignupService` (`app/Services/Meta/`) handle the Embedded Signup code exchange and channel creation; app credentials are stored per company the same encrypted way as the existing AI Assistant settings. New `company_quick_replies` table backs the `QuickReply` model. Both `ConversationChannel` and `QuickReply` are covered by `MultiCompanyIsolationTest`.
@@ -5225,6 +5475,7 @@ Fixes the CI workflow left stale by the v2.0.0 stack upgrade. No production code
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `.github/workflows/deploy.yml`'s `shivammathur/setup-php` step was still pinned to PHP 8.2, which now fails Composer's platform check against `composer.json`'s `^8.4` requirement (`laravel/framework` 13.x itself needs `^8.3`, several `symfony/*` packages need `>=8.4.1`). This only affects the GitHub Actions CI check — it does not gate or affect Coolify's own deploy, which listens to the push webhook directly and already deployed v2.0.0 successfully before this was caught. Bumped to `8.4` to match.
 
 ## [2.0.0] - 2026-08-11
@@ -5235,6 +5486,7 @@ Completes the Stack Upgrade Plan and clears every remaining Step 6 pre-productio
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `laravel/framework` 12.64.0 → **13.23.0** (with `laravel/tinker` 2.11.1 → 3.0.2 and `phpunit/phpunit` ^11.5 → ^12.0 as required companions); `filament/filament` and all `filament/*` sub-packages 4.12.5 → **5.7.5** with `livewire/livewire` 3.8.3 → **4.3.4** pulled in automatically. `composer.json`'s `"php"` constraint is `^8.4`. Full breaking-change review for both Laravel 13 and Livewire 4/Filament 5 found nothing this codebase needed to change beyond `AdminPanelProvider.php`'s CSRF middleware rename; `php artisan filament:upgrade` handled the rest mechanically.
 - `nixpacks.toml`'s `NIXPACKS_NODE_VERSION` raised `"20"` → `"22"` so Nixpacks' pinned nodejs package (20.18.1) no longer falls short of `vite:^7.3.5`'s `>=20.19.0` floor; confirmed on the following staging deploy by the Vite engine warning disappearing entirely.
 - Final full `php artisan test` on PHP 8.4.24, run immediately before this production push: **608 passed, 3,547 assertions, zero failures.** `npm run build` is clean with no console errors (confirmed via the staging deploy logs after the Node 22 fix).
@@ -5267,6 +5519,7 @@ Introduces a professional, fully configurable storefront design system with mult
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New storefront settings migrations add customer activity storage, theme foreground mode, palette and typography tokens, advanced appearance controls, theme/template selection, category icons, and sufficient icon-key length for every bundled Filament Heroicon. Deploy with `php artisan migrate --force` before serving the updated storefront.
 - Theme registration and safe template resolution live in `App\Support\StorefrontThemeRegistry`; category icon validation lives in `App\Support\StorefrontCategoryIcons`. Shared CSS variables from `StorefrontSetting` drive palette, typography, spacing, radius, elevation, and motion consistently across storefront pages.
 - The category icon picker is a Filament field/modal built from the installed `Filament\Support\Icons\Heroicon` enum, so the catalog tracks the framework icon library without maintaining a separate hardcoded list. A delegated panel script now filters the rendered icon tiles directly on typing, native search-clear, or Enter and prevents Enter from submitting the category form. Sidebar behavior uses Filament's native collapsible desktop state with a progressive hover/focus controller.
@@ -5280,6 +5533,7 @@ Replaces the third-party `shahariar-ahmad/courier-fraud-checker-bd` package (Par
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Services\CourierFraud\CourierFraudClient` interface plus `PathaoFraudClient`, `SteadfastFraudClient`, and `RedxFraudClient` — each replicates its corresponding package class's HTTP flow (Pathao merchant login + success-ratio lookup; Steadfast portal CSRF/cookie/login/fetch/logout; RedX token login with per-merchant cached access token) using `Illuminate\Support\Facades\Http` directly, with credentials passed in per call instead of read from static package config.
 - `App\Services\ExternalCourierFraudService` now dispatches to the new clients (`DRIVER_CLIENT_MAP`) instead of the package's `PathaoService`/`SteadfastService`/`RedxService`; behavior (24h cache, graceful per-courier failure, audit logging) is unchanged, confirmed by the existing `ExternalCourierFraudCheckTest` suite passing unmodified against the new clients.
 - Removed `shahariar-ahmad/courier-fraud-checker-bd` via `composer remove`; `bootstrap/cache/packages.php`/`services.php` regenerated via `composer install` to clear the stale manifest.
@@ -5312,6 +5566,7 @@ Adds native Android update notifications and makes the user-controlled client up
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Native Android push requires the Capacitor Push Notifications plugin, a Firebase Android app registered as `com.zamzamint.erp`, `android/app/google-services.json` injected at build time, and server-side Firebase HTTP v1 service-account credentials. Secrets are never committed.
 - Deployments must run `php artisan migrate --force` and `php artisan release:notify-deploy` after the new container is healthy; the five-minute scheduler remains a recovery path.
 - A single replaced Coolify container cannot retain an executable old PHP/Blade backend per user. This release preserves the loaded client screen and prevents SPA navigation across the detected boundary; strict continued use of the complete old backend requires immutable blue/green releases with sticky per-installation routing and backward-compatible shared storage/database migrations.
@@ -5337,6 +5592,7 @@ Adds a user-controlled application upgrade flow, reliable in-app update notifica
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_07_23_000000_create_app_update_tracking` adds each user's acknowledged deployment ID and the unique `app_update_deliveries` ledger. Deploy with `php artisan migrate --force`.
 - `npm run build` now creates `public/build/deployment.json` from the source-tree hash, Vite manifest hash, build time, and Git/platform commit when available. The combined artifact identity changes for same-commit source/asset changes, and runtime readiness fails closed when the built manifest is missing or mismatched. `/health/version` exposes the no-cache identity for the admin poller.
 - Rolling old/new containers are ordered by build time on both server and client. Older nodes cannot replace the newest notification baseline, trigger a downgrade prompt, or acknowledge a different deployment than the one the user confirmed.
@@ -5376,6 +5632,7 @@ Merges the two overlapping homepage-banner systems into one. Previously "Hero Sl
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_07_18_120000_merge_storefront_banners_into_slides` adds `storefront_slides.product_id` (FK, null on product delete), copies banner data into slides, and drops the two JSON columns. Deploy needs `php artisan migrate`.
 - `WooCommerceImportService` gains `importVariations()`/`importVariation()` (paginated `/products/{id}/variations`, upsert by SKU → options signature fallback, variant images downloaded once); parent `has_variants`/`variant_attributes` set from the Woo attribute definitions. New variable-product test in `WooCommerceImportTest`. Re-running "Sync WooCommerce" on an already-synced store backfills descriptions/galleries/variations.
 - New dependency-free `App\Support\Code128` renders the invoice barcode as inline SVG (ISO/IEC 15417 Code 128-B with checksum). Invoice settings live in `companies.settings['invoice']` via `CompanySettingsService::invoice()/saveInvoice()`. Migration `2026_07_19_120000_add_weight_kg_to_products` adds `products.weight_kg`. New `InvoiceDesignTest`; `CompanySettingsTest` invoice assertions updated to the new markup.
@@ -5400,6 +5657,7 @@ Automatic image optimization: every admin-uploaded image is compressed and conve
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `ImageOptimizerService` (Intervention Image v3, GD driver, WebP quality 82/85) wired into Filament `FileUpload::saveUploadedFileUsing()` via the `OptimizesUploadedImages` trait — single implementation, six forms opted in.
 - New composer packages: `intervention/image` ^3.9, `league/flysystem-aws-s3-v3` ^3.25 (deploy: run `composer install`; server needs the PHP GD extension with WebP support — verified present locally).
 - No schema changes, no migration. New `ImageOptimizerTest` (resize cap, no upscaling, compact cap, SVG/animated-GIF passthrough) — 5 passed. R2 disk config shape validated with throwaway credentials (adapter + URL builder resolve); no app code references the `r2` disk yet.
@@ -5429,6 +5687,7 @@ Chat-order UX polish after live testing plus a WhatsApp Business-style Inbox ove
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `ConversationMessage::bodyHtml()` (escape-then-linkify, `target="_blank" rel="noopener noreferrer"`) and `mediaImageUrl()` (resolves catalog URLs and downloaded webhook media paths to displayable image URLs, images only).
 - `ConversationMessengerService::send()` accepts an optional media URL — WhatsApp sends an image message with caption, Messenger sends the image then the text; the archived `conversation_messages` row stores `media_path`/`media_mime`. New `Conversation::latestMessage()` (`latestOfMany`) powers the list previews without N+1 queries.
 - The `notificationsSent` reload listener now skips pages carrying a `data-zz-no-reload` attribute (the Inbox manages its own live state).
@@ -5447,6 +5706,7 @@ Fixed a production 500 error when submitting the chat order form (`/o/{token}`) 
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Migration `2026_07_17_030000_change_orders_status_to_string.php`; `down()` intentionally keeps the string type since reverting to the enum would reject legitimate `draft`/`confirmed` rows. Deploy needs `php artisan migrate`.
 - Audited all remaining `enum()` columns: the voucher-module enums match the values the code writes; only `orders.status` was stale.
 - Full suite: 304 passed (1266 assertions).
@@ -5471,6 +5731,7 @@ Full Lead/CRM module (`02_LEAD_CRM_MODULE_PLAN.md` steps 1–14): leads and quot
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New tables: `leads`, `lead_activities`, `quotations`, `quotation_items`, `conversation_channels`, `conversations`, `conversation_messages`, `chat_order_links`, `company_faqs`; new columns on `conversations`/`conversation_messages` (AI + CTWA fields) and `storefront_settings.banner_images_mobile` (with data migration from the old single mobile image). Deploy needs `php artisan migrate`; scheduler + queue worker already required.
 - All new company-owned models use `BelongsToCompany` + `CompanyScope` and are registered in the `MultiCompanyIsolationTest` contract; queued jobs set/clear `CompanyContext` explicitly.
 - Channel access tokens/app secrets and the per-company AI API key are encrypted at rest; all external credentials are admin-configurable settings.
@@ -5488,6 +5749,7 @@ Added an admin-panel trigger for the WooCommerce product import, which previousl
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - No schema or service changes — reuses `WooCommerceImportService::importProducts()` exactly as the `woocommerce:import-products` CLI command does; the CLI command is unchanged and still works.
 - New `StorefrontSettingResource::syncWooCommerceAction()` / `hasWooCommerceCredentials()` helpers shared between the list `recordActions` and `EditStorefrontSetting`'s header actions.
 - Verified in the browser: button is hidden with no credentials saved, appears once a site URL + consumer key + secret are saved on a record.
@@ -5507,6 +5769,7 @@ Storefront redesign Phase 4 — Polish (`STOREFRONT_REDESIGN_PLAN.md`), completi
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `storefront_settings` columns: `offer_title`, `offer_discount_percent`, `offer_ends_at`. New `StorefrontSetting::hasActiveOffer()` helper (title set + end time in the future).
 - Scroll-reveal ships as a small custom Alpine directive (`x-reveal`, registered in `resources/js/app.js`) rather than a new dependency — no bundle-size increase from this phase (88.96 kB / 32.92 kB gzip, unchanged from Phase 1-3, still within the plan's <60KB gzip budget).
 - Performance budget check: build output stayed within budget across all 4 phases; images already lazy-load with explicit dimensions from Phase 1-2 (zero added CLS risk this phase). A full formal Lighthouse audit was not run (no CI/Lighthouse tooling wired into this repo) — flagged as a follow-up if the owner wants a formal score, rather than claimed without having actually run it.
@@ -5530,6 +5793,7 @@ Storefront redesign Phase 3 — One-Page Checkout & Payments (`STOREFRONT_REDESI
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `storefront_settings` columns: `cod_enabled`, `delivery_charge_inside`, `delivery_charge_outside`, `manual_bkash_number`, `manual_bkash_instructions`, `manual_nagad_number`, `manual_nagad_instructions`.
 - The customer's delivery-area choice is stored on the order's existing `shipping_zone`/`shipping_fee` columns (the same fields the generic courier `ShippingFeeService` would otherwise auto-fill) — since `Order`'s `creating` hook only auto-computes them when still `null`, passing the storefront's own charge at creation time cleanly overrides the auto-detection with no schema change and no double-charging risk.
 - Manual bKash/Nagad payments reuse the existing `StorefrontPayment` model/table (`gateway` = `manual_bkash`/`manual_nagad`, `payment_method` holds the sender's number, `transaction_id` holds the TrxID) rather than adding new columns or a parallel payment table.
@@ -5552,6 +5816,7 @@ Storefront redesign Phase 2 — Product Page (`STOREFRONT_REDESIGN_PLAN.md`).
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - `CartController::addToCart()` now accepts an optional `buy_now=1` field on the existing cart-add POST; when present it redirects to `storefront.checkout.show` (or the preview equivalent) instead of back to the referring page. No new routes.
 - The existing image gallery, tiered/wholesale pricing table, variant option table, and related-products grid were already implemented in an earlier pass and needed no changes for this phase.
 - Deliberately deferred (flagged, not silently skipped): a Specification tab (no key-value spec field exists on `Product` yet — would need its own migration) and the plan's optional import shipping-cost-breakdown panel (no admin-configurable air/sea rate fields exist yet).
@@ -5574,6 +5839,7 @@ Storefront redesign Phase 1 — Foundation & Home (`STOREFRONT_REDESIGN_PLAN.md`
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New table `storefront_slides` (company-owned, `BelongsToCompany`/`CompanyScope`, covered by `MultiCompanyIsolationTest`); `categories.image` and `storefront_settings.trust_strip_*` columns added.
 - Homepage slide list is cached per company for 10 minutes (`storefront-home:{companyId}`), invalidated immediately on saving/deleting a `StorefrontSlide`, `Category`, or `StorefrontSetting`. Products/categories queries themselves are **not** cached yet (stock changes too frequently to risk staleness) — flagged for its own follow-up rather than rushed in.
 - Full Intervention Image/WebP resize pipeline from the plan's performance section is **deliberately deferred** (flagged, not silently skipped): today's upload fields match the existing plain-`FileUpload` pattern used everywhere else in the app (Product, Company, Storefront Settings), so this ships consistently rather than introducing a one-off pipeline for just this feature.
@@ -5597,6 +5863,7 @@ New Voucher & Fund Control module (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`).
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New tables: `fund_sources`, `vouchers`, `voucher_attachments`, `fund_transfers`; `purchases` gained a `funding_sources` JSON column. All four new models use `BelongsToCompany`/`CompanyScope` and are covered by `MultiCompanyIsolationTest`'s contract test.
 - This ships with the module plan's own documented fallback: simple inline approval logic (`VoucherService`), not the shared `ApprovalGateService` from the not-yet-built Task/Approval Workflow module (that module does not exist in this codebase yet). Migrating `verify()`/`approve()` onto a shared service later is a self-contained follow-up.
 - Deliberately **not** included in this pass (flagged as follow-up, not silently skipped): automatic voucher creation from existing Purchase/Expense/SupplierPayment/Order events (module plan step 9). Wiring this in safely needs care to avoid double-booking a record that a manual voucher already created for the same event; shipping it half-done risked duplicate financial records, so it is deferred to its own change.
@@ -5625,6 +5892,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Models\Concerns\GeneratesSequentialNumber` overrides `performInsert` to retry on a UNIQUE violation of the document-number column (database-agnostic; works on SQLite and MySQL/Postgres). Applied to `Order` and `Purchase`.
 - New `App\Http\Controllers\Storefront\Concerns\MatchesCustomerPhone` centralizes the +880/0/formatting-tolerant phone match shared by the tracking and order-history lookups.
 - `CompanyScope` and `SetCurrentCompany` now document the context contract: `none()` is fail-closed, `all()`/cleared are unscoped. `MultiCompanyIsolationTest::test_company_context_boundary_states` guards those semantics. The cleared-is-unscoped default was left in place deliberately — the storefront relies on it for guest route-model binding plus per-record ownership checks, so making it fail-closed is a larger, separate change.
@@ -5642,6 +5910,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Root cause: `purchase_items.allocated_cost` and `landed_unit_cost` are `NOT NULL` columns with a DB-level default of `0`, but those two values are computed after save (`PurchaseWorkflowService::syncLandedCosts()`); the Filament repeater form fields for them were read-only display fields that were never populated, so the initial insert explicitly bound `NULL` for both columns. In SQLite (and most databases) an explicit `NULL` in an insert bypasses the column's `DEFAULT`, so every insert hit the `NOT NULL` constraint and rolled back.
 - Fix: added `->dehydrated(false)` to the `allocated_cost` and `landed_unit_cost` fields in `app/Filament/Resources/Purchases/Schemas/PurchaseForm.php`, so they're excluded from the saved payload entirely — the DB default (`0`) applies on insert, and the existing post-save sync then fills in the real computed values, same as it already did on every subsequent update.
 
@@ -5655,6 +5924,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Clusters\CustomerSuccess` groups `CustomerRiskProfileResource`, `CustomerBlacklistResource`, `CustomerRiskReviewResource`, `CustomerRiskEventResource`, and the `CustomerRiskSettings` page — only `$cluster` set on each (replacing `$navigationGroup`), no resource/page logic changed.
 - Routes moved from `/admin/customer-risk-profiles` etc. to `/admin/customer-success/customer-risk-profiles` etc. (including `/admin/customer-success/customer-risk-settings`); updated the 5 hardcoded URLs in `tests/Feature/CustomerRiskTest.php` accordingly.
 - The mobile tab-dropdown's "renders behind the sticky header" bug (fixed for the Courier cluster in v1.9.1 via `.fi-dropdown-panel { z-index: 30 }`) already applies here automatically since that CSS rule is generic to all Filament dropdown panels — verified in browser, no extra fix needed.
@@ -5673,6 +5943,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Console\Commands\NotifyLatestRelease` (`php artisan release:notify-deploy`), scheduled every 5 minutes in `bootstrap/app.php`. Compares `App\Support\AppRelease::latestPublished()['version']` (the CHANGELOG's top `## [x.y.z]` entry — the same source the Release Notes page already reads) against `AppSetting` key `release.last_notified_version`. On the very first run ever (no stored baseline), it only records the current version and does not notify, so existing installs aren't retroactively spammed about every past release the moment this feature ships. On every later run, a version change sends a `Filament\Notifications\Notification` to all active users via `sendToDatabase()` and updates the stored baseline.
 - No deploy-script changes needed — detection is purely CHANGELOG-content-based (already deployed via `git pull`), not tied to an `APP_VERSION` env bump.
 - `.fi-topbar-end`'s `column-gap` reduced from the default `1rem` to `0.375rem` in the existing `@media (max-width: 640px)` block (same `STYLES_AFTER` render hook used for the sticky header and the mobile notifications-in-profile-menu change) — closes the gap and pulls the avatar left by the same ~10px.
@@ -5690,6 +5961,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `App\Filament\Clusters\Courier` (Filament's built-in Cluster feature) groups the four existing resources (`CourierProviderResource`, `CourierBookingResource`, `CourierStatusLogResource`, `CourierWebhookLogResource`) under one nav item with `SubNavigationPosition::Top` tabs — no resource logic changed, only `$cluster` set instead of `$navigationGroup`.
 - Routes moved from `/admin/courier-*` to `/admin/courier/courier-*` (Filament's standard cluster URL prefixing); updated the two hardcoded URLs in `tests/Feature/CourierIntegrationTest.php` accordingly. No other code referenced the old paths.
 - `AdminPanelProvider` now calls `->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\Filament\Clusters')`.
@@ -5712,6 +5984,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `orders.shipping_zone` (nullable string) and `orders.shipping_fee` (decimal, default 0) columns; `total_amount` calculation (`OrderWorkflowService::sync()`) now includes `shipping_fee`.
 - New `App\Services\ShippingFeeService::determineZone()` does a case-insensitive substring match of the customer's address against `companies.settings['shipping_zones']`; `feeFor()` combines that with the company's first active `CourierProvider`'s `settings.delivery_fees[zone]`. Both the admin Order form (live, recomputed when the customer changes) and the `Order::creating` model event (covers storefront checkout orders, which don't go through the Filament form) call into this service.
 - `CompanySettingsService`/`CompanySettings` page persist the three area lists under `companies.settings.shipping_zones`, alongside the existing per-company `settings` JSON fields (dark logo, date format).
@@ -5727,6 +6000,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `ResilientBridgeWebViewClient` (extends Capacitor's own `BridgeWebViewClient`, not a plain `WebViewClient`, so plugin bridging and local-server URL interception keep working) retries only main-frame failures for a specific set of transient `net::ERR_*` codes (connection reset/refused, network changed, connection closed, socket not connected, name not resolved, internet disconnected) — a real 404/500 or SSL error from the app itself is left alone.
 - New `NetworkMonitor` wraps `ConnectivityManager.registerNetworkCallback` to detect connectivity returning; added the `ACCESS_NETWORK_STATE` permission it needs.
 - New local `android/app/src/main/assets/error.html` is the friendly error page (shown via `file:///android_asset/error.html`, never a network request itself, so it always renders even fully offline); its Retry button reloads the app's real configured server URL (read from `capacitor.config.json` via `CapConfig.getServerUrl()`, not hardcoded).
@@ -5750,6 +6024,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `companies.dashboard_color` column (hex, default `#F59E0B` — the previous static Amber), editable via a `ColorPicker` on `CompanyResource`. Deliberately a separate column from the existing storefront branding color (`StorefrontSetting.theme_color`) — the dashboard color is chosen for admin-panel readability, not customer-facing branding.
 - New `App\Services\DynamicColorService` expands a single hex color into the full Filament 50–950 shade ladder (delegates to Filament's own OKLCH-based `Color::generatePalette()` rather than reimplementing HSL math, so the output matches how Filament renders any other `Color::*` palette).
 - `AdminPanelProvider` injects the current company's shades as CSS custom property overrides (`--primary-50` … `--primary-950`) via a `HEAD_END` render hook that reads `CompanyContext` fresh on every request — this is why it applies to every page (list, Settings, Backups, Release Notes, Reports, etc.) and updates immediately on company switch, unlike the earlier attempt which only set Filament's static `->colors()` config once. "All Companies" mode keeps the static Amber fallback, consistent with the existing All-Companies write-action safeguard.
@@ -5765,6 +6040,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `ADMIN_APP_HOST` env var (`config('app.admin_host')`) names this host explicitly; when unset (local/testing), `/` keeps showing the marketing homepage as before. Production `.env` should set `ADMIN_APP_HOST=app.zamzamint.com`.
 
 ## [1.7.0] - 2026-07-08
@@ -5785,6 +6061,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Every real external lookup (not cache hits) is logged to the existing `customer_risk_events` table for audit trail; a result is only cached when at least one courier actually answered, so a temporary failure or missing-credentials result never sticks for 24h.
 - A courier with no fraud-check credentials configured is silently skipped — this can never block order creation or courier booking.
 - Pathao's official booking API doesn't offer a fraud-check endpoint; this feature logs into the courier's merchant website (same approach Steadfast/RedX use), which is inherently more fragile than a documented API and may need adjustment if a courier changes its website.
@@ -5799,6 +6076,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - This opt-out attribute is only honored on Android 15 (API 35); Google has said it may stop being honored on a future Android version, at which point the fix will need to move to CSS safe-area-inset padding in the panel's layout instead.
 
 ## [1.6.3] - 2026-07-06
@@ -5835,6 +6113,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `android/`, `mobile-shell/`, and `capacitor.config.json` (target URL lives here). See `mobile-shell/README.md` for build instructions.
 - Added a `build-android` job to the GitHub Actions CI workflow that builds a debug APK in the cloud and uploads it as a downloadable artifact — no local Android Studio/JDK required. Local Android Studio setup remains documented as an alternative for developers who want it.
 - Fixed the CI workflow's test step, which ran `php artisan test --env=testing` — the same flag now documented as forbidden, since it bypasses `phpunit.xml`'s environment overrides. Harmless in CI (no real demo database exists on the runner), but corrected for consistency.
@@ -5850,6 +6129,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Verified as complete in code: duplicate order detection, same-phone-multiple-name detection, high-COD-first-order detection, and manager/owner approval workflow before courier booking — all were already implemented in `CustomerRiskService` and gated by `assertCourierBookingAllowed`; master plan Phase 8 was marked incomplete in error and is now corrected.
 - Also corrected a stale Phase 5 note: MOQ/tiered-pricing B2B enforcement is implemented and tested (`StorefrontB2bTest`), not unconfirmed.
 - Added an agent rule: test runs must never refresh or reseed the demo/development database; always run `php artisan test` with no `--env` flag so `phpunit.xml`'s isolated in-memory database is used.
@@ -5867,6 +6147,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - New `notifications` table and courier monitoring columns — run `php artisan migrate` on deploy (scheduler must already be running for the new command).
 - Alerts go to active super admins and the owning company's managers, deduplicated to at most one alert per subject per day.
 
@@ -5885,6 +6166,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - API contracts were verified against official documentation; bookings without configured credentials fail with a clear validation message instead of silent errors.
 - Live sandbox verification is still pending until merchant credentials are provided.
 
@@ -5909,6 +6191,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Verified as complete in code: per-product landed cost allocation, invoice and report PDF export, scheduled daily database backups with restore-drill verification, and composer.json hardening (block-insecure, stable minimum-stability, pinned dompdf).
 - Cross-cutting company-isolation audit (queue jobs, scheduled commands, exports, backups) completed and documented in the master plan.
 
@@ -5925,6 +6208,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Added disposable SQLite backup restore verification through `php artisan backup:verify`.
 - Bulk Main Company data reassignment is intentionally not planned; new records will be entered under the correct company and rare historical exceptions reviewed manually.
 
@@ -5941,6 +6225,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Live Pathao, RedX, and E-Courier adapters require their official current API contracts and merchant credentials.
 - Production company-data reassignment must use a reviewed mapping and pre-migration backup.
 
@@ -5964,6 +6249,7 @@ Hardening pass resolving the findings from the code audit (`CODE_AUDIT_REPORT.md
 
 ### Technical Notes
 
+- **IMS app: more helper-agent tasks** in `docs/mobile-app/AGENT-TASKS.md` (4–9: app strings parity test, mobile API route guard test, app JSON tests, unit tests in CI, Bangla user guide, investor isolation test). Helpers now work in their own worktree and branch of the same repository and only commit; the main agent merges locally.
 - Added production update safety documentation covering backups, migrations, rollback, and forbidden destructive commands.
 - Production updates must create a database backup before running migrations.
 - Routine production deploys must not run seeders or destructive migration commands against live data.
