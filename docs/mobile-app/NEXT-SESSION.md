@@ -4,11 +4,23 @@
 > `feature/ims-mobile-app`-এ `main`-এর চেয়ে বেশি আছে শুধু app-এর লুক (৩ক + 3D redesign + font) আর docs — server code একই।
 > **মালিক 2026-12-08: এখন `main`-এ push/merge করবে না, অনেক কাজ বাকি।** সব কাজ শুধু feature branch-এ।
 
+## 🆕 শেষ অবস্থা (2026-12-09, session শেষে) — আগে এটা পড়ো
+- **`main`-এ push হয়েছে (মালিকের অনুমতিতে):** commit `38fa0648` (CI সবুজ), তারপর bot-এর `ebb8aee0` (v2.158.0)। সার্ভারে (`zamzaminv.app` আর `app.zamzamint.com`) 2.158.0 চলছে, ২টা নতুন migration (`username`, `avatar_path`) আছে। এরপর `feature/ims-mobile-app`-এ আরও ২টা commit (Home header-এ ছবি) আছে যা `main`-এ নেই। **`main`-এ আবার push করার আগে মালিকের হ্যাঁ।**
+- **CI এখন GitHub-hosted runner (`ubuntu-latest`)।** পুরোনো self-hosted runner `vm13057053` মারা গেছে (OOM)। `deploy.yml` `tests` ≈৫০ মিনিট/run: মালিকের GitHub plan-এর মিনিট কেমন যাচ্ছে তা দেখা বাকি। staff-design branch (`feature/ims-app-staff-design`) এখনো পুরোনো workflow-এ।
+- **আসল সার্ভারে ফোনে (Nokia G10) পরীক্ষা হয়ে গেছে:** invite লিংক → কোড → join → Investor হোম; প্রোফাইল ছবি (আপলোড, প্রোফাইলে ও Home header-এ দেখা); ইউজারনেম সেভ। **বাকি:** ইউজারনেম দিয়ে লগআউটের পর লগইন; CEO/staff header-এ ছবি; আসল CEO/staff login (মালিক নিজে পাসওয়ার্ড দেবেন); company picker আসল ডেটায়।
+- **শিক্ষা:** (১) `join/*` 404 দিচ্ছিল কারণ IMS settings-এ "Joining by invite" বন্ধ ছিল; মালিক/VPS agent চালু করেছেন। (২) SMS-এর লিংক ট্যাপে Chrome খোলে, অ্যাপ নয়, `assetlinks.json` ছাড়া Android অ্যাপ-লিংক যাচাই করে না। (৩) "Test Invite" (মালিকের নিজের নম্বর 01351654474, username `testinvte1`) আসল ডাটাবেসে আছে: মালিককে বলে সরাতে হবে। (৪) আসল ডাটাবেসে হাতে রেকর্ড বানাবে না; VPS agent প্যানেল দিয়ে বানায়।
+- **পরের বড় কাজ (ক্রম):** ১) assetlinks.json (মালিককে release signing key বানাতে বলো) ২) Firebase push (C8) ৩) Play Store প্রস্তুতি (icon, splash, privacy policy, release signing, `assembleRelease` R8) ৪) ইউজারনেম ওয়েব লগইন/অ্যাডমিন ফর্মে ৫) ~~investor-পাশে company picker~~ (মালিক 2026-12-09: লাগবে না, investor-এর একটাই portal) ৬) join-এ একাধিক নমিনি ৭) Warehouse (সহকারী agent, branch `feature/ims-app-warehouse`) আর Staff design merge ৮) বাকি ফেজ ২ ও ৩ (নিচের তালিকা) ৯) অ্যাপে join বন্ধ থাকলে ভালো বার্তা (এখন "Something went wrong (404)")।
+
 ## এখনকার অবস্থা (2026-12-08)
+- 📋 **বাকি কাজের তালিকা (লেখা 2026-12-08 রাত ১০টা, push-এর আগে মালিক বলেছেন "বাকি কাজ করো"; সময় ছিল না):**
+  - **ফোনে দেখা বাকি (কোনো সিদ্ধান্ত লাগবে না):** Investor-এর Profit history (মূলধন ফেরত, Ref, "আপনার পছন্দ" — 2026-12-08 রাতে যোগ হয়েছে; payment screenshot আর রিপোর্ট এখনো শুধু ওয়েবে); কোম্পানি investor যোগ, "Edit nominees", Projects-এ "+" নতুন project; Investors টেবিলে "—" (টাকা নেই)।
+  - **🔵 ফেজ ২, ওয়েবে আছে, app-এ নেই (সিদ্ধান্ত লাগবে না, ওয়েবের service দিয়ে):** I5 স্টেটমেন্ট প্রিন্ট কপি (ওয়েবে PDF নেই: `Investor/Pages/Statement.php` ব্রাউজারের "Save as PDF" দিয়ে, কারণ dompdf বাংলা লিখতে পারে না — app-এ কীভাবে দেবে আগে ঠিক করতে হবে), I4 লাভের slip PDF, I3 প্রজেক্টের ছবি আর রিপোর্ট PDF, C10 প্রোফাইল ছবি, C11 business বদলানো, C6 invite লিংক app-এ খোলা, C7 অফিস/ইনভেস্টর বাছাই।
+  - **মালিককে জিজ্ঞেস করে:** app থেকে গ্রুপ শুরু, সদস্য যোগ, পরের project, payout-এর রসিদ upload; Firebase push; I13 চ্যানেল পার্টনার।
+  - **অন্যের কাজ:** Warehouse (সহকারী agent, branch `feature/ims-app-warehouse` এখনো GitHub-এ নেই); Staff design (অন্য PC, `feature/ims-app-staff-design`) — শেষ হলে merge করে ফোনে দেখা।
 - ✅ **Investment group অনুযায়ী সাজানো (O22, 2026-12-08):** মালিক HTML flow (`mockups/investment-flow.html`) দেখে "শুরু করো" বলেছেন। Groups (তালিকা/টাইমলাইন, পিন), Group পেজ, project-এ 3D চাকা, Investors-এ group chip + ৫ কলামের টেবিল, Profit distribution-এ group বাছাই, Documents ছোট আইকন। শুধু দেখা।
   - **বাকি:** গ্রুপ শুরু করা, সদস্য যোগ, পরের project শুরু, লাভের রসিদ upload: app থেকে করা (ওয়েবের `InvestorGroupService`, `PayoutProofService` দিয়ে)। মালিককে জিজ্ঞেস করে।
 - 🟡 **Warehouse (import → LC → shipment) সহকারী agent করবে:** কাজের ফাইল `WAREHOUSE-AGENT-TASK.md`, branch `feature/ims-app-warehouse`। শেষ হলে মূল agent merge করে ফোনে দেখবে।
-- 🟡 **Email inbox:** CEO হোমের "More work"-এর প্রথম টাইল। মূল agent করবে, কোম্পানি investor / নমিনি / নতুন project-এর পরে। mailbox মালিক নিজে যোগ করবেন।
+- ✅ **Email inbox (O23, 2026-12-08):** CEO হোমের "More work"-এর প্রথম সারি। ওয়েবের mailbox (মালিক "Email inbox settings"-এ যোগ করবেন), পড়া `crm.view`, উত্তর/নতুন মেইল `crm.manage`। Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন পেজ, উত্তর। ফোনে দেখা হয়েছে (sample)।
 - ✅ **Investment অংশ এক জায়গায় (2026-12-08):**
   - Investors-এ "+" দিয়ে দাওয়াত পাঠানো বা অফিস থেকে যোগ করা যায়, NID স্ক্যান সহ (`OfficeInvestorManageController`, `InvestmentManageScreens.kt`)।
   - পূর্ণ investor পেজ, project পেজ, Profit distribution আর Documents পেজ।
@@ -118,7 +130,7 @@
 
 ## ৪. মালিকের সিদ্ধান্ত দরকার (নিজে ঠিক করবে না, সময় হলে বাংলায় জিজ্ঞেস করো)
 - কোন company-র Play Store account থেকে publish হবে।
-- Package `com.zamzamint.invest` চূড়ান্ত কিনা (প্রথম upload-এর পর বদলানো যায় না)।
+- ~~Package `com.zamzamint.invest` চূড়ান্ত কিনা~~ — **সিদ্ধান্ত (2026-12-09):** নাম **ZamZam International**, package **`com.zamzamint.app`**, Single Login (no in-app registration), Business ক্যাটাগরি (`PLAY-STORE-PREP.md`)।
 - Release signing key (নতুন বানানো ও নিরাপদে রাখা) আর privacy policy-র লেখা।
 - Warehouse / Website tile কবে (ফেজ ৩), কোন ডেটা দেখাবে।
 - টাকার স্ক্রিনে screenshot বন্ধ করা হবে কিনা।

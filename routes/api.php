@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
 use App\Http\Controllers\Api\MobileApp\AuthController as MobileAppAuthController;
 use App\Http\Controllers\Api\MobileApp\CodeController as MobileAppCodeController;
+use App\Http\Controllers\Api\MobileApp\JoinController as MobileAppJoinController;
 use App\Http\Controllers\Api\MobileApp\InvestorController as MobileAppInvestorController;
 use App\Http\Controllers\Api\MobileApp\InvestorRequestsController as MobileAppInvestorRequestsController;
 use App\Http\Controllers\Api\MobileApp\InvestorAccountController as MobileAppInvestorAccountController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
 use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOfficeOutreachController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
+use App\Http\Controllers\Api\MobileApp\PushController as MobileAppPushController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateMobileApp;
 use App\Http\Middleware\EnsureMobileImsOfficeAccess;
@@ -146,6 +148,12 @@ Route::prefix('v1/app')
         Route::post('auth/password/send', [MobileAppCodeController::class, 'sendResetCode'])->middleware('throttle:6,1');
         Route::post('auth/password/reset', [MobileAppCodeController::class, 'resetPassword'])->middleware('throttle:10,1');
 
+        // Joining with an office invite link (C6): link info, code, details. The token travels in the body, never in a URL.
+        Route::post('join/info', [MobileAppJoinController::class, 'info'])->middleware('throttle:20,1');
+        Route::post('join/code/send', [MobileAppJoinController::class, 'sendCode'])->middleware('throttle:6,1');
+        Route::post('join/code/verify', [MobileAppJoinController::class, 'verifyCode'])->middleware('throttle:10,1');
+        Route::post('join/complete', [MobileAppJoinController::class, 'complete'])->middleware('throttle:6,1');
+
         Route::middleware(AuthenticateMobileApp::class)->group(function (): void {
             Route::post('auth/logout', [MobileAppAuthController::class, 'logout']);
             Route::get('me', [MobileAppAuthController::class, 'me']);
@@ -154,6 +162,13 @@ Route::prefix('v1/app')
             // which would share the IP key with sign-in and lock sign-in out.
             Route::get('profile', [MobileAppProfileController::class, 'show']);
             Route::post('profile/password', [MobileAppProfileController::class, 'changePassword']);
+            Route::post('profile/username', [MobileAppProfileController::class, 'setUsername']);
+            Route::get('profile/photo', [MobileAppProfileController::class, 'photo']);
+            Route::post('profile/photo', [MobileAppProfileController::class, 'setPhoto']);
+            Route::delete('profile/photo', [MobileAppProfileController::class, 'removePhoto']);
+            // The phone's Firebase token, so the ERP can push news (sign-out and expiry end it with the sign-in).
+            Route::post('push/token', [MobileAppPushController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('push/token', [MobileAppPushController::class, 'destroy']);
         });
 
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {

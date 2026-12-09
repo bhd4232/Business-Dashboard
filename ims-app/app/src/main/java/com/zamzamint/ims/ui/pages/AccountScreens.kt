@@ -6,6 +6,11 @@ import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.TextButton
+import com.zamzamint.ims.data.Photo
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
@@ -236,12 +241,21 @@ fun ProfileScreen(
     session: Session,
     load: suspend () -> ProfileInfo,
     changePassword: suspend (current: String, new: String, confirm: String) -> Session,
+    saveUsername: suspend (username: String, password: String) -> String?,
+    loadPhoto: suspend () -> androidx.compose.ui.graphics.ImageBitmap?,
+    setPhoto: suspend (Photo) -> Unit,
+    removePhoto: suspend () -> Unit,
     onPasswordChanged: (Session) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
     PageFrame(stringResource(R.string.profile), session, onBack) {
         Loadable(load, onSignedOut) { p ->
+            var hasPhoto by remember(p) { mutableStateOf(p.hasPhoto) }
+            var photoVersion by remember { mutableIntStateOf(0) }
+            val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, hasPhoto, photoVersion) {
+                value = if (hasPhoto) runCatching { loadPhoto() }.getOrNull() else null
+            }
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -249,7 +263,7 @@ fun ProfileScreen(
                 // Hero: avatar, name and role on the soft lime card.
                 LimeHighlightCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        LimeAvatar(p.name, 72.dp)
+                        LimeAvatar(p.name, 72.dp, photo = picture)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.name, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -272,6 +286,8 @@ fun ProfileScreen(
                         Text(stringResource(R.string.profile_change_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                     }
                 }
+                PhotoCard(session, hasPhoto, setPhoto = { setPhoto(it); hasPhoto = true; photoVersion++ }, removePhoto = { removePhoto(); hasPhoto = false })
+                UsernameCard(session, p.username, saveUsername)
                 PasswordCard(session, p.role, changePassword, onPasswordChanged, onSignedOut)
             }
         }
@@ -285,6 +301,111 @@ private fun DetailTile(icon: ImageVector, tone: Pastel, label: String, value: St
         Spacer(Modifier.height(10.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
         Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PhotoCard(session: Session, hasPhoto: Boolean, setPhoto: suspend (Photo) -> Unit, removePhoto: suspend () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var unreadable by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    fun send(uri: android.net.Uri) {
+        busy = true
+        error = null
+        unreadable = false
+        scope.launch {
+            val photo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readPhoto(context, uri, 512) }
+            if (photo == null) unreadable = true else runCatching { setPhoto(photo) }.onFailure { error = it }
+            busy = false
+        }
+    }
+
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        pending?.let { if (ok) send(it) }
+        pending = null
+    }
+    val gallery = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri -> if (uri != null) send(uri) }
+
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(Icons.Rounded.Face, Pastel.Mint, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.photo_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+            }
+            if (session.sample) {
+                Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                return@Column
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = {
+                        val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
+                        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", java.io.File(dir, "me-" + System.currentTimeMillis() + ".jpg"))
+                        pending = uri
+                        camera.launch(uri)
+                    },
+                    enabled = !busy,
+                ) { Text(stringResource(R.string.photo_take), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+                TextButton(onClick = { gallery.launch("image/*") }, enabled = !busy) {
+                    Text(stringResource(R.string.photo_gallery), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            if (hasPhoto) {
+                TextButton(
+                    onClick = { busy = true; error = null; scope.launch { runCatching { removePhoto() }.onFailure { error = it }; busy = false } },
+                    enabled = !busy,
+                ) { Text(stringResource(R.string.photo_remove), color = Ims.Red, style = MaterialTheme.typography.labelLarge) }
+            }
+            ErrorLine(if (unreadable) stringResource(R.string.photo_unreadable) else error?.let { errorText(it) })
+        }
+    }
+}
+
+@Composable
+private fun UsernameCard(session: Session, current: String?, save: suspend (String, String) -> String?) {
+    var username by remember(current) { mutableStateOf(current.orEmpty()) }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var done by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(Icons.Rounded.Person, Pastel.Sky, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.username_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+            }
+            if (session.sample) {
+                Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                return@Column
+            }
+            Text(stringResource(R.string.username_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+            ImsField(username, { username = it; done = false }, stringResource(R.string.field_username))
+            ImsField(password, { password = it; done = false }, stringResource(R.string.field_current_password), password = true)
+            ErrorLine(error?.let { errorText(it) })
+            if (done) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Pastel.Lime.bg).padding(12.dp)) {
+                    Text(stringResource(R.string.username_saved_note), color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            SubmitButton(stringResource(R.string.save), busy) {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { save(username, password) }
+                        .onSuccess { saved -> username = saved.orEmpty(); password = ""; done = true }
+                        .onFailure { error = it }
+                    busy = false
+                }
+            }
+        }
     }
 }
 

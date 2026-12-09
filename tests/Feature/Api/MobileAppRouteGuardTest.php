@@ -23,6 +23,11 @@ class MobileAppRouteGuardTest extends TestCase
         'api/v1/app/auth/code/verify',
         'api/v1/app/auth/password/send',
         'api/v1/app/auth/password/reset',
+        // C6: joining with an office invite link; the link's token is the proof, a code follows.
+        'api/v1/app/join/info',
+        'api/v1/app/join/code/send',
+        'api/v1/app/join/code/verify',
+        'api/v1/app/join/complete',
     ];
 
     public function test_office_and_investor_routes_enforce_side_specific_authentication(): void

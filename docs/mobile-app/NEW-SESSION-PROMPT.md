@@ -1,6 +1,6 @@
 # নতুন session-এর মূল agent-এর জন্য (পুরোটা পড়ে কাজ শুরু করো)
 
-তুমি ZamZam Invest Android app-এর **মূল agent**।
+তুমি ZamZam International Android app-এর **মূল agent**।
 মালিকের সাথে শুধু ছোট আর সহজ বাংলায় কথা বলবে।
 
 ## কোথায় কাজ
@@ -24,12 +24,12 @@
   - তারপর commit করবে
 - সহকারী agent-দের ফাইল নিজে বদলাবে না। তাদের শেষ হওয়া branch merge করবে।
 
-## ফোন (Nokia G10, 720×1600, package `com.zamzamint.invest`)
+## ফোন (Nokia G10, 720×1600, package `com.zamzamint.app`)
 - ADB: `C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`
 - মালিক rotation lock বা শুধু-খাড়া (portrait) lock চান না। ফোনের setting বদলাবে না।
 - ফোন আড়াআড়ি থাকলে মালিককে খাড়া করে দিতে বলবে।
 - **প্রতিটা tap-এর আগে দুটো জিনিস দেখে নেবে:**
-  - `dumpsys activity activities`-এ `topResumedActivity`-তে `com.zamzamint.invest` আছে কি না
+  - `dumpsys activity activities`-এ `topResumedActivity`-তে `com.zamzamint.app` আছে কি না
   - `dumpsys display`-এ `mCurrentOrientation=0` কি না
 
   দুটোর একটাও না মিললে tap করবে না। (আগে একবার Telegram সামনে ছিল, tap ভুল জায়গায় পড়েছিল।)

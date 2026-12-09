@@ -114,6 +114,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $fillable = [
         'name',
         'email',
+        'username',
         'password',
         'role',
         'is_active',

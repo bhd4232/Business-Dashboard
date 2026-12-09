@@ -36,10 +36,15 @@
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
-| GET | `office/investment` | Investment Center (`OfficeFigures`) | ১ |
+| POST | `join/info`, `join/code/send`, `join/code/verify`, `join/complete` | C6 invite-link join (no sign-in; token in the body) | — |
+| GET / POST / DELETE | `profile/photo` | the person's own picture (C10); POST is multipart `photo` | ১ |
+| POST / DELETE | `push/token` | the phone's Firebase token `{token}` (C8); stored on the sign-in, ends with it | ১ |
+| POST | `profile/username` | set or clear the sign-in username (current password needed); `auth/login` also takes a username | ১ |
+| GET | `office/investment` | Investment Center (`OfficeFigures`); `?company=<id>` narrows to one company (C11, also on `office/home`) | ১ |
 | GET | `office/investors?q=`, `office/investors/{company}/{id}` | তালিকা (নাম/ফোনে খোঁজা) ও বিস্তারিত (তথ্য, ID শেষ ৪, KYC, নমিনি, অ্যাকাউন্ট সংখ্যা, কাগজ শুধু `investments.manage`); অনুমতি `investments.view` | ✅ ১ |
 | GET | `office/projects`, `office/projects/{company}/{id}` | প্রজেক্ট ও তার ইনভেস্টর (+ কাগজ, `investments.manage` হলে); অনুমতি `investments.view` | ✅ ১ |
 | GET | `office/groups`, `office/groups/{company}/{id}` | O22 গ্রুপ: তালিকা (এখনকার project, টাইমলাইনের জন্য ২৪টা project) আর একটা গ্রুপ (project, সদস্য, নোট, cycle-এর সতর্কতা); অনুমতি `investments.view`; শুধু দেখা | ✅ ৩ |
+| GET/POST | `office/email/threads` (folder, q), `office/email/threads/{company}/{id}`, `.../reply`, `office/email/{company}/compose` | O23 CEO-র Email inbox (আগে থেকে থাকা staff Email & SMS-এর route); thread row-এ এখন `mailbox_id`; পড়া `crm.view`, পাঠানো `crm.manage` | ✅ ৩ |
 | GET | `office/investors/new-options` | যে company-তে যোগ করা যায় (`investments.manage`), নমিনির সর্বোচ্চ সংখ্যা, প্রজেক্টের মেয়াদ আর অবস্থার তালিকা, লাভের ভাগের default (৪০/১০/৫০) | ✅ ৩ |
 | POST | `office/investors/{company}` multipart: `investor_type` (individual/company), name, phone, email, address; ব্যক্তি: nid_number (দরকারি), guardian_name, date_of_birth, `nominees` (JSON), `nid_files[]`; কোম্পানি: trade_licence_number, tin_number, representative_name/designation/nid/phone (সব দরকারি), `trade_licence_files[]`, `tin_files[]`, `representative_nid_files[]` | ওয়েবের New investor ফর্ম; ফোন, NID, লাইসেন্স আর TIN company-তে একবারই; কোম্পানির নমিনি নেই; কাগজ নিজের category-তে private storage-এ | ✅ ৩ |
 | POST | `office/investors/{company}/{id}/nominees` JSON `nominees[]` (name, relation, phone, nid, address, share_percent) | ওয়েবের "Edit nominees": পুরো তালিকা একসাথে বদলায়, সর্বোচ্চ ৫, একাধিক হলে ভাগ = ১০০ (`NomineeService`); কোম্পানি ইনভেস্টর হলে 422 | ✅ ৩ |

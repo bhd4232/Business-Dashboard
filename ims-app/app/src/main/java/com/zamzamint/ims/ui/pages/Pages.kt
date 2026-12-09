@@ -1,5 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.investor.FinLookFrame
+import com.zamzamint.ims.ui.investor.LocalFinLook
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.MimeTypeMap
@@ -122,6 +124,8 @@ import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 import java.io.File
+import com.zamzamint.ims.ui.staff.StaffLookFrame
+import com.zamzamint.ims.ui.components.LocalStaffLook
 
 /*
  * The list and detail pages of phase 1 (docs/mobile-app/ARCHITECTURE.md O3–O8,
@@ -140,6 +144,8 @@ fun PageFrame(
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    if (LocalFinLook.current) return FinLookFrame(title, session, onBack, action, content)
+    if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
     SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -760,11 +766,18 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
                     Title(p.project ?: "—")
                     Muted(listOfNotNull(p.paidAt, p.company.takeIf { it.isNotBlank() }).joinToString(" · "))
                     Spacer(Modifier.height(4.dp))
+                    Line(stringResource(R.string.payout_capital_returned), if (p.staysInvested) stringResource(R.string.payout_stays_invested) else Money.full(p.principalReturned, p.currency))
                     Line(stringResource(R.string.profit_share), Money.full(p.profitShare, p.currency))
                     Line(stringResource(R.string.total_payout), Money.full(p.totalPayout, p.currency))
+                    p.paymentReference?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.reference, it)) }
                     Pills {
                         if (p.paymentStatus == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
                         else StatusPill(stringResource(R.string.payout_pending), PillTone.Amber)
+                        when (p.election) {
+                            "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
+                            "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
+                            "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                        }
                     }
                 }
             }

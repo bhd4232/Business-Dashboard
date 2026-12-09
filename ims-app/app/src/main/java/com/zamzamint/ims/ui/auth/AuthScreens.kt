@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.BuildConfig
 import com.zamzamint.ims.R
@@ -95,9 +96,9 @@ internal fun AuthFrame(title: String, subtitle: String, content: @Composable () 
                 CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2))
             }
             Spacer(Modifier.height(18.dp))
-            Text(title, style = MaterialTheme.typography.headlineLarge, color = Ims.Ink)
+            Text(title, style = MaterialTheme.typography.headlineLarge, color = Ims.Ink, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
+            Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(22.dp))
             SoftCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
@@ -170,7 +171,6 @@ internal fun SubmitButton(text: String, busy: Boolean, onClick: () -> Unit) {
 fun LoginScreen(
     onLogin: suspend (String, String, String?) -> Session,
     onSignedIn: (Session) -> Unit,
-    onRegister: () -> Unit,
     onForgot: () -> Unit,
     onCodeSignIn: () -> Unit,
     loadOptions: suspend () -> CodeOptions,
@@ -217,9 +217,17 @@ fun LoginScreen(
                 TextButton(onClick = onCodeSignIn) { Text(stringResource(R.string.action_sign_in_with_code), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.no_account), color = Ims.TextMuted)
-            TextButton(onClick = onRegister) { Text(stringResource(R.string.action_register), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+        // Owner decision 2026-12-09: single login page only (no public registration in the app).
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.SurfaceDim).padding(horizontal = 14.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.login_authorized_note),
+                color = Ims.TextMuted,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
         }
         if (BuildConfig.SAMPLE_MODE) {
             Text(stringResource(R.string.sample_mode_title), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
@@ -238,23 +246,5 @@ private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
         onClick = onClick,
         modifier = modifier.shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = Ims.Lime, spotColor = Ims.Lime)
             .clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft),
-    ) { Text(text, color = Ims.Ink, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-}
-
-/**
- * Today an investor account is opened only through an invite link from the office or a
- * channel partner (the web portal's rule: no open sign-up). So this screen explains that;
- * the in-app invite flow (ARCHITECTURE.md C6) comes in phase 2. Open sign-up needs an owner decision.
- */
-@Composable
-fun RegisterScreen(onBackToLogin: () -> Unit) {
-    AuthFrame(stringResource(R.string.register_title), stringResource(R.string.register_subtitle)) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft).padding(16.dp)) {
-            Text(stringResource(R.string.register_invite_only), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.have_account), color = Ims.TextMuted)
-            TextButton(onClick = onBackToLogin) { Text(stringResource(R.string.action_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
-        }
-    }
+    ) { Text(text, color = Ims.Ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }
 }

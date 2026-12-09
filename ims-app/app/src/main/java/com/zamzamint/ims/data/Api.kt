@@ -66,6 +66,56 @@ data class LoginRequest(
     @SerialName("device_name") val deviceName: String,
 )
 
+/** C6 joining with an invite link: the app only knows the link's token. */
+@Serializable
+data class JoinTokenRequest(val token: String)
+
+@Serializable
+data class JoinVerifyRequest(val token: String, val code: String)
+
+@Serializable
+data class JoinInfo(
+    val company: String,
+    val name: String? = null,
+    @SerialName("contact_type") val contactType: String = "phone",
+    @SerialName("contact_masked") val contactMasked: String = "",
+    val phone: String? = null,
+    val email: String? = null,
+)
+
+@Serializable
+data class JoinProof(val proof: String)
+
+@Serializable
+data class JoinNominee(val name: String, val relation: String? = null, @SerialName("share_percent") val sharePercent: Int = 100)
+
+@Serializable
+data class JoinCompleteRequest(
+    val token: String,
+    val proof: String,
+    val name: String,
+    val phone: String,
+    val email: String? = null,
+    @SerialName("date_of_birth") val dateOfBirth: String,
+    @SerialName("nid_number") val nidNumber: String,
+    @SerialName("guardian_name") val guardianName: String? = null,
+    val address: String? = null,
+    val password: String,
+    @SerialName("password_confirmation") val passwordConfirmation: String,
+    @SerialName("device_name") val deviceName: String,
+    val nominees: List<JoinNominee> = emptyList(),
+)
+
+/** The token inside an invite link such as https://host/investor/join/<token>, or a bare token. */
+object JoinLink {
+    fun tokenOf(text: String): String? {
+        val t = text.trim()
+        val after = if ("/join/" in t) t.substringAfter("/join/") else t
+        val token = after.substringBefore('?').substringBefore('#').substringBefore('/').trim()
+        return token.takeIf { it.length >= 20 && token.all { c -> c.isLetterOrDigit() } }
+    }
+}
+
 @Serializable
 data class AuthResponse(val token: String, val user: AppUser, val message: String? = null)
 
@@ -105,7 +155,15 @@ data class ProfileInfo(
     @SerialName("erp_role") val erpRole: String? = null,
     val phone: String? = null,
     val email: String? = null,
+    val username: String? = null,
+    @SerialName("has_photo") val hasPhoto: Boolean = false,
 )
+
+@Serializable
+data class SetUsernameRequest(val username: String?, @SerialName("current_password") val currentPassword: String)
+
+@Serializable
+data class UsernameResponse(val username: String? = null)
 
 @Serializable
 data class ProfileResponse(val profile: ProfileInfo)
@@ -138,7 +196,13 @@ data class CeoHome(
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,
     @SerialName("website_online") val websiteOnline: Boolean? = null,
     val companies: Int = 1,
+    // C11 company picker: every company this person may open, and the one the figures are narrowed to (null = all).
+    @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
+    @SerialName("selected_company") val selectedCompany: Long? = null,
 )
+
+@Serializable
+data class CompanyOption(val id: Long, val name: String)
 
 @Serializable
 data class CurrencyTotals(
@@ -162,7 +226,12 @@ data class CompanyFigures(
 )
 
 @Serializable
-data class InvestmentCenter(val totals: List<CurrencyTotals>, val companies: List<CompanyFigures>)
+data class InvestmentCenter(
+    val totals: List<CurrencyTotals>,
+    val companies: List<CompanyFigures>,
+    @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
+    @SerialName("selected_company") val selectedCompany: Long? = null,
+)
 
 @Serializable
 data class InvestorHome(
@@ -180,6 +249,9 @@ data class InvestorHome(
 
 @Serializable
 data class ItemList<T>(val items: List<T> = emptyList())
+
+@Serializable
+data class PushTokenRequest(val token: String)
 
 @Serializable
 data class OkMessage(val ok: Boolean = true, val message: String? = null)
@@ -985,6 +1057,10 @@ data class PayoutRow(
     @SerialName("total_payout") val totalPayout: String,
     @SerialName("payment_status") val paymentStatus: String,
     @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("stays_invested") val staysInvested: Boolean = false,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    /** withdraw, reinvest or partial_reinvest (InvestorCycleElection::ELECTIONS), or none. */
+    val election: String? = null,
 )
 
 @Serializable
@@ -997,8 +1073,23 @@ interface ImsApi {
     @POST("api/v1/app/auth/login")
     suspend fun login(@Body body: LoginRequest): AuthResponse
 
+    @POST("api/v1/app/push/token")
+    suspend fun pushToken(@Body body: PushTokenRequest): OkMessage
+
     @POST("api/v1/app/auth/logout")
     suspend fun logout()
+
+    @POST("api/v1/app/join/info")
+    suspend fun joinInfo(@Body body: JoinTokenRequest): JoinInfo
+
+    @POST("api/v1/app/join/code/send")
+    suspend fun joinSendCode(@Body body: JoinTokenRequest): OkMessage
+
+    @POST("api/v1/app/join/code/verify")
+    suspend fun joinVerify(@Body body: JoinVerifyRequest): JoinProof
+
+    @POST("api/v1/app/join/complete")
+    suspend fun joinComplete(@Body body: JoinCompleteRequest): AuthResponse
 
     @GET("api/v1/app/auth/code-options")
     suspend fun codeOptions(): CodeOptions
@@ -1018,14 +1109,28 @@ interface ImsApi {
     @GET("api/v1/app/profile")
     suspend fun profile(): ProfileResponse
 
+    @Streaming
+    @GET("api/v1/app/profile/photo")
+    suspend fun profilePhoto(): ResponseBody
+
+    @Multipart
+    @POST("api/v1/app/profile/photo")
+    suspend fun setProfilePhoto(@Part photo: MultipartBody.Part): OkMessage
+
+    @DELETE("api/v1/app/profile/photo")
+    suspend fun removeProfilePhoto(): OkMessage
+
+    @POST("api/v1/app/profile/username")
+    suspend fun setUsername(@Body body: SetUsernameRequest): UsernameResponse
+
     @POST("api/v1/app/profile/password")
     suspend fun changePassword(@Body body: ChangePasswordRequest): TokenResponse
 
     @GET("api/v1/app/office/home")
-    suspend fun ceoHome(): CeoHome
+    suspend fun ceoHome(@Query("company") company: Long? = null): CeoHome
 
     @GET("api/v1/app/office/investment")
-    suspend fun investmentCenter(): InvestmentCenter
+    suspend fun investmentCenter(@Query("company") company: Long? = null): InvestmentCenter
 
     @GET("api/v1/app/investor/home")
     suspend fun investorHome(): InvestorHome
@@ -2210,6 +2315,7 @@ data class EmailThreadRow(
     @SerialName("contact_email") val contactEmail: String? = null,
     @SerialName("unread_count") val unreadCount: Int = 0,
     @SerialName("last_message_at") val lastMessageAt: String? = null,
+    @SerialName("mailbox_id") val mailboxId: Long? = null,
 )
 
 @Serializable

@@ -10271,7 +10271,6 @@
     "Could not update purchase status.": "Could not update purchase status.",
     "Could not sync courier status.": "Could not sync courier status.",
     "Courier status synced.": "Courier status synced.",
-    "Enter a valid phone number.": "Enter a valid phone number.",
     "This return is already closed.": "This return is already closed.",
     "Return marked received.": "Return marked received.",
     "(No subject)": "(No subject)",
@@ -10287,5 +10286,15 @@
     "Withdrawal approved.": "Withdrawal approved.",
     "This withdrawal request cannot be rejected here.": "This withdrawal request cannot be rejected here.",
     "Withdrawal rejected.": "Withdrawal rejected.",
-    "A company investor has no nominees.": "A company investor has no nominees."
+    "A company investor has no nominees.": "A company investor has no nominees.",
+    "Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.": "Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.",
+    "Email or username": "Email or username",
+    "Phone or username": "Phone or username",
+    "Username": "Username",
+    "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.": "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.",
+    "This username is already taken.": "This username is already taken.",
+    "Your username was removed.": "Your username was removed.",
+    "Your username is saved.": "Your username is saved.",
+    "Your picture is saved.": "Your picture is saved.",
+    "Your picture was removed.": "Your picture was removed."
 }

@@ -53,12 +53,12 @@ Login screen একটাই। Login-এর পর server জানায় `r
 | C3 | Register | নাম, ফোন, পাসওয়ার্ড → OTP → অ্যাকাউন্ট (শুধু ইনভেস্টর; স্টাফ অ্যাকাউন্ট অফিস দেয়) | `Investor/Pages/Auth/Register`, `InviteService` | ✅ UI · 🟡 API + OTP |
 | C4 | OTP যাচাই | ৬ ঘরের কোড, আবার পাঠান টাইমার; ইনভেস্টর SMS কোড দিয়ে sign in | `Investor/Pages/Auth/Login` (SMS কোড) | ✅ |
 | C5 | পাসওয়ার্ড ভুলে গেছি | ফোন বা ই-মেইল → OTP → নতুন পাসওয়ার্ড (স্টাফ: ওয়েবসাইটে) | `Auth/ForgotPassword` | ✅ |
-| C6 | Invite link দিয়ে খোলা | অফিসের পাঠানো লিংক app-এ খোলে, ফর্ম আগে থেকে পূরণ | `Auth/AcceptInvite` | 🔵 |
-| C7 | অংশ বাছাই | একই মানুষ স্টাফ ও ইনভেস্টর হলে: "অফিস" / "ইনভেস্টর" | — | 🔵 |
+| C6 | Invite link দিয়ে খোলা | অফিসের পাঠানো লিংক app-এ খোলে, ফর্ম আগে থেকে পূরণ | `JoinWithInvite`, `InviteService` | ✅ (লিংক পেস্ট বা চাপ দিয়ে; চাপ দিলে প্রশ্ন ছাড়া খুলতে সার্ভারে assetlinks.json লাগবে) |
+| C7 | অংশ বাছাই | একই মানুষ স্টাফ ও ইনভেস্টর হলে: "অফিস" / "ইনভেস্টর" | — | ✅ login-এই মেটে: e-mail দিলে অফিস, ফোন নম্বর দিলে ইনভেস্টর (`AuthController::login`)। app-এর ভেতরে এক চাপে দুই দিক বদলাতে স্টাফ ও ইনভেস্টর অ্যাকাউন্ট জোড়া লাগাতে হবে — ওয়েবে সেই জোড় নেই, তাই মালিকের সিদ্ধান্ত লাগবে |
 | C8 | Notifications | সব নোটিফিকেশনের তালিকা, পড়া/না পড়া, চাপলে সংশ্লিষ্ট page | `ImsNotifier` | ✅ তালিকা · 🔵 push |
 | C9 | Settings ("More" tab) | ভাষা (বাংলা/English), নোটিফিকেশন চালু/বন্ধ, অ্যাপ লক (আঙুলের ছাপ), Sign out | — | ✅ Profile, ভাষা (Android 13+; পুরোনো ফোনে ফোনের ভাষা), Sign out · 🔵 নোটিফিকেশন সুইচ, অ্যাপ লক |
-| C10 | Profile | নাম, ফোন/ই-মেইল (শুধু দেখা), পাসওয়ার্ড বদল | `InvestorPortalAccountService`, Filament `EditProfile` | ✅ (ছবি 🔵) |
-| C11 | Business বদলানো | একাধিক company থাকলে উপরে company picker | `ImsOfficeCompanies`, `InvestorBusinessSwitchService` | 🔵 |
+| C10 | Profile | নাম, ফোন/ই-মেইল (শুধু দেখা), পাসওয়ার্ড বদল | `InvestorPortalAccountService`, Filament `EditProfile` | ✅ (ছবি ✅ 2026-12-09) |
+| C11 | Business বদলানো | একাধিক company থাকলে উপরে company picker | `ImsOfficeCompanies`, `InvestorBusinessSwitchService` | ✅ অফিস দিক (CEO হোম + Investment Center, 2026-12-09); 🔵 ইনভেস্টর দিক |
 | C12 | No internet / Error | বন্ধুত্বপূর্ণ বার্তা + "আবার চেষ্টা" | — | ✅ (সাধারণ) |
 
 ### ৩.২ CEO / Office অংশ
@@ -106,6 +106,7 @@ CEO Home (Executive Command Center)
 | O19 | সব company | প্রতিটা company-র টাকা ও অপেক্ষার কাজ | `AllCompaniesFigures` | ✅ (শুধু দেখা) |
 | O20 | **Warehouse Center (W1–W6, 2026-12-08)** | CEO হোম থেকে Warehouse Center: পথে আছে / বন্দরে / খোলা LC / স্টক সারাংশ; **Imports** (৮ ধাপ + অনুমোদিত এক্সিকিউটিভ জার্নি ম্যাপ + PI/CI/PL PDF), **LC files** (৬ ধাপ, ৫ কাগজ ও বাকি তথ্য, ওয়েবে সম্পাদনার ⓘ), **Shipments & Containers**, **Landed Cost** (খরচ যোগ/মোছা ও স্টক দামে বসানো), **Stock** (Inventory), **Suppliers** (শুধু দেখা) | `OfficeWarehouseController`, `PurchaseWorkflowService`, `LcFileService`, `LandedCostService`, `WarehouseScreens.kt` | ✅ |
 | O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
+| O23 | **Email inbox** (CEO "More work"-এর প্রথম সারি, 2026-12-08) | ব্যবসার mailbox-গুলোর মেইল: Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন, উত্তর, নতুন মেইল (কোন mailbox থেকে) | `EmailInbox` (ওয়েব), `OfficeEmailSmsController` | ✅ · mailbox যোগ ওয়েবে |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
 
 ### ৩.৩ Investor অংশ
@@ -141,9 +142,9 @@ Investor Home (Portfolio & Returns)
 ### ৩.৪ নিচের Navigation
 
 - **CEO/Office:** Home · অনুমোদন (সংখ্যা সহ) · Notifications · More। ✅ 2026-12-07
-- **Investor:** Home · প্রজেক্ট · Notifications · More। ✅ 2026-12-07
+- **Investor:** Home · প্রজেক্ট · **(মাঝে গোল সবুজ বোতাম: লেনদেন)** · Notifications (সংখ্যা সহ) · More। ✅ 2026-12-09। মালিকের সিদ্ধান্তে ৫টা জায়গা হয়েছে, কারণ মাঝের বোতামে লেখা থাকে না (DESIGN.md §৯)।
 - Tab-এর page-এ পেছনের তীর নেই; Back চাপলে Home-এ ফেরে। Tile থেকে Office / আমার প্রজেক্ট খুললে সেই tab-এ যায়।
-- সর্বোচ্চ ৪টা বোতাম, বড় icon + লেখা। নন-টেক মালিক এক চাপে যেকোনো জায়গায় যেতে পারবেন।
+- সর্বোচ্চ ৪টা লেখাসহ বোতাম (investor অংশে এর সাথে মাঝের গোল বোতাম আছে), বড় icon + লেখা। নন-টেক মালিক এক চাপে যেকোনো জায়গায় যেতে পারবেন।
 
 ## ৪. ফেজ
 

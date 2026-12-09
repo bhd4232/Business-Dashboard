@@ -1,5 +1,27 @@
 package com.zamzamint.ims.ui.components
 
+import com.zamzamint.ims.ui.investor.FinLookAvatar
+import com.zamzamint.ims.ui.investor.FinLookBackground
+import com.zamzamint.ims.ui.investor.FinLookBadge
+import com.zamzamint.ims.ui.investor.FinLookCard
+import com.zamzamint.ims.ui.investor.FinLookChip
+import com.zamzamint.ims.ui.investor.FinLookCount
+import com.zamzamint.ims.ui.investor.FinLookEmpty
+import com.zamzamint.ims.ui.investor.FinLookIconButton
+import com.zamzamint.ims.ui.investor.FinLookLimeCard
+import com.zamzamint.ims.ui.investor.FinLookListRow
+import com.zamzamint.ims.ui.investor.FinLookMainAction
+import com.zamzamint.ims.ui.investor.FinLookMetric
+import com.zamzamint.ims.ui.investor.FinLookNewPill
+import com.zamzamint.ims.ui.investor.FinLookPanel
+import com.zamzamint.ims.ui.investor.FinLookRoundAction
+import com.zamzamint.ims.ui.investor.FinLookSearch
+import com.zamzamint.ims.ui.investor.FinLookSection
+import com.zamzamint.ims.ui.investor.FinLookSummary
+import com.zamzamint.ims.ui.investor.FinLookSurface
+import com.zamzamint.ims.ui.investor.FinLookTintPill
+import com.zamzamint.ims.ui.investor.FinLookWhitePill
+import com.zamzamint.ims.ui.investor.LocalFinLook
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +75,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.staff.StaffLookAvatar
+import com.zamzamint.ims.ui.staff.StaffLookBackground
+import com.zamzamint.ims.ui.staff.StaffLookBadge
+import com.zamzamint.ims.ui.staff.StaffLookCard
+import com.zamzamint.ims.ui.staff.StaffLookChip
+import com.zamzamint.ims.ui.staff.StaffLookCount
+import com.zamzamint.ims.ui.staff.StaffLookEmpty
+import com.zamzamint.ims.ui.staff.StaffLookIconButton
+import com.zamzamint.ims.ui.staff.StaffLookLimeCard
+import com.zamzamint.ims.ui.staff.StaffLookListRow
+import com.zamzamint.ims.ui.staff.StaffLookMainAction
+import com.zamzamint.ims.ui.staff.StaffLookMetric
+import com.zamzamint.ims.ui.staff.StaffLookNewPill
+import com.zamzamint.ims.ui.staff.StaffLookPanel
+import com.zamzamint.ims.ui.staff.StaffLookRoundAction
+import com.zamzamint.ims.ui.staff.StaffLookSearch
+import com.zamzamint.ims.ui.staff.StaffLookSection
+import com.zamzamint.ims.ui.staff.StaffLookSummary
+import com.zamzamint.ims.ui.staff.StaffLookSurface
+import com.zamzamint.ims.ui.staff.StaffLookTintPill
+import com.zamzamint.ims.ui.staff.StaffLookWhitePill
 
 /*
  * Soft Minimalist + Bento Grid + Subtle Liquid Glass (docs/mobile-app/DESIGN.md §9,
@@ -90,9 +133,14 @@ object Soft {
 /** Room the floating bottom bar takes over the page; scrolling pages end with this much space. */
 val LocalBarSpace = compositionLocalOf { 0.dp }
 
+/** Staff office mode (owner 2026-12-09): the shared pieces draw the Staff look (ui/staff/StaffLook.kt). Off for CEO and Investor. */
+val LocalStaffLook = compositionLocalOf { false }
+
 /** Pearl page with a dreamy pastel-lime mist at the top that fades into the background. */
 @Composable
 fun SoftBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalFinLook.current) return FinLookBackground(modifier, content)
+    if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
     Box(
         modifier
             .fillMaxSize()
@@ -121,6 +169,8 @@ fun SoftBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.
 /** Round frosted-white icon button (back, search, settings) used in the page header. */
 @Composable
 fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit, size: Dp = 44.dp) {
+    if (LocalFinLook.current) return FinLookIconButton(icon, description, onClick, size)
+    if (LocalStaffLook.current) return StaffLookIconButton(icon, description, onClick, size)
     Box(
         Modifier
             .size(size)
@@ -143,6 +193,8 @@ fun BentoCard(
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalFinLook.current) return FinLookCard(modifier, onClick, padding, content)
+    if (LocalStaffLook.current) return StaffLookCard(modifier, onClick, padding, content)
     Column(
         modifier
             .shadow(10.dp, Soft.Card24, ambientColor = Soft.Shadow.copy(alpha = 0.18f), spotColor = Soft.Shadow.copy(alpha = 0.14f))
@@ -162,6 +214,8 @@ fun LimeHighlightCard(
     padding: PaddingValues = PaddingValues(18.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (LocalFinLook.current) return FinLookLimeCard(modifier, padding, content)
+    if (LocalStaffLook.current) return StaffLookLimeCard(modifier, padding, content)
     Box(
         modifier
             .shadow(14.dp, Soft.Card24, ambientColor = Ims.Lime, spotColor = Ims.Lime.copy(alpha = 0.6f))
@@ -183,6 +237,8 @@ fun LimeHighlightCard(
 /** Crisp white pill button that sits inside a highlight card (or anywhere a soft action is needed). */
 @Composable
 fun WhitePillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = Icons.AutoMirrored.Rounded.ArrowForward, enabled: Boolean = true) {
+    if (LocalFinLook.current) return FinLookWhitePill(text, onClick, modifier, icon, enabled)
+    if (LocalStaffLook.current) return StaffLookWhitePill(text, onClick, modifier, icon, enabled)
     Row(
         modifier
             .heightIn(min = 44.dp)
@@ -205,6 +261,8 @@ fun WhitePillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 /** Soft tinted pill action (Approve, Stage, Payment …): pastel fill, deep text. */
 @Composable
 fun TintPillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, tone: Pastel = Pastel.Lime, strong: Boolean = false, enabled: Boolean = true) {
+    if (LocalFinLook.current) return FinLookTintPill(text, onClick, modifier, tone, strong, enabled)
+    if (LocalStaffLook.current) return StaffLookTintPill(text, onClick, modifier, tone, strong, enabled)
     val bg = if (strong) Ims.Lime else tone.bg
     val fg = if (strong) Ims.Ink else tone.fg
     Box(
@@ -223,6 +281,8 @@ fun TintPillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 /** Whisper-pastel circular icon badge. */
 @Composable
 fun PastelBadge(icon: ImageVector, tone: Pastel, size: Dp = 44.dp) {
+    if (LocalFinLook.current) return FinLookBadge(icon, tone, size)
+    if (LocalStaffLook.current) return StaffLookBadge(icon, tone, size)
     Box(
         Modifier
             .size(size)
@@ -249,6 +309,8 @@ fun MetricTile(
     inline: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
+    if (LocalFinLook.current) return FinLookMetric(value, label, icon, tone, modifier, inline, onClick)
+    if (LocalStaffLook.current) return StaffLookMetric(value, label, icon, tone, modifier, inline, onClick)
     BentoCard(modifier, onClick, padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)) {
         if (inline) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -273,6 +335,8 @@ fun MetricTile(
 /** Frosted pill chip (filters, tabs); the selected one is filled soft lime. */
 @Composable
 fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalFinLook.current) return FinLookChip(text, selected, onClick, modifier)
+    if (LocalStaffLook.current) return StaffLookChip(text, selected, onClick, modifier)
     Box(
         modifier
             .heightIn(min = 42.dp)
@@ -300,6 +364,8 @@ fun SoftListRow(
     trailing: (@Composable () -> Unit)? = null,
     subtitleLines: Int = 2,
 ) {
+    if (LocalFinLook.current) return FinLookListRow(icon, tone, title, modifier, subtitle, onClick, trailing, subtitleLines)
+    if (LocalStaffLook.current) return StaffLookListRow(icon, tone, title, modifier, subtitle, onClick, trailing, subtitleLines)
     BentoCard(modifier.fillMaxWidth(), onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PastelBadge(icon, tone, 44.dp)
@@ -323,6 +389,8 @@ fun SoftListRow(
 /** Soft count bubble for a list row (lime when there is work, grey when nothing waits). */
 @Composable
 fun CountBubble(count: Int, danger: Boolean = false) {
+    if (LocalFinLook.current) return FinLookCount(count, danger)
+    if (LocalStaffLook.current) return StaffLookCount(count, danger)
     val tone = when {
         count == 0 -> Pastel.Neutral
         danger -> Pastel.Rose
@@ -339,12 +407,16 @@ fun CountBubble(count: Int, danger: Boolean = false) {
 /** Small section heading with breathing room. */
 @Composable
 fun SoftSection(text: String, modifier: Modifier = Modifier) {
+    if (LocalFinLook.current) return FinLookSection(text, modifier)
+    if (LocalStaffLook.current) return StaffLookSection(text, modifier)
     Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = modifier.padding(top = 10.dp, bottom = 2.dp, start = 4.dp))
 }
 
 /** Empty state that still looks complete: a soft Bento card with the page's illustration. */
 @Composable
 fun EmptyBento(text: String, art: String? = "ill_empty_box", icon: ImageVector? = null) {
+    if (LocalFinLook.current) return FinLookEmpty(text)
+    if (LocalStaffLook.current) return StaffLookEmpty(text)
     BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 28.dp, horizontal = 20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val id = illustrationId(art)
@@ -364,7 +436,9 @@ fun EmptyBento(text: String, art: String? = "ill_empty_box", icon: ImageVector? 
 
 /** Avatar: soft lime orb with the person's initial (or an icon). */
 @Composable
-fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null) {
+fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null, photo: androidx.compose.ui.graphics.ImageBitmap? = null) {
+    if (LocalFinLook.current && photo == null) return FinLookAvatar(name, size, icon)
+    if (LocalStaffLook.current && photo == null) return StaffLookAvatar(name, size, icon)
     Box(
         Modifier
             .size(size)
@@ -375,7 +449,9 @@ fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null) {
         contentAlignment = Alignment.Center,
     ) {
         val initial = name.trim().firstOrNull()?.uppercaseChar()
-        if (icon != null || initial == null) {
+        if (photo != null) {
+            androidx.compose.foundation.Image(photo, contentDescription = name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+        } else if (icon != null || initial == null) {
             Icon(icon ?: Icons.Rounded.Face, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(size * 0.5f))
         } else {
             Text(initial.toString(), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
@@ -460,6 +536,8 @@ val GlassBarHeight = 86.dp
 /** A soft Bento surface without padding, for cards that lay out their own inner padding. */
 @Composable
 fun SoftSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (LocalFinLook.current) return FinLookSurface(modifier, content)
+    if (LocalStaffLook.current) return StaffLookSurface(modifier, content)
     Box(
         modifier
             .shadow(10.dp, Soft.Card24, ambientColor = Soft.Shadow.copy(alpha = 0.18f), spotColor = Soft.Shadow.copy(alpha = 0.14f))
@@ -472,6 +550,8 @@ fun SoftSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
 /** Soft Bento panel with inner padding (BoxScope), replacing the old 3D SoftCard on inner pages. */
 @Composable
 fun SoftPanel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalFinLook.current) return FinLookPanel(modifier, content)
+    if (LocalStaffLook.current) return StaffLookPanel(modifier, content)
     Box(
         modifier
             .shadow(10.dp, Soft.Card24, ambientColor = Soft.Shadow.copy(alpha = 0.18f), spotColor = Soft.Shadow.copy(alpha = 0.14f))
@@ -486,6 +566,8 @@ fun SoftPanel(modifier: Modifier = Modifier, content: @Composable BoxScope.() ->
 /** Compact frosted chip for filter rows and tab switches on list pages. */
 @Composable
 fun SoftChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalFinLook.current) return FinLookChip(text, selected, onClick, modifier)
+    if (LocalStaffLook.current) return StaffLookChip(text, selected, onClick, modifier)
     Box(
         modifier
             .heightIn(min = 38.dp)
@@ -504,6 +586,8 @@ fun SoftChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
 /** Frosted pill search field with a soft search icon (like "Search orders…" in the reference). */
 @Composable
 fun SoftSearchField(value: String, onValueChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    if (LocalFinLook.current) return FinLookSearch(value, onValueChange, hint, modifier)
+    if (LocalStaffLook.current) return StaffLookSearch(value, onValueChange, hint, modifier)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -528,6 +612,8 @@ fun SoftSearchField(value: String, onValueChange: (String) -> Unit, hint: String
 /** Small lime "+ New …" pill for the top of a list page. */
 @Composable
 fun NewPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalFinLook.current) return FinLookNewPill(text, onClick, modifier)
+    if (LocalStaffLook.current) return StaffLookNewPill(text, onClick, modifier)
     Row(
         modifier
             .heightIn(min = 38.dp)
@@ -547,6 +633,8 @@ fun NewPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
 /** The main action on an inner page: a soft lime pill (no heavy black slab). */
 @Composable
 fun LimeActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
+    if (LocalFinLook.current) return FinLookMainAction(text, onClick, modifier, enabled, compact)
+    if (LocalStaffLook.current) return StaffLookMainAction(text, onClick, modifier, enabled, compact)
     Row(
         modifier
             .heightIn(min = if (compact) 44.dp else 52.dp)
@@ -588,6 +676,8 @@ fun BentoSummary(
     action: (@Composable () -> Unit)? = null,
     stats: List<BentoStat> = emptyList(),
 ) {
+    if (LocalFinLook.current) return FinLookSummary(value, label, icon, modifier, action, stats)
+    if (LocalStaffLook.current) return StaffLookSummary(value, label, icon, modifier, action, stats)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LimeHighlightCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -617,6 +707,8 @@ fun BentoSummary(
 /** Small round pastel icon action (call, open …) for list cards. */
 @Composable
 fun RoundIconAction(icon: ImageVector, description: String?, onClick: () -> Unit, tone: Pastel = Pastel.Mint) {
+    if (LocalFinLook.current) return FinLookRoundAction(icon, description, onClick, tone)
+    if (LocalStaffLook.current) return StaffLookRoundAction(icon, description, onClick, tone)
     Box(
         Modifier.size(42.dp).clip(CircleShape).background(tone.bg).border(1.dp, Color.White, CircleShape).pressable(onClick),
         contentAlignment = Alignment.Center,

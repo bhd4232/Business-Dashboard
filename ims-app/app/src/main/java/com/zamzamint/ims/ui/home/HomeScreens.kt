@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,8 @@ import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CeoHome
+import com.zamzamint.ims.data.CompanyFilter
+import com.zamzamint.ims.data.CompanyOption
 import com.zamzamint.ims.data.InvestmentCenter
 import com.zamzamint.ims.data.InvestorHome
 import com.zamzamint.ims.data.Money
@@ -67,6 +70,7 @@ import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LimeAvatar
 import com.zamzamint.ims.ui.components.LimeHighlightCard
 import com.zamzamint.ims.ui.components.LocalBarSpace
+import com.zamzamint.ims.ui.components.GlassChip
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PastelBadge
@@ -113,6 +117,7 @@ private fun PageColumn(
     subtitle: String,
     onProfile: () -> Unit,
     onSettings: () -> Unit,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
     body: @Composable () -> Unit,
 ) {
     ImsBackground {
@@ -124,6 +129,7 @@ private fun PageColumn(
                 onSettings = onSettings,
                 settingsLabel = stringResource(R.string.settings),
                 profileLabel = stringResource(R.string.profile),
+                photo = photo,
             )
             if (session.sample) Box(Modifier.padding(start = 20.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
             body()
@@ -136,13 +142,33 @@ private fun PageColumn(
 enum class CeoArea {
     Investment, Warehouse, Website, Office, Dashboard, Settings, Profile,
     // The office's work, laid out on the home under the hub (owner, 2026-12-08).
-    Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
+    Inbox, Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
 }
 
 @Composable
-fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, onOpen: (CeoArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }) {
-        Loadable(load, onSignedOut) { home -> CeoBody(home, onOpen) }
+fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (CeoArea) -> Unit) {
+    PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo) {
+        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { home ->
+            Column {
+                CompanyPicker(home.companyOptions, home.selectedCompany)
+                CeoBody(home, onOpen)
+            }
+        }
+    }
+}
+
+/** C11: "All" and one chip per company; shown only when the person can open more than one company. */
+@Composable
+fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
+    if (options.size < 2) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassChip(stringResource(R.string.filter_all), selected == null, { CompanyFilter.selected = null })
+        options.forEach { option ->
+            GlassChip(option.name, selected == option.id, { CompanyFilter.selected = option.id })
+        }
     }
 }
 
@@ -274,6 +300,11 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
         Triple(CeoArea.Invites, R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint),
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The e-mail inbox is the first piece of "More work" (owner, 2026-12-08).
+        com.zamzamint.ims.ui.components.SoftListRow(
+            Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.inbox_title),
+            subtitle = stringResource(R.string.inbox_tile_note), onClick = { onOpen(CeoArea.Inbox) },
+        )
         tools.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (area, title, look) ->
@@ -296,9 +327,14 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
 enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile }
 
 @Composable
-fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }) {
-        Loadable(load, onSignedOut) { data -> InvestmentBody(data, onBack, onOpen) }
+fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
+    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo) {
+        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { data ->
+            Column {
+                CompanyPicker(data.companyOptions, data.selectedCompany)
+                InvestmentBody(data, onBack, onOpen)
+            }
+        }
     }
 }
 
@@ -398,7 +434,7 @@ enum class InvestorArea { Projects, ProfitHistory, Documents, Statement, Setting
  * a calm 2-column Bento grid for every investor portal area.
  */
 @Composable
-fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, onOpen: (InvestorArea) -> Unit) {
+fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestorArea) -> Unit) {
     SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(
@@ -406,7 +442,7 @@ fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSig
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.pressable { onOpen(InvestorArea.Profile) }) {
-                    LimeAvatar(session.user.name, size = 46.dp)
+                    LimeAvatar(session.user.name, size = 46.dp, photo = photo)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

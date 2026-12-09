@@ -12,7 +12,9 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\InvestorPortalAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -329,6 +331,109 @@ class MobileAppApiTest extends TestCase
         $response = $this->getJson('/api/v1/app/office/investment', $this->bearer($this->tokenFor($manager)))->assertOk();
 
         $this->assertSame([$alpha->id], array_column($response->json('companies'), 'id'));
+    }
+
+    public function test_company_picker_narrows_the_office_figures_to_one_company(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $gamma = $this->imsCompany('Gamma');
+        $token = $this->tokenFor($this->staffOf($alpha, 'super_admin'));
+
+        $all = $this->getJson('/api/v1/app/office/investment', $this->bearer($token))->assertOk();
+        $this->assertContains($gamma->id, array_column($all->json('companies'), 'id'));
+        $this->assertContains($alpha->id, array_column($all->json('companies'), 'id'));
+        $this->assertContains($gamma->id, array_column($all->json('company_options'), 'id'));
+        $this->assertNull($all->json('selected_company'));
+
+        $one = $this->getJson('/api/v1/app/office/investment?company='.$gamma->id, $this->bearer($token))->assertOk();
+        $this->assertSame([$gamma->id], array_column($one->json('companies'), 'id'));
+        $this->assertSame($gamma->id, $one->json('selected_company'));
+        $this->assertGreaterThanOrEqual(2, count($one->json('company_options')));
+
+        $this->getJson('/api/v1/app/office/home?company='.$alpha->id, $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('companies', 1)
+            ->assertJsonPath('selected_company', $alpha->id);
+    }
+
+    public function test_company_picker_never_opens_a_company_the_person_may_not_open(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $gamma = $this->imsCompany('Gamma');
+        $manager = $this->staffOf($alpha, 'manager');
+
+        $response = $this->getJson('/api/v1/app/office/investment?company='.$gamma->id, $this->bearer($this->tokenFor($manager)))->assertOk();
+
+        $this->assertNull($response->json('selected_company'));
+        $this->assertSame([$alpha->id], array_column($response->json('companies'), 'id'));
+    }
+
+    public function test_a_username_signs_staff_and_investors_in_from_the_one_field(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $staff = $this->staffOf($alpha, 'super_admin');
+        $staff->forceFill(['username' => 'boss.one'])->saveQuietly();
+
+        $this->postJson('/api/v1/app/auth/login', ['login' => 'Boss.One', 'password' => self::PASSWORD])
+            ->assertOk()->assertJsonPath('user.role', 'office');
+
+        $this->postJson('/api/v1/app/auth/login', ['login' => 'boss.one', 'password' => 'wrong'])
+            ->assertStatus(422)->assertJsonPath('error', 'invalid_credentials');
+    }
+
+    public function test_a_username_is_set_with_the_password_and_never_taken_twice(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $one = $this->staffOf($alpha, 'super_admin');
+        $two = $this->staffOf($alpha, 'manager');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'Nice.Name', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($one)))
+            ->assertOk()->assertJsonPath('username', 'nice.name');
+        $this->assertSame('nice.name', $one->fresh()->username);
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'nice.name', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('username');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => '017123456', 'current_password' => self::PASSWORD], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('username');
+
+        $this->postJson('/api/v1/app/profile/username', ['username' => 'fine.name', 'current_password' => 'wrong'], $this->bearer($this->tokenFor($two)))
+            ->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->assertNull($two->fresh()->username);
+    }
+
+    public function test_a_profile_picture_is_set_shown_only_to_its_owner_and_removed(): void
+    {
+        Storage::fake('local');
+        $alpha = $this->imsCompany('Alpha');
+        $one = $this->staffOf($alpha, 'super_admin');
+        $two = $this->staffOf($alpha, 'manager');
+        $mine = $this->bearer($this->tokenFor($one));
+        $json = $mine + ['Accept' => 'application/json'];
+
+        $this->getJson('/api/v1/app/profile/photo', $mine)->assertStatus(404);
+        $this->getJson('/api/v1/app/profile', $mine)->assertJsonPath('profile.has_photo', false);
+
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->image('me.jpg', 300, 300)], $json)->assertOk();
+        $first = $one->fresh()->avatar_path;
+        $this->assertNotNull($first);
+        Storage::disk('local')->assertExists($first);
+        $this->getJson('/api/v1/app/profile', $mine)->assertJsonPath('profile.has_photo', true);
+        $this->get('/api/v1/app/profile/photo', $mine)->assertOk();
+
+        // Replacing deletes the old file; another person never gets this one.
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->image('me2.png', 200, 200)], $json)->assertOk();
+        Storage::disk('local')->assertMissing($first);
+        $this->getJson('/api/v1/app/profile/photo', $this->bearer($this->tokenFor($two)))->assertStatus(404);
+
+        // Not a picture: refused, nothing changes.
+        $before = $one->fresh()->avatar_path;
+        $this->post('/api/v1/app/profile/photo', ['photo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], $json)->assertStatus(422);
+        $this->assertSame($before, $one->fresh()->avatar_path);
+
+        $this->deleteJson('/api/v1/app/profile/photo', [], $mine)->assertOk();
+        $this->assertNull($one->fresh()->avatar_path);
+        Storage::disk('local')->assertMissing($before);
     }
 
     public function test_investor_home_shows_only_the_persons_own_money(): void

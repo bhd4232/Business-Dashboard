@@ -1,8 +1,9 @@
 name: Android (IMS App)
 
 # Builds the native Kotlin/Compose IMS Android app (ims-app/) whenever its
-# files change. Runs on the owner's self-hosted runner (same pattern as
-# deploy.yml's build-android job and android-mail.yml).
+# files change. Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09,
+# like deploy.yml's build-android job and android-mail.yml. A newer push to the
+# same ref cancels the older run that has not finished (saves billed minutes).
 on:
   push:
     paths:
@@ -14,9 +15,13 @@ on:
       - '.github/workflows/ims-app.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ims-app-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ims-app:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -28,8 +33,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Reuses ~/android-sdk on the runner (or installs Google's command-line
-      # tools once if missing). Accepts licenses so Gradle can fetch any
+      # Installs Google's command-line tools into ~/android-sdk (a hosted runner
+      # is new each run). Accepts licenses so Gradle can fetch any
       # required SDK components for compileSdk 36.
       - name: Setup Android SDK
         run: |
@@ -76,16 +81,6 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
-
-      # Also keep the latest 10 debug APKs on the runner in case GitHub
-      # artifact storage quota is full (same fallback as deploy.yml).
-      - name: Keep a copy of the APK on the runner
-        run: |
-          DIR="$HOME/zamzam-ims-apk"
-          mkdir -p "$DIR"
-          cp ims-app/app/build/outputs/apk/debug/app-debug.apk "$DIR/zamzam-ims-debug-${{ github.run_number }}.apk"
-          ls -1t "$DIR"/zamzam-ims-debug-*.apk | tail -n +11 | xargs -r rm -f --
-          echo "- APK kept on the runner: \`$DIR/zamzam-ims-debug-${{ github.run_number }}.apk\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload debug APK
         continue-on-error: true

@@ -34,8 +34,8 @@
 
 > VPS agent-এর কাছে Firebase-এর অ্যাক্সেস আছে। কোনো কী/পাসওয়ার্ড চ্যাটে বা গিটে রাখা যাবে না।
 
-1. **Firebase প্রজেক্ট নিশ্চিত করা:** মালিক ঠিক করবেন পুরোনো ERP প্রজেক্টেই (`com.zamzamint.invest`) নতুন Android app যোগ হবে নাকি আলাদা প্রজেক্ট হবে (`APP-VISION.md` §৭)।
-2. **Android App নিবন্ধন:** Firebase Console-এ package name **`com.zamzamint.invest`** যোগ করা (প্রয়োজনে debug ও release signing certificate-এর SHA-1/SHA-256 সহ)।
+1. **Firebase প্রজেক্ট নিশ্চিত করা:** মালিক ঠিক করেছেন পুরোনো ERP প্রজেক্টেই (`com.zamzamint.app`) নতুন Android app যোগ হবে (`CONTEXT.md` 2026-12-09)।
+2. **Android App নিবন্ধন:** Firebase Console-এ package name **`com.zamzamint.app`** যোগ করা (প্রয়োজনে debug ও release signing certificate-এর SHA-1/SHA-256 সহ)।
 3. **`google-services.json` সরবরাহ:** ফাইলটি ডাউনলোড করে নিরাপদ পথে মালিক/বিল্ড মেশিনে দেওয়া (`ims-app/app/google-services.json` — git-এ নয়, এবং CI-এর জন্য base64 secret হিসেবে রাখা যেতে পারে)।
 4. **Service Account যাচাই:** Firebase Cloud Messaging API (HTTP v1) চালু আছে কিনা দেখা এবং service account JSON-টি ERP অ্যাডমিনের **Settings → Push Notifications** (`PushNotificationSettings`)-এ সেভ ও **Enable** করা (একই প্রজেক্ট হলে আগে থেকেই সেভ থাকতে পারে — শুধু যাচাই দরকার)।
 5. **টেস্ট পুশ যাচাই:** `FirebaseHttpV1Sender::isConfigured()` true কিনা এবং টেস্ট ডিভাইসে একটি পুশ পৌঁছাচ্ছে কিনা পরীক্ষা করা।

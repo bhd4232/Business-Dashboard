@@ -131,6 +131,9 @@ class InvestorController extends Controller
                 'stays_invested' => (bool) $row['stays_invested'],
                 'payment_status' => (string) $row['payment_status'],
                 'paid_at' => $row['paid_at']?->toDateString(),
+                // As the web's Payouts page: the bank reference and the investor's choice for the next cycle.
+                'payment_reference' => $row['payment_reference'] ?? null,
+                'election' => $row['election'] ?? null,
             ], $this->portfolio->payouts($this->account($request))),
         ]);
     }

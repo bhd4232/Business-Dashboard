@@ -1,5 +1,7 @@
 package com.zamzamint.ims.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.edit
@@ -7,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zamzamint.ims.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -41,6 +45,9 @@ sealed interface AppError {
     data object NoPermission : AppError
     /** The one-time code was wrong, used, or expired. */
     data object CodeInvalid : AppError
+
+    /** C6: the invite link is wrong, used, expired or switched off. */
+    data object InviteInvalid : AppError
     /** The ERP said no, with its own reason (e.g. "The investor's KYC is not verified yet"). */
     data class Refused(val message: String) : AppError
     data class Server(val code: Int) : AppError
@@ -89,6 +96,30 @@ class Repository(private val context: Context) {
     suspend fun profile(session: Session): ProfileInfo =
         if (session.sample) SampleData.profile(session.user) else call { it.profile() }.profile
 
+    /** C10: the person's own picture, or null when there is none. */
+    suspend fun profilePhoto(session: Session): android.graphics.Bitmap? {
+        if (session.sample) return null
+        val bytes = withContext(Dispatchers.IO) { call { it.profilePhoto() }.use { it.bytes() } }
+        return withContext(Dispatchers.IO) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+    }
+
+    suspend fun setProfilePhoto(session: Session, photo: Photo) {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val part = MultipartBody.Part.createFormData("photo", "me.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        call { it.setProfilePhoto(part) }
+    }
+
+    suspend fun removeProfilePhoto(session: Session) {
+        if (session.sample) throw AppException(AppError.NoServer)
+        call { it.removeProfilePhoto() }
+    }
+
+    /** Sets (or, when blank, clears) the username used to sign in; the current password confirms it. */
+    suspend fun setUsername(session: Session, username: String, password: String): String? {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.setUsername(SetUsernameRequest(username.trim().ifBlank { null }, password)) }.username
+    }
+
     /** Changes the password; every other phone is signed out and this one keeps going with the new token. */
     suspend fun changePassword(session: Session, current: String, new: String, confirm: String): Session {
         if (session.sample) throw AppException(AppError.NoServer)
@@ -98,9 +129,18 @@ class Repository(private val context: Context) {
         return session.copy(token = r.token)
     }
 
-    /** E-mail = office staff, phone = investor; [code] is the staff authenticator code when asked for. */
+    /** E-mail = office staff, phone = investor, a username = either one; [code] is the staff authenticator code when asked for. */
     suspend fun login(login: String, password: String, code: String?): Session =
         save(call { it.login(LoginRequest(login.trim(), password, code?.trim()?.ifBlank { null }, deviceName)) })
+
+    // ---- Joining with an invite link (investors; ARCHITECTURE.md C6) ----
+    suspend fun joinInfo(token: String): JoinInfo = call { it.joinInfo(JoinTokenRequest(token)) }
+
+    suspend fun joinSendCode(token: String) { call { it.joinSendCode(JoinTokenRequest(token)) } }
+
+    suspend fun joinVerify(token: String, code: String): String = call { it.joinVerify(JoinVerifyRequest(token, code.trim())) }.proof
+
+    suspend fun joinComplete(request: JoinCompleteRequest): Session = save(call { it.joinComplete(request.copy(deviceName = deviceName)) })
 
     // ---- One-time codes (investors; ARCHITECTURE.md C4, C5) ----
     suspend fun codeOptions(): CodeOptions = call { it.codeOptions() }
@@ -115,11 +155,18 @@ class Repository(private val context: Context) {
     suspend fun resetPassword(by: String, contact: String, code: String, password: String, confirm: String): Session =
         save(call { it.resetPassword(ResetPasswordRequest(by, contact.trim(), code.trim(), password, confirm, deviceName)) })
 
-    suspend fun ceoHome(session: Session): CeoHome =
-        if (session.sample) SampleData.ceoHome else call { it.ceoHome() }
+    /** [narrowed] false = every company (the counters of the bar and the to-do list), whatever the picker says. */
+    suspend fun ceoHome(session: Session, narrowed: Boolean = false): CeoHome {
+        val company = if (narrowed) CompanyFilter.selected else null
+        return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company) else call { it.ceoHome(company) }
+    }
 
-    suspend fun investmentCenter(session: Session): InvestmentCenter =
-        if (session.sample) SampleData.investmentCenter else call { it.investmentCenter() }
+    suspend fun investmentCenter(session: Session): InvestmentCenter {
+        val company = CompanyFilter.selected
+        if (!session.sample) return call { it.investmentCenter(company) }
+        val all = SampleData.investmentCenter
+        return all.copy(companies = all.companies.filter { company == null || it.id == company }, selectedCompany = company)
+    }
 
     suspend fun investorHome(session: Session): InvestorHome =
         if (session.sample) SampleData.investorHome else call { it.investorHome() }
@@ -784,12 +831,29 @@ class Repository(private val context: Context) {
         }
     }
 
+    /**
+     * Gives the ERP this phone's Firebase token so it can push news. Does nothing in a build without
+     * google-services.json (Firebase is then not started) and never fails the screen it runs from.
+     */
+    suspend fun registerPush() {
+        if (api == null || token == null) return
+        runCatching {
+            if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) return
+            val fcm = suspendCancellableCoroutine<String?> { cont ->
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                    .addOnCompleteListener { t -> cont.resume(if (t.isSuccessful) t.result else null) }
+            } ?: return
+            call { it.pushToken(PushTokenRequest(fcm)) }
+        }
+    }
+
     suspend fun signOut(session: Session) {
         if (!session.sample) runCatching { call { it.logout() } }
         clear()
     }
 
     suspend fun clear() {
+        CompanyFilter.selected = null
         token = null
         context.sessionStore.edit { it.clear() }
         // Downloaded papers belong to the person who signed out.
@@ -827,8 +891,9 @@ class Repository(private val context: Context) {
             "too_many_attempts" -> AppError.TooMany(body.retryAfter ?: 60)
             "unauthenticated" -> AppError.SignedOut
             "no_permission", "wrong_side" -> AppError.NoPermission
-            "refused", "unavailable", "website_only" -> AppError.Refused(body.message.orEmpty())
+            "refused", "unavailable", "website_only", "code_not_sent", "code_required" -> AppError.Refused(body.message.orEmpty())
             "code_invalid" -> AppError.CodeInvalid
+            "invite_invalid" -> AppError.InviteInvalid
             else -> when {
                 e.code() == 401 -> AppError.SignedOut
                 // A Laravel form check (e.g. the password rule) answers with its own, translated reason.
@@ -844,6 +909,11 @@ class Repository(private val context: Context) {
  * Release builds never use this (BuildConfig.SAMPLE_MODE is false there), and every
  * screen filled from it shows a "SAMPLE DATA" badge.
  */
+/** C11: the company the office pages are narrowed to; null = all of them. Kept only while the app runs. */
+object CompanyFilter {
+    var selected by androidx.compose.runtime.mutableStateOf<Long?>(null)
+}
+
 object SampleData {
     val ceoUser = AppUser(
         id = 0,
@@ -886,10 +956,12 @@ object SampleData {
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
     val investmentCenter = InvestmentCenter(
         totals = listOf(CurrencyTotals("BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4)),
-        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3)),
+        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3), CompanyFigures(2, "Second Company", "BDT", "0.00", 0, 0)),
+        companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
     val investorHome = InvestorHome(
         name = "Investor",
@@ -1140,19 +1212,33 @@ object SampleData {
         NotificationRow("3", "Profit proposal", "Sample notification.", false, "2026-12-08T08:05:00"),
         NotificationRow("4", "Support message", "Sample notification.", true, "2026-12-07T17:30:00"),
     )
-    val myProjects = listOf(MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"))
+    val myProjects = listOf(
+        MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"),
+        MyProject(2, 1, "Sample Company", "P-002", "Second sample", "open", "BDT", "2027-01-01", null),
+        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30"),
+    )
     val myProjectDetail = MyProjectDetail(
         1, ProjectPlan("P-001", "Sample project", null, "running", "2026-09-01", "2026-12-31"), true,
         listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
         listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
         ProjectFigures(true, "500000.00", "40000.00", "1800000.00", "300000.00", 120, 40),
     )
-    val payouts = listOf(PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"))
+    val payouts = listOf(
+        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Sample project", "80000.00", "0", "80000.00", "pending", null),
+        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"),
+        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "180000.00", "0", "180000.00", "paid", "2026-06-30"),
+    )
     val statement = listOf(
         StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Sample project", "Sample Company", "BDT", "500000.00"),
         StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
+        StatementLine("2026-08-30", "withdrawal", "Capital returned", "P-000 — Earlier project", "Sample Company", "BDT", "-200000.00"),
+        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00"),
+        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00"),
     )
-    val documents = listOf(DocumentRow(1, 1, "Sample Company", "Agreement", "You", "2026-09-01"))
+    val documents = listOf(
+        DocumentRow(1, 1, "Sample Company", "Agreement", "P-001 — Sample project", "2026-09-01"),
+        DocumentRow(1, 2, "Sample Company", "Investment certificate", "P-001 — Sample project", "2026-09-01"),
+    )
 
     val businesses = listOf(
         BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "500000.00", totalInvested = "560000.00", profitReceived = "60000.00", profitPending = "45000.00"),
@@ -1425,10 +1511,15 @@ object SampleData {
         CourierReturnRow(1, "Sample Company", 1, "ORD-2026-0094", "SF-88201", "Steadfast", "Phone switched off", "requested", "Requested", "2026-12-06", true),
     )
     fun emailThreads(q: String) = EmailThreadList(
-        canSend = true, unreadTotal = 1,
-        mailboxes = listOf(MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com")),
+        canSend = true, unreadTotal = 3,
+        mailboxes = listOf(
+            MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com"),
+            MailboxOption(1, "Sample Company", 2, "Accounts", "accounts@zamzamint.com"),
+        ),
         items = listOf(
-            EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00"),
+            EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00", mailboxId = 1),
+            EmailThreadRow(1, "Sample Company", 2, "Accounts", "LC margin paid", "The bank has taken the LC margin for PI-2026-114.", "City Bank", "trade@citybank.example", 2, "2026-12-08T09:10:00+06:00", mailboxId = 2),
+            EmailThreadRow(1, "Sample Company", 3, "Sales Inbox", "Courier pickup tomorrow", "Pickup is booked for 10 am.", "Steadfast", "support@steadfast.example", 0, "2026-12-07T17:40:00+06:00", mailboxId = 1),
         ).filter { q.isBlank() || it.subject.contains(q, true) || (it.contactName?.contains(q, true) == true) },
     )
     val emailThread = EmailThreadDetail(

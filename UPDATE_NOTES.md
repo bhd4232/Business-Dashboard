@@ -1,14 +1,262 @@
 # Update Notes
 
-## 2026-12-08 (latest) — IMS Android app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6)
+## 2026-12-09 (latest) — IMS Android app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6) merged with `main`
 
-Owner approved the executive Journey Map design (`docs/mobile-app/references/warehouse-journey-approved.jpg`: botanical lime-to-emerald hero progress card, frosted pill tabs, vertical editorial numbered stage stepper with an inline minimalist China → Chattogram → Dhaka route map, and floating advance pill bar). Built in isolated worktree `..\bd-warehouse` on `feature/ims-app-warehouse` without touching main-agent files (`InvestmentManageScreens.kt`, `OfficeInvestorManageController.php`, `HomeScreens.kt`).
+Owner approved the executive Journey Map design (`docs/mobile-app/references/warehouse-journey-approved.jpg`: botanical lime-to-emerald hero progress card, frosted pill tabs, vertical editorial numbered stage stepper with an inline minimalist China → Chattogram → Dhaka route map, and floating advance pill bar) and requested pushing `feature/ims-app-warehouse` to `main`.
 
 - **Server:** new `OfficeWarehouseController` (17 routes in `routes/api.php` under `// Warehouse (W1–W6)`, all mutating routes throttled) reusing `PurchaseWorkflowService`, `LcFile`, `LcFileService`, `LandedCostService`, `MobileAppStaffAccess` (ERP modules) and `TradePortalCompanies` (`trade.lc` / `trade.landed_cost`). Returns 403 without permission, 404 across companies, and 422 `refused` for invalid transitions or missing PDF fields.
 - **App:** new `WarehouseScreens.kt` (W1 Warehouse Center, W2 Imports list + Executive Journey Map detail with PI/CI/PL PDF downloads, W3 LC list & detail with 5 PDF papers + `missingFor`, W4 Shipments & Containers with status updates, W5 Landed Cost worksheet + add/remove line + apply to stock, W6 read-only Suppliers & Payments), wired in `Api.kt`, `Repository.kt` (with 5 sample imports + 2 sample LC files), `MainActivity.kt` (`CeoArea.Warehouse -> Routes.Warehouse`), and 107 bilingual `wh_*` string keys.
+- **Merged `origin/main` (`v2.159.0`):** resolved additive conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `MainActivity.kt`, and EN/BN `strings.xml`, keeping both sides' entries and keeping the Warehouse release note under `## [Unreleased]`.
 - **Docs & Tests:** `docs/mobile-app/WAREHOUSE-PLAN.md`, `tests/Feature/Api/MobileAppWarehouseTest.php`, `ApiJsonWarehouseTest.kt`. Not tested on a phone (ADB reserved for main agent).
 
-Commit status: committed to `feature/ims-app-warehouse`, not pushed or merged (main agent merges).
+Commit status: merged with `origin/main` on `feature/ims-app-warehouse` and verified for push to `main`.
+
+## 2026-12-09 — Merge Staff design, Investor Fintech, and IMS mobile app work into `main`
+
+Owner requested pushing all pending IMS app branches (`feature/ims-mobile-app`, `feature/ims-app-staff-design`, `claude/lucid-mendel-4vrp10`) to `main`.
+
+- **Merged:** `origin/main` (`v2.158.0`), `origin/feature/ims-app-staff-design` (`faf01b43`), and `origin/claude/lucid-mendel-4vrp10` (`1237d182`) with normal merges, preserving all unreleased entries under `## [Unreleased]` in `CHANGELOG.md` (along with `7db955d3` Play Store readiness).
+- **Fixed (`app/Services/MobileAppPushService.php`):** check for active mobile push tokens before calling `FirebaseHttpV1Sender::isConfigured()`, fixing 8 `BusinessNotificationServiceTest` failures found during the pre-`main` full test run.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; `npm.cmd run build` passed; `php artisan test` ran (5,664 passed; 15 Windows-only environment failures in `Backup*`/`R2Backup`/`SesTracking`/`OrderSummaryCardPdf`; `BusinessNotificationServiceTest` + `MobileAppPushTest` 14/14 passed after fix).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` and fast-forward pushed to `main`.
+
+## 2026-12-09 — Play Store readiness: ZamZam International (`com.zamzamint.app`) & authorized-only single login
+
+- **Reason:** Owner finalized universal company branding and authorized-only Play Store positioning (Business category, no public registration, no demo page in release builds, no in-app payments/transfers).
+- **App (`ims-app/`):**
+  - `app/build.gradle.kts`: `applicationId` updated from `com.zamzamint.invest` to `com.zamzamint.app` (Kotlin namespace stays `com.zamzamint.ims`).
+  - `values/strings.xml` & `values-bn/strings.xml`: `app_name` & `welcome_title` set to `ZamZam International` / `জমজম ইন্টারন্যাশনাল`; `welcome_subtitle` set to authorized staff & partners only; added bilingual `login_authorized_note`; `push_channel_name` updated to `ZamZam updates` / `জমজম আপডেট`.
+  - `ui/auth/AuthScreens.kt`, `MainActivity.kt`, `AndroidManifest.xml`: removed "Create account" / `RegisterScreen`, `Routes.Register`, `Routes.Join`, `DeepLink`, and the `/investor/join/*` deep-link intent filter; replaced bottom prompt on `LoginScreen` with a centered authorized-only notice; centered `AuthFrame` title & subtitle. Release builds keep `SAMPLE_MODE = false`.
+  - `res/drawable/ic_launcher_foreground.xml`: updated header comment.
+- **Server & tests:** `config/ims.php` default `android_package` updated to `com.zamzamint.app`; `tests/Feature/AssetLinksTest.php` updated.
+- **Docs:** Added `docs/mobile-app/PLAY-STORE-PREP.md` (ready-to-use Play Console store copy, App Access reviewer instructions, Data Safety & Privacy Policy / Account Deletion checklist); updated `CONTEXT.md`, `APP-VISION.md`, `PUSH-PLAN.md`, `NEW-SESSION-PROMPT.md`, `NEXT-SESSION.md`, `USER-GUIDE-BN.md`.
+- **Important for VPS agent / owner:** When registering the Android app in the ERP Firebase project for `google-services.json`, use package **`com.zamzamint.app`** (not `com.zamzamint.invest`).
+- **Verification:**
+  - Android: `.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease --no-daemon` — **BUILD SUCCESSFUL** (unit tests, debug APK, release R8 + lintVital all passed).
+  - Laravel: `AssetLinksTest`, `ImsAppStringsParityTest`, `MobileAppRouteGuardTest`, `MobileAppApiTest` (47 passed, 6847 assertions) and `TranslationParityTest` (2 passed, 41202 assertions).
+
+Commit status: committed locally on `feature/ims-mobile-app` (not pushed; awaiting owner approval to push).
+
+## 2026-12-09 (latest) — Picture in the CEO and Investment Center headers
+
+- `ScreenHeader`, `PageColumn`, `CeoHomeScreen`, `InvestmentCenterScreen` take the picture (`MainActivity` passes `myPhoto`). `assembleDebug` builds. Not seen on the phone: sample mode has no picture and a real CEO sign-in needs the owner's password.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-09 (latest) — IMS app push (Firebase, the ERP's own project)
+
+- Server: migration `2026_12_09_120000_add_push_token_to_mobile_app_tokens`, `MobileAppPushService`, `Api\MobileApp\PushController`, routes `push/token`; hooks in `ImsNotifier::deliver` and `BusinessNotificationService::dispatch`. `MobileAppPushTest` (4 tests) pass; parity, isolation and API tests pass.
+- App: Firebase BOM + messaging, `ImsPushService`, notification permission, `Repository.registerPush()` after sign-in. `assembleDebug` and `assembleRelease` (R8) build. Not tried on a phone: there is no `google-services.json` yet.
+- **Needed from the VPS agent / owner:** in the old ERP Firebase project add an Android app with package `com.zamzamint.invest`, download `google-services.json` into `ims-app/app/` (never to git), and check Settings → Push Notifications is enabled with its service account. Then push can be tried on the Nokia G10.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-09 (latest) — IMS app links, web username sign-in, release signing, join-off message
+
+- `routes/web.php` serves `/.well-known/assetlinks.json` from `config/ims.php` (`IMS_ANDROID_CERT_SHA256`); `AssetLinksTest` (3 tests).
+- `AdminLogin` and the investor `Login` accept a username; `UserForm` + `User::$fillable` + `EditUser` carry `username`; `WebUsernameLoginTest` (2 tests). New keys in `lang/en.json` + `lang/bn.json`.
+- App: `autoVerify` invite filter, `keystore.properties` release signing in `app/build.gradle.kts`, `join_off` message (values + values-bn). `assembleRelease` (R8) builds.
+- Checked: `AssetLinksTest`, `WebUsernameLoginTest`, `LoginGateTest`, `TranslationParity`, `InfoTip` pass. Full suite not run in this step. Not checked on the phone. Release key not made yet (owner).
+- Owner decisions still open: Firebase project, final package name, privacy policy text.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-09 (latest) — IMS app on the live server: join, picture, username checked; picture in the Home header
+
+- Live checks (phone, real server): join with an invite (info, code, verify, complete), picture upload, username save. `join/*` answered 404 until the owner switched on "Joining by invite" in IMS settings.
+- Change: `MainActivity.kt` keeps the person's picture and `InvestorHomeScreen` shows it in the header (`photo` parameter).
+- Not checked: sign-in with the new username after sign-out; the CEO/staff headers (staff screens belong to another branch).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-09 (latest) — IMS app: profile picture (C10)
+
+**Seen on the Nokia G10 (sample mode, 2026-12-09):** sign-in field says "Phone, email or username"; company chips on the CEO home and Investment Center (the choice carries over); Profile shows the new "Your picture" and "Username" cards; Register has the invite-link box; an invite link sent by adb opens the Join page. Not seen: the real flows (picture upload, username, join steps), because the live server does not have the new routes yet (the Join page answered 404).
+
+Owner chose C10 next; the website has no picture field, so this adds one (owner-approved by asking for it).
+
+- **Server:** migration `2026_12_09_110000_add_avatar_path_to_users_and_investor_accounts`; `ProfileController::photo/setPhoto/removePhoto` and 3 routes; `has_photo` in `GET profile`; 2 new keys in `lang/en.json` + `lang/bn.json`; test `test_a_profile_picture_is_set_shown_only_to_its_owner_and_removed` (set, replace deletes the old file, other people get 404, a PDF is refused, remove).
+- **App:** a "Your picture" card in Profile (camera, gallery, remove), the round avatar shows it (`LimeAvatar(photo=)`), `readPhoto` reused with a 512 px side. 3 new strings in both languages.
+- **Not done:** the picture is shown only on the Profile page, not in the headers or on the website. Not seen on a phone.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: join with an invite link (C6)
+
+Owner chose C6 next.
+
+- **Server:** `Api\MobileApp\JoinController` (4 routes in `routes/api.php`) over `InviteService`, `OtpService`; `MobileAppJoinInviteTest` (7 tests: link info, bad links, full join and sign-in, no details without a code, wrong code, proof of another invite, weak password / under-age).
+- **App:** `JoinScreens.kt` (3 steps + paste box on Register), `JoinLink` parser (`JoinLinkTest`), deep link filter for `https://<host>/investor/join/<token>` in the manifest, `DeepLink` in `MainActivity`, 21 strings in both languages.
+- **Open:** to open the app without the phone asking, each IMS host must serve `/.well-known/assetlinks.json` with the app's package and signing fingerprint (server/VPS work; the release key is not made yet). The phone-side steps are not yet seen on a phone (none connected). The nominee step has one nominee; more are edited later in My details.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: sign in with e-mail, phone or username
+
+Owner: the sign-in stays one page and everyone signs in with their own credentials; add a username option. Staff have no phone number in the ERP, so a staff member signs in with e-mail or username; an investor with phone or username.
+
+- **Server:** migration `2026_12_09_100000_add_username_to_users_and_investor_accounts`; `App\Support\AppUsername` (format and "free in both tables"); `AuthController::login` finds the person by username and then runs the normal staff or investor path (same `LoginGate`, limits, two-factor); `ProfileController::setUsername` + route `profile/username`; `username` in `GET profile`. 4 new keys in `lang/en.json` and `lang/bn.json`.
+- **App:** the sign-in label, a Username card in Profile, 6 strings in both languages.
+- **Verified:** `MobileAppApiTest` (2 new tests), `TranslationParity`, `ImsAppStringsParity`, `MigrationIdentifierLength` pass; `assembleDebug` and `testDebugUnitTest` pass. Not seen on a phone. The web sign-in pages and the admin forms do not know usernames yet.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: C7 checked (documentation only)
+
+Side choice already works at sign-in (e-mail = office, phone = investor). A switch inside the app needs a staff-to-investor account link the web does not have, so it is left for the owner's decision. Only docs changed.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS app: company picker (C11) — IMS app: company picker (C11)
+
+Owner chose "Company বাছাই" first from the profile-and-business group (C6 invite link, C7 side picker, C10 profile photo wait for later; the photo needs a new database field, the link needs a server verification file).
+
+- **Server:** `OfficeController` reads `?company=` for `home` and `investment` (`openCompanies`, `selectedCompanyId`, `companyOptions`); a company the person may not open is ignored. Two new tests in `MobileAppApiTest`.
+- **App:** `CompanyFilter` (in memory), `CompanyPicker` chips on `CeoHomeScreen` and `InvestmentCenterScreen`; the Approvals counter and the to-do list still count every company. Sample mode has two companies.
+- **Verified:** `php artisan test --filter=MobileAppApiTest` 34 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not yet seen on the phone** (none connected). Investor side is not narrowed: the investor home adds up by currency, a company filter there needs a server change first.
+
+Commit status: committed to `feature/ims-mobile-app`, not pushed.
+
+## 2026-12-09 — IMS Android app: Staff design phone check & layout/text fixes
+
+Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, Sample mode "Open as Staff") and fixed the visual/text issues found:
+
+- **Profile (`ui/staff/StaffAccount.kt`):** replaced the half-width `StatBento` tiles for Phone and E-mail (which clipped `staff@example.com` to `staff@exa`) with full-width `StaffRow` cards (`titleMaxLines = 2`), and passed `titleMaxLines = 3` to the `profile_change_note` row so the full note is readable instead of truncating at `"please contact the ..."`.
+- **More & Kit (`ui/staff/StaffKit.kt`, `StaffAccount.kt`):** added `titleMaxLines` on `StaffRow`, `valueSize` + `TextOverflow.Ellipsis` on `StatBento` (passing `22.sp` for the `View` card in `StaffMoreScreen`), and capped `StaffBarChart` bar width at `64.dp` so 1–2 item charts stay crisp pill columns.
+- **Singular item count (`ui/staff/StaffKit.kt`, `StaffPages.kt`, `StaffModules.kt`, EN/BN `strings.xml`):** added `order_item_single` (`1 item` / `১টি পণ্য`) and `staffItemsLabel()` so 1-item orders and purchases do not show `"1 items"`.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: Investor Fintech phone check & metric label wrap fix
+
+Verified `claude/lucid-mendel-4vrp10` on the connected Nokia G10 (720×1600, live `https://zamzaminv.app/` `Test Invite` investor session + Sample mode) across all 5 bottom tabs and all 8 `Services` buttons (`Feed`, `Requests`, `Agreements`, `KYC`, `Support`, `My businesses`, `My details`, `Documents`).
+
+- **Fixed (`ui/investor/FinLook.kt`):** updated `FinLookMetric` labels to `maxLines = 2` (with `16.sp` / `15.5.sp` line height) and `FinLookSummary` row to `IntrinsicSize.Min` + `fillMaxHeight()` so `"Payment accounts"` on `My details` wraps cleanly without truncating to `"Payment accou..."` while sibling cards keep equal height.
+- **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; `My details` and live `Test Invite` session verified on Nokia G10 with zero crashes (`AndroidRuntime:E` empty).
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-09 — IMS Android app: the investor side's own "Clean Minimal Fintech" look
+
+Owner request (Bangla), with two reference images: give the investor portal a finance-investor look like the images, using the same colours (`#5ED21C`, `#111411`, `#FFFFFF`) and the bottom navigation bar of image 2. Notifications, the dashboard and all figures should use this style, and the two earlier UIs stay untouched. Asked which "investor portal" was meant: the owner chose **the Android app's investor part** (not the web `/investor` panel). The owner also asked what this style is called: "Clean Minimal Fintech UI" / Soft UI.
+
+- **New:** `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)`), `ui/investor/FinComponents.kt` (frame with round back button and centred title, white and black cards, hero figure, pill chips, day headings, money rows, ⓘ `InfoTip`, progress ring, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`. The screens are Home (dashboard), My projects, Project detail, Profit history (all / paid / to be paid), Transactions (all / money in / money out, plus search), Documents, Notifications, More and Profile.
+- **Changed:**
+  - `MainActivity`: when an investor is signed in, every investor route opens the new screens and the investor bottom bar becomes Home · Projects · round green Transactions · Notifications (unread count) · More. The home load also fetches the newest 5 statement lines and the unread count, and a failure in either leaves only that part empty.
+  - Office screens and the office bar are unchanged.
+  - Owner follow-up (2026-12-09): "make sure the whole investor portal is redesigned, not a few pages, and that nothing conflicts with the other agents". The newest app code was on `feature/ims-app-staff-design` (it holds `feature/ims-mobile-app`, `ims-app-investor-feed`, `-ci`, `-icon`, `-money-tests` and `main`). **Merged it into this branch with a normal merge** (no force, no rebase). Conflicts in `MainActivity`, `Repository`, `HomeScreens`, `AccountScreens`, `Pages`, the two `strings.xml` and the docs were resolved by keeping the Staff branch's code and adding the investor changes on top.
+  - The investor pages that exist only on that branch (Feed, My requests / New request, Agreements, KYC, Support list / new question / conversation, My businesses, My details, Add payment account) get the Fin look through `LocalFinLook` (`ui/investor/FinLook.kt`): one guard line in each shared piece, next to its Staff guard, the same pattern the owner approved for Staff. Home has a **Services** card and More a list that open each of them.
+  - Investor-only helpers live in `ui/investor/FinSupport.kt` (language, open file, password form), so `AccountScreens.kt` and `Pages.kt` are as the Staff branch left them apart from the `PageFrame` guard. The older investor screens are no longer routed for investors but their files are left in place.
+  - Sample data (debug only) has more investor rows.
+- **Docs:**
+  - `docs/mobile-app/CONTEXT.md` (decision log), `DESIGN.md` §9 (the investor look), `ARCHITECTURE.md` §3.4 (bottom bar).
+  - The reference images are in `docs/mobile-app/references/investor-fintech-*`.
+  - Also updated: `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/investments-ims.md`.
+- **No web, API or PHP change.**
+
+Verification:
+- `assembleDebug` and `assembleRelease` pass (Android SDK 36 installed in this cloud session).
+- After the merge: `assembleDebug` passes; every investor route (9 own screens + the 11 pages from the merged branch) was checked in `MainActivity` to open in the Fin look.
+- After the merge, Home (full length), Requests, KYC, Agreements, Feed, My businesses, My details, Support, Transactions and More were rendered with Robolectric (sample data) and checked by eye. Two fixes came from that: a page title no longer overlaps a "+ New …" button, and "Transactions" on Home's quick buttons stays on one line.
+- All 9 investor screens were rendered to PNG in a scratch copy with Robolectric (sample data, 393×852 dp, English, plus Home in Bangla) and checked by eye. The test harness is not part of the repo.
+- Not tried on a real phone or against the real server.
+- The PHP suite could not run in this session: the container has PHP 8.3 and the project's Composer lock needs PHP 8.4. No PHP or lang file changed.
+
+- Owner decision recorded (final): the Investor side keeps the Fintech look; the Soft Bento "no black slab" rule is for CEO and Staff only (`CLAUDE.md`, `CONTEXT.md`, `DESIGN.md` §10).
+
+Needs Bangla review: the 24 new `fin_*` strings in `ims-app/app/src/main/res/values-bn/strings.xml`.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10` (not merged to `main`).
+
+## 2026-12-09 — IMS Android app: every Staff page in the Staff look (shared switch)
+
+Owner: redesign every Staff page, quickly, and do not overlap with the agent redesigning the Investor portal. Owner chose (question in chat): a small Staff switch in the shared pieces instead of ~40 separate copies.
+
+- **Merged** `origin/feature/ims-mobile-app` into this branch first (normal merge; CHANGELOG, UPDATE_NOTES and EN/BN strings only had both sides appending — kept both, 882 = 882 keys, no duplicates).
+- **New:** `ims-app/.../ui/staff/StaffLook.kt` — `StaffLookProvider` (sets `LocalStaffLook` + lighter Staff type), Staff drawing of every shared piece, Rounded → Outlined line-icon map (explicit, safe with R8).
+- **Changed (shared files, one guard line per piece, owner-approved 2026-12-09):** `ui/components/SoftBento.kt` (`LocalStaffLook`; SoftBackground, GlassIconButton, BentoCard, LimeHighlightCard, WhitePillButton, TintPillButton, PastelBadge, MetricTile, GlassChip, SoftListRow, CountBubble, SoftSection, EmptyBento, LimeAvatar, SoftSurface, SoftPanel, SoftChip, SoftSearchField, NewPill, LimeActionButton, BentoSummary, RoundIconAction), `ui/components/Components.kt` (ImsBackground, ScreenHeader, StatusPill, illustrationId, IllustrationPuck, SoftCard, SampleBadge), `ui/pages/Pages.kt` (PageFrame). `MainActivity.kt`: `StaffLookProvider(staffLook)` around the NavHost; `staffLook` = office user in Staff mode.
+- **Not changed:** any page's logic, loaders, permissions; CEO and Investor look (switch off); investor page files (`Investor*Screens.kt`, investor home) untouched.
+- **Verified:** `assembleDebug`, `testDebugUnitTest` pass. **Not yet checked on the phone** (no device reachable from this session).
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-09 — IMS Android app: Staff look for Approvals, Notifications, More, Profile
+
+Owner tested the app: only the Staff home looked new; Notifications, Approvals and More still showed the executive (CEO) look. Asked to identify the problem.
+
+- **Cause:** the Staff navbar tabs (Approvals, Notifications, More) and Profile were shared pages from `ui/pages/` with no Staff version; only Home and the ERP list pages had been redone.
+- **New:** `ims-app/.../ui/staff/StaffAccount.kt` — `StaffApprovalsScreen`, `StaffNotificationsScreen`, `StaffMoreScreen`, `StaffProfileScreen`. `StaffPageFrame` back button is now optional (tab pages show the brand dots instead).
+- **Changed:** `MainActivity.kt` — `Routes.OfficeWork`, `Notifications`, `More`, `Profile` open the Staff version only when `officeMode == OfficeMode.Staff`. 4 new `staff_*` strings (EN + BN).
+- **Still in the old look on the Staff side (next batches, listed in `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` §7):** ERP detail/form pages (8) and Investment-office pages (25).
+- **Verified:** `assembleDebug`, `testDebugUnitTest`, EN/BN parity (777 = 777) pass. Not yet checked on the phone.
+- **Needs Bangla review:** `staff_approvals_b` ("দেখার অপেক্ষায়").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff look for the remaining 7 pages
+
+Owner: "baki thaka kaj gulo kro" (do the remaining pages; phone check later).
+
+- **New:** `ims-app/.../ui/staff/StaffModules.kt` — `StaffProductsScreen`, `StaffCourierScreen`, `StaffEmailSmsScreen` (+ staff compose dialog), `StaffResellersScreen`, `StaffInventoryScreen` (+ staff adjust / transfer dialogs, same request fields), `StaffPurchasesScreen`, `StaffSuppliersScreen`. `StaffKit.kt`: `StaffActionPill`, `StatBento`.
+- **Changed:** `MainActivity.kt` — the 7 routes open the Staff version only when `officeMode == OfficeMode.Staff`; the CEO path is untouched. Strings: 15 new `staff_*` keys (EN + BN).
+- **Not changed:** `ui/pages/*` (incl. `InventoryScreens.kt`, the Warehouse agent's area), shared components, CEO and Investor screens, server code. Detail pages (one product / purchase / e-mail thread, new product) stay shared.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN parity check (773 = 773 keys, placeholders, apostrophes) passes. **Not yet checked on a phone** — owner will connect it later.
+- **Needs Bangla review:** `staff_purchases_b` ("পথে আছে"), `staff_suppliers_b` ("ও পাওনা").
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: new Staff portal look (Staff side only)
+
+Owner approved the Staff design sample and said "continue"; answered: Staff pill navbar may be switched in `MainActivity.kt`, new look for ERP pages is Staff-only, new `staff_*` strings allowed.
+
+- **New:** `ims-app/.../ui/staff/StaffKit.kt` (Staff colours, light-weight font, lime hero card, bar chart with striped highlight, module tile, row, KPI strip, search, pill navbar) and `ui/staff/StaffPages.kt` (`StaffReportsScreen`, `StaffOrdersScreen`, `StaffPageFrame`).
+- **Changed:** `ui/home/StaffHomeScreen.kt` rebuilt (greeting, period chips, sales card from `office/reports/sales`, module grid with order / low-stock counts, "Orders by stage" chart from `office/orders` counts, Investment office rows). `MainActivity.kt`: Staff tabs use line icons and the new `StaffPillNav`; Orders and Reports routes open the Staff pages when the office mode is Staff; the CEO keeps the old pages and bar. `values/strings.xml` + `values-bn/strings.xml`: 25 new `staff_*` keys.
+- **Not changed:** CEO 3D home, Investor side, shared components (`SoftBento.kt`, `Components.kt`, `Pages.kt`, `Theme.kt`), server code.
+- **Verified:** `assembleDebug` and `testDebugUnitTest` pass; EN/BN key, placeholder, empty and apostrophe checks (same rules as `ImsAppStringsParityTest`) pass. **Not yet checked on a phone/emulator** — screenshots next.
+- **Needs Bangla review:** `staff_greet_afternoon` ("শুভ দুপুর"), `staff_web_pending`.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS Android app: Staff portal design plan (sample only)
+
+Owner asked for a full redesign of the Staff side only (CEO 3D home and Investor side unchanged), based on four reference images, plan first and a design sample before code.
+
+- **Files:** `docs/mobile-app/staff-design/STAFF-DESIGN-PLAN.md` (plan, in Bangla), `staff-mockup.html` + `staff-mockup.png` (4 sample screens: Staff home top/scrolled, Sales report, Orders), `docs/mobile-app/references/staff-samples/01`–`04` (owner's reference images).
+- **No app or server code changed.** Open owner questions are listed in the plan §4 (navbar in `MainActivity.kt`, whether ERP pages change for the CEO too, new strings).
+- **Verified:** mockup rendered with Playwright and checked by eye.
+
+Commit status: committed and pushed to `feature/ims-app-staff-design`.
+
+## 2026-12-08 — IMS app: investor Profit history like the web's Payouts page
+
+Owner: "do any other work that is left, like the investor portal". Compared the web `Investor/Pages/Payouts.php` with the app: the app was missing capital returned, the reference and "Your choice".
+
+- **Server:** `Api\MobileApp\InvestorController::payouts` also sends `payment_reference` and `election` (already in `InvestorPortfolio::payouts`).
+- **App:** `PayoutRow` gets `stays_invested`, `payment_reference`, `election`; `PayoutsScreen` (Pages.kt) shows capital returned / "Stays invested", "Ref:", and a "Your choice" pill. 5 new strings in EN + BN.
+- **Still website-only:** the payment screenshot and the printable report per payout (they need a token download route; noted in NEXT-SESSION.md).
+- **Verified:** `MobileAppInvestorIsolationTest` checks the two new keys; `php artisan test --filter="MobileAppInvestor|ImsAppStringsParity|TranslationParity"` 33 passed; `assembleDebug` and `testDebugUnitTest` pass. **Not seen on the phone** (the owner had taken the phone away).
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push).
+
+## 2026-12-08 — IMS docs: list of the work still left
+
+- `docs/mobile-app/NEXT-SESSION.md` now lists what is still not done: phone checks (company investor, nominees, new project), phase-2 pages that exist on the web but not in the app (statement and slip PDFs, project photos, profile photo, business switch, invite link, role choice), what needs the owner (group actions, Firebase, channel partner), and other agents' branches (Warehouse, Staff design). Documentation only.
+- Full `php artisan test` on this PC: only the known local failures (Backup*, OrderSummaryCardPdfTest, …, listed in NEXT-SESSION.md §1) were seen.
+
+Commit status: committed and pushed to `feature/ims-mobile-app` (owner asked for the push); `main` not touched.
+
+## 2026-12-08 — IMS Android app: e-mail inbox on the CEO home
+
+Owner decision (CONTEXT.md, 2026-12-08): a built-in e-mail inbox as the first tile of "More work"; the owner connects the mailboxes himself. Built on the existing `OfficeEmailSmsController` (threads, one thread, reply, compose); nothing new on the server except `mailbox_id` on each thread row.
+
+- **Server:** `OfficeEmailSmsController::threads` sends `mailbox_id`; `MobileAppEmailResellersApiTest` checks it.
+- **App:** new `ui/pages/EmailInboxScreens.kt` (`EmailInboxScreen`: summary, Inbox / Sent, mailbox chips, search, conversation cards; `EmailConversationScreen`: header, bubbles, reply; compose dialog with the "From" mailbox). `CeoArea.Inbox` is the first row of the CEO "More work". Routes `inbox`, `inbox/{company}/{id}`. Sample mode has 2 mailboxes and 3 conversations. The staff Email & SMS page (`OperationsScreens.kt`) was not touched, because the Staff design is being redone on another PC.
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php`, `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt`, `ui/home/HomeScreens.kt`, `MainActivity.kt`, `data/Api.kt`, `data/Repository.kt`, both `strings.xml`.
+- **Verified:** `php artisan test --filter="MobileApp|ImsAppStringsParity|TranslationParity"` 129 passed, 1 failed once (`MobileAppOfficeInvestorManageTest` › office adds an investor with NID scans); that file then passed 3 runs out of 3 and was not changed here, so it looks flaky. `assembleDebug` and `testDebugUnitTest` pass. **Checked on the Nokia G10 (sample, "Open as CEO"):** the "Email inbox" row, the inbox (summary, chips, search, cards) and a conversation with the reply box.
+
+Commit status: committed and pushed to `feature/ims-mobile-app`.
 
 ## 2026-12-08 — IMS docs: Staff design task for another PC
 
@@ -426,6 +674,17 @@ Owner request (Bangla, 2026-12-07): continue the IMS app from `docs/mobile-app/N
 - Verified on the owner's Nokia G10 (720×1600, 360 dp), sample mode: CEO home (pills fully visible, nothing under the hub), Office work, Money to confirm, investor home (Statement card), Statement. One `assembleDebug` plus one fix build (a PowerShell rewrite had broken the "·" characters in two files; repaired and re-checked on the phone).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-09 — CI moves to GitHub-hosted runners
+
+Owner decision (message to the dev agent): stop using the self-hosted runner `vm13057053` (OOM-killed 2026-12-08, 30 runs queued).
+
+- **Files:** `.github/workflows/deploy.yml`, `mysql-migrations.yml`, `android-mail.yml` (`runs-on: ubuntu-latest`; comments updated; the two "keep a copy on the runner" steps in android-mail and the one in deploy removed). `dependency-audit.yml` and `docker-image.yml` already used `ubuntu-latest`.
+- **Checked by reading:** Android SDK is downloaded each run when `~/android-sdk` is missing (works on a clean machine); signing uses `ERP_KEYSTORE_BASE64`, with a warning when unset; MySQL is a service container; `cut-release` pushes with the job's own token and `contents: write`.
+- **Not changed:** the "Publish APK to VPS" step named in the request is not in `main`'s workflows; its secrets stay unset and nothing was added.
+- **Verified:** all five workflow files parse as YAML; the real proof is the run on this branch (see the branch's Actions page).
+
+Commit status: committed to `feature/ci-github-hosted-runners`, not merged to `main`.
 
 ## 2026-12-06 (latest) — Old Nuport orders vs stock: skip list, full-list CSV and four defects fixed
 

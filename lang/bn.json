@@ -6028,7 +6028,7 @@
     "We use Meta measurement cookies to understand storefront activity and improve advertising. You can accept or decline, and change this choice later.": "আমরা স্টোরের কার্যকলাপ বুঝতে ও বিজ্ঞাপন উন্নত করতে মেটার পরিমাপ কুকি ব্যবহার করি। আপনি গ্রহণ বা প্রত্যাখ্যান করতে পারেন এবং পরে এই পছন্দ বদলাতে পারেন।",
     "Those details don't match an account. Check your phone/email and password.": "এই তথ্য দিয়ে কোনো অ্যাকাউন্ট মেলেনি। আপনার ফোন/ইমেইল ও পাসওয়ার্ড দেখে নিন।",
     "Enter a valid email address.": "সঠিক ইমেইল ঠিকানা দিন।",
-    "Enter a valid phone number.": "সঠিক ফোন নম্বর দিন।",
+    "Enter a valid phone number.": "সঠিক ফোন নম্বর লিখুন।",
     "Phone OTP is not available right now. Use your email address or password to log in.": "ফোন OTP এখন পাওয়া যাচ্ছে না। লগইন করতে আপনার ইমেইল ঠিকানা বা পাসওয়ার্ড ব্যবহার করুন।",
     "If a matching account exists, a 6-digit login code has been sent.": "কোনো অ্যাকাউন্ট মিললে ৬ সংখ্যার একটি লগইন কোড পাঠানো হয়েছে।",
     "Enter your phone number or email to request a login code.": "লগইন কোড পেতে আপনার ফোন নম্বর বা ইমেইল দিন।",
@@ -10271,7 +10271,6 @@
     "Could not update purchase status.": "পারচেজের অবস্থা বদলানো যায়নি।",
     "Could not sync courier status.": "কুরিয়ারের অবস্থা আপডেট করা যায়নি।",
     "Courier status synced.": "কুরিয়ারের অবস্থা আপডেট হয়েছে।",
-    "Enter a valid phone number.": "সঠিক ফোন নম্বর লিখুন।",
     "This return is already closed.": "এই রিটার্ন আগেই সম্পন্ন হয়েছে।",
     "Return marked received.": "রিটার্ন পার্সেল গৃহীত হয়েছে।",
     "(No subject)": "(বিষয় নেই)",
@@ -10287,5 +10286,15 @@
     "Withdrawal approved.": "উত্তোলন অনুমোদিত হয়েছে।",
     "This withdrawal request cannot be rejected here.": "এই উত্তোলন অনুরোধ এখান থেকে বাতিল করা যাবে না।",
     "Withdrawal rejected.": "উত্তোলন বাতিল করা হয়েছে।",
-    "A company investor has no nominees.": "কোম্পানি ইনভেস্টরের কোনো নমিনি থাকে না।"
+    "A company investor has no nominees.": "কোম্পানি ইনভেস্টরের কোনো নমিনি থাকে না।",
+    "Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.": "৩ থেকে ৩০টি অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর দিন, অন্তত একটি অক্ষর থাকতে হবে।",
+    "Email or username": "ইমেইল বা ইউজারনেম",
+    "Phone or username": "ফোন বা ইউজারনেম",
+    "Username": "ইউজারনেম",
+    "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.": "ঐচ্ছিক। ইমেইল ছাড়াও ওয়েব অ্যাডমিন ও IMS অ্যাপে ঢোকার আরেকটি উপায়।",
+    "This username is already taken.": "এই ইউজারনেম আগেই নেওয়া হয়েছে।",
+    "Your username was removed.": "আপনার ইউজারনেম মুছে ফেলা হয়েছে।",
+    "Your username is saved.": "আপনার ইউজারনেম সংরক্ষণ করা হয়েছে।",
+    "Your picture is saved.": "আপনার ছবি সংরক্ষণ করা হয়েছে।",
+    "Your picture was removed.": "আপনার ছবি মুছে ফেলা হয়েছে।"
 }

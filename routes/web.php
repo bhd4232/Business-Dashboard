@@ -542,6 +542,25 @@ Route::view('/docs', 'marketing.docs')->name('marketing.docs');
 Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
 
+// Android app links (IMS app): lets the phone open invite links in the app. Needs IMS_ANDROID_CERT_SHA256, otherwise 404.
+Route::get('/.well-known/assetlinks.json', function () {
+    $fingerprints = collect(explode(',', (string) config('ims.android_cert_sha256')))
+        ->map(fn ($f) => strtoupper(trim($f)))
+        ->filter(fn ($f) => preg_match('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $f) === 1)
+        ->values();
+
+    abort_if($fingerprints->isEmpty(), 404);
+
+    return response()->json([[
+        'relation' => ['delegate_permission/common.handle_all_urls'],
+        'target' => [
+            'namespace' => 'android_app',
+            'package_name' => (string) config('ims.android_package'),
+            'sha256_cert_fingerprints' => $fingerprints->all(),
+        ],
+    ]]);
+})->name('well-known.assetlinks');
+
 Route::get('/health/version', function () {
     $release = AppRelease::current();
     $publishedRelease = AppRelease::latestPublished();
