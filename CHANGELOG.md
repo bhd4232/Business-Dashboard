@@ -2,6 +2,8 @@
 
 ### Added
 
+- **CI: the IMS app workflow (`ims-app.yml`) runs on a GitHub-hosted runner (owner decision, 2026-12-09).** `runs-on: ubuntu-latest`, the "keep a copy on the runner" step is removed, and a newer push to the same ref cancels the older unfinished run. The other workflows are changed on `feature/ci-github-hosted-runners`.
+
 - **IMS app: profile picture (C10, owner 2026-12-09).** In Profile a person can take a photo or pick one from the gallery (shrunk on the phone to 512 px), see it in the round avatar, and remove it. Staff and investors both. The picture is a private file (random name, new nullable `avatar_path` column on `users` and `investor_portal_accounts`); only its owner can fetch it, through `GET /api/v1/app/profile/photo`; `POST` sets it (jpg, png or webp, 3 MB at most; the old file is deleted), `DELETE` removes it. The website does not show it yet.
 
 - **IMS app: join with an office invite link (C6).** The investor opens the link from WhatsApp or SMS (or pastes it on the Register screen) and joins in the app with the web's three steps: a 6-digit code to the invited phone or e-mail, the code, then details, one nominee and a password; the account opens and the phone is signed in. Same services and rules as the web's join page (`OtpService`, `InviteService::complete`); a wrong, used, expired or switched-off link all get one answer. New public routes `join/info`, `join/code/send`, `join/code/verify`, `join/complete` (the token goes in the body, never in a URL). The proof of the code is a random string kept 30 minutes in the cache and tied to that one invite. Opening the link from outside the app needs the host to serve a Digital Asset Links file to open without a question; until then the phone offers "open with".
