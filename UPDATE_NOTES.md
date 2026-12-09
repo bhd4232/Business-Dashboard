@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-09 (latest) — IMS app on the live server: join, picture, username checked; picture in the Home header
+
+- Live checks (phone, real server): join with an invite (info, code, verify, complete), picture upload, username save. `join/*` answered 404 until the owner switched on "Joining by invite" in IMS settings.
+- Change: `MainActivity.kt` keeps the person's picture and `InvestorHomeScreen` shows it in the header (`photo` parameter).
+- Not checked: sign-in with the new username after sign-out; the CEO/staff headers (staff screens belong to another branch).
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-09 (latest) — IMS app: profile picture (C10)
 
 **Seen on the Nokia G10 (sample mode, 2026-12-09):** sign-in field says "Phone, email or username"; company chips on the CEO home and Investment Center (the choice carries over); Profile shows the new "Your picture" and "Username" cards; Register has the invite-link box; an invite link sent by adb opens the Join page. Not seen: the real flows (picture upload, username, join steps), because the live server does not have the new routes yet (the Join page answered 404).
