@@ -18,7 +18,22 @@ class CourierReturn extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    /** The courier reported the parcel as coming back; it has not been scanned in at the warehouse yet. */
+    public const STATUS_EXPECTED = 'expected';
+
+    /** Staff scanned the parcel in at the warehouse (Scan returns). */
+    public const STATUS_RECEIVED = 'received';
+
+    /** Returns still waiting for the parcel to arrive. */
+    public const OPEN_STATUSES = [
+        self::STATUS_EXPECTED,
+        self::STATUS_REQUESTED,
+        self::STATUS_APPROVED,
+    ];
+
     public const STATUSES = [
+        self::STATUS_EXPECTED => 'Expected at warehouse',
+        self::STATUS_RECEIVED => 'Received at warehouse',
         self::STATUS_REQUESTED => 'Requested',
         self::STATUS_APPROVED => 'Approved',
         self::STATUS_REJECTED => 'Rejected',
