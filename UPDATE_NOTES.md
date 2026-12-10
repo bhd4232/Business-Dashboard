@@ -1,13 +1,5 @@
 # Update Notes
 
-## 2026-12-10 (latest) — IMS app: isometric redesign brief for Codex
-
-- **Reason:** Owner (Bangla): many app pages still look old and technical; only Home got the isometric 3D look, and that is not a real isometric design (owner's sample: `design/app-design/references/isometric-sample-01.webp`). Make a `design/app-design` folder with a brief for 10 pages that Codex (image generation) turns into pictures for the owner to approve, plus a short prompt the owner gives Codex by hand. Owner's 4 rules: clean; non-technical and beginner friendly (functions stay as today, only the design changes); modern and professional like the sample; understandable at a glance.
-- **Files:** `design/app-design/README.md`, `CODEX-BRIEF.md`, `PROMPT-FOR-CODEX.md`, `pages/01-home.md` … `pages/10-notifications.md`, `references/isometric-sample-01.webp` + `references/README.md`, `output/.gitkeep`; decision log line in `docs/mobile-app/CONTEXT.md`.
-- **Verification:** documentation only; each page file lists the functions the app has today (checked against the app code and the 2026-12-10 CEO test screenshots), so the mockups do not invent or drop features.
-
-Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
-
 ## 2026-12-10 (latest) — IMS app: investor test findings INV-001…013
 
 - **Reason:** Owner: "হ্যাঁ, শুরু করো" — fix Gemini's 13 investor findings the same way as the CEO ones.
