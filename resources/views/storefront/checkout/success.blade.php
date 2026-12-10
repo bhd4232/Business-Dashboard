@@ -70,11 +70,14 @@
         @endif
 
         <div class="mt-6 grid gap-4 text-left md:grid-cols-2">
+            {{-- The company's WhatsApp group is not offered inside a reseller's store (owner request 2026-12-10). --}}
+            @unless (request()->attributes->get('storefront_reseller'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-400/20 dark:bg-emerald-400/10">
                 <h2 class="font-semibold text-emerald-950 dark:text-emerald-100">{{ __('Get product and stock updates') }}</h2>
                 <p class="mt-2 text-sm leading-6 text-emerald-800 dark:text-emerald-200">{{ $setting->whatsappGroupMessage() }}</p>
                 <a class="mt-4 inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800" href="{{ $setting->whatsappGroupUrl() }}" target="_blank" rel="noopener">{{ __('Join WhatsApp group') }}</a>
             </div>
+            @endunless
             <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
                 <h2 class="font-semibold text-gray-950 dark:text-white">{{ __('Problem with this parcel?') }}</h2>
                 <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">{{ __('Report damaged products, wrong items, or a quantity mismatch using this order ID.') }}</p>

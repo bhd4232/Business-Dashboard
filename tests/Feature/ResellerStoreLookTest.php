@@ -87,7 +87,7 @@ class ResellerStoreLookTest extends TestCase
         $this->assertNull(ResellerStoreSetup::color('red; background:url(x)'));
     }
 
-    public function test_a_store_without_a_footer_shows_a_default_whose_links_do_nothing_and_never_the_companys(): void
+    public function test_a_store_without_a_footer_shows_a_default_with_its_own_pages_and_never_the_companys(): void
     {
         [$company, $reseller] = $this->shop('look-footer-default.example.test');
         $this->pick($reseller, $this->product($company, 'Footer Product'));
@@ -95,7 +95,9 @@ class ResellerStoreLookTest extends TestCase
 
         $response = $this->get('http://look-footer-default.example.test/store/look-shop/products')->assertOk();
 
+        // The store's own About / Privacy / Contact pages are real links even before the footer is filled in.
         $response->assertSee('data-reseller-footer="default"', false)
+            ->assertSee('data-reseller-footer-page', false)
             ->assertSee('data-reseller-footer-placeholder', false)
             ->assertDontSee('Company Own Footer Text')
             ->assertDontSee('Our other brands');

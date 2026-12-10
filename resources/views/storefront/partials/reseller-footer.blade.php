@@ -1,7 +1,9 @@
 {{--
     The footer of a reseller's own store (owner request 2026-11-07). It carries only the reseller's own details, never
-    the company's. A reseller who has not filled the footer in yet gets a plain default whose links do nothing
-    (`aria-disabled`, not anchors), so no visitor is sent anywhere by a footer nobody set up.
+    the company's. About us, Privacy policy and Contact us are the store's own pages (owner request 2026-12-10): they
+    open on this store and show the reseller's own company details. A reseller who has not filled the footer in yet
+    gets inert contact placeholders (`aria-disabled`, not anchors), so no visitor is sent anywhere by a footer nobody
+    set up.
     $storeReseller = the reseller, $brandName = their store name.
 --}}
 @php
@@ -10,7 +12,11 @@
     $phone = trim((string) $storeReseller->reseller_phone);
     $facebook = trim((string) $storeReseller->reseller_facebook);
     $isSetUp = $about !== '' || $whatsapp !== '' || $phone !== '' || $facebook !== '';
-    $placeholderLinks = [__('About us'), __('Contact us'), __('Delivery information'), __('Returns')];
+    $ownPages = [
+        __('About us') => \App\Support\StorefrontUrl::route('pages.show', [\App\Support\ResellerStorePages::slugFor(\App\Support\ResellerStorePages::ABOUT)]),
+        __('Privacy policy') => \App\Support\StorefrontUrl::route('pages.show', [\App\Support\ResellerStorePages::slugFor(\App\Support\ResellerStorePages::PRIVACY)]),
+        __('Contact us') => \App\Support\StorefrontUrl::route('contact'),
+    ];
 @endphp
 
 <footer class="storefront-footer mb-16 mt-12 border-t border-gray-200 bg-gray-50 sm:mb-0 dark:border-white/10 dark:bg-white/[0.02]" data-reseller-footer="{{ $isSetUp ? 'own' : 'default' }}">
@@ -29,11 +35,9 @@
             <div class="mt-3 flex flex-col items-start gap-1.5 text-sm text-gray-600 dark:text-gray-400">
                 <a class="transition hover:text-[var(--storefront-brand)]" href="{{ $productsUrl }}">{{ __('All products') }}</a>
                 <a class="transition hover:text-[var(--storefront-brand)]" href="{{ $cartUrl }}">{{ __('Cart') }}</a>
-                @unless ($isSetUp)
-                    @foreach ($placeholderLinks as $label)
-                        <span class="cursor-default text-gray-400 dark:text-gray-500" aria-disabled="true" data-reseller-footer-placeholder>{{ $label }}</span>
-                    @endforeach
-                @endunless
+                @foreach ($ownPages as $label => $url)
+                    <a class="transition hover:text-[var(--storefront-brand)]" href="{{ $url }}" data-reseller-footer-page>{{ $label }}</a>
+                @endforeach
             </div>
         </div>
 

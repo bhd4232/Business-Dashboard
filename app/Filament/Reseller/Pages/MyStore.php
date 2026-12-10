@@ -74,6 +74,10 @@ class MyStore extends Page
             'reseller_custom_domain' => $reseller->reseller_custom_domain,
             'reseller_store_name' => $reseller->reseller_store_name,
             'reseller_advance_enabled' => (bool) ($reseller->reseller_advance_enabled ?? true),
+            'reseller_company_name' => $reseller->reseller_company_name,
+            'reseller_company_address' => $reseller->reseller_company_address,
+            'reseller_company_email' => $reseller->reseller_company_email,
+            'reseller_company_license' => $reseller->reseller_company_license,
             'reseller_logo' => $reseller->reseller_logo,
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
             'reseller_banner_image' => $reseller->reseller_banner_image,
@@ -238,6 +242,30 @@ class MyStore extends Page
                             ->placeholder('https://facebook.com/yourpage'),
                     ]),
 
+                Section::make(__('Company details'))
+                    ->infoTip(__('Shown on your store\'s About us, Privacy policy and Contact us pages (the phone number comes from the Footer section above). Leave a box empty to leave that line out.'))
+                    ->schema([
+                        TextInput::make('reseller_company_name')
+                            ->label(__('Company name'))
+                            ->maxLength(255)
+                            ->placeholder($reseller->business_name ?: $reseller->name)
+                            ->infoTip(__('The name of the business behind your store. Leave it empty to use your business name.')),
+
+                        Textarea::make('reseller_company_address')
+                            ->label(__('Address'))
+                            ->rows(2)
+                            ->maxLength(500),
+
+                        TextInput::make('reseller_company_email')
+                            ->label(__('Email'))
+                            ->email()
+                            ->maxLength(255),
+
+                        TextInput::make('reseller_company_license')
+                            ->label(__('Trade licence no.'))
+                            ->maxLength(120),
+                    ]),
+
                 Section::make(__('Logo'))
                     ->schema([
                         $this->logoUpload('reseller_logo')
@@ -285,6 +313,10 @@ class MyStore extends Page
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
             'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
             'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
+            'reseller_company_name' => $this->clean($data['reseller_company_name'] ?? null),
+            'reseller_company_address' => $this->clean($data['reseller_company_address'] ?? null),
+            'reseller_company_email' => $this->clean($data['reseller_company_email'] ?? null),
+            'reseller_company_license' => $this->clean($data['reseller_company_license'] ?? null),
         ]);
 
         Notification::make()

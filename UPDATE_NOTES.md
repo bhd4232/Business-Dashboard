@@ -1,6 +1,26 @@
 # Update Notes
 
-## 2026-12-10 (latest) — Reseller store: advance switch; paid checkout with no order is found, placed and shown
+## 2026-12-10 (latest) — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
+
+Owner request: the footer of a reseller's website must be the reseller's own; ZamZam's footer permalinks were taking the reseller's customers straight to ZamZam's website; About / Privacy policy pages must carry only the reseller's company details.
+
+Findings: on a reseller's store the footer already hid the company's footer blocks, but (a) its About / Privacy / Contact addresses could still be opened and showed the company's pages, (b) the tab title and the shared-link name said "ZamZam International", (c) the header phone / WhatsApp buttons, the contact page and the product page used the company's numbers, (d) the thank-you page invited the reseller's customer to the company's WhatsApp group, (e) the footer had two links (Delivery, Returns) that led nowhere.
+
+What changed:
+- The reseller footer always links to three real pages of the store: About us, Privacy policy, Contact us (`/pages/about-us`, `/pages/privacy-policy`, `/contact`; also on `/store/{slug}/...`). Any other page address on a reseller's store is 404.
+- Pages are built by `ResellerStorePages` from the reseller's details: My Store → **Company details** (company name, address, email, trade licence no.) plus the phone / WhatsApp / Facebook already in My Store. Built-in wording is used for About us and Privacy policy; the company can replace it under Reseller Settings → **Reseller store pages** with placeholders (`:company :store :address :phone :email :license`).
+- `StorefrontSetting::forResellerStore()` hides the company's phone, WhatsApp, helpline, email and hours on a reseller's store; the page title / og name use the store's name; the company's WhatsApp-group card is not shown on the reseller thank-you page.
+
+Owner actions after deploy: (1) run `php artisan migrate` (new migration `2026_12_10_110000_...`); (2) each reseller fills My Store → Company details; until then the pages show the store name and whatever else is filled; (3) read the built-in Privacy policy and About us wording (Reseller Settings → Reseller store pages shows it as the placeholder) and replace it if the company wants other words -- it was written without a lawyer.
+
+Known limits: the built-in privacy wording is a general text, not legal advice; the Next.js site (zamzamint.com) is unchanged; the reseller's logo / banner are untouched.
+
+Needs Bangla review: the 16 new keys (the built-in About us and Privacy policy sentences, "Company details", "Trade licence no.", "Reseller store pages", the two wording labels, the three infoTip texts, "Separate paragraphs with a blank line.").
+
+Verification: `ResellerStorePagesTest` (12), `ResellerStoreLookTest`, `ResellerSubdomainTest`, `ResellerStorefrontTest`, `StorefrontUxFixesTest`, `TranslationParityTest`, `InfoTip` filter. Full suite: 4862 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-12-10 (earlier) — Reseller store: advance switch; paid checkout with no order is found, placed and shown
 
 Owner report: on a reseller's subdomain store the customer sees ZamZam International's mandatory advance and terms; after paying the advance the money is taken but there is no thank-you page, no order in the ERP, and no message to the reseller or the customer. Owner asked where the order and the payment data went, and for a switch for the advance in the ERP and in the reseller dashboard.
 

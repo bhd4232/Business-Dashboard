@@ -494,6 +494,13 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
+
+        // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
+        Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
+            ->name('storefront.reseller_store.pages.show');
+
+        Route::get('/contact', [StorefrontContactController::class, 'show'])
+            ->name('storefront.reseller_store.contact');
     });
 
 // The reseller portal's own product-photos download (Phase 4 of
