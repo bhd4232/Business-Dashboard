@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.163.0] - 2026-12-10
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS Android app — white background on every page; tile shape and hub light exactly like the image (owner 2026-12-10).** Every CEO and Staff page now has a plain white background; the lime wash is gone, and lime stays only in small accents. The investor side keeps its own sky look. The tile plates follow the image's shape: cut outer corners (bigger on the outer bottom corner), a round recess around the hub, and rounded corners where the channels meet it. The two channels are equally narrow (a "+") and the ring hugs the white dome. The lime light runs round the lower half of the hub and curves a short way into the channels along the lower tiles' edges, joining the hub to the tiles next to it (`HubGlow`).
@@ -11,7 +15,6 @@
 - **IMS Android app — clean CEO home, one-list Approvals with company tabs, All / New notifications (owner 2026-12-10).** Design finalisation, not a redesign. **CEO home:** no title, subtitle, profile or settings icon at the top (Profile and Settings stay in the More tab); below the four tiles and the hub only "More work" with three icon tiles — E-mail, Add new investor (the same form as the Investors page's "+"), Feed — each shown only to people allowed to open it. The Business health card, "Today's work", "Go to Dashboard" and the to-do list are gone from the home (the hub still opens Business health). The other office tools (Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Invites) are listed under "More work" on the Approvals page. **Approvals:** no hero card and no grid of small tiles; one "N waiting" line, then one sharper list (bold label, how long it waited, strong count bubble, red edge and red bubble past the approval target). A tab row "All" + one tab per company that has something waiting appears by itself when two or more companies wait. **Notifications:** the "New messages" and "Total" cards are gone; two tabs "All · N" and "New · N", then the list. **Server:** `office/todo` gains `by_company` and `office/home` gains `todo_by_company` (the same lines per company, from the same reader and open companies; the summed fields stay).
 
 - **Import journey with its papers, sea or air (owner 2026-12-10, Task F).** Purchases are now **by sea or by air** ("Shipped by"; changeable until the goods leave China). Air has its own steps (China airport shipped → Dhaka airport arrived → Customs cleared → warehouse); sea keeps its 8. Steps still move by hand, but **one tap now also moves the LC stage, the shipment and the container status forward** (never back). New **journey papers**: the bank's LC copy, the TT / swift copy, factory documents, other — uploaded on the purchase page ("Upload paper", "Import papers" card), in the app on each step, or **saved from an e-mail** in the app's mailbox; the Trade Portal LC page gets "Upload scan" and lists the LC scans and the purchase's papers. **App:** company tabs on Warehouse stand out as one tab bar; the new-purchase "+" is at the bottom-right; the new-purchase form can add a **new supplier** or a **new item** on the spot (same rules and saving code as the web form); each step shows its papers — PI and PL with **Share**, LC or TT (written into the PI's "Payment Terms"), upload buttons. Server: `purchases.transport_mode`, `purchase_attachments`, `ImportTrackerSync`, `ImportPapers`, `PurchaseQuickCreate`, 7 new app routes, 2 web download routes.
-
 ## [2.162.0] - 2026-12-10
 
 **Release type:** Minor Feature Update
