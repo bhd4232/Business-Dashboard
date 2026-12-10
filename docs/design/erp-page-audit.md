@@ -239,6 +239,22 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-10 — Site + Shipping batch.** Incomplete checkouts, Checkout
+  attempts, Storefront payments, Containers and Shipments joined the list
+  language; the Meta Events table used inside Integrations and Logs got the
+  same identity and status treatment. Each list has status/outcome tabs with
+  counts, the ink column rail, two-line identity rows with record-icon tiles,
+  translated status chips, and one card per record on phones. The incomplete
+  checkout record page is now a cart sheet with a hero, cart lines, contact
+  facts and a recovery timeline. Payments show the invoice identity and keep
+  Verify/Reject as quiet row buttons; the legacy "Payment #id" fallback covers
+  rows with no invoice or order. Containers and Shipments gained grouped forms
+  (Container/Route/Schedule/Notes and Shipment/Links/Schedule/Notes), and the
+  purchase page's Shipment & Container Tracking table uses the same identity,
+  chips and Bangla-local dates. Between 1024px and 1279px these tables become
+  cards instead of clipping next to the expanded sidebar. No count, filter,
+  permission, money definition, destination or Tier A KPI changed, and no new
+  KPI was added. Notes and screenshots: `docs/design/site-shipping-pilot/`.
 - **2026-12-10 — Supplier report rebuilt as a product dossier.** The owner
   rejected the 2026-12-07 Atlas tables on this page — the 11- and 13-column
   tables clipped, eight equal KPI boxes repeated the same weight, and the
@@ -321,7 +337,7 @@ No page code is changed by this audit. The next implementation step is the share
   Tier A KPI changed. Notes and screenshots:
   `docs/design/purchasing-atlas-pilot/`.
 
-## Remaining after the Purchasing/Reports batch (36 pages)
+## Remaining after the Site/Shipping batch (30 pages)
 
 Settings/System is the largest block; the rest are small list/view/form
 surfaces. Tier C pages get compact filter-first rows and section cards, not
@@ -330,12 +346,11 @@ decorative KPIs.
 | Batch | Count | Pages |
 | --- | --- | --- |
 | Settings/System | 25 | Users, User roles, Login security; Audit logs, Email log, SMS log, SMS dashboard, Logs, Deployment errors, Mobile crash reports; Backups, R2 backups, Cloud storage, Deployment settings, App versions, Release notes; Integrations, Image providers, Video providers, Smart scan, Prompt enhancer, Product setup, Push notifications, Order WhatsApp card, Documentation articles. |
-| Site | 4 | Incomplete checkouts, Checkout attempts, Storefront meta events, Storefront payments. |
-| Shipping | 2 | Containers, Shipments. |
 | Company | 2 | Companies, Company settings. |
 | General | 2 | Admin Dashboard, Investments view. |
 | Documentation | 1 | Documentation. |
 
 Media hub and the Settings landing page are already covered, so they are not in
-the 25. Earlier waves (Tier A, CRM, Site, Inventory, Investor, Reseller, Ads/AI,
-Finance) are recorded in their `docs/design/*-pilot/` folders.
+the 25. Earlier waves (Tier A, CRM, Site, Shipping, Inventory, Investor,
+Reseller, Ads/AI, Finance) are recorded in their `docs/design/*-pilot/`
+folders.

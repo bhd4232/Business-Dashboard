@@ -6,16 +6,16 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\StorefrontPayments\Pages\ListStorefrontPayments;
 use App\Models\StorefrontPayment;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 class StorefrontPaymentResource extends Resource
 {
@@ -35,67 +35,50 @@ class StorefrontPaymentResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('invoice_id')
+                    ->label(__('Payment'))
+                    ->icon(Heroicon::OutlinedBanknotes)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->searchable()
+                    ->state(fn (StorefrontPayment $record): string => $record->invoice_id ?: __('Payment').' #'.$record->getKey())
+                    ->description(fn (StorefrontPayment $record): string => collect([
+                        $record->order?->order_number ? __('Order').' '.$record->order->order_number : null,
+                        $record->created_at?->localFormat('d M Y, H:i'),
+                    ])->filter()->implode(' · ')),
+                TextColumn::make('purpose')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => static::purposeLabels()[$state] ?? __('Order payment')),
+                TextColumn::make('amount')
+                    ->moneyWithoutTrailingZeroes('BDT')
+                    ->sortable(),
+                TextColumn::make('gateway')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state, StorefrontPayment $record): string => static::gatewayLabel($state, $record))
+                    ->description(fn (StorefrontPayment $record): ?string => $record->payment_method),
+                TextColumn::make('status')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontPayment::STATUSES)[$state] ?? ucfirst($state))
+                    ->color(fn (string $state): string => match ($state) {
+                        StorefrontPayment::STATUS_COMPLETED => 'success',
+                        StorefrontPayment::STATUS_FAILED => 'danger',
+                        default => 'warning',
+                    }),
                 TextColumn::make('order.order_number')
                     ->label(__('Order'))
                     ->searchable()
                     ->sortable()
-                    ->placeholder(__('Awaiting verified payment')),
-                TextColumn::make('purpose')
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE => 'Checkout advance',
-                        StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY => 'New customer delivery',
-                        StorefrontPayment::PURPOSE_PREORDER_ADVANCE => 'Pre-order advance',
-                        StorefrontPayment::PURPOSE_RESELLER_ADVANCE => __('Reseller advance (own courier)'),
-                        default => 'Order payment',
-                    }),
-                TextColumn::make('gateway')
-                    ->badge()
-                    ->formatStateUsing(function (string $state, StorefrontPayment $record): string {
-                        // 'manual_bkash'/'manual_nagad' are legacy literal
-                        // gateway values from before payment methods became
-                        // dashboard-managed (StorefrontPaymentMethod) — kept
-                        // here so historical rows still display correctly.
-                        // New manual payments use the generic 'manual'
-                        // gateway with the channel's own name via the
-                        // paymentMethod relation.
-                        return match ($state) {
-                            'manual' => $record->paymentMethod?->name ?? 'Manual',
-                            'manual_bkash' => 'bKash (Manual)',
-                            'manual_nagad' => 'Nagad (Manual)',
-                            'zinipay' => __('ZiniPay'),
-                            'paystation' => __('PayStation'),
-                            default => ucfirst($state),
-                        };
-                    }),
-                TextColumn::make('amount')
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable(),
-                TextColumn::make('payment_method')
-                    ->label(__('Method / sender')),
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('transaction_id')
                     ->label(__('Transaction ID'))
-                    ->searchable(),
-                TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'completed' => 'success',
-                        'failed' => 'danger',
-                        default => 'warning',
-                    }),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable(),
-            ])
-            ->filters([
-                SelectFilter::make('status')->options(Lang::map(StorefrontPayment::STATUSES)),
-                SelectFilter::make('gateway')->options([
-                    'manual' => __('Manual'),
-                    'manual_bkash' => __('bKash (Manual, legacy)'),
-                    'manual_nagad' => __('Nagad (Manual, legacy)'),
-                    'zinipay' => __('ZiniPay'),
-                    'paystation' => __('PayStation'),
-                ]),
+                    ->searchable()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.storefront.payment-card')
+                    ->label('')
+                    ->hiddenFrom('xl')
+                    ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
@@ -104,10 +87,12 @@ class StorefrontPaymentResource extends Resource
                 Action::make('openResellerOrder')
                     ->label(__('Check on order'))
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->button()
                     ->visible(fn (StorefrontPayment $record): bool => $record->purpose === StorefrontPayment::PURPOSE_RESELLER_ADVANCE && $record->order_id !== null)
                     ->url(fn (StorefrontPayment $record): string => OrderResource::getUrl('view', ['record' => $record->order_id])),
                 Action::make('verify')
                     ->label(__('Verify'))
+                    ->button()
                     ->color('success')
                     ->icon(Heroicon::OutlinedCheck)
                     ->visible(fn (StorefrontPayment $record): bool => $record->status === StorefrontPayment::STATUS_PENDING
@@ -120,6 +105,7 @@ class StorefrontPaymentResource extends Resource
                     }),
                 Action::make('reject')
                     ->label(__('Reject'))
+                    ->button()
                     ->color('danger')
                     ->icon(Heroicon::OutlinedXMark)
                     ->visible(fn (StorefrontPayment $record): bool => $record->status === StorefrontPayment::STATUS_PENDING
@@ -131,6 +117,39 @@ class StorefrontPaymentResource extends Resource
                         Notification::make()->title(__('Payment rejected.'))->warning()->send();
                     }),
             ]);
+    }
+
+    /**
+     * The purpose labels shown in the list, the tabs and the phone card.
+     *
+     * @return array<string, string>
+     */
+    public static function purposeLabels(): array
+    {
+        return [
+            StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE => __('Checkout advance'),
+            StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY => __('New customer delivery'),
+            StorefrontPayment::PURPOSE_PREORDER_ADVANCE => __('Pre-order advance'),
+            StorefrontPayment::PURPOSE_RESELLER_ADVANCE => __('Reseller advance (own courier)'),
+            StorefrontPayment::PURPOSE_ORDER_PAYMENT => __('Order payment'),
+        ];
+    }
+
+    /**
+     * 'manual_bkash' / 'manual_nagad' are legacy literal gateway values from
+     * before payment methods became dashboard-managed. New manual payments
+     * use the generic 'manual' gateway with the channel's own name.
+     */
+    public static function gatewayLabel(string $state, StorefrontPayment $record): string
+    {
+        return match ($state) {
+            'manual' => $record->paymentMethod?->name ?? __('Manual'),
+            'manual_bkash' => 'bKash (Manual)',
+            'manual_nagad' => 'Nagad (Manual)',
+            'zinipay' => __('ZiniPay'),
+            'paystation' => __('PayStation'),
+            default => ucfirst($state),
+        };
     }
 
     public static function canViewAny(): bool

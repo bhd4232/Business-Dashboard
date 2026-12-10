@@ -1,5 +1,81 @@
 # Update Notes
 
+## 2026-12-10 — Site + Shipping on the shared list language
+
+The six small Site and Shipping pages joined the list language; the surface
+changed and no count, filter, permission, money definition, destination or
+Tier A KPI did. The log-style Checkout Attempts page has no decorative KPI.
+
+What changed:
+- **Incomplete checkouts**: status tabs (All, Cart active, Checkout started,
+  Reminder sent, Converted) with counts; customer identity tile with phone and
+  last activity; cart count and subtotal; recovered order and date; one View
+  action. The 30-day recovery strip survives, now two-up on phones.
+- **Incomplete checkout record**: a cart sheet with a hero (initials, status,
+  cart value, last activity), cart lines, contact facts and a recovery
+  timeline. A View order button appears only when a recovered order exists.
+- **Checkout attempts**: outcome tabs with counts; masked phone identity, time
+  and masked IP; cart total with payment method; policy signals, required
+  advance and order. Signal keys are translated words now. Email, courier
+  success, advance reasons and policy mode remain in the column manager.
+- **Storefront payments**: status tabs with counts; invoice identity (or
+  "Payment #id") with order and time; purpose, amount, gateway and sender,
+  status and the existing Verify/Reject actions as quiet row buttons.
+- **Containers**: status tabs (All, Planned, On the way, Arrived, Cancelled);
+  container identity with shipping line and shipment count; origin →
+  destination; status chip; ETA with actual arrival underneath. The form is
+  grouped into Container, Route, Schedule and Notes.
+- **Shipments**: status tabs (All, Planned, On the way, Received, Cancelled);
+  tracking identity with carrier and mode; purchase and container; status chip;
+  ETA with received date. The form is grouped into Shipment, Links, Schedule
+  and Notes.
+- **Purchase shipment tracking**: the relation manager's table now uses the
+  tracking identity tile, status chips and Bangla-local dates.
+- **Meta events**: the table used inside Integrations and in Settings → Logs
+  gets the event identity tile, status chips and two-line rows; the old URL
+  still redirects to the consolidated event log.
+- **Responsive**: above 1280px the five lists show columns; 1024–1279px uses
+  the record cards so the expanded sidebar cannot clip columns; below 768px the
+  phone list layout and card actions take over. No horizontal page scroll at
+  390px.
+
+Important files:
+- `app/Filament/Resources/StorefrontCartRecords/*` (list, record page, widget)
+- `app/Filament/Resources/StorefrontCheckoutAttempts/*`
+- `app/Filament/Resources/StorefrontPayments/*`
+- `app/Filament/Resources/StorefrontMetaEvents/StorefrontMetaEventResource.php`
+- `app/Filament/Resources/Containers/*`, `app/Filament/Resources/Shipments/*`
+- `app/Filament/Resources/Purchases/RelationManagers/ShipmentsRelationManager.php`
+- `resources/views/filament/storefront/*` (cart, attempt, payment, container
+  and shipment cards + the cart sheet)
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/SiteShippingPilotTest.php`
+- `docs/design/site-shipping-pilot/`
+
+Verification:
+- `php artisan test tests/Feature/SiteShippingPilotTest.php` — 4 passed, 37
+  assertions.
+- The affected existing tests pass: incomplete checkout recovery, checkout
+  policy, manual storefront payment, shipment, purchase view, integrations,
+  admin navigation clusters and translation parity.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Playwright at 1440, 1024 and 390px, light, dark and Bangla; no horizontal
+  overflow on the six pages.
+
+Known limits:
+- Containers and Shipments stay out of the sidebar; they are reached from the
+  purchase tracking table or direct URLs. This pass did not change navigation.
+- A legacy payment with no invoice and no order shows as "Payment #id".
+- The Meta Events list URL still redirects to Integrations; the Integrations
+  and Logs pages are in the Settings/System batch.
+- Phone cards repeat only the fields that fit; the column manager keeps the
+  rest on desktop.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this
+  checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-12-10 — Supplier Report: one product at a time
 
 The owner rejected the 2026-12-07 Atlas tables on the Supplier Report and

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Purchases\RelationManagers;
 
+use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Models\Container;
 use App\Models\Purchase;
 use App\Models\Shipment;
+use App\Support\Lang;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -15,12 +17,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Livewire\Attributes\On;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
-use App\Support\Lang;
+use Livewire\Attributes\On;
 
 class ShipmentsRelationManager extends RelationManager
 {
@@ -116,13 +118,28 @@ class ShipmentsRelationManager extends RelationManager
                 default => 'Add the shipment and container plan for this draft purchase.',
             })
             ->columns([
-                TextColumn::make('tracking_number')->label(__('Tracking Number'))->searchable(),
-                TextColumn::make('container.container_number')->label(__('Container'))->placeholder(__('Not assigned')),
-                TextColumn::make('carrier')->placeholder('-'),
-                TextColumn::make('transport_mode')->badge(),
-                TextColumn::make('status')->badge(),
-                TextColumn::make('estimated_arrival')->date()->placeholder('-'),
-                TextColumn::make('received_at')->date()->placeholder('-'),
+                TextColumn::make('tracking_number')
+                    ->label(__('Tracking Number'))
+                    ->icon(Heroicon::OutlinedTruck)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->searchable()
+                    ->description(fn (Shipment $record): string => collect([
+                        $record->carrier,
+                        $record->transport_mode ? ShipmentResource::transportModes()[$record->transport_mode] ?? null : null,
+                    ])->filter()->implode(' · ')),
+                TextColumn::make('container.container_number')->label(__('Container'))->placeholder(__('Not assigned'))->searchable(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(Shipment::STATUSES)[$state] ?? ucfirst($state))
+                    ->color(fn (string $state): string => ShipmentResource::statusColor($state)),
+                TextColumn::make('estimated_arrival')
+                    ->label(__('Estimated arrival'))
+                    ->formatStateUsing(fn ($state): ?string => $state?->localFormat('d M Y'))
+                    ->placeholder('-'),
+                TextColumn::make('received_at')
+                    ->label(__('Received'))
+                    ->formatStateUsing(fn ($state): ?string => $state?->localFormat('d M Y'))
+                    ->placeholder('-'),
             ])
             ->headerActions([
                 CreateAction::make()

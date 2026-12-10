@@ -9900,5 +9900,22 @@
     "Product account": "Product account",
     "Purchase record": "Purchase record",
     "Supplier details": "Supplier details",
-    "purchases": "purchases"
+    "purchases": "purchases",
+    "Attempt": "Attempt",
+    "Cart value": "Cart value",
+    "Checkout advance": "Checkout advance",
+    "ETA": "ETA",
+    "Guest": "Guest",
+    "New customer delivery": "New customer delivery",
+    "No contact details yet": "No contact details yet",
+    "Order payment": "Order payment",
+    "Recovery link opened": "Recovery link opened",
+    "Route": "Route",
+    "This cart has no saved lines.": "This cart has no saved lines.",
+    "Unavailable product": "Unavailable product",
+    "shipments": "shipments",
+    "shipment": "shipment",
+    "Invalid phone": "Invalid phone",
+    "Email blacklisted": "Email blacklisted",
+    "Checkout Attempt": "Checkout attempt"
 }

@@ -687,6 +687,22 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-10 — Site + Shipping join the list language.** Incomplete
+  checkouts, Checkout attempts, Storefront payments, Containers and Shipments
+  now use status/outcome tabs with counts, the ink column rail, two-line
+  identity rows with record icons, translated chips and phone record cards.
+  Incomplete checkouts also gets a cart-sheet record page (hero, cart lines,
+  contact facts, recovery timeline). Payments keep the invoice identity and
+  their Verify/Reject rules. Containers and Shipments group their forms into
+  section cards; the purchase page's Shipment & Container Tracking table uses
+  the same tracking tile, chips and Bangla-local dates. The Meta Events table
+  inside Integrations and Logs gets the same identity/status treatment; the
+  old meta-events list URL still redirects there. The five list tables switch
+  to cards between 1024px and 1279px so the expanded sidebar cannot clip
+  columns. No count, filter, permission, money definition, destination or
+  Tier A KPI changed, and the log-style attempts page has no decorative KPI.
+  Screenshots at 1440/1024/390, dark and Bangla are in
+  `docs/design/site-shipping-pilot/`.
 - **2026-12-10 — Supplier report becomes a product dossier.** The owner
   rejected the 2026-12-07 Atlas tables on `/reports/supplier-report` and
   picked Dossier from three HTML directions (Ledger / Dossier / Sheet). A

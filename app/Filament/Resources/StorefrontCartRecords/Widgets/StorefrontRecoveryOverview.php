@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StorefrontCartRecords\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Models\StorefrontCartRecord;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -14,6 +15,11 @@ class StorefrontRecoveryOverview extends StatsOverviewWidget
     use GuardsWidgetRendering;
 
     protected static bool $isLazy = false;
+
+    protected function getColumns(): int|array
+    {
+        return ['default' => 2, 'md' => 4];
+    }
 
     protected function getHeading(): ?string
     {
@@ -37,7 +43,7 @@ class StorefrontRecoveryOverview extends StatsOverviewWidget
                 ->icon(Heroicon::OutlinedClock)
                 ->color($open > 0 ? 'warning' : 'success'),
             Stat::make(__('Recovered'), $recovered)
-                ->description(__(':rate% recovery rate', ['rate' => \App\Support\BanglaDigits::localize((string) $rate)]))
+                ->description(__(':rate% recovery rate', ['rate' => BanglaDigits::localize((string) $rate)]))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('success'),
             Stat::make(__('Recovered revenue'), MoneyFormatter::screenCurrency($revenue))

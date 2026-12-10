@@ -7,6 +7,8 @@ use App\Filament\Resources\StorefrontCartRecords\Pages\ListStorefrontCartRecords
 use App\Filament\Resources\StorefrontCartRecords\Pages\ViewStorefrontCartRecord;
 use App\Models\Product;
 use App\Models\StorefrontCartRecord;
+use App\Support\Lang;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -15,11 +17,10 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
-use App\Support\Lang;
 
 class StorefrontCartRecordResource extends Resource
 {
@@ -43,9 +44,17 @@ class StorefrontCartRecordResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
-                TextColumn::make('updated_at')->label(__('Last activity'))->dateTime()->sortable(),
-                TextColumn::make('customer_name')->label(__('Customer'))->placeholder(__('Unknown'))->searchable(),
-                TextColumn::make('phone')->placeholder('-')->searchable(),
+                TextColumn::make('customer_name')
+                    ->label(__('Customer'))
+                    ->icon(Heroicon::OutlinedUser)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->placeholder(__('Unknown'))
+                    ->description(fn (StorefrontCartRecord $record): string => collect([
+                        $record->phone,
+                        $record->updated_at?->localFormat('d M Y, H:i'),
+                    ])->filter()->implode(' · '))
+                    ->searchable(['customer_name', 'phone'])
+                    ->sortable(),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontCartRecord::STATUSES)[$state] ?? ucfirst($state))
@@ -56,18 +65,31 @@ class StorefrontCartRecordResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('items')
-                    ->label(__('Items'))
-                    ->state(fn (StorefrontCartRecord $record): int => $record->itemCount())
+                    ->label(__('Cart'))
+                    ->state(fn (StorefrontCartRecord $record): string => static::itemCountLabel($record->itemCount()))
+                    ->description(fn (StorefrontCartRecord $record): string => MoneyFormatter::screenCurrency((float) $record->subtotal))
                     ->numeric(),
-                TextColumn::make('subtotal')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('reminder_count')->label(__('Reminders'))->numeric()->toggleable(),
-                TextColumn::make('recoveredOrder.order_number')->label(__('Order'))->placeholder('-')->searchable(),
-                TextColumn::make('recovered_at')->label(__('Recovered'))->dateTime()->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('reminder_count')
+                    ->label(__('Reminders'))
+                    ->numeric()
+                    ->toggleable(),
+                TextColumn::make('recoveredOrder.order_number')
+                    ->label(__('Recovered order'))
+                    ->placeholder('-')
+                    ->searchable(),
+                TextColumn::make('recovered_at')
+                    ->label(__('Recovered'))
+                    ->formatStateUsing(fn ($state): ?string => $state?->localFormat('d M Y, H:i'))
+                    ->placeholder('-')
+                    ->sortable()
+                    ->toggleable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.storefront.cart-card')
+                    ->label('')
+                    ->hiddenFrom('xl')
+                    ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
-            ->filters([
-                SelectFilter::make('status')->options(Lang::map(StorefrontCartRecord::STATUSES)),
-            ])
-            ->recordActions([ViewAction::make()]);
+            ->recordActions([ViewAction::make()->button()->color('primary')]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -110,6 +132,12 @@ class StorefrontCartRecordResource extends Resource
                     ])
                     ->columns(3),
             ]);
+    }
+
+    /** "1 item" / "2 items" without a pluralisation key in the language files. */
+    public static function itemCountLabel(int $count): string
+    {
+        return $count.' '.($count === 1 ? __('item') : __('items'));
     }
 
     protected static function itemSummary(StorefrontCartRecord $record): string

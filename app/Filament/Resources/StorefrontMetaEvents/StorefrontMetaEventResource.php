@@ -36,23 +36,58 @@ class StorefrontMetaEventResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('created_at')->label(__('Created'))->dateTime()->sortable(),
-                TextColumn::make('event_name')->label(__('Event'))->badge()->searchable(),
-                TextColumn::make('pixel_id')->label(__('Pixel / Dataset'))->copyable()->toggleable(),
+                TextColumn::make('event_name')
+                    ->label(__('Event'))
+                    ->icon(Heroicon::OutlinedSignal)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->searchable()
+                    ->description(fn (StorefrontMetaEvent $record): string => collect([
+                        $record->created_at?->localFormat('d M Y, H:i'),
+                        $record->order?->order_number ? __('Order').' '.$record->order->order_number : null,
+                    ])->filter()->implode(' · ')),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        StorefrontMetaEvent::STATUS_SENT => __('Sent'),
+                        StorefrontMetaEvent::STATUS_FAILED => __('Failed'),
+                        default => __('Pending'),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         StorefrontMetaEvent::STATUS_SENT => 'success',
                         StorefrontMetaEvent::STATUS_FAILED => 'danger',
                         default => 'warning',
                     }),
-                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('event_id')->label(__('Deduplication ID'))->copyable()->searchable()->toggleable(),
-                TextColumn::make('payload_summary.value')->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-                TextColumn::make('payload_summary.workflow_stage')->label(__('Workflow Stage'))->badge()->placeholder('-')->toggleable(),
-                TextColumn::make('attempts')->numeric()->sortable(),
-                TextColumn::make('sent_at')->dateTime()->placeholder('-')->sortable(),
-                TextColumn::make('error')->limit(80)->wrap()->placeholder('-')->toggleable(),
+                TextColumn::make('payload_summary.value')
+                    ->label(__('Value'))
+                    ->moneyWithoutTrailingZeroes('BDT')
+                    ->placeholder('-'),
+                TextColumn::make('attempts')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('sent_at')
+                    ->label(__('Sent'))
+                    ->dateTime()
+                    ->placeholder('-')
+                    ->sortable(),
+                TextColumn::make('pixel_id')
+                    ->label(__('Pixel / Dataset'))
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('event_id')
+                    ->label(__('Deduplication ID'))
+                    ->copyable()
+                    ->searchable()
+                    ->toggleable(),
+                TextColumn::make('payload_summary.workflow_stage')
+                    ->label(__('Workflow Stage'))
+                    ->badge()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('error')
+                    ->limit(80)
+                    ->wrap()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('event_name')

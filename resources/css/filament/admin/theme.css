@@ -4405,7 +4405,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    (invoice + date, customer + phone, total + what is owed, delivery + tracking), one action button per row with the rest in
    the ⋯ menu, and below 768px every row is drawn as a card. The colours are the design's own (warm greys, amber accent),
    set once as --ol-* on the page and given dark values for the dark theme. */
-.zz-list-page {
+.zz-list-page,
+.zz-cart-page {
     --ol-surface: #fff;
     --ol-ink: #1c1917;
     --ol-ink2: #3a362f;
@@ -4433,7 +4434,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-tab-onink: #fff;
     --ol-tab-ink: #5b564e;
 }
-.dark .zz-list-page {
+.dark .zz-list-page,
+.dark .zz-cart-page {
     --ol-surface: var(--gray-900);
     --ol-ink: var(--gray-50);
     --ol-ink2: var(--gray-200);
@@ -28818,5 +28820,421 @@ a.zz-ai-tool-card:hover {
 
     .zz-srd-band-tag {
         margin-top: 0.1rem;
+    }
+}
+
+/* Site + Shipping lists (2026-12-10): the same compact two-line rows as the
+   Courier logs. These five tables carry more columns than fit next to the
+   expanded 1024px sidebar, so the card column replaces the row below 1280px;
+   above it the columns carry the record and the card cell is hidden. */
+:is(
+    .fi-resource-storefront-cart-records,
+    .fi-resource-storefront-checkout-attempts,
+    .fi-resource-storefront-payments,
+    .fi-resource-containers,
+    .fi-resource-shipments
+).zz-list-page .fi-ta-cell-phone-card,
+:is(
+    .fi-resource-storefront-cart-records,
+    .fi-resource-storefront-checkout-attempts,
+    .fi-resource-storefront-payments,
+    .fi-resource-containers,
+    .fi-resource-shipments
+).zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 1279.98px) {
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-table,
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-table > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        margin-top: 0.5rem;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    :is(
+        .fi-resource-storefront-cart-records,
+        .fi-resource-storefront-checkout-attempts,
+        .fi-resource-storefront-payments,
+        .fi-resource-containers,
+        .fi-resource-shipments
+    ).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+/* Incomplete checkout detail: the cart as one record sheet. The page shares
+   the list-page colour tokens above; the hero carries identity, status, value
+   and last activity, then the cart and contact sit beside the timeline. */
+.zz-cart-page .zz-cart-shell {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.zz-cart-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.95rem;
+    background: var(--ol-surface);
+}
+
+.zz-cart-avatar {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.9rem;
+    background: color-mix(in oklab, var(--ol-accent) 14%, var(--ol-surface));
+    color: var(--ol-accent);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.zz-cart-hero-id {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.zz-cart-kicker {
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.zz-cart-hero-id h2 {
+    margin: 0;
+    color: var(--ol-ink);
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.zz-cart-hero-id p {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-cart-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.6rem;
+    align-items: flex-start;
+}
+
+.zz-cart-stat {
+    display: grid;
+    gap: 0.18rem;
+    min-width: 0;
+}
+
+.zz-cart-stat > span {
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.zz-cart-stat > b {
+    color: var(--ol-ink);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.zz-cart-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+}
+
+.zz-cart-main,
+.zz-cart-side {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.zz-cart-card {
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.9rem;
+    background: var(--ol-surface);
+}
+
+.zz-cart-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    margin-bottom: 0.55rem;
+}
+
+.zz-cart-card-head h3 {
+    margin: 0;
+    color: var(--ol-ink);
+    font-size: 0.9rem;
+    font-weight: 750;
+}
+
+.zz-cart-card-head > span {
+    color: var(--ol-muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-cart-lines {
+    display: grid;
+}
+
+.zz-cart-line {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--ol-line2);
+}
+
+.zz-cart-line:first-child {
+    border-top: 0;
+}
+
+.zz-cart-line-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+    color: var(--ol-accent);
+}
+
+.zz-cart-line-icon .fi-icon {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+.zz-cart-line b {
+    flex: 1;
+    min-width: 0;
+    color: var(--ol-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-cart-qty {
+    flex: none;
+    color: var(--ol-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-cart-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.35rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--ol-line);
+    color: var(--ol-ink);
+    font-size: 0.88rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-cart-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem 1rem;
+    margin: 0;
+}
+
+.zz-cart-facts div {
+    min-width: 0;
+}
+
+.zz-cart-facts dt {
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 650;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.zz-cart-facts dd {
+    margin: 0.1rem 0 0;
+    color: var(--ol-ink);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-cart-fact-wide {
+    grid-column: 1 / -1;
+}
+
+.zz-cart-timeline {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zz-cart-timeline li {
+    display: grid;
+    grid-template-columns: 0.7rem minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: start;
+}
+
+.zz-cart-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.28rem;
+    border-radius: 999px;
+    background: var(--ol-line2);
+}
+
+.zz-cart-timeline li.is-done .zz-cart-dot {
+    background: var(--ol-accent);
+    box-shadow: 0 0 0 0.2rem color-mix(in oklab, var(--ol-accent) 16%, transparent);
+}
+
+.zz-cart-timeline b {
+    display: block;
+    color: var(--ol-ink);
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.zz-cart-timeline span {
+    display: block;
+    color: var(--ol-muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+}
+
+.zz-cart-empty {
+    margin: 0;
+    padding: 0.5rem 0;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 1023.98px) {
+    .zz-cart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-cart-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 0.95rem 1rem;
+    }
+
+    .zz-cart-stats {
+        grid-column: 1 / -1;
+        gap: 0.6rem 1.2rem;
+    }
+
+    .zz-cart-stat {
+        flex: 1 1 6rem;
+    }
+
+    .zz-cart-facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-cart-fact-wide {
+        grid-column: auto;
     }
 }

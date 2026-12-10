@@ -9900,5 +9900,22 @@
     "Product account": "পণ্যের হিসাব",
     "Purchase record": "ক্রয়ের রেকর্ড",
     "Supplier details": "সাপ্লায়ারের বিবরণ",
-    "purchases": "ক্রয়"
+    "purchases": "ক্রয়",
+    "Attempt": "প্রচেষ্টা",
+    "Cart value": "কার্টের মূল্য",
+    "Checkout advance": "চেকআউট অগ্রিম",
+    "ETA": "আনুমানিক আগমন",
+    "Guest": "অতিথি",
+    "New customer delivery": "নতুন গ্রাহকের ডেলিভারি",
+    "No contact details yet": "এখনো কোনো যোগাযোগের তথ্য নেই",
+    "Order payment": "অর্ডার পেমেন্ট",
+    "Recovery link opened": "রিকভারি লিংক খোলা হয়েছে",
+    "Route": "রুট",
+    "This cart has no saved lines.": "এই কার্টে কোনো সংরক্ষিত আইটেম নেই।",
+    "Unavailable product": "পণ্যটি পাওয়া যাচ্ছে না",
+    "shipments": "শিপমেন্ট",
+    "shipment": "শিপমেন্ট",
+    "Invalid phone": "ভুল ফোন নম্বর",
+    "Email blacklisted": "ইমেইল ব্ল্যাকলিস্টে আছে",
+    "Checkout Attempt": "চেকআউট প্রচেষ্টা"
 }
