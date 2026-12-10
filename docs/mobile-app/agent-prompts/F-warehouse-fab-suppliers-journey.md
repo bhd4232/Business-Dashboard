@@ -35,49 +35,51 @@ The owner is happy the company tabs exist ("thanks for this tab, so everything s
    - Air: China airport → Dhaka airport arrived → **Customs cleared** → on the way to warehouse → warehouse received.
 6. **When the ship reaches Chattogram:** a clear **"Make PL (Packing List)"** button on that step.
 
-### What the code has today (checked 2026-12-10; confirm before building)
-- **The 8 steps** are fixed constants in `app/Models/Purchase.php` (`FLOW`, `TRANSITIONS`, `STATUSES`). Neither the web nor the app has a page to change them. Only `received` books stock. `ImportAlerts`, `ReportService` and the purchase list read `FLOW`. There is **only one path, the sea one**: an air import goes through "China port shipped → Chittagong arrived".
-- **How a step moves:** **only by hand.** On the web, the "Move to next step" action on `ViewPurchase` (~line 136). In the app, `POST warehouse/imports/{company}/{purchase}/advance`. Both call `PurchaseWorkflowService::transition()` with `source = 'workflow'`. Each move is logged in `purchase_status_transitions` (who, when, note). Nothing moves by itself: there is no ship-tracking link, and `ims:shipment-delays` (`WarnLateShipments`) only **warns** when the ETA has passed.
-- **Three trackers that do not talk to each other:**
-  - the purchase's 8 steps;
-  - the LC file's 6 stages (`LcFile::STAGES`: PI received → LC opened → Under inspection → On vessel → Port clearance → Cleared, moved by hand with `lc-files/.../next-stage`);
-  - the shipment's status (`Shipment::STATUSES`: planned / booked / shipped / in_transit / customs / received, plus `transport_mode` sea/air/road/rail).
-- **PI / CI / PL:** already exist as PDFs, on the web (`PurchaseDocumentActions`) and in the app ("Trade docs" on the import detail, `GET warehouse/imports/{company}/{purchase}/documents/{pi|ci|pl}`). The number is made automatically by `ensureDocumentNumber` (`<purchase no.>-PI`).
-  - PI needs a supplier and at least one item.
-  - CI and PL also need delivery terms, port of loading and port of discharge.
-  - The app only **opens** the PDF. There is no "Send / Share" button, and the papers are not placed at the step where they are needed.
-- **LC upload:** exists, but on the separate LC file page (`lc-files/.../attachments`, camera or file), not on the journey. The LC file is linked to the purchase (`Purchase::lcFile()`).
-- **TT:** does not exist anywhere in the ERP.
-- **Saving an e-mail attachment to an import / LC file:** does not exist (the mailbox has attachments, `email/attachments/...`, but no link to imports).
+### What the ERP has today (checked module by module 2026-12-10; confirm before building)
 
-### What to build
-Keep using the ERP's own services. New rules are only the ones the owner decided above.
-1. **Journey screen = the steps with their papers.** On each step, show what belongs to it:
-   - Step 1 (purchased): "Make PI" + **Share** (Android share sheet, so it can go to the bank by e-mail or WhatsApp), and the payment choice **LC / TT**.
-   - Payment step: "Upload LC" (creates or uses the LC file linked to this purchase, through `LcFileService`) or "Upload TT copy".
-   - After payment: "Factory documents" (upload from file or camera, or **"Save from e-mail"**; see item 4).
-   - Chattogram arrived (sea): "Make PL" + Share. Customs cleared (air): the same.
-   - Every step also shows who moved it, when, and the note (`purchase_status_transitions`). Tapping a journey in "Active journeys" opens the import on the step it is at.
-2. **Sea and air paths:**
-   - Add the transport mode to the purchase (chosen when the import is created, changeable until it leaves China). Add the air steps to `Purchase`: separate `FLOW` lists per mode, `TRANSITIONS`, `STATUSES` with labels in `lang/en.json` + `lang/bn.json`.
-   - Update everything that reads `FLOW`: `ImportAlerts` (air has no port free days; use the ETA rule), `ReportService`, `PurchaseListData`/`PurchaseViewData`, `ListPurchases`, `OfficeController`/`OfficeInventoryController`/`OfficeWarehouseController` transit lists, and the web's "Move to next step".
-   - Existing purchases stay on the sea path (default `sea`). Write a migration with a named index (MySQL 8.4 rule). Test both paths, including that only `received` books stock.
-3. **One tap updates all three trackers** (owner chose this; still by hand, no paid tracking service). Put the mapping in **one** service used by the web and the app, and test it:
-   - LC uploaded → LC stage "LC opened";
-   - China port shipped / China airport → LC "On vessel" and shipment "shipped";
-   - Chattogram arrived → LC "Port clearance" and shipment "customs";
-   - Customs cleared (air) → shipment "customs" done;
-   - Received → LC "Cleared" and shipment "received".
-   A tracker never moves backwards, and a tracker that does not exist (e.g. no LC file because the payment is TT) is skipped.
-4. **TT copy and factory documents:**
-   - Store them the way the LC attachments are stored (same disk, same size/type limits), labelled `tt_copy` / `factory_documents`, against the purchase. Read how `lcAttachmentUpload` stores files first, and reuse it if it fits. If a new table is needed: `BelongsToCompany`, Trash per `docs/rules/delete-and-trash.md`, added to `MultiCompanyIsolationTest`.
-   - "Save from e-mail": in the app's mail view, each attachment gets "Save to an import" → pick the company's running import → stored as factory documents. Only for people who may open both that mailbox and that import.
-5. **Web side too:** the purchase view in Filament shows the mode, the papers per step and the TT / factory documents, with `->infoTip()` help, bilingual, so the web and the app match.
-6. If something above turns out to clash with an existing ERP rule, stop and ask the owner in short, simple Bangla, with a recommendation.
+| Owner's step | ERP on the web | App today | Gap |
+|---|---|---|---|
+| Buy from the factory | Purchases → Create purchase (5-step wizard: Supplier, Items, Costs, Trade documents, Review), `PurchaseWorkflowService` | New purchase form | — |
+| PI → bank | **Generate PI** PDF (`PurchaseDocumentActions`, `/admin/purchases/{id}/documents/pi`; seller = supplier, buyer = company; number `<purchase no.>-PI` by `ensureDocumentNumber`; needs supplier + items). The PI prints **"Payment Terms"** from the purchase's free-text field `payment_method_summary` ("e.g. 100% TT in advance, 100% LC at Sight") | PI PDF opens in a viewer (`documents/pi`) | No **Share** button; not placed on the step |
+| LC from the bank | Trade Portal → **LC Files** (`LcFile`, one per purchase): bank, margin, insurer, PSI, vessel, B/L, container …; **6 stages** `LcFile::STAGES` moved by hand (`LcFileService::nextStage`); 5 papers made from it (LC Opening Letter, Beneficiary's Certificate, Detail Packing List, Shipment Advice, DRL) | LC file create / edit / next stage; **scan upload** (`LcFileAttachment`, `lc-files/.../attachments`) | The web LC pages **cannot upload or show those scans** (only the app API uses `LcFileAttachment`) |
+| TT | No TT document. TT exists only as (a) the free text `payment_method_summary` and (b) **Supplier Payments** (`SupplierPayment`, `method` = bank / cash / mobile banking / card / other, `reference`, `account_id`) which move the supplier's balance | Suppliers & payments are read-only | No LC-or-TT choice; nowhere to keep the bank's TT/swift copy |
+| Factory documents by e-mail | The mailbox stores attachments (`EmailAttachment`: message, filename, mime, size, path) | Mailbox reads attachments | **No link** from an e-mail attachment to a purchase or LC file |
+| Sea or air | `Shipment.transport_mode` = sea / air / road / rail (Shipments resource, also from the purchase's shipments table); `Shipment::STATUSES` include **customs**; `Container::STATUSES` = planned / booked / in transit / **customs** / arrived / released | Shipment and container status can be changed | The purchase's **8 steps are one sea-only path** (`Purchase::FLOW`); an air import still goes "China port shipped → Chittagong arrived" |
+| PL at Chattogram | **Generate PL** PDF of the purchase (needs delivery terms + port of loading + port of discharge); the LC file also makes a **Detail Packing List** | PL PDF opens (`documents/pl`) | Not placed on the Chattogram step; no Share |
+| How steps move | **Only by hand**: "Move to next step" on `ViewPurchase` (one step at a time, optional note, `source = 'workflow'`), logged in `purchase_status_transitions`. No ship-tracking link; `ims:shipment-delays` only warns after the ETA | `advance` endpoint, same service | **Four separate trackers** that do not update each other: purchase steps, LC stages, shipment status, container status |
+
+### What to build (owner's decisions 2026-12-10: LC and TT both; separate air steps; by hand but one tap updates the trackers)
+Reuse what the ERP has; add only what the table shows as a gap.
+1. **Journey screen = the steps with their papers.**
+   - Step 1 (purchased): "Make PI" + **Share** (Android share sheet). Payment choice **LC / TT**, saved into the existing `payment_method_summary` with the ERP's own wording ("100% LC at Sight" / "100% TT in advance"; editable), so the PI prints it as now.
+   - LC: "Upload LC" goes to this purchase's LC file (create it through `LcFileService` if missing) as an `LcFileAttachment` with the label `lc_copy`.
+   - TT: "Record TT payment" through the web's Supplier Payment code (method `bank`, reference = TT / swift no.), with the swift copy attached. Read `SupplierPaymentResource` and its service first; the balance rules stay the web's.
+   - "Factory documents": upload, or **"Save from e-mail"** (see 4).
+   - Chattogram arrived (sea) / Customs cleared (air): "Make PL" + Share; if an LC file exists, also its Detail Packing List.
+   - Every step shows who moved it, when and the note. Tapping a journey in "Active journeys" opens the import on its current step.
+2. **Sea and air paths.**
+   - The mode comes from what the ERP already has: `Shipment.transport_mode` of the purchase's shipment. Store a copy on the purchase only if the purchase has no shipment yet (default `sea`); say which you chose in the report.
+   - Air steps: China airport shipped → Dhaka airport arrived → **Customs cleared** → On the way to warehouse → Warehouse unloaded → Received (sea keeps its 8). Add them in `Purchase` (`FLOW` per mode, `TRANSITIONS`, `STATUSES`, labels in `lang/en.json` + `lang/bn.json`).
+   - Update everything that reads `FLOW`: `ImportAlerts` (no port free days for air; use the ETA rule), `ReportService`, `PurchaseListData` / `PurchaseViewData` (web timeline), the transit lists in `OfficeController` / `OfficeInventoryController` / `OfficeWarehouseController`, and `ViewPurchase`'s "Move to next step". Existing purchases stay on the sea path. Test both paths, incl. that only `received` books stock.
+3. **One tap updates all four trackers** (still by hand; no paid tracking service). One shared service used by the web and the app, with tests. A tracker never moves backwards, and one that does not exist (no LC file on a TT import, no container) is skipped.
+
+   | When this happens | LC file stage | Shipment / container |
+   |---|---|---|
+   | LC uploaded | "LC opened" | — |
+   | China port shipped / China airport shipped | "On vessel" | shipped / in transit |
+   | Chattogram arrived / Dhaka airport arrived | "Port clearance" | customs |
+   | Customs cleared (air) / Chittagong unload (sea) | — | released |
+   | Received | "Cleared" | received |
+4. **Papers that have no home yet (TT copy, factory documents, e-mail attachments).**
+   - With an LC file, they become `LcFileAttachment` rows (labels `factory_documents`, `tt_copy`).
+   - A TT import has no LC file, so they need a purchase-level place. Recommended: generalise to one `purchase_attachments` table (company-owned, Trash per `docs/rules/delete-and-trash.md`, `MultiCompanyIsolationTest`), and keep the LC attachments working.
+   - "Save from e-mail": in the app's mail view, each attachment gets "Save to an import" → pick the company's running import → the file is copied, not moved. Only for people who may open both that mailbox and that import.
+5. **Web side too:** `ViewPurchase` shows the mode, the papers per step, the TT copy and the factory documents, and the **LC file pages show and accept the uploaded scans** (today only the app can see them). Help text in `->infoTip()`, bilingual.
+6. If anything clashes with an existing ERP rule, stop and ask the owner in short, simple Bangla, with a recommendation.
 
 ## Done means
 - Company tabs clearly highlighted; "+" at the bottom-right on Warehouse Center and Imports; new supplier / new item from inside the new-purchase form, saved by the same code as the web.
-- The journey shows each step with its papers (PI + share, LC / TT upload, factory documents incl. save-from-e-mail, PL + share); sea and air paths; one tap keeps the purchase steps, the LC stages and the shipment status in step.
+- The journey shows each step with its papers (PI + share, LC / TT upload, factory documents incl. save-from-e-mail, PL + share); sea and air paths; one tap keeps the purchase steps, the LC stages, the shipment and the container status in step; the web shows the same papers.
 - Server tests pass with `--filter`, plus `--filter=ImsAppStringsParity`, `--filter=TranslationParity`, `--filter=InfoTip`, `--filter=MultiCompanyIsolation` (new model); `cd ims-app; .\gradlew.bat assembleDebug` builds. If a phone is connected, screenshots in sample mode (sample mode gets sample data for the new parts).
 - `WAREHOUSE-PLAN.md`, `TRD.md`, `docs/codebase-map/*.md` (new endpoints / table), `CHANGELOG.md`, `UPDATE_NOTES.md`, one dated line in `CONTEXT.md`; commit and push to `feature/ims-app-warehouse-2`. Never to `main`, no force, no rebase.
 - Report to the owner in short, simple Bangla.
