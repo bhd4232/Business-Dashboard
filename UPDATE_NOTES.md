@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: fixes from Gemini's CEO test run
+
+- **Reason:** Owner (Bangla): fix what Gemini's CEO test found in `ims-app-testing/fixes/open/`, then give the owner a table of what needs a decision.
+- **Outcome:** 15 files moved to `fixes/done/`, CEO-020 (black pill buttons) to `fixes/wont-fix/` (one black main button per screen is the design rule), 11 stay in `fixes/open/` with notes (6 wait for an owner decision, 5 partly done). Each file has a dated "Claude" note saying what changed.
+- **Server:** `app/Http/Middleware/AuthenticateMobileApp.php` sets the app language from `Accept-Language` (bn/en), so to-do labels come back in Bangla; test `test_office_to_do_lines_come_back_in_the_apps_language` in `tests/Feature/Api/MobileAppApiTest.php`.
+- **App (`ims-app/`):** `data/Repository.kt` (Sample mode figures made consistent: one to-do list, groups/projects share members, landed cost matches PO-041, suppliers list drives counts, second company and mailbox); `MainActivity.kt` (session survives a language change; companies route from Investment Center and More; project → write-update route); `ui/components/SoftBento.kt` (`InfoTipButton`); `ui/home/HomeScreens.kt`, `ui/pages/{Pages,AccountScreens,InvestmentManageScreens,InvestmentFormScreens,OutreachScreens,EmailInboxScreens,GroupScreens,WarehouseScreens}.kt`, `ui/staff/StaffAccount.kt`; 23 new strings and 6 changed, in both `values/` and `values-bn/`.
+- **Verification:** `compileDebugKotlin` and `assembleDebug` pass; installed on the Nokia G10 and checked in Sample mode (Home 11 pending = Approvals tiles, Investment Center figures + ⓘ, Remove warning, New LC dialog button). `php artisan test --filter="MobileAppApiTest|TranslationParity|ImsAppStringsParity|InfoTip"` 153 passed; full `php artisan test`: 5684 passed, 16 failed — all in Backup*, R2Backup, SesTracking and OrderSummaryCardPdf, which need mysql/openssl/symlink tools this Windows machine lacks; none touches the mobile-app API.
+- **Note:** during the phone check another adb client force-stopped the app twice (not a crash; logcat shows `Force stopping … from pid`).
+- **Needs Bangla review:** `investment_totals_info`, `remove_money_warning`, `wh_search_lc`, `wh_search_shipments`, `timeline_last_ended`, `documents_search`.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
 
 - Reason: the owner approved putting the two app branches on `main` for the final APK (Bangla, 2026-12-10).

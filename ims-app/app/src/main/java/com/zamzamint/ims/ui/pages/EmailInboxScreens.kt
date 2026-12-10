@@ -109,8 +109,8 @@ fun EmailInboxScreen(
             val companies = data.mailboxes.distinctBy { it.companyId }
             val boxes = data.mailboxes.filter { company == null || it.companyId == company }
             val rows = data.items.filter { (company == null || it.companyId == company) && (box == null || it.mailboxId == box) }
-            // The alert switch shows for one mailbox: the one picked, or the company's only one.
-            val oneBox = boxes.firstOrNull { it.id == box } ?: boxes.singleOrNull()
+            // An alert switch for each mailbox on show: the one picked, or all of the company's (CEO-018).
+            val alertBoxes = boxes.filter { box == null || it.id == box }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
@@ -169,7 +169,7 @@ fun EmailInboxScreen(
                                     }
                                 }
                             }
-                            oneBox?.let { m ->
+                            alertBoxes.forEach { m ->
                                 // "Alert staff on new mail": push to the phone (Firebase) when on. Same people as the web settings.
                                 Row(
                                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -178,7 +178,7 @@ fun EmailInboxScreen(
                                     androidx.compose.material3.Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(stringResource(R.string.inbox_notify), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                                        Text(if (alertBoxes.size > 1) "${stringResource(R.string.inbox_notify)} · ${m.name}" else stringResource(R.string.inbox_notify), style = MaterialTheme.typography.titleSmall, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(m.address, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     androidx.compose.material3.Switch(
@@ -195,8 +195,8 @@ fun EmailInboxScreen(
                                         colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Ims.Lime, checkedThumbColor = androidx.compose.ui.graphics.Color.White),
                                     )
                                 }
-                                ErrorLine(notifyError?.let { errorText(it) })
                             }
+                            ErrorLine(notifyError?.let { errorText(it) })
                             SoftSearchField(query, { query = it }, stringResource(R.string.inbox_search))
                         }
                     }

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,6 +73,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -492,7 +495,7 @@ private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> U
                     listOfNotNull(row.supplierName, row.statusLabel.ifBlank { row.status }).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ims.TextMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -511,7 +514,8 @@ private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> U
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                listOfNotNull(row.portOfLoading?.takeIf { it.isNotBlank() }, row.portOfDischarge?.takeIf { it.isNotBlank() })
+                // Short port names ("NINGBO → CHATTOGRAM") so the route fits on a small phone (CEO-022).
+                listOfNotNull(row.portOfLoading?.takeIf { it.isNotBlank() }?.let(::compactPortName), row.portOfDischarge?.takeIf { it.isNotBlank() }?.let { compactPortName(it).substringBefore(" SEAPORT").substringBefore(" PORT") })
                     .joinToString(" → ")
                     .ifBlank { row.companyName },
                 style = MaterialTheme.typography.bodySmall,
@@ -564,7 +568,7 @@ fun WarehouseImportsScreen(
                 SoftChip(stringResource(R.string.wh_filter_all), filter == "all", onClick = { filter = "all" })
             }
 
-            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
+            SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_imports))
 
             Loadable(load = { load(filter, query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$filter|$query|${companyId ?: 0L}") { data ->
                 LazyColumn(
@@ -852,7 +856,7 @@ fun WarehouseCreatePurchaseScreen(
                     title = { Text(stringResource(R.string.wh_pick_supplier)) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = supSearch, onValueChange = { supSearch = it }, label = { Text(stringResource(R.string.search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = supSearch, onValueChange = { supSearch = it }, label = { Text(stringResource(R.string.wh_search_suppliers)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                                 filtered.forEach { s ->
                                     Row(
@@ -883,7 +887,7 @@ fun WarehouseCreatePurchaseScreen(
                     title = { Text(stringResource(R.string.wh_pick_product)) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = prodSearch, onValueChange = { prodSearch = it }, label = { Text(stringResource(R.string.search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = prodSearch, onValueChange = { prodSearch = it }, label = { Text(stringResource(R.string.wh_search_products)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                                 filtered.forEach { p ->
                                     Row(
@@ -1024,7 +1028,8 @@ fun WarehouseImportDetailScreen(
                             }
                         }
 
-                        item { Spacer(Modifier.height(if (hasFloatingBar) 96.dp else 28.dp)) }
+                        // Room for the floating bar (64 dp + 24 dp padding) and the phone's own navigation bar (CEO-021).
+                        item { Spacer(Modifier.navigationBarsPadding().height(if (hasFloatingBar) 104.dp else 28.dp)) }
                     }
                 }
 
@@ -1812,7 +1817,7 @@ private fun WarehouseDocsAndLcPanel(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(lc.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened), fontWeight = FontWeight.Bold, color = Ims.Ink)
-                        Text(listOfNotNull(lc.lcBank, "USD ${lc.lcValueUsd}").joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                        Text(listOfNotNull(lc.lcBank, Money.full(lc.lcValueUsd, "USD")).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
                     }
                     StatusPill(lc.stageLabel, PillTone.Lime, compact = true)
                 }
@@ -2152,7 +2157,7 @@ fun WarehouseLcListScreen(
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
+            SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_lc))
             Loadable(load = { load("", query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$query|${companyId ?: 0L}|$reload") { data ->
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -2189,7 +2194,7 @@ fun WarehouseLcListScreen(
                             icon = Icons.Rounded.AccountBalance,
                             tone = if (row.stage == "cleared") Pastel.Mint else Pastel.Sky,
                             title = row.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
-                            subtitle = listOfNotNull(row.companyName.takeIf { it.isNotBlank() }, row.supplierName, "USD ${row.lcValueUsd}", row.stageLabel).joinToString(" · "),
+                            subtitle = listOfNotNull(row.companyName.takeIf { it.isNotBlank() }, row.supplierName, Money.full(row.lcValueUsd, "USD"), row.stageLabel).joinToString(" · "),
                             onClick = { onOpenLc(row) },
                             trailing = { StatusPill(row.docStatusLabel, if (row.docStatus == "released") PillTone.Lime else if (row.docStatus == "discrepancy_pending") PillTone.Red else PillTone.Amber, compact = true) },
                         )
@@ -2216,6 +2221,7 @@ fun WarehouseLcListScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CreateLcDialog(
     initialCompanyId: Long?,
@@ -2228,20 +2234,32 @@ private fun CreateLcDialog(
     var pickedCompany by remember { mutableStateOf(initialCompanyId) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
+    // The form's state lives here so the Create button can sit in the dialog's own button row,
+    // always visible on a small phone (CEO-005: it was at the bottom of the scrolling form).
+    var loaded by remember { mutableStateOf<WarehouseLcCreateOptions?>(null) }
+    var selectedPurchase by remember { mutableStateOf<WarehouseLcPurchaseOption?>(null) }
+    var stage by remember { mutableStateOf("pi_received") }
+    var docStatus by remember { mutableStateOf("awaiting_docs") }
+    var lcNumber by remember { mutableStateOf("") }
+    var lcBank by remember { mutableStateOf("") }
+    var lcValueUsd by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.wh_new_lc)) },
         text = {
             Loadable(load = { loadOptions(pickedCompany) }, onSignedOut = onSignedOut, reloadKey = pickedCompany ?: 0L) { opts ->
-                var selectedPurchase by remember(opts.companyId) { mutableStateOf<WarehouseLcPurchaseOption?>(opts.purchases.firstOrNull()) }
-                var stage by remember(opts.companyId) { mutableStateOf(opts.stages.firstOrNull()?.key ?: "pi_received") }
-                var docStatus by remember(opts.companyId) { mutableStateOf(opts.docStatuses.firstOrNull()?.key ?: "awaiting_docs") }
-                var lcNumber by remember(opts.companyId) { mutableStateOf("") }
-                var lcBank by remember(opts.companyId) { mutableStateOf("") }
-                var lcValueUsd by remember(opts.companyId) { mutableStateOf("") }
+                LaunchedEffect(opts) {
+                    if (loaded?.companyId != opts.companyId) {
+                        selectedPurchase = opts.purchases.firstOrNull()
+                        stage = opts.stages.firstOrNull()?.key ?: "pi_received"
+                        docStatus = opts.docStatuses.firstOrNull()?.key ?: "awaiting_docs"
+                        lcNumber = ""; lcBank = ""; lcValueUsd = ""
+                    }
+                    loaded = opts
+                }
 
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (opts.companies.size > 1) {
                         Text(stringResource(R.string.wh_purchase_company), fontWeight = FontWeight.Bold, color = Ims.Ink)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2273,54 +2291,53 @@ private fun CreateLcDialog(
                         OutlinedTextField(value = lcValueUsd, onValueChange = { lcValueUsd = it }, label = { Text(stringResource(R.string.wh_lc_value)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
 
                         Text(stringResource(R.string.wh_lc_stage), fontWeight = FontWeight.Bold, color = Ims.Ink)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             opts.stages.forEach { st -> SoftChip(st.label, stage == st.key, onClick = { stage = st.key }) }
                         }
 
                         Text(stringResource(R.string.wh_lc_doc_status), fontWeight = FontWeight.Bold, color = Ims.Ink)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             opts.docStatuses.forEach { ds -> SoftChip(ds.label, docStatus == ds.key, onClick = { docStatus = ds.key }) }
                         }
 
                         error?.let { ErrorLine(errorText(it)) }
-
-                        Spacer(Modifier.height(4.dp))
-                        LimeActionButton(
-                            text = stringResource(R.string.wh_lc_create_btn),
-                            enabled = !busy && selectedPurchase != null && opts.companyId != null,
-                            onClick = {
-                                val targetPurchase = selectedPurchase ?: return@LimeActionButton
-                                val targetCompany = opts.companyId ?: return@LimeActionButton
-                                busy = true
-                                error = null
-                                scope.launch {
-                                    runCatching {
-                                        onCreate(
-                                            targetCompany,
-                                            CreateWarehouseLcRequest(
-                                                purchaseId = targetPurchase.id,
-                                                stage = stage,
-                                                docStatus = docStatus,
-                                                lcNumber = lcNumber.trim().ifBlank { null },
-                                                lcBank = lcBank.trim().ifBlank { null },
-                                                lcValueUsd = lcValueUsd.trim().ifBlank { null },
-                                            ),
-                                        )
-                                    }.onFailure {
-                                        if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
-                                        else error = it
-                                    }
-                                    busy = false
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            compact = true,
-                        )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = {
+            val opts = loaded
+            TextButton(
+                enabled = !busy && opts != null && selectedPurchase != null && opts.companyId != null,
+                onClick = {
+                    val o = opts ?: return@TextButton
+                    val targetPurchase = selectedPurchase ?: return@TextButton
+                    val targetCompany = o.companyId ?: return@TextButton
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching {
+                            onCreate(
+                                targetCompany,
+                                CreateWarehouseLcRequest(
+                                    purchaseId = targetPurchase.id,
+                                    stage = stage,
+                                    docStatus = docStatus,
+                                    lcNumber = lcNumber.trim().ifBlank { null },
+                                    lcBank = lcBank.trim().ifBlank { null },
+                                    lcValueUsd = lcValueUsd.trim().ifBlank { null },
+                                ),
+                            )
+                        }.onFailure {
+                            if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                            else error = it
+                        }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.wh_lc_create_btn), fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -2372,7 +2389,7 @@ fun WarehouseLcDetailScreen(
                             { WhitePillButton(stringResource(R.string.wh_lc_next_stage, next.label), { confirmNext = next }) }
                         },
                         stats = listOf(
-                            BentoStat("USD ${lc.lcValueUsd}", stringResource(R.string.wh_lc_value), Icons.Rounded.Payments, Pastel.Lime),
+                            BentoStat(Money.full(lc.lcValueUsd, "USD"), stringResource(R.string.wh_lc_value), Icons.Rounded.Payments, Pastel.Lime),
                             BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), Icons.Rounded.Description, Pastel.Sky),
                         ),
                     )
@@ -2409,7 +2426,7 @@ fun WarehouseLcDetailScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                         lc.lcBank?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bank), it) }
-                        WhKeyValueRow(stringResource(R.string.wh_lc_value), "USD ${lc.lcValueUsd}", bold = true)
+                        WhKeyValueRow(stringResource(R.string.wh_lc_value), Money.full(lc.lcValueUsd, "USD"), bold = true)
                         lc.marginPercent?.let { WhKeyValueRow(stringResource(R.string.wh_lc_margin), "$it%") }
                         lc.carrier?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
                         lc.vesselName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
@@ -2795,11 +2812,10 @@ fun WarehouseLandedCostScreen(
                             icon = Icons.Rounded.ReceiptLong,
                             tone = Pastel.Amber,
                             title = line.label,
-                            subtitle = listOfNotNull(line.sourceLabel, line.paidOn, line.note).joinToString(" · "),
+                            // The amount leads the second line, so the cost's name has the whole width (CEO-022).
+                            subtitle = listOfNotNull(Money.full(line.amount, sheet.currency), line.sourceLabel, line.paidOn, line.note).joinToString(" · "),
                             trailing = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(Money.full(line.amount, sheet.currency), fontWeight = FontWeight.Bold, color = Ims.Ink)
-                                    Spacer(Modifier.width(6.dp))
                                     Box(
                                         Modifier.size(34.dp).clip(CircleShape).background(Pastel.Rose.bg).pressable { deleteTarget = line },
                                         contentAlignment = Alignment.Center,
@@ -3010,7 +3026,7 @@ fun WarehouseShipmentsScreen(
                 SoftChip(stringResource(R.string.wh_shipments_title), tab == 0, onClick = { tab = 0 })
                 SoftChip(stringResource(R.string.wh_containers_tab), tab == 1, onClick = { tab = 1 })
             }
-            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
+            SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_shipments))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = "$query|$reload") { data ->
                 LazyColumn(
@@ -3165,7 +3181,7 @@ fun WarehouseSuppliersScreen(
                 SoftChip(stringResource(R.string.wh_suppliers_title), tab == 0, onClick = { tab = 0 })
                 SoftChip(stringResource(R.string.wh_payments_tab), tab == 1, onClick = { tab = 1 })
             }
-            SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
+            SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_suppliers))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { data ->
                 LazyColumn(

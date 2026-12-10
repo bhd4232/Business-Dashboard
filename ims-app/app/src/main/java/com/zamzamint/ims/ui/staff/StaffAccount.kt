@@ -176,7 +176,7 @@ fun StaffApprovalsScreen(
                 if (items.isEmpty()) item { StaffEmpty() }
                 items(items) { item ->
                     val (icon, tint) = todoLook(item.key)
-                    StaffRow(icon, tint, item.label, onClick = { open(item.key) }, showArrow = false) {
+                    StaffRow(icon, tint, com.zamzamint.ims.ui.pages.todoLabel(item), onClick = { open(item.key) }, showArrow = false) {
                         StaffPill(item.count.toString(), if (item.tone == "danger" && item.count > 0) Tint.Rose else if (item.count > 0) Tint.Lime else Tint.Plain, height = 24.dp)
                     }
                 }

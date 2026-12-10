@@ -37,6 +37,14 @@ class AuthenticateMobileApp
 
     public function handle(Request $request, Closure $next, ?string $side = null): Response
     {
+        // The app sends its language (bn or en) in Accept-Language: labels and messages written
+        // for this request (to-do lines, statuses, errors) come back in it, not always in English.
+        $locale = strtolower(substr(trim((string) $request->header('Accept-Language')), 0, 2));
+
+        if (in_array($locale, ['bn', 'en'], true)) {
+            app()->setLocale($locale);
+        }
+
         $token = MobileAppToken::findLive((string) $request->bearerToken());
 
         if (! $token) {

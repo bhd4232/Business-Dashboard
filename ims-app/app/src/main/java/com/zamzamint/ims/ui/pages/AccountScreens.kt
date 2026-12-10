@@ -105,6 +105,7 @@ fun MoreScreen(
     onSignOut: () -> Unit,
     onBack: (() -> Unit)?,
     onNotifications: (() -> Unit)? = null,
+    onCompanies: (() -> Unit)? = null,
 ) {
     val user = session.user
     PageFrame(stringResource(R.string.more_title), session, onBack) {
@@ -124,9 +125,12 @@ fun MoreScreen(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // "1 Company" / "2 Companies"; opens the company boards (CEO-016).
+                    val companyCount = user.companies.size.coerceAtLeast(1)
                     MetricTile(
-                        user.companies.size.takeIf { it > 0 }?.toString() ?: "1",
-                        stringResource(R.string.companies_title), Icons.Rounded.Apartment, Pastel.Mint, Modifier.fillMaxWidth(),
+                        companyCount.toString(),
+                        stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title), Icons.Rounded.Apartment, Pastel.Mint, Modifier.fillMaxWidth(),
+                        onClick = onCompanies,
                     )
                     MetricTile(
                         stringResource(if (user.role == AppRole.Investor) R.string.view_portal else if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
@@ -142,7 +146,6 @@ fun MoreScreen(
             }
             // Language as the soft lime highlight card with white pill buttons.
             LanguageCard()
-            SoftListRow(Icons.Rounded.Person, Pastel.Lime, stringResource(R.string.profile), subtitle = stringResource(R.string.profile_and_password), onClick = onProfile)
             if (onSwitchOfficeMode != null) {
                 // Quiet, unhighlighted corner switch (owner, 2026-12-08).
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {

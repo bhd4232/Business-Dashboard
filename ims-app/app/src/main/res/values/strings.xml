@@ -131,7 +131,7 @@
     <string name="investments_title">Investments</string>
     <string name="money_received">Money received</string>
     <string name="remove">Remove</string>
-    <string name="confirm_money_q">Confirm that %1$s from %2$s has arrived? It becomes active and a receiving voucher is booked.</string>
+    <string name="confirm_money_q">Confirm that %1$s from %2$s has arrived? The investment starts and the money is written into the accounts. This cannot be undone.</string>
     <string name="remove_reason">Why (the money never came)</string>
     <string name="remove_reason_short">Write at least 5 letters.</string>
     <string name="cancel">Cancel</string>
@@ -425,7 +425,7 @@
     <string name="staff_section_erp">ERP Modules</string>
     <string name="staff_section_ims">Investment Office</string>
     <string name="staff_ims_approvals_note">KYC, money, proposals &amp; batches</string>
-    <string name="switch_to_staff_erp">Switch to Staff ERP</string>
+    <string name="switch_to_staff_erp">Switch to Staff view</string>
     <string name="switch_to_executive">Switch to Executive View</string>
     <string name="role_super_admin">Super Admin</string>
     <string name="role_manager">Manager</string>
@@ -601,7 +601,7 @@
     <string name="view_label">View</string>
     <string name="view_portal">Portal</string>
     <string name="view_executive">Executive</string>
-    <string name="view_staff">Staff ERP</string>
+    <string name="view_staff">Staff view</string>
     <string name="tile_password">Password</string>
     <string name="tile_open">Open</string>
     <string name="tile_bye">Leave app</string>
@@ -730,7 +730,7 @@
     <string name="website_open_count">%1$d of %2$d websites open</string>
     <string name="website_none">No website is set up yet.</string>
     <string name="website_store">Store website</string>
-    <string name="website_nextjs">Main website (Next.js)</string>
+    <string name="website_nextjs">Main website</string>
     <string name="website_no_domain">No domain yet</string>
     <string name="website_orders_today">Orders today</string>
     <string name="website_pending">Pending</string>
@@ -763,7 +763,7 @@
     <string name="investor_add_short">Add</string>
     <string name="kyc_verified_short">KYC done</string>
     <string name="kyc_waiting_short">KYC to check</string>
-    <string name="kyc_missing_short">No KYC</string>
+    <string name="kyc_missing_short">No KYC or not accepted</string>
     <string name="investor_add_invite">Send an invite</string>
     <string name="investor_add_invite_note">The investor opens the link and fills in their own details and NID.</string>
     <string name="investor_add_office">Add by the office</string>
@@ -1093,7 +1093,7 @@
     <string name="wh_lc_uploads_section">Uploaded LC papers</string>
     <string name="wh_lc_upload_btn">Upload paper</string>
     <string name="wh_lc_upload_camera">Take photo</string>
-    <string name="wh_lc_upload_file">Choose PDF / Image</string>
+    <string name="wh_lc_upload_file">Choose file</string>
     <string name="wh_lc_upload_label">Paper name (optional)</string>
     <string name="wh_lc_upload_empty">No scanned LC papers uploaded yet.</string>
     <string name="wh_lc_upload_too_big">File could not be read or is larger than 10 MB.</string>
@@ -1174,4 +1174,28 @@
     <string name="inv_open_project">Open project</string>
     <string name="inv_ask_project">Ask about this project</string>
     <string name="inv_details">Details</string>
+    <!-- CEO test fixes (2026-12-10) -->
+    <string name="info_tip_title">What this means</string>
+    <string name="investment_totals_info">Capital at work is the money working in groups and projects right now. The Investment tile on the home page shows the same figure. Total invested is all the money investors have ever put in, including money already paid back.</string>
+    <string name="company_one">Company</string>
+    <string name="form_missing">Fill in: %1$s</string>
+    <string name="bento_payouts">Payouts</string>
+    <string name="bento_capital">Capital back</string>
+    <string name="todo_pending_money">Money to confirm (investments waiting)</string>
+    <string name="todo_kyc">KYC waiting for review</string>
+    <string name="todo_proposals">Profit proposals to approve</string>
+    <string name="todo_payouts">Payouts still to send</string>
+    <string name="todo_capital_returns">Capital to pay back (due within 7 days)</string>
+    <string name="todo_bank_accounts">Bank accounts to approve</string>
+    <string name="todo_requests">Investor requests to answer</string>
+    <string name="todo_support">Support messages to answer</string>
+    <string name="remove_money_warning">This money is taken off the waiting list. This cannot be undone.</string>
+    <string name="wh_search_imports">Search by PO number, supplier or LC</string>
+    <string name="wh_search_lc">Search by LC number, PO or supplier</string>
+    <string name="wh_search_shipments">Search by shipment, PO or container number</string>
+    <string name="wh_search_suppliers">Search by supplier name</string>
+    <string name="wh_search_products">Search by product name or SKU</string>
+    <string name="timeline_no_project">No project yet</string>
+    <string name="timeline_last_ended">Last project ended %1$s</string>
+    <string name="documents_search">Search by person, project or paper</string>
 </resources>

@@ -509,6 +509,20 @@ class MobileAppApiTest extends TestCase
             ->assertStatus(422)->assertJsonPath('error', 'refused');
     }
 
+    public function test_office_to_do_lines_come_back_in_the_apps_language(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $investor = $this->investor($company, '01711000202', 'Rima');
+        $this->pendingInvestment($company, $investor, 50000);
+        $token = $this->tokenFor($this->staffOf($company, 'super_admin'));
+
+        $line = fn (array $headers): ?string => collect($this->getJson('/api/v1/app/office/home', $headers)->assertOk()->json('todo'))
+            ->firstWhere('key', 'pending_money')['label'] ?? null;
+
+        $this->assertSame(__('Money to confirm (investments waiting)', [], 'bn'), $line($this->bearer($token) + ['Accept-Language' => 'bn']));
+        $this->assertSame('Money to confirm (investments waiting)', $line($this->bearer($token) + ['Accept-Language' => 'en']));
+    }
+
     public function test_removing_waiting_money_needs_a_reason(): void
     {
         $company = $this->imsCompany('Alpha');

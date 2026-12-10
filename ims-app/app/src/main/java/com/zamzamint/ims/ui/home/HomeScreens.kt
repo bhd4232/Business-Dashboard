@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
@@ -227,7 +228,8 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                     ) {
                         val online = home.websiteOnline
                         if (online == null) StatusPill(soon, PillTone.Neutral)
-                        else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
+                        // A plain status pill, not a switch: the Website page only reads (CEO-019).
+                        else StatusPill(stringResource(if (online) R.string.online else R.string.offline), if (online) PillTone.Lime else PillTone.Red, dot = true, compact = narrow)
                     }
                     CommandTile(
                         stringResource(R.string.tile_office), Icons.Rounded.Checklist, Icons.Rounded.MeetingRoom,
@@ -275,7 +277,7 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     home.todo.forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.pressable { onOpen(CeoArea.Office) }) {
-                            Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            Text(com.zamzamint.ims.ui.pages.todoLabel(item), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
                             StatusPill(item.count.toString(), if (item.tone == "danger") PillTone.Red else PillTone.Lime)
                         }
                     }
@@ -325,7 +327,7 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
     }
 }
 
-enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile, RunningGroups, RunningProjects }
+enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile, RunningGroups, RunningProjects, Companies }
 
 @Composable
 fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
@@ -343,6 +345,9 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         // Documents & agreements are a small icon now (owner, 2026-12-08): groups and investors come first.
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Back at the top as on every inner page (CEO-024).
+            GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack, size = 40.dp)
+            Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.investment_money_title), style = MaterialTheme.typography.titleMedium, color = Ims.TextMuted, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.tile_documents), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
             Spacer(Modifier.width(8.dp))
@@ -353,7 +358,12 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.capital_at_work), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                            // What each total means (CEO-001): the same figure as the Home tile, explained.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.capital_at_work), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                                Spacer(Modifier.width(6.dp))
+                                com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.investment_totals_info), size = 28.dp)
+                            }
                             Text(Money.full(t.capitalAtWork, t.currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         IllustrationPuck(Icons.Rounded.Lock, size = 72.dp, art = "ill_investment_safe")
@@ -393,7 +403,8 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
             SoftCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     data.companies.forEach { c ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // A company opens its own board with what is waiting (CEO-016).
+                        Row(Modifier.fillMaxWidth().pressable { onOpen(InvestmentArea.Companies) }, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Business, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -401,6 +412,7 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
                                 Text(Money.full(c.capitalAtWork, c.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                             }
                             if (c.waiting > 0) StatusPill(stringResource(R.string.waiting_count, c.waiting), PillTone.Amber)
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
                         }
                     }
                 }

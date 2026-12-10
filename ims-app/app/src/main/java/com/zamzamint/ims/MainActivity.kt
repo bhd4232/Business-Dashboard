@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -309,6 +310,12 @@ private val publicRoutes = setOf(Routes.Splash, Routes.Login, Routes.CodeSignIn,
 /** One button of the bottom bar (ARCHITECTURE.md §3.4): at most four, big icon + word. */
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
+/** The signed-in session for this app process only (never written to disk): survives the activity being rebuilt. */
+private object LiveSession {
+    var session: Session? = null
+    var officeMode: OfficeMode = OfficeMode.Owner
+}
+
 private val ownerTabs = listOf(
     Tab(Routes.Ceo, R.string.nav_home, Icons.Rounded.Home),
     Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Rounded.Checklist),
@@ -346,14 +353,20 @@ fun ImsApp() {
     val context = LocalContext.current
     val repo = remember { Repository(context.applicationContext) }
     val nav = rememberNavController()
-    var session by remember { mutableStateOf<Session?>(null) }
+    // Kept in memory across a rebuild of the screen (language change), so a sample or signed-in
+    // person stays on the page they were on instead of going back to sign-in (CEO-011).
+    var session by remember { mutableStateOf(LiveSession.session) }
     // The person's own picture for the header avatar (C10); null = none, shows the initial.
     var myPhoto by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(session?.user?.id) {
         val s = session
         myPhoto = if (s == null || s.sample) null else runCatching { repo.profilePhoto(s)?.asImageBitmap() }.getOrNull()
     }
-    var officeMode by remember { mutableStateOf(OfficeMode.Owner) }
+    var officeMode by remember { mutableStateOf(LiveSession.officeMode) }
+    SideEffect {
+        LiveSession.session = session
+        LiveSession.officeMode = officeMode
+    }
     // The Approvals badge: the office's waiting count from the last home / to-do load.
     var pending by remember { mutableIntStateOf(0) }
     // The investor bell / Notifications badge: unread count from the last home or notifications load.
@@ -587,6 +600,7 @@ fun ImsApp() {
                         InvestmentArea.Projects -> nav.navigate(Routes.Projects)
                         InvestmentArea.Profit -> nav.navigate(Routes.ProfitHub)
                         InvestmentArea.Documents -> nav.navigate(Routes.OfficeDocuments)
+                        InvestmentArea.Companies -> nav.navigate(Routes.AllCompanies)
                     }
                 }
             }
@@ -616,6 +630,7 @@ fun ImsApp() {
                     onSignOut = ::signOut,
                     onBack = null,
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
+                    onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
                 )
             }
             composable(Routes.Profile) {
@@ -746,6 +761,18 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                )
+            }
+            composable("${Routes.Updates}/write/{project}", arguments = listOf(navArgument("project") { type = NavType.LongType })) { e ->
+                val s = session ?: return@composable
+                UpdatesScreen(
+                    s,
+                    load = { repo.updates(s) },
+                    write = { company, form -> repo.writeUpdate(s, company, form) },
+                    show = { row -> repo.showUpdate(s, row) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    writeFor = e.arguments?.getLong("project"),
                 )
             }
             composable(Routes.Feed) {
@@ -1231,7 +1258,7 @@ fun ImsApp() {
             }
             composable(Routes.OfficeDocuments) {
                 val s = session ?: return@composable
-                DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back)
+                DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back, searchable = true)
             }
             // O22 Investor groups (owner, 2026-12-08).
             composable("${Routes.Groups}?status={status}", arguments = statusArg) { e ->
@@ -1262,7 +1289,7 @@ fun ImsApp() {
                     load = { repo.project(s, company, id) },
                     download = { doc -> repo.downloadOfficeDocument(s, doc) },
                     onOpenInvestor = { c, i -> nav.navigate("investors/$c/$i") },
-                    onWriteUpdate = { nav.navigate(Routes.Updates) },
+                    onWriteUpdate = { project -> nav.navigate("${Routes.Updates}/write/$project") },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenGroup = { c, g -> nav.navigate("groups/$c/$g") },

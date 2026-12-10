@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -182,6 +183,21 @@ fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = Ims.Ink, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** ⓘ button: help text is never printed as grey text, it opens from this icon (DESIGN.md §1). */
+@Composable
+fun InfoTipButton(text: String, title: String? = null, size: Dp = 32.dp) {
+    val open = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    GlassIconButton(Icons.Rounded.Info, stringResource(R.string.info_tip_title), { open.value = true }, size)
+    if (open.value) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open.value = false },
+            title = { Text(title ?: stringResource(R.string.info_tip_title)) },
+            text = { Text(text) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { open.value = false }) { Text(stringResource(android.R.string.ok)) } },
+        )
     }
 }
 

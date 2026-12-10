@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -51,6 +53,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.SoftChip
+import com.zamzamint.ims.ui.components.SoftSearchField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Work
@@ -165,7 +170,8 @@ fun PageFrame(
                     title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 )
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.CenterEnd) {
+                // At least 48 dp, wider when a page has two buttons, so none is pushed off the screen (CEO-022).
+                Box(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
                     when {
                         action != null -> action()
                         artId != 0 -> Image(painterResource(artId), contentDescription = null, modifier = Modifier.size(48.dp))
@@ -360,11 +366,18 @@ fun OfficeWorkScreen(
                         MetricTile(count("requests").toString(), stringResource(R.string.bento_requests), Icons.Rounded.Forum, Pastel.Peach, Modifier.weight(1f), inline = false, onClick = onRequests)
                     }
                 }
+                // Payouts and capital returns too, so the tiles add up to the number above (CEO-002).
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MetricTile(count("payouts").toString(), stringResource(R.string.bento_payouts), Icons.Rounded.AccountBalance, Pastel.Lime, Modifier.weight(1f), onClick = onSettlements)
+                        MetricTile(count("capital_returns").toString(), stringResource(R.string.bento_capital), Icons.Rounded.Savings, Pastel.Amber, Modifier.weight(1f), onClick = onCapital)
+                    }
+                }
                 item { SoftSection(stringResource(R.string.todo_section)) }
                 if (items.isEmpty()) item { EmptyBento(stringResource(R.string.approvals_all_clear), "ill_approvals") }
                 items(items) { item ->
                     val (icon, tone) = todoLook(item.key)
-                    SoftListRow(icon, tone, item.label, onClick = { open(item.key) }, trailing = { CountBubble(item.count, danger = item.tone == "danger") })
+                    SoftListRow(icon, tone, todoLabel(item), onClick = { open(item.key) }, trailing = { CountBubble(item.count, danger = item.tone == "danger") })
                 }
                 item { SoftSection(stringResource(R.string.more_office_work)) }
                 val more = listOf(
@@ -385,6 +398,23 @@ fun OfficeWorkScreen(
             }
         }
     }
+}
+
+/**
+ * The to-do line's words in the app's own language (CEO-011): the known keys come from the
+ * app's strings, any other line keeps the server's text.
+ */
+@Composable
+fun todoLabel(item: TodoItem): String = when (item.key) {
+    "pending_money" -> stringResource(R.string.todo_pending_money)
+    "kyc" -> stringResource(R.string.todo_kyc)
+    "proposals" -> stringResource(R.string.todo_proposals)
+    "payouts" -> stringResource(R.string.todo_payouts)
+    "capital_returns" -> stringResource(R.string.todo_capital_returns)
+    "bank_accounts" -> stringResource(R.string.todo_bank_accounts)
+    "requests" -> stringResource(R.string.todo_requests)
+    "support" -> stringResource(R.string.todo_support)
+    else -> item.label
 }
 
 /** Icon and pastel for each Office-work line (the web's to-do keys). */
@@ -615,6 +645,9 @@ fun MoneyScreen(
             title = { Text(stringResource(R.string.remove)) },
             text = {
                 Column {
+                    // Says plainly that this cannot be undone (CEO-017).
+                    Text(stringResource(R.string.remove_money_warning), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(stringResource(R.string.remove_reason)) }, modifier = Modifier.fillMaxWidth())
                     if (reason.isNotEmpty() && tooShort) Text(stringResource(R.string.remove_reason_short), color = Ims.Red, style = MaterialTheme.typography.labelMedium)
                 }
@@ -831,12 +864,31 @@ fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, o
 
 /** I6 Documents: tap to download into the app's private cache and open. */
 @Composable
-fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit) {
+fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit, searchable: Boolean = false) {
     val open = rememberDocumentOpener(download)
+    // The office's list can be long: search by person, project or paper, and pick a paper type (CEO-023).
+    var query by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf<String?>(null) }
     PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
-        Loadable(load, onSignedOut) { rows ->
+        Loadable(load, onSignedOut) { all ->
+            val rows = all.filter { d ->
+                (kind == null || d.label == kind) &&
+                    (query.isBlank() || d.label.contains(query, true) || d.about.contains(query, true) || d.company.contains(query, true))
+            }
             CardList(rows, header = {
-                BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                    if (searchable) {
+                        SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
+                        val kinds = all.map { it.label }.distinct().sorted()
+                        if (kinds.size > 1) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SoftChip(stringResource(R.string.filter_all), kind == null, onClick = { kind = null })
+                                kinds.forEach { k -> SoftChip(k, kind == k, onClick = { kind = k }) }
+                            }
+                        }
+                    }
+                }
             }) { d -> DocumentLine(d, open) }
         }
     }
