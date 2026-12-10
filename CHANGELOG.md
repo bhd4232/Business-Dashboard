@@ -1,6 +1,8 @@
 ## [Unreleased]
 
-**Release type:** Minor/Feature Update
+## [2.162.0] - 2026-12-10
+
+**Release type:** Minor Feature Update
 
 ### Added
 
@@ -14,7 +16,6 @@
 ### Technical Notes
 
 - Scan returns: `App\Filament\Pages\ScanReturns` + `resources/views/filament/pages/scan-returns.blade.php`; the stock logic moved unchanged from `PutReturnedGoodsBackInStockAction` into `App\Services\ReturnedGoodsService` (`lines()`, `checkIn()`, `markParcelReceived()`), which the action and the page share. `CourierReturn` gets the statuses `expected` / `received` (a plain string column, no migration) and `OPEN_STATUSES`. `CourierService::expectReturnedParcel()` (called from `updateStatus()`) makes the record once per booking; `syncOrderDeliveryStatus()` cancels the order only for a courier-reported Cancelled (`$providerStatus !== null`). Tests: `tests/Feature/ScanReturnsTest.php`.
-
 ## [2.161.0] - 2026-12-10
 
 **Release type:** Minor Feature Update
