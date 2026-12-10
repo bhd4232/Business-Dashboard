@@ -1303,4 +1303,10 @@
     <string name="fin_pdf_made_on">Made on</string>
     <string name="fin_pdf_what">What</string>
     <string name="fin_pdf_amount">Amount</string>
+    <!-- Clean CEO home, Approvals company tabs, All/New notification tabs (owner 2026-12-10) -->
+    <string name="home_tile_email">E-mail</string>
+    <string name="home_tile_add_investor">Add new investor</string>
+    <string name="approvals_waiting_line">%1$d waiting</string>
+    <string name="notif_tab_all">All · %1$d</string>
+    <string name="notif_tab_new">New · %1$d</string>
 </resources>

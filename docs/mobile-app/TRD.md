@@ -34,7 +34,7 @@
 | GET | `me` | কে, কোন role, কোন company, অনুমতির তালিকা | ১ |
 | GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
-| GET | `office/home` | CEO Home-এর সংখ্যা | ১ |
+| GET | `office/home` | CEO Home-এর সংখ্যা; `todo` (যোগফল) আর `todo_by_company` (company ধরে, `office/todo`-র `by_company`-র মতো, 2026-12-10) | ১ |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | POST | `join/info`, `join/code/send`, `join/code/verify`, `join/complete` | C6 invite-link join (no sign-in; token in the body) | — |
 | GET / POST / DELETE | `profile/photo` | the person's own picture (C10); POST is multipart `photo` | ১ |
@@ -52,7 +52,7 @@
 | POST | `office/investors/{company}/{id}/nominees` JSON `nominees[]` (name, relation, phone, nid, address, share_percent) | ওয়েবের "Edit nominees": পুরো তালিকা একসাথে বদলায়, সর্বোচ্চ ৫, একাধিক হলে ভাগ = ১০০ (`NomineeService`); কোম্পানি ইনভেস্টর হলে 422 | ✅ ৩ |
 | POST | `office/projects/{company}` JSON: name, deal_reference, duration_type, trade_cycle_days, start_date, end_date, target_amount, investor/channel_partner/company_share_percent, status, description | ওয়েবের New project; কোড সেভে তৈরি; ভাগ = ১০০; "settled" দেওয়া যায় না; ফান্ড সোর্স ইত্যাদি ওয়েবে | ✅ ৩ |
 | GET | `office/documents`, `office/documents/{company}/{id}/download` | সব ইনভেস্টমেন্ট কাগজ (ইনভেস্টর ও প্রজেক্টের), ডাউনলোড audit log-এ লেখা হয়; অনুমতি `investments.manage` | ✅ ৩ |
-| GET | `office/todo` | অপেক্ষার কাজ ও সংখ্যা | ✅ ১ |
+| GET | `office/todo` | অপেক্ষার কাজ ও সংখ্যা (`items`, সব company যোগ করে); 2026-12-10 থেকে `by_company` — একই লাইন company ধরে ধরে (`company_id`, `company_name`, `items[]`; শুধু যে company-তে কিছু অপেক্ষায়), Approvals-এর company ট্যাবের জন্য | ✅ ১ |
 | GET | `office/money` | যে টাকা নিশ্চিত হওয়ার অপেক্ষায় (web-এর `PendingMoney`-এর একই নিয়মে দেখা) | ✅ ১ |
 | POST | `office/money/{company}/{deposit\|investment}/{id}/confirm`, `…/remove` {reason} | টাকা এসেছে / বাদ (`MoneyConfirmationService`, অনুমতি `ims.investments.confirm`) | ✅ ১ |
 | GET | `office/notifications` | স্টাফের নিজের notification | ✅ ১ |

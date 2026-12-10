@@ -1035,10 +1035,34 @@ object SampleData {
             TodoItem("support", "Support messages to answer", 2, "info", daysAgo(0)),
             TodoItem("requests", "Investor requests to answer", 2, "info", daysAgo(1)),
         )
+    // The same lines split over the two sample companies, so the Approvals company tabs can be seen;
+    // each key adds up to the summed line above.
+    private val todoByCompany = listOf(
+        TodoCompany(
+            1, "Sample Company",
+            listOf(
+                TodoItem("pending_money", "Money to confirm (investments waiting)", 1, "warning", daysAgo(2), 1, "Sample Company"),
+                TodoItem("kyc", "KYC waiting for review", 1, "warning", daysAgo(4), 1, "Sample Company"),
+                TodoItem("proposals", "Profit proposals to approve", 1, "warning", daysAgo(1), 1, "Sample Company"),
+                TodoItem("payouts", "Payouts still to send", 2, "warning", daysAgo(3), 1, "Sample Company"),
+                TodoItem("support", "Support messages to answer", 1, "info", daysAgo(0), 1, "Sample Company"),
+            ),
+        ),
+        TodoCompany(
+            2, "Second Company",
+            listOf(
+                TodoItem("proposals", "Profit proposals to approve", 1, "warning", daysAgo(0), 2, "Second Company"),
+                TodoItem("capital_returns", "Capital to pay back (due within 7 days)", 1, "warning", null, 2, "Second Company"),
+                TodoItem("support", "Support messages to answer", 1, "info", daysAgo(0), 2, "Second Company"),
+                TodoItem("requests", "Investor requests to answer", 2, "info", daysAgo(1), 2, "Second Company"),
+            ),
+        ),
+    )
     val ceoHome = CeoHome(
         investmentPool = "3200000.00",
         officePending = todo.sumOf { it.count },
         todo = todo,
+        todoByCompany = todoByCompany,
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,

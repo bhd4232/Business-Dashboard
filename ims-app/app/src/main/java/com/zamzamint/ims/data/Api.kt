@@ -183,7 +183,24 @@ data class TokenResponse(val token: String, val message: String? = null)
 data class ApiErrorBody(val error: String? = null, val message: String? = null, @SerialName("retry_after") val retryAfter: Int? = null)
 
 @Serializable
-data class TodoItem(val key: String, val label: String, val count: Int, val tone: String = "info", @SerialName("oldest_at") val oldestAt: String? = null)
+data class TodoItem(
+    val key: String,
+    val label: String,
+    val count: Int,
+    val tone: String = "info",
+    @SerialName("oldest_at") val oldestAt: String? = null,
+    // Set on the per-company lines (todo_by_company); null on the summed "All" lines.
+    @SerialName("company_id") val companyId: Long? = null,
+    @SerialName("company_name") val companyName: String? = null,
+)
+
+/** One company's waiting lines, for the Approvals company tabs (owner 2026-12-10). Only companies with something waiting. */
+@Serializable
+data class TodoCompany(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String,
+    val items: List<TodoItem> = emptyList(),
+)
 
 /** One alert of the business-health card (CEO-007/025): key = port_overdue, imports_late, out_of_stock, low_stock, approvals_overdue, capital_due. */
 @Serializable
@@ -210,6 +227,7 @@ data class CeoHome(
     @SerialName("investment_pool") val investmentPool: String,
     @SerialName("office_pending") val officePending: Int,
     val todo: List<TodoItem> = emptyList(),
+    @SerialName("todo_by_company") val todoByCompany: List<TodoCompany> = emptyList(),
     // null until phase 3 (Warehouse / Website): the tile shows "soon".
     @SerialName("warehouse_in_stock") val warehouseInStock: Boolean? = null,
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,

@@ -1298,4 +1298,10 @@
     <string name="fin_pdf_made_on">তৈরির তারিখ</string>
     <string name="fin_pdf_what">বিবরণ</string>
     <string name="fin_pdf_amount">পরিমাণ</string>
+    <!-- Clean CEO home, Approvals company tabs, All/New notification tabs (owner 2026-12-10) -->
+    <string name="home_tile_email">ই-মেইল</string>
+    <string name="home_tile_add_investor">নতুন ইনভেস্টর যোগ</string>
+    <string name="approvals_waiting_line">%1$dটি অপেক্ষায়</string>
+    <string name="notif_tab_all">সব · %1$d</string>
+    <string name="notif_tab_new">নতুন · %1$d</string>
 </resources>

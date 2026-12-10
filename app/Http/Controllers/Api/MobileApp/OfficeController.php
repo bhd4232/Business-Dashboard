@@ -48,6 +48,8 @@ class OfficeController extends Controller
             'investment_pool' => $this->money($totals[$currency]['capital_at_work'] ?? 0),
             'office_pending' => array_sum(array_column($todo, 'count')),
             'todo' => $todo,
+            // The same lines, company by company, for the Approvals company tabs (owner 2026-12-10).
+            'todo_by_company' => $this->todoByCompany($rows),
             'warehouse_in_stock' => $inStock,
             'warehouse_in_transit' => $inTransit,
             'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
@@ -289,12 +291,12 @@ class OfficeController extends Controller
         ]);
     }
 
-    /** O7 the to-do list, all companies together. */
+    /** O7 the to-do list, all companies together, plus the same lines company by company. */
     public function todoList(Request $request): JsonResponse
     {
         [$rows] = $this->read($request);
 
-        return response()->json(['ok' => true, 'items' => $this->todo($rows)]);
+        return response()->json(['ok' => true, 'items' => $this->todo($rows), 'by_company' => $this->todoByCompany($rows)]);
     }
 
     /** C8 Notifications: the staff member's own (the bell of the web panels), newest first. */
@@ -384,6 +386,50 @@ class OfficeController extends Controller
         }
 
         return array_values($items);
+    }
+
+    /**
+     * The same "what to do today" lines, kept per company (no adding together), for the
+     * Approvals company tabs. Only companies with something waiting are listed, and only
+     * lines with a count; the rows come from the same reader and the same open companies
+     * as todo(), so no company this person may not open can appear.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{company_id: int, company_name: string, items: list<array<string, mixed>>}>
+     */
+    protected function todoByCompany(array $rows): array
+    {
+        $companies = [];
+
+        foreach ($rows as $row) {
+            $items = [];
+
+            foreach ($row['waiting'] as $line) {
+                if ((int) $line['count'] <= 0) {
+                    continue;
+                }
+
+                $items[] = [
+                    'key' => (string) $line['key'],
+                    'label' => (string) $line['label'],
+                    'count' => (int) $line['count'],
+                    'tone' => (string) $line['tone'],
+                    'oldest_at' => $line['oldest_at'] ?? null,
+                    'company_id' => (int) $row['company']->getKey(),
+                    'company_name' => (string) $row['company']->name,
+                ];
+            }
+
+            if ($items !== []) {
+                $companies[] = [
+                    'company_id' => (int) $row['company']->getKey(),
+                    'company_name' => (string) $row['company']->name,
+                    'items' => $items,
+                ];
+            }
+        }
+
+        return $companies;
     }
 
     protected function money(float|int|string $value): string

@@ -572,6 +572,7 @@ fun ImsApp() {
                         CeoArea.Feed -> nav.navigate(Routes.Feed)
                         CeoArea.Invites -> nav.navigate(Routes.Invites)
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
+                        CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -730,7 +731,7 @@ fun ImsApp() {
                 }
                 OfficeWorkScreen(
                     s,
-                    load = { repo.ceoHome(s).also { pending = it.officePending }.todo },
+                    load = { repo.ceoHome(s).also { pending = it.officePending } },
                     onSignedOut = ::signedOut,
                     onBack = null,
                     onMoney = { nav.navigate(Routes.Money) },
@@ -746,7 +747,6 @@ fun ImsApp() {
                     onFeed = { nav.navigate(Routes.Feed) },
                     onInvites = { nav.navigate(Routes.Invites) },
                     onCompanies = { nav.navigate(Routes.AllCompanies) },
-                    toolsOnHome = officeHomeRoute == Routes.Ceo,
                 )
             }
             composable(Routes.Settlements) {
