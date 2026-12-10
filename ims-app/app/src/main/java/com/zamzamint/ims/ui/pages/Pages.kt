@@ -149,8 +149,19 @@ fun PageFrame(
     onBack: (() -> Unit)?,
     art: String? = null,
     action: (@Composable () -> Unit)? = null,
+    /** A plain-words explanation of the page's trade or money term, behind an ⓘ in the header (CEO-010/027). */
+    info: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val pageAction: (@Composable () -> Unit)? = if (info == null) action else {
+        {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.zamzamint.ims.ui.components.InfoTipButton(info, title, 40.dp)
+                action?.invoke()
+            }
+        }
+    }
+    @Suppress("NAME_SHADOWING") val action = pageAction
     if (LocalFinLook.current) return FinLookFrame(title, session, onBack, action, content)
     if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
@@ -375,9 +386,16 @@ fun OfficeWorkScreen(
                 }
                 item { SoftSection(stringResource(R.string.todo_section)) }
                 if (items.isEmpty()) item { EmptyBento(stringResource(R.string.approvals_all_clear), "ill_approvals") }
-                items(items) { item ->
+                // Oldest first, with how long it has waited; red past the 2-day target (CEO-017, usual ERP approval SLA).
+                items(items.sortedByDescending { waitingDays(it.oldestAt) ?: -1L }) { item ->
                     val (icon, tone) = todoLook(item.key)
-                    SoftListRow(icon, tone, todoLabel(item), onClick = { open(item.key) }, trailing = { CountBubble(item.count, danger = item.tone == "danger") })
+                    val days = waitingDays(item.oldestAt)
+                    SoftListRow(
+                        icon, tone, todoLabel(item),
+                        subtitle = days?.let { when (it) { 0L -> stringResource(R.string.waiting_today); 1L -> stringResource(R.string.waiting_one_day); else -> stringResource(R.string.waiting_days, it.toInt()) } + if (it > 2) " · " + stringResource(R.string.waiting_overdue) else "" },
+                        onClick = { open(item.key) },
+                        trailing = { CountBubble(item.count, danger = item.tone == "danger" || (days ?: 0) > 2) },
+                    )
                 }
                 item { SoftSection(stringResource(R.string.more_office_work)) }
                 val more = listOf(
@@ -672,7 +690,7 @@ fun MoneyScreen(
 
 /** C8 Notifications (list only; push comes in phase 2). All / New is a filter on this phone only. */
 @Composable
-fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?) {
+fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: ((NotificationRow) -> Unit)? = null) {
     var onlyNew by remember { mutableStateOf(false) }
     PageFrame(stringResource(R.string.notifications_title), session, onBack) {
         Loadable(load, onSignedOut) { all ->
@@ -705,7 +723,7 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
                     }
                 }
                 if (rows.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_notifications") }
-                items(rows) { n -> NotificationCard(n) }
+                items(rows) { n -> NotificationCard(n, onOpen?.takeIf { n.target != null }?.let { open -> { open(n) } }) }
             }
         }
     }
@@ -714,10 +732,11 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
 private val notificationTones = listOf(Pastel.Lime, Pastel.Sky, Pastel.Lavender, Pastel.Peach, Pastel.Mint)
 
 @Composable
-private fun NotificationCard(n: NotificationRow) {
+private fun NotificationCard(n: NotificationRow, onClick: (() -> Unit)? = null) {
     // A gentle colour per message, so the list does not read as one grey block.
     val tone = if (n.read) Pastel.Neutral else notificationTones[Math.floorMod(n.id.hashCode(), notificationTones.size)]
-    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+    // A notification with a target opens its page (CEO-008).
+    BentoCard(Modifier.fillMaxWidth(), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             PastelBadge(if (n.read) Icons.Rounded.Notifications else Icons.Rounded.NotificationsActive, tone, 46.dp)
             Spacer(Modifier.width(12.dp))
@@ -729,6 +748,7 @@ private fun NotificationCard(n: NotificationRow) {
                 n.createdAt?.let { Text(it.take(16).replace('T', ' '), fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
+            if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }

@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section B |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/49-investment-documents.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -46,3 +46,5 @@ With 50 or 100 investors, scrolling an unsearchable document list to find one pe
 - How it was checked:
 
 2026-12-10 (Claude): Partly done: office Documents has a search box and paper-type chips; the investor address has its own "Address" label. Still open: showing payout account details on the investor page needs that data from the server (owner decision on what to show).
+
+2026-12-10 (b) (Claude): The investor page lists every payout account: bank or bKash/Nagad/Rocket, account name, main account, and its approved/waiting status. The number is masked to the last 4 digits ("•••• 7788"), as banks and ERPs show it. Investor ID stays masked on purpose (privacy). Call / WhatsApp buttons were added next to the phone number.

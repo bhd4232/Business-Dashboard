@@ -154,6 +154,7 @@ import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
 import com.zamzamint.ims.ui.pages.MoreScreen
 import com.zamzamint.ims.ui.pages.NotificationsScreen
+import com.zamzamint.ims.ui.pages.BusinessHealthScreen
 import com.zamzamint.ims.ui.pages.OfficeWorkScreen
 import com.zamzamint.ims.ui.pages.ProfileScreen
 import com.zamzamint.ims.ui.pages.ProjectDetailScreen
@@ -242,6 +243,7 @@ private object Routes {
     const val Feed = "feed"
     const val Invites = "invites"
     const val AllCompanies = "all-companies"
+    const val Health = "business-health"
     const val Orders = "orders"
     const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
@@ -527,7 +529,8 @@ fun ImsApp() {
                     when (area) {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
-                        CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
+                        CeoArea.Investment -> nav.navigate(Routes.Investment)
+                        CeoArea.Dashboard -> nav.navigate(Routes.Health)
                         CeoArea.Warehouse -> nav.navigate(Routes.Warehouse)
                         CeoArea.Website -> nav.navigate(Routes.Website)
                         CeoArea.Inbox -> nav.navigate(Routes.Inbox)
@@ -543,6 +546,17 @@ fun ImsApp() {
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                    }
+                }
+            }
+            // CEO-006/007/025: the all-business health page (hub and "Go to Dashboard").
+            composable(Routes.Health) {
+                val s = session ?: return@composable
+                BusinessHealthScreen(s, load = { repo.ceoHome(s) }, onSignedOut = ::signedOut, onBack = back) { area ->
+                    when (area) {
+                        "imports", "stock" -> nav.navigate(Routes.Warehouse)
+                        "capital" -> nav.navigate(Routes.Capital)
+                        else -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                     }
                 }
             }
@@ -1316,7 +1330,14 @@ fun ImsApp() {
                     StaffNotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut)
                     return@composable
                 }
-                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
+                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null) { n ->
+                    when (n.target) {
+                        "approvals" -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
+                        "proposals" -> nav.navigate(Routes.Proposals)
+                        "warehouse" -> nav.navigate(Routes.Warehouse)
+                        "courier" -> nav.navigate(Routes.Courier)
+                    }
+                }
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable

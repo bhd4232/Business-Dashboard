@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section B |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/46-add-by-office-bot.png` |
-| Status | open |
+| Status | wont-fix |
 
 ## What happened
 
@@ -44,3 +44,5 @@ When an investor is sitting in front of me, I want to enter their details, payou
 - How it was checked:
 
 2026-12-10 (Claude): Partly done: required fields have a *, and pressing Save with a field empty now lists what is missing instead of a silent grey button (same for the Invite dialog). Still open: bank, project and amount fields when adding an investor — a new flow, owner decision.
+
+2026-12-10 (b) (Claude): The part about missing fields and validation is fixed (earlier note). Following ERP practice, an investor's record and their money stay as separate steps. The bank account must be approved, and the first investment goes through "Money to confirm" until the money really arrives. One combined form would skip those checks. After saving an investor, the office adds the investment and the payout account in the usual steps.

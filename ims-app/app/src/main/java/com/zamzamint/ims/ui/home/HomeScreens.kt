@@ -209,8 +209,11 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                             val inStock: @Composable () -> Unit = {
                                 StatusPill(stringResource(R.string.in_stock), if (home.warehouseInStock) PillTone.Lime else PillTone.Neutral, dot = true, compact = narrow)
                             }
+                            // Late or stuck imports turn the second pill red with a count (CEO-007).
+                            val problems = home.health?.alerts.orEmpty().filter { it.key == "port_overdue" || it.key == "imports_late" }.sumOf { it.count }
                             val inTransit: @Composable () -> Unit = {
-                                StatusPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) PillTone.Amber else PillTone.Neutral, dot = true, compact = narrow)
+                                if (problems > 0) StatusPill(stringResource(R.string.late_pill, problems), PillTone.Red, dot = true, compact = narrow)
+                                else StatusPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) PillTone.Amber else PillTone.Neutral, dot = true, compact = narrow)
                             }
                             if (narrow) {
                                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { inStock(); inTransit() }
@@ -246,6 +249,11 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
             CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) })
         }
         Spacer(Modifier.height(22.dp))
+        // Business health first: is everything fine, or what is the one thing to handle (CEO-025).
+        if (home.health != null) {
+            com.zamzamint.ims.ui.pages.HealthCard(home) { onOpen(CeoArea.Dashboard) }
+            Spacer(Modifier.height(14.dp))
+        }
         SoftCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HealthBars(Modifier.size(width = 40.dp, height = 40.dp))
@@ -268,7 +276,8 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
         Spacer(Modifier.height(8.dp))
         OfficeToolGrid(onOpen)
         Spacer(Modifier.height(16.dp))
-        InkButton(stringResource(R.string.go_to_dashboard), onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.fillMaxWidth())
+        // The hub and this button open the all-business health page, not the Investment Center (CEO-006).
+        InkButton(stringResource(R.string.go_to_dashboard), onClick = { onOpen(CeoArea.Dashboard) }, modifier = Modifier.fillMaxWidth())
         if (home.todo.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.to_do_title), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
@@ -277,7 +286,10 @@ private fun CeoBody(home: CeoHome, onOpen: (CeoArea) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     home.todo.forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.pressable { onOpen(CeoArea.Office) }) {
-                            Text(com.zamzamint.ims.ui.pages.todoLabel(item), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(com.zamzamint.ims.ui.pages.todoLabel(item), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+                                com.zamzamint.ims.ui.pages.WaitingPill(item.oldestAt, home.health?.approvalSlaDays ?: 2)
+                            }
                             StatusPill(item.count.toString(), if (item.tone == "danger") PillTone.Red else PillTone.Lime)
                         }
                     }

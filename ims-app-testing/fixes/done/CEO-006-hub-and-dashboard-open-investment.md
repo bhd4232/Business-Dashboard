@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section A |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/08-business-command-hub.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -43,3 +43,5 @@ When I am already on the "Executive Command Center" and tap "Business Command" o
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: Owner decides what the all-company dashboard should show, or whether to rename the button.
+
+2026-12-10 (b) (Claude): The hub and "Go to Dashboard" now open a new Business health page for all companies: today's sales, one traffic light each for Imports, Stock, Approvals and Capital back, and every alert. Each row opens its area.

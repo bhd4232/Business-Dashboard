@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section B, E, H |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/40-investor-detail-top.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -42,3 +42,5 @@ When an investment receipt looks unclear or a shipment is delayed, my first inst
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: Idea — owner decides.
+
+2026-12-10 (b) (Claude): Call and WhatsApp buttons were added next to the investor's phone, the supplier on an import, and each supplier in the Suppliers list. Call opens the dialler with the number filled in; Bangladeshi numbers get 880 for WhatsApp. Inline one-tap approval was left out on purpose: money approvals open their review screen first. The oldest items are now shown first with their age (CEO-017).

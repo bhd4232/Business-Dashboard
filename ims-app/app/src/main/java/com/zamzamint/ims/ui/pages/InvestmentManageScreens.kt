@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -233,7 +235,11 @@ fun InvestorFullScreen(
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) }
-                        d.phone?.let { Line(stringResource(R.string.investor_field_phone), it) }
+                        d.phone?.let {
+                            Line(stringResource(R.string.investor_field_phone), it)
+                            // Call / WhatsApp the investor in one tap (CEO-026).
+                            com.zamzamint.ims.ui.components.PhoneActions(it)
+                        }
                         d.email?.let { Line(stringResource(R.string.investor_field_email), it) }
                         d.investorId?.let { Line(stringResource(R.string.investor_field_id), it) }
                         if (d.isCompany) Line(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company))
@@ -244,8 +250,27 @@ fun InvestorFullScreen(
                         d.guardianName?.let { Line(stringResource(R.string.investor_field_guardian), it) }
                         d.dateOfBirth?.let { Line(stringResource(R.string.kyc_date_of_birth), it) }
                         d.address?.let { Line(stringResource(R.string.investor_field_address), it) }
-                        Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
+                        if (d.payoutAccounts.isEmpty()) Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
                         if (d.company.isNotBlank()) Line(stringResource(R.string.company_label), d.company)
+                    }
+                }
+
+                // The payout accounts themselves, number masked to the last 4 digits (CEO-023).
+                if (d.payoutAccounts.isNotEmpty()) {
+                    SoftSection(stringResource(R.string.investor_bank_accounts))
+                    d.payoutAccounts.forEach { a ->
+                        SoftListRow(
+                            if (a.type == "mfs") Icons.Rounded.PhoneAndroid else Icons.Rounded.AccountBalance,
+                            when (a.status) { "approved" -> Pastel.Lime; "pending" -> Pastel.Amber; "rejected" -> Pastel.Rose; else -> Pastel.Neutral },
+                            listOfNotNull(a.provider.ifBlank { null }, a.numberMasked).joinToString("  "),
+                            subtitle = listOfNotNull(a.accountName, if (a.isDefault) stringResource(R.string.account_default) else null).joinToString(" · ").ifBlank { null },
+                            trailing = {
+                                StatusPill(
+                                    stringResource(when (a.status) { "approved" -> R.string.account_approved; "pending" -> R.string.account_pending; "rejected" -> R.string.account_rejected; else -> R.string.account_pending }),
+                                    when (a.status) { "approved" -> PillTone.Lime; "rejected" -> PillTone.Red; else -> PillTone.Amber }, compact = true,
+                                )
+                            },
+                        )
                     }
                 }
 

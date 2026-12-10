@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section A, H |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/02-home-top.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -44,3 +44,5 @@ As a busy CEO between meetings, one 5-second glance at Home should tell me if ev
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: Idea — owner decides.
+
+2026-12-10 (b) (Claude): A Business health card on Home shows the overall status, the top 3 alerts in plain words, and today's sales (amount and number of orders, per currency). Tapping it opens the full Business health page.

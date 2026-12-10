@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: Business health, late imports, approval ages (ERP rules)
+
+- **Reason:** Owner (Bangla): for the points that needed a decision, follow how industrial ERPs do it (e.g. when a shipment counts as late, how health is measured), and report only what is still left.
+- **Rules chosen (recorded in `docs/mobile-app/CONTEXT.md`):** late = ETA passed and not yet at the port; stuck at the port = more than 4 free days (Chattogram); approvals overdue after 2 days (48-hour target); stock red when a product with a re-order level is out, amber at/below the level; capital amber when due within 7 days; overall = worst area. Constants in `App\Ims\Warehouse\ImportAlerts`.
+- **Server:** new `app/Ims/Warehouse/ImportAlerts.php`; `OfficeWarehouseController` (home: `late_count`, `port_overdue_count`, `money_in_imports`, problems sorted first; rows and detail carry the alert fields); `OfficeController` (`health`, `sales_today`; notifications `target` + `company_id`); `OwnerTodo::items()` adds `oldest_at`; `OfficeRecordsController` investor detail adds masked `payout_accounts`; `viewData.app_target` on `SendOwnerDigest`, `WarnLateShipments`, `ProposalService`, `CourierAlertService`. Tests: 3 new in `MobileAppApiTest` / `MobileAppWarehouseTest`.
+- **App:** new `ui/pages/BusinessHealth.kt` (card, page, waiting pill), `ui/components/PhoneActions.kt`; `PageFrame(info = …)` for ⓘ term tips; Home, Approvals, Notifications, Warehouse Center, import detail, Suppliers, investor detail; `Routes.Health`; sample data matches the server rules; investor sample notifications are the investor's own (INV-003). 50 new strings in English and Bangla.
+- **Fix files:** CEO-006/007/008/010/017/023/025/026/027 and INV-003 → `fixes/done/`; CEO-009 and CEO-013 → `fixes/wont-fix/` with the ERP reason. INV-001…013 (Gemini's investor run, other than INV-003) are still open and not part of this change.
+- **Verification:** `assembleDebug` passes; phone (Nokia G10, Sample mode): Home health card, Business health page from the hub, Warehouse money/late/stuck, Approvals ages checked; the investor page, Call buttons and notification taps were not checked on the phone because another tester was using it. `php artisan test --filter="MobileApp|OwnerTodo|TranslationParity|ImsAppStringsParity|InfoTip|OfficeNavigation|OwnerDigest|ShipmentDelay|Proposal|CourierAlert"`: 281 passed; full `php artisan test`: 5687 passed, 16 failed — the same Backup*, R2Backup, SesTracking and OrderSummaryCardPdf tests that need mysql/openssl/symlink tools this Windows machine lacks.
+- **Needs Bangla review:** `health_info`, `wh_alerts_info`, the `term_*` texts.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: fixes from Gemini's CEO test run
 
 - **Reason:** Owner (Bangla): fix what Gemini's CEO test found in `ims-app-testing/fixes/open/`, then give the owner a table of what needs a decision.

@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section G |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/93-notifications.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -43,3 +43,5 @@ Notifications that say "Sample notification." and do nothing when tapped give me
 - How it was checked:
 
 2026-12-10 (Claude): Partly done: sample notifications now have real text instead of placeholders. Still open: tapping a notification should open its page, which needs the server to send a target with each notification (owner decision / separate work).
+
+2026-12-10 (b) (Claude): Notifications now come with a target. The daily to-do list opens Approvals, a late shipment opens Warehouse, a profit proposal opens Proposals and a courier alert opens Courier. Rows that have a target show an arrow and open that page when tapped. Old notifications sent before this change have no target, so they stay as plain text.

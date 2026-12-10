@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
 use App\Ims\Office\AllCompaniesFigures;
+use App\Ims\Warehouse\ImportAlerts;
 use App\Models\Company;
 use App\Models\InvestmentProject;
 use App\Models\InvestorGroup;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ImsOfficeCompanies;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -48,6 +51,8 @@ class OfficeController extends Controller
             'warehouse_in_stock' => $inStock,
             'warehouse_in_transit' => $inTransit,
             'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
+            // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
+            ...$this->health($request, $todo),
             'companies' => count($rows),
             'company_options' => $this->companyOptions($request),
             'selected_company' => $this->selectedCompanyId($request),
@@ -95,6 +100,140 @@ class OfficeController extends Controller
         }
 
         return [$inStock, $inTransit];
+    }
+
+    /**
+     * Business health the way ERP dashboards show it: one traffic light per
+     * area and a short list of alerts, worst first. Rules (owner 2026-12-10,
+     * "as industrial ERPs do"):
+     * - Imports: red when goods sit at the port past the free days, or an import
+     *   is 7+ days past its ETA; amber when any import is past its ETA.
+     * - Stock: red when a product with a re-order level has run out; amber when
+     *   any product is at or below its re-order level.
+     * - Approvals: red when something waited longer than the 48-hour target;
+     *   amber when anything waits.
+     * - Capital: amber when capital has to be paid back within 7 days.
+     * Overall = the worst area. Areas this person may not see are left out.
+     *
+     * @param  list<array{key: string, count: int, oldest_at?: string|null}>  $todo
+     * @return array{health: array<string, mixed>, sales_today: list<array{currency: string, amount: string, orders: int}>}
+     */
+    protected function health(Request $request, array $todo): array
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $today = CarbonImmutable::today();
+        $alerts = [];
+        $areas = [];
+
+        $late = 0;
+        $lateMaxDays = 0;
+        $portOverdue = 0;
+        $portMaxDays = 0;
+        $lowStock = 0;
+        $outOfStock = 0;
+        $sales = [];
+
+        $canImports = $user->hasPermission('purchasing.view');
+        $canStock = $user->hasPermission('inventory.view');
+        $canSales = $user->hasPermission('sales.view');
+
+        foreach ($this->openCompanies($request) as $company) {
+            $currency = strtoupper((string) ($company->currency ?: 'BDT'));
+            $this->context->within($company, function () use ($canImports, $canStock, $canSales, $today, $currency, &$late, &$lateMaxDays, &$portOverdue, &$portMaxDays, &$lowStock, &$outOfStock, &$sales): void {
+                if ($canImports) {
+                    $open = Purchase::query()->with(ImportAlerts::RELATIONS)->whereIn('status', OfficeWarehouseController::IN_TRANSIT_STATUSES)->get();
+                    foreach ($open as $purchase) {
+                        $alert = ImportAlerts::for($purchase, $today);
+                        if ($alert['late']) {
+                            $late++;
+                            $lateMaxDays = max($lateMaxDays, $alert['days_late']);
+                        }
+                        if ($alert['port_overdue']) {
+                            $portOverdue++;
+                            $portMaxDays = max($portMaxDays, $alert['days_at_port']);
+                        }
+                    }
+                }
+
+                if ($canStock) {
+                    $lowStock += Product::query()->where('is_active', true)->where('reorder_level', '>', 0)->whereColumn('stock', '<=', 'reorder_level')->where('stock', '>', 0)->count();
+                    $outOfStock += Product::query()->where('is_active', true)->where('reorder_level', '>', 0)->where('stock', '<=', 0)->count();
+                }
+
+                if ($canSales) {
+                    $row = Order::query()->whereIn('status', Order::ACCOUNTED_STATUSES)->whereDate('order_date', $today->toDateString())
+                        ->selectRaw('COUNT(*) as orders, COALESCE(SUM(total_amount), 0) as amount')->first();
+                    $sales[$currency] ??= ['amount' => 0.0, 'orders' => 0];
+                    $sales[$currency]['amount'] += (float) ($row->amount ?? 0);
+                    $sales[$currency]['orders'] += (int) ($row->orders ?? 0);
+                }
+            });
+        }
+
+        if ($canImports) {
+            $areas['imports'] = $portOverdue > 0 || $lateMaxDays >= 7 ? 'red' : ($late > 0 ? 'amber' : 'green');
+            if ($portOverdue > 0) {
+                $alerts[] = ['key' => 'port_overdue', 'tone' => 'red', 'count' => $portOverdue, 'days' => $portMaxDays];
+            }
+            if ($late > 0) {
+                $alerts[] = ['key' => 'imports_late', 'tone' => $lateMaxDays >= 7 ? 'red' : 'amber', 'count' => $late, 'days' => $lateMaxDays];
+            }
+        }
+
+        if ($canStock) {
+            $areas['stock'] = $outOfStock > 0 ? 'red' : ($lowStock > 0 ? 'amber' : 'green');
+            if ($outOfStock > 0) {
+                $alerts[] = ['key' => 'out_of_stock', 'tone' => 'red', 'count' => $outOfStock, 'days' => null];
+            }
+            if ($lowStock > 0) {
+                $alerts[] = ['key' => 'low_stock', 'tone' => 'amber', 'count' => $lowStock, 'days' => null];
+            }
+        }
+
+        $overdue = 0;
+        $oldestDays = 0;
+        $waiting = 0;
+        $capitalDue = 0;
+        foreach ($todo as $line) {
+            if ($line['key'] === 'capital_returns') {
+                $capitalDue += (int) $line['count'];
+
+                continue;
+            }
+            $waiting += (int) $line['count'];
+            if (! empty($line['oldest_at'])) {
+                $days = (int) CarbonImmutable::parse($line['oldest_at'])->startOfDay()->diffInDays($today);
+                $oldestDays = max($oldestDays, $days);
+                if ($days > ImportAlerts::APPROVAL_SLA_DAYS) {
+                    $overdue += (int) $line['count'];
+                }
+            }
+        }
+        $areas['approvals'] = $overdue > 0 ? 'red' : ($waiting > 0 ? 'amber' : 'green');
+        if ($overdue > 0) {
+            $alerts[] = ['key' => 'approvals_overdue', 'tone' => 'red', 'count' => $overdue, 'days' => $oldestDays];
+        }
+        $areas['capital'] = $capitalDue > 0 ? 'amber' : 'green';
+        if ($capitalDue > 0) {
+            $alerts[] = ['key' => 'capital_due', 'tone' => 'amber', 'count' => $capitalDue, 'days' => null];
+        }
+
+        usort($alerts, fn (array $a, array $b): int => ($a['tone'] === 'red' ? 0 : 1) <=> ($b['tone'] === 'red' ? 0 : 1));
+        $overall = in_array('red', $areas, true) ? 'red' : (in_array('amber', $areas, true) ? 'amber' : 'green');
+
+        return [
+            'health' => [
+                'status' => $overall,
+                'areas' => $areas,
+                'alerts' => $alerts,
+                'port_free_days' => ImportAlerts::PORT_FREE_DAYS,
+                'approval_sla_days' => ImportAlerts::APPROVAL_SLA_DAYS,
+            ],
+            'sales_today' => $canSales
+                ? collect($sales)->map(fn (array $v, string $c): array => ['currency' => $c, 'amount' => $this->money($v['amount']), 'orders' => $v['orders']])->values()->all()
+                : [],
+        ];
     }
 
     /** O2 Investment Center. */
@@ -172,6 +311,9 @@ class OfficeController extends Controller
                 'body' => (string) ($notification->data['body'] ?? ''),
                 'read' => $notification->read_at !== null,
                 'created_at' => $notification->created_at?->toIso8601String(),
+                // Which app page a tap opens (approvals, warehouse, proposals, courier); null = none (CEO-008).
+                'target' => $notification->data['viewData']['app_target'] ?? null,
+                'company_id' => isset($notification->data['viewData']['company_id']) ? (int) $notification->data['viewData']['company_id'] : null,
             ])->values()->all(),
         ]);
     }
@@ -231,8 +373,13 @@ class OfficeController extends Controller
         foreach ($rows as $row) {
             foreach ($row['waiting'] as $line) {
                 $key = (string) $line['key'];
-                $items[$key] ??= ['key' => $key, 'label' => (string) $line['label'], 'count' => 0, 'tone' => (string) $line['tone']];
+                $items[$key] ??= ['key' => $key, 'label' => (string) $line['label'], 'count' => 0, 'tone' => (string) $line['tone'], 'oldest_at' => null];
                 $items[$key]['count'] += (int) $line['count'];
+                // The oldest item across companies: the earliest "waiting since".
+                $since = $line['oldest_at'] ?? null;
+                if ($since !== null && ($items[$key]['oldest_at'] === null || $since < $items[$key]['oldest_at'])) {
+                    $items[$key]['oldest_at'] = $since;
+                }
             }
         }
 

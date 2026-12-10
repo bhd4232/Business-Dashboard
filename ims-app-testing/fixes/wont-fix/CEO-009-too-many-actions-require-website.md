@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section B, C, D, E |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/11-office-tile.png` |
-| Status | open |
+| Status | wont-fix |
 
 ## What happened
 
@@ -48,3 +48,5 @@ I open the phone app between meetings to finish things quickly. Having screen af
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: These money forms were kept on the website on purpose; the owner picks which ones move into the app.
+
+2026-12-10 (b) (Claude): Kept on purpose, following ERP practice. The phone app is for approving and watching. Forms that write money into the books (fund sources, settlements, payout batch files, top-ups that need money details) stay on the website, where there is room to check them, and where a second person can check them. The owner can pick any single action to move into the app.

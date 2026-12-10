@@ -523,6 +523,51 @@ class MobileAppApiTest extends TestCase
         $this->assertSame('Money to confirm (investments waiting)', $line($this->bearer($token) + ['Accept-Language' => 'en']));
     }
 
+    public function test_to_do_lines_say_since_when_and_health_flags_approvals_past_the_48_hour_target(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $this->travelTo(now()->subDays(5));
+        $this->pendingInvestment($company, $this->investor($company, '01711000203', 'Rima'), 50000);
+        $this->travelBack();
+        $token = $this->tokenFor($this->staffOf($company, 'super_admin'));
+
+        $home = $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertOk();
+        $line = collect($home->json('todo'))->firstWhere('key', 'pending_money');
+        $this->assertNotNull($line['oldest_at']);
+        $this->assertSame(5, (int) \Carbon\CarbonImmutable::parse($line['oldest_at'])->startOfDay()->diffInDays(today()));
+
+        $home->assertJsonPath('health.status', 'red')
+            ->assertJsonPath('health.areas.approvals', 'red')
+            ->assertJsonPath('health.approval_sla_days', 2);
+        $alert = collect($home->json('health.alerts'))->firstWhere('key', 'approvals_overdue');
+        $this->assertSame(1, $alert['count']);
+        $this->assertSame(5, $alert['days']);
+        $this->assertIsArray($home->json('sales_today'));
+    }
+
+    public function test_investor_page_shows_payout_accounts_masked_and_notifications_say_where_a_tap_goes(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $investor = $this->investor($company, '01711000204', 'Rima');
+        app(\App\Services\CompanyContext::class)->within($company, function () use ($company, $investor): void {
+            $investor->bankAccounts()->create(['company_id' => $company->id, 'type' => 'bank', 'bank_name' => 'City Bank', 'account_name' => 'Rima', 'account_number' => '1234567890']);
+            $investor->bankAccounts()->create(['company_id' => $company->id, 'type' => 'mfs', 'mfs_provider' => 'bkash', 'mfs_number' => '01711000204']);
+        });
+        $staff = $this->staffOf($company, 'super_admin');
+        $token = $this->tokenFor($staff);
+
+        $detail = $this->getJson("/api/v1/app/office/investors/{$company->id}/{$investor->id}", $this->bearer($token))->assertOk();
+        $this->assertSame(['•••• 7890', '•••• 0204'], array_column($detail->json('payout_accounts'), 'number_masked'));
+        $this->assertSame('bKash', $detail->json('payout_accounts.1.provider'));
+        $this->assertStringNotContainsString('1234567890', $detail->getContent());
+
+        \Filament\Notifications\Notification::make()->title('Late')->viewData(['app_target' => 'warehouse'])->sendToDatabase($staff);
+        \Filament\Notifications\Notification::make()->title('Plain')->sendToDatabase($staff);
+        $items = collect($this->getJson('/api/v1/app/office/notifications', $this->bearer($token))->assertOk()->json('items'));
+        $this->assertSame('warehouse', $items->firstWhere('title', 'Late')['target']);
+        $this->assertNull($items->firstWhere('title', 'Plain')['target']);
+    }
+
     public function test_removing_waiting_money_needs_a_reason(): void
     {
         $company = $this->imsCompany('Alpha');

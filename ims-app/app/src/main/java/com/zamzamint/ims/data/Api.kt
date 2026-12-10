@@ -183,7 +183,26 @@ data class TokenResponse(val token: String, val message: String? = null)
 data class ApiErrorBody(val error: String? = null, val message: String? = null, @SerialName("retry_after") val retryAfter: Int? = null)
 
 @Serializable
-data class TodoItem(val key: String, val label: String, val count: Int, val tone: String = "info")
+data class TodoItem(val key: String, val label: String, val count: Int, val tone: String = "info", @SerialName("oldest_at") val oldestAt: String? = null)
+
+/** One alert of the business-health card (CEO-007/025): key = port_overdue, imports_late, out_of_stock, low_stock, approvals_overdue, capital_due. */
+@Serializable
+data class HealthAlert(val key: String, val tone: String = "amber", val count: Int = 0, val days: Int? = null)
+
+@Serializable
+data class BusinessHealth(
+    val status: String = "green",
+    val areas: Map<String, String> = emptyMap(),
+    val alerts: List<HealthAlert> = emptyList(),
+    @SerialName("port_free_days") val portFreeDays: Int = 4,
+    @SerialName("approval_sla_days") val approvalSlaDays: Int = 2,
+)
+
+@Serializable
+data class SalesToday(val currency: String = "BDT", val amount: String = "0.00", val orders: Int = 0)
+
+@Serializable
+data class MoneyAmount(val currency: String = "BDT", val amount: String = "0.00")
 
 @Serializable
 data class CeoHome(
@@ -195,6 +214,8 @@ data class CeoHome(
     @SerialName("warehouse_in_stock") val warehouseInStock: Boolean? = null,
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,
     @SerialName("website_online") val websiteOnline: Boolean? = null,
+    val health: BusinessHealth? = null,
+    @SerialName("sales_today") val salesToday: List<SalesToday> = emptyList(),
     val companies: Int = 1,
     // C11 company picker: every company this person may open, and the one the figures are narrowed to (null = all).
     @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
@@ -308,6 +329,7 @@ data class InvestorDetail(
     @SerialName("kyc_can_open") val kycCanOpen: Boolean = false,
     val nominees: List<NomineeLine> = emptyList(),
     @SerialName("bank_accounts") val bankAccounts: Int = 0,
+    @SerialName("payout_accounts") val payoutAccounts: List<PayoutAccount> = emptyList(),
     @SerialName("can_manage") val canManage: Boolean = false,
     val documents: List<DocumentRow> = emptyList(),
     @SerialName("trade_licence_number") val tradeLicenceNumber: String? = null,
@@ -993,7 +1015,11 @@ data class CompanyBoard(
 )
 
 @Serializable
-data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
+data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null, val target: String? = null, @SerialName("company_id") val companyId: Long? = null)
+
+/** An investor's payout account, number masked to the last 4 digits (CEO-023). */
+@Serializable
+data class PayoutAccount(val type: String = "bank", val provider: String = "", @SerialName("account_name") val accountName: String? = null, @SerialName("number_masked") val numberMasked: String? = null, val status: String = "", @SerialName("is_default") val isDefault: Boolean = false)
 
 // ---- Investor (I2–I6) -------------------------------------------------------
 
@@ -2651,6 +2677,10 @@ data class WarehouseHome(
     @SerialName("stock_items_count") val stockItemsCount: Int = 0,
     @SerialName("low_stock_count") val lowStockCount: Int = 0,
     @SerialName("active_shipments_count") val activeShipmentsCount: Int = 0,
+    @SerialName("late_count") val lateCount: Int = 0,
+    @SerialName("port_overdue_count") val portOverdueCount: Int = 0,
+    @SerialName("port_free_days") val portFreeDays: Int = 4,
+    @SerialName("money_in_imports") val moneyInImports: List<MoneyAmount> = emptyList(),
     @SerialName("can_imports") val canImports: Boolean = false,
     @SerialName("can_create_purchase") val canCreatePurchase: Boolean = false,
     @SerialName("can_lc") val canLc: Boolean = false,
@@ -2700,6 +2730,12 @@ data class WarehouseImportRow(
     @SerialName("items_count") val itemsCount: Int = 0,
     @SerialName("total_amount") val totalAmount: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
+    val eta: String? = null,
+    val late: Boolean = false,
+    @SerialName("days_late") val daysLate: Int = 0,
+    @SerialName("at_port_since") val atPortSince: String? = null,
+    @SerialName("days_at_port") val daysAtPort: Int = 0,
+    @SerialName("port_overdue") val portOverdue: Boolean = false,
 )
 
 @Serializable
@@ -2792,6 +2828,12 @@ data class WarehouseImportDetail(
     @SerialName("supplier_name") val supplierName: String = "",
     @SerialName("supplier_phone") val supplierPhone: String? = null,
     @SerialName("warehouse_name") val warehouseName: String? = null,
+    val eta: String? = null,
+    val late: Boolean = false,
+    @SerialName("days_late") val daysLate: Int = 0,
+    @SerialName("at_port_since") val atPortSince: String? = null,
+    @SerialName("days_at_port") val daysAtPort: Int = 0,
+    @SerialName("port_overdue") val portOverdue: Boolean = false,
     val status: String = "",
     @SerialName("status_label") val statusLabel: String = "",
     @SerialName("step_index") val stepIndex: Int = 0,

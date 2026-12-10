@@ -33,7 +33,7 @@ class CourierAlertService
             ->body($body)
             // The custom DatabaseNotification reads viewData.company_id, so
             // this alert only appears in the company it belongs to.
-            ->viewData(['company_id' => $companyId])
+            ->viewData(['company_id' => $companyId, 'app_target' => 'courier'])
             ->sendToDatabase($recipients);
 
         return true;

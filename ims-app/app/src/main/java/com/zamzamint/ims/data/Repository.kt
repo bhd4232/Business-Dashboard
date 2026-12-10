@@ -618,7 +618,9 @@ class Repository(private val context: Context) {
     }
 
     suspend fun notifications(session: Session): List<NotificationRow> = when {
-        session.sample -> SampleData.notifications
+        // An investor never sees the office's list, not even in Sample mode (INV-003).
+        session.sample && session.user.role == AppRole.Office -> SampleData.notifications
+        session.sample -> SampleData.investorNotifications
         session.user.role == AppRole.Office -> call { it.officeNotifications() }.items
         else -> call { it.investorNotifications() }.items
     }
@@ -1023,14 +1025,15 @@ object SampleData {
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
     // The to-do lines match the sample lists they open (1 money, 1 KYC, 2 proposals, 2 payouts,
     // 1 capital return, 2 support, 2 requests); the pending count is their sum, as on the server.
+    private fun daysAgo(days: Long) = java.time.LocalDate.now().minusDays(days).toString() + "T10:00:00+06:00"
     private val todo = listOf(
-            TodoItem("pending_money", "Money to confirm (investments waiting)", 1, "warning"),
-            TodoItem("kyc", "KYC waiting for review", 1, "warning"),
-            TodoItem("proposals", "Profit proposals to approve", 2, "warning"),
-            TodoItem("payouts", "Payouts still to send", 2, "warning"),
+            TodoItem("pending_money", "Money to confirm (investments waiting)", 1, "warning", daysAgo(2)),
+            TodoItem("kyc", "KYC waiting for review", 1, "warning", daysAgo(4)),
+            TodoItem("proposals", "Profit proposals to approve", 2, "warning", daysAgo(1)),
+            TodoItem("payouts", "Payouts still to send", 2, "warning", daysAgo(3)),
             TodoItem("capital_returns", "Capital to pay back (due within 7 days)", 1, "warning"),
-            TodoItem("support", "Support messages to answer", 2, "info"),
-            TodoItem("requests", "Investor requests to answer", 2, "info"),
+            TodoItem("support", "Support messages to answer", 2, "info", daysAgo(0)),
+            TodoItem("requests", "Investor requests to answer", 2, "info", daysAgo(1)),
         )
     val ceoHome = CeoHome(
         investmentPool = "3200000.00",
@@ -1039,6 +1042,20 @@ object SampleData {
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        // Same rules as the server (App\\Ims\\Warehouse\\ImportAlerts): PO-041 is 7 days at the port, PO-042 is 5 days past its ETA,
+        // KYC (4 days) and payouts (3 days) waited past the 2-day target.
+        health = BusinessHealth(
+            status = "red",
+            areas = mapOf("imports" to "red", "stock" to "amber", "approvals" to "red", "capital" to "amber"),
+            alerts = listOf(
+                HealthAlert("port_overdue", "red", 1, 7),
+                HealthAlert("approvals_overdue", "red", 3, 4),
+                HealthAlert("imports_late", "amber", 1, 5),
+                HealthAlert("low_stock", "amber", 2),
+                HealthAlert("capital_due", "amber", 1),
+            ),
+        ),
+        salesToday = listOf(SalesToday("BDT", "184500.00", 12)),
         companies = 2,
         companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
@@ -1089,7 +1106,11 @@ object SampleData {
             investorId = "•••••••••4521", kycSubmittedAt = if (row.kycStatus == "not_submitted") null else "2026-11-20T10:00:00+06:00",
             kycCanOpen = row.kycStatus != "not_submitted",
             nominees = listOf(NomineeLine("Ayesha Begum", "Wife", 60.0), NomineeLine("Rafiq Uddin", "Son", 40.0)),
-            bankAccounts = 1, canManage = true,
+            bankAccounts = 2, canManage = true,
+            payoutAccounts = listOf(
+                PayoutAccount("bank", "City Bank, Mirpur", row.name, "•••• 7788", "approved", true),
+                PayoutAccount("mfs", "bKash", null, "•••• ${row.phone?.takeLast(4) ?: "4521"}", "pending"),
+            ),
             documents = listOf(
                 DocumentRow(1, 1, "Sample Company", "Investor NID", row.name, "2026-11-20"),
                 DocumentRow(1, 2, "Sample Company", "Signed contract", row.name, "2026-11-22"),
@@ -1299,11 +1320,17 @@ object SampleData {
         ),
         CompanyBoard(2, "Second Company", "USD", "120000.00", "90000.00", "0.00", "0.00", "0.00", 0, 0, emptyList(), listOf(CompanyProject(3, "Dates import", "running", "90000.00"))),
     )
+    // The sample investor's own messages only (INV-003).
+    val investorNotifications = listOf(
+        NotificationRow("i1", "Payment confirmed", "Your ৳5,00,000 for P-001 — Solar fan import was received and your investment is now running.", false, "2026-12-08T10:15:00"),
+        NotificationRow("i2", "Profit sent", "৳60,000 profit for P-001 was sent to your City Bank account ending 7788.", false, "2026-12-01T12:00:00"),
+        NotificationRow("i3", "Support reply", "The office answered your question about the next payout.", true, "2026-11-28T16:20:00"),
+    )
     val notifications = listOf(
-        NotificationRow("1", "Money received", "Karima Begum sent ৳2,50,000 for P-002 — Gift items for Eid. Confirm it in Approvals.", false, "2026-12-08T10:15:00"),
-        NotificationRow("2", "KYC document update", "Karima Begum sent her NID and selfie for review.", false, "2026-12-08T09:40:00"),
-        NotificationRow("3", "Profit proposal", "P-003 — Power bank batch has a profit proposal waiting.", false, "2026-12-08T08:05:00"),
-        NotificationRow("4", "Support message", "Rahim Uddin asked when the next payout is.", true, "2026-12-07T17:30:00"),
+        NotificationRow("1", "Money received", "Karima Begum sent ৳2,50,000 for P-002 — Gift items for Eid. Confirm it in Approvals.", false, "2026-12-08T10:15:00", "approvals"),
+        NotificationRow("2", "KYC document update", "Karima Begum sent her NID and selfie for review.", false, "2026-12-08T09:40:00", "approvals"),
+        NotificationRow("3", "Profit proposal", "P-003 — Power bank batch has a profit proposal waiting.", false, "2026-12-08T08:05:00", "proposals"),
+        NotificationRow("4", "Support message", "Rahim Uddin asked when the next payout is.", true, "2026-12-07T17:30:00", "approvals"),
     )
     val myProjects = listOf(
         MyProject(1, 1, "Sample Company", "P-001", "Solar fan import", "running", "BDT", "2026-09-01", "2026-12-31"),
@@ -1657,7 +1684,18 @@ object SampleData {
         WarehouseCompanySummary(4, "ZamZam Gadget", "BDT", 0, 0, 0, 0, false),
     )
 
-    private val sampleWarehouseImports = listOf(
+    private fun dayFromNow(days: Long) = java.time.LocalDate.now().plusDays(days).toString()
+    private val sampleWarehouseImports get() = sampleWarehouseImportRows.map { row ->
+        when (row.id) {
+            41L -> row.copy(eta = dayFromNow(-9), atPortSince = dayFromNow(-7), daysAtPort = 7, portOverdue = true)
+            42L -> row.copy(eta = dayFromNow(-5), late = true, daysLate = 5)
+            43L -> row.copy(eta = dayFromNow(-12))
+            44L -> row.copy(eta = dayFromNow(20))
+            else -> row
+        }
+    }
+
+    private val sampleWarehouseImportRows = listOf(
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 41, "PO-2026-041", "Ningbo Machinery Co.", "2026-12-01", "chittagong_arrived", "Chittagong arrived", 4, 8, 50, true, true, "NINGBO, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-009", 1, "port_clearance", "Port clearance", 3, "4520000.00", "900000.00"),
         WarehouseImportRow(2, "Noor Solar", "BDT", 42, "PO-2026-042", "Shenzhen Solar Tech Ltd.", "2026-12-04", "china_port_shipped", "China port shipped", 3, 8, 38, true, false, "SHENZHEN, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-010", 2, "on_vessel", "On vessel", 2, "2180000.00", "2180000.00"),
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", "in_transit_to_warehouse", "On the way to warehouse", 6, 8, 75, true, false, "GUANGZHOU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 5, "1340000.00", "200000.00"),
@@ -1677,6 +1715,9 @@ object SampleData {
             stockItemsCount = if (companyId == null) sampleStock.size else 0,
             lowStockCount = if (companyId == null) sampleStock.count { it.isLowStock } else 0,
             activeShipmentsCount = warehouseShipments("", companyId).activeShipmentsCount,
+            lateCount = scoped.count { it.inTransit && it.late },
+            portOverdueCount = scoped.count { it.inTransit && it.portOverdue },
+            moneyInImports = listOf(MoneyAmount("BDT", "%.2f".format(java.util.Locale.US, scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
             canImports = true,
             canCreatePurchase = true,
             canLc = true,
@@ -1686,7 +1727,8 @@ object SampleData {
             canStock = true,
             canSuppliers = true,
             companies = sampleWarehouseCompanies,
-            activeImports = scoped.filter { it.inTransit },
+            // Problems first, as on the server: stuck at the port, then late, then at the port.
+            activeImports = scoped.filter { it.inTransit }.sortedWith(compareByDescending<WarehouseImportRow> { it.portOverdue }.thenByDescending { it.daysLate }.thenByDescending { it.atPort }),
         )
     }
 
@@ -1767,6 +1809,7 @@ object SampleData {
             "chittagong_arrived" to Triple("Kamal (C&F)", "2026-12-07 10:15", "Vessel berthed at NCT jetty 3"),
         )
         return WarehouseImportDetail(
+            eta = row.eta, late = row.late, daysLate = row.daysLate, atPortSince = row.atPortSince, daysAtPort = row.daysAtPort, portOverdue = row.portOverdue,
             companyId = row.companyId,
             companyName = row.companyName,
             currency = row.currency,

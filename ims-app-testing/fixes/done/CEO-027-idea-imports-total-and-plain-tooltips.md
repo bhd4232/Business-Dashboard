@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section B, C, H |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/53-warehouse-top.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -42,3 +42,5 @@ Instead of adding up 4 shipment cards in my head or guessing what "AIT / ATV / R
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: Idea — owner decides.
+
+2026-12-10 (b) (Claude): Warehouse Center shows "Money in imports now" (the total of every open import, per currency) with late and stuck-at-port counts and an ⓘ explaining the rules. The term explanations are covered by CEO-010.

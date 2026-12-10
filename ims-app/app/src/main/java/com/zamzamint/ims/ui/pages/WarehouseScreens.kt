@@ -400,6 +400,11 @@ fun WarehouseCenterScreen(
                     )
                 }
 
+                // Money tied up in imports right now, and the late / stuck ones (CEO-007/027).
+                if (home.canImports && home.moneyInImports.isNotEmpty()) {
+                    item { ImportMoneyCard(home) { onOpenImports(selectedCompanyId) } }
+                }
+
                 if (home.activeImports.isNotEmpty() && home.canImports) {
                     item { SoftSection(stringResource(R.string.wh_active_journeys)) }
                     items(home.activeImports, key = { "act-${it.companyId}-${it.id}" }) { row ->
@@ -476,6 +481,37 @@ fun WarehouseCenterScreen(
 }
 
 @Composable
+private fun ImportMoneyCard(home: WarehouseHome, onOpen: () -> Unit) {
+    BentoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PastelBadge(Icons.Rounded.Payments, Pastel.Lime, 44.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.wh_money_in_imports), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                home.moneyInImports.forEach { m ->
+                    Text(Money.full(m.amount, m.currency), style = MaterialTheme.typography.titleLarge, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            }
+            com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.wh_alerts_info, home.portFreeDays), stringResource(R.string.wh_money_in_imports))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusPill(stringResource(R.string.wh_late_count, home.lateCount), if (home.lateCount > 0) PillTone.Amber else PillTone.Lime, dot = true, compact = true)
+            StatusPill(stringResource(R.string.wh_port_overdue_count, home.portOverdueCount), if (home.portOverdueCount > 0) PillTone.Red else PillTone.Lime, dot = true, compact = true)
+        }
+    }
+}
+
+/** "7 days at the port" (red past the free days) or "5 days late" on an import card (CEO-007). */
+@Composable
+private fun ImportAlertPill(portOverdue: Boolean, daysAtPort: Int, late: Boolean, daysLate: Int) {
+    when {
+        portOverdue -> StatusPill(stringResource(R.string.import_days_at_port, daysAtPort), PillTone.Red, dot = true, compact = true)
+        late -> StatusPill(stringResource(R.string.import_days_late, daysLate), if (daysLate >= 7) PillTone.Red else PillTone.Amber, dot = true, compact = true)
+    }
+}
+
+@Composable
 private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> Unit) {
     BentoCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -489,6 +525,10 @@ private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> U
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(row.purchaseNumber, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     StatusPill(stringResource(R.string.wh_step_of, row.stepIndex, row.totalSteps), if (row.status == "received") PillTone.Lime else PillTone.Amber, compact = true)
+                }
+                if (row.portOverdue || row.late) {
+                    Spacer(Modifier.height(4.dp))
+                    ImportAlertPill(row.portOverdue, row.daysAtPort, row.late, row.daysLate)
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -1708,11 +1748,24 @@ private fun WarehouseAdvancePillBar(label: String, icon: ImageVector, onClick: (
 @Composable
 private fun WarehouseImportDetailsPanel(detail: WarehouseImportDetail, onCancelClick: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Expected arrival and whether it is late or stuck at the port (CEO-007).
+        if (detail.eta != null || detail.portOverdue || detail.late || detail.atPortSince != null) {
+            BentoCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.wh_arrival_section), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    ImportAlertPill(detail.portOverdue, detail.daysAtPort, detail.late, detail.daysLate)
+                }
+                Spacer(Modifier.height(8.dp))
+                detail.eta?.let { WhKeyValueRow(stringResource(R.string.wh_eta), it) }
+                detail.atPortSince?.let { WhKeyValueRow(stringResource(R.string.wh_at_port_since), it + " · " + stringResource(R.string.import_days_at_port, detail.daysAtPort)) }
+            }
+        }
         // Supplier & Money summary
         BentoCard(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.wh_money_section), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
             Spacer(Modifier.height(8.dp))
             WhKeyValueRow(stringResource(R.string.wh_tile_suppliers), detail.supplierName)
+            com.zamzamint.ims.ui.components.PhoneActions(detail.supplierPhone, Modifier.padding(bottom = 4.dp))
             detail.warehouseName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_tile_stock), it) }
             WhKeyValueRow(stringResource(R.string.wh_subtotal), Money.full(detail.subtotal, detail.currency))
             WhKeyValueRow(stringResource(R.string.wh_china_bd_costs), Money.full(detail.chinaToBdCosts, detail.currency))
@@ -2150,6 +2203,7 @@ fun WarehouseLcListScreen(
         title = stringResource(R.string.wh_lc_title),
         session = session,
         onBack = onBack,
+        info = stringResource(R.string.term_lc),
         action = {
             if (canCreate) {
                 GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_lc), { showCreate = true })
@@ -2770,7 +2824,7 @@ fun WarehouseLandedCostScreen(
     var deleteTarget by remember { mutableStateOf<WarehouseLandedCostLine?>(null) }
     var confirmApply by remember { mutableStateOf(false) }
 
-    PageFrame(stringResource(R.string.wh_landed_title), session, onBack) {
+    PageFrame(stringResource(R.string.wh_landed_title), session, onBack, info = stringResource(R.string.term_landed_cost)) {
         Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { sheet ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -3209,7 +3263,13 @@ fun WarehouseSuppliersScreen(
                                 tone = if (hasDue) Pastel.Rose else Pastel.Mint,
                                 title = sup.name,
                                 subtitle = listOfNotNull(sup.companyLabel, sup.phone).joinToString(" · "),
-                                trailing = { StatusPill(Money.full(sup.balance, sup.currency), if (hasDue) PillTone.Red else PillTone.Lime, compact = true) },
+                                trailing = {
+                                    // Call / WhatsApp the supplier in one tap (CEO-026).
+                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        StatusPill(Money.full(sup.balance, sup.currency), if (hasDue) PillTone.Red else PillTone.Lime, compact = true)
+                                        com.zamzamint.ims.ui.components.PhoneActions(sup.phone)
+                                    }
+                                },
                             )
                         }
                     } else {

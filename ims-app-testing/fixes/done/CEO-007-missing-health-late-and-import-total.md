@@ -9,7 +9,7 @@
 | Found | 2026-12-10, report `reports/2026-12-10-ceo.md`, section A, C |
 | Sign-in mode | Sample |
 | Screenshot | `reports/shots/2026-12-10-ceo/02-home-top.png` |
-| Status | open |
+| Status | done |
 
 ## What happened
 
@@ -45,3 +45,5 @@ In 2 minutes between meetings, I cannot tell if any shipment from China is late 
 - How it was checked:
 
 2026-12-10 (Claude): Waiting for the owner: Needs owner rules: what counts as a "late" shipment and how "business health" is measured.
+
+2026-12-10 (b) (Claude): Owner said to use the usual ERP rules. Late = the ETA has passed and the goods have not reached the port. Stuck at the port = more than 4 free days at Chattogram, after which storage charges start. Health uses a traffic light per area: imports, stock vs re-order level, approvals vs the 48-hour target, and capital due within 7 days. The Home warehouse tile shows "N late" in red. Warehouse Center shows "Money in imports now", the late and stuck counts, and a pill on each import card. Import detail shows ETA and days at the port. Code: `App\Ims\Warehouse\ImportAlerts`, `OfficeController::health()`. Tests added.

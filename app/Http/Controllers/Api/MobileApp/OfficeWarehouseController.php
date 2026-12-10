@@ -10,6 +10,7 @@ use App\Models\LandedCostLine;
 use App\Models\LcFile;
 use App\Models\LcFileAttachment;
 use App\Models\Product;
+use App\Ims\Warehouse\ImportAlerts;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\PurchaseStatusTransition;
@@ -120,6 +121,10 @@ class OfficeWarehouseController extends Controller
         $activeShipmentsCount = 0;
         $activeImports = [];
         $companyCards = [];
+        $lateCount = 0;
+        $portOverdueCount = 0;
+        /** @var array<string, float> $moneyInImports currency => total of the open imports */
+        $moneyInImports = [];
 
         foreach ($staffCompanies as $company) {
             $companyId = (int) $company->getKey();
@@ -147,6 +152,9 @@ class OfficeWarehouseController extends Controller
                 &$lowStockCount,
                 &$activeShipmentsCount,
                 &$activeImports,
+                &$lateCount,
+                &$portOverdueCount,
+                &$moneyInImports,
             ): void {
                 if ($canImports) {
                     $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
@@ -157,17 +165,22 @@ class OfficeWarehouseController extends Controller
                         $atPortCount += Purchase::query()->whereIn('status', self::AT_PORT_STATUSES)->count();
                         $activeShipmentsCount += Shipment::query()->whereNotIn('status', ['received', 'cancelled'])->count();
 
+                        // Every open import: money tied up, late ones and ones stuck at the port.
                         $rows = Purchase::query()
-                            ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
+                            ->with(['supplier:id,name', ...ImportAlerts::RELATIONS])
                             ->withCount('items')
                             ->whereIn('status', self::IN_TRANSIT_STATUSES)
                             ->orderByDesc('purchase_date')
                             ->orderByDesc('id')
-                            ->limit(5)
                             ->get();
 
+                        $currency = strtoupper((string) ($company->currency ?: 'BDT'));
                         foreach ($rows as $purchase) {
-                            $activeImports[] = $this->importRowPayload($company, $purchase);
+                            $row = $this->importRowPayload($company, $purchase);
+                            $moneyInImports[$currency] = ($moneyInImports[$currency] ?? 0) + (float) ($purchase->total_amount ?? 0);
+                            $lateCount += $row['late'] ? 1 : 0;
+                            $portOverdueCount += $row['port_overdue'] ? 1 : 0;
+                            $activeImports[] = $row;
                         }
                     }
                 }
@@ -213,7 +226,11 @@ class OfficeWarehouseController extends Controller
             return ($bScore <=> $aScore) ?: strcmp($a['name'], $b['name']);
         });
 
-        usort($activeImports, fn (array $a, array $b): int => ($b['at_port'] <=> $a['at_port']) ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
+        // Problems first: stuck at the port, then late (most days first), then at the port, then newest.
+        usort($activeImports, fn (array $a, array $b): int => ($b['port_overdue'] <=> $a['port_overdue'])
+            ?: ($b['days_late'] <=> $a['days_late'])
+            ?: ($b['at_port'] <=> $a['at_port'])
+            ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
 
         return response()->json([
             'ok' => true,
@@ -224,6 +241,10 @@ class OfficeWarehouseController extends Controller
             'stock_items_count' => $stockItemsCount,
             'low_stock_count' => $lowStockCount,
             'active_shipments_count' => $activeShipmentsCount,
+            'late_count' => $lateCount,
+            'port_overdue_count' => $portOverdueCount,
+            'port_free_days' => ImportAlerts::PORT_FREE_DAYS,
+            'money_in_imports' => collect($moneyInImports)->map(fn (float $amount, string $currency): array => ['currency' => $currency, 'amount' => $this->decimal($amount)])->values()->all(),
             'can_imports' => $canImports,
             'can_create_purchase' => $canCreatePurchase,
             'can_lc' => $canLc,
@@ -298,7 +319,7 @@ class OfficeWarehouseController extends Controller
                 $receivedCount += Purchase::query()->where('status', Purchase::STATUS_RECEIVED)->count();
 
                 $rows = Purchase::query()
-                    ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
+                    ->with(['supplier:id,name', ...ImportAlerts::RELATIONS])
                     ->withCount('items')
                     ->when($filter === 'in_transit', fn (Builder $q) => $q->whereIn('status', self::IN_TRANSIT_STATUSES))
                     ->when($filter === 'at_port', fn (Builder $q) => $q->whereIn('status', self::AT_PORT_STATUSES))
@@ -1553,6 +1574,8 @@ class OfficeWarehouseController extends Controller
             'items_count' => (int) ($purchase->items_count ?? $purchase->items->count()),
             'total_amount' => $this->decimal($purchase->total_amount ?? 0),
             'due_amount' => $this->decimal($purchase->due_amount ?? 0),
+            // Late / stuck at the port (App\Ims\Warehouse\ImportAlerts).
+            ...ImportAlerts::for($purchase),
         ];
     }
 
@@ -1582,6 +1605,7 @@ class OfficeWarehouseController extends Controller
 
         return [
             ...$this->companyKeys($company),
+            ...ImportAlerts::for($purchase),
             'id' => (int) $purchase->getKey(),
             'purchase_number' => (string) $purchase->purchase_number,
             'purchase_date' => $purchase->purchase_date?->toDateString(),
