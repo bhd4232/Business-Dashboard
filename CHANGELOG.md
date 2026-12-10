@@ -1,11 +1,12 @@
 ## [Unreleased]
 
-**Release type:** Patch/Bug Fix
+## [2.163.1] - 2026-12-10
+
+**Release type:** Patch/Fix Update
 
 ### Fixed
 
 - **A PayStation payment is found again: the lookup by invoice number now sends the merchant ID the way PayStation wants it.** Owner report 2026-12-10, with screenshots: PayStation showed the payment as SUCCESS (Tk 70, Nagad, transaction 76CKIMOP) while the ERP's Payments row stayed **Pending** with the problem "Invalid Merchant ID", so no order, thank-you page or message followed. The invoice-number lookup (`POST /transaction-status`, added on 2026-12-10 for customers who never return from PayStation) sent the token that the other PayStation calls use; that endpoint wants a `merchantId` header and a form body, and answers "Invalid Merchant ID" to anything else (reproduced against the live endpoint). The recovery job, the Payments "Check payment and place order" action, PayStation's own notice and the browser return without a transaction reference all went through it, so none could ever confirm a payment. When the browser does bring a transaction reference PayStation is asked with it first and by invoice number second; with no reference, by invoice number. The transaction ID and the method (Nagad, bKash ...) now fill in on the Payments row once a payment is confirmed. The recovery job looks at the last 48 hours; `php artisan storefront:recover-paid-checkouts --hours=168` reaches older ones.
-
 ## [2.163.0] - 2026-12-10
 
 **Release type:** Minor Feature Update
