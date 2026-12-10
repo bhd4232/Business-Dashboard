@@ -1148,4 +1148,25 @@
     <string name="fmt_italic">ইটালিক</string>
     <string name="fmt_underline">আন্ডারলাইন</string>
     <string name="fmt_list">তালিকা</string>
+    <!-- Investor glass look (2026-12-10) -->
+    <string name="inv_brand">জমজম ইন্টারন্যাশনাল</string>
+    <string name="inv_overview">আপনার বিনিয়োগের সারসংক্ষেপ</string>
+    <string name="inv_welcome">জমজম ইন্টারন্যাশনালে স্বাগতম</string>
+    <string name="inv_analytics">বিশ্লেষণ</string>
+    <string name="inv_activity">লেনদেন</string>
+    <string name="inv_my_investment">আমার বিনিয়োগ</string>
+    <string name="inv_my_profit">আমার লাভ</string>
+    <string name="inv_active_projects">চলমান প্রজেক্ট</string>
+    <string name="inv_active_of">%2$d-এর মধ্যে %1$d</string>
+    <string name="inv_show_amounts">টাকার অঙ্ক দেখান</string>
+    <string name="inv_hide_amounts">টাকার অঙ্ক লুকান</string>
+    <string name="inv_due_to_you">আপনার পাওনা</string>
+    <string name="inv_paid_out_to_you">আপনাকে দেওয়া হয়েছে</string>
+    <string name="inv_money_invested">বিনিয়োগ করা টাকা</string>
+    <string name="inv_latest">সাম্প্রতিক</string>
+    <string name="inv_all_time">সব সময়</string>
+    <string name="inv_due_short">বাকি</string>
+    <string name="inv_open_project">প্রজেক্ট খুলুন</string>
+    <string name="inv_ask_project">এই প্রজেক্ট নিয়ে প্রশ্ন করুন</string>
+    <string name="inv_details">বিস্তারিত</string>
 </resources>

@@ -1153,4 +1153,25 @@
     <string name="fmt_italic">Italic</string>
     <string name="fmt_underline">Underline</string>
     <string name="fmt_list">List</string>
+    <!-- Investor glass look (2026-12-10) -->
+    <string name="inv_brand">ZamZam International</string>
+    <string name="inv_overview">Your Investment Overview</string>
+    <string name="inv_welcome">Welcome to ZamZam International</string>
+    <string name="inv_analytics">Analytics</string>
+    <string name="inv_activity">Activity</string>
+    <string name="inv_my_investment">My investment</string>
+    <string name="inv_my_profit">My profit</string>
+    <string name="inv_active_projects">Active projects</string>
+    <string name="inv_active_of">%1$d of %2$d</string>
+    <string name="inv_show_amounts">Show amounts</string>
+    <string name="inv_hide_amounts">Hide amounts</string>
+    <string name="inv_due_to_you">due to you</string>
+    <string name="inv_paid_out_to_you">paid out to you</string>
+    <string name="inv_money_invested">Money invested</string>
+    <string name="inv_latest">Latest</string>
+    <string name="inv_all_time">All time</string>
+    <string name="inv_due_short">Due</string>
+    <string name="inv_open_project">Open project</string>
+    <string name="inv_ask_project">Ask about this project</string>
+    <string name="inv_details">Details</string>
 </resources>

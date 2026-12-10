@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
+
+- Reason: the owner approved putting the two app branches on `main` for the final APK (Bangla, 2026-12-10).
+- Merged (normal merges) into `feature/ims-mobile-app`: `origin/feature/ims-app-warehouse` (fast-forward; it already held the Mailbox and Investment work) and `origin/claude/lucid-mendel-4vrp10`. Conflicts were only in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/investments-ims.md` and the two `strings.xml`; both sides kept. The lucid branch's copies of release notes already in 2.159.0 were not added twice; its 4 new notes went to `## [Unreleased]`.
+- Older branches (ccr-*, claude/* from September to early December) were listed for the owner and left out on purpose.
+- Verification: see the commit; full `php artisan test`, `npm run build`, `assembleDebug`, and a phone check after the push.
+
+Commit status: committed on `feature/ims-mobile-app`; pushed to `main` with the owner's approval.
+
 ## 2026-12-10 (latest) — IMS app: user-testing kit (`ims-app-testing/`)
 
 - **Reason:** Owner (Bangla): the app is tested by another agent (Gemini), not by Claude — first the CEO Command Center with a busy, non-technical CEO's mind-set, then the investor portal, then the staff portal. Gemini writes a report and one fix file per problem; Claude fixes them later from those files.
@@ -175,6 +184,43 @@ Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, S
 - **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
 
 Commit status: committed and pushed to `feature/ims-app-staff-design`.
+## 2026-12-10 (latest) — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
+
+Verified `claude/lucid-mendel-4vrp10` (`eab39c81`) on the connected **Nokia G10** (EN & BN, `411dp` / `360dp` / `320dp`) across all 5 bottom tabs (`Home · Analytics · Projects · Activity · Settings`), Analytics chart taps, Projects stacked back-card taps, Home `+` → New request, and Bell → Notifications + Back, then fixed the small-screen and stack legibility issues found:
+
+- **Fixed (`ui/investor/InvestorScreens.kt`):**
+  - Wrapped Home's left quick-action pills (`Projects ↗`, `Profit ↙`, `⋮`) in a horizontally scrollable `Row(weight(1f))` so the right-hand black `+` (`BlackCircle`) stays a crisp `44dp` circle and never squishes into an oval on `320dp`.
+  - Updated `BalanceCard` bottom labels to `12.sp`, `maxLines = 2`, `TextOverflow.Ellipsis` with `10.dp` column spacing so Bangla `"আপনার পাওনা লাভ"` and `"আপনাকে দেওয়া হয়েছে"` never clip mid-phrase on `320dp`; wrapped the hero `Crossfade` amount in `Box(weight(1f, fill = false))` so long amounts never push the eye toggle off-card.
+  - Increased Projects `CardStack` peek `step` from `30.dp` to `42.dp` with `16.dp` card padding so back-card company names and status pills are fully legible and easier to tap, and darkened `p.code` to `Fin.Ink.copy(alpha = 0.72f)` for crisp contrast over the pale petal corner; added `maxLines = 1, overflow = TextOverflow.Ellipsis` on the Projects header title.
+- **Fixed (`ui/investor/FinComponents.kt`):** tightened `OutlinePill` / `SmallWhitePill` horizontal padding (`14.dp`), capped `BrandMark` to 2 lines (`15.sp` + ellipsis) to stop 3-line mid-word wrapping on `320dp`, and guarded `SheetHeader` centred titles with horizontal padding + ellipsis.
+- **Fixed (`ui/investor/FinCharts.kt`):** measured tooltip width via `onSizeChanged` when centering/clamping `LineBarChart` and `WaveChart` tooltips so wide currency figures never clip off-edge, and added `TextOverflow.Ellipsis` on `AxisLabels`.
+- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease` passed; re-verified on Nokia G10 at `411dp` and `320dp` in Bangla (density reset to native `280`). No PHP or string keys changed.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-10 — IMS Android app: investor icons redrawn like the owner's image
+
+Owner feedback (Bangla, with a crop of the image's bar next to ours): the bar icons in the image are premium thin-line icons, ours were heavy, beginner-level Material icons.
+
+- **New:** `ims-app/.../ui/investor/FinIcons.kt` — the investor side's own thin-line icons (24 grid, 1.5 stroke, round caps), with solid `…Fill` versions for the open bar tab (drawn with `Image`, so their white details stay white).
+- **Changed:** `FinBottomBar` (22 dp icons, 10.5 sp light-grey labels, black for the open tab, crossfade, soft shadow instead of a line); `MainActivity` bar tabs; every Material icon on the investor pages (`FinComponents.kt`, `InvestorScreens.kt`, `FinLook.kt`) swapped for its `FinIcons` match (only the small trend triangles stay).
+- **Note for other agents:** Compose's path parser needs arc flags separated by spaces (`a3 3 0 1 0 0 -6`, not `a3 3 0 100-6`); packed flags draw wrong shapes.
+- **Verification:** `./gradlew assembleDebug assembleRelease` passed; Robolectric screenshots of the bar (each tab open) and Home / Settings compared with the image.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-10 — IMS Android app: investor portal built exactly to the owner's image
+
+Owner request (Bangla): the 2026-12-09 investor redesign was "beginner level", did not match the references and had the colours wrong. The owner gave one image (`docs/mobile-app/references/investor-glass-reference.png`, a glass fintech app with Home, Analytics and Cards screens) and said it is the actual design, not a reference: colours, icons, text, layout, grid and animation the same; only the name ("ZamZam International") and concepts our site does not have (currency flags, card numbers, Visa, wallet, PIN) change.
+
+- **Changed:** `ims-app/.../ui/theme/FinTheme.kt` (new tokens, Urbanist font), `ui/investor/FinComponents.kt`, `FinLook.kt`, `InvestorScreens.kt` rewritten; new `ui/investor/FinCharts.kt`; `MainActivity.kt` (5-tab bar Home · Analytics · Projects · Activity · Settings, new `investor-analytics` route, Notifications opened from the bell with Back, "+" → New request, "Ask about this project" → new support question).
+- **Mapping of the image to our data:** balance card → My investment (capital at work, active projects, total invested) and My profit; Send / Received → Projects / Profit; My Income → profit received per payout; My Expenses → statement lines; Cards → stacked project cards; card buttons → Details / Profit / Documents, Open project, Ask about this project.
+- **Assets:** Urbanist font (SIL OFL, from the `@fontsource/urbanist` npm package, licence in `ims-app/licenses/Urbanist-OFL.txt`); `res/drawable-nodpi/inv_sky.webp` and `inv_petals.webp` generated for this repo.
+- **Docs:** `CLAUDE.md` (investor exception now points to the image, 2026-12-10), `docs/mobile-app/CONTEXT.md` (decision log), `DESIGN.md` §10 rewritten.
+- **Verification:** `./gradlew assembleDebug assembleRelease` passed; screenshots of all 19 investor pages rendered with Robolectric and compared with the image; EN/BN string keys and placeholders checked equal. PHP tests not run here (container has PHP 8.3, the lock needs 8.4); no PHP changed.
+- **Needs Bangla review:** `inv_brand`, `inv_overview`, `inv_welcome`, `inv_analytics`, `inv_activity`, `inv_my_investment`, `inv_my_profit`, `inv_active_projects`, `inv_active_of`, `inv_show_amounts`, `inv_hide_amounts`, `inv_due_to_you`, `inv_paid_out_to_you`, `inv_money_invested`, `inv_latest`, `inv_all_time`, `inv_due_short`, `inv_open_project`, `inv_ask_project`, `inv_details`.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
 
 ## 2026-12-09 — IMS Android app: Investor Fintech phone check & metric label wrap fix
 

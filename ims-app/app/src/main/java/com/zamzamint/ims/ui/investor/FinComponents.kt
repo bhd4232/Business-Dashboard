@@ -1,6 +1,12 @@
 package com.zamzamint.ims.ui.investor
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,48 +14,50 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,81 +65,60 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Fin
+import com.zamzamint.ims.ui.theme.Urbanist
 
 /*
- * Building blocks of the investor side's fintech look (FinTheme.kt). Office screens
- * never use these; they keep ui/components/Components.kt.
+ * The pieces of the investor look (owner, 2026-12-10, DESIGN.md §10): the owner's image
+ * docs/mobile-app/references/investor-glass-reference.png drawn in Compose. Sky picture
+ * behind everything, frosted-glass cards with a white rim, the petal glow on the main
+ * card, outline pills, one black circle / pill for the strong action, white sheets for
+ * lists and a plain white bottom bar whose active tab is filled black.
  */
 
-/** Near-white page with one soft green glow in the top-right corner. */
-@Composable
-fun FinBackground(content: @Composable BoxScope.() -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Fin.Background)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(listOf(Fin.Green.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.85f),
-                    radius = size.width * 0.85f, center = Offset(size.width, 0f),
-                )
-            },
-        content = content,
-    )
-}
+// ---------------------------------------------------------------- page
 
-/** A white round button holding one icon: back, search, menu, bell. */
+/** The calm sky with clouds (res/drawable-nodpi/inv_sky.webp, drawn for this app) fading into the page colour. */
 @Composable
-fun CircleIconButton(icon: ImageVector, label: String, onClick: () -> Unit, badge: Int = 0, dark: Boolean = false) {
-    Box {
-        Box(
-            Modifier
-                .size(48.dp)
-                .shadow(6.dp, CircleShape, ambientColor = Fin.Shadow.copy(alpha = 0.25f), spotColor = Fin.Shadow.copy(alpha = 0.18f))
-                .clip(CircleShape)
-                .background(if (dark) Fin.InkSoft else Fin.White)
-                .pressable(onClick)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = if (dark) Fin.White else Fin.Ink, modifier = Modifier.size(22.dp))
-        }
-        if (badge > 0) CountBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
+fun SkyBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.fillMaxSize().background(Fin.Page)) {
+        Image(
+            painterResource(R.drawable.inv_sky), contentDescription = null,
+            contentScale = ContentScale.FillWidth, alignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+        )
+        content()
     }
 }
 
-/** Small green count (unread notifications), ink number on green. */
+/** Kept name for older callers: the sky page. */
 @Composable
-fun CountBadge(count: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier.widthIn(min = 20.dp).height(20.dp).clip(CircleShape).background(Fin.Green).padding(horizontal = 5.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(if (count > 99) "99+" else count.toString(), color = Fin.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
+fun FinBackground(content: @Composable BoxScope.() -> Unit) = SkyBackground(content = content)
 
 /**
- * Page frame: round back button (none on a bottom-bar tab), centred title, an optional
- * round action on the right, then the body.
+ * An inner page: round glass back button, the title on the left (as "Cards" in the image)
+ * and the page's white pill action on the right.
  */
 @Composable
 fun FinFrame(
@@ -141,399 +128,555 @@ fun FinFrame(
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    FinBackground {
+    SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (action == null) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp)) {
-                    if (onBack != null) {
-                        Box(Modifier.align(Alignment.CenterStart)) {
-                            CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
-                        }
-                    }
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Fin.Ink,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 60.dp),
-                    )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp).heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    RoundGlassButton(FinIcons.Back, stringResource(R.string.back), onBack)
+                    Spacer(Modifier.width(12.dp))
                 }
-            } else {
-                // With a page action (e.g. "+ New request") the title sits beside the back button so the two never overlap.
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onBack != null) {
-                        CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
-                        Spacer(Modifier.width(12.dp))
-                    }
-                    Text(title, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    action()
-                }
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
+                if (action != null) action()
             }
-            if (sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleTag() }
             content()
         }
     }
 }
 
+/** A tab page's header: big title on the left, the bell (red dot when unread) and the avatar on the right. */
 @Composable
-fun SampleTag() {
-    Box(Modifier.clip(CircleShape).background(Fin.AmberSoft).padding(horizontal = 10.dp, vertical = 3.dp)) {
-        Text(stringResource(R.string.sample_badge), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Fin.Ink)
+fun TabHeader(title: String, name: String, sample: Boolean, unread: Int, onBell: () -> Unit, onAvatar: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
+        BellAndAvatar(name, unread, onBell, onAvatar)
     }
 }
 
-/** White card with large round corners and an almost invisible shadow. */
 @Composable
-fun FinCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, dark: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+fun BellAndAvatar(name: String, unread: Int, onBell: () -> Unit, onAvatar: () -> Unit) {
+    RoundGlassButton(FinIcons.Bell, stringResource(R.string.nav_notifications), onBell, dot = unread > 0)
+    Spacer(Modifier.width(10.dp))
+    Box(Modifier.pressable(onAvatar)) { Avatar(name, 48.dp) }
+}
+
+/** Small "SAMPLE DATA" tag (debug sample only). */
+@Composable
+fun SampleTag() {
+    Box(Modifier.clip(CircleShape).background(Fin.AmberSoft).padding(horizontal = 10.dp, vertical = 3.dp)) {
+        Text(stringResource(R.string.sample_badge), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Fin.Ink, fontFamily = Urbanist)
+    }
+}
+
+// ---------------------------------------------------------------- surfaces
+
+private val Card26 = RoundedCornerShape(26.dp)
+
+/** Frosted glass on the sky: translucent white with a bright rim, as the balance card in the image. */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    padding: Dp = 18.dp,
+    strong: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier
-            .shadow(10.dp, shape, ambientColor = Fin.Shadow.copy(alpha = 0.18f), spotColor = Fin.Shadow.copy(alpha = 0.12f))
-            .clip(shape)
-            .background(if (dark) Fin.Ink else Fin.White)
+            .shadow(14.dp, Card26, ambientColor = Fin.Shadow.copy(alpha = 0.10f), spotColor = Fin.Shadow.copy(alpha = 0.14f))
+            .clip(Card26)
+            .background(if (strong) Fin.GlassStrong else Fin.Glass)
+            .border(1.dp, Fin.GlassRim, Card26)
+            .then(if (onClick != null) Modifier.pressable(onClick) else Modifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** Big bold money figure, the centre of attention on a screen. */
+/** White card for lists and forms (the "Food / Healthcare" card of the image). */
 @Composable
-fun HeroAmount(text: String, size: Int = 40, color: Color = Fin.Ink) {
-    Text(text, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun FinCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, dark: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .shadow(10.dp, Card26, ambientColor = Fin.Shadow.copy(alpha = 0.08f), spotColor = Fin.Shadow.copy(alpha = 0.10f))
+            .clip(Card26)
+            .background(if (dark) Fin.Ink else Fin.White.copy(alpha = 0.94f))
+            .padding(padding),
+        content = content,
+    )
 }
 
-/** Light pill with a short note under a hero figure ("+৳2,40,000 profit received"). */
+/**
+ * The main glass card with the soft petal glow (res/drawable-nodpi/inv_petals.webp) in its
+ * lower right, like the balance card and the front card of the image.
+ */
 @Composable
-fun NotePill(text: String, icon: ImageVector? = null) {
+fun PetalCard(modifier: Modifier = Modifier, padding: Dp = 20.dp, solid: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier
+            .shadow(18.dp, Card26, ambientColor = Fin.Shadow.copy(alpha = 0.14f), spotColor = Fin.Shadow.copy(alpha = 0.20f))
+            .clip(Card26)
+            .then(if (solid) Modifier.background(Color(0xFFEEF2F4)) else Modifier) // stacked cards: nothing behind shows through
+            .background(Brush.linearGradient(listOf(Color(0xE6FFFFFF), Color(0xA6E9EEF3), Color(0xB3F4F2F4)), start = Offset.Zero, end = Offset.Infinite))
+            .border(1.dp, Fin.GlassRim, Card26),
+    ) {
+        Image(
+            painterResource(R.drawable.inv_petals), contentDescription = null, contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomEnd, modifier = Modifier.matchParentSize(),
+        )
+        // a soft white sheen over the top left, like light on glass
+        Box(Modifier.matchParentSize().drawBehind {
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), center = Offset(0f, 0f), radius = size.width * 0.75f), radius = size.width * 0.75f, center = Offset(0f, 0f))
+        })
+        Box(Modifier.padding(padding), content = content)
+    }
+}
+
+/** White sheet that rises over the sky (Transactions in the image): top corners rounded, a small handle. */
+@Composable
+fun WhiteSheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    AnimatedVisibility(shown, enter = slideInVertically(tween(420)) { it / 4 } + fadeIn(tween(420))) {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .shadow(20.dp, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), ambientColor = Fin.Shadow.copy(alpha = 0.12f), spotColor = Fin.Shadow.copy(alpha = 0.16f))
+                .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                .background(Fin.White)
+                .padding(horizontal = 18.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 38.dp, height = 4.dp).clip(CircleShape).background(Fin.Line))
+            content()
+        }
+    }
+}
+
+/** The sheet's head: round icon left, centred title, round icon right. */
+@Composable
+fun SheetHeader(title: String, left: ImageVector?, onLeft: () -> Unit, right: ImageVector?, onRight: () -> Unit, leftOn: Boolean = false, rightOn: Boolean = false) {
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp).height(44.dp)) {
+        if (left != null) Box(Modifier.align(Alignment.CenterStart)) { RoundIcon(left, onLeft, on = leftOn) }
+        Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp))
+        if (right != null) Box(Modifier.align(Alignment.CenterEnd)) { RoundIcon(right, onRight, on = rightOn) }
+    }
+}
+
+@Composable
+private fun RoundIcon(icon: ImageVector, onClick: () -> Unit, on: Boolean) {
+    Box(Modifier.size(42.dp).clip(CircleShape).background(if (on) Fin.Ink else Fin.Field).pressable(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = if (on) Fin.White else Fin.Ink, modifier = Modifier.size(20.dp))
+    }
+}
+
+// ---------------------------------------------------------------- buttons
+
+/** Round frosted button (bell, back) with an optional red dot. */
+@Composable
+fun RoundGlassButton(icon: ImageVector, label: String?, onClick: () -> Unit, dot: Boolean = false, size: Dp = 48.dp) {
+    Box(Modifier.size(size)) {
+        Box(
+            Modifier.matchParentSize().clip(CircleShape).background(Fin.Glass).border(1.dp, Fin.GlassRim, CircleShape).pressable(onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = label, tint = Fin.Ink, modifier = Modifier.size(size * 0.44f)) }
+        if (dot) Box(Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 12.dp).size(7.dp).clip(CircleShape).background(Fin.Transfer))
+    }
+}
+
+/** Kept name for older callers. */
+@Composable
+fun CircleIconButton(icon: ImageVector, label: String, onClick: () -> Unit, badge: Int = 0, dark: Boolean = false) =
+    RoundGlassButton(icon, label, onClick, dot = badge > 0)
+
+/** Outline glass pill with a small icon after the text ("Send ↗" in the image). */
+@Composable
+fun OutlinePill(text: String, onClick: () -> Unit, icon: ImageVector? = null, modifier: Modifier = Modifier) {
     Row(
-        Modifier.clip(CircleShape).background(Fin.GreenSoft).padding(horizontal = 14.dp, vertical = 6.dp),
+        modifier.height(42.dp).clip(CircleShape).background(Fin.Glass).border(1.dp, Fin.GlassRim, CircleShape).pressable(onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = Fin.GreenText, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
+            Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(16.dp))
         }
-        Text(text, color = Fin.GreenText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-enum class Tone { Green, Amber, Red, Neutral, Dark }
-
-/** Status pill: green / amber / red / grey fill, ink text. */
+/** Round outline glass button (the "⋮" of the image). */
 @Composable
-fun FinPill(text: String, tone: Tone = Tone.Green) {
-    val (bg, fg) = when (tone) {
-        Tone.Green -> Fin.Green to Fin.Ink
-        Tone.Amber -> Fin.AmberSoft to Fin.Ink
-        Tone.Red -> Fin.RedSoft to Fin.Ink
-        Tone.Neutral -> Fin.Field to Fin.Muted
-        Tone.Dark -> Fin.Ink to Fin.Green
-    }
-    Box(Modifier.clip(CircleShape).background(bg).padding(horizontal = 12.dp, vertical = 5.dp)) {
-        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+fun OutlineCircle(icon: ImageVector, label: String?, onClick: () -> Unit, size: Dp = 42.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(Fin.Glass).border(1.dp, Fin.GlassRim, CircleShape).pressable(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = label, tint = Fin.Ink, modifier = Modifier.size(18.dp))
     }
 }
 
-/** A filter chip: green when picked, outlined white otherwise. */
+/** The one black round button (the "+" of the image). */
+@Composable
+fun BlackCircle(icon: ImageVector, label: String?, onClick: () -> Unit, size: Dp = 44.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(Fin.Ink).pressable(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = label, tint = Fin.White, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Full-width black pill ("Add to Apple Wallet" in the image): the page's main action. */
+@Composable
+fun BlackPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, leading: ImageVector? = null, enabled: Boolean = true, busy: Boolean = false) {
+    Row(
+        modifier.height(56.dp).clip(CircleShape).background(if (enabled) Fin.Ink else Fin.Faint)
+            .then(if (enabled && !busy) Modifier.pressable(onClick) else Modifier).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(color = Fin.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+        } else {
+            if (leading != null) {
+                Icon(leading, contentDescription = null, tint = Fin.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(text, color = Fin.White, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Full-width white pill ("Activate Card" in the image): the second action. */
+@Composable
+fun WhitePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, leading: ImageVector? = null) {
+    Row(
+        modifier.height(56.dp).shadow(6.dp, CircleShape, ambientColor = Fin.Shadow.copy(alpha = 0.08f), spotColor = Fin.Shadow.copy(alpha = 0.10f))
+            .clip(CircleShape).background(Fin.White).pressable(onClick).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (leading != null) {
+            Icon(leading, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Small white pill at the top right of a page ("Order a card" in the image). */
+@Composable
+fun SmallWhitePill(text: String, onClick: () -> Unit) {
+    Box(Modifier.height(42.dp).clip(CircleShape).background(Fin.White).pressable(onClick).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Kept name: the main button of a form or a retry. Always the black pill. */
+@Composable
+fun FinButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, dark: Boolean = false, enabled: Boolean = true, busy: Boolean = false) =
+    BlackPill(text, onClick, modifier, enabled = enabled, busy = busy)
+
+/** Small white pill with a chevron ("This week ⌄"); opens a small menu. */
+@Composable
+fun DropPill(text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.height(36.dp).clip(CircleShape).background(Fin.White.copy(alpha = 0.85f)).pressable(onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.width(6.dp))
+        Icon(FinIcons.ChevronDown, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** A white circle with an outline icon and a word under it ("Show PIN" in the image). */
+@Composable
+fun CircleAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.pressable(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(68.dp).shadow(8.dp, CircleShape, ambientColor = Fin.Shadow.copy(alpha = 0.08f), spotColor = Fin.Shadow.copy(alpha = 0.12f)).clip(CircleShape).background(Fin.White),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.height(10.dp))
+        Text(label, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+// ---------------------------------------------------------------- chips
+
+/** A glass pill chip; the chosen one is black. */
 @Composable
 fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier
-            .clip(CircleShape)
-            .background(if (selected) Fin.Green else Fin.White)
-            .border(1.dp, if (selected) Fin.Green else Fin.Line, CircleShape)
-            .pressable(onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-    ) {
-        Text(text, color = Fin.Ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp, maxLines = 1)
-    }
+        Modifier.height(40.dp).clip(CircleShape).background(if (selected) Fin.Ink else Fin.Glass)
+            .then(if (selected) Modifier else Modifier.border(1.dp, Fin.GlassRim, CircleShape))
+            .pressable(onClick).padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (selected) Fin.White else Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
 
-/** A row of [FilterChip]s that scrolls sideways when the words are long (Bangla). */
 @Composable
 fun ChipRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { i, o -> FilterChip(o, i == selected) { onSelect(i) } }
     }
 }
 
-/** One quick action under the hero: a big rounded button with an icon, the word under it. */
-@Composable
-fun RowScope.QuickAction(icon: ImageVector, label: String, highlighted: Boolean, onClick: () -> Unit) {
-    Column(Modifier.weight(1f).pressable(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(CircleShape)
-                .background(if (highlighted) Fin.Green else Fin.White)
-                .border(1.dp, if (highlighted) Fin.Green else Fin.Line, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        // One line: a long word ("Transactions") shrinks a little instead of breaking in the middle.
-        Text(label, color = Fin.Ink, fontSize = if (label.length > 10) 11.5.sp else 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** "Title ........ View all ›" above a list. */
-@Composable
-fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
-        if (action != null && onAction != null) {
-            Row(Modifier.clip(CircleShape).pressable(onAction).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(action, color = Fin.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(18.dp))
-            }
-        }
-    }
-}
-
-/** "TODAY ——————" date heading inside a list. */
-@Composable
-fun DateHeading(text: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), color = Fin.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-        Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f).height(1.dp).background(Fin.Line))
-    }
-}
-
-/** Round avatar with up to two letters; green for money in, black for money out. */
-@Composable
-fun Initials(text: String, positive: Boolean = true, size: Dp = 48.dp) {
-    // "P-001 — Sample project" → "SP": the name after a project code, words before numbers.
-    val words = text.substringAfter(" — ", text).split(' ', '-', '—').filter { it.isNotBlank() && it.first().isLetterOrDigit() }
-    val letters = (words.filter { it.first().isLetter() }.ifEmpty { words })
-        .take(2).joinToString("") { it.first().uppercase() }.ifBlank { "•" }
-    Box(
-        Modifier.size(size).clip(CircleShape).background(if (positive) Fin.Green else Fin.Ink),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(letters, color = if (positive) Fin.Ink else Fin.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.32f).sp, maxLines = 1)
-    }
-}
-
-/** Round icon on a soft fill (lists, cards). */
-@Composable
-fun IconDisc(icon: ImageVector, size: Dp = 44.dp, fill: Color = Fin.GreenSoft, tint: Color = Fin.Ink) {
-    Box(Modifier.size(size).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.48f))
-    }
-}
+// ---------------------------------------------------------------- text
 
 /**
- * One line of money in a list (the "Transaction History" row): avatar, title and a
- * small line under it on the left; the amount and a small word under it on the right.
+ * A money figure as in the image: the currency sign a little lighter, the whole part dark,
+ * the decimals ("·80") in the faint grey. The text itself comes from Money; nothing is added up.
  */
 @Composable
-fun MoneyLine(
-    lead: @Composable () -> Unit,
+fun AmountText(text: String, size: TextUnit, color: Color = Fin.Ink, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Medium) {
+    val dot = text.lastIndexOf('.')
+    val hasDecimals = dot > 0 && dot < text.length - 1 && text.substring(dot + 1).all { it.isDigit() }
+    val head = if (hasDecimals) text.substring(0, dot) else text
+    val tail = if (hasDecimals) text.substring(dot) else ""
+    val symbolEnd = head.indexOfFirst { it.isDigit() }.let { if (it < 0) 0 else it }
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = color.copy(alpha = 0.7f), fontWeight = FontWeight.Normal)) { append(head.substring(0, symbolEnd)) }
+            append(head.substring(symbolEnd))
+            withStyle(SpanStyle(color = Fin.Faint)) { append(tail) }
+        },
+        color = color, fontFamily = Urbanist, fontSize = size, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier,
+    )
+}
+
+/** Kept name: a big figure. */
+@Composable
+fun HeroAmount(text: String, size: Int = 40, color: Color = Fin.Ink) = AmountText(text, size.sp, color)
+
+/** Small grey label above a group ("Yesterday"). */
+@Composable
+fun DateHeading(text: String) {
+    Text(text, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+}
+
+/** Section title with an optional small action on the right. */
+@Composable
+fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
+        if (action != null && onAction != null) Text(action, color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp, modifier = Modifier.pressable(onAction))
+    }
+}
+
+// ---------------------------------------------------------------- people and icons
+
+/** Round avatar: the person's initials on a warm soft gradient with a white ring. */
+@Composable
+fun Avatar(name: String, size: Dp = 48.dp) {
+    val initials = name.split(' ', '—', '-').filter { w -> w.firstOrNull()?.isLetter() == true }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "•" }
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(Color(0xFFF6E3D3), Color(0xFFD9E5EC))))
+            .border(2.dp, Fin.White, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Text(initials, color = Fin.Ink, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp) }
+}
+
+/** Kept name. */
+@Composable
+fun Initials(text: String, positive: Boolean = true, size: Dp = 48.dp) = Avatar(text.substringAfter(" — ", text), size)
+
+/** A round light disc with an outline icon (list rows). */
+@Composable
+fun IconDisc(icon: ImageVector, size: Dp = 44.dp, fill: Color = Fin.Field, tint: Color = Fin.Ink) {
+    Box(Modifier.size(size).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.46f))
+    }
+}
+
+/** The brand at the top of Home: a bold mark and the company's name. */
+@Composable
+fun BrandMark() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(Fin.Ink), contentAlignment = Alignment.Center) {
+            Text("Z", color = Fin.White, fontFamily = Urbanist, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.inv_brand), color = Fin.Ink, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// ---------------------------------------------------------------- rows
+
+/**
+ * A transaction-style row (the image's Starbucks row): round icon, title, a grey line
+ * ("category · ⟳ date"), the amount on the right and a coloured word under it.
+ */
+@Composable
+fun MoneyRow(
+    icon: ImageVector,
     title: String,
     sub: String?,
+    date: String?,
     amount: String?,
-    amountColor: Color = Fin.Ink,
     note: String? = null,
     noteColor: Color = Fin.Muted,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).let { if (onClick != null) it.pressable(onClick) else it }.padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(onClick) else Modifier).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        lead()
+        IconDisc(icon, 42.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Fin.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!sub.isNullOrBlank()) Text(sub, color = Fin.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val line = listOfNotNull(sub?.takeIf { it.isNotBlank() }, date?.takeIf { it.isNotBlank() }?.let { "⟳ $it" }).joinToString("  •  ")
+            if (line.isNotBlank()) Text(line, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(8.dp))
-        if (trailing != null) {
-            trailing()
-        } else {
+        if (amount != null || note != null) {
+            Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
-                if (amount != null) Text(amount, color = amountColor, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                if (note != null) Text(note, color = noteColor, fontSize = 13.sp, maxLines = 1)
+                if (amount != null) AmountText(amount, 16.sp, modifier = Modifier.wrapContentWidth())
+                if (note != null) Text(note, color = noteColor, fontFamily = Urbanist, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(10.dp))
+            trailing()
         }
     }
 }
 
-/** ⓘ button: the explanation opens in a small dialog instead of sitting on the screen as grey text. */
+/** A plain menu row on a white card: outline icon in a light disc, the word, a chevron. */
+@Composable
+fun MenuLine(icon: ImageVector, title: String, value: String? = null, danger: Boolean = false, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pressable(onClick).padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconDisc(icon, 42.dp, fill = if (danger) Fin.RedSoft else Fin.Field, tint = if (danger) Fin.Transfer else Fin.Ink)
+        Spacer(Modifier.width(14.dp))
+        Text(title, color = if (danger) Fin.Transfer else Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        if (value != null) AmountText(value, 16.sp)
+        else if (!danger) Icon(FinIcons.ChevronRight, contentDescription = null, tint = Fin.Faint)
+    }
+}
+
+/** A small soft status word in a pill. */
+enum class Tone { Green, Amber, Red, Neutral, Dark }
+
+@Composable
+fun FinPill(text: String, tone: Tone = Tone.Green) {
+    val (bg, fg) = when (tone) {
+        Tone.Green -> Fin.GreenSoft to Fin.Income
+        Tone.Amber -> Fin.AmberSoft to Fin.Amber
+        Tone.Red -> Fin.RedSoft to Fin.Transfer
+        Tone.Neutral -> Fin.Field to Fin.Muted
+        Tone.Dark -> Fin.Ink to Fin.White
+    }
+    Box(Modifier.clip(CircleShape).background(bg).padding(horizontal = 12.dp, vertical = 5.dp)) {
+        Text(text, color = fg, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- help and forms
+
+/** ⓘ: help text opens in a small dialog, never as a grey line on the page. */
 @Composable
 fun InfoTip(text: String) {
     var open by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.fin_more_info)
-    Box(
-        Modifier.size(32.dp).clip(CircleShape).pressable { open = true }.semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = Fin.Muted, modifier = Modifier.size(20.dp))
+    Box(Modifier.size(34.dp).clip(CircleShape).pressable { open = true }, contentAlignment = Alignment.Center) {
+        Icon(FinIcons.Info, contentDescription = stringResource(R.string.fin_more_info), tint = Fin.Muted, modifier = Modifier.size(20.dp))
     }
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            text = { Text(text, style = MaterialTheme.typography.bodyLarge, color = Fin.Ink) },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink) } },
+            text = { Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp) },
             containerColor = Fin.White,
+            shape = RoundedCornerShape(26.dp),
         )
     }
 }
 
-/** Password field in the investor look: soft grey pill, black border when typing, show/hide eye. */
 @Composable
 fun FinPasswordField(value: String, onChange: (String) -> Unit, label: String) {
-    var visible by remember { mutableStateOf(false) }
+    var show by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(label, fontFamily = Urbanist) },
         singleLine = true,
-        shape = RoundedCornerShape(22.dp),
+        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = stringResource(if (visible) R.string.action_hide_password else R.string.action_show_password),
-                    tint = Fin.Muted,
-                )
-            }
+            Icon(
+                if (show) FinIcons.EyeSlash else FinIcons.Eye, contentDescription = null, tint = Fin.Muted,
+                modifier = Modifier.clip(CircleShape).pressable { show = !show }.padding(8.dp),
+            )
         },
+        shape = RoundedCornerShape(20.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Fin.Ink, unfocusedBorderColor = Color.Transparent,
-            focusedLabelColor = Fin.Ink, unfocusedLabelColor = Fin.Muted, cursorColor = Fin.Ink,
+            focusedBorderColor = Fin.Ink, unfocusedBorderColor = Fin.Line,
             focusedContainerColor = Fin.White, unfocusedContainerColor = Fin.Field,
+            focusedLabelColor = Fin.Ink, unfocusedLabelColor = Fin.Muted, cursorColor = Fin.Ink,
         ),
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
-/** A short message in a soft box: red for an error, green for "done". */
 @Composable
 fun FinMessage(text: String, isError: Boolean) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (isError) Fin.RedSoft else Fin.GreenSoft).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (isError) Fin.RedSoft else Fin.GreenSoft).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, contentDescription = null, tint = if (isError) Fin.Red else Fin.GreenText, modifier = Modifier.size(20.dp))
+        Icon(if (isError) FinIcons.Info else FinIcons.CheckCircle, contentDescription = null, tint = if (isError) Fin.Transfer else Fin.Income, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(text, color = Fin.Ink, fontSize = 14.sp, lineHeight = 19.sp)
-    }
-}
-
-/** Main action: a full-width pill. Green with ink text, or black with white text. */
-@Composable
-fun FinButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, dark: Boolean = false, enabled: Boolean = true, busy: Boolean = false) {
-    Box(
-        modifier
-            .height(56.dp)
-            .clip(CircleShape)
-            .background(if (!enabled) Fin.Field else if (dark) Fin.Ink else Fin.Green)
-            .then(if (enabled && !busy) Modifier.pressable(onClick) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (busy) {
-            CircularProgressIndicator(color = if (dark) Fin.Green else Fin.Ink, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
-        } else {
-            Text(text, color = if (!enabled) Fin.Muted else if (dark) Fin.White else Fin.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-/** A ring that fills [part] of [whole] in green (the black "projects" card). */
-@Composable
-fun ProgressRing(part: Int, whole: Int, modifier: Modifier = Modifier, track: Color = Fin.InkLine, center: @Composable BoxScope.() -> Unit) {
-    val sweep = if (whole <= 0) 0f else 360f * (part.coerceIn(0, whole).toFloat() / whole)
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = size.minDimension * 0.11f
-            val inset = stroke / 2f
-            val arc = Size(size.minDimension - stroke, size.minDimension - stroke)
-            drawArc(track, 0f, 360f, false, topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke))
-            if (sweep > 0f) {
-                drawArc(Fin.Green.copy(alpha = 0.25f), -90f, sweep, false, topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke * 1.4f, cap = StrokeCap.Round))
-                drawArc(Fin.Green, -90f, sweep, false, topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-        }
-        center()
+        Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 14.sp)
     }
 }
 
 // ---------------------------------------------------------------- bottom bar
 
-/** One button of the investor bottom bar. */
-data class FinTab(val route: String, val label: Int, val icon: ImageVector)
+/** One tab: outline icon when idle, filled icon when it is the open page. */
+data class FinTab(val route: String, val label: Int, val icon: ImageVector, val activeIcon: ImageVector)
 
 /**
- * The investor bottom bar (owner, 2026-12-09, reference image 2): white, rounded top,
- * two tabs, a big round green button in the middle, two tabs. The picked tab is black
- * with a bold word; the others grey.
+ * The plain white bar of the image: five equal tabs with thin line icons (FinIcons) and small light
+ * labels; the open tab shows its solid black icon and a black label. A soft shadow, no hard line.
  */
 @Composable
-fun FinBottomBar(left: List<FinTab>, centre: FinTab, right: List<FinTab>, current: String?, badges: Map<String, Int>, onSelect: (String) -> Unit) {
-    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+fun FinBottomBar(tabs: List<FinTab>, current: String?, badges: Map<String, Int>, onSelect: (String) -> Unit) {
     Box(
-        Modifier
-            .fillMaxWidth()
-            .shadow(24.dp, shape, ambientColor = Fin.Shadow.copy(alpha = 0.35f), spotColor = Fin.Shadow.copy(alpha = 0.25f))
-            .clip(shape)
-            .background(Fin.White)
-            .navigationBarsPadding(),
+        Modifier.fillMaxWidth()
+            .shadow(24.dp, RectangleShape, ambientColor = Fin.Shadow.copy(alpha = 0.10f), spotColor = Fin.Shadow.copy(alpha = 0.12f))
+            .background(Fin.White),
     ) {
-        Row(Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            left.forEach { BarItem(it, current == it.route, badges[it.route] ?: 0, onSelect) }
-            val centreLabel = stringResource(centre.label)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(64.dp)
-                        .shadow(14.dp, CircleShape, ambientColor = Fin.Green, spotColor = Fin.Green)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Fin.GreenBright, Fin.Green)))
-                        .then(if (current == centre.route) Modifier.border(3.dp, Fin.Ink, CircleShape) else Modifier)
-                        .pressable { onSelect(centre.route) }
-                        .semantics { contentDescription = centreLabel },
-                    contentAlignment = Alignment.Center,
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 8.dp)) {
+            tabs.forEach { tab ->
+                val on = tab.route == current
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).pressable { onSelect(tab.route) }.padding(vertical = 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(centre.icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(28.dp))
+                    Box(Modifier.size(22.dp)) {
+                        Crossfade(on, animationSpec = tween(220), label = "tab") { active ->
+                            if (active) {
+                                Image(tab.activeIcon, contentDescription = null, modifier = Modifier.size(22.dp))
+                            } else {
+                                Icon(tab.icon, contentDescription = null, tint = BarGrey, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                        if ((badges[tab.route] ?: 0) > 0 && !on) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp).size(6.dp).clip(CircleShape).background(Fin.Transfer))
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        stringResource(tab.label), fontFamily = Urbanist, fontSize = 10.5.sp, letterSpacing = 0.1.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (on) Fin.Ink else BarGrey, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            right.forEach { BarItem(it, current == it.route, badges[it.route] ?: 0, onSelect) }
         }
     }
 }
 
-@Composable
-private fun RowScope.BarItem(tab: FinTab, selected: Boolean, badge: Int, onSelect: (String) -> Unit) {
-    val label = stringResource(tab.label)
-    Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).pressable { onSelect(tab.route) }.padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Icon(tab.icon, contentDescription = null, tint = if (selected) Fin.Ink else Fin.Muted, modifier = Modifier.size(26.dp))
-            if (badge > 0) CountBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp))
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            label,
-            color = if (selected) Fin.Ink else Fin.Muted,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
+/** The light grey of the closed tabs in the image. */
+private val BarGrey = Color(0xFFA2A7AC)
+
+/** Padding for a page's scrolling column. */
+val PagePadding = PaddingValues(horizontal = 20.dp)

@@ -126,52 +126,36 @@
 - নিচের বার: সব ট্যাব সমান চওড়া; শুধু active ট্যাবে নরম গাঢ় পিল (লাইম আইকন, নিচে নাম), বাকিগুলো শান্ত আইকন + ছোট নাম। বারটা অস্বচ্ছ ফ্রস্টেড সাদা (পেছনের লেখা যেন না দেখা যায় — ফোনে দেখে ঠিক করা)।
 - ধাপ ২ (2026-12-08) শেষ: সব ভেতরের পেজে পুরোনো `SoftCard`-এর বদলে `SoftPanel`/`SoftSurface`; ERP-র প্রতিটা তালিকা পেজের ওপরে `BentoSummary` (লাইম হাইলাইট কার্ড + ছোট pastel টাইল); সার্চ `SoftSearchField`, চিপ `SoftChip`, নতুন-বোতাম `NewPill`, বড় বোতাম `LimeActionButton`। টাকার যোগফল কখনো কোম্পানি মিলিয়ে নয় — প্রতি কোম্পানির আলাদা। CEO Home-এর 3D tile যেমন আছে তেমনই থাকবে।
 
-## ১০. Investor অংশের নিজস্ব লুক — Clean Minimal Fintech (মালিক, 2026-12-09)
+## ১০. Investor অংশের নিজস্ব লুক — Glass Fintech, মালিকের দেওয়া ছবি হুবহু (মালিক, 2026-12-10)
 
-> **চূড়ান্ত সিদ্ধান্ত (মালিক, 2026-12-09):** §৯-এর Soft Bento নিয়ম ("কালো বড় কার্ড নয়") শুধু CEO আর Staff অংশের জন্য। Investor অংশের সব পেজ এই §১০-এর লুকে থাকবে; কালো project-ring কার্ড আর কালো pill ইচ্ছা করেই রাখা। অন্য agent investor পেজ আবার Soft Bento-তে বদলাবে না।
+> **চূড়ান্ত সিদ্ধান্ত (মালিক, 2026-12-10):** মালিকের দেওয়া একটা ছবিই (`references/investor-glass-reference.png`, Home · Analytics · Cards তিনটা স্ক্রিন) investor অংশের **আসল ডিজাইন**, শুধু reference নয়। রং, icon, লেখা, layout, grid, animation সব এই ছবির মতো হবে। বদলাবে শুধু content আর concept: নাম "Zenvest"-এর বদলে **"ZamZam International"**, আর যা আমাদের সাইটে নেই (মুদ্রার পতাকা, কার্ড নম্বর, Visa, Apple Wallet, PIN) তা আমাদের তথ্য দিয়ে বদলানো। এটা 2026-12-09-এর সবুজ "Clean Minimal Fintech" লুক (`investor-fintech-*`) পুরো বাতিল করে। §৯-এর Soft Bento নিয়ম শুধু CEO আর Staff অংশের জন্য; investor পেজ আবার Soft Bento বা সবুজ লুকে বদলানো যাবে না।
 
-- **সব investor পেজ (2026-12-09):** Feed, Requests, Agreements, KYC, Support, My businesses, My details-এর মতো যে পেজগুলো শেয়ার্ড Soft Bento অংশ দিয়ে বানানো, সেগুলোও `LocalFinLook` চালু থাকলে এই লুকে আঁকা হয় (`ui/investor/FinLook.kt`)। প্রতিটা শেয়ার্ড অংশের শুরুতে Staff guard-এর পাশে এক লাইনের Fin guard আছে। নতুন শেয়ার্ড অংশ বানালে দুটো guard-ই দিতে হবে।
-
-> Reference: `references/investor-fintech-1.png` আর `references/investor-fintech-2.webp`।
-> Code-এ টোকেন আছে `ui/theme/FinTheme.kt`-এ (`Fin`), component আছে `ui/investor/FinComponents.kt`-এ, screen আছে `ui/investor/InvestorScreens.kt`-এ।
-> **CEO / Office অংশ আগের মতোই থাকবে** (Executive Command Center, ওপরের ১–৮)। দুই অংশের component কখনো মেশানো যাবে না।
-
-এই ধরনের স্টাইলকে বলে **"Clean Minimal Fintech UI"** বা **Soft UI**। এর বৈশিষ্ট্য: bento-grid কার্ড, তিন রঙের palette, pill chip, বিশাল hero সংখ্যা, আর মাঝখানে গোল বোতামসহ নিচের bar।
+- **সব investor পেজ:** Feed, Requests, Agreements, KYC, Support, My businesses, My details-এর মতো শেয়ার্ড অংশ দিয়ে বানানো পেজগুলো `LocalFinLook` চালু থাকলে এই glass লুকে আঁকা হয় (`ui/investor/FinLook.kt`)। নতুন শেয়ার্ড অংশ বানালে Staff guard-এর পাশে Fin guard দিতে হবে।
+- Code: টোকেন `ui/theme/FinTheme.kt` (`Fin`, `Urbanist`), component `ui/investor/FinComponents.kt`, chart `ui/investor/FinCharts.kt`, screen `ui/investor/InvestorScreens.kt`। ছবি: `res/drawable-nodpi/inv_sky.webp` (আকাশ-মেঘ পটভূমি), `inv_petals.webp` (কার্ডের গোলাপি-কমলা পাপড়ি)। দুটোই এই repo-তে নিজে বানানো।
+- **Font:** Urbanist (SIL OFL, `ims-app/licenses/Urbanist-OFL.txt`), `res/font/urbanist_*.ttf`।
+- **Icon:** ছবির মতো পাতলা line icon — `ui/investor/FinIcons.kt` (24 grid, 1.5 stroke, গোল কোণ)। খোলা tab-এ একই icon-এর ভরাট কালো রূপ (`…Fill`, `Image` দিয়ে আঁকা)। Investor পেজে Material-এর মোটা icon ব্যবহার করা যাবে না; নতুন icon লাগলে `FinIcons`-এ একই ধাঁচে যোগ করতে হবে।
 
 ### রং
 
 | টোকেন | মান | কোথায় |
 |---|---|---|
-| `Fin.Green` | `#5ED21C` | বোতাম, বাছাই করা chip, badge, ring, টাকা-আসার avatar। এর ওপর সবসময় কালো লেখা থাকবে |
-| `Fin.GreenSoft` | `#E8F8DD` | হালকা পটভূমি (hero-র নিচের pill, icon বৃত্ত) |
-| `Fin.GreenText` | `#2B7F0C` | সাদার ওপর সবুজ লেখা (+টাকা, "Paid")। এটা পড়া যায় |
-| `Fin.Ink` | `#111411` | প্রধান লেখা, কালো কার্ড, টাকা-যাওয়ার avatar |
-| `Fin.White` | `#FFFFFF` | কার্ড, নিচের bar |
-| `Fin.Background` | `#F2F4F1` | page, ডান-উপরের কোণে হালকা সবুজ আভা |
-| `Fin.Muted` / `Fin.Line` / `Fin.Field` | `#6B7068` / `#E6E9E3` / `#F0F2EE` | লেবেল / দাগ / chip-বোতামের ভরাট |
-| `Fin.Amber` / `Fin.Red` | `#B77900` / `#D93A3F` | "দেওয়া হবে" / সাইন আউট |
+| `Fin.Ink` | `#121212` | প্রধান লেখা, কালো pill, কালো গোল "+" বোতাম, বাছাই করা chip, chart-এর কালো বার আর tooltip |
+| `Fin.Text` / `Fin.Muted` / `Fin.Faint` | `#1C1D1F` / `#8C9196` / `#B4B9BD` | লেখা / লেবেল / দশমিকের পরের অংশ, axis |
+| `Fin.Page` | `#F3F6F6` | আকাশ-ছবির নিচের রং |
+| `Fin.Glass` / `GlassStrong` / `GlassRim` | সাদা 55 % / 80 % / 85 % | frosted কার্ড, chip, গোল বোতাম আর তাদের উজ্জ্বল কিনারা |
+| `Fin.White` / `Fin.Field` / `Fin.Line` | `#FFFFFF` / `#F2F4F5` / `#E9ECED` | সাদা sheet, সাদা pill / icon বৃত্ত / দাগ |
+| `Fin.Income` | `#22B24C` | "টাকা এসেছে" ছোট লেখা (ছবির "Income") |
+| `Fin.Transfer` | `#E5484D` | "টাকা গেছে" (ছবির "Transfer"), ঘণ্টার লাল বিন্দু |
+| `Fin.Amber` | `#C08500` | "দেওয়া হবে" |
 
-**নিয়ম:** `#5ED21C` রঙটা সাদার ওপর লেখা হিসেবে কখনো ব্যবহার করা যাবে না। সাদার ওপর সবুজ লেখা লাগলে শুধু `Fin.GreenText` চলবে।
+### গঠন (ছবির সাথে মিল)
 
-### গঠন
-
-- **Page frame (`FinFrame`):** বাঁয়ে গোল সাদা back বোতাম (tab-এ থাকে না), মাঝে শিরোনাম, আর দরকার হলে ডানে গোল বোতাম (যেমন খোঁজার জন্য)।
-- **Home:**
-  - "Dashboard / আবার স্বাগতম, নাম" লেখা, আর ডানে ঘণ্টা (না-পড়া নোটিফিকেশনের সংখ্যা সবুজ badge-এ)।
-  - Hero কার্ডে খাটছে এমন মূলধন বিশাল সংখ্যায়, তার নিচে "+৳… লাভ পেয়েছেন" pill, তারপর ৪টা গোল quick-action বোতাম: প্রজেক্ট, লাভ, স্টেটমেন্ট, ডকুমেন্ট।
-  - এরপর ২×২ bento কার্ড: মোট বিনিয়োগ, পাওয়া লাভ, পাওনা লাভ, আপনাকে দেওয়া হয়েছে।
-  - তারপর কালো কার্ড, যেখানে সবুজ ring দেখায় চলমান প্রজেক্ট (সব প্রজেক্টের মধ্যে কয়টা)।
-  - সবশেষে "সাম্প্রতিক লেনদেন"-এর তালিকা, পাশে "সব দেখুন"।
-- **তালিকা (লেনদেন, লাভের হিসাব, ডকুমেন্ট, নোটিফিকেশন):**
-  - একেকটা দিন "আজ / গতকাল / তারিখ ——" শিরোনামের নিচে একটা সাদা কার্ডে দেখানো হয়।
-  - প্রতিটা সারির বাঁয়ে গোল avatar। টাকা এলে সবুজ, গেলে কালো।
-  - Avatar-এর ডানে নাম আর তার নিচে ছোট লেখা। সারির ডানে টাকার অঙ্ক, তার নিচে ধরন।
-  - ওপরে filter chip থাকে: সব / টাকা এসেছে / টাকা গেছে, বা সব / দেওয়া হয়েছে / দেওয়া হবে।
-- **প্রজেক্ট বিস্তারিত:** মাঝখানে hero ("আমার টাকা" বড় সংখ্যায়, অবস্থা, তারিখ)। তার নিচে ২×২ ছোট কার্ড: আমার অংশ, নিট লাভ, বিক্রি, ধাপ ক/খ। এরপর ধাপগুলোর তালিকা (সবুজ টিক দেওয়া বৃত্ত) আর আপডেট।
-- **নিচের bar (`FinBottomBar`):**
-  - সাদা bar, ওপরের কোণ গোল।
-  - বাঁয়ে Home · প্রজেক্ট, মাঝে বড় গোল সবুজ বোতাম (লেনদেন), ডানে Notifications (সংখ্যা সহ) · More।
-  - বাছাই করা tab কালো রঙে মোটা লেখায় দেখায়, বাকিগুলো ধূসর।
-- **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে dialog-এ দেখা যায় (Profile: তথ্য বদলানোর নিয়ম, পাসওয়ার্ডের নিয়ম)।
-- **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Ring-এ শুধু server-এর দুটো সংখ্যা (চলমান / মোট প্রজেক্ট) দেখানো হয়। কোনো বানানো chart বা ভুয়া সংখ্যা দেখানো চলবে না।
-- **Font:** সিস্টেম font, আগের মতোই।
+- **Home (ছবির ১ম স্ক্রিন):** বাঁয়ে কালো "Z" + "ZamZam International", ডানে গোল glass ঘণ্টা (লাল বিন্দু) আর avatar। "Your Investment Overview" / বড় "Welcome to ZamZam International"। পাশে সরানো যায় এমন glass কার্ড (পাপড়ির আভা সহ, পরেরটা ডানে উঁকি দেয়): ১) আমার বিনিয়োগ — খাটছে এমন মূলধন, চোখ-বোতাম দিয়ে লুকানো যায়, নিচে চলমান প্রজেক্ট আর মোট বিনিয়োগ (ছবির Account Number / Valid Date-এর জায়গায়); ২) আমার লাভ। তার নিচে ছবির Send ↗ / Received ↙ / ⋮ / কালো "+"-এর জায়গায় Projects ↗ / Profit ↙ / ⋮ (More) / "+" (নতুন request)। তারপর নিচ থেকে ওঠা সাদা sheet "Transactions" (filter আর search বোতাম, দিনের শিরোনাম, সারি: গোল icon · নাম · প্রজেক্ট ⟳ তারিখ · ডানে টাকা আর সবুজ/লাল ধরন)।
+- **Analytics (ছবির ২য় স্ক্রিন):** "My Income"-এর জায়গায় **পাওয়া লাভ** (প্রতিটা payout-এর জন্য পাতলা দাগের chart, বাছাই করা দাগ কালো মোটা বার আর কালো কাত-করা tooltip, চাপলে বদলায়); "My Expenses"-এর জায়গায় **বিনিয়োগ করা টাকা** (statement-এর সারি দিয়ে ঢেউ-রেখা, প্রথমটা মোটা কালো, খাড়া দাগে বিন্দু আর tooltip)। ছবির শতাংশের জায়গায় server-এর সংখ্যা (পাওনা লাভ, আপনাকে দেওয়া হয়েছে)। নিচে সাদা কার্ডে তিনটা সংখ্যা।
+- **Projects (ছবির ৩য় "Cards" স্ক্রিন):** ডানে সাদা ছোট pill "New request" (ছবির "Order a card")। প্রজেক্টগুলো glass কার্ডের স্তূপ: সামনেরটায় কোম্পানি, অবস্থা, তারিখ, নাম, কোড (ছবির কার্ড নম্বর / VISA-র জায়গায়); পেছনেরগুলোর শুধু ওপরের লাইন দেখা যায়, চাপলে সামনে আসে (spring animation)। তিনটা গোল সাদা বোতাম Details / Profit / Documents (ছবির Show PIN / Card Details / Freeze Card), কালো pill "Open project" (ছবির Add to Apple Wallet), সাদা pill "Ask about this project" (ছবির Activate Card)।
+- **Activity:** পুরো statement — glass search, chip (সব / টাকা এসেছে / টাকা গেছে), সাদা sheet-এ দিনভিত্তিক সারি।
+- **Settings:** প্রোফাইল glass কার্ড, মেনু কার্ড, সেবা, ভাষা, পাসওয়ার্ড, সাইন আউট।
+- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · Projects · Activity · Settings। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
+- **Animation:** কার্ড পাশে সরে, sheet নিচ থেকে fade করে ওঠে, chart-এর দাগ বড় হয় / রেখা আঁকা হয়, স্তূপের কার্ড spring-এ জায়গা বদলায়।
+- **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
+- **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।
