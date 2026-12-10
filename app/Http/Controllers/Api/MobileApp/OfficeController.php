@@ -75,15 +75,7 @@ class OfficeController extends Controller
         $user = $request->attributes->get('mobile_app_user');
         $inStock = false;
         $inTransit = false;
-        $transitPurchaseStatuses = [
-            Purchase::STATUS_CHINA_PURCHASED,
-            Purchase::STATUS_FACTORY_PICKUP,
-            Purchase::STATUS_CHINA_PORT_SHIPPED,
-            Purchase::STATUS_CHITTAGONG_ARRIVED,
-            Purchase::STATUS_CHITTAGONG_UNLOADED,
-            Purchase::STATUS_IN_TRANSIT_TO_WAREHOUSE,
-            Purchase::STATUS_WAREHOUSE_UNLOADED,
-        ];
+        $transitPurchaseStatuses = Purchase::ALL_OPEN_FLOW_STATUSES;
         $transitShipmentStatuses = ['booked', 'shipped', 'in_transit', 'customs'];
 
         foreach ($this->openCompanies($request) as $company) {

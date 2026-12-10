@@ -34,15 +34,7 @@ class OfficeInventoryController extends Controller
 {
     public const LIST_LIMIT = 80;
 
-    public const IN_TRANSIT_PURCHASE_STATUSES = [
-        Purchase::STATUS_CHINA_PURCHASED,
-        Purchase::STATUS_FACTORY_PICKUP,
-        Purchase::STATUS_CHINA_PORT_SHIPPED,
-        Purchase::STATUS_CHITTAGONG_ARRIVED,
-        Purchase::STATUS_CHITTAGONG_UNLOADED,
-        Purchase::STATUS_IN_TRANSIT_TO_WAREHOUSE,
-        Purchase::STATUS_WAREHOUSE_UNLOADED,
-    ];
+    public const IN_TRANSIT_PURCHASE_STATUSES = Purchase::ALL_OPEN_FLOW_STATUSES;
 
     public function __construct(
         protected MobileAppStaffAccess $staffAccess,
@@ -372,8 +364,9 @@ class OfficeInventoryController extends Controller
     {
         $status = (string) $purchase->status;
         $canUpdate = $user->hasPermission('purchasing.update');
-        $allowed = $canUpdate ? (Purchase::TRANSITIONS[$status] ?? []) : [];
-        $currentIndex = array_search($status, Purchase::FLOW, true);
+        $allowed = $canUpdate ? ($purchase->transitions()[$status] ?? []) : [];
+        $flow = $purchase->flow();
+        $currentIndex = array_search($status, $flow, true);
 
         return [
             ...$this->companyKeys($company),
@@ -397,7 +390,7 @@ class OfficeInventoryController extends Controller
                 'key' => $step,
                 'label' => __(Purchase::STATUSES[$step] ?? ucfirst($step)),
                 'done' => $currentIndex !== false && $idx <= $currentIndex,
-            ], Purchase::FLOW, array_keys(Purchase::FLOW))),
+            ], $flow, array_keys($flow))),
             'items' => $purchase->items->map(fn (PurchaseItem $item): array => [
                 'id' => (int) $item->getKey(),
                 'name' => (string) ($item->product?->name ?? __('Product')),

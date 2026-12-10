@@ -25,12 +25,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -61,6 +64,7 @@ import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Warehouse
@@ -99,6 +103,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +114,8 @@ import androidx.core.content.FileProvider
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AddLandedCostLineRequest
 import com.zamzamint.ims.data.Choice
+import com.zamzamint.ims.data.CreateQuickProductRequest
+import com.zamzamint.ims.data.CreateQuickSupplierRequest
 import com.zamzamint.ims.data.CreateWarehouseLcRequest
 import com.zamzamint.ims.data.CreateWarehousePurchaseItemRequest
 import com.zamzamint.ims.data.CreateWarehousePurchaseRequest
@@ -121,6 +129,7 @@ import com.zamzamint.ims.data.WarehouseFlowStep
 import com.zamzamint.ims.data.WarehouseHome
 import com.zamzamint.ims.data.WarehouseImportDetail
 import com.zamzamint.ims.data.WarehouseImportList
+import com.zamzamint.ims.data.WarehouseImportPaper
 import com.zamzamint.ims.data.WarehouseImportRow
 import com.zamzamint.ims.data.WarehouseLandedCost
 import com.zamzamint.ims.data.WarehouseLandedCostLine
@@ -143,6 +152,7 @@ import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
 import com.zamzamint.ims.ui.components.GlassIconButton
 import com.zamzamint.ims.ui.components.LimeActionButton
+import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
@@ -192,6 +202,8 @@ private object WhPalette {
 
 private class WhPdfOpener(
     val open: (key: String, download: suspend () -> File) -> Unit,
+    /** Android share sheet (WhatsApp, e-mail…) for the PI / PL (owner 2026-12-10). */
+    val share: (key: String, download: suspend () -> File) -> Unit,
     val openingKey: () -> String?,
     val ErrorDialog: @Composable () -> Unit,
 )
@@ -203,8 +215,29 @@ private fun rememberWhPdfOpener(): WhPdfOpener {
     var opening by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val noApp = stringResource(R.string.no_app_to_open)
+    val shareTitle = stringResource(R.string.wh_share_with)
 
     return WhPdfOpener(
+        share = { key, download ->
+            if (opening == null) {
+                opening = key
+                scope.launch {
+                    runCatching { download() }
+                        .onSuccess { file ->
+                            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/pdf"
+                            val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            try {
+                                context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        .onFailure { error = it }
+                    opening = null
+                }
+            }
+        },
         open = { key, download ->
             if (opening == null) {
                 opening = key
@@ -252,6 +285,11 @@ private fun WhInfoTip(text: String) {
     }
 }
 
+/**
+ * Company tabs (owner 2026-12-10: "make them stand out"): one frosted tab bar, "All" plus one tab
+ * per company. The open tab is filled lime with a green edge, its name bold and its count in a
+ * green bubble; the others stay calm but readable. Companies with nothing running are faded.
+ */
 @Composable
 private fun WarehouseCompanyStrip(
     companies: List<WarehouseCompanySummary>,
@@ -262,80 +300,120 @@ private fun WarehouseCompanyStrip(
     if (companies.isEmpty()) return
     val totalRunning = companies.sumOf { if (forLc) it.openLcCount else it.runningCount }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // "All" card
-            val allSelected = selectedCompanyId == null
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (allSelected) Pastel.Lime.bg else Color.White)
-                    .border(
-                        width = if (allSelected) 1.5.dp else 1.dp,
-                        color = if (allSelected) WhPalette.BotanicalMid else Color(0xFFE6EAE7),
-                        shape = RoundedCornerShape(20.dp),
-                    )
-                    .pressable { onSelect(null) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Business, contentDescription = null, tint = if (allSelected) WhPalette.BotanicalDeep else Ims.TextMuted, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.wh_all_companies),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Ims.Ink,
-                    )
-                }
-                Text(
-                    stringResource(R.string.wh_company_running_count, totalRunning),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (allSelected) WhPalette.BotanicalDeep else Ims.TextMuted,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            // One card per active company (0 running work shown faded)
-            companies.forEach { company ->
-                val count = if (forLc) company.openLcCount else company.runningCount
-                val hasWork = count > 0 || company.openLcCount > 0
-                val selected = selectedCompanyId == company.id
-                Column(
-                    Modifier
-                        .alpha(if (hasWork || selected) 1f else 0.48f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (selected) Pastel.Lime.bg else Color.White)
-                        .border(
-                            width = if (selected) 1.5.dp else 1.dp,
-                            color = if (selected) WhPalette.BotanicalMid else Color(0xFFE6EAE7),
-                            shape = RoundedCornerShape(20.dp),
-                        )
-                        .pressable { onSelect(company.id) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        company.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Ims.Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        if (count > 0) stringResource(R.string.wh_company_running_count, count) else stringResource(R.string.wh_company_idle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (count > 0) WhPalette.BotanicalDeep else Ims.TextMuted,
-                        fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Medium,
-                    )
-                }
-            }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x1A1E3A12), spotColor = Color(0x1A1E3A12))
+            .clip(RoundedCornerShape(26.dp))
+            .background(Color.White.copy(alpha = 0.92f))
+            .border(1.dp, Color(0xFFE3EAE4), RoundedCornerShape(26.dp))
+            .horizontalScroll(rememberScrollState())
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WhCompanyTab(
+            name = stringResource(R.string.wh_all_companies),
+            count = totalRunning,
+            selected = selectedCompanyId == null,
+            faded = false,
+            leading = Icons.Rounded.Business,
+        ) { onSelect(null) }
+        companies.forEach { company ->
+            val count = if (forLc) company.openLcCount else company.runningCount
+            val selected = selectedCompanyId == company.id
+            WhCompanyTab(
+                name = company.name,
+                count = count,
+                selected = selected,
+                faded = !selected && count == 0 && company.openLcCount == 0,
+            ) { onSelect(company.id) }
         }
+    }
+}
+
+@Composable
+private fun WhCompanyTab(
+    name: String,
+    count: Int,
+    selected: Boolean,
+    faded: Boolean,
+    leading: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val idle = stringResource(R.string.wh_company_idle)
+    val countText = stringResource(R.string.wh_company_running_count, count)
+    Row(
+        Modifier
+            .alpha(if (faded) 0.5f else 1f)
+            .clip(RoundedCornerShape(21.dp))
+            .background(if (selected) Color(0xFFDDF7A8) else Color.Transparent)
+            .border(if (selected) 1.5.dp else 0.dp, if (selected) WhPalette.BotanicalMid else Color.Transparent, RoundedCornerShape(21.dp))
+            .pressable(onClick)
+            .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (leading != null) {
+            Icon(leading, contentDescription = null, tint = if (selected) WhPalette.BotanicalDeep else Ims.TextMuted, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = if (selected) Ims.Ink else Ims.Ink.copy(alpha = 0.72f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 150.dp),
+        )
+        // The count in a bubble; read out as "N running" / "No active" for TalkBack.
+        Box(
+            Modifier
+                .semantics { contentDescription = if (count > 0) countText else idle }
+                .heightIn(min = 22.dp)
+                .widthIn(min = 22.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        selected && count > 0 -> WhPalette.BotanicalMid
+                        count > 0 -> Pastel.Lime.bg
+                        else -> Color(0xFFEFF2F0)
+                    },
+                )
+                .padding(horizontal = 7.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = when {
+                    selected && count > 0 -> Color.White
+                    count > 0 -> WhPalette.BotanicalDeep
+                    else -> Ims.TextMuted
+                },
+            )
+        }
+    }
+}
+
+/** The "+" for a new purchase (owner 2026-12-10): bottom-right, above the floating bottom bar. */
+@Composable
+private fun BoxScope.WhAddFab(description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 20.dp, bottom = LocalBarSpace.current + 18.dp)
+            .size(58.dp)
+            .shadow(16.dp, CircleShape, ambientColor = Color(0x66399E22), spotColor = Color(0x66399E22))
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(WhPalette.BotanicalTop, WhPalette.BotanicalMid)))
+            .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+            .pressable(onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
     }
 }
 
@@ -362,12 +440,8 @@ fun WarehouseCenterScreen(
         title = stringResource(R.string.wh_center_title),
         session = session,
         onBack = onBack,
-        action = {
-            if (canCreatePurchase) {
-                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_purchase), { onCreatePurchase(selectedCompanyId) })
-            }
-        },
     ) {
+      Box(Modifier.fillMaxSize()) {
         Loadable(load = { load(selectedCompanyId).also { canCreatePurchase = it.canCreatePurchase } }, onSignedOut = onSignedOut, reloadKey = selectedCompanyId ?: 0L) { home ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -474,9 +548,13 @@ fun WarehouseCenterScreen(
                     }
                 }
 
-                item { Spacer(Modifier.height(pageBottom())) }
+                item { Spacer(Modifier.height(pageBottom() + 64.dp)) }
             }
         }
+        if (canCreatePurchase) {
+            WhAddFab(stringResource(R.string.wh_new_purchase)) { onCreatePurchase(selectedCompanyId) }
+        }
+      }
     }
 }
 
@@ -590,12 +668,8 @@ fun WarehouseImportsScreen(
         title = stringResource(R.string.wh_imports_title),
         session = session,
         onBack = onBack,
-        action = {
-            if (canCreate) {
-                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_purchase), { onCreatePurchase(companyId) })
-            }
-        },
     ) {
+      Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
@@ -641,10 +715,14 @@ fun WarehouseImportsScreen(
                     items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                         WarehouseImportPreviewCard(row) { onOpenImport(row) }
                     }
-                    item { Spacer(Modifier.height(pageBottom())) }
+                    item { Spacer(Modifier.height(pageBottom() + 64.dp)) }
                 }
             }
         }
+        if (canCreate) {
+            WhAddFab(stringResource(R.string.wh_new_purchase)) { onCreatePurchase(companyId) }
+        }
+      }
     }
 }
 
@@ -663,6 +741,9 @@ fun WarehouseCreatePurchaseScreen(
     onCreated: (companyId: Long, purchaseId: Long) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** "+ New supplier" / "+ New item" (owner 2026-12-10): saved by the same code as the web's purchase form. */
+    onCreateSupplier: (suspend (companyId: Long, req: CreateQuickSupplierRequest) -> WarehouseSupplierOption)? = null,
+    onCreateProduct: (suspend (companyId: Long, req: CreateQuickProductRequest) -> WarehouseProductOption)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var pickedCompanyId by rememberSaveable { mutableStateOf(initialCompanyId) }
@@ -683,6 +764,14 @@ fun WarehouseCreatePurchaseScreen(
             var vat by remember(opts.companyId) { mutableStateOf("") }
             var paidAmount by remember(opts.companyId) { mutableStateOf("") }
             var note by remember(opts.companyId) { mutableStateOf("") }
+            var transportMode by remember(opts.companyId) { mutableStateOf("sea") }
+            // Suppliers / items added here are shown at once, before the options are loaded again.
+            var addedSuppliers by remember(opts.companyId) { mutableStateOf<List<WarehouseSupplierOption>>(emptyList()) }
+            var addedProducts by remember(opts.companyId) { mutableStateOf<List<WarehouseProductOption>>(emptyList()) }
+            val allSuppliers = addedSuppliers + opts.suppliers.filter { o -> addedSuppliers.none { it.id == o.id } }
+            val allProducts = addedProducts + opts.products.filter { o -> addedProducts.none { it.id == o.id } }
+            var newSupplierOpen by remember { mutableStateOf(false) }
+            var newProductOpen by remember { mutableStateOf(false) }
 
             var pickSupplierOpen by remember { mutableStateOf(false) }
             var pickProductOpen by remember { mutableStateOf(false) }
@@ -711,7 +800,12 @@ fun WarehouseCreatePurchaseScreen(
                 item {
                     BentoCard(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(stringResource(R.string.wh_purchase_supplier), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.wh_purchase_supplier), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                if (onCreateSupplier != null) {
+                                    TintPillButton(text = stringResource(R.string.wh_new_supplier_btn), onClick = { newSupplierOpen = true }, tone = Pastel.Peach)
+                                }
+                            }
                             SoftListRow(
                                 icon = Icons.Rounded.Store,
                                 tone = Pastel.Peach,
@@ -743,6 +837,19 @@ fun WarehouseCreatePurchaseScreen(
                                     SoftChip(st.label, status == st.key, onClick = { status = st.key })
                                 }
                             }
+
+                            // Sea or air (owner 2026-12-10): picks the journey's steps.
+                            if (opts.transportModes.isNotEmpty()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.wh_shipped_by), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                    WhInfoTip(stringResource(R.string.wh_shipped_by_info))
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    opts.transportModes.forEach { m ->
+                                        SoftChip(m.label, transportMode == m.key, onClick = { transportMode = m.key })
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -758,6 +865,9 @@ fun WarehouseCreatePurchaseScreen(
                                     onClick = { pickProductOpen = true },
                                     tone = Pastel.Lime,
                                 )
+                            }
+                            if (onCreateProduct != null) {
+                                TintPillButton(text = stringResource(R.string.wh_new_item_btn), onClick = { newProductOpen = true }, tone = Pastel.Sky)
                             }
                             if (lines.isEmpty()) {
                                 Text(stringResource(R.string.wh_pick_product), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
@@ -863,6 +973,7 @@ fun WarehouseCreatePurchaseScreen(
                                             portOfDischarge = portDischarge.trim().takeIf { it.isNotBlank() },
                                             lcNumber = lcNumber.trim().takeIf { it.isNotBlank() },
                                             note = note.trim().takeIf { it.isNotBlank() },
+                                            transportMode = transportMode.takeIf { opts.transportModes.isNotEmpty() },
                                             items = lines.map {
                                                 CreateWarehousePurchaseItemRequest(
                                                     productId = it.product.id,
@@ -890,7 +1001,7 @@ fun WarehouseCreatePurchaseScreen(
 
             if (pickSupplierOpen) {
                 var supSearch by remember { mutableStateOf("") }
-                val filtered = opts.suppliers.filter { supSearch.isBlank() || it.name.contains(supSearch, true) || (it.phone?.contains(supSearch, true) == true) }
+                val filtered = allSuppliers.filter { supSearch.isBlank() || it.name.contains(supSearch, true) || (it.phone?.contains(supSearch, true) == true) }
                 AlertDialog(
                     onDismissRequest = { pickSupplierOpen = false },
                     title = { Text(stringResource(R.string.wh_pick_supplier)) },
@@ -921,7 +1032,7 @@ fun WarehouseCreatePurchaseScreen(
 
             if (pickProductOpen) {
                 var prodSearch by remember { mutableStateOf("") }
-                val filtered = opts.products.filter { prodSearch.isBlank() || it.name.contains(prodSearch, true) || (it.sku?.contains(prodSearch, true) == true) }
+                val filtered = allProducts.filter { prodSearch.isBlank() || it.name.contains(prodSearch, true) || (it.sku?.contains(prodSearch, true) == true) }
                 AlertDialog(
                     onDismissRequest = { pickProductOpen = false },
                     title = { Text(stringResource(R.string.wh_pick_product)) },
@@ -950,8 +1061,165 @@ fun WarehouseCreatePurchaseScreen(
                     confirmButton = { TextButton(onClick = { pickProductOpen = false }) { Text(stringResource(R.string.cancel)) } },
                 )
             }
+
+            if (newSupplierOpen && onCreateSupplier != null) {
+                NewSupplierDialog(
+                    onDismiss = { newSupplierOpen = false },
+                    onSave = { req -> onCreateSupplier(opts.companyId, req) },
+                    onSaved = { created ->
+                        addedSuppliers = listOf(created) + addedSuppliers
+                        supplier = created
+                        newSupplierOpen = false
+                    },
+                )
+            }
+
+            if (newProductOpen && onCreateProduct != null) {
+                NewItemDialog(
+                    categories = opts.categories,
+                    onDismiss = { newProductOpen = false },
+                    onSave = { req -> onCreateProduct(opts.companyId, req) },
+                    onSaved = { created ->
+                        addedProducts = listOf(created) + addedProducts
+                        lines = lines + DraftPurchaseLine(product = created)
+                        newProductOpen = false
+                    },
+                )
+            }
         }
     }
+}
+
+/** The web's "new supplier" pop-up: name and opening balance required, the rest optional. */
+@Composable
+private fun NewSupplierDialog(
+    onDismiss: () -> Unit,
+    onSave: suspend (CreateQuickSupplierRequest) -> WarehouseSupplierOption,
+    onSaved: (WarehouseSupplierOption) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var companyName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var opening by remember { mutableStateOf("0") }
+    var address by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    val canSave = !busy && name.isNotBlank() && opening.trim().toDoubleOrNull() != null
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_new_supplier_title)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.wh_field_supplier_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(companyName, { companyName = it }, label = { Text(stringResource(R.string.wh_field_company_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it }, label = { Text(stringResource(R.string.wh_field_phone)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(email, { email = it }, label = { Text(stringResource(R.string.wh_field_email)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(opening, { opening = it }, label = { Text(stringResource(R.string.wh_field_opening_balance)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(address, { address = it }, label = { Text(stringResource(R.string.wh_field_address)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = canSave, onClick = {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching {
+                        onSave(
+                            CreateQuickSupplierRequest(
+                                name = name.trim(),
+                                companyName = companyName.trim().takeIf { it.isNotBlank() },
+                                phone = phone.trim().takeIf { it.isNotBlank() },
+                                email = email.trim().takeIf { it.isNotBlank() },
+                                openingBalance = opening.trim().ifBlank { "0" },
+                                address = address.trim().takeIf { it.isNotBlank() },
+                            ),
+                        )
+                    }.onSuccess(onSaved).onFailure { error = it }
+                    busy = false
+                }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The web's "new product" pop-up: name, category, SKU, unit, cost and sale price, opening stock. */
+@Composable
+private fun NewItemDialog(
+    categories: List<com.zamzamint.ims.data.WarehouseOptionItem>,
+    onDismiss: () -> Unit,
+    onSave: suspend (CreateQuickProductRequest) -> WarehouseProductOption,
+    onSaved: (WarehouseProductOption) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var categoryId by remember { mutableStateOf(categories.singleOrNull()?.id) }
+    var sku by remember { mutableStateOf("") }
+    var barcode by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf("pcs") }
+    var cost by remember { mutableStateOf("") }
+    var sale by remember { mutableStateOf("") }
+    var stock by remember { mutableStateOf("0") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    val canSave = !busy && name.isNotBlank() && categoryId != null && sku.isNotBlank() && unit.isNotBlank() &&
+        cost.trim().toDoubleOrNull() != null && sale.trim().toDoubleOrNull() != null && stock.trim().toIntOrNull() != null
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_new_item_title)) },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.wh_field_item_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.wh_field_category), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                if (categories.isEmpty()) {
+                    Text(stringResource(R.string.wh_no_categories), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                } else {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        categories.forEach { c -> SoftChip(c.name, categoryId == c.id, onClick = { categoryId = c.id }) }
+                    }
+                }
+                OutlinedTextField(sku, { sku = it }, label = { Text(stringResource(R.string.wh_field_sku)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(barcode, { barcode = it }, label = { Text(stringResource(R.string.wh_field_barcode)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(unit, { unit = it }, label = { Text(stringResource(R.string.wh_field_unit)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(cost, { cost = it }, label = { Text(stringResource(R.string.wh_field_cost_price)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    OutlinedTextField(sale, { sale = it }, label = { Text(stringResource(R.string.wh_field_sale_price)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(stock, { stock = it.filter { ch -> ch.isDigit() } }, label = { Text(stringResource(R.string.wh_field_opening_stock)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = canSave, onClick = {
+                val cat = categoryId ?: return@TextButton
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching {
+                        onSave(
+                            CreateQuickProductRequest(
+                                name = name.trim(),
+                                categoryId = cat,
+                                sku = sku.trim(),
+                                barcode = barcode.trim().takeIf { it.isNotBlank() },
+                                unit = unit.trim(),
+                                costPrice = cost.trim(),
+                                salePrice = sale.trim(),
+                                stock = stock.trim().toIntOrNull() ?: 0,
+                            ),
+                        )
+                    }.onSuccess(onSaved).onFailure { error = it }
+                    busy = false
+                }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 // ================================================================ W2: Import Detail (Owner-Approved Executive Journey Map)
@@ -968,8 +1236,30 @@ fun WarehouseImportDetailScreen(
     onOpenLandedCost: (companyId: Long, lcId: Long) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    // The journey's papers and choices (owner 2026-12-10).
+    onChangeMode: (suspend (mode: String) -> WarehouseImportDetail)? = null,
+    onSetPayment: (suspend (route: String) -> WarehouseImportDetail)? = null,
+    onUploadPaper: (suspend (kind: String, filename: String, mime: String, bytes: ByteArray, label: String?) -> WarehouseImportDetail)? = null,
+    onDownloadPaper: (suspend (WarehouseImportPaper) -> File)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var uploadKind by remember { mutableStateOf<Choice?>(null) }
+    var actionBusy by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<Throwable?>(null) }
+    fun runAction(block: suspend () -> Unit) {
+        if (actionBusy) return
+        actionBusy = true
+        scope.launch {
+            runCatching { block() }
+                .onSuccess { reload++ }
+                .onFailure {
+                    if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                    else actionError = it
+                }
+            actionBusy = false
+        }
+    }
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Journey, 1 = LC & Docs, 2 = Landed Cost
     var showDetails by remember { mutableStateOf(false) }
     var focusedStep by remember { mutableStateOf<Int?>(null) }
@@ -1029,6 +1319,13 @@ fun WarehouseImportDetailScreen(
                         when (selectedTab) {
                             0 -> {
                                 item {
+                                    WarehouseModeCard(
+                                        detail = detail,
+                                        busy = actionBusy,
+                                        onChange = if (detail.canChangeMode && onChangeMode != null) { m -> runAction { onChangeMode(m) } } else null,
+                                    )
+                                }
+                                item {
                                     WarehouseEditorialJourneyStepper(
                                         detail = detail,
                                         activeStepNum = activeStepNum,
@@ -1036,6 +1333,18 @@ fun WarehouseImportDetailScreen(
                                         onSelectStep = { focusedStep = it },
                                         onToggleDetails = { showDetails = !showDetails },
                                         onEditLogistics = if (detail.canEditLogistics) { { editLogistics = true } } else null,
+                                        papers = { step ->
+                                            WarehouseStepPapersCard(
+                                                detail = detail,
+                                                step = step,
+                                                pdfOpener = pdfOpener,
+                                                busy = actionBusy,
+                                                onDownloadDoc = onDownloadDoc,
+                                                onSetPayment = if (detail.canUpdate && onSetPayment != null) { r -> runAction { onSetPayment(r) } } else null,
+                                                onUpload = if (detail.canUpdate && onUploadPaper != null) { k -> uploadKind = k } else null,
+                                                onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
+                                            )
+                                        },
                                     )
                                 }
                                 if (showDetails) {
@@ -1055,6 +1364,8 @@ fun WarehouseImportDetailScreen(
                                         onDownloadDoc = onDownloadDoc,
                                         onOpenLc = onOpenLc,
                                         onCreateLc = if (detail.canCreateLc) { { openNewLc = true } } else null,
+                                        onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
+                                        onUploadOther = if (detail.canUpdate && onUploadPaper != null) { { uploadKind = Choice("other", "") } } else null,
                                     )
                                 }
                             }
@@ -1128,6 +1439,30 @@ fun WarehouseImportDetailScreen(
                         onOpenLc(created.companyId, created.id)
                     },
                     onSignedOut = onSignedOut,
+                )
+            }
+
+            // Upload one journey paper (LC copy, TT copy, factory documents, other)
+            uploadKind?.let { kind ->
+                if (onUploadPaper != null) {
+                    UploadLcPaperDialog(
+                        title = paperKindTitle(kind.key),
+                        onDismiss = { uploadKind = null },
+                        onUpload = { name, mime, bytes, label ->
+                            onUploadPaper(kind.key, name, mime, bytes, label)
+                            uploadKind = null
+                            reload++
+                        },
+                        onSignedOut = onSignedOut,
+                    )
+                }
+            }
+
+            actionError?.let { err ->
+                AlertDialog(
+                    onDismissRequest = { actionError = null },
+                    text = { Text(errorText(err)) },
+                    confirmButton = { TextButton(onClick = { actionError = null }) { Text(stringResource(android.R.string.ok)) } },
                 )
             }
 
@@ -1318,6 +1653,7 @@ private fun WarehouseEditorialJourneyStepper(
     onSelectStep: (Int) -> Unit,
     onToggleDetails: () -> Unit,
     onEditLogistics: (() -> Unit)? = null,
+    papers: (@Composable (WarehouseFlowStep) -> Unit)? = null,
 ) {
     val flow = detail.flow
     if (flow.isEmpty()) return
@@ -1330,10 +1666,10 @@ private fun WarehouseEditorialJourneyStepper(
 
             if (isExpanded) {
                 // Active / Expanded editorial stage block with inline route map & step handling card
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    // Left stem column
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+                    // Left stem column (stretches with the step's cards)
                     Column(
-                        Modifier.width(20.dp).padding(top = 18.dp),
+                        Modifier.width(20.dp).fillMaxHeight().padding(top = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
@@ -1346,7 +1682,7 @@ private fun WarehouseEditorialJourneyStepper(
                             Box(
                                 Modifier
                                     .width(1.5.dp)
-                                    .height(290.dp)
+                                    .weight(1f)
                                     .background(WhPalette.StemGrey),
                             )
                         }
@@ -1411,6 +1747,12 @@ private fun WarehouseEditorialJourneyStepper(
                         // Step Handling & Logistics Card (who did it, when, note, B/L, vessel, container, ETA)
                         WarehouseStepHandlingCard(detail = detail, step = step, onEditLogistics = onEditLogistics)
                         Spacer(Modifier.height(8.dp))
+
+                        // The papers of this step (PI + share, LC / TT, factory documents, PL + share)
+                        if (papers != null && step.papers.isNotEmpty()) {
+                            papers(step)
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
             } else {
@@ -1477,6 +1819,142 @@ private fun WarehouseEditorialJourneyStepper(
             }
         }
     }
+}
+
+/** Sea or air (owner 2026-12-10). Can be changed only before the goods leave China. */
+@Composable
+private fun WarehouseModeCard(detail: WarehouseImportDetail, busy: Boolean, onChange: ((String) -> Unit)?) {
+    val air = detail.transportMode.equals("air", true)
+    BentoCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PastelBadge(if (air) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat, if (air) Pastel.Sky else Pastel.Lime, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.wh_shipped_by), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
+                Text(detail.transportModeLabel.ifBlank { stringResource(if (air) R.string.wh_mode_air else R.string.wh_mode_sea) }, fontWeight = FontWeight.Bold, color = Ims.Ink)
+            }
+            WhInfoTip(stringResource(R.string.wh_shipped_by_info))
+        }
+        if (onChange != null && detail.transportModes.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                detail.transportModes.forEach { m ->
+                    SoftChip(m.label, detail.transportMode == m.key, onClick = { if (!busy && detail.transportMode != m.key) onChange(m.key) })
+                }
+            }
+        }
+    }
+}
+
+/** One step's papers: PI / PL (open + share), LC or TT, the bank's copy, the factory's documents. */
+@Composable
+private fun WarehouseStepPapersCard(
+    detail: WarehouseImportDetail,
+    step: WarehouseFlowStep,
+    pdfOpener: WhPdfOpener,
+    busy: Boolean,
+    onDownloadDoc: suspend (type: String) -> File,
+    onSetPayment: ((String) -> Unit)?,
+    onUpload: ((Choice) -> Unit)?,
+    onOpenPaper: ((WarehouseImportPaper) -> Unit)?,
+) {
+    val route = detail.paymentRoute
+    BentoCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.wh_step_papers_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+
+            step.papers.forEach { key ->
+                when (key) {
+                    "pi", "pl" -> {
+                        val doc = detail.documents.firstOrNull { it.type == key }
+                        if (doc != null) {
+                            val opening = pdfOpener.openingKey() in setOf("doc-$key", "share-$key")
+                            SoftListRow(
+                                icon = Icons.Rounded.Description,
+                                tone = if (doc.ready) Pastel.Lime else Pastel.Neutral,
+                                title = doc.title,
+                                subtitle = if (opening) stringResource(R.string.opening_document) else if (doc.ready) (doc.number ?: stringResource(R.string.wh_doc_ready)) else (doc.missingReason ?: ""),
+                                onClick = { pdfOpener.open("doc-$key") { onDownloadDoc(key) } },
+                                trailing = if (doc.ready) {
+                                    { GlassIconButton(Icons.Rounded.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-$key") { onDownloadDoc(key) } }, size = 36.dp) }
+                                } else null,
+                            )
+                        }
+                    }
+                    "payment" -> {
+                        Text(stringResource(R.string.wh_payment_route), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                        if (onSetPayment != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SoftChip(stringResource(R.string.wh_route_lc), route == "lc", onClick = { if (!busy && route != "lc") onSetPayment("lc") })
+                                SoftChip(stringResource(R.string.wh_route_tt), route == "tt", onClick = { if (!busy && route != "tt") onSetPayment("tt") })
+                            }
+                        }
+                        val summary = detail.paymentMethodSummary?.takeIf { it.isNotBlank() }
+                        if (summary != null) {
+                            Text(summary, style = MaterialTheme.typography.bodySmall, color = WhPalette.BotanicalDeep, fontWeight = FontWeight.SemiBold)
+                        } else if (onSetPayment == null) {
+                            Text(stringResource(R.string.wh_route_not_chosen), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                        }
+                    }
+                    "lc_copy", "tt_copy", "factory_documents" -> {
+                        val show = when (key) {
+                            "lc_copy" -> route != "tt"
+                            "tt_copy" -> route != "lc"
+                            else -> true
+                        }
+                        if (show) {
+                            val have = detail.attachments.filter { it.kind == key }
+                            have.forEach { p -> WhPaperRow(p, pdfOpener, onOpenPaper) }
+                            if (onUpload != null) {
+                                TintPillButton(
+                                    text = paperUploadLabel(key),
+                                    onClick = { onUpload(Choice(key, "")) },
+                                    tone = if (key == "factory_documents") Pastel.Peach else Pastel.Sky,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else if (have.isEmpty()) {
+                                Text(stringResource(R.string.wh_paper_missing, paperKindTitle(key)), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                            }
+                            if (key == "factory_documents") {
+                                Text(stringResource(R.string.wh_factory_docs_from_mail), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhPaperRow(p: WarehouseImportPaper, pdfOpener: WhPdfOpener, onOpenPaper: ((WarehouseImportPaper) -> Unit)?) {
+    val opening = pdfOpener.openingKey() == "paper-${p.id}"
+    SoftListRow(
+        icon = if (p.mime.startsWith("image/")) Icons.Rounded.PhotoCamera else Icons.Rounded.UploadFile,
+        tone = Pastel.Mint,
+        title = p.label?.takeIf { it.isNotBlank() } ?: p.filename,
+        subtitle = if (opening) stringResource(R.string.opening_document) else listOfNotNull(
+            p.kindLabel.takeIf { it.isNotBlank() },
+            p.uploadedBy,
+            if (p.fromEmail) stringResource(R.string.wh_paper_from_email) else null,
+        ).joinToString(" · "),
+        onClick = onOpenPaper?.let { open -> { open(p) } },
+    )
+}
+
+@Composable
+private fun paperKindTitle(kind: String): String = when (kind) {
+    "lc_copy" -> stringResource(R.string.wh_paper_lc_copy)
+    "tt_copy" -> stringResource(R.string.wh_paper_tt_copy)
+    "factory_documents" -> stringResource(R.string.wh_paper_factory_docs)
+    else -> stringResource(R.string.wh_paper_other)
+}
+
+@Composable
+private fun paperUploadLabel(kind: String): String = when (kind) {
+    "lc_copy" -> stringResource(R.string.wh_upload_lc_copy)
+    "tt_copy" -> stringResource(R.string.wh_upload_tt_copy)
+    else -> stringResource(R.string.wh_upload_factory_docs)
 }
 
 @Composable
@@ -1546,15 +2024,18 @@ private fun WarehouseStepHandlingCard(
 @Composable
 private fun WarehouseInlineRouteMapCard(detail: WarehouseImportDetail, step: WarehouseFlowStep) {
     val isInlandLeg = step.stepNumber >= 6
+    val air = detail.transportMode.equals("air", true)
+    val chinaPort = if (air) stringResource(R.string.wh_map_china_airport) else stringResource(R.string.wh_map_china_port)
+    val bdPort = if (air) stringResource(R.string.wh_map_dhaka_airport) else stringResource(R.string.wh_map_ctg_port)
     val originLabel = when {
         step.stepNumber <= 2 -> stringResource(R.string.wh_map_china_factory)
-        isInlandLeg -> stringResource(R.string.wh_map_ctg_port)
-        else -> detail.portOfLoading?.takeIf { it.isNotBlank() }?.let { compactPortName(it) } ?: stringResource(R.string.wh_map_china_port)
+        isInlandLeg -> bdPort
+        else -> detail.portOfLoading?.takeIf { it.isNotBlank() && !air }?.let { compactPortName(it) } ?: chinaPort
     }
     val destLabel = when {
-        step.stepNumber <= 2 -> detail.portOfLoading?.takeIf { it.isNotBlank() }?.let { compactPortName(it) } ?: stringResource(R.string.wh_map_china_port)
+        step.stepNumber <= 2 -> detail.portOfLoading?.takeIf { it.isNotBlank() && !air }?.let { compactPortName(it) } ?: chinaPort
         isInlandLeg -> detail.warehouseName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_map_dhaka_wh)
-        else -> detail.portOfDischarge?.takeIf { it.isNotBlank() }?.let { compactPortName(it) } ?: stringResource(R.string.wh_map_ctg_port)
+        else -> detail.portOfDischarge?.takeIf { it.isNotBlank() && !air }?.let { compactPortName(it) } ?: bdPort
     }
     val legProgress = when (step.stepNumber) {
         1 -> 0.15f
@@ -1840,6 +2321,8 @@ private fun WarehouseDocsAndLcPanel(
     onDownloadDoc: suspend (type: String) -> File,
     onOpenLc: (companyId: Long, lcId: Long) -> Unit,
     onCreateLc: (() -> Unit)? = null,
+    onOpenPaper: ((WarehouseImportPaper) -> Unit)? = null,
+    onUploadOther: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SoftSection(stringResource(R.string.wh_trade_docs))
@@ -1852,13 +2335,28 @@ private fun WarehouseDocsAndLcPanel(
                 subtitle = if (doc.ready) (doc.number ?: stringResource(R.string.wh_doc_ready)) else (doc.missingReason ?: ""),
                 onClick = { pdfOpener.open("doc-${doc.type}") { onDownloadDoc(doc.type) } },
                 trailing = {
-                    StatusPill(
-                        stringResource(if (opening) R.string.opening_document else R.string.download),
-                        if (doc.ready) PillTone.Lime else PillTone.Amber,
-                        compact = true,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusPill(
+                            stringResource(if (opening) R.string.opening_document else R.string.download),
+                            if (doc.ready) PillTone.Lime else PillTone.Amber,
+                            compact = true,
+                        )
+                        if (doc.ready) {
+                            GlassIconButton(Icons.Rounded.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-${doc.type}") { onDownloadDoc(doc.type) } }, size = 36.dp)
+                        }
+                    }
                 },
             )
+        }
+
+        // The journey's papers: the bank's LC / TT copy, factory documents, other (owner 2026-12-10).
+        SoftSection(stringResource(R.string.wh_import_papers))
+        if (detail.attachments.isEmpty()) {
+            Text(stringResource(R.string.wh_no_papers_yet), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+        }
+        detail.attachments.forEach { p -> WhPaperRow(p, pdfOpener, onOpenPaper) }
+        if (onUploadOther != null) {
+            TintPillButton(text = stringResource(R.string.wh_upload_other_paper), onClick = onUploadOther, tone = Pastel.Sky, modifier = Modifier.fillMaxWidth())
         }
 
         SoftSection(stringResource(R.string.wh_linked_lc))
@@ -2702,6 +3200,7 @@ private fun EditLcDialog(
 
 @Composable
 private fun UploadLcPaperDialog(
+    title: String? = null,
     onDismiss: () -> Unit,
     onUpload: suspend (filename: String, mime: String, bytes: ByteArray, label: String?) -> Unit,
     onSignedOut: () -> Unit,
@@ -2751,7 +3250,7 @@ private fun UploadLcPaperDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.wh_lc_upload_btn)) },
+        title = { Text(title ?: stringResource(R.string.wh_lc_upload_btn)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -3364,6 +3863,8 @@ private fun stepIcon(key: String, mode: String): ImageVector = when (key) {
     "china_purchased" -> Icons.Rounded.Store
     "factory_pickup", "in_transit_to_warehouse" -> Icons.Rounded.LocalShipping
     "china_port_shipped", "chittagong_arrived" -> if (mode.equals("air", true)) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat
+    "china_airport_shipped", "dhaka_airport_arrived" -> Icons.Rounded.Flight
+    "customs_cleared" -> Icons.Rounded.CheckCircle
     "chittagong_unloaded" -> Icons.Rounded.Anchor
     "warehouse_unloaded" -> Icons.Rounded.Warehouse
     "received" -> Icons.Rounded.CheckCircle

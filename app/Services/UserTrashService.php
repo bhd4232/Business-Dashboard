@@ -78,6 +78,7 @@ class UserTrashService
         'order_payments' => ['received_by'],
         'order_samples' => ['recorded_by'],
         'order_status_transitions' => ['changed_by'],
+        'purchase_attachments' => ['uploaded_by'],
         'purchase_status_transitions' => ['changed_by'],
         'supplier_import_tokens' => ['user_id'],
         'supplier_imports' => ['user_id'],

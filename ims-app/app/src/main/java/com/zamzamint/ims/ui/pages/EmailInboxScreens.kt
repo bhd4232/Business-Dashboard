@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -227,8 +230,12 @@ fun EmailConversationScreen(
     onOpenAttachment: suspend (companyId: Long, file: EmailAttachmentRow) -> java.io.File,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** "Save to an import" (owner 2026-12-10): the factory's documents go straight onto the purchase. */
+    loadImports: (suspend (companyId: Long) -> List<com.zamzamint.ims.data.WarehouseImportRow>)? = null,
+    onSaveToImport: (suspend (companyId: Long, purchaseId: Long, attachmentId: Long, kind: String) -> Unit)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    var saveFile by remember { mutableStateOf<Pair<Long, EmailAttachmentRow>?>(null) }
     val reply = rememberRichEditor()
     var files by remember { mutableStateOf<List<MailFile>>(emptyList()) }
     var writing by rememberSaveable { mutableStateOf(false) }
@@ -238,6 +245,19 @@ fun EmailConversationScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
+
+    saveFile?.let { (companyId, file) ->
+        if (loadImports != null && onSaveToImport != null) {
+            SaveToImportDialog(
+                companyId = companyId,
+                file = file,
+                loadImports = loadImports,
+                onSave = onSaveToImport,
+                onDismiss = { saveFile = null },
+                onSignedOut = onSignedOut,
+            )
+        }
+    }
 
     PageFrame(stringResource(R.string.inbox_title), session, onBack) {
         Loadable(load, onSignedOut, reloadKey = reload) { t ->
@@ -299,6 +319,14 @@ fun EmailConversationScreen(
                                         Spacer(Modifier.width(8.dp))
                                         Text(f.filename, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                         Text(sizeLabel(f.size), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
+                                        val paperLike = f.filename.substringAfterLast('.', "").lowercase() in setOf("pdf", "jpg", "jpeg", "png")
+                                        if (!mine && paperLike && loadImports != null && onSaveToImport != null) {
+                                            Spacer(Modifier.width(6.dp))
+                                            androidx.compose.material3.Icon(
+                                                Icons.Rounded.Inventory2, contentDescription = stringResource(R.string.mail_save_to_import), tint = Pastel.Lime.fg,
+                                                modifier = Modifier.size(30.dp).clip(CircleShape).background(Pastel.Lime.bg).pressable { saveFile = t.companyId to f }.padding(6.dp),
+                                            )
+                                        }
                                         Spacer(Modifier.width(8.dp))
                                         androidx.compose.material3.Icon(
                                             Icons.Rounded.Download, contentDescription = stringResource(R.string.email_attachments), tint = Ims.Ink,
@@ -443,4 +471,84 @@ private fun ComposeMailDialog(
             ErrorLine(error?.let { errorText(it) })
         }
     }
+}
+
+/** Pick an open import of the same company and what the file is; the server copies it onto the purchase. */
+@Composable
+private fun SaveToImportDialog(
+    companyId: Long,
+    file: EmailAttachmentRow,
+    loadImports: suspend (companyId: Long) -> List<com.zamzamint.ims.data.WarehouseImportRow>,
+    onSave: suspend (companyId: Long, purchaseId: Long, attachmentId: Long, kind: String) -> Unit,
+    onDismiss: () -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var imports by remember { mutableStateOf<List<com.zamzamint.ims.data.WarehouseImportRow>?>(null) }
+    var picked by remember { mutableStateOf<com.zamzamint.ims.data.WarehouseImportRow?>(null) }
+    var kind by remember { mutableStateOf("factory_documents") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    LaunchedEffect(companyId) {
+        runCatching { loadImports(companyId) }
+            .onSuccess { imports = it }
+            .onFailure { if ((it as? AppException)?.error == AppError.SignedOut) onSignedOut() else { error = it; imports = emptyList() } }
+    }
+    val kinds = listOf(
+        "factory_documents" to stringResource(R.string.wh_paper_factory_docs),
+        "lc_copy" to stringResource(R.string.wh_paper_lc_copy),
+        "tt_copy" to stringResource(R.string.wh_paper_tt_copy),
+        "other" to stringResource(R.string.wh_paper_other),
+    )
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.mail_save_to_import)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(file.filename, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.mail_paper_kind), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    kinds.forEach { (k, label) -> com.zamzamint.ims.ui.components.SoftChip(label, kind == k, onClick = { kind = k }) }
+                }
+                Text(stringResource(R.string.mail_pick_import), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                when {
+                    imports == null -> Text(stringResource(R.string.mail_imports_loading), color = Ims.TextMuted)
+                    imports.isNullOrEmpty() -> Text(stringResource(R.string.mail_no_open_imports), color = Ims.TextMuted)
+                    else -> imports.orEmpty().forEach { row ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                .background(if (picked?.id == row.id) Pastel.Lime.bg else androidx.compose.ui.graphics.Color.Transparent)
+                                .pressable { picked = row }.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(row.purchaseNumber, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                                Text(listOf(row.supplierName, row.statusLabel).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+                ErrorLine(error?.let { errorText(it) })
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(enabled = !busy && picked != null, onClick = {
+                val row = picked ?: return@TextButton
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { onSave(companyId, row.id, file.id, kind) }
+                        .onSuccess {
+                            android.widget.Toast.makeText(context, context.getString(R.string.mail_saved_to_import, row.purchaseNumber), android.widget.Toast.LENGTH_LONG).show()
+                            onDismiss()
+                        }
+                        .onFailure { if ((it as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = it }
+                    busy = false
+                }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

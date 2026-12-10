@@ -66,6 +66,22 @@ class Purchase extends Model
 
     public const STATUS_RECEIVED = 'received';
 
+    /** Air path (owner decision 2026-12-10): the goods fly to Dhaka and clear customs there. */
+    public const STATUS_CHINA_AIRPORT_SHIPPED = 'china_airport_shipped';
+
+    public const STATUS_DHAKA_AIRPORT_ARRIVED = 'dhaka_airport_arrived';
+
+    public const STATUS_CUSTOMS_CLEARED = 'customs_cleared';
+
+    public const MODE_SEA = 'sea';
+
+    public const MODE_AIR = 'air';
+
+    public const TRANSPORT_MODES = [
+        self::MODE_SEA => 'By sea',
+        self::MODE_AIR => 'By air',
+    ];
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [
@@ -79,6 +95,9 @@ class Purchase extends Model
         self::STATUS_WAREHOUSE_UNLOADED => 'Warehouse unloaded',
         self::STATUS_RECEIVED => 'Received',
         self::STATUS_CANCELLED => 'Cancelled',
+        self::STATUS_CHINA_AIRPORT_SHIPPED => 'China airport shipped',
+        self::STATUS_DHAKA_AIRPORT_ARRIVED => 'Dhaka airport arrived',
+        self::STATUS_CUSTOMS_CLEARED => 'Customs cleared',
     ];
 
     /**
@@ -96,6 +115,40 @@ class Purchase extends Model
         self::STATUS_RECEIVED,
     ];
 
+    /** The air path: the same first two and last three steps, with the airport and customs in the middle. */
+    public const AIR_FLOW = [
+        self::STATUS_CHINA_PURCHASED,
+        self::STATUS_FACTORY_PICKUP,
+        self::STATUS_CHINA_AIRPORT_SHIPPED,
+        self::STATUS_DHAKA_AIRPORT_ARRIVED,
+        self::STATUS_CUSTOMS_CLEARED,
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE,
+        self::STATUS_WAREHOUSE_UNLOADED,
+        self::STATUS_RECEIVED,
+    ];
+
+    /** Every step of both paths that comes after buying and before Received (in transit). */
+    public const ALL_OPEN_FLOW_STATUSES = [
+        self::STATUS_CHINA_PURCHASED,
+        self::STATUS_FACTORY_PICKUP,
+        self::STATUS_CHINA_PORT_SHIPPED,
+        self::STATUS_CHITTAGONG_ARRIVED,
+        self::STATUS_CHITTAGONG_UNLOADED,
+        self::STATUS_CHINA_AIRPORT_SHIPPED,
+        self::STATUS_DHAKA_AIRPORT_ARRIVED,
+        self::STATUS_CUSTOMS_CLEARED,
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE,
+        self::STATUS_WAREHOUSE_UNLOADED,
+    ];
+
+    /** The steps a purchase may change its transport mode in (it has not left China yet). */
+    public const MODE_CHANGEABLE_STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_CHINA_PURCHASED,
+        self::STATUS_FACTORY_PICKUP,
+    ];
+
+    /** Sea transitions (the original eight-step flow). */
     public const TRANSITIONS = [
         self::STATUS_DRAFT => [self::STATUS_CHINA_PURCHASED, self::STATUS_CANCELLED],
         self::STATUS_CHINA_PURCHASED => [self::STATUS_FACTORY_PICKUP, self::STATUS_CANCELLED],
@@ -103,6 +156,20 @@ class Purchase extends Model
         self::STATUS_CHINA_PORT_SHIPPED => [self::STATUS_CHITTAGONG_ARRIVED, self::STATUS_CANCELLED],
         self::STATUS_CHITTAGONG_ARRIVED => [self::STATUS_CHITTAGONG_UNLOADED, self::STATUS_CANCELLED],
         self::STATUS_CHITTAGONG_UNLOADED => [self::STATUS_IN_TRANSIT_TO_WAREHOUSE, self::STATUS_CANCELLED],
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE => [self::STATUS_WAREHOUSE_UNLOADED, self::STATUS_CANCELLED],
+        self::STATUS_WAREHOUSE_UNLOADED => [self::STATUS_RECEIVED, self::STATUS_CANCELLED],
+        self::STATUS_RECEIVED => [],
+        self::STATUS_CANCELLED => [],
+    ];
+
+    /** Air transitions: only the middle differs from the sea ones. */
+    public const AIR_TRANSITIONS = [
+        self::STATUS_DRAFT => [self::STATUS_CHINA_PURCHASED, self::STATUS_CANCELLED],
+        self::STATUS_CHINA_PURCHASED => [self::STATUS_FACTORY_PICKUP, self::STATUS_CANCELLED],
+        self::STATUS_FACTORY_PICKUP => [self::STATUS_CHINA_AIRPORT_SHIPPED, self::STATUS_CANCELLED],
+        self::STATUS_CHINA_AIRPORT_SHIPPED => [self::STATUS_DHAKA_AIRPORT_ARRIVED, self::STATUS_CANCELLED],
+        self::STATUS_DHAKA_AIRPORT_ARRIVED => [self::STATUS_CUSTOMS_CLEARED, self::STATUS_CANCELLED],
+        self::STATUS_CUSTOMS_CLEARED => [self::STATUS_IN_TRANSIT_TO_WAREHOUSE, self::STATUS_CANCELLED],
         self::STATUS_IN_TRANSIT_TO_WAREHOUSE => [self::STATUS_WAREHOUSE_UNLOADED, self::STATUS_CANCELLED],
         self::STATUS_WAREHOUSE_UNLOADED => [self::STATUS_RECEIVED, self::STATUS_CANCELLED],
         self::STATUS_RECEIVED => [],
@@ -123,6 +190,7 @@ class Purchase extends Model
         'ci_date',
         'pl_number',
         'pl_date',
+        'transport_mode',
         'delivery_terms',
         'country_of_origin',
         'port_of_loading',
@@ -195,19 +263,48 @@ class Purchase extends Model
 
     public string $statusTransitionSource = 'workflow';
 
+    public function isAir(): bool
+    {
+        return $this->transport_mode === self::MODE_AIR;
+    }
+
+    /** This purchase's step list: the sea flow, or the air flow for an air import. */
+    public function flow(): array
+    {
+        return self::flowFor($this->transport_mode);
+    }
+
+    public static function flowFor(?string $mode): array
+    {
+        return $mode === self::MODE_AIR ? self::AIR_FLOW : self::FLOW;
+    }
+
+    /** @return array<string, list<string>> */
+    public function transitions(): array
+    {
+        return $this->isAir() ? self::AIR_TRANSITIONS : self::TRANSITIONS;
+    }
+
     public function nextStatus(): ?string
     {
-        return self::TRANSITIONS[$this->status][0] ?? null;
+        return $this->transitions()[$this->status][0] ?? null;
     }
 
     public function canTransitionTo(string $status): bool
     {
-        return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
+        return in_array($status, $this->transitions()[$this->status] ?? [], true);
+    }
+
+    /** The mode can change only before the goods leave China. */
+    public function canChangeTransportMode(): bool
+    {
+        return in_array($this->status ?: self::STATUS_DRAFT, self::MODE_CHANGEABLE_STATUSES, true);
     }
 
     protected static function booted(): void
     {
         static::creating(function (Purchase $purchase): void {
+            $purchase->transport_mode = $purchase->transport_mode ?: self::MODE_SEA;
             $purchase->purchase_number ??= static::nextPurchaseNumber($purchase->company);
             $purchase->purchase_date ??= now()->toDateString();
             $purchase->warehouse_id ??= Warehouse::defaultIdForCompany((int) $purchase->company_id);
@@ -264,6 +361,12 @@ class Purchase extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    /** Papers of the import journey: LC / TT copy, factory documents, other (PurchaseAttachment). */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PurchaseAttachment::class);
     }
 
     /** The Trade Portal's LC file of this purchase (bank, insurance, shipment details for the import papers). */

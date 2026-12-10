@@ -5,16 +5,22 @@ namespace App\Filament\Resources\Purchases\Pages;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\Purchases\Support\PurchaseDocumentActions;
 use App\Filament\Resources\Purchases\Support\PurchaseViewData;
+use App\Ims\Warehouse\ImportPapers;
 use App\Models\Purchase;
+use App\Models\PurchaseAttachment;
 use App\Services\PurchaseWorkflowService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use App\Support\Lang;
 
@@ -71,8 +77,61 @@ class ViewPurchase extends ViewRecord
             PurchaseDocumentActions::make('pl'),
             EditAction::make(),
             $this->advanceStatusAction(),
+            $this->uploadPaperAction(),
             $this->cancelPurchaseAction(),
         ];
+    }
+
+    /** Upload one paper of the journey: the bank's LC or TT copy, the factory's documents (owner 2026-12-10). */
+    protected function uploadPaperAction(): Action
+    {
+        return Action::make('uploadPaper')
+            ->label(__('Upload paper'))
+            ->icon('heroicon-o-arrow-up-tray')
+            ->color('gray')
+            ->visible(fn (): bool => $this->getRecord()->status !== Purchase::STATUS_CANCELLED && PurchaseResource::canEdit($this->getRecord()))
+            ->schema([
+                Select::make('kind')
+                    ->label(__('What is it?'))
+                    ->options(array_map(fn (string $label): string => __($label), PurchaseAttachment::KINDS))
+                    ->default(PurchaseAttachment::KIND_FACTORY_DOCUMENTS)
+                    ->native(false)
+                    ->required(),
+                FileUpload::make('file')
+                    ->label(__('File'))
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+                    ->maxSize(10240)
+                    ->storeFiles(false)
+                    ->required(),
+                TextInput::make('label')
+                    ->label(__('Name (optional)'))
+                    ->maxLength(150),
+            ])
+            ->action(function (array $data, Action $action): void {
+                /** @var Purchase $purchase */
+                $purchase = $this->getRecord();
+                $file = $data['file'] ?? null;
+
+                if (! $file instanceof UploadedFile || $purchase->company === null) {
+                    $action->halt();
+
+                    return;
+                }
+
+                [$name, $mime, $bytes] = ImportPapers::read($file);
+
+                try {
+                    app(ImportPapers::class)->storePurchasePaper($purchase->company, auth()->id(), $purchase, (string) $data['kind'], $name, $mime, $bytes, $data['label'] ?? null);
+                } catch (ValidationException $exception) {
+                    Notification::make()->title(collect($exception->errors())->flatten()->first() ?? __('The paper could not be saved.'))->danger()->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Paper saved.'))->success()->send();
+                $this->viewData = null;
+            });
     }
 
     /**

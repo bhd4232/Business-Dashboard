@@ -98,6 +98,35 @@
         </section>
 
         <section class="zz-pv-card">
+            <h3 class="zz-pv-h">
+                <span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-paper-clip" class="zz-pv-i" /></span>{{ __('Import papers') }}
+                <x-info-tip :text="__('The bank\'s LC or TT copy and the documents the factory sends. They can also be added from the mobile app, or saved there from an e-mail.')" />
+            </h3>
+            @if ($d['papers'] === [])
+                <div class="zz-pv-muted">{{ __('No papers yet.') }}</div>
+            @else
+                <div class="zz-pv-docs">
+                    @foreach ($d['papers'] as $paper)
+                        <div class="zz-pv-docrow">
+                            <span class="zz-pv-tag zz-pv-tag-on">{{ $paper['kind'] }}</span>
+                            <div class="zz-pv-docbody">
+                                <a href="{{ $paper['url'] }}" target="_blank" rel="noopener" class="zz-pv-link">{{ $paper['name'] }}</a>
+                                <div class="zz-pv-muted zz-pv-small">{{ collect([$paper['by'], $paper['date'], $paper['fromEmail'] ? __('from e-mail') : null])->filter()->implode(' · ') }}</div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if ($canEdit)
+                <div class="zz-pv-acts">
+                    <button type="button" wire:click="mountAction('uploadPaper')" class="zz-pv-btn zz-pv-sm">
+                        <x-filament::icon icon="heroicon-o-arrow-up-tray" class="zz-pv-i zz-pv-sm" />{{ __('Upload paper') }}
+                    </button>
+                </div>
+            @endif
+        </section>
+
+        <section class="zz-pv-card">
             <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-globe-alt" class="zz-pv-i" /></span>{{ __('Trade details') }}</h3>
             <div class="zz-pv-kv">
                 @foreach ($d['trade'] as $label => $value)
