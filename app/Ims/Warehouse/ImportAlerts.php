@@ -32,6 +32,7 @@ class ImportAlerts
         Purchase::STATUS_CHINA_PURCHASED,
         Purchase::STATUS_FACTORY_PICKUP,
         Purchase::STATUS_CHINA_PORT_SHIPPED,
+        Purchase::STATUS_CHINA_AIRPORT_SHIPPED,
     ];
 
     /** Relations a purchase needs for these checks (eager-load them on lists). */

@@ -1114,6 +1114,8 @@ fun ImsApp() {
                     onOpenAttachment = { co, f -> repo.downloadEmailAttachment(s, co, f) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadImports = { co -> repo.warehouseImports(s, "in_transit", "", co).items.filter { it.companyId == co } },
+                    onSaveToImport = { co, pid, attId, kind -> repo.saveImportPaperFromEmail(s, co, pid, attId, kind) },
                 )
             }
             composable(Routes.EmailThreadOne, arguments = idArgs) { e ->
@@ -1533,6 +1535,8 @@ fun ImsApp() {
                     initialCompanyId = e.whCompanyId(),
                     loadOptions = { cId -> repo.warehouseImportCreateOptions(s, cId) },
                     onCreate = { cId, req -> repo.createWarehouseImport(s, cId, req) },
+                    onCreateSupplier = { cId, req -> repo.createQuickSupplier(s, cId, req) },
+                    onCreateProduct = { cId, req -> repo.createQuickProduct(s, cId, req) },
                     onCreated = { c, id ->
                         nav.popBackStack()
                         nav.navigate("warehouse/imports/$c/$id")
@@ -1551,6 +1555,10 @@ fun ImsApp() {
                     onUpdateLogistics = { req -> repo.updateWarehouseImportLogistics(s, company, id, req) },
                     onCreateLcForPurchase = { req -> repo.createWarehouseLc(s, company, req) },
                     onDownloadDoc = { type -> repo.downloadImportDocument(s, company, id, type) },
+                    onChangeMode = { m -> repo.changeImportTransportMode(s, company, id, m) },
+                    onSetPayment = { r -> repo.setImportPaymentTerms(s, company, id, r) },
+                    onUploadPaper = { kind, name, mime, bytes, label -> repo.uploadImportPaper(s, company, id, kind, name, mime, bytes, label) },
+                    onDownloadPaper = { p -> repo.downloadImportPaper(s, company, id, p) },
                     onOpenLc = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId") },
                     onOpenLandedCost = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId/landed-cost") },
                     onSignedOut = ::signedOut,

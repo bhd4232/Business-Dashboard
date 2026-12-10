@@ -800,6 +800,44 @@ class Repository(private val context: Context) {
     suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String): File =
         savePdfResponse(session, "purchase-$id-$type.pdf") { it.downloadImportDocument(company, id, type) }
 
+    // ---- Import journey (owner 2026-12-10): sea / air, LC or TT, papers, new supplier / item ----
+    private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+
+    suspend fun changeImportTransportMode(session: Session, company: Long, id: Long, mode: String): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.changeImportTransportMode(company, id, TransportModeRequest(mode)) }
+
+    suspend fun setImportPaymentTerms(session: Session, company: Long, id: Long, route: String): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.setImportPaymentTerms(company, id, PaymentTermsRequest(route)) }
+
+    suspend fun uploadImportPaper(
+        session: Session,
+        company: Long,
+        id: Long,
+        kind: String,
+        filename: String,
+        mime: String,
+        bytes: ByteArray,
+        label: String? = null,
+    ): WarehouseImportDetail {
+        if (session.sample) sampleRefused()
+        val part = MultipartBody.Part.createFormData("file", filename.ifBlank { "paper.pdf" }, bytes.toRequestBody(mime.ifBlank { "application/pdf" }.toMediaType()))
+        val kindBody = kind.toRequestBody("text/plain".toMediaType())
+        val labelBody = label?.trim()?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
+        return call { it.uploadImportPaper(company, id, part, kindBody, labelBody) }
+    }
+
+    suspend fun saveImportPaperFromEmail(session: Session, company: Long, id: Long, emailAttachmentId: Long, kind: String? = null): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.saveImportPaperFromEmail(company, id, PaperFromEmailRequest(emailAttachmentId, kind)) }
+
+    suspend fun downloadImportPaper(session: Session, company: Long, id: Long, paper: WarehouseImportPaper): File =
+        savePdfResponse(session, paper.filename.ifBlank { "purchase-$id-paper-${paper.id}.pdf" }) { it.downloadImportPaper(company, id, paper.id) }
+
+    suspend fun createQuickSupplier(session: Session, company: Long, body: CreateQuickSupplierRequest): WarehouseSupplierOption =
+        if (session.sample) sampleRefused() else call { it.createQuickSupplier(company, body) }.supplier
+
+    suspend fun createQuickProduct(session: Session, company: Long, body: CreateQuickProductRequest): WarehouseProductOption =
+        if (session.sample) sampleRefused() else call { it.createQuickProduct(company, body) }.product
+
     suspend fun warehouseLcFiles(session: Session, stage: String = "", q: String = "", companyId: Long? = null): WarehouseLcList =
         if (session.sample) SampleData.warehouseLcList(stage, q, companyId)
         else call { it.warehouseLcFiles(stage.takeIf { s -> s.isNotBlank() }, q.takeIf { s -> s.isNotBlank() }, companyId) }
@@ -1808,6 +1846,8 @@ object SampleData {
                 Choice("china_purchased", "China purchased"),
                 Choice("draft", "Draft"),
             ),
+            categories = listOf(WarehouseOptionItem(1, "Machines"), WarehouseOptionItem(2, "Spare parts")),
+            transportModes = listOf(Choice("sea", "By sea"), Choice("air", "By air")),
         )
     }
 
@@ -1848,6 +1888,15 @@ object SampleData {
             totalSteps = 8,
             progressPercent = row.progressPercent,
             transportMode = "sea",
+            transportModeLabel = "By sea",
+            transportModes = listOf(Choice("sea", "By sea"), Choice("air", "By air")),
+            canChangeMode = cur <= 2,
+            paymentMethodSummary = if (row.lcFileId != null) "100% LC at Sight" else null,
+            paymentRoute = if (row.lcFileId != null) "lc" else null,
+            attachments = if (row.lcFileId != null) listOf(
+                WarehouseImportPaper(2, "factory_documents", "Factory documents", "Packing details from factory", "packing.pdf", "application/pdf", 182000, true, "Rafiq (Ops)", "2026-11-25 10:02"),
+                WarehouseImportPaper(1, "lc_copy", "LC copy from the bank", "LC from NCC Bank", "lc-copy.pdf", "application/pdf", 240000, false, "Tariq (CEO)", "2026-11-19 12:30"),
+            ) else emptyList(),
             countryOfOrigin = "CHINA",
             portOfLoading = row.portOfLoading ?: "NINGBO, CHINA",
             portOfDischarge = row.portOfDischarge ?: "CHATTOGRAM SEAPORT",
@@ -1869,7 +1918,13 @@ object SampleData {
             flow = steps.mapIndexed { idx, (k, l) ->
                 val done = idx + 1 <= cur
                 val m = if (done) stepMeta[k] else null
-                WarehouseFlowStep(idx + 1, k, l, done = done, current = idx + 1 == cur, changedBy = m?.first, changedAt = m?.second, note = m?.third)
+                val papers = when (k) {
+                    "china_purchased" -> listOf("pi", "payment", "lc_copy", "tt_copy")
+                    "factory_pickup" -> listOf("factory_documents")
+                    "chittagong_arrived" -> listOf("pl")
+                    else -> emptyList()
+                }
+                WarehouseFlowStep(idx + 1, k, l, done = done, current = idx + 1 == cur, changedBy = m?.first, changedAt = m?.second, note = m?.third, papers = papers)
             },
             history = listOf(
                 WarehouseHistoryRow(3, "china_port_shipped", "China port shipped", "chittagong_arrived", "Chittagong arrived", "Vessel berthed at NCT jetty 3", "Kamal (C&F)", "2026-12-07 10:15"),

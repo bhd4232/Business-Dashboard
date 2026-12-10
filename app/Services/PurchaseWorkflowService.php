@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Ims\Warehouse\ImportTrackerSync;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -46,6 +47,34 @@ class PurchaseWorkflowService
         $purchase->statusTransitionNote = $note;
         $purchase->statusTransitionSource = 'workflow';
         $purchase->update(['status' => $status]);
+
+        // One tap keeps the LC stage, the shipment and the container in step (owner 2026-12-10).
+        app(ImportTrackerSync::class)->afterPurchaseStep($purchase);
+    }
+
+    /**
+     * Sea or air (owner decision 2026-12-10). Only before the goods leave China, because the
+     * two paths differ from the third step on.
+     */
+    public function changeTransportMode(Purchase $purchase, string $mode): void
+    {
+        if (! array_key_exists($mode, Purchase::TRANSPORT_MODES)) {
+            throw ValidationException::withMessages([
+                'transport_mode' => __('Please choose sea or air.'),
+            ]);
+        }
+
+        if ($purchase->transport_mode === $mode) {
+            return;
+        }
+
+        if (! $purchase->canChangeTransportMode()) {
+            throw ValidationException::withMessages([
+                'transport_mode' => __('Sea or air can only be changed before the goods leave China.'),
+            ]);
+        }
+
+        $purchase->update(['transport_mode' => $mode]);
     }
 
     public function sync(Purchase $purchase): void

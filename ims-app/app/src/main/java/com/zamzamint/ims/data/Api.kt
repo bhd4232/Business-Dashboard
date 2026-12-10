@@ -1555,6 +1555,35 @@ interface ImsApi {
     @GET("api/v1/app/office/warehouse/imports/{company}/{id}/documents/{type}")
     suspend fun downloadImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
 
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/transport-mode")
+    suspend fun changeImportTransportMode(@Path("company") company: Long, @Path("id") id: Long, @Body body: TransportModeRequest): WarehouseImportDetail
+
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/payment-terms")
+    suspend fun setImportPaymentTerms(@Path("company") company: Long, @Path("id") id: Long, @Body body: PaymentTermsRequest): WarehouseImportDetail
+
+    @Multipart
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/attachments")
+    suspend fun uploadImportPaper(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("kind") kind: RequestBody,
+        @Part("label") label: RequestBody? = null,
+    ): WarehouseImportDetail
+
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/attachments/from-email")
+    suspend fun saveImportPaperFromEmail(@Path("company") company: Long, @Path("id") id: Long, @Body body: PaperFromEmailRequest): WarehouseImportDetail
+
+    @Streaming
+    @GET("api/v1/app/office/warehouse/imports/{company}/{id}/attachments/{attachment}")
+    suspend fun downloadImportPaper(@Path("company") company: Long, @Path("id") id: Long, @Path("attachment") attachment: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/warehouse/suppliers/{company}")
+    suspend fun createQuickSupplier(@Path("company") company: Long, @Body body: CreateQuickSupplierRequest): QuickSupplierResponse
+
+    @POST("api/v1/app/office/warehouse/products/{company}")
+    suspend fun createQuickProduct(@Path("company") company: Long, @Body body: CreateQuickProductRequest): QuickProductResponse
+
     @GET("api/v1/app/office/warehouse/lc-files")
     suspend fun warehouseLcFiles(
         @Query("stage") stage: String? = null,
@@ -2765,6 +2794,23 @@ data class WarehouseFlowStep(
     @SerialName("changed_by") val changedBy: String? = null,
     @SerialName("changed_at") val changedAt: String? = null,
     val note: String? = null,
+    /** Papers that belong to this step (owner 2026-12-10): pi, payment, lc_copy, tt_copy, factory_documents, pl. */
+    val papers: List<String> = emptyList(),
+)
+
+/** One paper of an import's journey: the bank's LC / TT copy, factory documents, other. */
+@Serializable
+data class WarehouseImportPaper(
+    val id: Long = 0,
+    val kind: String = "",
+    @SerialName("kind_label") val kindLabel: String = "",
+    val label: String? = null,
+    val filename: String = "",
+    val mime: String = "",
+    val size: Long = 0,
+    @SerialName("from_email") val fromEmail: Boolean = false,
+    @SerialName("uploaded_by") val uploadedBy: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable
@@ -2857,6 +2903,13 @@ data class WarehouseImportDetail(
     @SerialName("total_steps") val totalSteps: Int = 8,
     @SerialName("progress_percent") val progressPercent: Int = 0,
     @SerialName("transport_mode") val transportMode: String = "sea",
+    @SerialName("transport_mode_label") val transportModeLabel: String = "",
+    @SerialName("transport_modes") val transportModes: List<Choice> = emptyList(),
+    @SerialName("can_change_mode") val canChangeMode: Boolean = false,
+    @SerialName("payment_method_summary") val paymentMethodSummary: String? = null,
+    /** "lc", "tt" or null when not chosen yet. */
+    @SerialName("payment_route") val paymentRoute: String? = null,
+    val attachments: List<WarehouseImportPaper> = emptyList(),
     @SerialName("country_of_origin") val countryOfOrigin: String? = null,
     @SerialName("port_of_loading") val portOfLoading: String? = null,
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
@@ -3024,6 +3077,50 @@ data class WarehousePurchaseCreateOptions(
     val warehouses: List<WarehouseOptionItem> = emptyList(),
     val products: List<WarehouseProductOption> = emptyList(),
     val statuses: List<Choice> = emptyList(),
+    val categories: List<WarehouseOptionItem> = emptyList(),
+    @SerialName("transport_modes") val transportModes: List<Choice> = emptyList(),
+)
+
+/** "+ New supplier" inside the new-purchase form (same fields as the web pop-up). */
+@Serializable
+data class CreateQuickSupplierRequest(
+    val name: String,
+    @SerialName("company_name") val companyName: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    @SerialName("opening_balance") val openingBalance: String = "0",
+    val address: String? = null,
+)
+
+@Serializable
+data class QuickSupplierResponse(val message: String? = null, val supplier: WarehouseSupplierOption)
+
+/** "+ New item" inside the new-purchase form (same fields as the web pop-up). */
+@Serializable
+data class CreateQuickProductRequest(
+    val name: String,
+    @SerialName("category_id") val categoryId: Long,
+    val sku: String,
+    val barcode: String? = null,
+    val unit: String = "pcs",
+    @SerialName("cost_price") val costPrice: String,
+    @SerialName("sale_price") val salePrice: String,
+    val stock: Int = 0,
+)
+
+@Serializable
+data class QuickProductResponse(val message: String? = null, val product: WarehouseProductOption)
+
+@Serializable
+data class TransportModeRequest(@SerialName("transport_mode") val transportMode: String)
+
+@Serializable
+data class PaymentTermsRequest(val route: String, val text: String? = null)
+
+@Serializable
+data class PaperFromEmailRequest(
+    @SerialName("email_attachment_id") val emailAttachmentId: Long,
+    val kind: String? = null,
 )
 
 @Serializable
@@ -3048,6 +3145,7 @@ data class CreateWarehousePurchaseRequest(
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
     @SerialName("lc_number") val lcNumber: String? = null,
     val note: String? = null,
+    @SerialName("transport_mode") val transportMode: String? = null,
     val items: List<CreateWarehousePurchaseItemRequest>,
 )
 

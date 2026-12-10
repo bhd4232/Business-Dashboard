@@ -966,6 +966,7 @@ Stock behavior:
 
 Purchase behavior:
 
+- Each purchase is **by sea or by air** ("Shipped by", changeable until the goods leave China). Air has its own steps: China airport shipped → Dhaka airport arrived → Customs cleared. Moving a step also moves the LC stage, shipment and container status forward. The purchase page has **Upload paper** and an **Import papers** card (the bank's LC / TT copy, factory documents); the Trade Portal LC page lists them with its own scans.
 - Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
 - Suppliers list/view/create/edit/Trash now use the compact card language (Tier B, no invented KPI strip); supplier balance/bank fields are unchanged.
 - Courier Bookings list/view now use the compact card language with four KPIs, phase tabs and phone cards; courier workflow rules are unchanged.

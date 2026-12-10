@@ -18,7 +18,7 @@ class PurchaseListData
     public static function cards(): array
     {
         return ModuleGuard::run('admin.purchases.kpi', function (): array {
-            $openStatuses = array_values(array_diff(Purchase::FLOW, [Purchase::STATUS_RECEIVED]));
+            $openStatuses = Purchase::ALL_OPEN_FLOW_STATUSES;
             $openStatuses[] = Purchase::STATUS_DRAFT;
 
             $open = Purchase::query()

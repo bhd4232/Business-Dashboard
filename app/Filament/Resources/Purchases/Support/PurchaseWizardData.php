@@ -139,7 +139,7 @@ class PurchaseWizardData
      */
     public static function stepsWithErrors(array $errorKeys): array
     {
-        $trade = ['delivery_terms', 'country_of_origin', 'port_of_loading', 'port_of_discharge', 'payment_method_summary',
+        $trade = ['transport_mode', 'delivery_terms', 'country_of_origin', 'port_of_loading', 'port_of_discharge', 'payment_method_summary',
             'freight_usd', 'exchange_rate', 'terms_conditions', 'pl_certification_note',
             'lc_number', 'lc_date', 'pi_number', 'pi_date', 'ci_number', 'ci_date', 'pl_number', 'pl_date'];
 
