@@ -12,6 +12,22 @@
 
 - **Import journey with its papers, sea or air (owner 2026-12-10, Task F).** Purchases are now **by sea or by air** ("Shipped by"; changeable until the goods leave China). Air has its own steps (China airport shipped → Dhaka airport arrived → Customs cleared → warehouse); sea keeps its 8. Steps still move by hand, but **one tap now also moves the LC stage, the shipment and the container status forward** (never back). New **journey papers**: the bank's LC copy, the TT / swift copy, factory documents, other — uploaded on the purchase page ("Upload paper", "Import papers" card), in the app on each step, or **saved from an e-mail** in the app's mailbox; the Trade Portal LC page gets "Upload scan" and lists the LC scans and the purchase's papers. **App:** company tabs on Warehouse stand out as one tab bar; the new-purchase "+" is at the bottom-right; the new-purchase form can add a **new supplier** or a **new item** on the spot (same rules and saving code as the web form); each step shows its papers — PI and PL with **Share**, LC or TT (written into the PI's "Payment Terms"), upload buttons. Server: `purchases.transport_mode`, `purchase_attachments`, `ImportTrackerSync`, `ImportPapers`, `PurchaseQuickCreate`, 7 new app routes, 2 web download routes.
 
+## [2.162.0] - 2026-12-10
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Scan returns: the last step of a return is a scan.** Owner request 2026-11-21. New page **Courier → Scan returns**. Staff scan the barcode or QR on the invoice (USB scanner or phone camera), or the courier's tracking code on the parcel, or type the invoice number. The page shows the receipt (customer, stage, courier parcel, items with price, subtotal and what was already checked back, total, with Open order and Invoice PDF) and, for a returned order, a count form: the good and the damaged pieces per item. Only the counted pieces go back in stock (the same rule as "Put returned goods back in stock": damaged pieces are counted as customer-return damage and not shelved, it can be done in parts, never more than was sold). A scan alone never moves stock. It works for any order: one the courier did not report (a customer brought goods back) is first marked Returned with a reason; a cancelled order has no stock to check (it was released at cancel), so the scan only marks the parcel received.
+- **A parcel coming back is listed as an expected return.** Owner request 2026-11-21. When the courier's webhook (or a status check) says Returned, says Cancelled for a parcel that had left, or a partly delivered parcel starts coming back (`partial_delivered_return_*`), one return record is made for the booking ("Expected at warehouse"). Scanning the parcel in, with nothing left to count, closes it ("Received at warehouse"). The Courier Returns page and its counter now show returns the courier reported by webhook, not only the ones requested from the ERP.
+
+### Changed
+
+- **A courier's Cancelled cancels the order.** Owner decision 2026-11-21. When the courier says (webhook or status check) that a parcel is Cancelled, the order moves to Cancelled too, with the courier's word as the reason, and its stock is released as for any cancelled order. Before, only the delivery status changed and the order stayed in its old stage. A staff click on the booking's status does not cancel the order, and an order that cannot be cancelled from its stage (for example Delivered) is left as it is.
+
+### Technical Notes
+
+- Scan returns: `App\Filament\Pages\ScanReturns` + `resources/views/filament/pages/scan-returns.blade.php`; the stock logic moved unchanged from `PutReturnedGoodsBackInStockAction` into `App\Services\ReturnedGoodsService` (`lines()`, `checkIn()`, `markParcelReceived()`), which the action and the page share. `CourierReturn` gets the statuses `expected` / `received` (a plain string column, no migration) and `OPEN_STATUSES`. `CourierService::expectReturnedParcel()` (called from `updateStatus()`) makes the record once per booking; `syncOrderDeliveryStatus()` cancels the order only for a courier-reported Cancelled (`$providerStatus !== null`). Tests: `tests/Feature/ScanReturnsTest.php`.
 ## [2.161.0] - 2026-12-10
 
 **Release type:** Minor Feature Update
