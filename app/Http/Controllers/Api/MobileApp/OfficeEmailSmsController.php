@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Http\Controllers\Controller;
 use App\Models\Broadcast;
 use App\Models\Company;
+use App\Models\EmailAttachment;
 use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
 use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\CompanyStorageService;
 use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Services\Email\Inbox\EmailSendException;
 use App\Services\Email\Inbox\OutboundEmailService;
@@ -18,6 +20,10 @@ use App\Services\MobileAppStaffAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ERP Email Inbox & SMS Summary on the mobile app (docs/mobile-app/ERP-MODULES.md §1).
@@ -46,6 +52,10 @@ class OfficeEmailSmsController extends Controller
         }
 
         $folder = trim((string) $request->query('folder', 'inbox'));
+        // The web's folders: Inbox, Sent, Archived, Spam, Trash.
+        if (! in_array($folder, ['inbox', 'sent', ...EmailThread::FOLDERS], true)) {
+            $folder = 'inbox';
+        }
         $search = trim((string) $request->query('q', ''));
         $canSend = $user->hasPermission('crm.manage');
 
@@ -61,7 +71,9 @@ class OfficeEmailSmsController extends Controller
                     ->where('is_active', true)
                     ->when($allowedIds !== null, fn (Builder $q) => $q->whereIn('id', $allowedIds))
                     ->orderBy('name')
-                    ->get(['id', 'name', 'address']);
+                    ->get(['id', 'name', 'address', 'settings']);
+                // The "Alert staff on new mail" switch is changed by whoever may open Email inbox settings on the web.
+                $canChangeNotify = $user->canManageSettings() && $user->canAccessCompany((int) $company->getKey());
 
                 foreach ($boxes as $box) {
                     $mailboxes[] = [
@@ -70,6 +82,8 @@ class OfficeEmailSmsController extends Controller
                         'id' => (int) $box->getKey(),
                         'name' => (string) $box->name,
                         'address' => (string) $box->address,
+                        'notify' => (bool) $box->setting('notify'),
+                        'can_change_notify' => $canChangeNotify,
                     ];
                 }
 
@@ -81,7 +95,7 @@ class OfficeEmailSmsController extends Controller
                     ->with('mailbox:id,name,address')
                     ->when($allowedIds !== null, fn (Builder $q) => $q->whereIn('mailbox_id', $allowedIds))
                     ->when($folder === 'sent', fn (Builder $q) => $q->whereNotNull('last_outbound_at')->where('folder', '!=', EmailThread::FOLDER_TRASH))
-                    ->when($folder !== 'sent', fn (Builder $q) => $q->where('folder', EmailThread::FOLDER_INBOX))
+                    ->when($folder !== 'sent', fn (Builder $q) => $q->where('folder', $folder))
                     ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                         ->where('subject', 'like', '%'.$search.'%')
                         ->orWhere('contact_name', 'like', '%'.$search.'%')
@@ -126,7 +140,7 @@ class OfficeEmailSmsController extends Controller
     {
         return $this->inCompany($request, $company, 'crm.view', function (Company $company, User $user) use ($thread): JsonResponse {
             $record = EmailThread::query()
-                ->with(['mailbox:id,name,address', 'messages' => fn ($q) => $q->where('kind', EmailMessage::KIND_MESSAGE)->orderBy('id')])
+                ->with(['mailbox:id,name,address', 'messages' => fn ($q) => $q->where('kind', EmailMessage::KIND_MESSAGE)->orderBy('id'), 'messages.attachments'])
                 ->findOrFail($thread);
 
             if ($record->mailbox_id && ! $this->mailboxAccess->canOpen($user, (int) $record->mailbox_id)) {
@@ -154,6 +168,14 @@ class OfficeEmailSmsController extends Controller
                     'from_name' => $m->from_name ?: $m->from_address,
                     'from_address' => $m->from_address,
                     'body_text' => trim((string) ($m->body_text ?: strip_tags((string) $m->body_html))),
+                    // The cleaned HTML the web shows; the app draws it as plain styled text (no scripts, no remote pictures).
+                    'body_html' => $m->body_html,
+                    'attachments' => $m->attachments->where('is_inline', false)->values()->map(fn (EmailAttachment $a): array => [
+                        'id' => (int) $a->getKey(),
+                        'filename' => (string) $a->filename,
+                        'mime' => (string) $a->mime,
+                        'size' => (int) $a->size,
+                    ])->all(),
                     'status' => (string) ($m->status ?? ''),
                     'sent_at' => ($m->sent_at ?? $m->created_at)?->toIso8601String(),
                 ])->values()->all(),
@@ -165,7 +187,9 @@ class OfficeEmailSmsController extends Controller
     {
         return $this->inCompany($request, $company, 'crm.manage', function (Company $company, User $user) use ($request, $thread): JsonResponse {
             $data = $request->validate([
-                'body' => ['required', 'string', 'max:10000'],
+                'body' => ['required_without:body_html', 'nullable', 'string', 'max:10000'],
+                'body_html' => ['required_without:body', 'nullable', 'string', 'max:60000'],
+                ...$this->attachmentRules(),
             ]);
 
             $record = EmailThread::query()
@@ -183,7 +207,15 @@ class OfficeEmailSmsController extends Controller
 
             try {
                 $draft = $this->outbound->startReply($original, $user, false);
-                $this->outbound->saveDraft($draft, ['body_html' => nl2br(e(trim((string) $data['body'])))]);
+                $this->outbound->saveDraft($draft, ['body_html' => $this->bodyHtml($data)]);
+
+                try {
+                    $this->attach($draft, $request);
+                } catch (EmailSendException $exception) {
+                    $this->outbound->discardDraft($draft->fresh());
+
+                    throw $exception;
+                }
                 $this->outbound->queue($draft->fresh(), $user, null, true);
             } catch (EmailSendException $exception) {
                 return response()->json(['ok' => false, 'error' => 'refused', 'message' => $exception->getMessage()], 422);
@@ -200,7 +232,9 @@ class OfficeEmailSmsController extends Controller
                 'mailbox_id' => ['required', 'integer'],
                 'to' => ['required', 'string', 'max:300'],
                 'subject' => ['required', 'string', 'max:255'],
-                'body' => ['required', 'string', 'max:10000'],
+                'body' => ['required_without:body_html', 'nullable', 'string', 'max:10000'],
+                'body_html' => ['required_without:body', 'nullable', 'string', 'max:60000'],
+                ...$this->attachmentRules(),
             ]);
 
             $mailbox = EmailMailbox::query()->where('is_active', true)->find((int) $data['mailbox_id']);
@@ -213,13 +247,21 @@ class OfficeEmailSmsController extends Controller
                 $saved = $this->outbound->saveDraft($draft, [
                     'to' => trim((string) $data['to']),
                     'subject' => trim((string) $data['subject']),
-                    'body_html' => nl2br(e(trim((string) $data['body']))),
+                    'body_html' => $this->bodyHtml($data),
                 ]);
 
                 if ($saved['invalid'] !== []) {
                     $this->outbound->discardDraft($saved['draft']);
 
                     return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('Invalid email address.')], 422);
+                }
+
+                try {
+                    $this->attach($saved['draft'], $request);
+                } catch (EmailSendException $exception) {
+                    $this->outbound->discardDraft($saved['draft']->fresh());
+
+                    throw $exception;
                 }
 
                 $this->outbound->queue($saved['draft']->fresh(), $user, null, true);
@@ -229,6 +271,95 @@ class OfficeEmailSmsController extends Controller
 
             return response()->json(['ok' => true, 'message' => __('Email sent.')], 201);
         });
+    }
+
+    /** One file of an email, with the same checks as the web's download (company, crm.view, the mailbox). */
+    public function attachment(Request $request, int $company, int $attachment, CompanyStorageService $storage): StreamedResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $open = $this->staffAccess->companiesFor($user)->first(fn (Company $c): bool => (int) $c->getKey() === $company);
+
+        if (! $user->hasPermission('crm.view') || ! $open) {
+            return $this->notFound();
+        }
+
+        $file = EmailAttachment::withoutGlobalScopes()->where('company_id', $open->getKey())->find($attachment);
+        $mailboxId = $file ? EmailMessage::withoutGlobalScopes()->whereKey($file->message_id)->value('mailbox_id') : null;
+
+        if (! $file || $mailboxId === null || ! $user->canOpenEmailMailbox((int) $mailboxId)) {
+            return $this->notFound();
+        }
+
+        try {
+            $location = $storage->locatePrivate($file->path, $open);
+        } catch (InvalidArgumentException) {
+            $location = null;
+        }
+
+        if ($location === null) {
+            return $this->notFound();
+        }
+
+        // Always a download with a neutral type: the phone picks the viewer by the file name.
+        return Storage::disk($location['disk'])->download($location['path'], $file->filename, [
+            'Content-Type' => 'application/octet-stream',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** "Alert staff on new mail" for one mailbox: the web's Email inbox settings switch, same people. */
+    public function setNotify(Request $request, int $company, int $mailbox): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'crm.view', function (Company $company, User $user) use ($request, $mailbox): JsonResponse {
+            $data = $request->validate(['on' => ['required', 'boolean']]);
+            $record = EmailMailbox::query()->find($mailbox);
+
+            if (! $record || ! $this->mailboxAccess->canOpen($user, $record)) {
+                return $this->notFound();
+            }
+
+            if (! ($user->canManageSettings() && $user->canAccessCompany((int) $company->getKey()))) {
+                return $this->forbidden();
+            }
+
+            $record->forceFill(['settings' => [...((array) $record->settings), 'notify' => (bool) $data['on']]])->save();
+
+            return response()->json(['ok' => true, 'notify' => (bool) $data['on'], 'message' => $data['on'] ? __('Alerts for new mail are on.') : __('Alerts for new mail are off.')]);
+        });
+    }
+
+    /** @return array<string, array<int, string>> */
+    protected function attachmentRules(): array
+    {
+        $maxKb = (int) (EmailAttachment::MAX_TOTAL_BYTES / 1024);
+
+        return [
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['file', 'max:'.$maxKb],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function bodyHtml(array $data): string
+    {
+        // The service cleans the HTML (the web's own sanitizer); plain text keeps its line breaks.
+        return filled($data['body_html'] ?? null) ? (string) $data['body_html'] : nl2br(e(trim((string) $data['body'])));
+    }
+
+    protected function attach(EmailMessage $draft, Request $request): void
+    {
+        foreach ((array) $request->file('attachments', []) as $file) {
+            if ($file instanceof UploadedFile && $file->isValid()) {
+                $this->outbound->addAttachment($draft, (string) $file->getClientOriginalName(), (string) ($file->getClientMimeType() ?: 'application/octet-stream'), (string) $file->get());
+            }
+        }
+    }
+
+    protected function notFound(): JsonResponse
+    {
+        return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
     }
 
     public function smsSummary(Request $request): JsonResponse

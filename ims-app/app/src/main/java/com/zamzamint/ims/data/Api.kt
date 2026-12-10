@@ -231,6 +231,8 @@ data class InvestmentCenter(
     val companies: List<CompanyFigures>,
     @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
     @SerialName("selected_company") val selectedCompany: Long? = null,
+    @SerialName("running_groups") val runningGroups: Int = 0,
+    @SerialName("running_projects") val runningProjects: Int = 0,
 )
 
 @Serializable
@@ -1432,6 +1434,22 @@ interface ImsApi {
     @POST("api/v1/app/office/email/{company}/compose")
     suspend fun composeEmail(@Path("company") company: Long, @Body body: ComposeEmailRequest): OkMessage
 
+    // Rich text + files (owner 2026-12-10): the same two routes as multipart.
+    @Multipart
+    @POST("api/v1/app/office/email/threads/{company}/{id}/reply")
+    suspend fun replyEmailRich(@Path("company") company: Long, @Path("id") id: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part files: List<MultipartBody.Part>): OkMessage
+
+    @Multipart
+    @POST("api/v1/app/office/email/{company}/compose")
+    suspend fun composeEmailRich(@Path("company") company: Long, @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part files: List<MultipartBody.Part>): OkMessage
+
+    @Streaming
+    @GET("api/v1/app/office/email/attachments/{company}/{id}")
+    suspend fun emailAttachment(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/email/mailboxes/{company}/{id}/notify")
+    suspend fun setMailboxNotify(@Path("company") company: Long, @Path("id") id: Long, @Body body: MailboxNotifyRequest): OkMessage
+
     @GET("api/v1/app/office/sms/summary")
     suspend fun smsSummary(): SmsSummaryResponse
 
@@ -2301,7 +2319,13 @@ data class MailboxOption(
     val id: Long,
     val name: String,
     val address: String,
+    /** "Alert staff on new mail" (the web's Email inbox settings switch). */
+    val notify: Boolean = true,
+    @SerialName("can_change_notify") val canChangeNotify: Boolean = false,
 )
+
+@Serializable
+data class EmailAttachmentRow(val id: Long, val filename: String = "", val mime: String = "", val size: Long = 0)
 
 @Serializable
 data class EmailThreadRow(
@@ -2333,6 +2357,8 @@ data class EmailMessageRow(
     @SerialName("from_name") val fromName: String? = null,
     @SerialName("from_address") val fromAddress: String? = null,
     @SerialName("body_text") val bodyText: String = "",
+    @SerialName("body_html") val bodyHtml: String? = null,
+    val attachments: List<EmailAttachmentRow> = emptyList(),
     val status: String = "",
     @SerialName("sent_at") val sentAt: String? = null,
 )
@@ -2352,6 +2378,12 @@ data class EmailThreadDetail(
 
 @Serializable
 data class EmailReplyRequest(val body: String)
+
+@Serializable
+data class MailboxNotifyRequest(val on: Boolean)
+
+/** A file picked on the phone to send with an e-mail. */
+class MailFile(val name: String, val mime: String, val bytes: ByteArray)
 
 @Serializable
 data class ComposeEmailRequest(@SerialName("mailbox_id") val mailboxId: Long, val to: String, val subject: String, val body: String)

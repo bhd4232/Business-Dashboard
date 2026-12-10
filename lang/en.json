@@ -10292,6 +10292,8 @@
     "Phone or username": "Phone or username",
     "Username": "Username",
     "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.": "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.",
+    "Alerts for new mail are on.": "Alerts for new mail are on.",
+    "Alerts for new mail are off.": "Alerts for new mail are off.",
     "This username is already taken.": "This username is already taken.",
     "Your username was removed.": "Your username was removed.",
     "Your username is saved.": "Your username is saved.",

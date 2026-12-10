@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Http\Controllers\Controller;
 use App\Ims\Office\AllCompaniesFigures;
 use App\Models\Company;
+use App\Models\InvestmentProject;
+use App\Models\InvestorGroup;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Shipment;
@@ -120,10 +122,22 @@ class OfficeController extends Controller
             ];
         }
 
+        // How many groups and projects run now, for the tappable "Running" tiles (owner 2026-12-10).
+        $running = ['groups' => 0, 'projects' => 0];
+
+        foreach ($rows as $row) {
+            app(CompanyContext::class)->within($row['company'], function () use (&$running): void {
+                $running['groups'] += InvestorGroup::query()->where('status', 'running')->count();
+                $running['projects'] += InvestmentProject::query()->where('status', 'running')->count();
+            });
+        }
+
         return response()->json([
             'ok' => true,
             'company_options' => $this->companyOptions($request),
             'selected_company' => $this->selectedCompanyId($request),
+            'running_groups' => $running['groups'],
+            'running_projects' => $running['projects'],
             'totals' => $byCurrency,
             'companies' => array_map(fn (array $row): array => [
                 'id' => (int) $row['company']->getKey(),

@@ -221,6 +221,8 @@ Route::prefix('v1/app')
             Route::get('email/threads/{company}/{thread}', [MobileAppOfficeEmailSmsController::class, 'showThread'])->whereNumber(['company', 'thread']);
             Route::post('email/threads/{company}/{thread}/reply', [MobileAppOfficeEmailSmsController::class, 'reply'])->whereNumber(['company', 'thread'])->middleware('throttle:20,1');
             Route::post('email/{company}/compose', [MobileAppOfficeEmailSmsController::class, 'compose'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('email/attachments/{company}/{attachment}', [MobileAppOfficeEmailSmsController::class, 'attachment'])->whereNumber(['company', 'attachment']);
+            Route::post('email/mailboxes/{company}/{mailbox}/notify', [MobileAppOfficeEmailSmsController::class, 'setNotify'])->whereNumber(['company', 'mailbox'])->middleware('throttle:30,1');
             Route::get('sms/summary', [MobileAppOfficeEmailSmsController::class, 'smsSummary']);
 
             // ERP Resellers & Withdrawal Requests (sales.* / voucher.approve; independent of ims.office.access).

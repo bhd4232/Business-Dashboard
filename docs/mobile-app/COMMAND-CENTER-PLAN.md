@@ -17,14 +17,14 @@
 
 ## ২. Investment ঠিক করা
 - ✅ **নিজে (2026-12-10):** Groups পেজে Running / Open / Closed চাপলে শুধু সেই group দেখায়।
-- **ছোট agent C** (`agent-prompts/C-investment-polish.md`): Projects পেজে চলমান বা শেষ হওয়া project আলাদা করা। Investment Center-এ চলমান group আর project-এর সংখ্যা চাপা যাবে, চাপলে তালিকা খুলবে।
+- ✅ **নিজে (2026-12-10):** Projects পেজে All / Running / Open / Finished বাছাই। Investment Center-এ company chip নেই; "চলমান গ্রুপ" আর "চলমান প্রজেক্ট" টাইল চাপলে শুধু চলমানগুলোর তালিকা খোলে।
 
 ## ৩. Office (= "Approvals" ট্যাব) — মালিককে বোঝানো হলো
 - সারাদিনের যত কাজ অনুমোদনের অপেক্ষায় থাকে, সব এখানে জমা হয়। যেমন: টাকা নিশ্চিত করা, KYC যাচাই, investor-এর অনুরোধ, নতুন আবেদন, লাভ প্রস্তাব, payout।
 - এখান থেকে এক চাপে কাজ শেষ করা যায়।
 - মালিক দেখে বলবেন আর কী লাগবে। আপাতত বদল নেই।
 
-## ৪. Mailbox পূর্ণ করা → **বড় agent B** (`agent-prompts/B-mailbox.md`)
+## ৪. Mailbox পূর্ণ করা → ✅ **নিজে (2026-12-10)** (মালিকের সিদ্ধান্ত: agent B নেই)
 1. **ওপরে উজ্জ্বল company বাটন:** "কোন company-র জন্য ইমেইল লিখবেন?" বাছাই করলে সেই company-র ERP-তে থাকা সব mailbox দেখাবে। ERP-র সাথে পুরো dynamic সংযোগ থাকবে।
 2. **এটাই আসল mailbox:** ERP-র সব mailbox এখানে থাকবে।
 3. **Rich text লেখা:** bold, list, link। শুধু সাধারণ লেখা নয়।
@@ -36,7 +36,6 @@
 |---|---|---|
 | নিজে (মূল agent) | নোট, CEO হোম থেকে chip সরানো, Groups ফিল্টার, agent-দের কাজ merge করে ফোনে দেখা | `feature/ims-mobile-app` |
 | বড় agent A | Warehouse পূর্ণ করা | `feature/ims-app-warehouse` |
-| বড় agent B | Mailbox পূর্ণ করা | `feature/ims-app-mailbox` |
-| ছোট agent C | Investment-এর বাকি ঘষামাজা | `feature/ims-app-investment-polish` |
+| নিজে (মূল agent) | Mailbox পূর্ণ করা, Investment-এর ঘষামাজা (মালিক 2026-12-10: ছোট agent নেই, agent B নেই) | `feature/ims-mobile-app` |
 
 **শেষ হলে:** মূল agent প্রতিটা branch normal merge করে ফোনে দেখবে। `main`-এ যাবে শুধু মালিকের স্পষ্ট হ্যাঁ পেলে।

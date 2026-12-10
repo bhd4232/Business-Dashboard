@@ -325,6 +325,8 @@
     <string name="join_title">Join with your invite</string>
     <string name="join_subtitle">Invited by %1$s</string>
     <string name="push_channel_name">ZamZam updates</string>
+    <string name="running_groups">Running groups</string>
+    <string name="running_projects">Running projects</string>
     <string name="join_off">Joining by invite is switched off right now. Please contact the office.</string>
     <string name="join_invalid">This invite link is not valid any more. Please ask the office for a new one.</string>
     <string name="join_send_note">We will send a 6-digit code to %1$s.</string>
@@ -1084,4 +1086,19 @@
     <string name="fin_more_info">More information</string>
     <string name="fin_ok">OK</string>
     <string name="fin_services">Services</string>
+    <string name="email_tab_archived">Archived</string>
+    <string name="email_tab_spam">Spam</string>
+    <string name="email_tab_trash">Trash</string>
+    <string name="inbox_pick_company">Which company are you writing for?</string>
+    <string name="inbox_all_companies">All companies</string>
+    <string name="inbox_notify">Alert me on new mail</string>
+    <string name="email_attach">Attach file</string>
+    <string name="email_attachments">Open file</string>
+    <string name="email_files_too_big">The files are too big together. All files of one email can be 12 MB at most.</string>
+    <string name="email_link_title">Add link</string>
+    <string name="email_link_url">Web address</string>
+    <string name="fmt_bold">Bold</string>
+    <string name="fmt_italic">Italic</string>
+    <string name="fmt_underline">Underline</string>
+    <string name="fmt_list">List</string>
 </resources>

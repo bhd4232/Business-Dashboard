@@ -320,6 +320,8 @@
     <string name="join_title">আমন্ত্রণ দিয়ে যোগ দিন</string>
     <string name="join_subtitle">%1$s আপনাকে আমন্ত্রণ জানিয়েছে</string>
     <string name="push_channel_name">জমজম আপডেট</string>
+    <string name="running_groups">চলমান গ্রুপ</string>
+    <string name="running_projects">চলমান প্রজেক্ট</string>
     <string name="join_off">এখন আমন্ত্রণ লিংকে যোগ দেওয়া বন্ধ আছে। অফিসের সাথে যোগাযোগ করুন।</string>
     <string name="join_invalid">এই আমন্ত্রণ লিংক আর কাজ করছে না। অফিসের কাছে নতুন লিংক চান।</string>
     <string name="join_send_note">আমরা %1$s-এ ৬ সংখ্যার একটি কোড পাঠাব।</string>
@@ -1079,4 +1081,19 @@
     <string name="fin_more_info">আরও তথ্য</string>
     <string name="fin_ok">ঠিক আছে</string>
     <string name="fin_services">সেবাসমূহ</string>
+    <string name="email_tab_archived">আর্কাইভ</string>
+    <string name="email_tab_spam">স্প্যাম</string>
+    <string name="email_tab_trash">ট্র্যাশ</string>
+    <string name="inbox_pick_company">কোন কোম্পানির হয়ে লিখবেন?</string>
+    <string name="inbox_all_companies">সব কোম্পানি</string>
+    <string name="inbox_notify">নতুন মেইলে নোটিফিকেশন</string>
+    <string name="email_attach">ফাইল যোগ করুন</string>
+    <string name="email_attachments">ফাইল খুলুন</string>
+    <string name="email_files_too_big">ফাইলগুলো একসাথে অনেক বড়। একটি ইমেইলের সব ফাইল মিলিয়ে সর্বোচ্চ ১২ MB।</string>
+    <string name="email_link_title">লিংক যোগ করুন</string>
+    <string name="email_link_url">ওয়েব ঠিকানা</string>
+    <string name="fmt_bold">বোল্ড</string>
+    <string name="fmt_italic">ইটালিক</string>
+    <string name="fmt_underline">আন্ডারলাইন</string>
+    <string name="fmt_list">তালিকা</string>
 </resources>

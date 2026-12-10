@@ -62,6 +62,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -459,7 +461,15 @@ fun InvestorDetailScreen(session: Session, load: suspend () -> InvestorDetail, o
 
 /** O5 Projects: running first, then open, closed, settled. */
 @Composable
-fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (ProjectRow) -> Unit) {
+fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onAdd: (() -> Unit)? = null, initialStatus: String? = null, onOpen: (ProjectRow) -> Unit) {
+    // Running / Open / Finished: tap a tile or a chip to see only those (owner 2026-12-10); tap again for all.
+    var status by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialStatus) }
+    fun pick(s: String) { status = if (status == s) null else s }
+    fun matches(p: ProjectRow) = when (status) {
+        null -> true
+        "finished" -> p.status == "closed" || p.status == "settled"
+        else -> p.status == status
+    }
     // A new project needs `investments.manage`, as on the web (InvestmentProjectResource::canCreate).
     val add = onAdd?.takeIf { session.user.hasPermission("investments.manage") }
     PageFrame(
@@ -467,18 +477,27 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
         action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(Icons.Rounded.Add, stringResource(R.string.project_add), it) } },
     ) {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows, header = {
+            CardList(rows.filter(::matches), header = {
+              Column {
                 BentoSummary(
                     value = rows.size.toString(),
                     label = stringResource(R.string.projects_title),
                     icon = Icons.Rounded.Work,
                     action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = Icons.Rounded.Add) } },
                     stats = listOf(
-                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime),
-                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber),
-                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), Icons.Rounded.TaskAlt, Pastel.Neutral),
+                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime) { pick("running") },
+                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber) { pick("open") },
+                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), Icons.Rounded.TaskAlt, Pastel.Neutral) { pick("finished") },
                     ),
                 )
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.filter_all), status == null, onClick = { status = null })
+                    com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.proj_running), status == "running", onClick = { pick("running") })
+                    com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.proj_open), status == "open", onClick = { pick("open") })
+                    com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.proj_finished), status == "finished", onClick = { pick("finished") })
+                }
+              }
             }) { p ->
                 RowCard(onClick = { onOpen(p) }) {
                     Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))

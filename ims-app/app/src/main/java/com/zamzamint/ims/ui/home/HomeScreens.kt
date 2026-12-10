@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -324,14 +325,13 @@ private fun OfficeToolGrid(onOpen: (CeoArea) -> Unit) {
     }
 }
 
-enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile }
+enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile, RunningGroups, RunningProjects }
 
 @Composable
 fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
     PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo) {
-        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { data ->
+        Loadable(load, onSignedOut) { data ->
             Column {
-                CompanyPicker(data.companyOptions, data.selectedCompany)
                 InvestmentBody(data, onBack, onOpen)
             }
         }
@@ -371,6 +371,12 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
             MiniTile(stringResource(R.string.tile_investors), Icons.Rounded.Groups, Modifier.weight(1f), { onOpen(InvestmentArea.Investors) }, "ill_investors_people") {}
         }
         Spacer(Modifier.height(12.dp))
+        // What runs now: tap to see only the running ones (owner 2026-12-10).
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RunningTile(data.runningGroups, stringResource(R.string.running_groups), Icons.Rounded.Workspaces, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.RunningGroups) }
+            RunningTile(data.runningProjects, stringResource(R.string.running_projects), Icons.Rounded.Work, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.RunningProjects) }
+        }
+        Spacer(Modifier.height(12.dp))
         com.zamzamint.ims.ui.components.SoftListRow(
             Icons.Rounded.Payments, Pastel.Lime, stringResource(R.string.tile_profit_distribution),
             subtitle = stringResource(R.string.investment_profit_note), onClick = { onOpen(InvestmentArea.Profit) },
@@ -405,6 +411,22 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
             Text(stringResource(R.string.back), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun RunningTile(count: Int, label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    com.zamzamint.ims.ui.components.BentoCard(modifier, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp).clip(CircleShape).background(Ims.LimeSoft), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(count.toString(), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2)
+            }
+        }
     }
 }
 

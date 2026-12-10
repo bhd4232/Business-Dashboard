@@ -393,6 +393,8 @@ fun ImsApp() {
     }
 
     val back: () -> Unit = { nav.popBackStack() }
+    // Optional "?status=running" on Groups and Projects (the Investment Center's Running tiles).
+    val statusArg = listOf(navArgument("status") { type = NavType.StringType; nullable = true; defaultValue = null })
     val idArgs = listOf(navArgument("company") { type = NavType.LongType }, navArgument("id") { type = NavType.LongType })
 
     val entry by nav.currentBackStackEntryAsState()
@@ -563,6 +565,8 @@ fun ImsApp() {
                         InvestmentArea.Settings -> nav.goTab(Routes.More, officeHomeRoute)
                         InvestmentArea.Profile -> nav.navigate(Routes.Profile)
                         InvestmentArea.Groups -> nav.navigate(Routes.Groups)
+                        InvestmentArea.RunningGroups -> nav.navigate("groups?status=running")
+                        InvestmentArea.RunningProjects -> nav.navigate("projects?status=running")
                         InvestmentArea.Investors -> nav.navigate(Routes.Investors)
                         InvestmentArea.Projects -> nav.navigate(Routes.Projects)
                         InvestmentArea.Profit -> nav.navigate(Routes.ProfitHub)
@@ -1004,7 +1008,8 @@ fun ImsApp() {
                 EmailInboxScreen(
                     s,
                     loadThreads = { folder, q -> repo.emailThreads(s, folder, q) },
-                    onCompose = { co, box, to, sub, body -> repo.composeEmail(s, co, box, to, sub, body) },
+                    onCompose = { co, box, to, sub, html, files -> repo.composeEmailRich(s, co, box, to, sub, html, files) },
+                    onSetNotify = { co, box, on -> repo.setMailboxNotify(s, co, box, on) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenThread = { t -> nav.navigate("inbox/${t.companyId}/${t.id}") },
@@ -1016,7 +1021,8 @@ fun ImsApp() {
                 EmailConversationScreen(
                     s,
                     load = { repo.emailThread(s, company, id) },
-                    onReply = { body -> repo.replyEmail(s, company, id, body) },
+                    onReply = { html, files -> repo.replyEmailRich(s, company, id, html, files) },
+                    onOpenAttachment = { co, f -> repo.downloadEmailAttachment(s, co, f) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -1208,9 +1214,9 @@ fun ImsApp() {
                 DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back)
             }
             // O22 Investor groups (owner, 2026-12-08).
-            composable(Routes.Groups) {
+            composable("${Routes.Groups}?status={status}", arguments = statusArg) { e ->
                 val s = session ?: return@composable
-                GroupsScreen(s, load = { repo.groups(s) }, onSignedOut = ::signedOut, onBack = back) { g -> nav.navigate("groups/${g.companyId}/${g.id}") }
+                GroupsScreen(s, load = { repo.groups(s) }, onSignedOut = ::signedOut, onBack = back, initialStatus = e.arguments?.getString("status")) { g -> nav.navigate("groups/${g.companyId}/${g.id}") }
             }
             composable(Routes.GroupOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
@@ -1224,9 +1230,9 @@ fun ImsApp() {
                     onOpenInvestor = { c, i -> nav.navigate("investors/$c/$i") },
                 )
             }
-            composable(Routes.Projects) {
+            composable("${Routes.Projects}?status={status}", arguments = statusArg) { e ->
                 val s = session ?: return@composable
-                ProjectsScreen(s, load = { repo.projects(s) }, onSignedOut = ::signedOut, onBack = back, onAdd = { nav.navigate(Routes.AddProject) }) { p -> nav.navigate("projects/${p.companyId}/${p.id}") }
+                ProjectsScreen(s, load = { repo.projects(s) }, onSignedOut = ::signedOut, onBack = back, onAdd = { nav.navigate(Routes.AddProject) }, initialStatus = e.arguments?.getString("status")) { p -> nav.navigate("projects/${p.companyId}/${p.id}") }
             }
             composable(Routes.ProjectOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable

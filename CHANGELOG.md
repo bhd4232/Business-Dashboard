@@ -2,6 +2,9 @@
 
 ### Added
 
+- **IMS app: the real mailbox (owner 2026-12-10).** The Email inbox now starts with a highlighted "Which company are you writing for?" button, then shows that company's ERP mailboxes. All web folders are there (Inbox, Sent, Archived, Spam, Trash). Emails are written with bold, italic, underline, lists and links. Files can be attached (12 MB per email at most, the web's limit), and files that come with an email can be opened. Each mailbox has an "Alert me on new mail" switch: the same setting as the web's Email inbox settings, changed only by the same people.
+- **IMS app: Investment Center polish (owner 2026-12-10).** The Investment Center has no company chips. New "Running groups" and "Running projects" tiles open the list with only the running ones. The Projects page gets All / Running / Open / Finished chips, like Groups.
+
 - **IMS app: Command Center plan and Groups status filter (owner 2026-12-10).** The CEO home no longer shows company chips (every tile is for all companies). On Groups, tapping Running / Open / Closed (the summary tiles or the new chips) shows only those groups. The owner's full Command Center wishes are in `docs/mobile-app/COMMAND-CENTER-PLAN.md`, with task prompts for the helper agents in `docs/mobile-app/agent-prompts/`.
 
 - **IMS app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6, 2026-12-08).** Built from the ERP & Trade Portal's own services (`PurchaseWorkflowService`, `LcFile`, `LcFileService`, `LandedCostService`, `Shipment`, `Container`, `Supplier`, `SupplierPayment`) with zero invented business rules:
@@ -54,6 +57,8 @@
 - **IMS app (Staff design): checked on the phone (Nokia G10) and fixed layout/text clipping.** On `Profile & password` (`StaffAccount.kt`), moved Phone and E-mail from half-width `StatBento` tiles (which clipped `staff@example.com` at `staff@exa`) into full-width `StaffRow` cards and enabled multi-line wrapping (`titleMaxLines = 3`) on the office contact note so the full sentence is readable; gave `StatBento` an ellipsis and `22.sp` `valueSize` on `More & settings` ("View") so Bangla/English labels do not overflow; capped `StaffBarChart` bar width at `64.dp` (`StaffKit.kt`) so 1–2 item charts (e.g., `Sales report` top products) stay column-shaped; added `order_item_single` (`1 item` / `১টি পণ্য`) in EN/BN `strings.xml` via `staffItemsLabel()` (`StaffPages.kt`, `StaffModules.kt`) so single-item orders/purchases no longer display `"1 items"`.
 
 ### Technical Notes
+
+- Mobile API mailbox: `office/email/threads` takes `folder` = inbox, sent, archived, spam or trash, and gives each mailbox `notify` and `can_change_notify`. Thread messages carry `body_html` and their non-inline `attachments`. Reply and compose take `body_html` (cleaned by `OutboundEmailService::saveDraft`) and multipart `attachments[]` (`addAttachment`; on a refusal the draft is thrown away). New routes: `GET office/email/attachments/{company}/{attachment}` (same checks as the web download: company, `crm.view`, `canOpenEmailMailbox`; always sent as a download) and `POST office/email/mailboxes/{company}/{mailbox}/notify` (`canManageSettings` + `canAccessCompany` + the mailbox open to the person). `office/investment` gives `running_groups` / `running_projects`. Tests: `MobileAppEmailComposeTest`, `MobileAppOfficeGroupsTest`.
 
 - **IMS app design rule (owner, final 2026-12-09):** the Investor side keeps its own Clean Minimal Fintech look; the Soft Bento "no black slab" rule covers the CEO and Staff sides only. Recorded in `CLAUDE.md`, `docs/mobile-app/CONTEXT.md` and `DESIGN.md` §10.
 - **IMS app investor look:**

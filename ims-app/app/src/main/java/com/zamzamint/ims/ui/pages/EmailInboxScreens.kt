@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
+import com.zamzamint.ims.data.EmailAttachmentRow
 import com.zamzamint.ims.data.EmailThreadList
+import com.zamzamint.ims.data.MailFile
 import com.zamzamint.ims.data.EmailThreadRow
 import com.zamzamint.ims.data.MailboxOption
 import com.zamzamint.ims.data.Session
@@ -63,6 +65,7 @@ import com.zamzamint.ims.ui.components.SoftChip
 import com.zamzamint.ims.ui.components.SoftEmpty
 import com.zamzamint.ims.ui.components.SoftSearchField
 import com.zamzamint.ims.ui.components.WhitePillButton
+import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
@@ -78,13 +81,18 @@ import kotlinx.coroutines.launch
 fun EmailInboxScreen(
     session: Session,
     loadThreads: suspend (folder: String, q: String) -> EmailThreadList,
-    onCompose: suspend (companyId: Long, mailboxId: Long, to: String, subject: String, body: String) -> String?,
+    onCompose: suspend (companyId: Long, mailboxId: Long, to: String, subject: String, html: String, files: List<MailFile>) -> String?,
+    onSetNotify: suspend (companyId: Long, mailboxId: Long, on: Boolean) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenThread: (EmailThreadRow) -> Unit,
 ) {
     var folder by rememberSaveable { mutableStateOf("inbox") }
     var box by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Company first (owner 2026-12-10): which company's mailboxes to read and write from.
+    var company by rememberSaveable { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+    var notifyError by remember { mutableStateOf<Throwable?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var composeFrom by remember { mutableStateOf<List<MailboxOption>?>(null) }
@@ -93,12 +101,16 @@ fun EmailInboxScreen(
     PageFrame(
         stringResource(R.string.inbox_title), session, onBack,
         action = {
-            val boxes = latest?.mailboxes.orEmpty()
+            val boxes = latest?.mailboxes.orEmpty().filter { company == null || it.companyId == company }
             if (latest?.canSend == true && boxes.isNotEmpty()) GlassIconButton(Icons.Rounded.Edit, stringResource(R.string.email_compose), { composeFrom = boxes })
         },
     ) {
         Loadable({ loadThreads(folder, query).also { latest = it } }, onSignedOut, reloadKey = "$folder|$query|$reload") { data ->
-            val rows = data.items.filter { box == null || it.mailboxId == box }
+            val companies = data.mailboxes.distinctBy { it.companyId }
+            val boxes = data.mailboxes.filter { company == null || it.companyId == company }
+            val rows = data.items.filter { (company == null || it.companyId == company) && (box == null || it.mailboxId == box) }
+            // The alert switch shows for one mailbox: the one picked, or the company's only one.
+            val oneBox = boxes.firstOrNull { it.id == box } ?: boxes.singleOrNull()
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
@@ -109,38 +121,87 @@ fun EmailInboxScreen(
                         value = data.unreadTotal.toString(),
                         label = stringResource(R.string.inbox_unread),
                         icon = Icons.Rounded.MarkEmailUnread,
-                        action = if (data.canSend && data.mailboxes.isNotEmpty()) {
-                            { WhitePillButton(stringResource(R.string.inbox_write), { composeFrom = data.mailboxes }, icon = Icons.Rounded.Edit) }
+                        action = if (data.canSend && boxes.isNotEmpty()) {
+                            { WhitePillButton(stringResource(R.string.inbox_write), { composeFrom = boxes }, icon = Icons.Rounded.Edit) }
                         } else null,
                         stats = listOf(
-                            BentoStat(data.mailboxes.size.toString(), stringResource(R.string.stat_mailboxes), Icons.Rounded.Inbox, Pastel.Sky),
-                            BentoStat(data.items.size.toString(), stringResource(R.string.stat_threads), Icons.Rounded.Forum, Pastel.Mint),
+                            BentoStat(boxes.size.toString(), stringResource(R.string.stat_mailboxes), Icons.Rounded.Inbox, Pastel.Sky),
+                            BentoStat(rows.size.toString(), stringResource(R.string.stat_threads), Icons.Rounded.Forum, Pastel.Mint),
                         ),
                     )
+                }
+                if (companies.isNotEmpty()) {
+                    item {
+                        // The highlighted company button: pick the company first.
+                        Column(
+                            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(Pastel.Lime.bg).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Icon(Icons.Rounded.Business, contentDescription = null, tint = Pastel.Lime.fg, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.inbox_pick_company), style = MaterialTheme.typography.titleSmall, color = Ims.Ink, fontWeight = FontWeight.Bold)
+                            }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (companies.size > 1) SoftChip(stringResource(R.string.inbox_all_companies), company == null, onClick = { company = null; box = null })
+                                companies.forEach { c -> SoftChip(c.companyName, company == c.companyId || companies.size == 1, onClick = { company = c.companyId; box = null }) }
+                            }
+                        }
+                    }
                 }
                 if (data.mailboxes.isEmpty()) {
                     item { NoteBento(stringResource(R.string.inbox_no_mailbox)) }
                 } else {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SoftChip(stringResource(R.string.email_tab_inbox), folder == "inbox", onClick = { folder = "inbox" })
-                                SoftChip(stringResource(R.string.email_tab_sent), folder == "sent", onClick = { folder = "sent" })
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    "inbox" to R.string.email_tab_inbox, "sent" to R.string.email_tab_sent, "archived" to R.string.email_tab_archived,
+                                    "spam" to R.string.email_tab_spam, "trash" to R.string.email_tab_trash,
+                                ).forEach { (key, label) -> SoftChip(stringResource(label), folder == key, onClick = { folder = key }) }
                             }
-                            if (data.mailboxes.size > 1) {
+                            if (boxes.size > 1) {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     SoftChip(stringResource(R.string.inbox_all_boxes), box == null, onClick = { box = null })
-                                    data.mailboxes.forEach { m ->
+                                    boxes.forEach { m ->
                                         val unread = data.items.filter { it.mailboxId == m.id }.sumOf { it.unreadCount }
                                         SoftChip(if (unread > 0) "${m.name} · $unread" else m.name, box == m.id, onClick = { box = m.id })
                                     }
                                 }
                             }
+                            oneBox?.let { m ->
+                                // "Alert staff on new mail": push to the phone (Firebase) when on. Same people as the web settings.
+                                Row(
+                                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 14.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    androidx.compose.material3.Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.inbox_notify), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                                        Text(m.address, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    androidx.compose.material3.Switch(
+                                        checked = m.notify,
+                                        enabled = m.canChangeNotify,
+                                        onCheckedChange = { on ->
+                                            notifyError = null
+                                            scope.launch {
+                                                runCatching { onSetNotify(m.companyId, m.id, on) }
+                                                    .onSuccess { reload++ }
+                                                    .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else notifyError = e }
+                                            }
+                                        },
+                                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Ims.Lime, checkedThumbColor = androidx.compose.ui.graphics.Color.White),
+                                    )
+                                }
+                                ErrorLine(notifyError?.let { errorText(it) })
+                            }
                             SoftSearchField(query, { query = it }, stringResource(R.string.inbox_search))
                         }
                     }
                     if (rows.isEmpty()) item { SoftEmpty() }
-                    items(rows, key = { "${it.companyId}-${it.id}" }) { row -> ThreadCard(row, showBox = data.mailboxes.size > 1) { onOpenThread(row) } }
+                    items(rows, key = { "${it.companyId}-${it.id}" }) { row -> ThreadCard(row, showBox = boxes.size > 1) { onOpenThread(row) } }
                 }
             }
         }
@@ -151,7 +212,7 @@ fun EmailInboxScreen(
             mailboxes = boxes,
             preferred = box,
             onDismiss = { composeFrom = null },
-            onSend = { c, m, to, subject, body -> onCompose(c, m, to, subject, body); composeFrom = null; reload++ },
+            onSend = { c, m, to, subject, html, files -> onCompose(c, m, to, subject, html, files); composeFrom = null; reload++ },
             onSignedOut = onSignedOut,
         )
     }
@@ -162,12 +223,18 @@ fun EmailInboxScreen(
 fun EmailConversationScreen(
     session: Session,
     load: suspend () -> com.zamzamint.ims.data.EmailThreadDetail,
-    onReply: suspend (body: String) -> String?,
+    onReply: suspend (html: String, files: List<MailFile>) -> String?,
+    onOpenAttachment: suspend (companyId: Long, file: EmailAttachmentRow) -> java.io.File,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
     var reload by remember { mutableIntStateOf(0) }
-    var reply by rememberSaveable { mutableStateOf("") }
+    val reply = rememberRichEditor()
+    var files by remember { mutableStateOf<List<MailFile>>(emptyList()) }
+    var writing by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val noApp = stringResource(R.string.no_app_to_open)
+    val tooBig = stringResource(R.string.email_files_too_big)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
@@ -213,30 +280,58 @@ fun EmailConversationScreen(
                                     )
                                     Text(when_(m.sentAt), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
                                 }
-                                Text(m.bodyText, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                                if (!m.bodyHtml.isNullOrBlank()) MailHtmlText(m.bodyHtml, Modifier.fillMaxWidth())
+                                else Text(m.bodyText, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                                m.attachments.forEach { f ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(Pastel.Sky.bg)
+                                            .pressable {
+                                                scope.launch {
+                                                    runCatching { onOpenAttachment(t.companyId, f) }
+                                                        .onSuccess { com.zamzamint.ims.ui.investor.openFile(context, it, noApp) }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
+                                                }
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        androidx.compose.material3.Icon(Icons.Rounded.Description, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(f.filename, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text(sizeLabel(f.size), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
+                                        Spacer(Modifier.width(8.dp))
+                                        androidx.compose.material3.Icon(
+                                            Icons.Rounded.Download, contentDescription = stringResource(R.string.email_attachments), tint = Ims.Ink,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 if (t.canReply) {
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = pageBottom() - 16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = pageBottom() - 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         ErrorLine(error?.let { errorText(it) })
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                reply, { reply = it }, placeholder = { Text(stringResource(R.string.email_reply_hint)) },
-                                maxLines = 5, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), modifier = Modifier.weight(1f),
-                            )
+                        if (!writing) {
+                            WhitePillButton(stringResource(R.string.email_reply_hint), { writing = true }, icon = Icons.Rounded.Reply)
+                        } else {
+                            RichMailEditor(reply, stringResource(R.string.email_reply_hint), Modifier.fillMaxWidth(), minLines = 3)
+                            MailAttachments(files, { files = it }, onTooBig = { error = AppException(AppError.Refused(tooBig)) })
                             WhitePillButton(stringResource(R.string.email_send_btn), {
-                                if (!busy && reply.isNotBlank()) {
+                                if (!busy && !reply.isBlank) {
                                     busy = true; error = null
                                     scope.launch {
-                                        runCatching { onReply(reply) }
-                                            .onSuccess { reply = ""; reload++ }
+                                        runCatching { onReply(reply.html(), files) }
+                                            .onSuccess { reply.clear(); files = emptyList(); writing = false; reload++ }
                                             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
                                         busy = false
                                     }
                                 }
-                            }, icon = Icons.AutoMirrored.Rounded.Send, enabled = !busy && reply.isNotBlank())
+                            }, icon = Icons.AutoMirrored.Rounded.Send, enabled = !busy && !reply.isBlank)
                         }
                     }
                 }
@@ -294,45 +389,58 @@ private fun ComposeMailDialog(
     mailboxes: List<MailboxOption>,
     preferred: Long?,
     onDismiss: () -> Unit,
-    onSend: suspend (companyId: Long, mailboxId: Long, to: String, subject: String, body: String) -> Unit,
+    onSend: suspend (companyId: Long, mailboxId: Long, to: String, subject: String, html: String, files: List<MailFile>) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     var from by remember { mutableStateOf(mailboxes.firstOrNull { it.id == preferred } ?: mailboxes.firstOrNull()) }
     var to by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
+    val body = rememberRichEditor()
+    var files by remember { mutableStateOf<List<MailFile>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
+    val tooBig = stringResource(R.string.email_files_too_big)
     val scope = rememberCoroutineScope()
+    val canSend = !busy && from != null && to.isNotBlank() && subject.isNotBlank() && !body.isBlank
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.email_compose)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.inbox_from), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    mailboxes.forEach { m -> SoftChip(m.name, from?.id == m.id, onClick = { from = m }) }
-                }
-                from?.let { Text(it.address, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted) }
-                OutlinedTextField(to, { to = it }, label = { Text(stringResource(R.string.email_to_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.email_subject_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(body, { body = it }, label = { Text(stringResource(R.string.email_body_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
-                ErrorLine(error?.let { errorText(it) })
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            Modifier.fillMaxSize().background(Ims.Background).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(Icons.Rounded.Close, stringResource(R.string.cancel), { if (!busy) onDismiss() })
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.email_compose), style = MaterialTheme.typography.titleLarge, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                WhitePillButton(stringResource(R.string.email_send_btn), {
+                    val box = from ?: return@WhitePillButton
+                    busy = true; error = null
+                    scope.launch {
+                        runCatching { onSend(box.companyId, box.id, to, subject, body.html(), files) }
+                            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
+                        busy = false
+                    }
+                }, icon = Icons.AutoMirrored.Rounded.Send, enabled = canSend)
             }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && from != null && to.isNotBlank() && subject.isNotBlank() && body.isNotBlank(), onClick = {
-                val box = from ?: return@TextButton
-                busy = true; error = null
-                scope.launch {
-                    runCatching { onSend(box.companyId, box.id, to, subject, body) }
-                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
-                    busy = false
-                }
-            }) { Text(stringResource(R.string.email_send_btn), color = Ims.Ink) }
-        },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
-        containerColor = Ims.Surface,
-    )
+            from?.let {
+                Text(
+                    it.companyName, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Pastel.Lime.fg,
+                    modifier = Modifier.clip(CircleShape).background(Pastel.Lime.bg).padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+            }
+            Text(stringResource(R.string.inbox_from), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                mailboxes.forEach { m -> SoftChip(m.name, from?.id == m.id, onClick = { from = m }) }
+            }
+            from?.let { Text(it.address, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted) }
+            OutlinedTextField(to, { to = it }, label = { Text(stringResource(R.string.email_to_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.email_subject_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            RichMailEditor(body, stringResource(R.string.email_body_label), Modifier.fillMaxWidth(), minLines = 8)
+            MailAttachments(files, { files = it }, onTooBig = { error = AppException(AppError.Refused(tooBig)) })
+            ErrorLine(error?.let { errorText(it) })
+        }
+    }
 }

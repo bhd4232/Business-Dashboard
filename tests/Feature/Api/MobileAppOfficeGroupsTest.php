@@ -64,6 +64,24 @@ class MobileAppOfficeGroupsTest extends TestCase
         $this->assertSame([['id' => $group->id, 'code' => $group->group_code]], $row['groups']);
     }
 
+    public function test_the_investment_center_counts_running_groups_and_projects_of_open_companies_only(): void
+    {
+        $alpha = $this->imsCompany('Alpha');
+        $gamma = $this->imsCompany('Gamma');
+        foreach ([$alpha, $alpha, $gamma] as $company) {
+            app(CompanyContext::class)->set($company);
+            InvestorGroup::query()->create(['company_id' => $company->id])->forceFill(['status' => 'running'])->save();
+        }
+        app(CompanyContext::class)->set($alpha);
+        InvestorGroup::query()->create(['company_id' => $alpha->id]);
+        app(CompanyContext::class)->clear();
+
+        $this->getJson('/api/v1/app/office/investment', $this->bearer($this->staffOf($alpha, 'manager')))
+            ->assertOk()
+            ->assertJsonPath('running_groups', 2)
+            ->assertJsonPath('running_projects', 0);
+    }
+
     public function test_another_companys_group_is_not_found_and_no_permission_is_403(): void
     {
         $alpha = $this->imsCompany('Alpha');

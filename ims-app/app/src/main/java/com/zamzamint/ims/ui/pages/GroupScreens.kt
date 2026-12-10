@@ -138,13 +138,13 @@ private val RingPeach = Color(0xFFFFB46E)
 
 /** O22 Groups: pinned on top; a list of cards or a timeline of every group's projects. */
 @Composable
-fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (GroupRow) -> Unit) {
+fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedOut: () -> Unit, onBack: () -> Unit, initialStatus: String? = null, onOpen: (GroupRow) -> Unit) {
     val context = LocalContext.current
     val pins = remember(session.user.id) { GroupPins(context, session.user.id) }
     var pinned by remember { mutableStateOf(pins.all()) }
     var timeline by rememberSaveable { mutableStateOf(false) }
     // Tapping Running / Open / Closed shows only those groups (owner 2026-12-10); tap again for all.
-    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var status by rememberSaveable { mutableStateOf(initialStatus) }
     fun pick(s: String) { status = if (status == s) null else s }
 
     PageFrame(stringResource(R.string.groups_title), session, onBack, art = "ill_investors_people") {

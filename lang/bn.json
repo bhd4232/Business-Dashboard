@@ -10292,6 +10292,8 @@
     "Phone or username": "ফোন বা ইউজারনেম",
     "Username": "ইউজারনেম",
     "Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.": "ঐচ্ছিক। ইমেইল ছাড়াও ওয়েব অ্যাডমিন ও IMS অ্যাপে ঢোকার আরেকটি উপায়।",
+    "Alerts for new mail are on.": "নতুন মেইলের নোটিফিকেশন চালু।",
+    "Alerts for new mail are off.": "নতুন মেইলের নোটিফিকেশন বন্ধ।",
     "This username is already taken.": "এই ইউজারনেম আগেই নেওয়া হয়েছে।",
     "Your username was removed.": "আপনার ইউজারনেম মুছে ফেলা হয়েছে।",
     "Your username is saved.": "আপনার ইউজারনেম সংরক্ষণ করা হয়েছে।",

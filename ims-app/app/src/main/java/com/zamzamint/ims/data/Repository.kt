@@ -162,10 +162,9 @@ class Repository(private val context: Context) {
     }
 
     suspend fun investmentCenter(session: Session): InvestmentCenter {
-        val company = CompanyFilter.selected
-        if (!session.sample) return call { it.investmentCenter(company) }
-        val all = SampleData.investmentCenter
-        return all.copy(companies = all.companies.filter { company == null || it.id == company }, selectedCompany = company)
+        // Every company together (owner 2026-12-10): no company chips here any more.
+        if (!session.sample) return call { it.investmentCenter(null) }
+        return SampleData.investmentCenter.copy(runningGroups = 2, runningProjects = 2)
     }
 
     suspend fun investorHome(session: Session): InvestorHome =
@@ -346,6 +345,38 @@ class Repository(private val context: Context) {
 
     suspend fun composeEmail(session: Session, company: Long, mailboxId: Long, to: String, subject: String, body: String): String? =
         sampleGuard(session) { call { it.composeEmail(company, ComposeEmailRequest(mailboxId, to.trim(), subject.trim(), body.trim())) }.message }
+
+    private fun textPart(v: String) = v.toRequestBody("text/plain".toMediaType())
+    private fun fileParts(files: List<MailFile>) = files.map { f ->
+        MultipartBody.Part.createFormData("attachments[]", f.name, f.bytes.toRequestBody(f.mime.ifBlank { "application/octet-stream" }.toMediaType()))
+    }
+
+    /** A new e-mail written as rich text ([html]), with files (owner 2026-12-10). */
+    suspend fun composeEmailRich(session: Session, company: Long, mailboxId: Long, to: String, subject: String, html: String, files: List<MailFile>): String? =
+        sampleGuard(session) {
+            val fields = mapOf("mailbox_id" to textPart(mailboxId.toString()), "to" to textPart(to.trim()), "subject" to textPart(subject.trim()), "body_html" to textPart(html))
+            call { it.composeEmailRich(company, fields, fileParts(files)) }.message
+        }
+
+    suspend fun replyEmailRich(session: Session, company: Long, id: Long, html: String, files: List<MailFile>): String? =
+        sampleGuard(session) { call { it.replyEmailRich(company, id, mapOf("body_html" to textPart(html)), fileParts(files)) }.message }
+
+    suspend fun setMailboxNotify(session: Session, company: Long, id: Long, on: Boolean): String? =
+        sampleGuard(session) { call { it.setMailboxNotify(company, id, MailboxNotifyRequest(on)) }.message }
+
+    /** Downloads one file of an e-mail into the app's private cache, to open with a viewer on the phone. */
+    suspend fun downloadEmailAttachment(session: Session, company: Long, file: EmailAttachmentRow): File {
+        if (session.sample) throw AppException(AppError.NoServer)
+        val response = call { it.emailAttachment(company, file.id) }
+        if (!response.isSuccessful) throw AppException(if (response.code() == 401) AppError.SignedOut else AppError.Server(response.code()))
+        val body = response.body() ?: throw AppException(AppError.Server(response.code()))
+        val dir = File(context.cacheDir, "documents").apply { mkdirs() }
+        val out = File(dir, "${file.id}-" + file.filename.ifBlank { "file" }.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+        return withContext(Dispatchers.IO) {
+            body.byteStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            out
+        }
+    }
 
     suspend fun smsSummary(session: Session): SmsSummaryResponse =
         if (session.sample) SampleData.smsSummary else call { it.smsSummary() }
@@ -1524,7 +1555,7 @@ object SampleData {
     )
     val emailThread = EmailThreadDetail(
         1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Hasan Traders", "hasan@example.com", true,
-        listOf(EmailMessageRow(1, "in", "Hasan Traders", "hasan@example.com", "Assalamu alaikum, please share wholesale price for 50 solar table fans.", "received", "2026-12-08T10:00:00+06:00")),
+        listOf(EmailMessageRow(1, "in", "Hasan Traders", "hasan@example.com", "Assalamu alaikum, please share wholesale price for 50 solar table fans.", status = "received", sentAt = "2026-12-08T10:00:00+06:00")),
     )
     val smsSummary = SmsSummaryResponse(
         sentToday = 18, failedToday = 0,

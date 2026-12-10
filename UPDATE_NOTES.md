@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-10 (latest) — Command Center plan, agent prompts, CEO home without company chips, Groups filter
+## 2026-12-10 (latest) — IMS app: the real mailbox + Investment polish
+
+- Reason: the owner's Command Center list (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §2 and §4). The owner gave both jobs to the main agent; only Warehouse goes to the strong agent.
+- Server: `OfficeEmailSmsController` (folders, `body_html`, attachments list + download, rich text + files on reply/compose, mailbox alert switch), `OfficeController::investment()` (`running_groups`, `running_projects`), `routes/api.php` (2 new routes), `lang/en.json` + `lang/bn.json` (2 keys).
+- App: new `MailRich.kt` (rich text box, HTML display, file pick), `EmailInboxScreens.kt` (company button, 5 folders, alert switch, full-screen compose, files in conversations), `Api.kt`, `Repository.kt`, `MainActivity.kt` (`groups?status=` / `projects?status=`), `HomeScreens.kt`, `GroupScreens.kt`, `Pages.kt`, strings in `values` + `values-bn`.
+- Checked: `MobileAppEmailComposeTest` (4), `MobileAppEmailResellersApiTest`, `MobileAppOfficeGroupsTest` pass; `assembleDebug` builds; on the Nokia G10 (sample data): company button, folders, mailbox chips, alert switch, compose with bold and attach button, conversation with reply box.
+- Needs Bangla review: none.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
+## 2026-12-10 — Command Center plan, agent prompts, CEO home without company chips, Groups filter
 
 - Reason: the owner wants the Executive Command Center made complete (Warehouse, Investment, Office, Mailbox). Plan: `docs/mobile-app/COMMAND-CENTER-PLAN.md`; prompts for the helper agents: `docs/mobile-app/agent-prompts/` (`_COMMON.md`, `A-warehouse.md`, `B-mailbox.md`, `C-investment-polish.md`).
 - Code: `HomeScreens.kt` (CEO home has no `CompanyPicker`), `MainActivity.kt` (CEO home loads all companies), `GroupScreens.kt` (status filter: tiles + chips).
