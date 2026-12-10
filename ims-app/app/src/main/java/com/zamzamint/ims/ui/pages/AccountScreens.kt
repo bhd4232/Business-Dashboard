@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.R
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.ProfileInfo
@@ -113,6 +114,8 @@ fun MoreScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Language toggle right at the top of More — one tap switches the whole app.
+            LanguageCard()
             // Bento: who is signed in (left), and two small facts (right).
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BentoCard(Modifier.weight(1.1f).fillMaxHeight(), onClick = onProfile, padding = PaddingValues(14.dp)) {
@@ -144,8 +147,6 @@ fun MoreScreen(
                 SmallTile(Icons.Rounded.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), Modifier.weight(1f), onNotifications)
                 SmallTile(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), Modifier.weight(1f), onSignOut)
             }
-            // Language as the soft lime highlight card with white pill buttons.
-            LanguageCard()
             if (onSwitchOfficeMode != null) {
                 // Quiet, unhighlighted corner switch (owner, 2026-12-08).
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
@@ -189,12 +190,13 @@ private fun sideLabel(role: AppRole, erpRole: String?, isOwner: Boolean): String
     if (role == AppRole.Office) erpRoleLabel(erpRole, isOwner) else stringResource(R.string.side_investor)
 
 /**
- * Bangla / English for this app only (Android 13+ per-app language, no extra library),
- * as the soft pastel-lime highlight card with white pill buttons. Older phones follow the phone.
+ * Bangla / English toggle for every Android version (minSdk 26+),
+ * styled as the soft pastel-lime highlight card with crisp white pill buttons.
  */
 @Composable
 private fun LanguageCard() {
     val context = LocalContext.current
+    val current = AppLanguage.current(context)
     LimeHighlightCard(Modifier.fillMaxWidth()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -203,16 +205,9 @@ private fun LanguageCard() {
                 Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
             }
             Spacer(Modifier.height(12.dp))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val manager = context.getSystemService(LocaleManager::class.java)
-                val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-                    ?: context.resources.configuration.locales.get(0).language
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LanguageChip(stringResource(R.string.language_bangla), current == "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
-                    LanguageChip(stringResource(R.string.language_english), current != "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("en") }
-                }
-            } else {
-                Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LanguageChip(stringResource(R.string.language_bangla), current == "bn", Modifier.weight(1f)) { AppLanguage.set(context, "bn") }
+                LanguageChip(stringResource(R.string.language_english), current != "bn", Modifier.weight(1f)) { AppLanguage.set(context, "en") }
             }
         }
     }

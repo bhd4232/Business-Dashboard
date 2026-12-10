@@ -10317,5 +10317,18 @@
     "Please upload a PDF, JPG or PNG file up to 10 MB.": "Please upload a PDF, JPG or PNG file up to 10 MB.",
     "Only PDF, JPG and PNG files are allowed.": "Only PDF, JPG and PNG files are allowed.",
     "LC paper uploaded.": "LC paper uploaded.",
-    "Please enter a valid ETA date.": "Please enter a valid ETA date."
+    "Please enter a valid ETA date.": "Please enter a valid ETA date.",
+    "Commercial Invoice (CI)": "Commercial Invoice (CI)",
+    "Could not add cost line.": "Could not add cost line.",
+    "Fill in Delivery Terms, Port of Loading, and Port of Discharge first.": "Fill in Delivery Terms, Port of Loading, and Port of Discharge first.",
+    "Missing required fields: :fields": "Missing required fields: :fields",
+    "Not found.": "Not found.",
+    "Note may not be greater than 300 characters.": "Note may not be greater than 300 characters.",
+    "Packing List (PL)": "Packing List (PL)",
+    "Please confirm the code we sent you first.": "Please confirm the code we sent you first.",
+    "Please select a valid container status.": "Please select a valid container status.",
+    "Please select a valid shipment status.": "Please select a valid shipment status.",
+    "Proforma Invoice (PI)": "Proforma Invoice (PI)",
+    "This LC file is already at its final stage.": "This LC file is already at its final stage.",
+    "phone": "phone"
 }

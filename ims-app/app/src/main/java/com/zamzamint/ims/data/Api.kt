@@ -2623,7 +2623,7 @@ object ApiFactory {
             .addInterceptor { chain ->
                 val b = chain.request().newBuilder()
                     .header("Accept", "application/json")
-                    .header("Accept-Language", java.util.Locale.getDefault().language)
+                    .header("Accept-Language", AppLanguage.activeTag)
                 token()?.let { b.header("Authorization", "Bearer $it") }
                 chain.proceed(b.build())
             }

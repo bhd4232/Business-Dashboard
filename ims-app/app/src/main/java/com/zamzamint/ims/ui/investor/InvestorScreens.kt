@@ -1147,6 +1147,19 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TabHeader(stringResource(R.string.nav_more), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconDisc(FinIcons.Global, 42.dp, fill = Fin.White)
+                        Spacer(Modifier.width(14.dp))
+                        Text(stringResource(R.string.language), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    val current = appLanguage(context)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(stringResource(R.string.language_bangla), current == "bn") { setAppLanguage(context, "bn") }
+                        FilterChip(stringResource(R.string.language_english), current != "bn") { setAppLanguage(context, "en") }
+                    }
+                }
                 GlassCard(Modifier.fillMaxWidth(), onClick = { onOpen(InvestorDest.Profile) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(session.user.name, 56.dp)
@@ -1165,23 +1178,6 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
                 }
                 FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
                     investorServices.forEach { (dest, label, icon) -> MenuLine(icon, stringResource(label)) { onOpen(dest) } }
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconDisc(FinIcons.Global, 42.dp, fill = Fin.White)
-                        Spacer(Modifier.width(14.dp))
-                        Text(stringResource(R.string.language), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    val current = appLanguage(context)
-                    if (current != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(stringResource(R.string.language_bangla), current == "bn") { setAppLanguage(context, "bn") }
-                            FilterChip(stringResource(R.string.language_english), current != "bn") { setAppLanguage(context, "en") }
-                        }
-                    } else {
-                        Text(stringResource(R.string.language_follows_phone), color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp)
-                    }
                 }
                 FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
                     MenuLine(FinIcons.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }

@@ -2,6 +2,8 @@ package com.zamzamint.ims.ui.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +16,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,8 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -52,6 +60,7 @@ import com.zamzamint.ims.BuildConfig
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.CodeOptions
 import com.zamzamint.ims.data.SampleSide
 import com.zamzamint.ims.data.Session
@@ -87,7 +96,11 @@ internal fun AuthFrame(title: String, subtitle: String, content: @Composable () 
             Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                AuthLanguagePill()
+            }
+            Spacer(Modifier.height(12.dp))
             // The login hero illustration once its file is in the app; the command hub until then.
             val hero = illustrationId("ill_login_hero")
             if (hero != 0) {
@@ -237,6 +250,49 @@ fun LoginScreen(
                 SampleChip(stringResource(R.string.sample_as_investor), Modifier.weight(1f)) { onSample(SampleSide.Investor) }
             }
         }
+    }
+}
+
+@Composable
+private fun AuthLanguagePill() {
+    val context = LocalContext.current
+    val isBn = AppLanguage.isBangla(context)
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.85f))
+            .border(1.dp, Ims.Outline, CircleShape)
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.Language,
+            contentDescription = stringResource(R.string.language),
+            tint = Ims.Ink,
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp).size(16.dp),
+        )
+        AuthLangOption(stringResource(R.string.language_bangla), isBn) { AppLanguage.set(context, "bn") }
+        Spacer(Modifier.width(2.dp))
+        AuthLangOption(stringResource(R.string.language_english), !isBn) { AppLanguage.set(context, "en") }
+    }
+}
+
+@Composable
+private fun AuthLangOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (selected) Ims.Lime else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Ims.Ink else Ims.TextMuted,
+        )
     }
 }
 
