@@ -12,7 +12,7 @@ Owner actions after deploy: (1) nothing to migrate; (2) within about five minute
 
 Known limits: the success answer's field names come from PayStation's third-party SDK samples (`data.trx_status` = "Success", `trx_id`, `payment_amount`, `payment_method`); the failure answer was seen live. The first real recovery is the proof -- if it fails the Problem column says what PayStation answered.
 
-Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (52 passed). Full suite (before merging `main`'s release commit v2.161.0, which only changes version files): 5738 passed, 2 skipped, 0 failed.
+Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (52 passed). Full suite (after merging `main` with the release commit v2.161.0 and the Scan returns work): 5749 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10).
 
 ## 2026-12-10 — Scan returns, courier return webhooks counted, courier Cancelled cancels the order
