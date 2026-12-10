@@ -8,6 +8,7 @@ use App\Filament\Resources\StorefrontPayments\Pages\ListStorefrontPayments;
 use App\Models\Customer;
 use App\Models\StorefrontPayment;
 use App\Services\StorefrontPaymentService;
+use App\Support\PaymentGatewayCheckFailed;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -145,6 +146,11 @@ class StorefrontPaymentResource extends Resource
                     ->action(function (StorefrontPayment $record): void {
                         try {
                             $order = app(StorefrontPaymentService::class)->recover($record);
+                        } catch (PaymentGatewayCheckFailed $exception) {
+                            // Not "confirmed": the gateway could not even be asked, so nothing is known yet.
+                            Notification::make()->title(__('The payment gateway could not be asked about this payment. Try again in a minute.'))->body($exception->getMessage())->warning()->send();
+
+                            return;
                         } catch (\Throwable $exception) {
                             Notification::make()->title(__('The payment is confirmed but the order could not be placed.'))->body($exception->getMessage())->danger()->send();
 

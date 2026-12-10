@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\StorefrontPayment;
 use App\Services\StorefrontPaymentService;
+use App\Support\PaymentGatewayCheckFailed;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -28,6 +29,7 @@ class RecoverPaidCheckouts extends Command
         $placed = 0;
         $waiting = 0;
         $failed = 0;
+        $unreachable = 0;
 
         $candidates = StorefrontPayment::withoutGlobalScopes()
             ->whereIn('purpose', [StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE, StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY])
@@ -52,6 +54,10 @@ class RecoverPaidCheckouts extends Command
                 } else {
                     $waiting++;
                 }
+            } catch (PaymentGatewayCheckFailed $exception) {
+                // The gateway could not be asked; the next run tries again. The reason is on the payment.
+                $unreachable++;
+                $this->warn("Payment #{$payment->getKey()}: the gateway could not be asked ({$exception->getMessage()}).");
             } catch (Throwable $exception) {
                 // recover() has already kept the reason on the payment and reported it.
                 $failed++;
@@ -59,7 +65,7 @@ class RecoverPaidCheckouts extends Command
             }
         }
 
-        $this->line("Checked {$candidates->count()}: {$placed} order(s) placed, {$waiting} not paid (yet), {$failed} could not be placed.");
+        $this->line("Checked {$candidates->count()}: {$placed} order(s) placed, {$waiting} not paid (yet), {$unreachable} could not be checked (gateway not reached), {$failed} could not be placed.");
 
         return self::SUCCESS;
     }

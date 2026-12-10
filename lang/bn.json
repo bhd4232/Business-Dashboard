@@ -10409,5 +10409,6 @@
     "Upload scan": "স্ক্যান আপলোড",
     "Uploaded papers": "আপলোড করা কাগজ",
     "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.": "এই এলসির স্ক্যান, আর অ্যাপ বা পারচেজ পেজ থেকে এর পারচেজে দেওয়া এলসি / টিটি কপি ও ফ্যাক্টরির কাগজ।",
-    "LC scan": "এলসি স্ক্যান"
+    "LC scan": "এলসি স্ক্যান",
+    "The payment gateway could not be asked about this payment. Try again in a minute.": "পেমেন্ট গেটওয়েকে এই পেমেন্টের কথা জিজ্ঞেস করা যায়নি। এক মিনিট পরে আবার চেষ্টা করুন।"
 }

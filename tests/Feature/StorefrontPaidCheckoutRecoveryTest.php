@@ -167,6 +167,33 @@ class StorefrontPaidCheckoutRecoveryTest extends TestCase
         $this->assertNotNull($payment->fresh()->order_id);
     }
 
+    public function test_a_gateway_that_cannot_be_reached_is_not_called_a_confirmed_payment_and_the_reason_is_kept(): void
+    {
+        $payment = StorefrontPayment::withoutGlobalScopes()->sole();
+        Http::fake([
+            'api.paystation.com.bd/*' => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Connection timed out after 10013 milliseconds'),
+        ]);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        app(CompanyContext::class)->set($this->company);
+
+        Livewire::test(ListStorefrontPayments::class)
+            ->callTableAction('placeOrder', $payment)
+            ->assertNotified(__('The payment gateway could not be asked about this payment. Try again in a minute.'));
+
+        $payment->refresh();
+        $this->assertNull($payment->order_id);
+        $this->assertStringContainsString('could not be asked', (string) ($payment->payload['last_check']['message'] ?? ''));
+        $this->assertStringContainsString('cURL error 28', (string) ($payment->payload['last_check']['message'] ?? ''));
+
+        // The recovery command says so too, and counts it apart from a failed order.
+        $this->travel(10)->minutes();
+        $this->artisan('storefront:recover-paid-checkouts')
+            ->expectsOutputToContain('1 could not be checked (gateway not reached), 0 could not be placed')
+            ->assertSuccessful();
+    }
+
     public function test_paystations_own_notice_with_only_an_invoice_number_places_the_order(): void
     {
         $payment = StorefrontPayment::withoutGlobalScopes()->sole();

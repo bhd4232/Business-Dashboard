@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-10 (latest) — A PayStation timeout is retried and no longer called a confirmed payment
+
+Owner report (screenshot after the previous fix was deployed): "Check payment and place order" answered "The payment is confirmed but the order could not be placed" with `cURL error 28: Connection timed out after 10013 milliseconds ... https://api.paystation.com.bd/grant-token`. Two things were wrong: (1) the server's connection to PayStation timed out (one `grant-token` call; the new invoice lookup does not call `grant-token` at all, so the screenshot may come from the old version still running while the deploy finished); (2) the button worded **every** failure as "payment confirmed", also when the gateway had not even been asked.
+
+What changed: `PayStationClient` -- token, invoice lookup and transaction lookup retry a failed connection (3 tries, 15 s to connect) and report a connection that still fails as "PayStation could not be reached: ..."; creating a payment is not retried. `StorefrontPaymentService::verify()` throws `App\Support\PaymentGatewayCheckFailed` when the gateway cannot be asked and records it in the Problem column (`last_check`). The Payments button shows "The payment gateway could not be asked about this payment. Try again in a minute." for it (a warning), and the old wording only when the money is confirmed and the order cannot be saved. `storefront:recover-paid-checkouts` counts it separately and tries again at its next run.
+
+Owner actions after deploy: (1) press **Check payment and place order** again on the two stuck payments (Sumon Islam Tk 70, Rini Begum Tk 170) -- or wait five minutes for the job; (2) if the Problem column keeps saying "PayStation could not be reached", the server cannot reach `api.paystation.com.bd` (network / firewall / PayStation blocking the server IP): ask PayStation support whether the server's IP must be allowed, and ask the host to test `curl https://api.paystation.com.bd` from the server; (3) the Dec 5 and Dec 6 pending payments (Tk 650, Tk 4,090) are older than the job's 48 hours: use their **Check payment and place order** button, or `php artisan storefront:recover-paid-checkouts --hours=336`.
+
+Needs Bangla review: 1 new key ("The payment gateway could not be asked about this payment. Try again in a minute.").
+
+Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest`, `TranslationParityTest`, `InfoTip` (166 passed). Full suite: run before the push to `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+
 ## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.

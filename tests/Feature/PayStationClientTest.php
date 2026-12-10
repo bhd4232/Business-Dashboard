@@ -171,6 +171,37 @@ class PayStationClientTest extends TestCase
         $this->assertSame('COMPLETED', (new PayStationClient)->verifyPayment($this->setting(), '1', 'TRX-3')['status']);
     }
 
+    public function test_a_connection_that_times_out_is_tried_again_and_the_payment_is_still_found(): void
+    {
+        $calls = 0;
+        Http::fake([
+            'api.paystation.com.bd/transaction-status' => function () use (&$calls) {
+                if (++$calls < 3) {
+                    throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Connection timed out after 10013 milliseconds');
+                }
+
+                return Http::response(['status_code' => '200', 'status' => 'success', 'data' => ['trx_status' => 'Success', 'trx_id' => 'TRX-4', 'payment_amount' => '70']]);
+            },
+        ]);
+
+        $result = (new PayStationClient)->verifyPayment($this->setting(), '1', null);
+
+        $this->assertSame('COMPLETED', $result['status']);
+        $this->assertSame(3, $calls);
+    }
+
+    public function test_a_gateway_that_cannot_be_reached_at_all_is_reported_as_a_readable_error(): void
+    {
+        Http::fake([
+            'api.paystation.com.bd/transaction-status' => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Connection timed out'),
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('PayStation could not be reached: cURL error 28');
+
+        (new PayStationClient)->verifyPayment($this->setting(), '1', null);
+    }
+
     public function test_verify_payment_reports_a_failure_when_nothing_could_be_asked(): void
     {
         Http::fake(['api.paystation.com.bd/transaction-status' => Http::response('boom', 500)]);

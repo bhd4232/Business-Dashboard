@@ -4,7 +4,11 @@ namespace App\Services;
 
 use App\Contracts\PaymentGatewayClient;
 use App\Models\StorefrontSetting;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -147,10 +151,10 @@ class PayStationClient implements PaymentGatewayClient
      */
     protected function lookupByInvoice(StorefrontSetting $setting, string $invoiceId): array
     {
-        $response = Http::timeout(30)
+        $response = $this->send(fn (): Response => $this->lookupRequest()
             ->asForm()
             ->withHeaders(['merchantId' => $this->credential($setting, 'paystation_merchant_id')])
-            ->post($this->baseUrl($setting).'/transaction-status', ['invoice_number' => $invoiceId]);
+            ->post($this->baseUrl($setting).'/transaction-status', ['invoice_number' => $invoiceId]));
 
         if ($response->failed()) {
             throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
@@ -167,12 +171,12 @@ class PayStationClient implements PaymentGatewayClient
      */
     protected function retrieveTransaction(StorefrontSetting $setting, string $invoiceId, string $transactionId): array
     {
-        $response = Http::timeout(30)
+        $response = $this->send(fn (): Response => $this->lookupRequest()
             ->withHeaders(['token' => $this->token($setting)])
             ->post($this->baseUrl($setting).'/retrive-transaction', [
                 'invoice_number' => $invoiceId,
                 'trx_id' => $transactionId,
-            ]);
+            ]));
 
         if ($response->failed()) {
             throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
@@ -200,12 +204,12 @@ class PayStationClient implements PaymentGatewayClient
      */
     protected function token(StorefrontSetting $setting): string
     {
-        $response = Http::timeout(30)
+        $response = $this->send(fn (): Response => $this->lookupRequest()
             ->withHeaders([
                 'merchantId' => $this->credential($setting, 'paystation_merchant_id'),
                 'password' => $this->credential($setting, 'paystation_password'),
             ])
-            ->post($this->baseUrl($setting).'/grant-token');
+            ->post($this->baseUrl($setting).'/grant-token'));
 
         $token = (string) $response->json('token', '');
 
@@ -214,6 +218,28 @@ class PayStationClient implements PaymentGatewayClient
         }
 
         return $token;
+    }
+
+    /**
+     * A read-only call (a token, a payment lookup): a connection that cannot be made is tried again twice, since a
+     * production server's route to PayStation timed out once on a real payment (2026-12-10, "cURL error 28 ...
+     * grant-token") and the whole check was lost. Creating a payment is never retried: that is not repeatable.
+     */
+    protected function lookupRequest(): PendingRequest
+    {
+        return Http::timeout(30)
+            ->connectTimeout(15)
+            ->retry(3, 500, fn (\Throwable $exception): bool => $exception instanceof ConnectionException, throw: false);
+    }
+
+    /** Runs a request; a connection that still fails is reported as a plain, readable error. */
+    protected function send(\Closure $request): Response
+    {
+        try {
+            return $request();
+        } catch (ConnectionException $exception) {
+            throw new RuntimeException('PayStation could not be reached: '.Str::limit($exception->getMessage(), 200), 0, $exception);
+        }
     }
 
     protected function credential(StorefrontSetting $setting, string $key): string

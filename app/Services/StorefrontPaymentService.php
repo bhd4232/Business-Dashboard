@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
+use App\Support\PaymentGatewayCheckFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -86,7 +87,16 @@ class StorefrontPaymentService
         // with ($payment->gateway) — never the setting's *currently*
         // selected gateway, so an admin switching gateways mid-flight
         // can't break a payment already in progress.
-        $verified = $this->gateways->byKey($payment->gateway)->verifyPayment($setting, $invoiceId, $transactionId);
+        try {
+            $verified = $this->gateways->byKey($payment->gateway)->verifyPayment($setting, $invoiceId, $transactionId);
+        } catch (Throwable $exception) {
+            // Nothing is known about the payment: say so (it is neither paid nor unpaid), and keep the reason for
+            // the Payments list instead of the previous, now stale, answer.
+            $this->recordProblem($payment, 'last_check', 'The gateway could not be asked: '.$exception->getMessage());
+
+            throw new PaymentGatewayCheckFailed($exception->getMessage(), 0, $exception);
+        }
+
         $status = strtoupper((string) ($verified['status'] ?? ''));
         $amountMatches = abs(((float) ($verified['amount'] ?? 0)) - (float) $payment->amount) < 0.01;
 
