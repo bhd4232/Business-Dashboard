@@ -101,7 +101,7 @@ private fun BigFigure(label: String, value: String, red: Boolean = false) {
 /** O11 Settlements: drafts to confirm first, then confirmed ones with payouts still to send. */
 @Composable
 fun SettlementsScreen(session: Session, load: suspend () -> List<SettlementRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (SettlementRow) -> Unit) {
-    PageFrame(stringResource(R.string.settlements_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.settlements_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_settlement)) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, header = { Muted(stringResource(R.string.settlement_web_note)) }, emptyArt = "ill_approvals") { r ->
                 RowCard(onClick = { onOpen(r) }) {
@@ -227,7 +227,7 @@ fun CapitalReturnsScreen(
     var data by remember { mutableStateOf<CapitalReturns?>(null) }
     val run = runner(actions) { paying = null; voiding = null; reload++ }
 
-    PageFrame(stringResource(R.string.capital_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.capital_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_capital_return)) {
         Loadable(load, onSignedOut, reloadKey = reload) { c ->
             data = c
             val rows: List<Any> = buildList {
@@ -398,7 +398,7 @@ internal fun Choose(label: String, selected: Boolean, onClick: () -> Unit) {
 /** O13 Payout batches: the live ones first. Making a batch and its bank list stay on the website. */
 @Composable
 fun BatchesScreen(session: Session, load: suspend () -> List<BatchRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (BatchRow) -> Unit) {
-    PageFrame(stringResource(R.string.batches_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.batches_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_payout_batch)) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, header = { Muted(stringResource(R.string.batch_web_note)) }, emptyArt = "ill_approvals") { b ->
                 RowCard(onClick = { onOpen(b) }) {

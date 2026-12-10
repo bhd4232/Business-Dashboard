@@ -1,5 +1,11 @@
 package com.zamzamint.ims
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -153,6 +160,7 @@ import com.zamzamint.ims.ui.pages.InvestorsScreen
 import com.zamzamint.ims.ui.pages.MoneyScreen
 import com.zamzamint.ims.ui.pages.MoreScreen
 import com.zamzamint.ims.ui.pages.NotificationsScreen
+import com.zamzamint.ims.ui.pages.BusinessHealthScreen
 import com.zamzamint.ims.ui.pages.OfficeWorkScreen
 import com.zamzamint.ims.ui.pages.ProfileScreen
 import com.zamzamint.ims.ui.pages.ProjectDetailScreen
@@ -176,6 +184,7 @@ import com.zamzamint.ims.ui.investor.InvestorPayoutsScreen
 import com.zamzamint.ims.ui.investor.InvestorProfileScreen
 import com.zamzamint.ims.ui.investor.InvestorProjectDetailScreen
 import com.zamzamint.ims.ui.investor.InvestorProjectsScreen
+import com.zamzamint.ims.ui.investor.InvestorSafety
 import com.zamzamint.ims.ui.investor.InvestorStatementScreen
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import com.zamzamint.ims.ui.theme.Fin
@@ -241,6 +250,7 @@ private object Routes {
     const val Feed = "feed"
     const val Invites = "invites"
     const val AllCompanies = "all-companies"
+    const val Health = "business-health"
     const val Orders = "orders"
     const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
@@ -309,6 +319,12 @@ private val publicRoutes = setOf(Routes.Splash, Routes.Login, Routes.CodeSignIn,
 /** One button of the bottom bar (ARCHITECTURE.md §3.4): at most four, big icon + word. */
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
+/** The signed-in session for this app process only (never written to disk): survives the activity being rebuilt. */
+private object LiveSession {
+    var session: Session? = null
+    var officeMode: OfficeMode = OfficeMode.Owner
+}
+
 private val ownerTabs = listOf(
     Tab(Routes.Ceo, R.string.nav_home, Icons.Rounded.Home),
     Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Rounded.Checklist),
@@ -337,7 +353,8 @@ private val investorBar = listOf(
     FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, FinIcons.Chart, FinIcons.ChartFill),
     FinTab(Routes.MyProjects, R.string.projects_title, FinIcons.Cards, FinIcons.CardsFill),
     FinTab(Routes.Statement, R.string.inv_activity, FinIcons.Activity, FinIcons.ActivityFill),
-    FinTab(Routes.More, R.string.settings, FinIcons.Setting, FinIcons.SettingFill),
+    // "More", not "Settings": Documents, KYC, Agreements and Support live there (INV-008).
+    FinTab(Routes.More, R.string.nav_more, FinIcons.Setting, FinIcons.SettingFill),
 )
 private val investorTabs = investorBar.map { Tab(it.route, it.label, it.icon) }
 
@@ -346,14 +363,20 @@ fun ImsApp() {
     val context = LocalContext.current
     val repo = remember { Repository(context.applicationContext) }
     val nav = rememberNavController()
-    var session by remember { mutableStateOf<Session?>(null) }
+    // Kept in memory across a rebuild of the screen (language change), so a sample or signed-in
+    // person stays on the page they were on instead of going back to sign-in (CEO-011).
+    var session by remember { mutableStateOf(LiveSession.session) }
     // The person's own picture for the header avatar (C10); null = none, shows the initial.
     var myPhoto by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(session?.user?.id) {
         val s = session
         myPhoto = if (s == null || s.sample) null else runCatching { repo.profilePhoto(s)?.asImageBitmap() }.getOrNull()
     }
-    var officeMode by remember { mutableStateOf(OfficeMode.Owner) }
+    var officeMode by remember { mutableStateOf(LiveSession.officeMode) }
+    SideEffect {
+        LiveSession.session = session
+        LiveSession.officeMode = officeMode
+    }
     // The Approvals badge: the office's waiting count from the last home / to-do load.
     var pending by remember { mutableIntStateOf(0) }
     // The investor bell / Notifications badge: unread count from the last home or notifications load.
@@ -441,8 +464,18 @@ fun ImsApp() {
     suspend fun investorDashboard(s: Session): InvestorDashboard = coroutineScope {
         val recent = async { runCatching { repo.statement(s).take(5) }.getOrDefault(emptyList()) }
         val notes = async { runCatching { repo.notifications(s) }.getOrDefault(emptyList()) }
+        // The three account checks for Home's strip (INV-011); a page that cannot be read is left out.
+        val kyc = async { runCatching { repo.myKyc(s).items }.getOrNull() }
+        val agreements = async { runCatching { repo.myAgreements(s).waiting.size }.getOrNull() }
+        val accounts = async { runCatching { repo.myAccount(s).paymentAccounts }.getOrNull() }
         val home = repo.investorHome(s)
-        InvestorDashboard(home, recent.await(), notes.await().count { !it.read }).also { unread = it.unread }
+        val kycItems = kyc.await()
+        val safety = InvestorSafety(
+            kyc = kycItems?.let { items -> if (items.isNotEmpty() && items.all { it.status == "verified" }) "verified" else items.firstOrNull { it.status != "verified" }?.status },
+            agreementsWaiting = agreements.await() ?: 0,
+            payoutAccountApproved = accounts.await()?.any { it.status == "approved" },
+        )
+        InvestorDashboard(home, recent.await(), notes.await().count { !it.read }, safety).also { unread = it.unread }
     }
 
     // Investor Analytics: the summary with the payout rows and statement lines the charts draw.
@@ -464,7 +497,17 @@ fun ImsApp() {
       CompositionLocalProvider(LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp, LocalFinLook provides investor) {
       Box(Modifier.fillMaxSize()) {
         StaffLookProvider(staffLook) {
-        NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
+        // Tab to tab is instant: the default cross-fade drew both pages on top of each other (INV-010).
+        val barRoutes = tabs.map { it.route }.toSet()
+        fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs() =
+            initialState.destination.route in barRoutes && targetState.destination.route in barRoutes
+        NavHost(
+            nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner),
+            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
+            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
+            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+        ) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
                     val s = repo.restore()
@@ -514,7 +557,8 @@ fun ImsApp() {
                     when (area) {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
-                        CeoArea.Investment, CeoArea.Dashboard -> nav.navigate(Routes.Investment)
+                        CeoArea.Investment -> nav.navigate(Routes.Investment)
+                        CeoArea.Dashboard -> nav.navigate(Routes.Health)
                         CeoArea.Warehouse -> nav.navigate(Routes.Warehouse)
                         CeoArea.Website -> nav.navigate(Routes.Website)
                         CeoArea.Inbox -> nav.navigate(Routes.Inbox)
@@ -528,8 +572,20 @@ fun ImsApp() {
                         CeoArea.Feed -> nav.navigate(Routes.Feed)
                         CeoArea.Invites -> nav.navigate(Routes.Invites)
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
+                        CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
+                    }
+                }
+            }
+            // CEO-006/007/025: the all-business health page (hub and "Go to Dashboard").
+            composable(Routes.Health) {
+                val s = session ?: return@composable
+                BusinessHealthScreen(s, load = { repo.ceoHome(s) }, onSignedOut = ::signedOut, onBack = back) { area ->
+                    when (area) {
+                        "imports", "stock" -> nav.navigate(Routes.Warehouse)
+                        "capital" -> nav.navigate(Routes.Capital)
+                        else -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                     }
                 }
             }
@@ -587,6 +643,7 @@ fun ImsApp() {
                         InvestmentArea.Projects -> nav.navigate(Routes.Projects)
                         InvestmentArea.Profit -> nav.navigate(Routes.ProfitHub)
                         InvestmentArea.Documents -> nav.navigate(Routes.OfficeDocuments)
+                        InvestmentArea.Companies -> nav.navigate(Routes.AllCompanies)
                     }
                 }
             }
@@ -616,6 +673,7 @@ fun ImsApp() {
                     onSignOut = ::signOut,
                     onBack = null,
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
+                    onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
                 )
             }
             composable(Routes.Profile) {
@@ -673,7 +731,7 @@ fun ImsApp() {
                 }
                 OfficeWorkScreen(
                     s,
-                    load = { repo.ceoHome(s).also { pending = it.officePending }.todo },
+                    load = { repo.ceoHome(s).also { pending = it.officePending } },
                     onSignedOut = ::signedOut,
                     onBack = null,
                     onMoney = { nav.navigate(Routes.Money) },
@@ -689,7 +747,6 @@ fun ImsApp() {
                     onFeed = { nav.navigate(Routes.Feed) },
                     onInvites = { nav.navigate(Routes.Invites) },
                     onCompanies = { nav.navigate(Routes.AllCompanies) },
-                    toolsOnHome = officeHomeRoute == Routes.Ceo,
                 )
             }
             composable(Routes.Settlements) {
@@ -746,6 +803,18 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                )
+            }
+            composable("${Routes.Updates}/write/{project}", arguments = listOf(navArgument("project") { type = NavType.LongType })) { e ->
+                val s = session ?: return@composable
+                UpdatesScreen(
+                    s,
+                    load = { repo.updates(s) },
+                    write = { company, form -> repo.writeUpdate(s, company, form) },
+                    show = { row -> repo.showUpdate(s, row) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    writeFor = e.arguments?.getLong("project"),
                 )
             }
             composable(Routes.Feed) {
@@ -1045,6 +1114,8 @@ fun ImsApp() {
                     onOpenAttachment = { co, f -> repo.downloadEmailAttachment(s, co, f) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadImports = { co -> repo.warehouseImports(s, "in_transit", "", co).items.filter { it.companyId == co } },
+                    onSaveToImport = { co, pid, attId, kind -> repo.saveImportPaperFromEmail(s, co, pid, attId, kind) },
                 )
             }
             composable(Routes.EmailThreadOne, arguments = idArgs) { e ->
@@ -1231,7 +1302,7 @@ fun ImsApp() {
             }
             composable(Routes.OfficeDocuments) {
                 val s = session ?: return@composable
-                DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back)
+                DocumentsScreen(s, load = { repo.officeDocuments(s) }, download = { doc -> repo.downloadOfficeDocument(s, doc) }, onSignedOut = ::signedOut, onBack = back, searchable = true)
             }
             // O22 Investor groups (owner, 2026-12-08).
             composable("${Routes.Groups}?status={status}", arguments = statusArg) { e ->
@@ -1262,7 +1333,7 @@ fun ImsApp() {
                     load = { repo.project(s, company, id) },
                     download = { doc -> repo.downloadOfficeDocument(s, doc) },
                     onOpenInvestor = { c, i -> nav.navigate("investors/$c/$i") },
-                    onWriteUpdate = { nav.navigate(Routes.Updates) },
+                    onWriteUpdate = { project -> nav.navigate("${Routes.Updates}/write/$project") },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenGroup = { c, g -> nav.navigate("groups/$c/$g") },
@@ -1289,11 +1360,21 @@ fun ImsApp() {
                     StaffNotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut)
                     return@composable
                 }
-                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null)
+                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null) { n ->
+                    when (n.target) {
+                        "approvals" -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
+                        "proposals" -> nav.navigate(Routes.Proposals)
+                        "warehouse" -> nav.navigate(Routes.Warehouse)
+                        "courier" -> nav.navigate(Routes.Courier)
+                    }
+                }
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable
-                InvestorProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onDest = { nav.openInvestor(it) }) { p ->
+                InvestorProjectsScreen(
+                    s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onDest = { nav.openInvestor(it) },
+                    onAsk = { p -> nav.navigate("${Routes.MySupportNew}?project=${p.companyId}:${p.id}") },
+                ) { p ->
                     nav.navigate("my-projects/${p.companyId}/${p.id}/${android.net.Uri.encode(p.currency)}")
                 }
             }
@@ -1318,10 +1399,11 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            composable(Routes.MySupportNew) {
+            composable("${Routes.MySupportNew}?project={project}", arguments = listOf(navArgument("project") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
                 val s = session ?: return@composable
                 NewQuestionScreen(
                     s,
+                    preset = e.arguments?.getString("project"),
                     load = { repo.mySupport(s) },
                     onSend = { body -> repo.askSupport(s, body) },
                     onSent = { nav.popBackStack() },
@@ -1408,7 +1490,7 @@ fun ImsApp() {
             composable(Routes.Statement) {
                 val s = session ?: return@composable
                 // The Activity tab of the investor bar: no back arrow.
-                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) })
+                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) }, loadSummary = { repo.investorHome(s) })
             }
             composable(Routes.Documents) {
                 val s = session ?: return@composable
@@ -1453,6 +1535,8 @@ fun ImsApp() {
                     initialCompanyId = e.whCompanyId(),
                     loadOptions = { cId -> repo.warehouseImportCreateOptions(s, cId) },
                     onCreate = { cId, req -> repo.createWarehouseImport(s, cId, req) },
+                    onCreateSupplier = { cId, req -> repo.createQuickSupplier(s, cId, req) },
+                    onCreateProduct = { cId, req -> repo.createQuickProduct(s, cId, req) },
                     onCreated = { c, id ->
                         nav.popBackStack()
                         nav.navigate("warehouse/imports/$c/$id")
@@ -1471,6 +1555,10 @@ fun ImsApp() {
                     onUpdateLogistics = { req -> repo.updateWarehouseImportLogistics(s, company, id, req) },
                     onCreateLcForPurchase = { req -> repo.createWarehouseLc(s, company, req) },
                     onDownloadDoc = { type -> repo.downloadImportDocument(s, company, id, type) },
+                    onChangeMode = { m -> repo.changeImportTransportMode(s, company, id, m) },
+                    onSetPayment = { r -> repo.setImportPaymentTerms(s, company, id, r) },
+                    onUploadPaper = { kind, name, mime, bytes, label -> repo.uploadImportPaper(s, company, id, kind, name, mime, bytes, label) },
+                    onDownloadPaper = { p -> repo.downloadImportPaper(s, company, id, p) },
                     onOpenLc = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId") },
                     onOpenLandedCost = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId/landed-cost") },
                     onSignedOut = ::signedOut,

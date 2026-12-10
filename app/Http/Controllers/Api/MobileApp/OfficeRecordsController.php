@@ -118,6 +118,22 @@ class OfficeRecordsController extends Controller
                 'representative_designation' => $record->isCompany() ? $record->representative_designation : null,
                 'representative_phone' => $record->isCompany() ? $record->representative_phone : null,
                 'bank_accounts' => (int) $record->bank_accounts_count,
+                // The payout accounts themselves, numbers masked to the last 4 digits as ERPs and banks show them (CEO-023).
+                'payout_accounts' => $record->bankAccounts()->orderByDesc('is_default')->orderBy('id')->get()->map(function ($account): array {
+                    $number = (string) ($account->type === \App\Models\InvestorBankAccount::TYPE_MFS ? $account->mfs_number : $account->account_number);
+                    $digits = preg_replace('/\s+/', '', $number) ?? '';
+
+                    return [
+                        'type' => (string) $account->type,
+                        'provider' => (string) ($account->type === \App\Models\InvestorBankAccount::TYPE_MFS
+                            ? (\App\Models\InvestorBankAccount::MFS_PROVIDERS[$account->mfs_provider] ?? $account->mfs_provider)
+                            : trim($account->bank_name.($account->branch_name ? ', '.$account->branch_name : ''))),
+                        'account_name' => $account->account_name,
+                        'number_masked' => $digits === '' ? null : '•••• '.mb_substr($digits, -4),
+                        'status' => (string) $account->status,
+                        'is_default' => (bool) $account->is_default,
+                    ];
+                })->values()->all(),
                 'can_manage' => $canManage,
                 'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
                     ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],

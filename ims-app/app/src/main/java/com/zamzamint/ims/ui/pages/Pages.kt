@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -51,6 +53,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.SoftChip
+import com.zamzamint.ims.ui.components.SoftSearchField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Work
@@ -74,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -86,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppException
+import com.zamzamint.ims.data.CeoHome
 import com.zamzamint.ims.data.DocumentRow
 import com.zamzamint.ims.data.InvestorDetail
 import com.zamzamint.ims.data.InvestorRow
@@ -144,8 +151,19 @@ fun PageFrame(
     onBack: (() -> Unit)?,
     art: String? = null,
     action: (@Composable () -> Unit)? = null,
+    /** A plain-words explanation of the page's trade or money term, behind an ⓘ in the header (CEO-010/027). */
+    info: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val pageAction: (@Composable () -> Unit)? = if (info == null) action else {
+        {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.zamzamint.ims.ui.components.InfoTipButton(info, title, 40.dp)
+                action?.invoke()
+            }
+        }
+    }
+    @Suppress("NAME_SHADOWING") val action = pageAction
     if (LocalFinLook.current) return FinLookFrame(title, session, onBack, action, content)
     if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
@@ -165,7 +183,8 @@ fun PageFrame(
                     title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 )
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.CenterEnd) {
+                // At least 48 dp, wider when a page has two buttons, so none is pushed off the screen (CEO-022).
+                Box(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
                     when {
                         action != null -> action()
                         artId != 0 -> Image(painterResource(artId), contentDescription = null, modifier = Modifier.size(48.dp))
@@ -180,7 +199,7 @@ fun PageFrame(
 
 /** Bottom padding for a scrolling page: room for the floating glass bar when it is shown. */
 @Composable
-internal fun pageBottom() = 32.dp + LocalBarSpace.current
+internal fun pageBottom() = 48.dp + LocalBarSpace.current
 
 @Composable
 internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
@@ -286,7 +305,7 @@ fun projectPill(status: String) = when (status) {
 @Composable
 fun OfficeWorkScreen(
     session: Session,
-    load: suspend () -> List<TodoItem>,
+    load: suspend () -> CeoHome,
     onSignedOut: () -> Unit,
     onBack: (() -> Unit)?,
     onMoney: () -> Unit,
@@ -302,12 +321,11 @@ fun OfficeWorkScreen(
     onFeed: () -> Unit,
     onInvites: () -> Unit,
     onCompanies: () -> Unit,
-    /** On the CEO side these tools sit on the home under the hub (owner, 2026-12-08); only "All companies" stays here. */
-    toolsOnHome: Boolean = false,
 ) {
     val context = LocalContext.current
     val webOnly = stringResource(R.string.web_for_now)
     // Opens the page of a to-do line; lines the app does not cover yet stay on the website.
+    // None of these pages has a company filter yet, so a company tab's row opens the same page.
     fun open(key: String) = when (key) {
         "pending_money" -> onMoney()
         "kyc" -> onKyc()
@@ -318,53 +336,45 @@ fun OfficeWorkScreen(
         "capital_returns" -> onCapital()
         else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
     }
+    // Which company tab is open; null = "All" (owner 2026-12-10).
+    var tab by rememberSaveable { mutableStateOf<Long?>(null) }
     PageFrame(stringResource(R.string.nav_approvals), session, onBack) {
-        Loadable(load, onSignedOut) { items ->
-            val count = { key: String -> items.firstOrNull { it.key == key }?.count ?: 0 }
+        Loadable(load, onSignedOut) { home ->
+            // One tab per company that has something waiting; with one company (or none) only "All" — no tab row.
+            val companies = home.todoByCompany.filter { c -> c.items.any { it.count > 0 } }
+            val showTabs = companies.size > 1
+            val selected = tab?.takeIf { id -> showTabs && companies.any { it.companyId == id } }
+            val items = (if (selected == null) home.todo else companies.first { it.companyId == selected }.items).filter { it.count > 0 }
             val total = items.sumOf { it.count }
-            val next = items.firstOrNull { it.count > 0 }
+            val sla = home.health?.approvalSlaDays ?: 2
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Hero: how much waits, and one soft button to the next waiting job.
-                item {
-                    LimeHighlightCard(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(total.toString(), fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 54.sp)
-                                Text(
-                                    stringResource(if (total > 0) R.string.approvals_pending else R.string.approvals_all_clear),
-                                    fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                )
-                                Spacer(Modifier.height(14.dp))
-                                WhitePillButton(stringResource(R.string.review_next), onClick = { next?.let { open(it.key) } }, enabled = next != null)
-                            }
-                            val id = illustrationId("ill_approvals")
-                            if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(118.dp))
-                        }
+                if (showTabs) item {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlassChip(stringResource(R.string.filter_all), selected == null, { tab = null })
+                        companies.forEach { c -> GlassChip(c.companyName, selected == c.companyId, { tab = c.companyId }) }
                     }
                 }
-                // Bento: two wide tiles, then three small ones.
+                // One clean "N waiting" line instead of the hero card and the small tile grid.
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MetricTile(count("pending_money").toString(), stringResource(R.string.bento_money), Icons.Rounded.Payments, Pastel.Lime, Modifier.weight(1f), onClick = onMoney)
-                        MetricTile(count("kyc").toString(), stringResource(R.string.bento_kyc), Icons.Rounded.VerifiedUser, Pastel.Mint, Modifier.weight(1f), onClick = onKyc)
+                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (total > 0) stringResource(R.string.approvals_waiting_line, total) else stringResource(R.string.approvals_all_clear),
+                            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MetricTile(count("proposals").toString(), stringResource(R.string.bento_proposals), Icons.Rounded.Lightbulb, Pastel.Lavender, Modifier.weight(1f), inline = false, onClick = onProposals)
-                        MetricTile(count("support").toString(), stringResource(R.string.bento_support), Icons.Rounded.SupportAgent, Pastel.Sky, Modifier.weight(1f), inline = false, onClick = onSupport)
-                        MetricTile(count("requests").toString(), stringResource(R.string.bento_requests), Icons.Rounded.Forum, Pastel.Peach, Modifier.weight(1f), inline = false, onClick = onRequests)
-                    }
-                }
-                item { SoftSection(stringResource(R.string.todo_section)) }
                 if (items.isEmpty()) item { EmptyBento(stringResource(R.string.approvals_all_clear), "ill_approvals") }
-                items(items) { item ->
-                    val (icon, tone) = todoLook(item.key)
-                    SoftListRow(icon, tone, item.label, onClick = { open(item.key) }, trailing = { CountBubble(item.count, danger = item.tone == "danger") })
+                // Oldest first, with how long it has waited; red past the approval target (CEO-017, approval_sla_days).
+                items(items.sortedByDescending { waitingDays(it.oldestAt) ?: -1L }, key = { "${it.companyId ?: 0}-${it.key}" }) { item ->
+                    ApprovalRow(item, sla) { open(item.key) }
                 }
                 item { SoftSection(stringResource(R.string.more_office_work)) }
                 val more = listOf(
@@ -379,12 +389,82 @@ fun OfficeWorkScreen(
                     Triple(R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint, onInvites),
                     Triple(R.string.all_companies_title, Icons.Rounded.Apartment to Pastel.Neutral, onCompanies),
                 )
-                items(if (toolsOnHome) more.filter { it.first == R.string.all_companies_title } else more) { (title, look, open) ->
+                // The office tools left the CEO home (owner 2026-12-10); every one of them stays reachable here.
+                items(more) { (title, look, open) ->
                     SoftListRow(look.first, look.second, stringResource(title), onClick = open)
                 }
             }
         }
     }
+}
+
+/**
+ * One waiting line of the Approvals list, sharper than a plain list row: bold label, how long it
+ * waited, a strong count bubble, and a red edge + red bubble once it is past the approval target.
+ */
+@Composable
+private fun ApprovalRow(item: TodoItem, slaDays: Int, onClick: () -> Unit) {
+    val (icon, tone) = todoLook(item.key)
+    val days = waitingDays(item.oldestAt)
+    val overdue = item.tone == "danger" || (days ?: 0) > slaDays
+    val waited = days?.let {
+        when (it) {
+            0L -> stringResource(R.string.waiting_today)
+            1L -> stringResource(R.string.waiting_one_day)
+            else -> stringResource(R.string.waiting_days, it.toInt())
+        }
+    }
+    val edge = if (overdue) Modifier.border(1.5.dp, Ims.Red.copy(alpha = 0.55f), RoundedCornerShape(24.dp)) else Modifier
+    BentoCard(Modifier.fillMaxWidth().then(edge), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PastelBadge(icon, if (overdue) Pastel.Rose else tone, 46.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(todoLabel(item), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (waited != null) {
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (overdue) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Ims.Red))
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(
+                            if (overdue) waited + " · " + stringResource(R.string.waiting_overdue) else waited,
+                            fontSize = 13.sp, fontWeight = if (overdue) FontWeight.Bold else FontWeight.Medium,
+                            color = if (overdue) Ims.Red else Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            // Strong count bubble: lime when in time, solid red when overdue.
+            Box(
+                Modifier.size(width = 44.dp, height = 36.dp).clip(CircleShape).background(if (overdue) Ims.Red else Ims.Lime),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (item.count > 99) "99+" else item.count.toString(), color = if (overdue) Color.White else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/**
+ * The to-do line's words in the app's own language (CEO-011): the known keys come from the
+ * app's strings, any other line keeps the server's text.
+ */
+@Composable
+fun todoLabel(item: TodoItem): String = when (item.key) {
+    "pending_money" -> stringResource(R.string.todo_pending_money)
+    "kyc" -> stringResource(R.string.todo_kyc)
+    "proposals" -> stringResource(R.string.todo_proposals)
+    "payouts" -> stringResource(R.string.todo_payouts)
+    "capital_returns" -> stringResource(R.string.todo_capital_returns)
+    "bank_accounts" -> stringResource(R.string.todo_bank_accounts)
+    "requests" -> stringResource(R.string.todo_requests)
+    "support" -> stringResource(R.string.todo_support)
+    else -> item.label
 }
 
 /** Icon and pastel for each Office-work line (the web's to-do keys). */
@@ -615,6 +695,9 @@ fun MoneyScreen(
             title = { Text(stringResource(R.string.remove)) },
             text = {
                 Column {
+                    // Says plainly that this cannot be undone (CEO-017).
+                    Text(stringResource(R.string.remove_money_warning), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(stringResource(R.string.remove_reason)) }, modifier = Modifier.fillMaxWidth())
                     if (reason.isNotEmpty() && tooShort) Text(stringResource(R.string.remove_reason_short), color = Ims.Red, style = MaterialTheme.typography.labelMedium)
                 }
@@ -639,7 +722,7 @@ fun MoneyScreen(
 
 /** C8 Notifications (list only; push comes in phase 2). All / New is a filter on this phone only. */
 @Composable
-fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?) {
+fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: ((NotificationRow) -> Unit)? = null) {
     var onlyNew by remember { mutableStateOf(false) }
     PageFrame(stringResource(R.string.notifications_title), session, onBack) {
         Loadable(load, onSignedOut) { all ->
@@ -650,29 +733,15 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Only two tabs, the count written in the tab itself (owner 2026-12-10); no cards above the list.
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassChip(stringResource(R.string.filter_all), !onlyNew, { onlyNew = false })
-                        GlassChip(stringResource(R.string.filter_new), onlyNew, { onlyNew = true })
-                    }
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LimeHighlightCard(Modifier.weight(1.35f), padding = PaddingValues(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                PastelBadge(Icons.Rounded.NotificationsActive, Pastel.Lime, 46.dp)
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(unread.toString(), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 32.sp)
-                                    Text(stringResource(R.string.notif_unread_label), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        MetricTile(all.size.toString(), stringResource(R.string.notif_total_label), Icons.Rounded.Inbox, Pastel.Sky, Modifier.weight(1f), inline = false)
+                        GlassChip(stringResource(R.string.notif_tab_all, all.size), !onlyNew, { onlyNew = false })
+                        GlassChip(stringResource(R.string.notif_tab_new, unread), onlyNew, { onlyNew = true })
                     }
                 }
                 if (rows.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_notifications") }
-                items(rows) { n -> NotificationCard(n) }
+                items(rows) { n -> NotificationCard(n, onOpen?.takeIf { n.target != null }?.let { open -> { open(n) } }) }
             }
         }
     }
@@ -681,10 +750,11 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
 private val notificationTones = listOf(Pastel.Lime, Pastel.Sky, Pastel.Lavender, Pastel.Peach, Pastel.Mint)
 
 @Composable
-private fun NotificationCard(n: NotificationRow) {
+private fun NotificationCard(n: NotificationRow, onClick: (() -> Unit)? = null) {
     // A gentle colour per message, so the list does not read as one grey block.
     val tone = if (n.read) Pastel.Neutral else notificationTones[Math.floorMod(n.id.hashCode(), notificationTones.size)]
-    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+    // A notification with a target opens its page (CEO-008).
+    BentoCard(Modifier.fillMaxWidth(), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             PastelBadge(if (n.read) Icons.Rounded.Notifications else Icons.Rounded.NotificationsActive, tone, 46.dp)
             Spacer(Modifier.width(12.dp))
@@ -696,6 +766,7 @@ private fun NotificationCard(n: NotificationRow) {
                 n.createdAt?.let { Text(it.take(16).replace('T', ' '), fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
+            if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -831,12 +902,31 @@ fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, o
 
 /** I6 Documents: tap to download into the app's private cache and open. */
 @Composable
-fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit) {
+fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit, searchable: Boolean = false) {
     val open = rememberDocumentOpener(download)
+    // The office's list can be long: search by person, project or paper, and pick a paper type (CEO-023).
+    var query by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf<String?>(null) }
     PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
-        Loadable(load, onSignedOut) { rows ->
+        Loadable(load, onSignedOut) { all ->
+            val rows = all.filter { d ->
+                (kind == null || d.label == kind) &&
+                    (query.isBlank() || d.label.contains(query, true) || d.about.contains(query, true) || d.company.contains(query, true))
+            }
             CardList(rows, header = {
-                BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                    if (searchable) {
+                        SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
+                        val kinds = all.map { it.label }.distinct().sorted()
+                        if (kinds.size > 1) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SoftChip(stringResource(R.string.filter_all), kind == null, onClick = { kind = null })
+                                kinds.forEach { k -> SoftChip(k, kind == k, onClick = { kind = k }) }
+                            }
+                        }
+                    }
+                }
             }) { d -> DocumentLine(d, open) }
         }
     }

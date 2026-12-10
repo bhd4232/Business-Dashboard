@@ -268,6 +268,20 @@ private fun GroupTimeline(rows: List<GroupRow>, onOpen: (GroupRow) -> Unit) {
                 Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(8.dp)).background(Pastel.Neutral.bg.copy(alpha = 0.5f))) {
                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                         val w = maxWidth
+                        // A row with nothing in these six months says why, instead of an empty grey bar (CEO-024).
+                        val inWindow = g.timeline.any { p ->
+                            val ps = p.startDate?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@any false
+                            val pe = p.endDate?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: ps.plusMonths(g.cycleMonths.toLong()).minusDays(1)
+                            !(pe.isBefore(start) || ps.isAfter(end))
+                        }
+                        if (!inWindow) {
+                            val lastEnd = g.timeline.mapNotNull { it.endDate?.take(10) }.maxOrNull()
+                            Text(
+                                if (lastEnd == null) stringResource(R.string.timeline_no_project) else stringResource(R.string.timeline_last_ended, lastEnd),
+                                style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 8.dp),
+                            )
+                        }
                         g.timeline.forEach { p ->
                             val s = p.startDate?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@forEach
                             val e = p.endDate?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: s.plusMonths(g.cycleMonths.toLong()).minusDays(1)
@@ -445,20 +459,21 @@ internal data class MemberCells(
 internal fun MemberTable(rows: List<MemberCells>, currency: String, onOpen: (Long) -> Unit) {
     BentoCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            HeadCell(stringResource(R.string.col_name), 2.2f)
-            HeadCell(stringResource(R.string.col_group), 1f)
+            HeadCell(stringResource(R.string.col_name), 1.9f)
+            HeadCell(stringResource(R.string.col_group), 0.8f)
             HeadCell(stringResource(R.string.col_money), 1.3f, TextAlign.End)
-            HeadCell(stringResource(R.string.col_status), 1.3f, TextAlign.Center)
+            HeadCell(stringResource(R.string.col_status), 1.8f, TextAlign.Center)
             HeadCell(stringResource(R.string.col_kyc), 0.7f, TextAlign.Center)
         }
         if (rows.isEmpty()) Muted(stringResource(R.string.empty_list))
         rows.forEachIndexed { i, r ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Pastel.Neutral.bg))
             Row(Modifier.fillMaxWidth().pressable { onOpen(r.investorId) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(r.name, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(2.2f))
-                Text(r.group.ifBlank { "—" }, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(r.name, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.9f))
+                Text(r.group.ifBlank { "—" }, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.8f))
                 Text(Money.short(r.amount, currency), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.weight(1.3f))
-                Box(Modifier.weight(1.3f), contentAlignment = Alignment.Center) { MemberStatusDot(r.status, r.leavesAfter) }
+                // A wider status column so "Money awaited" fits on one line (CEO-022).
+                Box(Modifier.weight(1.8f), contentAlignment = Alignment.Center) { MemberStatusDot(r.status, r.leavesAfter) }
                 Box(Modifier.weight(0.7f), contentAlignment = Alignment.Center) { KycMark(r.kycStatus) }
             }
         }

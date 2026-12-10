@@ -183,7 +183,43 @@ data class TokenResponse(val token: String, val message: String? = null)
 data class ApiErrorBody(val error: String? = null, val message: String? = null, @SerialName("retry_after") val retryAfter: Int? = null)
 
 @Serializable
-data class TodoItem(val key: String, val label: String, val count: Int, val tone: String = "info")
+data class TodoItem(
+    val key: String,
+    val label: String,
+    val count: Int,
+    val tone: String = "info",
+    @SerialName("oldest_at") val oldestAt: String? = null,
+    // Set on the per-company lines (todo_by_company); null on the summed "All" lines.
+    @SerialName("company_id") val companyId: Long? = null,
+    @SerialName("company_name") val companyName: String? = null,
+)
+
+/** One company's waiting lines, for the Approvals company tabs (owner 2026-12-10). Only companies with something waiting. */
+@Serializable
+data class TodoCompany(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String,
+    val items: List<TodoItem> = emptyList(),
+)
+
+/** One alert of the business-health card (CEO-007/025): key = port_overdue, imports_late, out_of_stock, low_stock, approvals_overdue, capital_due. */
+@Serializable
+data class HealthAlert(val key: String, val tone: String = "amber", val count: Int = 0, val days: Int? = null)
+
+@Serializable
+data class BusinessHealth(
+    val status: String = "green",
+    val areas: Map<String, String> = emptyMap(),
+    val alerts: List<HealthAlert> = emptyList(),
+    @SerialName("port_free_days") val portFreeDays: Int = 4,
+    @SerialName("approval_sla_days") val approvalSlaDays: Int = 2,
+)
+
+@Serializable
+data class SalesToday(val currency: String = "BDT", val amount: String = "0.00", val orders: Int = 0)
+
+@Serializable
+data class MoneyAmount(val currency: String = "BDT", val amount: String = "0.00")
 
 @Serializable
 data class CeoHome(
@@ -191,10 +227,13 @@ data class CeoHome(
     @SerialName("investment_pool") val investmentPool: String,
     @SerialName("office_pending") val officePending: Int,
     val todo: List<TodoItem> = emptyList(),
+    @SerialName("todo_by_company") val todoByCompany: List<TodoCompany> = emptyList(),
     // null until phase 3 (Warehouse / Website): the tile shows "soon".
     @SerialName("warehouse_in_stock") val warehouseInStock: Boolean? = null,
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,
     @SerialName("website_online") val websiteOnline: Boolean? = null,
+    val health: BusinessHealth? = null,
+    @SerialName("sales_today") val salesToday: List<SalesToday> = emptyList(),
     val companies: Int = 1,
     // C11 company picker: every company this person may open, and the one the figures are narrowed to (null = all).
     @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
@@ -247,7 +286,12 @@ data class InvestorHome(
     val active: Boolean,
     @SerialName("active_projects") val activeProjects: Int,
     val projects: Int = 0,
+    /** The soonest end date among the person's open and running projects: profit is worked out after it (INV-005). */
+    @SerialName("next_settlement") val nextSettlement: NextSettlement? = null,
 )
+
+@Serializable
+data class NextSettlement(val project: String, @SerialName("end_date") val endDate: String)
 
 @Serializable
 data class ItemList<T>(val items: List<T> = emptyList())
@@ -308,6 +352,7 @@ data class InvestorDetail(
     @SerialName("kyc_can_open") val kycCanOpen: Boolean = false,
     val nominees: List<NomineeLine> = emptyList(),
     @SerialName("bank_accounts") val bankAccounts: Int = 0,
+    @SerialName("payout_accounts") val payoutAccounts: List<PayoutAccount> = emptyList(),
     @SerialName("can_manage") val canManage: Boolean = false,
     val documents: List<DocumentRow> = emptyList(),
     @SerialName("trade_licence_number") val tradeLicenceNumber: String? = null,
@@ -993,7 +1038,11 @@ data class CompanyBoard(
 )
 
 @Serializable
-data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null)
+data class NotificationRow(val id: String, val title: String = "", val body: String = "", val read: Boolean = false, @SerialName("created_at") val createdAt: String? = null, val target: String? = null, @SerialName("company_id") val companyId: Long? = null)
+
+/** An investor's payout account, number masked to the last 4 digits (CEO-023). */
+@Serializable
+data class PayoutAccount(val type: String = "bank", val provider: String = "", @SerialName("account_name") val accountName: String? = null, @SerialName("number_masked") val numberMasked: String? = null, val status: String = "", @SerialName("is_default") val isDefault: Boolean = false)
 
 // ---- Investor (I2–I6) -------------------------------------------------------
 
@@ -1008,6 +1057,10 @@ data class MyProject(
     val currency: String = "BDT",
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
+    /** "<company id>:<project id>", matches StatementLine.projectKey / PayoutRow.projectKey. */
+    val key: String? = null,
+    @SerialName("my_capital") val myCapital: String? = null,
+    @SerialName("my_profit") val myProfit: String? = null,
 )
 
 @Serializable
@@ -1034,6 +1087,9 @@ data class ProjectFigures(
     @SerialName("my_share") val myShare: String,
     val revenue: String,
     @SerialName("net_profit") val netProfit: String,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("investor_pool") val investorPool: String? = null,
+    @SerialName("my_capital_percent") val myCapitalPercent: Double = 0.0,
     @SerialName("units_sold") val unitsSold: Int = 0,
     @SerialName("units_in_stock") val unitsInStock: Int = 0,
 )
@@ -1054,6 +1110,8 @@ data class PayoutRow(
     val company: String = "",
     val currency: String = "BDT",
     val project: String? = null,
+    @SerialName("project_key") val projectKey: String? = null,
+    @SerialName("investment_amount") val investmentAmount: String = "0",
     @SerialName("profit_share_amount") val profitShare: String,
     @SerialName("principal_returned") val principalReturned: String = "0",
     @SerialName("total_payout") val totalPayout: String,
@@ -1066,7 +1124,10 @@ data class PayoutRow(
 )
 
 @Serializable
-data class StatementLine(val date: String, val type: String, val label: String, val project: String? = null, val company: String = "", val currency: String = "BDT", val amount: String)
+data class StatementLine(
+    val date: String, val type: String, val label: String, val project: String? = null, val company: String = "", val currency: String = "BDT", val amount: String,
+    @SerialName("project_key") val projectKey: String? = null,
+)
 
 @Serializable
 data class DocumentRow(@SerialName("company_id") val companyId: Long, val id: Long, val company: String = "", val label: String, val about: String = "", @SerialName("created_at") val createdAt: String? = null)
@@ -1511,6 +1572,35 @@ interface ImsApi {
     @Streaming
     @GET("api/v1/app/office/warehouse/imports/{company}/{id}/documents/{type}")
     suspend fun downloadImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
+
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/transport-mode")
+    suspend fun changeImportTransportMode(@Path("company") company: Long, @Path("id") id: Long, @Body body: TransportModeRequest): WarehouseImportDetail
+
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/payment-terms")
+    suspend fun setImportPaymentTerms(@Path("company") company: Long, @Path("id") id: Long, @Body body: PaymentTermsRequest): WarehouseImportDetail
+
+    @Multipart
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/attachments")
+    suspend fun uploadImportPaper(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("kind") kind: RequestBody,
+        @Part("label") label: RequestBody? = null,
+    ): WarehouseImportDetail
+
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/attachments/from-email")
+    suspend fun saveImportPaperFromEmail(@Path("company") company: Long, @Path("id") id: Long, @Body body: PaperFromEmailRequest): WarehouseImportDetail
+
+    @Streaming
+    @GET("api/v1/app/office/warehouse/imports/{company}/{id}/attachments/{attachment}")
+    suspend fun downloadImportPaper(@Path("company") company: Long, @Path("id") id: Long, @Path("attachment") attachment: Long): Response<ResponseBody>
+
+    @POST("api/v1/app/office/warehouse/suppliers/{company}")
+    suspend fun createQuickSupplier(@Path("company") company: Long, @Body body: CreateQuickSupplierRequest): QuickSupplierResponse
+
+    @POST("api/v1/app/office/warehouse/products/{company}")
+    suspend fun createQuickProduct(@Path("company") company: Long, @Body body: CreateQuickProductRequest): QuickProductResponse
 
     @GET("api/v1/app/office/warehouse/lc-files")
     suspend fun warehouseLcFiles(
@@ -2651,6 +2741,10 @@ data class WarehouseHome(
     @SerialName("stock_items_count") val stockItemsCount: Int = 0,
     @SerialName("low_stock_count") val lowStockCount: Int = 0,
     @SerialName("active_shipments_count") val activeShipmentsCount: Int = 0,
+    @SerialName("late_count") val lateCount: Int = 0,
+    @SerialName("port_overdue_count") val portOverdueCount: Int = 0,
+    @SerialName("port_free_days") val portFreeDays: Int = 4,
+    @SerialName("money_in_imports") val moneyInImports: List<MoneyAmount> = emptyList(),
     @SerialName("can_imports") val canImports: Boolean = false,
     @SerialName("can_create_purchase") val canCreatePurchase: Boolean = false,
     @SerialName("can_lc") val canLc: Boolean = false,
@@ -2700,6 +2794,12 @@ data class WarehouseImportRow(
     @SerialName("items_count") val itemsCount: Int = 0,
     @SerialName("total_amount") val totalAmount: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
+    val eta: String? = null,
+    val late: Boolean = false,
+    @SerialName("days_late") val daysLate: Int = 0,
+    @SerialName("at_port_since") val atPortSince: String? = null,
+    @SerialName("days_at_port") val daysAtPort: Int = 0,
+    @SerialName("port_overdue") val portOverdue: Boolean = false,
 )
 
 @Serializable
@@ -2712,6 +2812,23 @@ data class WarehouseFlowStep(
     @SerialName("changed_by") val changedBy: String? = null,
     @SerialName("changed_at") val changedAt: String? = null,
     val note: String? = null,
+    /** Papers that belong to this step (owner 2026-12-10): pi, payment, lc_copy, tt_copy, factory_documents, pl. */
+    val papers: List<String> = emptyList(),
+)
+
+/** One paper of an import's journey: the bank's LC / TT copy, factory documents, other. */
+@Serializable
+data class WarehouseImportPaper(
+    val id: Long = 0,
+    val kind: String = "",
+    @SerialName("kind_label") val kindLabel: String = "",
+    val label: String? = null,
+    val filename: String = "",
+    val mime: String = "",
+    val size: Long = 0,
+    @SerialName("from_email") val fromEmail: Boolean = false,
+    @SerialName("uploaded_by") val uploadedBy: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable
@@ -2792,12 +2909,25 @@ data class WarehouseImportDetail(
     @SerialName("supplier_name") val supplierName: String = "",
     @SerialName("supplier_phone") val supplierPhone: String? = null,
     @SerialName("warehouse_name") val warehouseName: String? = null,
+    val eta: String? = null,
+    val late: Boolean = false,
+    @SerialName("days_late") val daysLate: Int = 0,
+    @SerialName("at_port_since") val atPortSince: String? = null,
+    @SerialName("days_at_port") val daysAtPort: Int = 0,
+    @SerialName("port_overdue") val portOverdue: Boolean = false,
     val status: String = "",
     @SerialName("status_label") val statusLabel: String = "",
     @SerialName("step_index") val stepIndex: Int = 0,
     @SerialName("total_steps") val totalSteps: Int = 8,
     @SerialName("progress_percent") val progressPercent: Int = 0,
     @SerialName("transport_mode") val transportMode: String = "sea",
+    @SerialName("transport_mode_label") val transportModeLabel: String = "",
+    @SerialName("transport_modes") val transportModes: List<Choice> = emptyList(),
+    @SerialName("can_change_mode") val canChangeMode: Boolean = false,
+    @SerialName("payment_method_summary") val paymentMethodSummary: String? = null,
+    /** "lc", "tt" or null when not chosen yet. */
+    @SerialName("payment_route") val paymentRoute: String? = null,
+    val attachments: List<WarehouseImportPaper> = emptyList(),
     @SerialName("country_of_origin") val countryOfOrigin: String? = null,
     @SerialName("port_of_loading") val portOfLoading: String? = null,
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
@@ -2965,6 +3095,50 @@ data class WarehousePurchaseCreateOptions(
     val warehouses: List<WarehouseOptionItem> = emptyList(),
     val products: List<WarehouseProductOption> = emptyList(),
     val statuses: List<Choice> = emptyList(),
+    val categories: List<WarehouseOptionItem> = emptyList(),
+    @SerialName("transport_modes") val transportModes: List<Choice> = emptyList(),
+)
+
+/** "+ New supplier" inside the new-purchase form (same fields as the web pop-up). */
+@Serializable
+data class CreateQuickSupplierRequest(
+    val name: String,
+    @SerialName("company_name") val companyName: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    @SerialName("opening_balance") val openingBalance: String = "0",
+    val address: String? = null,
+)
+
+@Serializable
+data class QuickSupplierResponse(val message: String? = null, val supplier: WarehouseSupplierOption)
+
+/** "+ New item" inside the new-purchase form (same fields as the web pop-up). */
+@Serializable
+data class CreateQuickProductRequest(
+    val name: String,
+    @SerialName("category_id") val categoryId: Long,
+    val sku: String,
+    val barcode: String? = null,
+    val unit: String = "pcs",
+    @SerialName("cost_price") val costPrice: String,
+    @SerialName("sale_price") val salePrice: String,
+    val stock: Int = 0,
+)
+
+@Serializable
+data class QuickProductResponse(val message: String? = null, val product: WarehouseProductOption)
+
+@Serializable
+data class TransportModeRequest(@SerialName("transport_mode") val transportMode: String)
+
+@Serializable
+data class PaymentTermsRequest(val route: String, val text: String? = null)
+
+@Serializable
+data class PaperFromEmailRequest(
+    @SerialName("email_attachment_id") val emailAttachmentId: Long,
+    val kind: String? = null,
 )
 
 @Serializable
@@ -2989,6 +3163,7 @@ data class CreateWarehousePurchaseRequest(
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
     @SerialName("lc_number") val lcNumber: String? = null,
     val note: String? = null,
+    @SerialName("transport_mode") val transportMode: String? = null,
     val items: List<CreateWarehousePurchaseItemRequest>,
 )
 

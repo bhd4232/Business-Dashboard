@@ -52,3 +52,22 @@ Clean, minimal, high-end, consistent style for a set of app icons.
 - ছবিতে কোনো লেখা, সংখ্যা বা লোগো থাকবে না। লেখা app নিজে বসায়, যাতে বাংলা/English দুটোতেই ঠিক থাকে।
 - **সব ছবি একই সেশনে বানালে স্টাইল মিলবে।** প্রথম ছবি পছন্দ হলে বাকিগুলোয় লিখুন: "same style as the previous image"।
 - কোনো আসল মানুষের ছবি, ব্র্যান্ডের লোগো বা ট্রেডমার্ক থাকবে না।
+
+## CEO Home-এর চারটা টাইলের নতুন ছবি — মালিকের চূড়ান্ত ছবির মতো (2026-12-10)
+
+মালিকের ছবি `references/ceo-four-tiles-final.png`-এ চারটা 3D ছবি **হালকা রুপালি / ধূসর** (এখনকার ছবিগুলো কালো)। Layout, টাইল, pill, আইকন code-এ ছবির মতো করা হয়েছে (পাশাপাশি তুলনা: `references/ceo-four-tiles-compare-2026-12-10.png`); শুধু এই চারটা ছবি বদলানো বাকি। নিচের style + subject দিয়ে বানিয়ে **একই নামে** `illustrations/source/`-এ রাখুন, তারপর আমাকে বলুন — 512×512 WebP বানিয়ে বসাব; code বদলাতে হবে না। Model-কে `ceo-four-tiles-final.png`-টাও reference হিসেবে দিন।
+
+```
+Premium 3D render, soft studio light from the top-left, gentle soft shadow under the object.
+Light, clean look: brushed silver / light cool-grey metal and white as the main colours,
+bright lime green (#B8F23A) as the only accent (glowing lime edges, lime screen, lime truck box).
+Single object, centered, 3/4 view, fills about 85% of the frame.
+TRANSPARENT background (PNG with alpha), no floor, no text, no numbers, no logos. Square 1024x1024.
+```
+
+| ফাইল | Subject |
+|---|---|
+| `ill_investment_safe.png` | `Subject: a brushed-silver metal bank safe, rounded edges, a round silver spoked dial with a small lime-gold centre, a short gold handle, a thin glowing lime light strip around the door edge.` |
+| `ill_warehouse.png` | `Subject: a dark slate-grey warehouse with a sloped metal roof, an open loading door with warm light and cardboard boxes inside, a glowing lime window strip on the front, warm lit windows on the side, and a small white delivery truck with a bright lime cargo box parked beside it. Wider than tall.` |
+| `ill_website_store.png` | `Subject: a silver desktop monitor on a silver stand showing a lime online-shop screen: a lime-and-white striped awning on top, a white sneaker, two short white text lines, a small mouse cursor arrow.` |
+| `ill_office_room.png` | `Subject: a bright open white office cube seen from a 3/4 angle with two glass walls, a warm ceiling light, a white desk with a computer monitor and a small lime desk light, a black office chair, and two green potted plants.` |

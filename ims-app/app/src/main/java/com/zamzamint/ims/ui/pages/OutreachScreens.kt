@@ -190,10 +190,12 @@ fun UpdatesScreen(
     show: suspend (UpdateRow) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Opened from a project's "Write a project update": the form opens at once for that project (CEO-024). */
+    writeFor: Long? = null,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
-    var writing by remember { mutableStateOf(false) }
+    var writing by remember { mutableStateOf(writeFor != null) }
     var showing by remember { mutableStateOf<UpdateRow?>(null) }
     var data by remember { mutableStateOf<UpdateList?>(null) }
     val run = runner(actions) { writing = false; showing = null; reload++ }
@@ -226,8 +228,8 @@ fun UpdatesScreen(
         }
     }
 
-    if (writing) {
-        WriteUpdateDialog(data?.projects.orEmpty(), data?.maxPhotos ?: 12, actions.busy, onDismiss = { writing = false }) { company, form -> run { write(company, form) } }
+    if (writing && data != null) {
+        WriteUpdateDialog(data?.projects.orEmpty(), data?.maxPhotos ?: 12, actions.busy, initial = writeFor, onDismiss = { writing = false }) { company, form -> run { write(company, form) } }
     }
     showing?.let { u ->
         ConfirmDialog(
@@ -240,10 +242,10 @@ fun UpdatesScreen(
 
 /** The web's "Write an update": project, title, what happened, video link, photos, "Show to investors now". */
 @Composable
-private fun WriteUpdateDialog(projects: List<ProjectChoice>, maxPhotos: Int, busy: Boolean, onDismiss: () -> Unit, onConfirm: (Long, NewUpdate) -> Unit) {
+private fun WriteUpdateDialog(projects: List<ProjectChoice>, maxPhotos: Int, busy: Boolean, initial: Long? = null, onDismiss: () -> Unit, onConfirm: (Long, NewUpdate) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var project by remember { mutableStateOf(projects.singleOrNull()) }
+    var project by remember { mutableStateOf(projects.firstOrNull { it.id == initial } ?: projects.singleOrNull()) }
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var video by remember { mutableStateOf("") }
@@ -485,6 +487,12 @@ private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -
     var company by remember { mutableStateOf(companies.singleOrNull()?.key) }
     var contact by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    // Pressing the button on an unfinished form says what is missing (CEO-013).
+    var tried by remember { mutableStateOf(false) }
+    val missing = buildList {
+        if (company == null) add(stringResource(R.string.company_label))
+        if (contact.isBlank()) add(stringResource(R.string.invite_contact))
+    }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.invite_new)) },
@@ -496,17 +504,19 @@ private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -
                 }
                 OutlinedTextField(
                     value = contact, onValueChange = { if (it.length <= 255) contact = it.trimStart() },
-                    label = { Text(stringResource(R.string.invite_contact)) }, singleLine = true,
+                    label = { Text(stringResource(R.string.invite_contact) + " *") }, singleLine = true,
+                    isError = tried && contact.isBlank(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
                 )
                 Field(name, stringResource(R.string.invite_name), { name = it })
                 Muted(stringResource(R.string.invite_dialog_note), maxLines = 4)
+                if (tried && missing.isNotEmpty()) com.zamzamint.ims.ui.auth.ErrorLine(stringResource(R.string.form_missing, missing.joinToString(", ")))
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { company?.toLongOrNull()?.let { onConfirm(it, contact, name) } },
-                enabled = !busy && company != null && contact.isNotBlank(),
+                onClick = { if (missing.isNotEmpty()) tried = true else company?.toLongOrNull()?.let { onConfirm(it, contact, name) } },
+                enabled = !busy,
             ) { Text(stringResource(R.string.invite_make), color = Ims.Ink) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },

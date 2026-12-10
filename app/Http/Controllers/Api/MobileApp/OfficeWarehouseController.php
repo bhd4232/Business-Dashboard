@@ -4,13 +4,19 @@ namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Http\Controllers\Controller;
+use App\Ims\Warehouse\ImportPapers;
+use App\Models\Category;
 use App\Models\Company;
+use App\Models\EmailAttachment;
+use App\Models\EmailMessage;
 use App\Models\Container;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
 use App\Models\LcFileAttachment;
 use App\Models\Product;
+use App\Ims\Warehouse\ImportAlerts;
 use App\Models\Purchase;
+use App\Models\PurchaseAttachment;
 use App\Models\PurchaseItem;
 use App\Models\PurchaseStatusTransition;
 use App\Models\Shipment;
@@ -24,6 +30,7 @@ use App\Services\CompanyStorageService;
 use App\Services\LandedCostService;
 use App\Services\LcFileService;
 use App\Services\MobileAppStaffAccess;
+use App\Services\PurchaseQuickCreate;
 use App\Services\PurchaseWorkflowService;
 use App\Services\TradePortalCompanies;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -34,6 +41,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -54,6 +62,9 @@ class OfficeWarehouseController extends Controller
         Purchase::STATUS_CHINA_PORT_SHIPPED,
         Purchase::STATUS_CHITTAGONG_ARRIVED,
         Purchase::STATUS_CHITTAGONG_UNLOADED,
+        Purchase::STATUS_CHINA_AIRPORT_SHIPPED,
+        Purchase::STATUS_DHAKA_AIRPORT_ARRIVED,
+        Purchase::STATUS_CUSTOMS_CLEARED,
         Purchase::STATUS_IN_TRANSIT_TO_WAREHOUSE,
         Purchase::STATUS_WAREHOUSE_UNLOADED,
     ];
@@ -64,6 +75,20 @@ class OfficeWarehouseController extends Controller
     ];
 
     public const PURCHASE_DOC_TYPES = ['pi', 'ci', 'pl'];
+
+    /** LC or TT (owner 2026-12-10), in the wording the web form suggests for "Payment Method". */
+    public const PAYMENT_ROUTES = [
+        'lc' => '100% LC at Sight',
+        'tt' => '100% TT in advance',
+    ];
+
+    /** The papers that belong to a step of the journey (the app shows their buttons on that step). */
+    public const STEP_PAPERS = [
+        Purchase::STATUS_CHINA_PURCHASED => ['pi', 'payment', 'lc_copy', 'tt_copy'],
+        Purchase::STATUS_FACTORY_PICKUP => ['factory_documents'],
+        Purchase::STATUS_CHITTAGONG_ARRIVED => ['pl'],
+        Purchase::STATUS_DHAKA_AIRPORT_ARRIVED => ['pl'],
+    ];
 
     /** Important LC fields editable from the mobile app via LcFileService::save(). */
     public const MOBILE_LC_EDIT_FIELDS = [
@@ -82,6 +107,7 @@ class OfficeWarehouseController extends Controller
         protected LandedCostService $landedCostService,
         protected CompanySettingsService $settings,
         protected CompanyStorageService $storage,
+        protected PurchaseQuickCreate $quickCreate,
     ) {}
 
     // ------------------------------------------------------------------ W1 Home
@@ -120,6 +146,10 @@ class OfficeWarehouseController extends Controller
         $activeShipmentsCount = 0;
         $activeImports = [];
         $companyCards = [];
+        $lateCount = 0;
+        $portOverdueCount = 0;
+        /** @var array<string, float> $moneyInImports currency => total of the open imports */
+        $moneyInImports = [];
 
         foreach ($staffCompanies as $company) {
             $companyId = (int) $company->getKey();
@@ -147,6 +177,9 @@ class OfficeWarehouseController extends Controller
                 &$lowStockCount,
                 &$activeShipmentsCount,
                 &$activeImports,
+                &$lateCount,
+                &$portOverdueCount,
+                &$moneyInImports,
             ): void {
                 if ($canImports) {
                     $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
@@ -157,17 +190,22 @@ class OfficeWarehouseController extends Controller
                         $atPortCount += Purchase::query()->whereIn('status', self::AT_PORT_STATUSES)->count();
                         $activeShipmentsCount += Shipment::query()->whereNotIn('status', ['received', 'cancelled'])->count();
 
+                        // Every open import: money tied up, late ones and ones stuck at the port.
                         $rows = Purchase::query()
-                            ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
+                            ->with(['supplier:id,name', ...ImportAlerts::RELATIONS])
                             ->withCount('items')
                             ->whereIn('status', self::IN_TRANSIT_STATUSES)
                             ->orderByDesc('purchase_date')
                             ->orderByDesc('id')
-                            ->limit(5)
                             ->get();
 
+                        $currency = strtoupper((string) ($company->currency ?: 'BDT'));
                         foreach ($rows as $purchase) {
-                            $activeImports[] = $this->importRowPayload($company, $purchase);
+                            $row = $this->importRowPayload($company, $purchase);
+                            $moneyInImports[$currency] = ($moneyInImports[$currency] ?? 0) + (float) ($purchase->total_amount ?? 0);
+                            $lateCount += $row['late'] ? 1 : 0;
+                            $portOverdueCount += $row['port_overdue'] ? 1 : 0;
+                            $activeImports[] = $row;
                         }
                     }
                 }
@@ -213,7 +251,11 @@ class OfficeWarehouseController extends Controller
             return ($bScore <=> $aScore) ?: strcmp($a['name'], $b['name']);
         });
 
-        usort($activeImports, fn (array $a, array $b): int => ($b['at_port'] <=> $a['at_port']) ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
+        // Problems first: stuck at the port, then late (most days first), then at the port, then newest.
+        usort($activeImports, fn (array $a, array $b): int => ($b['port_overdue'] <=> $a['port_overdue'])
+            ?: ($b['days_late'] <=> $a['days_late'])
+            ?: ($b['at_port'] <=> $a['at_port'])
+            ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
 
         return response()->json([
             'ok' => true,
@@ -224,6 +266,10 @@ class OfficeWarehouseController extends Controller
             'stock_items_count' => $stockItemsCount,
             'low_stock_count' => $lowStockCount,
             'active_shipments_count' => $activeShipmentsCount,
+            'late_count' => $lateCount,
+            'port_overdue_count' => $portOverdueCount,
+            'port_free_days' => ImportAlerts::PORT_FREE_DAYS,
+            'money_in_imports' => collect($moneyInImports)->map(fn (float $amount, string $currency): array => ['currency' => $currency, 'amount' => $this->decimal($amount)])->values()->all(),
             'can_imports' => $canImports,
             'can_create_purchase' => $canCreatePurchase,
             'can_lc' => $canLc,
@@ -298,7 +344,7 @@ class OfficeWarehouseController extends Controller
                 $receivedCount += Purchase::query()->where('status', Purchase::STATUS_RECEIVED)->count();
 
                 $rows = Purchase::query()
-                    ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
+                    ->with(['supplier:id,name', ...ImportAlerts::RELATIONS])
                     ->withCount('items')
                     ->when($filter === 'in_transit', fn (Builder $q) => $q->whereIn('status', self::IN_TRANSIT_STATUSES))
                     ->when($filter === 'at_port', fn (Builder $q) => $q->whereIn('status', self::AT_PORT_STATUSES))
@@ -414,8 +460,17 @@ class OfficeWarehouseController extends Controller
                     'unit' => (string) ($p->unit ?: 'pcs'),
                 ])->values()->all();
 
+            $categories = Category::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->limit(200)
+                ->get(['id', 'name'])
+                ->map(fn (Category $c): array => ['id' => (int) $c->getKey(), 'name' => (string) $c->name])
+                ->values()->all();
+
             return [
                 ...$this->companyKeys($company),
+                'categories' => $categories,
                 'default_warehouse_id' => Warehouse::defaultIdForCompany((int) $company->getKey()),
                 'default_purchase_date' => now()->toDateString(),
                 'suppliers' => $suppliers,
@@ -433,6 +488,7 @@ class OfficeWarehouseController extends Controller
                 'currency' => strtoupper((string) ($c->currency ?: 'BDT')),
             ])->values()->all(),
             'statuses' => $this->choiceList(PurchaseWizard::NEW_STATUSES),
+            'transport_modes' => $this->choiceList(Purchase::TRANSPORT_MODES),
         ]);
     }
 
@@ -446,6 +502,7 @@ class OfficeWarehouseController extends Controller
                     'purchase_date' => ['required', 'date'],
                     'purchase_number' => ['nullable', 'string', 'max:255'],
                     'status' => ['required', 'string', Rule::in(array_keys(PurchaseWizard::NEW_STATUSES))],
+                    'transport_mode' => ['nullable', 'string', Rule::in(array_keys(Purchase::TRANSPORT_MODES))],
                     'discount' => ['nullable', 'numeric', 'min:0'],
                     'vat' => ['nullable', 'numeric', 'min:0'],
                     'paid_amount' => ['nullable', 'numeric', 'min:0'],
@@ -514,6 +571,7 @@ class OfficeWarehouseController extends Controller
                     'warehouse_id' => $warehouse->getKey(),
                     'purchase_date' => $data['purchase_date'],
                     'status' => $data['status'],
+                    'transport_mode' => $data['transport_mode'] ?? Purchase::MODE_SEA,
                     'discount' => round((float) ($data['discount'] ?? 0), 2),
                     'vat' => round((float) ($data['vat'] ?? 0), 2),
                     'paid_amount' => round((float) ($data['paid_amount'] ?? 0), 2),
@@ -773,6 +831,241 @@ class OfficeWarehouseController extends Controller
                 'Content-Disposition' => 'attachment; filename="'.$safeName.'-'.$type.'.pdf"',
             ]);
         });
+    }
+
+    // ------------------------------------------------------------------ New supplier / product from the purchase form
+
+    /** "+ New supplier" inside the new-purchase form: the web pop-up's fields and saving code. */
+    public function supplierStore(Request $request, int $company): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.create', function (Company $company) use ($request): JsonResponse {
+            try {
+                $data = $request->validate(PurchaseQuickCreate::supplierRules(), ['email.regex' => __(\App\Support\EmailFormat::MESSAGE)]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the supplier fields.'));
+            }
+
+            $data = array_map(fn ($value) => is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value, $data);
+            $supplier = $this->quickCreate->supplier($data);
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Supplier added.'),
+                'supplier' => [
+                    'id' => (int) $supplier->getKey(),
+                    'name' => (string) $supplier->name,
+                    'company_name' => $supplier->company_name,
+                    'phone' => $supplier->phone,
+                ],
+            ], 201);
+        });
+    }
+
+    /** "+ New item" inside the new-purchase form: the web's product pop-up (SKU / barcode unique in the company). */
+    public function productStore(Request $request, int $company): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.create', function (Company $company) use ($request): JsonResponse {
+            try {
+                $data = $request->validate(PurchaseQuickCreate::productRules((int) $company->getKey()));
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the product fields.'));
+            }
+
+            $data = array_map(fn ($value) => is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value, $data);
+            $product = DB::transaction(fn (): Product => $this->quickCreate->product($data));
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Product added.'),
+                'product' => [
+                    'id' => (int) $product->getKey(),
+                    'name' => (string) $product->name,
+                    'sku' => $product->sku,
+                    'cost_price' => $this->decimal($product->cost_price ?? 0),
+                    'unit' => (string) ($product->unit ?: 'pcs'),
+                ],
+            ], 201);
+        });
+    }
+
+    // ------------------------------------------------------------------ Journey: mode, payment, papers
+
+    /** Sea or air (owner 2026-12-10); only before the goods leave China. */
+    public function importTransportMode(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            $record = Purchase::query()->findOrFail($purchase);
+
+            try {
+                $this->purchaseWorkflow->changeTransportMode($record, (string) $request->input('transport_mode', ''));
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please choose sea or air.'));
+            }
+
+            return response()->json(['ok' => true, ...$this->importDetailPayload($company, $user, $record->fresh()->load($this->importDetailRelations()))]);
+        });
+    }
+
+    /**
+     * LC or TT: written into the purchase's own "Payment Method" field with the ERP's wording,
+     * so the PI prints it as before. A typed text wins over the two presets.
+     */
+    public function importPaymentTerms(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            try {
+                $data = $request->validate([
+                    'route' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_ROUTES))],
+                    'text' => ['nullable', 'string', 'max:255'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please choose LC or TT.'));
+            }
+
+            $record = Purchase::query()->findOrFail($purchase);
+            if ($record->status === Purchase::STATUS_CANCELLED) {
+                return $this->refused(__('Cancelled purchases cannot be updated.'));
+            }
+
+            $text = filled($data['text'] ?? null) ? trim((string) $data['text']) : self::PAYMENT_ROUTES[$data['route']];
+            $record->update(['payment_method_summary' => $text]);
+
+            return response()->json(['ok' => true, ...$this->importDetailPayload($company, $user, $record->fresh()->load($this->importDetailRelations()))]);
+        });
+    }
+
+    /** Upload a journey paper (LC copy, TT copy, factory documents, other) from the camera or a file. */
+    public function importAttachmentUpload(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            $record = Purchase::query()->findOrFail($purchase);
+
+            try {
+                $data = $request->validate([
+                    'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+                    'kind' => ['required', 'string', Rule::in(array_keys(PurchaseAttachment::KINDS))],
+                    'label' => ['nullable', 'string', 'max:150'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please upload a PDF, JPG or PNG file up to 10 MB.'));
+            }
+
+            $uploaded = $request->file('file');
+            $bytes = $uploaded->get();
+            if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > PurchaseAttachment::MAX_BYTES) {
+                return $this->refused(__('Please upload a PDF, JPG or PNG file up to 10 MB.'));
+            }
+
+            $ext = strtolower((string) ($uploaded->guessExtension() ?: $uploaded->getClientOriginalExtension() ?: 'pdf'));
+            if (! in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+                return $this->refused(__('Only PDF, JPG and PNG files are allowed.'));
+            }
+
+            $this->storeJourneyPaper(
+                $company, $user, $record, (string) $data['kind'],
+                Str::limit(trim((string) $uploaded->getClientOriginalName()) ?: ('paper.'.$ext), 240, ''),
+                (string) ($uploaded->getMimeType() ?: ($ext === 'pdf' ? 'application/pdf' : 'image/jpeg')),
+                $ext, $bytes,
+                filled($data['label'] ?? null) ? trim((string) $data['label']) : null,
+            );
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Paper saved.'),
+                ...$this->importDetailPayload($company, $user, $record->fresh()->load($this->importDetailRelations())),
+            ], 201);
+        });
+    }
+
+    /**
+     * "Save to an import" from the mailbox: copies an e-mail attachment onto the import (owner 2026-12-10,
+     * the factory's documents). Only for a person who may open that mailbox and update that purchase.
+     */
+    public function importAttachmentFromEmail(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            try {
+                $data = $request->validate([
+                    'email_attachment_id' => ['required', 'integer'],
+                    'kind' => ['nullable', 'string', Rule::in(array_keys(PurchaseAttachment::KINDS))],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please pick an attachment.'));
+            }
+
+            $record = Purchase::query()->findOrFail($purchase);
+
+            $file = EmailAttachment::withoutGlobalScopes()->where('company_id', $company->getKey())->find((int) $data['email_attachment_id']);
+            $mailboxId = $file ? EmailMessage::withoutGlobalScopes()->whereKey($file->message_id)->value('mailbox_id') : null;
+
+            if (! $file || $mailboxId === null || ! $user->hasPermission('crm.view') || ! $user->canOpenEmailMailbox((int) $mailboxId)) {
+                return $this->notFound();
+            }
+
+            if ((int) $file->size > PurchaseAttachment::MAX_BYTES) {
+                return $this->refused(__('This attachment is larger than 10 MB.'));
+            }
+
+            $ext = strtolower((string) pathinfo((string) $file->filename, PATHINFO_EXTENSION));
+            if (! in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+                return $this->refused(__('Only PDF, JPG and PNG files are allowed.'));
+            }
+
+            try {
+                $bytes = $this->storage->readPrivate((string) $file->path, $company);
+            } catch (InvalidArgumentException) {
+                $bytes = null;
+            }
+            if ($bytes === null || $bytes === '') {
+                return $this->notFound();
+            }
+
+            $this->storeJourneyPaper(
+                $company, $user, $record, (string) ($data['kind'] ?? PurchaseAttachment::KIND_FACTORY_DOCUMENTS),
+                Str::limit((string) $file->filename, 240, ''), (string) ($file->mime ?: 'application/octet-stream'),
+                $ext, $bytes, null, (int) $file->getKey(),
+            );
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Saved to :number.', ['number' => $record->purchase_number]),
+                ...$this->importDetailPayload($company, $user, $record->fresh()->load($this->importDetailRelations())),
+            ], 201);
+        });
+    }
+
+    public function importAttachmentDownload(Request $request, int $company, int $purchase, int $attachment): Response
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.view', function (Company $company) use ($purchase, $attachment): Response {
+            $record = Purchase::query()->findOrFail($purchase);
+            $item = $record->attachments()->whereKey($attachment)->first();
+
+            if (! $item) {
+                return $this->notFound();
+            }
+
+            $bytes = $this->storage->readPrivate($item->path, $company);
+            if ($bytes === null) {
+                return $this->notFound();
+            }
+
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $item->filename) ?: 'paper';
+
+            return response($bytes, 200, [
+                'Content-Type' => $item->mime ?: 'application/octet-stream',
+                'Content-Disposition' => 'attachment; filename="'.$safeName.'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        });
+    }
+
+    /** Stores one journey paper (ImportPapers); an LC copy moves the LC file to "LC opened". */
+    protected function storeJourneyPaper(Company $company, User $user, Purchase $purchase, string $kind, string $filename, string $mime, string $ext, string $bytes, ?string $label = null, ?int $emailAttachmentId = null): PurchaseAttachment
+    {
+        $name = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION)) === $ext ? $filename : $filename.'.'.$ext;
+
+        return app(ImportPapers::class)->storePurchasePaper($company, (int) $user->getKey(), $purchase, $kind, $name, $mime, $bytes, $label, $emailAttachmentId);
     }
 
     // ------------------------------------------------------------------ W3 LC Files
@@ -1508,6 +1801,7 @@ class OfficeWarehouseController extends Controller
             'shipments.container:id,container_number',
             'statusTransitions.changedBy:id,name',
             'lcFile',
+            'attachments.uploader:id,name',
         ];
     }
 
@@ -1526,9 +1820,10 @@ class OfficeWarehouseController extends Controller
     protected function importRowPayload(Company $company, Purchase $purchase): array
     {
         $status = (string) $purchase->status;
-        $flowIndex = array_search($status, Purchase::FLOW, true);
+        $flow = $purchase->flow();
+        $flowIndex = array_search($status, $flow, true);
         $stepIndex = $flowIndex === false ? 0 : ($flowIndex + 1);
-        $totalSteps = count(Purchase::FLOW);
+        $totalSteps = count($flow);
         $progress = $stepIndex > 0 ? (int) round(($stepIndex / $totalSteps) * 100) : 0;
 
         return [
@@ -1553,6 +1848,8 @@ class OfficeWarehouseController extends Controller
             'items_count' => (int) ($purchase->items_count ?? $purchase->items->count()),
             'total_amount' => $this->decimal($purchase->total_amount ?? 0),
             'due_amount' => $this->decimal($purchase->due_amount ?? 0),
+            // Late / stuck at the port (App\Ims\Warehouse\ImportAlerts).
+            ...ImportAlerts::for($purchase),
         ];
     }
 
@@ -1561,12 +1858,13 @@ class OfficeWarehouseController extends Controller
     {
         $status = (string) $purchase->status;
         $canUpdate = $user->hasPermission('purchasing.update');
-        $allowed = $canUpdate ? (Purchase::TRANSITIONS[$status] ?? []) : [];
+        $allowed = $canUpdate ? ($purchase->transitions()[$status] ?? []) : [];
         $nextKey = $canUpdate ? $purchase->nextStatus() : null;
         $canCancel = $canUpdate && ! in_array($status, [Purchase::STATUS_RECEIVED, Purchase::STATUS_CANCELLED], true);
-        $flowIndex = array_search($status, Purchase::FLOW, true);
+        $flow = $purchase->flow();
+        $flowIndex = array_search($status, $flow, true);
         $stepIndex = $flowIndex === false ? 0 : ($flowIndex + 1);
-        $totalSteps = count(Purchase::FLOW);
+        $totalSteps = count($flow);
         $progress = $stepIndex > 0 ? (int) round(($stepIndex / $totalSteps) * 100) : 0;
 
         $firstShipment = $purchase->shipments->first();
@@ -1582,6 +1880,7 @@ class OfficeWarehouseController extends Controller
 
         return [
             ...$this->companyKeys($company),
+            ...ImportAlerts::for($purchase),
             'id' => (int) $purchase->getKey(),
             'purchase_number' => (string) $purchase->purchase_number,
             'purchase_date' => $purchase->purchase_date?->toDateString(),
@@ -1593,7 +1892,27 @@ class OfficeWarehouseController extends Controller
             'step_index' => $stepIndex,
             'total_steps' => $totalSteps,
             'progress_percent' => $progress,
-            'transport_mode' => (string) ($firstShipment?->transport_mode ?: 'sea'),
+            'transport_mode' => (string) ($purchase->transport_mode ?: Purchase::MODE_SEA),
+            'transport_mode_label' => __(Purchase::TRANSPORT_MODES[$purchase->transport_mode ?: Purchase::MODE_SEA] ?? 'By sea'),
+            'transport_modes' => $this->choiceList(Purchase::TRANSPORT_MODES),
+            'can_change_mode' => $canUpdate && $purchase->canChangeTransportMode(),
+            'payment_method_summary' => $purchase->payment_method_summary,
+            'payment_route' => $this->paymentRoute($purchase),
+            'attachments' => $purchase->attachments
+                ->sortByDesc('id')
+                ->values()
+                ->map(fn (PurchaseAttachment $a): array => [
+                    'id' => (int) $a->getKey(),
+                    'kind' => (string) $a->kind,
+                    'kind_label' => PurchaseAttachment::kindLabel($a->kind),
+                    'label' => $a->label,
+                    'filename' => (string) $a->filename,
+                    'mime' => (string) $a->mime,
+                    'size' => (int) $a->size,
+                    'from_email' => $a->email_attachment_id !== null,
+                    'uploaded_by' => $a->uploader?->name,
+                    'created_at' => $a->created_at?->toDateTimeString(),
+                ])->all(),
             'country_of_origin' => $purchase->country_of_origin,
             'port_of_loading' => $purchase->port_of_loading,
             'port_of_discharge' => $purchase->port_of_discharge,
@@ -1631,8 +1950,10 @@ class OfficeWarehouseController extends Controller
                     'changed_by' => $t?->changedBy?->name,
                     'changed_at' => $t?->created_at?->toDateTimeString(),
                     'note' => $t?->note,
+                    // Which papers belong to this step (PI, LC / TT, factory documents, PL).
+                    'papers' => self::STEP_PAPERS[$step] ?? [],
                 ];
-            }, Purchase::FLOW, array_keys(Purchase::FLOW))),
+            }, $flow, array_keys($flow))),
             'history' => $purchase->statusTransitions
                 ->sortByDesc('id')
                 ->values()
@@ -1700,6 +2021,21 @@ class OfficeWarehouseController extends Controller
                 'can_landed_cost' => $user->hasPermission('trade.landed_cost'),
             ] : null,
         ];
+    }
+
+    /**
+     * "lc" when the purchase has an LC file or its Payment Method says LC, "tt" when it says TT,
+     * else null (not chosen yet). The Payment Method stays a free text, as on the web.
+     */
+    protected function paymentRoute(Purchase $purchase): ?string
+    {
+        $text = (string) $purchase->payment_method_summary;
+
+        return match (true) {
+            $purchase->lcFile !== null, (bool) preg_match('/\bL\/?C\b/i', $text) => 'lc',
+            (bool) preg_match('/\bT\/?T\b/i', $text) => 'tt',
+            default => null,
+        };
     }
 
     /** @return array<string, mixed> */

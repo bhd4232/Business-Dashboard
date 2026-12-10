@@ -165,6 +165,15 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
   - In-transit step handling: per-step `changed_by`/`changed_at`/`note` (`PurchaseStatusTransition`) + inline Step & Shipment card with `EditImportLogisticsDialog` (vessel, B/L, ETA, container no., carrier, ports via `importLogistics` + `LcFileService::save()`).
   - LC create (`CreateLcDialog`), LC important-field update (`EditLcDialog` via `LcFileService::save()`, rare fields behind ⓘ), and LC paper/scan uploads (`UploadLcPaperDialog` — camera or PDF/JPG/PNG stored privately in `lc_file_attachments`).
   - All 5 LC PDF papers and Landed Cost kept intact.
+- **Completed on `feature/ims-app-warehouse-2` (2026-12-10, Task F — import journey with its papers):**
+  - Company tabs restyled as one frosted tab bar (selected tab lime with a green edge, bold name, count bubble); the new-purchase "+" is a floating button at the bottom-right of Warehouse Center and Imports (above the bottom bar). The LC list keeps its header "+" (it has no bottom-right button to match).
+  - New supplier / new item from inside the new-purchase form (`POST warehouse/suppliers/{company}`, `POST warehouse/products/{company}`, `purchasing.create`), saved by `PurchaseQuickCreate`, the same code as the web form's pop-ups.
+  - Sea or air: `purchases.transport_mode`; air has its own 8 steps (China purchased → Factory pickup → China airport shipped → Dhaka airport arrived → Customs cleared → On the way → Warehouse unloaded → Received). Changeable up to factory pickup (`POST …/transport-mode`). Decision: stored on the purchase (a purchase can have several shipments, and the mode decides the steps before any shipment exists).
+  - One tap keeps the trackers together (`ImportTrackerSync`): each step moves the LC stage, shipment and container status forward, never back.
+  - Each step shows its papers: step 1 PI (open + Share), LC or TT (`POST …/payment-terms`, written into `payment_method_summary` as "100% LC at Sight" / "100% TT in advance"), the bank's LC copy or the TT / swift copy; factory pickup the factory's documents; Chattogram arrived / Dhaka airport arrived the PL (open + Share). Papers are `purchase_attachments` (`POST …/attachments`, `GET …/attachments/{id}`).
+  - Mail: "Save to an import" next to an incoming PDF / JPG / PNG (`POST …/attachments/from-email`; needs `crm.view`, the mailbox, and `purchasing.update`).
+  - Web: purchase page "Upload paper" + "Import papers" card; Trade Portal LC page "Upload scan" + "Uploaded papers" (LC scans and the purchase's papers).
+  - Not built: recording the TT payment itself from the app (money forms stay on the website: Supplier Payments). The app uploads only the TT copy.
 - **Remaining / Future Phase 2 Work:**
-  - Local vs. International purchase split & Air 9-step customs flow (to be added once ERP introduces those purchase modes/fields).
+  - Local vs. International purchase split.
   - On-device sample-mode screenshots once the Android phone is reconnected over USB.

@@ -196,7 +196,7 @@ internal fun day(iso: String?) = iso?.take(10).orEmpty()
 /** O9 The KYC waiting for review, newest first. */
 @Composable
 fun KycListScreen(session: Session, load: suspend () -> List<KycRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (KycRow) -> Unit) {
-    PageFrame(stringResource(R.string.kyc_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.kyc_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_kyc)) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows, emptyArt = "ill_approvals") { r ->
                 RowCard(onClick = { onOpen(r) }) {
@@ -227,7 +227,7 @@ fun KycDetailScreen(
     var rejecting by remember { mutableStateOf(false) }
     val run = runner(actions) { approving = false; rejecting = false; reload++ }
 
-    PageFrame(stringResource(R.string.kyc_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.kyc_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_kyc)) {
         Loadable(load, onSignedOut, reloadKey = reload) { d ->
             CardList(d.pictures, header = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -408,7 +408,7 @@ fun DraftsScreen(
     var rejecting by remember { mutableStateOf<DraftRow?>(null) }
     val run = runner(actions) { confirming = null; rejecting = null; reload++ }
 
-    PageFrame(stringResource(R.string.drafts_title), session, onBack, art = "ill_investors_people") {
+    PageFrame(stringResource(R.string.drafts_title), session, onBack, art = "ill_investors_people", info = stringResource(R.string.term_drafts)) {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
             CardList(rows) { d ->
                 SoftPanel(Modifier.fillMaxWidth()) {
@@ -473,7 +473,7 @@ fun ProposalsScreen(
     var outcomes by remember { mutableStateOf<List<com.zamzamint.ims.data.Choice>>(emptyList()) }
     val run = runner(actions) { accepting = null; enteringByHand = null; dismissing = null; reload++ }
 
-    PageFrame(stringResource(R.string.proposals_title), session, onBack, art = "ill_approvals") {
+    PageFrame(stringResource(R.string.proposals_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_proposal)) {
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             outcomes = list.outcomes
             CardList(list.items, emptyArt = "ill_approvals") { p ->

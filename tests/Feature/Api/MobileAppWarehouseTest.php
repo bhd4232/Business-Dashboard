@@ -129,6 +129,58 @@ class MobileAppWarehouseTest extends TestCase
             ->assertJsonPath('error', 'no_permission');
     }
 
+    public function test_late_imports_port_overdue_and_money_in_imports_follow_the_erp_rules(): void
+    {
+        $company = $this->company('Tasneem', tradePortal: true);
+        $owner = $this->staffOf($company, 'super_admin');
+        [$atPort] = $this->seedImportGraph($company);
+
+        app(CompanyContext::class)->within($company, function () use ($company, $atPort): void {
+            // Landed at the port 10 days ago: past the 4 free days.
+            $atPort->statusTransitions()->create(['company_id' => $company->id, 'from_status' => Purchase::STATUS_CHINA_PORT_SHIPPED, 'to_status' => Purchase::STATUS_CHITTAGONG_ARRIVED, 'source' => 'test'])
+                ->forceFill(['created_at' => now()->subDays(10)])->save();
+
+            // On the sea, ETA 9 days ago: late.
+            $late = $atPort->replicate(['purchase_number', 'lc_number']);
+            $late->purchase_number = 'PO-2026-050';
+            $late->status = Purchase::STATUS_CHINA_PORT_SHIPPED;
+            $late->total_amount = 50000;
+            $late->save();
+            Shipment::query()->create(['company_id' => $company->id, 'purchase_id' => $late->id, 'tracking_number' => 'TRK-50', 'status' => 'shipped', 'estimated_arrival' => now()->subDays(9)->toDateString()]);
+
+            // On the sea, ETA next week: on time.
+            $onTime = $atPort->replicate(['purchase_number', 'lc_number']);
+            $onTime->purchase_number = 'PO-2026-051';
+            $onTime->status = Purchase::STATUS_CHINA_PORT_SHIPPED;
+            $onTime->total_amount = 20000;
+            $onTime->save();
+            Shipment::query()->create(['company_id' => $company->id, 'purchase_id' => $onTime->id, 'tracking_number' => 'TRK-51', 'status' => 'shipped', 'estimated_arrival' => now()->addDays(7)->toDateString()]);
+        });
+
+        $home = $this->getJson('/api/v1/app/office/warehouse/home', $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('late_count', 1)
+            ->assertJsonPath('port_overdue_count', 1)
+            ->assertJsonPath('port_free_days', 4)
+            ->assertJsonPath('money_in_imports.0.currency', 'BDT')
+            // Problems first: the one stuck at the port, then the late one.
+            ->assertJsonPath('active_imports.0.port_overdue', true)
+            ->assertJsonPath('active_imports.0.days_at_port', 10)
+            ->assertJsonPath('active_imports.1.late', true)
+            ->assertJsonPath('active_imports.1.days_late', 9);
+        $open = app(CompanyContext::class)->within($company, fn () => (float) Purchase::query()->whereIn('status', [Purchase::STATUS_CHITTAGONG_ARRIVED, Purchase::STATUS_CHINA_PORT_SHIPPED])->sum('total_amount'));
+        $this->assertGreaterThan(0, $open);
+        $this->assertEqualsWithDelta($open, (float) $home->json('money_in_imports.0.amount'), 0.01);
+        $this->assertFalse(collect($home->json('active_imports'))->firstWhere('purchase_number', 'PO-2026-051')['late']);
+
+        // The CEO home turns red: goods at the port past the free days.
+        $company->forceFill(['ims_enabled' => true, 'ims_domain' => 'ims-tasneem.test'])->save();
+        $this->getJson('/api/v1/app/office/home', $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('health.areas.imports', 'red')
+            ->assertJsonPath('health.alerts.0.key', 'port_overdue');
+    }
+
     public function test_lc_files_papers_and_landed_cost_work_with_guards(): void
     {
         $company = $this->company('Tasneem', tradePortal: true);

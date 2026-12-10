@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -121,7 +122,7 @@ enum class Pastel(val bg: Color, val fg: Color) {
 }
 
 object Soft {
-    val Page = Color(0xFFF5F7F2)
+    val Page = Color(0xFFF8F9FA)
     val Card = Color.White
     val Rim = Color(0xFFEDEFE8)
     val Shadow = Color(0xFF3B5200)
@@ -141,29 +142,8 @@ val LocalStaffLook = compositionLocalOf { false }
 fun SoftBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     if (LocalFinLook.current) return FinLookBackground(modifier, content)
     if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Soft.Page)
-            .drawBehind {
-                val w = size.width
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Ims.LimeBright.copy(alpha = 0.42f), Ims.Lime.copy(alpha = 0.14f), Color.Transparent),
-                        center = Offset(w * 0.5f, -w * 0.25f), radius = w * 1.05f,
-                    ),
-                    radius = w * 1.05f, center = Offset(w * 0.5f, -w * 0.25f),
-                )
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Ims.LimeBright.copy(alpha = 0.30f), Color.Transparent),
-                        center = Offset(w * 1.0f, w * 0.05f), radius = w * 0.55f,
-                    ),
-                    radius = w * 0.55f, center = Offset(w * 1.0f, w * 0.05f),
-                )
-            },
-        content = content,
-    )
+    // Plain white on every page (owner 2026-12-10): the lime top wash is gone.
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ims.PageTop, Ims.PageBottom))), content = content)
 }
 
 /** Round frosted-white icon button (back, search, settings) used in the page header. */
@@ -182,6 +162,21 @@ fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = Ims.Ink, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** ⓘ button: help text is never printed as grey text, it opens from this icon (DESIGN.md §1). */
+@Composable
+fun InfoTipButton(text: String, title: String? = null, size: Dp = 32.dp) {
+    val open = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    GlassIconButton(Icons.Rounded.Info, stringResource(R.string.info_tip_title), { open.value = true }, size)
+    if (open.value) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open.value = false },
+            title = { Text(title ?: stringResource(R.string.info_tip_title)) },
+            text = { Text(text) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { open.value = false }) { Text(stringResource(android.R.string.ok)) } },
+        )
     }
 }
 

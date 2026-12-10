@@ -8,6 +8,7 @@ use App\Filament\Trade\TradeNavigation;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\Trade\TradeChallanPrintController;
 use App\Http\Controllers\Trade\TradeLcDocumentController;
+use App\Http\Controllers\Trade\TradeLcScanController;
 use App\Http\Controllers\Trade\TradePortalLocaleController;
 use App\Http\Controllers\Trade\TradeReportDownloadController;
 use App\Http\Middleware\PreventAdminPageCaching;
@@ -105,6 +106,9 @@ class TradePortalPanelProvider extends PanelProvider
                     ->whereNumber('lcFile')
                     ->whereIn('document', array_keys(LcFile::DOCUMENTS))
                     ->name('lc-files.document');
+                Route::get('lc-files/{lcFile}/scans/{attachment}', TradeLcScanController::class)
+                    ->whereNumber(['lcFile', 'attachment'])
+                    ->name('lc-files.scan');
                 Route::get('reports/{report}/download/{format}', TradeReportDownloadController::class)
                     ->whereIn('report', array_keys(TradeReportService::REPORTS))
                     ->whereIn('format', ['print', 'pdf', 'xlsx'])

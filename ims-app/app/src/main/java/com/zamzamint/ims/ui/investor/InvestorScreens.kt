@@ -129,8 +129,14 @@ enum class InvestorDest {
     Feed, Requests, NewRequest, AskQuestion, Agreements, Kyc, Support, Businesses, Account,
 }
 
-/** Home's data: the summary, the newest statement lines and the unread count. */
-data class InvestorDashboard(val home: InvestorHome, val recent: List<StatementLine>, val unread: Int)
+/** Home's data: the summary, the newest statement lines, the unread count and the account checks (INV-011). */
+data class InvestorDashboard(val home: InvestorHome, val recent: List<StatementLine>, val unread: Int, val safety: InvestorSafety? = null)
+
+/**
+ * What the person must have in order for money to move: ID checked (KYC), agreements signed and a payout
+ * account the office approved. Each comes from its own page's data; null when it could not be read.
+ */
+data class InvestorSafety(val kyc: String?, val agreementsWaiting: Int, val payoutAccountApproved: Boolean?)
 
 /** Analytics' data: the summary, every payout and every statement line, as the server sent them. */
 data class InvestorAnalytics(val home: InvestorHome, val payouts: List<PayoutRow>, val statement: List<StatementLine>)
@@ -145,11 +151,11 @@ private fun parseDay(raw: String?): LocalDate? = raw?.take(10)?.let { runCatchin
 
 /** "1 Sep 2026" in the app's language; anything that is not a date is shown as it came. */
 private fun prettyDate(raw: String?): String? =
-    parseDay(raw)?.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())) ?: raw?.takeIf { it.isNotBlank() }
+    parseDay(raw)?.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))?.let(::localDigits) ?: raw?.takeIf { it.isNotBlank() }
 
 /** "Sep 1, 26" — the short date of a row, as in the image. */
 private fun shortDate(raw: String?): String? =
-    parseDay(raw)?.format(DateTimeFormatter.ofPattern("MMM d, yy", Locale.getDefault())) ?: raw?.takeIf { it.isNotBlank() }
+    parseDay(raw)?.format(DateTimeFormatter.ofPattern("d MMM yy", Locale.getDefault()))?.let(::localDigits) ?: raw?.takeIf { it.isNotBlank() }
 
 private fun month(raw: String?): String? = parseDay(raw)?.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault()))
 
@@ -163,6 +169,9 @@ private fun dayLabel(raw: String?): String {
         else -> prettyDate(raw).orEmpty()
     }
 }
+
+/** 60.0 → "60%", 33.33 → "33.33%". */
+private fun pct(v: Double): String = java.math.BigDecimal(v).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%"
 
 private fun dates(start: String?, end: String?) = listOfNotNull(prettyDate(start), prettyDate(end)).joinToString(" – ")
 
@@ -196,21 +205,131 @@ private fun <T> ColumnScope.DayGroups(rows: List<T>, day: (T) -> String?, row: @
 
 private val sidePad = Modifier.padding(horizontal = 20.dp)
 
+/*
+ * A statement line in the person's own words (INV-004/009). The server signs amounts from the
+ * investment account's side (money paid to the person is "-"), which read as a loss; here money
+ * put in, profit earned and money sent to the person each get their own word, and only a real loss is red.
+ */
+private enum class LineKind { Invested, Profit, PaidToYou, Loss, Other }
+
+private fun kindOf(l: StatementLine) = when (l.type) {
+    "deposit" -> LineKind.Invested
+    "profit" -> LineKind.Profit
+    "payout", "capital_return", "withdrawal" -> LineKind.PaidToYou
+    "loss" -> LineKind.Loss
+    else -> LineKind.Other
+}
+
+/** The filter chips: All, Invested, Profit, Paid to you. */
+private fun matchesKind(l: StatementLine, filter: Int) = when (filter) {
+    1 -> kindOf(l) == LineKind.Invested
+    2 -> kindOf(l) == LineKind.Profit
+    3 -> kindOf(l) == LineKind.PaidToYou
+    else -> true
+}
+
 @Composable
-private fun StatementRow(l: StatementLine) {
-    val out = isMoneyOut(l.amount)
+private fun kindFilters() = listOf(
+    stringResource(R.string.fin_all), stringResource(R.string.fin_tx_invested_short),
+    stringResource(R.string.fin_profit_short), stringResource(R.string.fin_tx_paid_short),
+)
+
+@Composable
+private fun lineTitle(l: StatementLine) = when (l.type) {
+    "deposit" -> stringResource(R.string.fin_tx_invested)
+    "profit" -> stringResource(R.string.fin_tx_profit)
+    "payout" -> stringResource(R.string.fin_tx_paid_to_you)
+    "capital_return", "withdrawal" -> stringResource(R.string.fin_tx_capital_back)
+    "loss" -> stringResource(R.string.fin_tx_loss)
+    else -> l.label
+}
+
+private fun lineAmount(l: StatementLine) = (if (kindOf(l) == LineKind.Profit) "+" else "") + Money.full(l.amount.trim().removePrefix("-"), l.currency)
+
+@Composable
+private fun StatementRow(l: StatementLine, hidden: Boolean = false, onClick: (() -> Unit)? = null) {
+    val kind = kindOf(l)
     MoneyRow(
-        icon = when {
-            out -> FinIcons.ArrowUpRight
-            l.type == "profit" -> FinIcons.TrendUp
-            else -> FinIcons.Wallet
+        icon = when (kind) {
+            LineKind.Invested -> FinIcons.Wallet
+            LineKind.Profit -> FinIcons.TrendUp
+            LineKind.PaidToYou -> FinIcons.ArrowDownLeft
+            else -> FinIcons.ArrowUpRight
         },
-        title = l.label,
+        title = lineTitle(l),
         sub = l.project ?: l.company,
-        date = shortDate(l.date),
-        amount = (if (out) "" else "+") + Money.full(l.amount, l.currency),
-        note = stringResource(if (out) R.string.fin_money_out else R.string.fin_money_in),
-        noteColor = if (out) Fin.Transfer else Fin.Income,
+        date = null, // the day is already the group's heading
+        amount = if (hidden) HIDDEN else lineAmount(l),
+        note = when (kind) {
+            LineKind.Invested -> stringResource(R.string.fin_note_put_in)
+            LineKind.Profit -> stringResource(R.string.fin_note_earned)
+            LineKind.PaidToYou -> stringResource(R.string.fin_note_sent_to_you)
+            LineKind.Loss -> stringResource(R.string.fin_note_loss)
+            LineKind.Other -> null
+        },
+        noteColor = when (kind) {
+            LineKind.Profit, LineKind.PaidToYou -> Fin.Income
+            LineKind.Loss -> Fin.Transfer
+            else -> Fin.Muted
+        },
+        onClick = onClick,
+    )
+}
+
+private const val HIDDEN = "৳ ••••"
+
+/** One statement line as a receipt (INV-013). */
+@Composable
+private fun StatementReceipt(l: StatementLine, onDismiss: () -> Unit) {
+    ReceiptDialog(
+        title = lineTitle(l),
+        amount = lineAmount(l),
+        lines = listOfNotNull(
+            l.project?.let { stringResource(R.string.fin_r_project) to it },
+            stringResource(R.string.fin_r_company) to l.company,
+            stringResource(R.string.fin_r_date) to prettyDate(l.date).orEmpty(),
+        ),
+        explain = when (kindOf(l)) {
+            LineKind.Invested -> stringResource(R.string.fin_r_invested_explain)
+            LineKind.Profit -> stringResource(R.string.fin_r_profit_explain)
+            LineKind.PaidToYou -> stringResource(R.string.fin_r_paid_explain)
+            else -> null
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+/** A plain receipt: what, how much, the facts; Share sends it as text to any app. */
+@Composable
+private fun ReceiptDialog(title: String, amount: String, lines: List<Pair<String, String>>, explain: String? = null, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val shareLabel = stringResource(R.string.fin_share)
+    val brand = stringResource(R.string.inv_brand)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Fin.White,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+        title = { Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AmountText(amount, 30.sp)
+                lines.filter { it.second.isNotBlank() }.forEach { (k, v) ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(k, color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp, modifier = Modifier.weight(0.42f))
+                        Text(v, color = Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End, modifier = Modifier.weight(0.58f))
+                    }
+                }
+                explain?.let { Text(it, color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp, lineHeight = 18.sp) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = {
+            TextButton(onClick = {
+                val text = (listOf(brand, title, amount) + lines.filter { it.second.isNotBlank() }.map { "${it.first}: ${it.second}" } + listOfNotNull(explain)).joinToString("\n")
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                context.startActivity(android.content.Intent.createChooser(send, shareLabel))
+            }) { Text(shareLabel, color = Fin.Ink) }
+        },
     )
 }
 
@@ -232,6 +351,8 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
     var hidden by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var filtering by rememberSaveable { mutableStateOf(false) }
+    var receipt by remember { mutableStateOf<StatementLine?>(null) }
+    receipt?.let { StatementReceipt(it) { receipt = null } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // Brand, bell and avatar.
         Row(sidePad.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -263,12 +384,15 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
                         icon = FinIcons.TrendUp, title = stringResource(R.string.inv_my_profit),
                         label = stringResource(R.string.profit_received), amount = Money.full(h.profitReceived, h.currency), hidden = hidden, onEye = { hidden = !hidden },
                         leftLabel = stringResource(R.string.profit_pending), leftValue = if (hidden) "••••" else Money.full(h.profitPending, h.currency),
-                        rightLabel = stringResource(R.string.fin_paid_out), rightValue = if (hidden) "••••" else Money.full(h.paidOut, h.currency),
+                        // When the next profit can come, instead of a second "paid" figure (INV-005).
+                        rightLabel = stringResource(R.string.inv_next_profit_after), rightValue = prettyDate(h.nextSettlement?.endDate) ?: "—",
                     )
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
+        NextProfitStrip(h, d.safety, hidden, onOpen)
+        Spacer(Modifier.height(14.dp))
 
         // Quick actions: two outline pills, the round "⋮" (scrollable on narrow screens) and the pinned black "+".
         Row(sidePad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -294,11 +418,11 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
             )
             AnimatedVisibility(filtering) {
                 Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(R.string.fin_all, R.string.fin_money_in, R.string.fin_money_out).forEachIndexed { i, s -> SheetChip(stringResource(s), filter == i) { filter = i } }
+                    kindFilters().forEachIndexed { i, s -> SheetChip(s, filter == i) { filter = i } }
                 }
             }
-            val rows = d.recent.filter { filter == 0 || (filter == 2) == isMoneyOut(it.amount) }
-            if (rows.isEmpty()) EmptyNote() else DayGroups(rows, { it.date }) { StatementRow(it) }
+            val rows = d.recent.filter { matchesKind(it, filter) }
+            if (rows.isEmpty()) EmptyNote() else DayGroups(rows, { it.date }) { l -> StatementRow(l, hidden) { receipt = l } }
             Text(
                 stringResource(R.string.fin_view_all), color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).pressable { onOpen(InvestorDest.Statement) }.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -314,6 +438,59 @@ private fun SheetChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Modifier.height(34.dp).clip(CircleShape).background(if (selected) Fin.Ink else Fin.Field).pressable(onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (selected) Fin.White else Fin.Ink, fontFamily = Urbanist, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
+}
+
+/**
+ * "When is my next profit, and is everything in order?" in five seconds (INV-005/011): the profit
+ * approved and waiting to be sent, when the next one can come, and the three account checks.
+ */
+@Composable
+private fun NextProfitStrip(h: InvestorHome, safety: InvestorSafety?, hidden: Boolean, onOpen: (InvestorDest) -> Unit) {
+    val pending = h.profitPending.toBigDecimalOrNull()?.signum() == 1
+    GlassCard(sidePad.fillMaxWidth(), padding = 14.dp, strong = true, onClick = { onOpen(InvestorDest.Payouts) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconDisc(FinIcons.Calendar, 40.dp, fill = Fin.White)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                if (pending) {
+                    Text(
+                        localDigits(stringResource(R.string.inv_profit_on_the_way, if (hidden) HIDDEN else Money.full(h.profitPending, h.currency))),
+                        color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                val next = h.nextSettlement
+                Text(
+                    if (next != null) stringResource(R.string.inv_next_profit_line, next.project, prettyDate(next.endDate).orEmpty())
+                    else stringResource(R.string.inv_no_next_profit),
+                    color = if (pending) Fin.Muted else Fin.Ink, fontFamily = Urbanist, fontSize = if (pending) 13.sp else 15.sp, lineHeight = 18.sp,
+                )
+            }
+            Icon(FinIcons.ChevronRight, contentDescription = null, tint = Fin.Faint)
+        }
+        if (safety != null) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                when (safety.kyc) {
+                    null -> Unit
+                    "verified", "approved" -> CheckPill(stringResource(R.string.inv_check_kyc_ok), Tone.Green) { onOpen(InvestorDest.Kyc) }
+                    "pending", "submitted" -> CheckPill(stringResource(R.string.inv_check_kyc_waiting), Tone.Amber) { onOpen(InvestorDest.Kyc) }
+                    else -> CheckPill(stringResource(R.string.inv_check_kyc_needed), Tone.Red) { onOpen(InvestorDest.Kyc) }
+                }
+                if (safety.agreementsWaiting > 0) CheckPill(stringResource(R.string.inv_check_agreements, safety.agreementsWaiting), Tone.Amber) { onOpen(InvestorDest.Agreements) }
+                else CheckPill(stringResource(R.string.inv_check_agreements_ok), Tone.Green) { onOpen(InvestorDest.Agreements) }
+                when (safety.payoutAccountApproved) {
+                    null -> Unit
+                    true -> CheckPill(stringResource(R.string.inv_check_bank_ok), Tone.Green) { onOpen(InvestorDest.Account) }
+                    false -> CheckPill(stringResource(R.string.inv_check_bank_needed), Tone.Amber) { onOpen(InvestorDest.Account) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckPill(text: String, tone: Tone, onClick: () -> Unit) {
+    Box(Modifier.clip(CircleShape).pressable(onClick)) { FinPill(text, tone) }
 }
 
 /** One glass card of Home: title row, the big figure with the eye, two small figures at the bottom. */
@@ -347,11 +524,11 @@ private fun BalanceCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(leftLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(leftValue, color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(localDigits(leftValue), color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text(rightLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(rightValue, color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(localDigits(rightValue), color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -404,9 +581,9 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
         TrendLine(up = false, figure = Money.full(h.paidOut, h.currency), words = stringResource(R.string.inv_paid_out_to_you))
         Spacer(Modifier.height(8.dp))
         val lines = a.statement.sortedBy { it.date }.let { if (latest) it.takeLast(12) else it }
-        val ins = lines.filter { !isMoneyOut(it.amount) && it.type != "profit" }
-        val profits = lines.filter { it.type == "profit" }
-        val outs = lines.filter { isMoneyOut(it.amount) }
+        val ins = lines.filter { kindOf(it) == LineKind.Invested }
+        val profits = lines.filter { kindOf(it) == LineKind.Profit }
+        val outs = lines.filter { kindOf(it) == LineKind.PaidToYou }
         val main = ins.ifEmpty { lines }
         if (main.isEmpty()) EmptyNote()
         else {
@@ -417,6 +594,13 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
                 labels = labels,
                 tooltips = main.map { Money.full(it.amount.removePrefix("-"), it.currency) },
             )
+            // What the three lines are (INV-008); each line has its own scale, the tooltip gives the amount.
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LegendDot(Fin.Ink, stringResource(R.string.fin_tx_invested_short))
+                LegendDot(Fin.Income, stringResource(R.string.fin_profit_short))
+                LegendDot(Fin.Muted, stringResource(R.string.fin_tx_paid_short))
+            }
         }
         Spacer(Modifier.height(18.dp))
 
@@ -427,6 +611,15 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
             FigureLine(FinIcons.Money, stringResource(R.string.fin_paid_out), Money.full(h.paidOut, h.currency)) { onOpen(InvestorDest.Payouts) }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun LegendDot(color: androidx.compose.ui.graphics.Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp)
     }
 }
 
@@ -447,7 +640,7 @@ private fun RangePill(latest: Boolean, onPick: (Boolean) -> Unit) {
 private fun TrendLine(up: Boolean, figure: String, words: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(if (up) Icons.Outlined.ArrowDropUp else Icons.Outlined.ArrowDropDown, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(22.dp))
-        Text(figure, color = Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(localDigits(figure), color = Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.width(6.dp))
         Text(words, color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp)
     }
@@ -466,7 +659,7 @@ private fun FigureLine(icon: ImageVector, label: String, value: String, onClick:
 // ================================================================ Projects (the image's Cards page)
 
 @Composable
-fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onDest: (InvestorDest) -> Unit = {}, onOpen: (MyProject) -> Unit) {
+fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onDest: (InvestorDest) -> Unit = {}, onAsk: (MyProject) -> Unit = { onDest(InvestorDest.AskQuestion) }, onOpen: (MyProject) -> Unit) {
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -485,16 +678,15 @@ fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>
                     Spacer(Modifier.height(8.dp))
                     CardStack(projects, front) { front = it }
                     Spacer(Modifier.height(26.dp))
+                    // Every button acts on the project in front (INV-001).
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        CircleAction(FinIcons.Info, stringResource(R.string.inv_details), { onOpen(p) }, Modifier.weight(1f))
+                        CircleAction(FinIcons.Chat, stringResource(R.string.inv_ask_short), { onAsk(p) }, Modifier.weight(1f))
                         CircleAction(FinIcons.Money, stringResource(R.string.fin_profit_short), { onDest(InvestorDest.Payouts) }, Modifier.weight(1f))
                         CircleAction(FinIcons.Document, stringResource(R.string.tile_documents), { onDest(InvestorDest.Documents) }, Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(26.dp))
-                    BlackPill(stringResource(R.string.inv_open_project), { onOpen(p) }, Modifier.fillMaxWidth(), leading = FinIcons.Briefcase)
-                    Spacer(Modifier.height(12.dp))
-                    WhitePill(stringResource(R.string.inv_ask_project), { onDest(InvestorDest.AskQuestion) }, Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(24.dp))
+                    BlackPill(stringResource(R.string.inv_open_project_named, p.code.ifBlank { p.name }), { onOpen(p) }, Modifier.fillMaxWidth(), leading = FinIcons.Briefcase)
+                    Spacer(Modifier.height(120.dp))
                 }
             }
         }
@@ -542,6 +734,18 @@ private fun ProjectCardFace(p: MyProject, peek: Boolean = false) {
         // A card behind the front one shows only its top line, as in the image.
         if (peek) return@Column
         Spacer(Modifier.weight(1f))
+        // The person's own money in this project (INV-008).
+        p.myCapital?.let { cap ->
+            Text(stringResource(R.string.inv_your_money), color = Fin.Text.copy(alpha = 0.75f), fontFamily = Urbanist, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.Bottom) {
+                AmountText(Money.full(cap, p.currency), 24.sp)
+                p.myProfit?.takeIf { it.toBigDecimalOrNull()?.signum() == 1 }?.let { pr ->
+                    Spacer(Modifier.width(10.dp))
+                    Text(localDigits(stringResource(R.string.inv_profit_plus, Money.full(pr, p.currency))), color = Fin.Income, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 3.dp))
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
         Text(dates(p.startDate, p.endDate).ifBlank { stringResource(R.string.projects_title) }, color = Fin.Text.copy(alpha = 0.75f), fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(p.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -587,6 +791,22 @@ fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspen
                         FigureLine(FinIcons.Money, stringResource(R.string.my_share), Money.full(f.myShare, currency)) {}
                         FigureLine(FinIcons.TrendUp, stringResource(R.string.net_profit), Money.full(f.netProfit, currency)) {}
                         FigureLine(FinIcons.Wallet, stringResource(R.string.revenue), Money.full(f.revenue, currency)) {}
+                        // How the share was worked out, in plain words (INV-005).
+                        val pool = f.investorPool
+                        if (pool != null && (f.netProfit.toBigDecimalOrNull()?.signum() ?: 0) == 1) {
+                            Text(
+                                localDigits(
+                                    stringResource(
+                                        R.string.fin_share_explain,
+                                        Money.full(f.netProfit, currency), pct(f.investorSharePercent), Money.full(pool, currency),
+                                        Money.full(f.myCapital, currency), pct(f.myCapitalPercent), Money.full(f.myShare, currency),
+                                    ),
+                                ),
+                                color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp, lineHeight = 19.sp,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            )
+                            if (f.estimated) Text(stringResource(R.string.fin_share_estimate_note), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                        }
                     }
                 }
                 d.plan.description?.takeIf { it.isNotBlank() }?.let { text ->
@@ -633,6 +853,8 @@ fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspen
 @Composable
 fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSignedOut: () -> Unit, onBack: () -> Unit) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    var open by remember { mutableStateOf<PayoutRow?>(null) }
+    open?.let { PayoutReceipt(it) { open = null } }
     FinFrame(stringResource(R.string.tile_profit_history), session.sample, onBack) {
         ChipRow(listOf(stringResource(R.string.fin_all), stringResource(R.string.payout_paid), stringResource(R.string.payout_pending)), filter) { filter = it }
         Spacer(Modifier.height(10.dp))
@@ -647,11 +869,12 @@ fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>,
                         MoneyRow(
                             icon = FinIcons.Money,
                             title = p.project ?: "—",
-                            sub = stringResource(R.string.profit_share) + " " + Money.full(p.profitShare, p.currency),
-                            date = shortDate(p.paidAt),
+                            sub = localDigits(stringResource(R.string.profit_share) + " " + Money.full(p.profitShare, p.currency)),
+                            date = null,
                             amount = "+" + Money.full(p.totalPayout, p.currency),
-                            note = stringResource(if (paid) R.string.payout_paid else R.string.payout_pending),
+                            note = stringResource(if (paid) R.string.payout_paid else R.string.fin_payout_on_the_way),
                             noteColor = if (paid) Fin.Income else Fin.Amber,
+                            onClick = { open = p },
                         )
                     }
                     Spacer(Modifier.height(20.dp))
@@ -661,12 +884,49 @@ fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>,
     }
 }
 
+/** A payout as a receipt: the money, the reference, and how it is made up (INV-005/013). */
+@Composable
+private fun PayoutReceipt(p: PayoutRow, onDismiss: () -> Unit) {
+    val paid = p.paymentStatus == "paid"
+    val none = stringResource(R.string.fin_r_none)
+    ReceiptDialog(
+        title = p.project ?: stringResource(R.string.tile_profit_history),
+        amount = Money.full(p.totalPayout, p.currency),
+        lines = listOf(
+            stringResource(R.string.fin_r_status) to stringResource(if (paid) R.string.payout_paid else R.string.fin_payout_on_the_way),
+            stringResource(R.string.fin_r_paid_on) to (prettyDate(p.paidAt) ?: none),
+            stringResource(R.string.fin_r_your_money) to Money.full(p.investmentAmount, p.currency),
+            stringResource(R.string.profit_share) to Money.full(p.profitShare, p.currency),
+            stringResource(R.string.fin_r_capital_back) to Money.full(p.principalReturned, p.currency),
+            stringResource(R.string.fin_r_reference) to (p.paymentReference ?: none),
+            stringResource(R.string.fin_r_company) to p.company,
+        ).map { (k, v) -> k to localDigits(v) },
+        explain = stringResource(if (paid) R.string.fin_r_payout_paid_explain else R.string.fin_r_payout_pending_explain),
+        onDismiss = onDismiss,
+    )
+}
+
 // ================================================================ Activity (all transactions)
 
 @Composable
-fun InvestorStatementScreen(session: Session, load: suspend () -> List<StatementLine>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, unread: Int = 0, onOpen: (InvestorDest) -> Unit = {}) {
+fun InvestorStatementScreen(
+    session: Session,
+    load: suspend () -> List<StatementLine>,
+    onSignedOut: () -> Unit,
+    onBack: (() -> Unit)?,
+    unread: Int = 0,
+    onOpen: (InvestorDest) -> Unit = {},
+    loadSummary: suspend () -> InvestorHome? = { null },
+) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
+    var period by rememberSaveable { mutableIntStateOf(0) }
+    var project by rememberSaveable { mutableStateOf<String?>(null) }
+    var receipt by remember { mutableStateOf<StatementLine?>(null) }
+    receipt?.let { StatementReceipt(it) { receipt = null } }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pdfText = statementPdfText()
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TabHeader(stringResource(R.string.inv_activity), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
@@ -684,23 +944,79 @@ fun InvestorStatementScreen(session: Session, load: suspend () -> List<Statement
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             )
-            ChipRow(listOf(stringResource(R.string.fin_all), stringResource(R.string.fin_money_in), stringResource(R.string.fin_money_out)), filter) { filter = it }
-            Spacer(Modifier.height(12.dp))
+            ChipRow(kindFilters(), filter) { filter = it }
             FinLoadable(load, onSignedOut) { all ->
                 val q = query.trim()
-                val rows = all.filter { l ->
-                    (filter == 0 || (filter == 2) == isMoneyOut(l.amount)) &&
-                        (q.isEmpty() || l.label.contains(q, true) || l.project.orEmpty().contains(q, true) || l.company.contains(q, true))
+                val titles = all.associateWith { lineTitle(it) }
+                val since = when (period) {
+                    1 -> LocalDate.now().minusMonths(3)
+                    2 -> LocalDate.now().withDayOfYear(1)
+                    3 -> LocalDate.now().minusYears(1).withDayOfYear(1)
+                    else -> null
                 }
+                val until = if (period == 3) LocalDate.now().withDayOfYear(1).minusDays(1) else null
+                val projects = all.mapNotNull { l -> l.project?.let { (l.projectKey ?: it) to it } }.distinct()
+                val rows = all.filter { l ->
+                    val day = parseDay(l.date)
+                    matchesKind(l, filter) &&
+                        (since == null || (day != null && !day.isBefore(since))) &&
+                        (until == null || (day != null && !day.isAfter(until))) &&
+                        (project == null || (l.projectKey ?: l.project) == project) &&
+                        (q.isEmpty() || titles[l].orEmpty().contains(q, true) || l.project.orEmpty().contains(q, true) || l.company.contains(q, true))
+                }
+                // Date range and project (INV-006); the PDF holds exactly the rows on screen.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PeriodPill(period) { period = it }
+                    ProjectPill(projects, project) { project = it }
+                }
+                Spacer(Modifier.height(10.dp))
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     WhiteSheet(Modifier.heightIn(min = 560.dp)) {
                         SheetHeader(stringResource(R.string.fin_transactions), null, {}, null, {})
+                        val shown = listOf(
+                            projects.firstOrNull { it.first == project }?.second ?: stringResource(R.string.fin_all_projects),
+                            stringResource(listOf(R.string.fin_period_all, R.string.fin_period_3m, R.string.fin_period_this_year, R.string.fin_period_last_year)[period]),
+                        ).joinToString(" · ")
+                        Box(Modifier.align(Alignment.End).padding(bottom = 6.dp)) {
+                            SmallWhitePill(stringResource(R.string.fin_pdf_button)) {
+                                scope.launch {
+                                    val summary = runCatching { loadSummary() }.getOrNull()
+                                    val file = writeStatementPdf(context, pdfText, rows.map { l -> listOf(prettyDate(l.date).orEmpty(), titles[l].orEmpty(), l.project ?: l.company, lineAmount(l)) }, summary, shown)
+                                    sharePdf(context, file, pdfText.share)
+                                }
+                            }
+                        }
                         if (rows.isEmpty()) EmptyNote(if (q.isNotEmpty()) stringResource(R.string.fin_no_match) else stringResource(R.string.empty_list))
-                        DayGroups(rows, { it.date }) { StatementRow(it) }
-                        Spacer(Modifier.height(20.dp))
+                        DayGroups(rows, { it.date }) { l -> StatementRow(l) { receipt = l } }
+                        Spacer(Modifier.height(120.dp))
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PeriodPill(period: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val names = listOf(R.string.fin_period_all, R.string.fin_period_3m, R.string.fin_period_this_year, R.string.fin_period_last_year)
+    Box {
+        DropPill(stringResource(names[period])) { open = true }
+        DropdownMenu(open, { open = false }, containerColor = Fin.White) {
+            names.forEachIndexed { i, n -> DropdownMenuItem({ Text(stringResource(n), fontFamily = Urbanist) }, { onPick(i); open = false }) }
+        }
+    }
+}
+
+@Composable
+private fun ProjectPill(projects: List<Pair<String, String>>, chosen: String?, onPick: (String?) -> Unit) {
+    if (projects.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        DropPill(projects.firstOrNull { it.first == chosen }?.second?.substringBefore(" — ") ?: stringResource(R.string.fin_all_projects)) { open = true }
+        DropdownMenu(open, { open = false }, containerColor = Fin.White) {
+            DropdownMenuItem({ Text(stringResource(R.string.fin_all_projects), fontFamily = Urbanist) }, { onPick(null); open = false })
+            projects.forEach { (key, label) -> DropdownMenuItem({ Text(label, fontFamily = Urbanist) }, { onPick(key); open = false }) }
         }
     }
 }
@@ -715,18 +1031,35 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
     var error by remember { mutableStateOf<Throwable?>(null) }
     val noApp = stringResource(R.string.no_app_to_open)
 
+    var query by rememberSaveable { mutableStateOf("") }
     FinFrame(stringResource(R.string.tile_documents), session.sample, onBack) {
-        FinLoadable(load, onSignedOut) { rows ->
+        FinLoadable(load, onSignedOut) { all ->
+            val q = query.trim()
+            val rows = all.filter { q.isEmpty() || it.label.contains(q, true) || it.about.contains(q, true) || it.company.contains(q, true) }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Spacer(Modifier.height(10.dp))
+                // Search (INV-006): by paper or project.
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.fin_search_documents), fontFamily = Urbanist, color = Fin.Muted) },
+                    leadingIcon = { Icon(FinIcons.Search, contentDescription = null, tint = Fin.Ink) },
+                    singleLine = true,
+                    shape = CircleShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Fin.GlassRim, unfocusedBorderColor = Fin.GlassRim,
+                        focusedContainerColor = Fin.GlassStrong, unfocusedContainerColor = Fin.Glass, cursorColor = Fin.Ink,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                )
+                Spacer(Modifier.height(6.dp))
                 WhiteSheet(Modifier.heightIn(min = 600.dp)) {
                     Spacer(Modifier.height(8.dp))
-                    if (rows.isEmpty()) EmptyNote()
+                    if (rows.isEmpty()) EmptyNote(if (q.isNotEmpty()) stringResource(R.string.fin_no_match) else stringResource(R.string.empty_list))
                     DayGroups(rows, { it.createdAt }) { doc ->
                         MoneyRow(
                             icon = FinIcons.Document,
                             title = doc.label,
-                            sub = listOf(doc.about, doc.company).filter { it.isNotBlank() }.joinToString(" · "),
+                            sub = doc.about.ifBlank { doc.company },
                             date = null,
                             amount = null,
                             trailing = {
@@ -755,8 +1088,8 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
     error?.let { e ->
         AlertDialog(
             onDismissRequest = { error = null },
-            text = { Text(errorText(e), color = Fin.Ink, fontFamily = Urbanist) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.back), color = Fin.Ink, fontWeight = FontWeight.SemiBold) } },
+            text = { Text(if (session.sample) stringResource(R.string.fin_sample_no_file) else errorText(e), color = Fin.Ink, fontFamily = Urbanist) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.SemiBold) } },
             containerColor = Fin.White,
         )
     }
@@ -812,7 +1145,7 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
     val context = LocalContext.current
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            TabHeader(stringResource(R.string.settings), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
+            TabHeader(stringResource(R.string.nav_more), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 GlassCard(Modifier.fillMaxWidth(), onClick = { onOpen(InvestorDest.Profile) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -854,7 +1187,7 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
                     MenuLine(FinIcons.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
                     MenuLine(FinIcons.Logout, stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(120.dp)) // clear of the floating bottom bar (INV-010)
             }
         }
     }

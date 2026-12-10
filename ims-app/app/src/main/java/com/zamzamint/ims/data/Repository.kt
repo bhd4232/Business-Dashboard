@@ -618,7 +618,9 @@ class Repository(private val context: Context) {
     }
 
     suspend fun notifications(session: Session): List<NotificationRow> = when {
-        session.sample -> SampleData.notifications
+        // An investor never sees the office's list, not even in Sample mode (INV-003).
+        session.sample && session.user.role == AppRole.Office -> SampleData.notifications
+        session.sample -> SampleData.investorNotifications
         session.user.role == AppRole.Office -> call { it.officeNotifications() }.items
         else -> call { it.investorNotifications() }.items
     }
@@ -628,7 +630,7 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.myProjects else call { it.myProjects() }.items
 
     suspend fun myProject(session: Session, company: Long, id: Long): MyProjectDetail =
-        if (session.sample) SampleData.myProjectDetail else call { it.myProject(company, id) }
+        if (session.sample) SampleData.myProjectDetail(id) else call { it.myProject(company, id) }
 
     suspend fun payouts(session: Session): List<PayoutRow> =
         if (session.sample) SampleData.payouts else call { it.payouts() }.items
@@ -797,6 +799,44 @@ class Repository(private val context: Context) {
 
     suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String): File =
         savePdfResponse(session, "purchase-$id-$type.pdf") { it.downloadImportDocument(company, id, type) }
+
+    // ---- Import journey (owner 2026-12-10): sea / air, LC or TT, papers, new supplier / item ----
+    private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+
+    suspend fun changeImportTransportMode(session: Session, company: Long, id: Long, mode: String): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.changeImportTransportMode(company, id, TransportModeRequest(mode)) }
+
+    suspend fun setImportPaymentTerms(session: Session, company: Long, id: Long, route: String): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.setImportPaymentTerms(company, id, PaymentTermsRequest(route)) }
+
+    suspend fun uploadImportPaper(
+        session: Session,
+        company: Long,
+        id: Long,
+        kind: String,
+        filename: String,
+        mime: String,
+        bytes: ByteArray,
+        label: String? = null,
+    ): WarehouseImportDetail {
+        if (session.sample) sampleRefused()
+        val part = MultipartBody.Part.createFormData("file", filename.ifBlank { "paper.pdf" }, bytes.toRequestBody(mime.ifBlank { "application/pdf" }.toMediaType()))
+        val kindBody = kind.toRequestBody("text/plain".toMediaType())
+        val labelBody = label?.trim()?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
+        return call { it.uploadImportPaper(company, id, part, kindBody, labelBody) }
+    }
+
+    suspend fun saveImportPaperFromEmail(session: Session, company: Long, id: Long, emailAttachmentId: Long, kind: String? = null): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.saveImportPaperFromEmail(company, id, PaperFromEmailRequest(emailAttachmentId, kind)) }
+
+    suspend fun downloadImportPaper(session: Session, company: Long, id: Long, paper: WarehouseImportPaper): File =
+        savePdfResponse(session, paper.filename.ifBlank { "purchase-$id-paper-${paper.id}.pdf" }) { it.downloadImportPaper(company, id, paper.id) }
+
+    suspend fun createQuickSupplier(session: Session, company: Long, body: CreateQuickSupplierRequest): WarehouseSupplierOption =
+        if (session.sample) sampleRefused() else call { it.createQuickSupplier(company, body) }.supplier
+
+    suspend fun createQuickProduct(session: Session, company: Long, body: CreateQuickProductRequest): WarehouseProductOption =
+        if (session.sample) sampleRefused() else call { it.createQuickProduct(company, body) }.product
 
     suspend fun warehouseLcFiles(session: Session, stage: String = "", q: String = "", companyId: Long? = null): WarehouseLcList =
         if (session.sample) SampleData.warehouseLcList(stage, q, companyId)
@@ -1003,7 +1043,7 @@ object SampleData {
         erpRole = "super_admin",
         hasImsAccess = true,
         permissions = listOf("*"),
-        companies = listOf(CompanyRef(1, "Sample Company")),
+        companies = listOf(CompanyRef(1, "Sample Company"), CompanyRef(2, "Second Company")),
     )
     val staffUser = AppUser(
         id = 0,
@@ -1021,49 +1061,101 @@ object SampleData {
         companies = listOf(CompanyRef(1, "Sample Company")),
     )
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
-    val ceoHome = CeoHome(
-        investmentPool = "5000000.00",
-        officePending = 8,
-        todo = listOf(
-            TodoItem("pending_money", "Money to confirm (investments waiting)", 2, "warning"),
-            TodoItem("kyc", "KYC waiting for review", 1, "warning"),
-            TodoItem("proposals", "Profit proposals to approve", 2, "warning"),
-            TodoItem("payouts", "Payouts still to send", 2, "warning"),
+    // The to-do lines match the sample lists they open (1 money, 1 KYC, 2 proposals, 2 payouts,
+    // 1 capital return, 2 support, 2 requests); the pending count is their sum, as on the server.
+    private fun daysAgo(days: Long) = java.time.LocalDate.now().minusDays(days).toString() + "T10:00:00+06:00"
+    private val todo = listOf(
+            TodoItem("pending_money", "Money to confirm (investments waiting)", 1, "warning", daysAgo(2)),
+            TodoItem("kyc", "KYC waiting for review", 1, "warning", daysAgo(4)),
+            TodoItem("proposals", "Profit proposals to approve", 2, "warning", daysAgo(1)),
+            TodoItem("payouts", "Payouts still to send", 2, "warning", daysAgo(3)),
             TodoItem("capital_returns", "Capital to pay back (due within 7 days)", 1, "warning"),
-            TodoItem("support", "Support messages to answer", 2, "info"),
-            TodoItem("requests", "Investor requests to answer", 1, "info"),
+            TodoItem("support", "Support messages to answer", 2, "info", daysAgo(0)),
+            TodoItem("requests", "Investor requests to answer", 2, "info", daysAgo(1)),
+        )
+    // The same lines split over the two sample companies, so the Approvals company tabs can be seen;
+    // each key adds up to the summed line above.
+    private val todoByCompany = listOf(
+        TodoCompany(
+            1, "Sample Company",
+            listOf(
+                TodoItem("pending_money", "Money to confirm (investments waiting)", 1, "warning", daysAgo(2), 1, "Sample Company"),
+                TodoItem("kyc", "KYC waiting for review", 1, "warning", daysAgo(4), 1, "Sample Company"),
+                TodoItem("proposals", "Profit proposals to approve", 1, "warning", daysAgo(1), 1, "Sample Company"),
+                TodoItem("payouts", "Payouts still to send", 2, "warning", daysAgo(3), 1, "Sample Company"),
+                TodoItem("support", "Support messages to answer", 1, "info", daysAgo(0), 1, "Sample Company"),
+            ),
         ),
+        TodoCompany(
+            2, "Second Company",
+            listOf(
+                TodoItem("proposals", "Profit proposals to approve", 1, "warning", daysAgo(0), 2, "Second Company"),
+                TodoItem("capital_returns", "Capital to pay back (due within 7 days)", 1, "warning", null, 2, "Second Company"),
+                TodoItem("support", "Support messages to answer", 1, "info", daysAgo(0), 2, "Second Company"),
+                TodoItem("requests", "Investor requests to answer", 2, "info", daysAgo(1), 2, "Second Company"),
+            ),
+        ),
+    )
+    val ceoHome = CeoHome(
+        investmentPool = "3200000.00",
+        officePending = todo.sumOf { it.count },
+        todo = todo,
+        todoByCompany = todoByCompany,
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        // Same rules as the server (App\\Ims\\Warehouse\\ImportAlerts): PO-041 is 7 days at the port, PO-042 is 5 days past its ETA,
+        // KYC (4 days) and payouts (3 days) waited past the 2-day target.
+        health = BusinessHealth(
+            status = "red",
+            areas = mapOf("imports" to "red", "stock" to "amber", "approvals" to "red", "capital" to "amber"),
+            alerts = listOf(
+                HealthAlert("port_overdue", "red", 1, 7),
+                HealthAlert("approvals_overdue", "red", 3, 4),
+                HealthAlert("imports_late", "amber", 1, 5),
+                HealthAlert("low_stock", "amber", 2),
+                HealthAlert("capital_due", "amber", 1),
+            ),
+        ),
+        salesToday = listOf(SalesToday("BDT", "184500.00", 12)),
+        companies = 2,
         companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
     val investmentCenter = InvestmentCenter(
-        totals = listOf(CurrencyTotals("BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4)),
-        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "62000000.00", 2, 3), CompanyFigures(2, "Second Company", "BDT", "0.00", 0, 0)),
+        totals = listOf(
+            CurrencyTotals("BDT", "3800000.00", "3200000.00", "350000.00", "120000.00", "840000.00", 2),
+            CurrencyTotals("USD", "120000.00", "90000.00", "0.00", "0.00", "0.00", 0),
+        ),
+        companies = listOf(CompanyFigures(1, "Sample Company", "BDT", "3200000.00", 2, todo.sumOf { it.count }), CompanyFigures(2, "Second Company", "USD", "90000.00", 0, 0)),
+        runningGroups = 2,
+        runningProjects = 2,
         companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
+    // One sample investor whose figures agree on every page (INV-002): P-001 running (৳5,00,000 in),
+    // P-002 open (৳2,00,000 in), P-000 settled (৳2,00,000 in, profit ৳2,40,000 paid, capital paid back).
+    // P-001's first-cycle profit of ৳45,000 is approved and not paid yet.
     val investorHome = InvestorHome(
         name = "Investor",
-        capitalAtWork = "2500000.00",
-        totalInvested = "2500000.00",
+        capitalAtWork = "700000.00",
+        totalInvested = "900000.00",
         profitReceived = "240000.00",
-        profitPending = "80000.00",
-        paidOut = "240000.00",
+        profitPending = "45000.00",
+        paidOut = "440000.00",
         active = true,
-        activeProjects = 3,
+        activeProjects = 2,
         projects = 3,
+        nextSettlement = NextSettlement("P-001 — Solar fan import", "2026-12-31"),
     )
 
     val investors = listOf(
         InvestorRow(1, "Sample Company", "BDT", 1, "Rahim Uddin", "01700000001", "verified", "active", "500000.00", listOf(GroupTag(1, "G1"))),
-        InvestorRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01700000002", "pending", "pending", "250000.00"),
-        InvestorRow(1, "Sample Company", "BDT", 3, "Abdul Hakim", "01700000003", "verified", "active", "1200000.00", listOf(GroupTag(1, "G1"), GroupTag(2, "G2"))),
+        InvestorRow(1, "Sample Company", "BDT", 2, "Karima Begum", "01700000002", "pending", "pending", "0.00"),
+        InvestorRow(1, "Sample Company", "BDT", 3, "Abdul Hakim", "01700000003", "verified", "active", "1200000.00", listOf(GroupTag(1, "G1"))),
         InvestorRow(1, "Sample Company", "BDT", 4, "Nusrat Jahan", "01700000004", "verified", "active", "350000.00", listOf(GroupTag(2, "G2"))),
-        InvestorRow(1, "Sample Company", "BDT", 5, "Sajid Hasan", "01700000005", "rejected", "active", "150000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 5, "Sajid Hasan", "01700000005", "rejected", "active", "150000.00", listOf(GroupTag(2, "G2"))),
         InvestorRow(1, "Sample Company", "BDT", 6, "Farhana Akter", "01700000006", "not_submitted", null, "0.00"),
         InvestorRow(1, "Sample Company", "BDT", 7, "Mizanur Rahman", "01700000007", "verified", "active", "800000.00", listOf(GroupTag(3, "G3"))),
-        InvestorRow(1, "Sample Company", "BDT", 8, "Tania Sultana", "01700000008", "pending", "active", "200000.00"),
+        InvestorRow(1, "Sample Company", "BDT", 8, "Tania Sultana", "01700000008", "pending", "active", "200000.00", listOf(GroupTag(1, "G1"))),
         InvestorRow(1, "Sample Company", "BDT", 9, "Kamal Hossain", "01700000009", "verified", "closed", "600000.00"),
         InvestorRow(1, "Sample Company", "BDT", 10, "Shirin Akhter", "01700000010", "not_submitted", null, "0.00"),
     )
@@ -1080,7 +1172,11 @@ object SampleData {
             investorId = "•••••••••4521", kycSubmittedAt = if (row.kycStatus == "not_submitted") null else "2026-11-20T10:00:00+06:00",
             kycCanOpen = row.kycStatus != "not_submitted",
             nominees = listOf(NomineeLine("Ayesha Begum", "Wife", 60.0), NomineeLine("Rafiq Uddin", "Son", 40.0)),
-            bankAccounts = 1, canManage = true,
+            bankAccounts = 2, canManage = true,
+            payoutAccounts = listOf(
+                PayoutAccount("bank", "City Bank, Mirpur", row.name, "•••• 7788", "approved", true),
+                PayoutAccount("mfs", "bKash", null, "•••• ${row.phone?.takeLast(4) ?: "4521"}", "pending"),
+            ),
             documents = listOf(
                 DocumentRow(1, 1, "Sample Company", "Investor NID", row.name, "2026-11-20"),
                 DocumentRow(1, 2, "Sample Company", "Signed contract", row.name, "2026-11-22"),
@@ -1088,20 +1184,24 @@ object SampleData {
         )
     }
     val investorDetail get() = investorDetail(1)
-    val projects = listOf(
-        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Solar fan import", "running", "G1 — Gadget import", "1500000.00", "1500000.00", "2026-09-01", "2026-12-31"),
-        ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Gift items for Eid", "open", null, "2000000.00", "400000.00", "2027-01-01", null),
-        ProjectRow(1, "Sample Company", "BDT", 3, "P-003", "Power bank batch", "running", "G2 — Machine parts", "900000.00", "850000.00", "2026-10-15", "2027-01-15"),
+    // Members of each sample group (investor ids); their money adds up to the group's deposits.
+    private val groupMembers = mapOf(1L to listOf(1L, 3L, 8L), 2L to listOf(4L, 5L), 3L to listOf(7L))
+    private fun cycleEnd(startMonths: Long) = java.time.YearMonth.now().plusMonths(startMonths + 1).atEndOfMonth().toString()
+    val projects get() = listOf(
+        ProjectRow(1, "Sample Company", "BDT", 1, "P-001", "Solar fan import", "running", "G1 — Gadget import", "1900000.00", "1900000.00", sampleDay(0), cycleEnd(0)),
+        ProjectRow(1, "Sample Company", "BDT", 2, "P-002", "Gift items for Eid", "open", null, "2000000.00", "0.00", sampleDay(1), null),
+        ProjectRow(1, "Sample Company", "BDT", 3, "P-003", "Power bank batch", "running", "G2 — Machine parts", "500000.00", "500000.00", sampleDay(-1), cycleEnd(-1)),
         ProjectRow(1, "Sample Company", "BDT", 4, "P-004", "Smart watch import", "closed", null, "1200000.00", "1200000.00", "2026-05-01", "2026-08-30"),
         ProjectRow(1, "Sample Company", "BDT", 5, "P-005", "LED bulb wholesale", "settled", null, "600000.00", "600000.00", "2026-03-01", "2026-06-15"),
     )
     fun projectDetail(id: Long): ProjectDetail {
         val p = projects.firstOrNull { it.id == id } ?: projects.first()
-        val people = investors.filter { it.lifetimeInvested != "0.00" }.take(4)
         val inGroup = p.group != null
+        val groupId = if (inGroup) (if (p.id == 3L) 2L else 1L) else null
+        val people = groupId?.let { g -> groupMembers.getValue(g).map { id -> investors.first { it.id == id } } } ?: emptyList()
         return ProjectDetail(
             1, "Sample Company", "BDT", p.id, p.code, p.name, p.status, p.group, p.target, p.invested, p.startDate, p.endDate,
-            groupId = if (inGroup) (if (p.id == 3L) 2 else 1) else null, sequence = if (inGroup) (if (p.id == 1L) 3 else 2) else null,
+            groupId = groupId, sequence = if (inGroup) (if (p.id == 1L) 3 else 2) else null,
             companyContribution = if (p.id == 1L) "500000.00" else "0.00",
             investorSharePercent = 40.0, partnerSharePercent = 10.0, companySharePercent = 50.0,
             investors = sampleShares(people, p.invested),
@@ -1114,19 +1214,19 @@ object SampleData {
     // O22 Investor groups (sample).
     private fun sampleDay(monthsFromNow: Long, day: Int = 1) = java.time.YearMonth.now().plusMonths(monthsFromNow).atDay(day).toString()
     private fun sampleCycle(seq: Int, startMonths: Long, status: String, invested: String, company: String = "0.00", id: Long = seq.toLong()) =
-        GroupProjectLine(id, seq, status, sampleDay(startMonths), java.time.YearMonth.now().plusMonths(startMonths + 1).atEndOfMonth().toString(), "P-%03d".format(id), invested, company, null, if (status == "closed") "confirmed" else null)
+        GroupProjectLine(id, seq, status, sampleDay(startMonths), cycleEnd(startMonths), "P-%03d".format(id), invested, company, null, if (status == "closed") "confirmed" else null)
     val groups get() = listOf(
         GroupRow(
-            1, "Sample Company", "BDT", 1, "G1", "Gadget import", "running", 2, true, sampleDay(-4), 6, 0, "4000000.00", 3, 40.0, 10.0, 50.0,
-            sampleCycle(3, 0, "running", "4000000.00", "2000000.00", 1),
-            listOf(sampleCycle(1, -4, "closed", "3500000.00", id = 11), sampleCycle(2, -2, "closed", "4000000.00", "1000000.00", 12), sampleCycle(3, 0, "running", "4000000.00", "2000000.00", 1)),
+            1, "Sample Company", "BDT", 1, "G1", "Gadget import", "running", 2, true, sampleDay(-4), 3, 0, "1900000.00", 3, 40.0, 10.0, 50.0,
+            sampleCycle(3, 0, "running", "1900000.00", "500000.00", 1),
+            listOf(sampleCycle(1, -4, "closed", "1700000.00", id = 11), sampleCycle(2, -2, "closed", "1900000.00", "300000.00", 12), sampleCycle(3, 0, "running", "1900000.00", "500000.00", 1)),
         ),
         GroupRow(
-            1, "Sample Company", "BDT", 2, "G2", "Machine parts", "running", 2, true, sampleDay(-3), 4, 0, "12000000.00", 2, 40.0, 10.0, 50.0,
-            sampleCycle(2, -1, "running", "12000000.00", "0.00", 3),
-            listOf(sampleCycle(1, -3, "closed", "11000000.00", id = 13), sampleCycle(2, -1, "running", "12000000.00", id = 3)),
+            1, "Sample Company", "BDT", 2, "G2", "Machine parts", "running", 2, true, sampleDay(-3), 2, 0, "500000.00", 2, 40.0, 10.0, 50.0,
+            sampleCycle(2, -1, "running", "500000.00", "0.00", 3),
+            listOf(sampleCycle(1, -3, "closed", "450000.00", id = 13), sampleCycle(2, -1, "running", "500000.00", id = 3)),
         ),
-        GroupRow(1, "Sample Company", "BDT", 3, "G3", "Eid gifts", "open", 2, false, null, 3, 2, "1800000.00", 0, 40.0, 10.0, 50.0, null, emptyList()),
+        GroupRow(1, "Sample Company", "BDT", 3, "G3", "Eid gifts", "open", 2, false, null, 1, 0, "800000.00", 0, 40.0, 10.0, 50.0, null, emptyList()),
         GroupRow(
             1, "Sample Company", "BDT", 4, "G4", "Solar", "closed", 2, false, sampleDay(-14), 0, 0, "0.00", 5, 40.0, 10.0, 50.0, null,
             listOf(sampleCycle(5, -6, "closed", "2500000.00", id = 4)),
@@ -1134,7 +1234,7 @@ object SampleData {
     )
     fun groupDetail(id: Long): GroupDetail {
         val g = groups.firstOrNull { it.id == id } ?: groups.first()
-        val people = investors.filter { it.lifetimeInvested != "0.00" }.take(g.activeMembers.coerceAtLeast(3))
+        val people = groupMembers[g.id].orEmpty().map { id -> investors.first { it.id == id } }
         return GroupDetail(
             g.companyId, g.company, g.currency, g.id, g.code, g.name, g.status, g.cycleMonths, g.autoCycle, g.runningSince,
             g.activeMembers, g.pendingMembers, g.activeDeposits, g.projectsCount, g.investorSharePercent, g.partnerSharePercent, g.companySharePercent,
@@ -1143,7 +1243,7 @@ object SampleData {
             members = people.mapIndexed { i, r ->
                 GroupMemberLine(
                     i + 1L, r.id, r.name, r.phone, r.kycStatus, r.lifetimeInvested,
-                    if (g.status == "open" && i == 0) "pending" else "active",
+                    "active",
                     leavesAfterSequence = if (g.status == "running" && i == 1) (g.currentProject?.sequence ?: 1) else null,
                 )
             },
@@ -1177,7 +1277,7 @@ object SampleData {
         DocumentRow(1, 5, "Sample Company", "Cheque copy", "Nusrat Jahan", "2026-10-12"),
     )
     val money = listOf(
-        MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Second sample", "250000.00", "bank", "TXN-123", "pending", null, true),
+        MoneyRow(1, "Sample Company", "BDT", "investment", 1, "Karima Begum", "P-002 — Gift items for Eid", "250000.00", "bank", "TXN-123", "pending", null, true),
     )
     val kycList = listOf(KycRow(1, "Sample Company", 2, "Karima Begum", "01700000002", "pending", "2026-12-01T10:00:00+06:00"))
     val kycDetail = KycDetail(
@@ -1193,7 +1293,7 @@ object SampleData {
         canReview = true,
     )
     val requests = listOf(
-        RequestRow(1, "Sample Company", "BDT", 1, "withdrawal", "Withdrawal notice", "Rahim Uddin", "01700000001", "P-001 — Sample project", "I need the money in March.", null, "2026-12-02T09:00:00+06:00", true, true, false),
+        RequestRow(1, "Sample Company", "BDT", 1, "withdrawal", "Withdrawal notice", "Rahim Uddin", "01700000001", "P-001 — Solar fan import", "I need the money in March.", null, "2026-12-02T09:00:00+06:00", true, true, false),
         RequestRow(1, "Sample Company", "BDT", 2, "top_up", "Add money (top-up)", "Karima Begum", "01700000002", "G-01 · ৳1,00,000 · Bank", null, "100000.00", "2026-12-03T11:00:00+06:00", true, false, false),
     )
     val drafts = listOf(
@@ -1202,17 +1302,17 @@ object SampleData {
     )
     val proposals = ProposalList(
         items = listOf(
-            ProposalRow(1, "Sample Company", "BDT", 1, "P-001 — Sample project", "2026-09-01", "2026-12-31", "1800000.00", "1500000.00", "300000.00", false, 0, true),
-            ProposalRow(1, "Sample Company", "BDT", 2, "P-003 — Loss sample", "2026-08-01", "2026-11-30", "400000.00", "450000.00", "-50000.00", true, 2, true),
+            ProposalRow(1, "Sample Company", "BDT", 1, "P-001 — Solar fan import", "2026-09-01", "2026-12-31", "1800000.00", "1500000.00", "300000.00", false, 0, true),
+            ProposalRow(1, "Sample Company", "BDT", 2, "P-003 — Power bank batch", "2026-08-01", "2026-11-30", "400000.00", "450000.00", "-50000.00", true, 2, true),
         ),
         outcomes = listOf(Choice("loss_investor_borne", "Loss — borne by investors"), Choice("loss_manager_borne", "Loss — borne by company")),
     )
     val threads = listOf(
-        ThreadRow(1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Sample project", "open", true, "2026-12-05T10:00:00+06:00"),
+        ThreadRow(1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Solar fan import", "open", true, "2026-12-05T10:00:00+06:00"),
         ThreadRow(1, "Sample Company", 2, "Change my bank account", "Karima Begum", "01700000002", null, "open", false, "2026-12-03T16:30:00+06:00"),
     )
     val thread = ThreadDetail(
-        1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Sample project", "open", true, true,
+        1, "Sample Company", 1, "When is the next payout?", "Rahim Uddin", "01700000001", "P-001 — Solar fan import", "open", true, true,
         listOf(
             SupportMessageRow(1, false, "Investor", "Assalamu alaikum. When will the profit of P-001 be paid?", "2026-12-04T09:15:00+06:00"),
             SupportMessageRow(2, true, "Office", "Wa alaikum assalam. The cycle ends on 31 December; payout follows after the settlement.", "2026-12-04T11:00:00+06:00"),
@@ -1220,11 +1320,11 @@ object SampleData {
         ),
     )
     val settlements = listOf(
-        SettlementRow(1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false, "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", 2, groupId = 1),
-        SettlementRow(1, "Sample Company", "BDT", 2, "Loss sample", "P-003", "-50000.00", "-50000.00", "0.00", "Loss — borne by investors", true, false, "draft", "Draft", null, 0),
+        SettlementRow(1, "Sample Company", "BDT", 1, "Solar fan import", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false, "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", 2, groupId = 1),
+        SettlementRow(1, "Sample Company", "BDT", 2, "Power bank batch", "P-003", "-50000.00", "-50000.00", "0.00", "Loss — borne by investors", true, false, "draft", "Draft", null, 0),
     )
     val settlement = SettlementDetail(
-        1, "Sample Company", "BDT", 1, "Sample project", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false,
+        1, "Sample Company", "BDT", 1, "Solar fan import", "P-001", "300000.00", "180000.00", "120000.00", "Profit", false, false,
         "confirmed", "Confirmed", "2026-12-01T10:00:00+06:00", "1800000.00", "1500000.00", "0.00", null, false,
         listOf(
             SettlementPayoutRow(1, "Rahim Uddin", "500000.00", "60000.00", "0.00", "560000.00", "pending", null, null, true),
@@ -1235,8 +1335,8 @@ object SampleData {
     val capitalReturns = CapitalReturns(
         canPay = true,
         due = listOf(
-            CapitalDueRow(1, "Sample Company", "BDT", "i:1", "Rahim Uddin", "P-001 — Sample project", "500000.00", "2026-12-06", true),
-            CapitalDueRow(1, "Sample Company", "BDT", "i:2", "Karima Begum", "P-002 — Second sample", "250000.00", "2026-12-20", false),
+            CapitalDueRow(1, "Sample Company", "BDT", "i:1", "Rahim Uddin", "P-001 — Solar fan import", "500000.00", "2026-12-06", true),
+            CapitalDueRow(1, "Sample Company", "BDT", "i:2", "Karima Begum", "P-002 — Gift items for Eid", "250000.00", "2026-12-20", false),
         ),
         paid = listOf(
             CapitalPaidRow(1, "Sample Company", "BDT", 1, "Nasima Akter", "750000.00", "2026-11-30", "Bank", "TRX-778", "paid", null, true, true),
@@ -1258,10 +1358,10 @@ object SampleData {
     )
     val updates = UpdateList(
         items = listOf(
-            UpdateRow(1, "Sample Company", 2, "Sample project", "Ship left Dubai", "The goods are on the way to Chattogram.", null, false, 3, "2026-12-06"),
-            UpdateRow(1, "Sample Company", 1, "Sample project", "Goods arrived", "All 400 cartons are in the warehouse.", null, true, 5, "2026-10-15"),
+            UpdateRow(1, "Sample Company", 2, "Solar fan import", "Ship left Dubai", "The goods are on the way to Chattogram.", null, false, 3, "2026-12-06"),
+            UpdateRow(1, "Sample Company", 1, "Solar fan import", "Goods arrived", "All 400 cartons are in the warehouse.", null, true, 5, "2026-10-15"),
         ),
-        projects = listOf(ProjectChoice(1, 1, "Sample project"), ProjectChoice(1, 2, "Second sample")),
+        projects = listOf(ProjectChoice(1, 1, "Solar fan import"), ProjectChoice(1, 2, "Gift items for Eid")),
     )
     val feed = FeedList(
         canWrite = true,
@@ -1280,54 +1380,79 @@ object SampleData {
     )
     val companies = listOf(
         CompanyBoard(
-            1, "Sample Company", "BDT", "85000000.00", "62000000.00", "1500000.00", "1200000.00", "800000.00", 4, 3,
-            listOf(WaitingLine("pending_money", "Money to confirm (investments waiting)", 2, "warning"), WaitingLine("support", "Support messages to answer", 2, "info")),
-            listOf(CompanyProject(1, "Sample project", "running", "1500000.00"), CompanyProject(2, "Second sample", "open", "400000.00")),
+            1, "Sample Company", "BDT", "3800000.00", "3200000.00", "350000.00", "120000.00", "840000.00", 2, 2,
+            todo.map { WaitingLine(it.key, it.label, it.count, it.tone) },
+            listOf(CompanyProject(1, "Solar fan import", "running", "1900000.00"), CompanyProject(3, "Power bank batch", "running", "500000.00"), CompanyProject(2, "Gift items for Eid", "open", "0.00")),
         ),
         CompanyBoard(2, "Second Company", "USD", "120000.00", "90000.00", "0.00", "0.00", "0.00", 0, 0, emptyList(), listOf(CompanyProject(3, "Dates import", "running", "90000.00"))),
     )
+    // The sample investor's own messages only (INV-003).
+    val investorNotifications = listOf(
+        NotificationRow("i1", "Payment confirmed", "Your ৳5,00,000 for P-001 — Solar fan import was received and your investment is now running.", false, "2026-12-08T10:15:00"),
+        NotificationRow("i2", "Profit sent", "৳60,000 profit for P-001 was sent to your City Bank account ending 7788.", false, "2026-12-01T12:00:00"),
+        NotificationRow("i3", "Support reply", "The office answered your question about the next payout.", true, "2026-11-28T16:20:00"),
+    )
     val notifications = listOf(
-        NotificationRow("1", "Money received", "Sample notification.", false, "2026-12-08T10:15:00"),
-        NotificationRow("2", "KYC document update", "Sample notification.", false, "2026-12-08T09:40:00"),
-        NotificationRow("3", "Profit proposal", "Sample notification.", false, "2026-12-08T08:05:00"),
-        NotificationRow("4", "Support message", "Sample notification.", true, "2026-12-07T17:30:00"),
+        NotificationRow("1", "Money received", "Karima Begum sent ৳2,50,000 for P-002 — Gift items for Eid. Confirm it in Approvals.", false, "2026-12-08T10:15:00", "approvals"),
+        NotificationRow("2", "KYC document update", "Karima Begum sent her NID and selfie for review.", false, "2026-12-08T09:40:00", "approvals"),
+        NotificationRow("3", "Profit proposal", "P-003 — Power bank batch has a profit proposal waiting.", false, "2026-12-08T08:05:00", "proposals"),
+        NotificationRow("4", "Support message", "Rahim Uddin asked when the next payout is.", true, "2026-12-07T17:30:00", "approvals"),
     )
     val myProjects = listOf(
-        MyProject(1, 1, "Sample Company", "P-001", "Sample project", "running", "BDT", "2026-09-01", "2026-12-31"),
-        MyProject(2, 1, "Sample Company", "P-002", "Second sample", "open", "BDT", "2027-01-01", null),
-        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30"),
+        MyProject(1, 1, "Sample Company", "P-001", "Solar fan import", "running", "BDT", "2026-09-01", "2026-12-31", "1:1", "500000.00", "45000.00"),
+        MyProject(2, 1, "Sample Company", "P-002", "Gift items for Eid", "open", "BDT", "2027-01-01", "2027-04-30", "1:2", "200000.00", "0.00"),
+        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30", "1:3", "200000.00", "240000.00"),
     )
-    val myProjectDetail = MyProjectDetail(
-        1, ProjectPlan("P-001", "Sample project", null, "running", "2026-09-01", "2026-12-31"), true,
-        listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
-        listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
-        ProjectFigures(true, "500000.00", "40000.00", "1800000.00", "300000.00", 120, 40),
-    )
+    /** Each sample project opens its own page (INV-001). Share = net profit × investors' part × your part of the capital. */
+    fun myProjectDetail(id: Long): MyProjectDetail = when (id) {
+        2L -> MyProjectDetail(
+            1, ProjectPlan("P-002", "Gift items for Eid", "Gift items bought for the Eid season.", "open", "2027-01-01", "2027-04-30"), true,
+            emptyList(),
+            listOf(MilestoneRow("Money collected", "2026-12-31", null, false), MilestoneRow("Goods bought", "2027-01-20", null, false)),
+            ProjectFigures(true, "200000.00", "0.00", "0.00", "0.00", investorSharePercent = 60.0, investorPool = "0.00", myCapitalPercent = 25.0),
+        )
+        3L -> MyProjectDetail(
+            1, ProjectPlan("P-000", "Earlier project", "Settled. Profit and capital were paid back.", "settled", "2026-03-01", "2026-08-30"), true,
+            listOf(ProjectUpdateRow(2, "Project settled", "All goods sold; profit shared and capital paid back.", "2026-08-30")),
+            listOf(MilestoneRow("Goods bought", null, "2026-03-15", true), MilestoneRow("Sales finished", null, "2026-08-20", true)),
+            ProjectFigures(false, "200000.00", "240000.00", "3000000.00", "800000.00", investorSharePercent = 60.0, investorPool = "480000.00", myCapitalPercent = 50.0),
+        )
+        else -> MyProjectDetail(
+            1, ProjectPlan("P-001", "Solar fan import", null, "running", "2026-09-01", "2026-12-31"), true,
+            listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
+            listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
+            ProjectFigures(true, "500000.00", "45000.00", "1800000.00", "300000.00", investorSharePercent = 60.0, investorPool = "180000.00", myCapitalPercent = 25.0, unitsSold = 120, unitsInStock = 40),
+        )
+    }
     val payouts = listOf(
-        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Sample project", "80000.00", "0", "80000.00", "pending", null),
-        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"),
-        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "180000.00", "0", "180000.00", "paid", "2026-06-30"),
+        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Solar fan import", "1:1", "500000.00", "45000.00", "0", "45000.00", "pending", null),
+        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "1:3", "200000.00", "60000.00", "200000.00", "260000.00", "paid", "2026-08-30", paymentReference = "CITY-TRX-88214"),
+        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "1:3", "200000.00", "180000.00", "0", "180000.00", "paid", "2026-06-30", staysInvested = true, paymentReference = "CITY-TRX-71530"),
     )
     val statement = listOf(
-        StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Sample project", "Sample Company", "BDT", "500000.00"),
-        StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
-        StatementLine("2026-08-30", "withdrawal", "Capital returned", "P-000 — Earlier project", "Sample Company", "BDT", "-200000.00"),
-        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00"),
-        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00"),
+        StatementLine("2026-12-01", "deposit", "Investment", "P-002 — Gift items for Eid", "Sample Company", "BDT", "200000.00", "1:2"),
+        StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Solar fan import", "Sample Company", "BDT", "500000.00", "1:1"),
+        StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00", "1:3"),
+        StatementLine("2026-08-30", "payout", "Paid to you", "P-000 — Earlier project", "Sample Company", "BDT", "-260000.00", "1:3"),
+        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00", "1:3"),
+        StatementLine("2026-06-30", "payout", "Paid to you", "P-000 — Earlier project", "Sample Company", "BDT", "-180000.00", "1:3"),
+        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00", "1:3"),
     )
     val documents = listOf(
-        DocumentRow(1, 1, "Sample Company", "Agreement", "P-001 — Sample project", "2026-09-01"),
-        DocumentRow(1, 2, "Sample Company", "Investment certificate", "P-001 — Sample project", "2026-09-01"),
+        DocumentRow(1, 5, "Sample Company", "Investment certificate", "P-002 — Gift items for Eid", "2026-12-01"),
+        DocumentRow(1, 1, "Sample Company", "Agreement", "P-001 — Solar fan import", "2026-09-01"),
+        DocumentRow(1, 2, "Sample Company", "Investment certificate", "P-001 — Solar fan import", "2026-09-01"),
+        DocumentRow(1, 4, "Sample Company", "Payout receipt", "P-000 — Earlier project", "2026-08-30"),
+        DocumentRow(1, 3, "Sample Company", "Profit report", "P-000 — Earlier project", "2026-08-30"),
     )
 
     val businesses = listOf(
-        BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "500000.00", totalInvested = "560000.00", profitReceived = "60000.00", profitPending = "45000.00"),
-        BusinessRow(2, "Sample Traders", "BDT", investor = true, capitalAtWork = "200000.00", totalInvested = "200000.00", profitReceived = "0.00", profitPending = "12000.00"),
+        BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "700000.00", totalInvested = "900000.00", profitReceived = "240000.00", profitPending = "45000.00"),
     )
 
     val myRequests = listOf(
         MyRequestRow(1, 2, "Sample Company", "BDT", "reinvest", "Payout choice (withdraw or reinvest)", "P-000 — Earlier project", "60000.00", "approved", "Approved", "Done, reinvested.", "2026-11-20", false),
-        MyRequestRow(1, 3, "Sample Company", "BDT", "withdrawal", "Withdrawal notice", "P-001 — Sample project", null, "pending", "Pending", null, "2026-12-06", true),
+        MyRequestRow(1, 3, "Sample Company", "BDT", "withdrawal", "Withdrawal notice", "P-001 — Solar fan import", null, "pending", "Pending", null, "2026-12-06", true),
     )
 
     val myKyc = KycList(
@@ -1347,9 +1472,9 @@ object SampleData {
     )
 
     val mySupport = InvestorSupportList(
-        items = listOf(ThreadRow(1, "Sample Company", 1, "When will the profit be paid?", project = "P-001 — Sample project", status = "open", unread = true, lastMessageAt = "2026-12-05T10:00:00+06:00")),
+        items = listOf(ThreadRow(1, "Sample Company", 1, "When will the profit be paid?", project = "P-001 — Solar fan import", status = "open", unread = true, lastMessageAt = "2026-12-05T10:00:00+06:00")),
         companies = listOf(Choice("1", "Sample Company")),
-        projects = listOf(Choice("1:1", "P-001 — Sample project")),
+        projects = listOf(Choice("1:1", "P-001 — Solar fan import"), Choice("1:2", "P-002 — Gift items for Eid"), Choice("1:3", "P-000 — Earlier project")),
     )
 
     val myAccount = InvestorAccountDetails(
@@ -1422,9 +1547,9 @@ object SampleData {
 
     val requestOptions = RequestOptions(
         types = listOf(Choice("top_up", "Add money (top-up)"), Choice("withdrawal", "Withdrawal notice"), Choice("reinvest", "Payout choice (withdraw or reinvest)")),
-        targets = listOf(Choice("1:g1", "Group A — open")),
-        withdrawalTargets = listOf(Choice("1:p1", "P-001 — Sample project")),
-        payouts = listOf(Choice("1:7", "P-001 — Sample project — 45000.00")),
+        targets = listOf(Choice("1:p2", "P-002 — Gift items for Eid")),
+        withdrawalTargets = listOf(Choice("1:p1", "P-001 — Solar fan import")),
+        payouts = listOf(Choice("1:7", "P-001 — Solar fan import — ৳ 45,000")),
         elections = listOf(Choice("withdraw", "Withdraw"), Choice("reinvest", "Reinvest (Full)"), Choice("partial_reinvest", "Partial Reinvest")),
         paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
     )
@@ -1559,8 +1684,14 @@ object SampleData {
         listOf(
             CompanyWebsite(
                 1, "Sample Company", "BDT",
-                sites = listOf(WebsiteSite("store", "zamzamint.com", true), WebsiteSite("nextjs", "zamzamgadgetbd.com", true)),
+                sites = listOf(WebsiteSite("nextjs", "zamzamint.com", true), WebsiteSite("store", "zamzamgadgetbd.com", true)),
                 ordersToday = 9, ordersTodayAmount = "21400.00", pendingOrders = 5, pendingAmount = "11800.00",
+            ),
+            // Every company with a site is listed, not only the first (CEO-019).
+            CompanyWebsite(
+                2, "Second Company", "USD",
+                sites = listOf(WebsiteSite("store", "second.example", true)),
+                ordersToday = 1, ordersTodayAmount = "450.00", pendingOrders = 0, pendingAmount = "0.00",
             ),
         ),
     )
@@ -1591,15 +1722,18 @@ object SampleData {
         CourierReturnRow(1, "Sample Company", 1, "ORD-2026-0094", "SF-88201", "Steadfast", "Phone switched off", "requested", "Requested", "2026-12-06", true),
     )
     fun emailThreads(q: String) = EmailThreadList(
-        canSend = true, unreadTotal = 3,
+        canSend = true, unreadTotal = 4,
+        // Two companies, so the company button switches between their mailboxes (CEO-018).
         mailboxes = listOf(
-            MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com"),
-            MailboxOption(1, "Sample Company", 2, "Accounts", "accounts@zamzamint.com"),
+            MailboxOption(1, "Sample Company", 1, "Sales Inbox", "sales@zamzamint.com", canChangeNotify = true),
+            MailboxOption(1, "Sample Company", 2, "Accounts", "accounts@zamzamint.com", notify = false, canChangeNotify = true),
+            MailboxOption(2, "Second Company", 3, "Office", "office@second.example", canChangeNotify = true),
         ),
         items = listOf(
             EmailThreadRow(1, "Sample Company", 1, "Sales Inbox", "Wholesale order of 50 fans", "Please share your wholesale quote...", "Hasan Traders", "hasan@example.com", 1, "2026-12-08T10:00:00+06:00", mailboxId = 1),
             EmailThreadRow(1, "Sample Company", 2, "Accounts", "LC margin paid", "The bank has taken the LC margin for PI-2026-114.", "City Bank", "trade@citybank.example", 2, "2026-12-08T09:10:00+06:00", mailboxId = 2),
             EmailThreadRow(1, "Sample Company", 3, "Sales Inbox", "Courier pickup tomorrow", "Pickup is booked for 10 am.", "Steadfast", "support@steadfast.example", 0, "2026-12-07T17:40:00+06:00", mailboxId = 1),
+            EmailThreadRow(2, "Second Company", 4, "Office", "Dates shipment papers", "The packing list for the dates container is attached.", "Gulf Dates LLC", "export@gulfdates.example", 1, "2026-12-08T08:30:00+06:00", mailboxId = 3),
         ).filter { q.isBlank() || it.subject.contains(q, true) || (it.contactName?.contains(q, true) == true) },
     )
     val emailThread = EmailThreadDetail(
@@ -1635,7 +1769,18 @@ object SampleData {
         WarehouseCompanySummary(4, "ZamZam Gadget", "BDT", 0, 0, 0, 0, false),
     )
 
-    private val sampleWarehouseImports = listOf(
+    private fun dayFromNow(days: Long) = java.time.LocalDate.now().plusDays(days).toString()
+    private val sampleWarehouseImports get() = sampleWarehouseImportRows.map { row ->
+        when (row.id) {
+            41L -> row.copy(eta = dayFromNow(-9), atPortSince = dayFromNow(-7), daysAtPort = 7, portOverdue = true)
+            42L -> row.copy(eta = dayFromNow(-5), late = true, daysLate = 5)
+            43L -> row.copy(eta = dayFromNow(-12))
+            44L -> row.copy(eta = dayFromNow(20))
+            else -> row
+        }
+    }
+
+    private val sampleWarehouseImportRows = listOf(
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 41, "PO-2026-041", "Ningbo Machinery Co.", "2026-12-01", "chittagong_arrived", "Chittagong arrived", 4, 8, 50, true, true, "NINGBO, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-009", 1, "port_clearance", "Port clearance", 3, "4520000.00", "900000.00"),
         WarehouseImportRow(2, "Noor Solar", "BDT", 42, "PO-2026-042", "Shenzhen Solar Tech Ltd.", "2026-12-04", "china_port_shipped", "China port shipped", 3, 8, 38, true, false, "SHENZHEN, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-010", 2, "on_vessel", "On vessel", 2, "2180000.00", "2180000.00"),
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", "in_transit_to_warehouse", "On the way to warehouse", 6, 8, 75, true, false, "GUANGZHOU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 5, "1340000.00", "200000.00"),
@@ -1651,9 +1796,13 @@ object SampleData {
             inTransitCount = scoped.count { it.inTransit },
             atPortCount = scoped.count { it.atPort },
             openLcCount = scopedLcs.count { it.stage != "cleared" },
-            stockItemsCount = if (companyId == null) 142 else 48,
-            lowStockCount = if (companyId == null) 5 else 2,
-            activeShipmentsCount = scoped.count { it.inTransit }.coerceAtMost(3),
+            // Same figures as the Stock, Shipments and Imports pages open with.
+            stockItemsCount = if (companyId == null) sampleStock.size else 0,
+            lowStockCount = if (companyId == null) sampleStock.count { it.isLowStock } else 0,
+            activeShipmentsCount = warehouseShipments("", companyId).activeShipmentsCount,
+            lateCount = scoped.count { it.inTransit && it.late },
+            portOverdueCount = scoped.count { it.inTransit && it.portOverdue },
+            moneyInImports = listOf(MoneyAmount("BDT", "%.2f".format(java.util.Locale.US, scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
             canImports = true,
             canCreatePurchase = true,
             canLc = true,
@@ -1663,7 +1812,8 @@ object SampleData {
             canStock = true,
             canSuppliers = true,
             companies = sampleWarehouseCompanies,
-            activeImports = scoped.filter { it.inTransit },
+            // Problems first, as on the server: stuck at the port, then late, then at the port.
+            activeImports = scoped.filter { it.inTransit }.sortedWith(compareByDescending<WarehouseImportRow> { it.portOverdue }.thenByDescending { it.daysLate }.thenByDescending { it.atPort }),
         )
     }
 
@@ -1720,6 +1870,8 @@ object SampleData {
                 Choice("china_purchased", "China purchased"),
                 Choice("draft", "Draft"),
             ),
+            categories = listOf(WarehouseOptionItem(1, "Machines"), WarehouseOptionItem(2, "Spare parts")),
+            transportModes = listOf(Choice("sea", "By sea"), Choice("air", "By air")),
         )
     }
 
@@ -1744,6 +1896,7 @@ object SampleData {
             "chittagong_arrived" to Triple("Kamal (C&F)", "2026-12-07 10:15", "Vessel berthed at NCT jetty 3"),
         )
         return WarehouseImportDetail(
+            eta = row.eta, late = row.late, daysLate = row.daysLate, atPortSince = row.atPortSince, daysAtPort = row.daysAtPort, portOverdue = row.portOverdue,
             companyId = row.companyId,
             companyName = row.companyName,
             currency = row.currency,
@@ -1759,6 +1912,15 @@ object SampleData {
             totalSteps = 8,
             progressPercent = row.progressPercent,
             transportMode = "sea",
+            transportModeLabel = "By sea",
+            transportModes = listOf(Choice("sea", "By sea"), Choice("air", "By air")),
+            canChangeMode = cur <= 2,
+            paymentMethodSummary = if (row.lcFileId != null) "100% LC at Sight" else null,
+            paymentRoute = if (row.lcFileId != null) "lc" else null,
+            attachments = if (row.lcFileId != null) listOf(
+                WarehouseImportPaper(2, "factory_documents", "Factory documents", "Packing details from factory", "packing.pdf", "application/pdf", 182000, true, "Rafiq (Ops)", "2026-11-25 10:02"),
+                WarehouseImportPaper(1, "lc_copy", "LC copy from the bank", "LC from NCC Bank", "lc-copy.pdf", "application/pdf", 240000, false, "Tariq (CEO)", "2026-11-19 12:30"),
+            ) else emptyList(),
             countryOfOrigin = "CHINA",
             portOfLoading = row.portOfLoading ?: "NINGBO, CHINA",
             portOfDischarge = row.portOfDischarge ?: "CHATTOGRAM SEAPORT",
@@ -1780,7 +1942,13 @@ object SampleData {
             flow = steps.mapIndexed { idx, (k, l) ->
                 val done = idx + 1 <= cur
                 val m = if (done) stepMeta[k] else null
-                WarehouseFlowStep(idx + 1, k, l, done = done, current = idx + 1 == cur, changedBy = m?.first, changedAt = m?.second, note = m?.third)
+                val papers = when (k) {
+                    "china_purchased" -> listOf("pi", "payment", "lc_copy", "tt_copy")
+                    "factory_pickup" -> listOf("factory_documents")
+                    "chittagong_arrived" -> listOf("pl")
+                    else -> emptyList()
+                }
+                WarehouseFlowStep(idx + 1, k, l, done = done, current = idx + 1 == cur, changedBy = m?.first, changedAt = m?.second, note = m?.third, papers = papers)
             },
             history = listOf(
                 WarehouseHistoryRow(3, "china_port_shipped", "China port shipped", "chittagong_arrived", "Chittagong arrived", "Vessel berthed at NCT jetty 3", "Kamal (C&F)", "2026-12-07 10:15"),
@@ -1900,17 +2068,18 @@ object SampleData {
     val warehouseLandedCost = WarehouseLandedCost(
         companyId = 1, companyName = "Tasnim Net Industry", currency = "BDT", lcFileId = 1,
         purchaseNumber = "PO-2026-041", lcNumber = "LC-2026-009", supplierName = "Ningbo Machinery Co.",
-        rate = "120.5000", goodsUsd = "35600.00", goodsBdt = "4289800.00", goodsFrom = "rate",
-        costs = "645000.00", total = "4934800.00", quantity = 24, perUnit = "205616.67",
+        // Same goods value (৳39,00,000) and China-to-BD costs (৳6,20,000) as PO-2026-041 shows.
+        rate = "120.0000", goodsUsd = "32500.00", goodsBdt = "3900000.00", goodsFrom = "rate",
+        costs = "620000.00", total = "4520000.00", quantity = 24, perUnit = "188333.33",
         appliedAt = null, canApply = true,
         lines = listOf(
-            WarehouseLandedCostLine(1, "duty", "Customs duty, AIT, ATV, RD", "cnf_agent", "C&F agent", "480000.00", "2026-12-07", "Chattogram custom bill"),
-            WarehouseLandedCostLine(2, "cnf", "C&F agent commission and clearing", "cnf_agent", "C&F agent", "85000.00", "2026-12-07", null),
+            WarehouseLandedCostLine(1, "duty", "Customs duty, AIT, ATV, RD", "cnf_agent", "C&F agent", "470000.00", "2026-12-07", "Chattogram custom bill"),
+            WarehouseLandedCostLine(2, "cnf", "C&F agent commission and clearing", "cnf_agent", "C&F agent", "70000.00", "2026-12-07", null),
             WarehouseLandedCostLine(3, "truck", "Truck fare", "owner", "Owner", "80000.00", "2026-12-08", "2 covered vans to Dhaka"),
         ),
         items = listOf(
-            WarehouseLandedCostItem("Circular Knitting Machine 30\"", 4, "87.18", "4302158.64", "1075539.66", "850000.00"),
-            WarehouseLandedCostItem("Positive Feeder Spare Kit", 20, "12.82", "632641.36", "31632.07", "25000.00"),
+            WarehouseLandedCostItem("Circular Knitting Machine 30\"", 4, "87.18", "3940512.82", "985128.21", "850000.00"),
+            WarehouseLandedCostItem("Positive Feeder Spare Kit", 20, "12.82", "579487.18", "28974.36", "25000.00"),
         ),
         kindOptions = listOf(
             LandedCostKindOption("bank", "Bank charges, LC commission, SWIFT", "bank"),
@@ -1948,13 +2117,23 @@ object SampleData {
         )
     }
 
-    fun warehouseSuppliers(q: String, companyId: Long? = null) = WarehouseSuppliersResponse(
-        totalPayable = "1100000.00",
-        supplierCount = 2,
-        suppliers = listOf(
-            SupplierRow(1, "Tasnim Net Industry", "BDT", 1, "Ningbo Machinery Co.", "Ningbo Machinery Ltd.", "+86 574 8888 1200", null, "900000.00"),
-            SupplierRow(2, "Noor Solar", "BDT", 2, "Shenzhen Solar Tech Ltd.", "Shenzhen Solar Tech", "+86 755 8899 2100", null, "200000.00"),
-        ).filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.name.contains(q, true)) },
+    // Every supplier of a running import, with the same due as its purchase order.
+    private val sampleSuppliers = listOf(
+        SupplierRow(1, "Tasnim Net Industry", "BDT", 1, "Ningbo Machinery Co.", "Ningbo Machinery Ltd.", "+86 574 8888 1200", null, "900000.00"),
+        SupplierRow(2, "Noor Solar", "BDT", 2, "Shenzhen Solar Tech Ltd.", "Shenzhen Solar Tech", "+86 755 8899 2100", null, "2180000.00"),
+        SupplierRow(1, "Tasnim Net Industry", "BDT", 4, "Guangzhou Textile Parts", "Guangzhou Textile Parts Co.", "+86 20 8765 4400", null, "200000.00"),
+        SupplierRow(3, "ZamZam International", "BDT", 3, "Yiwu Wholesale Supply", "Yiwu Supply Co.", "+86 579 8522 3300", null, "890000.00"),
+    )
+
+    fun warehouseSuppliers(q: String, companyId: Long? = null): WarehouseSuppliersResponse {
+        val list = sampleSuppliers.filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.name.contains(q, true)) }
+        return warehouseSuppliersOf(list, q, companyId)
+    }
+
+    private fun warehouseSuppliersOf(list: List<SupplierRow>, q: String, companyId: Long?) = WarehouseSuppliersResponse(
+        totalPayable = list.sumOf { it.balance.toBigDecimal() }.setScale(2).toPlainString(),
+        supplierCount = list.size,
+        suppliers = list,
         payments = listOf(
             WarehouseSupplierPaymentRow(1, "Tasnim Net Industry", "BDT", 1, "SPAY-2026-001", "Ningbo Machinery Co.", "1500000.00", "2026-12-02", "Bank Transfer", "LC-2026-009 Margin"),
             WarehouseSupplierPaymentRow(2, "Noor Solar", "BDT", 2, "SPAY-2026-002", "Shenzhen Solar Tech Ltd.", "400000.00", "2026-11-29", "Bank Transfer", "TT-7744"),

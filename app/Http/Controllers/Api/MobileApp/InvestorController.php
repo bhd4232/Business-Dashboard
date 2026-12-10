@@ -36,7 +36,15 @@ class InvestorController extends Controller
         $main = $summary[$currency] ?? [];
 
         $projects = $this->portfolio->projects($account);
-        $running = count(array_filter($projects, fn (array $row): bool => in_array($row['project']->status, ['open', 'running'], true)));
+        $live = array_values(array_filter($projects, fn (array $row): bool => in_array($row['project']->status, ['open', 'running'], true)));
+        $running = count($live);
+
+        // When the next profit can come (INV-005/011): profit is worked out when a project's cycle ends,
+        // so the soonest end date among the person's open and running projects.
+        $today = now()->toDateString();
+        $ending = collect($live)->filter(fn (array $row): bool => $row['project']->end_date !== null)
+            ->sortBy(fn (array $row): string => ($row['project']->end_date->toDateString() < $today ? '1' : '0').$row['project']->end_date->toDateString())
+            ->first();
 
         return response()->json([
             'ok' => true,
@@ -51,17 +59,33 @@ class InvestorController extends Controller
             'active_projects' => $running,
             'projects' => count($projects),
             'other_currencies' => array_values(array_diff(array_keys($summary), [$currency])),
+            'next_settlement' => $ending === null ? null : [
+                'project' => trim($ending['project']->project_code.' — '.$ending['project']->name, ' —'),
+                'end_date' => $ending['project']->end_date->toDateString(),
+            ],
         ]);
     }
 
     /** I2 My projects. */
     public function projects(Request $request): JsonResponse
     {
-        $rows = $this->portfolio->projects($this->account($request));
+        $account = $this->account($request);
+        $rows = $this->portfolio->projects($account);
+
+        // Profit per project (paid and still to pay), so each project card can show the person's own money (INV-008).
+        $profit = [];
+        foreach ($this->portfolio->payouts($account) as $payout) {
+            if ($payout['project_key'] !== null) {
+                $profit[$payout['project_key']] = ($profit[$payout['project_key']] ?? 0) + (float) $payout['profit_share_amount'];
+            }
+        }
 
         return response()->json([
             'ok' => true,
             'items' => array_map(fn (array $row): array => [
+                'key' => $row['company']->getKey().':'.$row['project']->getKey(),
+                'my_capital' => $this->money($row['my_capital'] ?? 0),
+                'my_profit' => $this->money($profit[$row['company']->getKey().':'.$row['project']->getKey()] ?? 0),
                 'id' => (int) $row['project']->getKey(),
                 'company_id' => (int) $row['company']->getKey(),
                 'company' => (string) $row['company_name'],
@@ -106,6 +130,10 @@ class InvestorController extends Controller
                     'revenue' => $this->money($figures['revenue']),
                     'net_profit' => $this->money($figures['net_profit']),
                     'investor_share_percent' => (float) $figures['investor_share_percent'],
+                    // For the plain "how your share was worked out" line (INV-005): the investors' part of the
+                    // profit, and the person's money as a share of all the capital in the project.
+                    'investor_pool' => $this->money($figures['investor_pool'] ?? 0),
+                    'my_capital_percent' => round((float) $figures['my_capital'] * 100 / max(0.01, (float) ($figures['capital_base'] ?? 0)), 2),
                     'units_bought' => (int) $figures['units_bought'],
                     'units_sold' => (int) $figures['units_sold'],
                     'units_in_stock' => (int) $figures['units_in_stock'],
@@ -124,6 +152,7 @@ class InvestorController extends Controller
                 'company' => (string) $row['company_name'],
                 'currency' => (string) $row['currency'],
                 'project' => $row['project'],
+                'project_key' => $row['project_key'],
                 'investment_amount' => $this->money($row['investment_amount']),
                 'profit_share_amount' => $this->money($row['profit_share_amount']),
                 'principal_returned' => $this->money($row['principal_returned']),
@@ -150,6 +179,7 @@ class InvestorController extends Controller
                 'type' => (string) $line['type'],
                 'label' => (string) $line['label'],
                 'project' => $line['project'],
+                'project_key' => $line['project_key'],
                 'company' => (string) $line['company_name'],
                 'currency' => (string) $line['currency'],
                 'amount' => $this->money($line['amount']),

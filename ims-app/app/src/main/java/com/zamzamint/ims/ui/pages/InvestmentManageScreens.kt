@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -103,6 +105,7 @@ fun InvestorsHubScreen(
     var submitted by rememberSaveable { mutableStateOf("") }
     var choosing by remember { mutableStateOf(false) }
     val canAdd = session.user.hasPermission("investments.manage")
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
     PageFrame(
         stringResource(R.string.investors_title), session, onBack,
@@ -115,6 +118,22 @@ fun InvestorsHubScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
+                        placeholder = { Text(stringResource(R.string.search_hint)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        // "Search" closes the keyboard so the matching person shows (CEO-012).
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { submitted = query; keyboard?.hide() }),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedContainerColor = Ims.Surface, focusedContainerColor = Ims.Surface),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                // While searching, the figures step aside so the results sit right under the box.
+                if (submitted.isBlank()) item {
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.investors_total),
@@ -125,18 +144,6 @@ fun InvestorsHubScreen(
                             BentoStat(rows.count { it.kycStatus == "pending" }.toString(), stringResource(R.string.kyc_waiting_short), Icons.Rounded.HourglassTop, Pastel.Amber),
                             BentoStat(rows.count { it.kycStatus == "not_submitted" || it.kycStatus == "rejected" }.toString(), stringResource(R.string.kyc_missing_short), Icons.Rounded.ErrorOutline, Pastel.Rose),
                         ),
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(22.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedContainerColor = Ims.Surface, focusedContainerColor = Ims.Surface),
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 // Investors by group, as a short 5-column table (owner, 2026-12-08).
@@ -228,7 +235,11 @@ fun InvestorFullScreen(
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) }
-                        d.phone?.let { Line(stringResource(R.string.investor_field_phone), it) }
+                        d.phone?.let {
+                            Line(stringResource(R.string.investor_field_phone), it)
+                            // Call / WhatsApp the investor in one tap (CEO-026).
+                            com.zamzamint.ims.ui.components.PhoneActions(it)
+                        }
                         d.email?.let { Line(stringResource(R.string.investor_field_email), it) }
                         d.investorId?.let { Line(stringResource(R.string.investor_field_id), it) }
                         if (d.isCompany) Line(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company))
@@ -238,9 +249,28 @@ fun InvestorFullScreen(
                         d.representativePhone?.let { Line(stringResource(R.string.investor_rep_phone), it) }
                         d.guardianName?.let { Line(stringResource(R.string.investor_field_guardian), it) }
                         d.dateOfBirth?.let { Line(stringResource(R.string.kyc_date_of_birth), it) }
-                        d.address?.let { Muted(it) }
-                        Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
+                        d.address?.let { Line(stringResource(R.string.investor_field_address), it) }
+                        if (d.payoutAccounts.isEmpty()) Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
                         if (d.company.isNotBlank()) Line(stringResource(R.string.company_label), d.company)
+                    }
+                }
+
+                // The payout accounts themselves, number masked to the last 4 digits (CEO-023).
+                if (d.payoutAccounts.isNotEmpty()) {
+                    SoftSection(stringResource(R.string.investor_bank_accounts))
+                    d.payoutAccounts.forEach { a ->
+                        SoftListRow(
+                            if (a.type == "mfs") Icons.Rounded.PhoneAndroid else Icons.Rounded.AccountBalance,
+                            when (a.status) { "approved" -> Pastel.Lime; "pending" -> Pastel.Amber; "rejected" -> Pastel.Rose; else -> Pastel.Neutral },
+                            listOfNotNull(a.provider.ifBlank { null }, a.numberMasked).joinToString("  "),
+                            subtitle = listOfNotNull(a.accountName, if (a.isDefault) stringResource(R.string.account_default) else null).joinToString(" · ").ifBlank { null },
+                            trailing = {
+                                StatusPill(
+                                    stringResource(when (a.status) { "approved" -> R.string.account_approved; "pending" -> R.string.account_pending; "rejected" -> R.string.account_rejected; else -> R.string.account_pending }),
+                                    when (a.status) { "approved" -> PillTone.Lime; "rejected" -> PillTone.Red; else -> PillTone.Amber }, compact = true,
+                                )
+                            },
+                        )
                     }
                 }
 
@@ -326,7 +356,7 @@ fun ProjectFullScreen(
     load: suspend () -> ProjectDetail,
     download: suspend (DocumentRow) -> File,
     onOpenInvestor: (companyId: Long, investorId: Long) -> Unit,
-    onWriteUpdate: () -> Unit,
+    onWriteUpdate: (projectId: Long) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenGroup: ((companyId: Long, groupId: Long) -> Unit)? = null,
@@ -371,12 +401,13 @@ fun ProjectFullScreen(
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { projectPill(p.status) }
-                        p.group?.let { Line(stringResource(R.string.project_group), it) }
+                        // The group already has its own row above when it can be opened (CEO-024: shown twice).
+                        if (p.groupId == null || onOpenGroup == null) p.group?.let { Line(stringResource(R.string.project_group), it) }
                         dates(p.startDate, p.endDate).takeIf { it.isNotBlank() }?.let { Line(stringResource(R.string.project_dates), it) }
                         if (p.company.isNotBlank()) Line(stringResource(R.string.company_label), p.company)
                     }
                 }
-                SoftListRow(Icons.Rounded.Campaign, Pastel.Lime, stringResource(R.string.project_write_update), subtitle = stringResource(R.string.project_write_update_note), onClick = onWriteUpdate)
+                SoftListRow(Icons.Rounded.Campaign, Pastel.Lime, stringResource(R.string.project_write_update), subtitle = stringResource(R.string.project_write_update_note), onClick = { onWriteUpdate(p.id) })
 
                 SoftSection(stringResource(R.string.investors_title))
                 if (p.investors.isEmpty()) Muted(stringResource(R.string.empty_list))

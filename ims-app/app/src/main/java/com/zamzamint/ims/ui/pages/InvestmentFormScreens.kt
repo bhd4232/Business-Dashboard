@@ -42,6 +42,7 @@ import com.zamzamint.ims.data.NewInvestor
 import com.zamzamint.ims.data.NewProject
 import com.zamzamint.ims.data.NomineeInput
 import com.zamzamint.ims.data.Session
+import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.components.BentoCard
 import com.zamzamint.ims.ui.components.LimeActionButton
 import com.zamzamint.ims.ui.components.PillTone
@@ -112,11 +113,39 @@ fun AddInvestorScreen(
 
             val isCompany = type == "company"
             val dobOk = dob.isBlank() || DateShape.matches(dob)
-            val ready = company.isNotBlank() && name.isNotBlank() && phone.length >= 11 && if (isCompany) {
-                licence.isNotBlank() && tin.isNotBlank() && repName.isNotBlank() && repDesignation.isNotBlank() && repNid.isNotBlank() && repPhone.length >= 11
-            } else {
-                nid.length >= 5 && dobOk && nomineesOk(nominees)
+
+            // Required fields carry a "*"; pressing Save on an unfinished form names what is missing (CEO-013).
+            var tried by rememberSaveable { mutableStateOf(false) }
+            val lName = stringResource(if (isCompany) R.string.investor_company_name else R.string.investor_field_name)
+            val lPhone = stringResource(R.string.investor_field_phone)
+            val lNid = stringResource(R.string.kyc_nid_number)
+            val lDob = stringResource(R.string.kyc_date_of_birth)
+            val lLicence = stringResource(R.string.investor_trade_licence)
+            val lTin = stringResource(R.string.investor_tin)
+            val lRepName = stringResource(R.string.investor_rep_name)
+            val lRepDesignation = stringResource(R.string.investor_rep_designation)
+            val lRepNid = stringResource(R.string.investor_rep_nid)
+            val lRepPhone = stringResource(R.string.investor_rep_phone)
+            val lCompany = stringResource(R.string.support_which_company)
+            val lNominees = stringResource(R.string.investor_nominees)
+            val missing = buildList {
+                if (company.isBlank()) add(lCompany)
+                if (name.isBlank()) add(lName)
+                if (phone.length < 11) add(lPhone)
+                if (isCompany) {
+                    if (licence.isBlank()) add(lLicence)
+                    if (tin.isBlank()) add(lTin)
+                    if (repName.isBlank()) add(lRepName)
+                    if (repDesignation.isBlank()) add(lRepDesignation)
+                    if (repNid.isBlank()) add(lRepNid)
+                    if (repPhone.length < 11) add(lRepPhone)
+                } else {
+                    if (nid.length < 5) add(lNid)
+                    if (!dobOk) add(lDob)
+                    if (!nomineesOk(nominees)) add(lNominees)
+                }
             }
+            fun req(label: String) = "$label *"
 
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -132,22 +161,22 @@ fun AddInvestorScreen(
                         type,
                     ) { type = it }
                 }
-                FormSection(stringResource(if (isCompany) R.string.investor_company_name else R.string.investor_field_name)) { PlainField(name, { name = it }) }
-                FormSection(stringResource(R.string.investor_field_phone)) { PlainField(phone, { phone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
+                FormSection(req(lName)) { PlainField(name, { name = it }) }
+                FormSection(req(lPhone)) { PlainField(phone, { phone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
 
                 if (isCompany) {
-                    FormSection(stringResource(R.string.investor_trade_licence)) { PlainField(licence, { licence = it.take(80) }) }
-                    FormSection(stringResource(R.string.investor_tin)) { PlainField(tin, { tin = it.take(40) }) }
+                    FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) }
+                    FormSection(req(lTin)) { PlainField(tin, { tin = it.take(40) }) }
                     PictureSlot(stringResource(R.string.paper_trade_licence), Icons.Rounded.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence)
                     PictureSlot(stringResource(R.string.paper_tin), Icons.Rounded.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin)
                     SoftSection(stringResource(R.string.investor_rep_title))
-                    FormSection(stringResource(R.string.investor_rep_name)) { PlainField(repName, { repName = it }) }
-                    FormSection(stringResource(R.string.investor_rep_designation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) }
-                    FormSection(stringResource(R.string.investor_rep_nid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) }
-                    FormSection(stringResource(R.string.investor_rep_phone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
+                    FormSection(req(lRepName)) { PlainField(repName, { repName = it }) }
+                    FormSection(req(lRepDesignation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) }
+                    FormSection(req(lRepNid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) }
+                    FormSection(req(lRepPhone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
                     PictureSlot(stringResource(R.string.paper_rep_nid), Icons.Rounded.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid)
                 } else {
-                    FormSection(stringResource(R.string.kyc_nid_number)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }) }
+                    FormSection(req(lNid)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }) }
                     PictureSlot(stringResource(R.string.kyc_nid_front), Icons.Rounded.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
                     PictureSlot(stringResource(R.string.kyc_nid_back), Icons.Rounded.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
                     FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
@@ -162,9 +191,13 @@ fun AddInvestorScreen(
                     NomineeEditor(nominees, options.maxNominees)
                 }
 
+                if (tried && missing.isNotEmpty()) {
+                    ErrorLine(stringResource(R.string.form_missing, missing.joinToString(", ")))
+                }
                 LimeActionButton(
                     stringResource(R.string.investor_add_save),
                     onClick = {
+                        if (missing.isNotEmpty()) { tried = true; return@LimeActionButton }
                         run {
                             suspend fun read(uris: List<Uri?>) = uris.filterNotNull().let { list ->
                                 if (list.isEmpty()) emptyList() else readPhotos(context, list)
@@ -187,7 +220,7 @@ fun AddInvestorScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = ready && !actions.busy,
+                    enabled = !actions.busy,
                 )
                 Spacer(Modifier.height(pageBottom()))
             }

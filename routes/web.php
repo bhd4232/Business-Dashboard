@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\PurchaseCsvController;
 use App\Http\Controllers\Admin\PurchaseDocumentController;
+use App\Http\Controllers\Admin\PurchasePaperController;
 use App\Http\Controllers\Admin\PushDeviceController;
 use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
@@ -739,6 +740,12 @@ Route::middleware('auth')
 Route::middleware('auth')
     ->get('/admin/purchases/{purchase}/documents/{type}', PurchaseDocumentController::class)
     ->name('purchases.documents');
+
+// Papers of an import's journey (LC / TT copy, factory documents), owner 2026-12-10.
+Route::middleware('auth')
+    ->get('/admin/purchases/{purchase}/papers/{attachment}', PurchasePaperController::class)
+    ->whereNumber('attachment')
+    ->name('purchases.papers');
 
 Route::middleware('auth')
     ->get('/admin/reports/export/{type}', ReportExportController::class)
