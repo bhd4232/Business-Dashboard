@@ -259,16 +259,17 @@ fun SwitchPill(text: String, on: Boolean) {
             .shadow(8.dp, CircleShape, ambientColor = Ims.Shadow, spotColor = Ims.Shadow)
             .clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Ims.InkSoft, Ims.Ink)))
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 13.dp, end = 3.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = if (on) Ims.Lime else Ims.Surface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Spacer(Modifier.width(10.dp))
+        // Sized like the ONLINE pill in references/ceo-four-tiles-final.png (2026-12-10).
+        Text(text, color = if (on) Ims.Lime else Ims.Surface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.width(9.dp))
         Box(
-            Modifier.width(46.dp).height(26.dp).clip(CircleShape).background(if (on) Ims.Lime else Ims.InkSoft).padding(3.dp),
+            Modifier.width(38.dp).height(22.dp).clip(CircleShape).background(if (on) Ims.Lime else Ims.InkSoft).padding(3.dp),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Ims.Surface))
+            Box(Modifier.size(16.dp).clip(CircleShape).background(Ims.Surface))
         }
     }
 }
@@ -466,50 +467,141 @@ fun Plate3D(
 }
 
 /**
- * One big octagon tile: title row, illustration, status line.
- * [hubCorner] (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) is cut deeper so the
- * round hub nests in it; [awayFromHub] pushes the title and the status to the outer side.
- * The illustration takes [artShare] of the tile's width, big as in the reference.
+ * The CEO home tile plate (owner's image `references/ceo-four-tiles-final.png`, 2026-12-10):
+ * an octagon with [cut] on every corner, and on the hub corner ([hubCorner]: 0 top-left,
+ * 1 top-right, 2 bottom-right, 3 bottom-left) a round recess of [hubRadius] around the hub,
+ * whose centre lies [gapX] / [gapY] outside that corner (half the gaps between the tiles).
+ */
+class HubTileShape(
+    private val cut: Dp,
+    private val hubCorner: Int,
+    private val hubRadius: Dp,
+    private val gapX: Dp,
+    private val gapY: Dp,
+    private val round: Dp = 14.dp,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val c = min(with(density) { cut.toPx() }, min(size.width, size.height) / 2.2f)
+        val w = size.width
+        val h = size.height
+        val base = roundedPolygon(
+            listOf(Offset(c, 0f), Offset(w - c, 0f), Offset(w, c), Offset(w, h - c), Offset(w - c, h), Offset(c, h), Offset(0f, h - c), Offset(0f, c)),
+            with(density) { round.toPx() },
+        )
+        if (hubCorner !in 0..3) return Outline.Generic(base)
+        val gx = with(density) { gapX.toPx() }
+        val gy = with(density) { gapY.toPx() }
+        val centre = when (hubCorner) {
+            0 -> Offset(-gx, -gy)
+            1 -> Offset(w + gx, -gy)
+            2 -> Offset(w + gx, h + gy)
+            else -> Offset(-gx, h + gy)
+        }
+        val r = with(density) { hubRadius.toPx() }
+        val hole = Path().apply { addOval(androidx.compose.ui.geometry.Rect(centre, r)) }
+        return Outline.Generic(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, base, hole))
+    }
+}
+
+/** The small two-colour title icons of the four CEO tiles (black body, lime detail), as in the owner's image. */
+enum class TileGlyph { Investment, Warehouse, Website, Office }
+
+@Composable
+fun TileGlyphIcon(glyph: TileGlyph, modifier: Modifier = Modifier) {
+    val green = Color(0xFF7CC417)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        fun rr(x: Float, y: Float, rw: Float, rh: Float, color: Color, r: Float = w * 0.05f) =
+            drawRoundRect(color, Offset(x * w, y * h), Size(rw * w, rh * h), androidx.compose.ui.geometry.CornerRadius(r))
+        when (glyph) {
+            TileGlyph.Investment -> {
+                // three rising bars and a green arrow going up
+                rr(0.04f, 0.66f, 0.24f, 0.30f, Ims.Ink)
+                rr(0.36f, 0.52f, 0.24f, 0.44f, Ims.Ink)
+                rr(0.68f, 0.36f, 0.24f, 0.60f, Ims.Ink)
+                val line = Path().apply {
+                    moveTo(0.04f * w, 0.50f * h); lineTo(0.36f * w, 0.28f * h); lineTo(0.54f * w, 0.36f * h); lineTo(0.82f * w, 0.12f * h)
+                }
+                drawPath(line, green, style = Stroke(w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawPath(Path().apply { moveTo(0.98f * w, 0.0f); lineTo(0.96f * w, 0.30f * h); lineTo(0.68f * w, 0.04f * h); close() }, green)
+            }
+            TileGlyph.Warehouse -> {
+                // house with a pitched roof and a lime roll-up door
+                drawPath(Path().apply {
+                    moveTo(0.5f * w, 0.04f * h); lineTo(0.99f * w, 0.44f * h); lineTo(0.88f * w, 0.44f * h); lineTo(0.88f * w, 0.96f * h)
+                    lineTo(0.12f * w, 0.96f * h); lineTo(0.12f * w, 0.44f * h); lineTo(0.01f * w, 0.44f * h); close()
+                }, Ims.Ink)
+                rr(0.29f, 0.50f, 0.42f, 0.46f, Ims.Lime, w * 0.02f)
+                rr(0.36f, 0.58f, 0.28f, 0.07f, Ims.Ink, w * 0.01f)
+                rr(0.36f, 0.72f, 0.28f, 0.07f, Ims.Ink, w * 0.01f)
+            }
+            TileGlyph.Website -> {
+                // shop front: awning, body, two lime windows
+                drawPath(Path().apply {
+                    moveTo(0.14f * w, 0.06f * h); lineTo(0.86f * w, 0.06f * h); lineTo(0.98f * w, 0.36f * h); lineTo(0.02f * w, 0.36f * h); close()
+                }, Ims.Ink)
+                rr(0.08f, 0.40f, 0.84f, 0.56f, Ims.Ink)
+                rr(0.18f, 0.52f, 0.26f, 0.26f, Ims.Lime, w * 0.02f)
+                rr(0.56f, 0.52f, 0.26f, 0.26f, Ims.Lime, w * 0.02f)
+            }
+            TileGlyph.Office -> {
+                // a ticked box and three list lines
+                rr(0.0f, 0.18f, 0.50f, 0.64f, Ims.Ink, w * 0.06f)
+                drawPath(Path().apply { moveTo(0.10f * w, 0.50f * h); lineTo(0.22f * w, 0.64f * h); lineTo(0.42f * w, 0.34f * h) }, Ims.Lime,
+                    style = Stroke(w * 0.08f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                listOf(0.28f, 0.47f, 0.66f).forEach { y -> rr(0.60f, y, 0.40f, 0.08f, Ims.Ink, w * 0.02f) }
+            }
+        }
+    }
+}
+
+/**
+ * One big CEO tile, laid out like the owner's image (`references/ceo-four-tiles-final.png`):
+ * the two-colour title icon and title on the side away from the hub, the big 3D art in the
+ * middle, the status pill(s) centred under it. [plateFrom] (0..1) is where the raised plate
+ * starts: the top row's plate starts lower, so the title floats above it and the art stands
+ * half out of it; the bottom row's plate holds everything. The plate's hub corner has a round
+ * recess of [hubRadius] for the hub ([gapX] / [gapY] = half the gaps between the tiles).
  */
 @Composable
 fun CommandTile(
     title: String,
-    titleIcon: ImageVector,
+    glyph: TileGlyph,
     illustration: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     art: String? = null,
     awayFromHub: Alignment.Horizontal = Alignment.CenterHorizontally,
     hubCorner: Int = -1,
-    hubCut: Dp = 34.dp,
-    artShare: Float = 0.6f,
+    hubRadius: Dp = 0.dp,
+    gapX: Dp = 0.dp,
+    gapY: Dp = 0.dp,
+    artShare: Float = 0.7f,
+    plateFrom: Float = 0f,
     status: @Composable () -> Unit,
 ) {
-    val cut = 34.dp
-    val shape = remember(hubCorner, hubCut) {
-        CutOctagonShape(
-            tl = if (hubCorner == 0) hubCut else cut,
-            tr = if (hubCorner == 1) hubCut else cut,
-            br = if (hubCorner == 2) hubCut else cut,
-            bl = if (hubCorner == 3) hubCut else cut,
-        )
-    }
-    Plate3D(shape, modifier.pressable(onClick)) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val artSize = maxWidth * artShare
-            Column(
-                Modifier.fillMaxSize().padding(top = 14.dp, bottom = 10.dp, start = 12.dp, end = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(Modifier.align(awayFromHub), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(titleIcon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IllustrationPuck(illustration, size = artSize / 1.18f, art = art)
-                Box(Modifier.align(awayFromHub)) { status() }
+    val shape = remember(hubCorner, hubRadius, gapX, gapY) { HubTileShape(30.dp, hubCorner, hubRadius, gapX, gapY) }
+    BoxWithConstraints(modifier.pressable(onClick)) {
+        val plateTop = maxHeight * plateFrom
+        Plate3D(shape, Modifier.fillMaxSize().padding(top = plateTop), depth = 7.dp, elevation = 16.dp) {}
+        val artSize = maxWidth * artShare
+        Column(
+            // Top row: the pill sits well above the plate's lower edge, clear of the hub (as in the image).
+            Modifier.fillMaxSize().padding(top = if (plateFrom > 0f) 2.dp else 20.dp, bottom = if (plateFrom > 0f) 38.dp else 18.dp, start = 12.dp, end = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.align(awayFromHub), verticalAlignment = Alignment.CenterVertically) {
+                TileGlyphIcon(glyph, Modifier.size(24.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            // The art fills what is left between the title and the pill, up to [artShare] of the width,
+            // so the title and the pills always keep their full size.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                IllustrationPuck(illustration, size = min(artSize.value, maxHeight.value).dp / 1.18f, art = art)
+            }
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) { status() }
         }
     }
 }
@@ -525,10 +617,10 @@ fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, size
         Canvas(Modifier.fillMaxSize()) {
             val c = center
             val r = this.size.minDimension * domeShare
-            // lime glow around and under the dome
+            // lime glow, strongest under the dome (the owner's image lights it from below)
             drawCircle(
-                Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.75f), Ims.Lime.copy(alpha = 0.25f), Color.Transparent), center = Offset(c.x, c.y + r * 0.2f), radius = this.size.minDimension / 2f),
-                radius = this.size.minDimension / 2f, center = Offset(c.x, c.y + r * 0.2f),
+                Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.55f), Ims.Lime.copy(alpha = 0.18f), Color.Transparent), center = Offset(c.x, c.y + r * 0.35f), radius = this.size.minDimension / 2f),
+                radius = this.size.minDimension / 2f, center = Offset(c.x, c.y + r * 0.35f),
             )
             // soft shadow under the dome
             drawCircle(
@@ -562,7 +654,7 @@ fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, size
         }
         val dome = size * (domeShare * 2f)
         Box(Modifier.size(dome).clip(CircleShape).pressable(onClick), contentAlignment = Alignment.Center) {
-            val hubText = if (size < 140.dp) 12.sp else 14.sp
+            val hubText = if (size < 140.dp) 12.sp else if (size < 170.dp) 14.sp else 15.sp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Crown(Modifier.size(width = dome * 0.34f, height = dome * 0.24f))
                 Spacer(Modifier.height(3.dp))

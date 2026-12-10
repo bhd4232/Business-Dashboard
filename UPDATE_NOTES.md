@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: the four CEO tiles like the owner's image
+
+- **Reason:** Owner (Bangla) gave the four-tiles image: compare it with the current home and, where it differs, rebuild it to match (3D art, every label in its exact place).
+- **Compared (render at 360 dp next to the image):** different before: straight deep hub cut (image: round recess), title inside the plate (image: top row title above the plate, art standing half out of it), pills pushed to the outer side (image: centred), bright In-Stock pill (image: pale dot pills), lime ONLINE pill (image: black pill with a lime switch), plain Material title icons (image: black + lime two-colour icons), smaller art and hub. All of these were changed. **Still different:** the 3D art is dark in the app and silver / light in the image. New image files are needed (prompts in `docs/mobile-app/IMAGE-PROMPTS.md`, same file names, no code change).
+- **Files:** `ui/components/Components.kt` (new `HubTileShape`, `TileGlyph` + `TileGlyphIcon`, `CommandTile` rebuilt with `plateFrom` / hub recess / centred status, slimmer `SwitchPill`, softer hub halo), `ui/home/HomeScreens.kt` (grid: tiles edge to edge, 10 dp / 22 dp channels, the hub placed where the plates meet, `TileLimePill`, `TileDotPill`); `docs/mobile-app/references/ceo-four-tiles-final.png` (the owner's image), `ceo-four-tiles-compare-2026-12-10.png` (side by side). The Website tile shows the switch pill only as a state; a tap opens the page as before (CEO-019 still holds: the page only reads).
+- **Verification:** `./gradlew assembleDebug` passes. No phone or emulator here (no KVM). The home was rendered at 360 × 800 dp with a temporary Robolectric screenshot test (not committed) in English and in Bangla (Bangla: the Warehouse pills wrap onto two lines; nothing overlaps). Check on the Nokia G10 against the image.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: clean CEO home, Approvals company tabs, All / New notifications (task D)
 
 - **Reason:** Owner (Bangla, voice) via `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`: remove clutter from the CEO side, keep the Soft Bento look.

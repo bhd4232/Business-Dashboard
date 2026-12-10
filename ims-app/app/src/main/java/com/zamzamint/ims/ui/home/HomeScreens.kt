@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +66,7 @@ import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.components.BentoCard
 import com.zamzamint.ims.ui.components.CommandHub
 import com.zamzamint.ims.ui.components.CommandTile
+import com.zamzamint.ims.ui.components.TileGlyph
 import com.zamzamint.ims.ui.components.GlassIconButton
 import com.zamzamint.ims.ui.components.HealthBars
 import com.zamzamint.ims.ui.components.HubConnectors
@@ -182,87 +185,135 @@ fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
 @Composable
 private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
     val soon = stringResource(R.string.soon)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
-        Spacer(Modifier.height(14.dp))
-        // On a narrow phone (Nokia G10: 360 dp) the hub is smaller, each tile's title and
-        // status sit on the side away from the hub, and the two warehouse pills stack.
-        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val narrow = maxWidth < 400.dp
-            // Everything follows the tile width, so the proportions match the reference image
-            // on any phone: the hub nests in the tiles' deep inner corners.
-            val tileWidth = (maxWidth - 14.dp) / 2
-            val hub = tileWidth * 0.82f
-            val hubCut = tileWidth * 0.33f
-            val ratio = if (narrow) 0.78f else 0.85f
-            val art = if (narrow) 0.56f else 0.6f
-            HubConnectors(Modifier.matchParentSize(), hubSize = hub)
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, bottom = LocalBarSpace.current)) {
+        Spacer(Modifier.height(10.dp))
+        // Laid out like the owner's image (references/ceo-four-tiles-final.png, 2026-12-10). Everything
+        // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
+        // narrow channel between the columns, a wider one between the rows, and the hub in the round
+        // recess where the four plates meet.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val gapX = 10.dp
+            val gapY = 22.dp
+            val tileWidth = (maxWidth - gapX) / 2
+            val topHeight = tileWidth / 0.80f
+            val bottomHeight = tileWidth / 0.74f
+            val hub = tileWidth * 0.92f
+            val recess = tileWidth * 0.43f
+            val halfX = gapX / 2
+            val halfY = gapY / 2
+            Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
                     CommandTile(
-                        stringResource(R.string.tile_investment), Icons.AutoMirrored.Rounded.TrendingUp, Icons.Rounded.Lock,
-                        onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_investment_safe",
-                        awayFromHub = Alignment.Start, artShare = art, hubCut = hubCut, hubCorner = 2,
-                    ) { StatusPill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), PillTone.Lime, big = !narrow) }
+                        stringResource(R.string.tile_investment), TileGlyph.Investment, Icons.Rounded.Lock,
+                        onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_investment_safe",
+                        awayFromHub = Alignment.Start, hubCorner = 2, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.66f, plateFrom = 0.42f,
+                    ) { TileLimePill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), true) }
                     CommandTile(
-                        stringResource(R.string.tile_warehouse), Icons.Rounded.Warehouse, Icons.Rounded.Warehouse,
-                        onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_warehouse",
-                        awayFromHub = Alignment.End, artShare = art, hubCut = hubCut, hubCorner = 3,
+                        stringResource(R.string.tile_warehouse), TileGlyph.Warehouse, Icons.Rounded.Warehouse,
+                        onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_warehouse",
+                        awayFromHub = Alignment.End, hubCorner = 3, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.8f, plateFrom = 0.42f,
                     ) {
                         if (home.warehouseInStock == null) {
                             StatusPill(soon, PillTone.Neutral)
                         } else {
-                            val inStock: @Composable () -> Unit = {
-                                StatusPill(stringResource(R.string.in_stock), if (home.warehouseInStock) PillTone.Lime else PillTone.Neutral, dot = true, compact = narrow)
-                            }
                             // Late or stuck imports turn the second pill red with a count (CEO-007).
                             val problems = home.health?.alerts.orEmpty().filter { it.key == "port_overdue" || it.key == "imports_late" }.sumOf { it.count }
-                            val inTransit: @Composable () -> Unit = {
-                                if (problems > 0) StatusPill(stringResource(R.string.late_pill, problems), PillTone.Red, dot = true, compact = narrow)
-                                else StatusPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) PillTone.Amber else PillTone.Neutral, dot = true, compact = narrow)
-                            }
-                            if (narrow) {
-                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { inStock(); inTransit() }
-                            } else {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { inStock(); inTransit() }
+                            // Two pale pills side by side, centred; they wrap only when a language makes them too wide.
+                            androidx.compose.foundation.layout.FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                TileDotPill(stringResource(R.string.in_stock), if (home.warehouseInStock) TileDot.Green else TileDot.Grey)
+                                if (problems > 0) TileDotPill(stringResource(R.string.late_pill, problems), TileDot.Red)
+                                else TileDotPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) TileDot.Amber else TileDot.Grey)
                             }
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
                     CommandTile(
-                        stringResource(R.string.tile_website), Icons.Rounded.Storefront, Icons.Rounded.Storefront,
-                        onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_website_store",
-                        awayFromHub = Alignment.Start, artShare = art, hubCut = hubCut, hubCorner = 1,
+                        stringResource(R.string.tile_website), TileGlyph.Website, Icons.Rounded.Storefront,
+                        onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_website_store",
+                        awayFromHub = Alignment.Start, hubCorner = 1, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.7f,
                     ) {
                         val online = home.websiteOnline
                         if (online == null) StatusPill(soon, PillTone.Neutral)
-                        // A plain status pill, not a switch: the Website page only reads (CEO-019).
-                        else StatusPill(stringResource(if (online) R.string.online else R.string.offline), if (online) PillTone.Lime else PillTone.Red, dot = true, compact = narrow)
+                        // The black ONLINE pill with the lime switch, as in the owner's image. It only shows the
+                        // state: a tap opens the Website page like the rest of the tile (the page only reads, CEO-019).
+                        else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
                     }
                     CommandTile(
-                        stringResource(R.string.tile_office), Icons.Rounded.Checklist, Icons.Rounded.MeetingRoom,
-                        onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).aspectRatio(ratio), art = "ill_office_room",
-                        awayFromHub = Alignment.End, artShare = art, hubCut = hubCut, hubCorner = 0,
+                        stringResource(R.string.tile_office), TileGlyph.Office, Icons.Rounded.MeetingRoom,
+                        onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_office_room",
+                        awayFromHub = Alignment.End, hubCorner = 0, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.72f,
                     ) {
-                        StatusPill(
+                        TileLimePill(
                             if (home.officePending > 0) stringResource(R.string.pending_count, home.officePending) else stringResource(R.string.all_done),
-                            if (home.officePending > 0) PillTone.Lime else PillTone.Neutral, big = !narrow,
+                            home.officePending > 0,
                         )
                     }
                 }
             }
-            CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) })
+            // The hub sits where the four plates meet (the rows differ in height, so it is placed, not centred).
+            HubConnectors(
+                Modifier.fillMaxWidth().height(hub).offset(y = topHeight + halfY - hub / 2),
+                hubSize = hub,
+            )
+            CommandHub(
+                stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) },
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = topHeight + halfY - hub / 2),
+            )
         }
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
         if (tools.isNotEmpty()) {
             Spacer(Modifier.height(22.dp))
-            Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
-            Spacer(Modifier.height(10.dp))
-            MoreWorkTiles(tools, onOpen)
+            Column(Modifier.padding(horizontal = 10.dp)) {
+                Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
+                Spacer(Modifier.height(10.dp))
+                MoreWorkTiles(tools, onOpen)
+            }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+private enum class TileDot(val dot: androidx.compose.ui.graphics.Color, val bg: androidx.compose.ui.graphics.Color) {
+    Green(Ims.Green, androidx.compose.ui.graphics.Color(0xFFEAF8CF)),
+    Amber(Ims.Amber, androidx.compose.ui.graphics.Color(0xFFFFF3C9)),
+    Red(Ims.Red, Ims.RedSoft),
+    Grey(Ims.TextMuted, Ims.SurfaceDim),
+}
+
+/** The lime pill of the Investment and Office tiles ("50K Pool", "3 Pending"), sized as in the owner's image; grey when [lime] is false. */
+@Composable
+private fun TileLimePill(text: String, lime: Boolean) {
+    Box(
+        Modifier
+            .shadow(if (lime) 6.dp else 1.dp, CircleShape, ambientColor = Ims.Lime, spotColor = Ims.Lime)
+            .clip(CircleShape)
+            .background(
+                if (lime) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime))
+                else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Ims.Surface, Ims.SurfaceDim)),
+            )
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/** The small pale pill with a coloured dot on the Warehouse tile (In-Stock / In-Transit), as in the owner's image. */
+@Composable
+private fun TileDotPill(text: String, tone: TileDot) {
+    Row(
+        Modifier.clip(CircleShape).background(tone.bg).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(tone.dot))
+        Spacer(Modifier.width(4.dp))
+        Text(text, color = Ims.Ink, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1)
     }
 }
 
