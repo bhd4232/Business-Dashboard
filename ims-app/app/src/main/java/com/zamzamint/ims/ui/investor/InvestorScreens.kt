@@ -200,9 +200,9 @@ private fun StatementRow(l: StatementLine) {
     val out = isMoneyOut(l.amount)
     MoneyRow(
         icon = when {
-            out -> Icons.Outlined.NorthEast
-            l.type == "profit" -> Icons.AutoMirrored.Outlined.TrendingUp
-            else -> Icons.Outlined.Savings
+            out -> FinIcons.ArrowUpRight
+            l.type == "profit" -> FinIcons.TrendUp
+            else -> FinIcons.Wallet
         },
         title = l.label,
         sub = l.project ?: l.company,
@@ -251,14 +251,14 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
             PetalCard(Modifier.fillMaxWidth().height(206.dp).graphicsLayer { scaleY = scale }) {
                 if (page == 0) {
                     BalanceCard(
-                        icon = Icons.Outlined.Savings, title = stringResource(R.string.inv_my_investment),
+                        icon = FinIcons.Wallet, title = stringResource(R.string.inv_my_investment),
                         label = stringResource(R.string.capital_at_work), amount = Money.full(h.capitalAtWork, h.currency), hidden = hidden, onEye = { hidden = !hidden },
                         leftLabel = stringResource(R.string.inv_active_projects), leftValue = stringResource(R.string.inv_active_of, h.activeProjects, maxOf(h.projects, h.activeProjects)),
                         rightLabel = stringResource(R.string.total_invested), rightValue = if (hidden) "••••" else Money.full(h.totalInvested, h.currency),
                     )
                 } else {
                     BalanceCard(
-                        icon = Icons.AutoMirrored.Outlined.TrendingUp, title = stringResource(R.string.inv_my_profit),
+                        icon = FinIcons.TrendUp, title = stringResource(R.string.inv_my_profit),
                         label = stringResource(R.string.profit_received), amount = Money.full(h.profitReceived, h.currency), hidden = hidden, onEye = { hidden = !hidden },
                         leftLabel = stringResource(R.string.profit_pending), leftValue = if (hidden) "••••" else Money.full(h.profitPending, h.currency),
                         rightLabel = stringResource(R.string.fin_paid_out), rightValue = if (hidden) "••••" else Money.full(h.paidOut, h.currency),
@@ -270,11 +270,11 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
 
         // Quick actions: two outline pills, the round "⋮" and the black "+".
         Row(sidePad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinePill(stringResource(R.string.projects_title), { onOpen(InvestorDest.Projects) }, Icons.Outlined.NorthEast)
-            OutlinePill(stringResource(R.string.fin_profit_short), { onOpen(InvestorDest.Payouts) }, Icons.Outlined.SouthWest)
-            OutlineCircle(Icons.Outlined.MoreVert, stringResource(R.string.nav_more), { onOpen(InvestorDest.More) })
+            OutlinePill(stringResource(R.string.projects_title), { onOpen(InvestorDest.Projects) }, FinIcons.ArrowUpRight)
+            OutlinePill(stringResource(R.string.fin_profit_short), { onOpen(InvestorDest.Payouts) }, FinIcons.ArrowDownLeft)
+            OutlineCircle(FinIcons.More, stringResource(R.string.nav_more), { onOpen(InvestorDest.More) })
             Spacer(Modifier.weight(1f))
-            BlackCircle(Icons.Outlined.Add, stringResource(R.string.request_new), { onOpen(InvestorDest.NewRequest) })
+            BlackCircle(FinIcons.Plus, stringResource(R.string.request_new), { onOpen(InvestorDest.NewRequest) })
         }
         Spacer(Modifier.height(18.dp))
 
@@ -282,8 +282,8 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
         WhiteSheet(Modifier.heightIn(min = 420.dp)) {
             SheetHeader(
                 stringResource(R.string.fin_transactions),
-                left = Icons.Outlined.Tune, onLeft = { filtering = !filtering }, leftOn = filtering || filter != 0,
-                right = Icons.Outlined.Search, onRight = { onOpen(InvestorDest.Statement) },
+                left = FinIcons.Filter, onLeft = { filtering = !filtering }, leftOn = filtering || filter != 0,
+                right = FinIcons.Search, onRight = { onOpen(InvestorDest.Statement) },
             )
             AnimatedVisibility(filtering) {
                 Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -329,7 +329,7 @@ private fun BalanceCard(
             Crossfade(hidden, label = "amount") { h -> AmountText(if (h) "৳ ••••••" else amount, 30.sp) }
             Spacer(Modifier.width(10.dp))
             Icon(
-                if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                if (hidden) FinIcons.EyeSlash else FinIcons.Eye,
                 contentDescription = stringResource(if (hidden) R.string.inv_show_amounts else R.string.inv_hide_amounts),
                 tint = Fin.Ink, modifier = Modifier.size(22.dp).clip(CircleShape).pressable(onEye),
             )
@@ -413,9 +413,9 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
 
         // ---- the figures card (the image's "Food / Healthcare / Electricity")
         FinCard(Modifier.fillMaxWidth(), padding = 14.dp) {
-            FigureLine(Icons.Outlined.Savings, stringResource(R.string.capital_at_work), Money.full(h.capitalAtWork, h.currency)) { onOpen(InvestorDest.Projects) }
-            FigureLine(Icons.Outlined.AccountBalanceWallet, stringResource(R.string.profit_pending), Money.full(h.profitPending, h.currency)) { onOpen(InvestorDest.Payouts) }
-            FigureLine(Icons.Outlined.Payments, stringResource(R.string.fin_paid_out), Money.full(h.paidOut, h.currency)) { onOpen(InvestorDest.Payouts) }
+            FigureLine(FinIcons.Wallet, stringResource(R.string.capital_at_work), Money.full(h.capitalAtWork, h.currency)) { onOpen(InvestorDest.Projects) }
+            FigureLine(FinIcons.Wallet, stringResource(R.string.profit_pending), Money.full(h.profitPending, h.currency)) { onOpen(InvestorDest.Payouts) }
+            FigureLine(FinIcons.Money, stringResource(R.string.fin_paid_out), Money.full(h.paidOut, h.currency)) { onOpen(InvestorDest.Payouts) }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -477,12 +477,12 @@ fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>
                     CardStack(projects, front) { front = it }
                     Spacer(Modifier.height(26.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        CircleAction(Icons.Outlined.Info, stringResource(R.string.inv_details), { onOpen(p) }, Modifier.weight(1f))
-                        CircleAction(Icons.Outlined.Payments, stringResource(R.string.fin_profit_short), { onDest(InvestorDest.Payouts) }, Modifier.weight(1f))
-                        CircleAction(Icons.Outlined.Description, stringResource(R.string.tile_documents), { onDest(InvestorDest.Documents) }, Modifier.weight(1f))
+                        CircleAction(FinIcons.Info, stringResource(R.string.inv_details), { onOpen(p) }, Modifier.weight(1f))
+                        CircleAction(FinIcons.Money, stringResource(R.string.fin_profit_short), { onDest(InvestorDest.Payouts) }, Modifier.weight(1f))
+                        CircleAction(FinIcons.Document, stringResource(R.string.tile_documents), { onDest(InvestorDest.Documents) }, Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(26.dp))
-                    BlackPill(stringResource(R.string.inv_open_project), { onOpen(p) }, Modifier.fillMaxWidth(), leading = Icons.Outlined.Work)
+                    BlackPill(stringResource(R.string.inv_open_project), { onOpen(p) }, Modifier.fillMaxWidth(), leading = FinIcons.Briefcase)
                     Spacer(Modifier.height(12.dp))
                     WhitePill(stringResource(R.string.inv_ask_project), { onDest(InvestorDest.AskQuestion) }, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(24.dp))
@@ -563,7 +563,7 @@ fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspen
                         Text(d.plan.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         dates(d.plan.startDate, d.plan.endDate).takeIf { it.isNotBlank() }?.let {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Fin.Muted, modifier = Modifier.size(14.dp))
+                                Icon(FinIcons.Calendar, contentDescription = null, tint = Fin.Muted, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(it, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp)
                             }
@@ -573,9 +573,9 @@ fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspen
                 d.figures?.let { f ->
                     FinCard(Modifier.fillMaxWidth(), padding = 14.dp) {
                         if (f.estimated) Row(Modifier.padding(start = 6.dp, bottom = 4.dp)) { FinPill(stringResource(R.string.estimated), Tone.Amber) }
-                        FigureLine(Icons.Outlined.Payments, stringResource(R.string.my_share), Money.full(f.myShare, currency)) {}
-                        FigureLine(Icons.AutoMirrored.Outlined.TrendingUp, stringResource(R.string.net_profit), Money.full(f.netProfit, currency)) {}
-                        FigureLine(Icons.Outlined.Savings, stringResource(R.string.revenue), Money.full(f.revenue, currency)) {}
+                        FigureLine(FinIcons.Money, stringResource(R.string.my_share), Money.full(f.myShare, currency)) {}
+                        FigureLine(FinIcons.TrendUp, stringResource(R.string.net_profit), Money.full(f.netProfit, currency)) {}
+                        FigureLine(FinIcons.Wallet, stringResource(R.string.revenue), Money.full(f.revenue, currency)) {}
                     }
                 }
                 d.plan.description?.takeIf { it.isNotBlank() }?.let { text ->
@@ -590,7 +590,7 @@ fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspen
                                 Box(
                                     Modifier.size(24.dp).clip(CircleShape).background(if (m.done) Fin.Ink else Fin.White).border(1.5.dp, if (m.done) Fin.Ink else Fin.Line, CircleShape),
                                     contentAlignment = Alignment.Center,
-                                ) { if (m.done) Icon(Icons.Outlined.Check, contentDescription = null, tint = Fin.White, modifier = Modifier.size(15.dp)) }
+                                ) { if (m.done) Icon(FinIcons.Check, contentDescription = null, tint = Fin.White, modifier = Modifier.size(15.dp)) }
                                 Spacer(Modifier.width(12.dp))
                                 Text(m.title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, modifier = Modifier.weight(1f))
                                 Text(prettyDate(m.doneOn ?: m.dueOn).orEmpty(), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp)
@@ -634,7 +634,7 @@ fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>,
                     DayGroups(rows, { it.paidAt }) { p ->
                         val paid = p.paymentStatus == "paid"
                         MoneyRow(
-                            icon = Icons.Outlined.Payments,
+                            icon = FinIcons.Money,
                             title = p.project ?: "—",
                             sub = stringResource(R.string.profit_share) + " " + Money.full(p.profitShare, p.currency),
                             date = shortDate(p.paidAt),
@@ -663,8 +663,8 @@ fun InvestorStatementScreen(session: Session, load: suspend () -> List<Statement
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(R.string.fin_search_statement), fontFamily = Urbanist, color = Fin.Muted) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = Fin.Ink) },
-                trailingIcon = if (query.isNotEmpty()) ({ Icon(Icons.Outlined.Close, contentDescription = null, tint = Fin.Muted, modifier = Modifier.clip(CircleShape).pressable { query = "" }.padding(6.dp)) }) else null,
+                leadingIcon = { Icon(FinIcons.Search, contentDescription = null, tint = Fin.Ink) },
+                trailingIcon = if (query.isNotEmpty()) ({ Icon(FinIcons.Close, contentDescription = null, tint = Fin.Muted, modifier = Modifier.clip(CircleShape).pressable { query = "" }.padding(6.dp)) }) else null,
                 singleLine = true,
                 shape = CircleShape,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -713,7 +713,7 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
                     if (rows.isEmpty()) EmptyNote()
                     DayGroups(rows, { it.createdAt }) { doc ->
                         MoneyRow(
-                            icon = Icons.Outlined.Description,
+                            icon = FinIcons.Document,
                             title = doc.label,
                             sub = listOf(doc.about, doc.company).filter { it.isNotBlank() }.joinToString(" · "),
                             date = null,
@@ -765,7 +765,7 @@ fun InvestorNotificationsScreen(session: Session, load: suspend () -> List<Notif
                     DayGroups(rows, { it.createdAt }) { n ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
                             Box {
-                                IconDisc(Icons.Outlined.Notifications, 46.dp)
+                                IconDisc(FinIcons.Bell, 46.dp)
                                 if (!n.read) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(Fin.Transfer).border(2.dp, Fin.White, CircleShape))
                             }
                             Spacer(Modifier.width(14.dp))
@@ -787,13 +787,13 @@ fun InvestorNotificationsScreen(session: Session, load: suspend () -> List<Notif
 
 /** The investor pages reached from Settings, besides the bottom bar. */
 private val investorServices = listOf(
-    Triple(InvestorDest.Feed, R.string.feed_title, Icons.Outlined.DynamicFeed),
-    Triple(InvestorDest.Requests, R.string.my_requests_title, Icons.Outlined.Forum),
-    Triple(InvestorDest.Agreements, R.string.home_tile_agreements, Icons.Outlined.FactCheck),
-    Triple(InvestorDest.Kyc, R.string.home_tile_kyc, Icons.Outlined.VerifiedUser),
-    Triple(InvestorDest.Support, R.string.my_support_title, Icons.Outlined.SupportAgent),
-    Triple(InvestorDest.Businesses, R.string.my_businesses_title, Icons.Outlined.Business),
-    Triple(InvestorDest.Account, R.string.my_account_title, Icons.Outlined.Badge),
+    Triple(InvestorDest.Feed, R.string.feed_title, FinIcons.Feed),
+    Triple(InvestorDest.Requests, R.string.my_requests_title, FinIcons.Chat),
+    Triple(InvestorDest.Agreements, R.string.home_tile_agreements, FinIcons.Task),
+    Triple(InvestorDest.Kyc, R.string.home_tile_kyc, FinIcons.Shield),
+    Triple(InvestorDest.Support, R.string.my_support_title, FinIcons.Chat),
+    Triple(InvestorDest.Businesses, R.string.my_businesses_title, FinIcons.Building),
+    Triple(InvestorDest.Account, R.string.my_account_title, FinIcons.User),
 )
 
 @Composable
@@ -814,17 +814,17 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
                     }
                 }
                 FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    MenuLine(Icons.Outlined.Payments, stringResource(R.string.tile_profit_history)) { onOpen(InvestorDest.Payouts) }
-                    MenuLine(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.fin_transactions)) { onOpen(InvestorDest.Statement) }
-                    MenuLine(Icons.Outlined.Description, stringResource(R.string.tile_documents)) { onOpen(InvestorDest.Documents) }
-                    MenuLine(Icons.Outlined.Notifications, stringResource(R.string.notifications_title)) { onOpen(InvestorDest.Notifications) }
+                    MenuLine(FinIcons.Money, stringResource(R.string.tile_profit_history)) { onOpen(InvestorDest.Payouts) }
+                    MenuLine(FinIcons.Receipt, stringResource(R.string.fin_transactions)) { onOpen(InvestorDest.Statement) }
+                    MenuLine(FinIcons.Document, stringResource(R.string.tile_documents)) { onOpen(InvestorDest.Documents) }
+                    MenuLine(FinIcons.Bell, stringResource(R.string.notifications_title)) { onOpen(InvestorDest.Notifications) }
                 }
                 FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
                     investorServices.forEach { (dest, label, icon) -> MenuLine(icon, stringResource(label)) { onOpen(dest) } }
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconDisc(Icons.Outlined.Language, 42.dp, fill = Fin.White)
+                        IconDisc(FinIcons.Global, 42.dp, fill = Fin.White)
                         Spacer(Modifier.width(14.dp))
                         Text(stringResource(R.string.language), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     }
@@ -840,8 +840,8 @@ fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignO
                     }
                 }
                 FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    MenuLine(Icons.Outlined.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
-                    MenuLine(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
+                    MenuLine(FinIcons.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
+                    MenuLine(FinIcons.Logout, stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
                 }
                 Spacer(Modifier.height(16.dp))
             }

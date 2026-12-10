@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-10 (latest) — IMS Android app: investor portal built exactly to the owner's image
+## 2026-12-10 (latest) — IMS Android app: investor icons redrawn like the owner's image
+
+Owner feedback (Bangla, with a crop of the image's bar next to ours): the bar icons in the image are premium thin-line icons, ours were heavy, beginner-level Material icons.
+
+- **New:** `ims-app/.../ui/investor/FinIcons.kt` — the investor side's own thin-line icons (24 grid, 1.5 stroke, round caps), with solid `…Fill` versions for the open bar tab (drawn with `Image`, so their white details stay white).
+- **Changed:** `FinBottomBar` (22 dp icons, 10.5 sp light-grey labels, black for the open tab, crossfade, soft shadow instead of a line); `MainActivity` bar tabs; every Material icon on the investor pages (`FinComponents.kt`, `InvestorScreens.kt`, `FinLook.kt`) swapped for its `FinIcons` match (only the small trend triangles stay).
+- **Note for other agents:** Compose's path parser needs arc flags separated by spaces (`a3 3 0 1 0 0 -6`, not `a3 3 0 100-6`); packed flags draw wrong shapes.
+- **Verification:** `./gradlew assembleDebug assembleRelease` passed; Robolectric screenshots of the bar (each tab open) and Home / Settings compared with the image.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-10 — IMS Android app: investor portal built exactly to the owner's image
 
 Owner request (Bangla): the 2026-12-09 investor redesign was "beginner level", did not match the references and had the colours wrong. The owner gave one image (`docs/mobile-app/references/investor-glass-reference.png`, a glass fintech app with Home, Analytics and Cards screens) and said it is the actual design, not a reference: colours, icons, text, layout, grid and animation the same; only the name ("ZamZam International") and concepts our site does not have (currency flags, card numbers, Visa, wallet, PIN) change.
 

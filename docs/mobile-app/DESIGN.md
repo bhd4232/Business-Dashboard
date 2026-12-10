@@ -133,6 +133,7 @@
 - **সব investor পেজ:** Feed, Requests, Agreements, KYC, Support, My businesses, My details-এর মতো শেয়ার্ড অংশ দিয়ে বানানো পেজগুলো `LocalFinLook` চালু থাকলে এই glass লুকে আঁকা হয় (`ui/investor/FinLook.kt`)। নতুন শেয়ার্ড অংশ বানালে Staff guard-এর পাশে Fin guard দিতে হবে।
 - Code: টোকেন `ui/theme/FinTheme.kt` (`Fin`, `Urbanist`), component `ui/investor/FinComponents.kt`, chart `ui/investor/FinCharts.kt`, screen `ui/investor/InvestorScreens.kt`। ছবি: `res/drawable-nodpi/inv_sky.webp` (আকাশ-মেঘ পটভূমি), `inv_petals.webp` (কার্ডের গোলাপি-কমলা পাপড়ি)। দুটোই এই repo-তে নিজে বানানো।
 - **Font:** Urbanist (SIL OFL, `ims-app/licenses/Urbanist-OFL.txt`), `res/font/urbanist_*.ttf`।
+- **Icon:** ছবির মতো পাতলা line icon — `ui/investor/FinIcons.kt` (24 grid, 1.5 stroke, গোল কোণ)। খোলা tab-এ একই icon-এর ভরাট কালো রূপ (`…Fill`, `Image` দিয়ে আঁকা)। Investor পেজে Material-এর মোটা icon ব্যবহার করা যাবে না; নতুন icon লাগলে `FinIcons`-এ একই ধাঁচে যোগ করতে হবে।
 
 ### রং
 

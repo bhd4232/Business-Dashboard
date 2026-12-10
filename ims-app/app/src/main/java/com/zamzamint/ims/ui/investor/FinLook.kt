@@ -178,7 +178,7 @@ fun FinLookListRow(
             }
             if (onClick != null) {
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Fin.Faint)
+                Icon(FinIcons.ChevronRight, contentDescription = null, tint = Fin.Faint)
             }
         }
     }
@@ -204,7 +204,7 @@ fun FinLookSection(text: String, modifier: Modifier) =
 fun FinLookEmpty(text: String) {
     FinLookCard(Modifier.fillMaxWidth(), null, PaddingValues(vertical = 28.dp, horizontal = 20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            IconDisc(Icons.Rounded.Search, 56.dp, fill = Fin.White)
+            IconDisc(FinIcons.Search, 56.dp, fill = Fin.White)
             Spacer(Modifier.size(10.dp))
             Text(text, color = Fin.Muted, fontFamily = Urbanist, fontSize = 15.sp, textAlign = TextAlign.Center)
         }
@@ -229,7 +229,7 @@ fun FinLookSearch(value: String, onValueChange: (String) -> Unit, hint: String, 
         value = value,
         onValueChange = onValueChange,
         placeholder = { Text(hint, color = Fin.Muted, fontFamily = Urbanist) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Fin.Ink) },
+        leadingIcon = { Icon(FinIcons.Search, contentDescription = null, tint = Fin.Ink) },
         singleLine = true,
         shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(

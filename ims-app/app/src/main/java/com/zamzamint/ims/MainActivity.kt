@@ -7,15 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Style
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
@@ -162,6 +153,7 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.GridView
 import com.zamzamint.ims.ui.investor.FinBottomBar
 import com.zamzamint.ims.ui.investor.FinTab
+import com.zamzamint.ims.ui.investor.FinIcons
 import com.zamzamint.ims.ui.investor.InvestorDashboard
 import com.zamzamint.ims.ui.investor.InvestorAnalytics
 import com.zamzamint.ims.ui.investor.InvestorAnalyticsScreen
@@ -305,11 +297,11 @@ private val staffErpTabs = listOf(
 // Investor bottom bar (owner, 2026-12-10, investor-glass-reference.png): five equal tabs —
 // Home, Analytics, Projects, Activity, Settings — the active one filled black (FinBottomBar).
 private val investorBar = listOf(
-    FinTab(Routes.Investor, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
-    FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, Icons.Outlined.Analytics, Icons.Filled.Analytics),
-    FinTab(Routes.MyProjects, R.string.projects_title, Icons.Outlined.Style, Icons.Filled.Style),
-    FinTab(Routes.Statement, R.string.inv_activity, Icons.Outlined.MonitorHeart, Icons.Filled.MonitorHeart),
-    FinTab(Routes.More, R.string.settings, Icons.Outlined.Settings, Icons.Filled.Settings),
+    FinTab(Routes.Investor, R.string.nav_home, FinIcons.Home, FinIcons.HomeFill),
+    FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, FinIcons.Chart, FinIcons.ChartFill),
+    FinTab(Routes.MyProjects, R.string.projects_title, FinIcons.Cards, FinIcons.CardsFill),
+    FinTab(Routes.Statement, R.string.inv_activity, FinIcons.Activity, FinIcons.ActivityFill),
+    FinTab(Routes.More, R.string.settings, FinIcons.Setting, FinIcons.SettingFill),
 )
 private val investorTabs = investorBar.map { Tab(it.route, it.label, it.icon) }
 

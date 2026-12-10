@@ -1,5 +1,7 @@
 package com.zamzamint.ims.ui.investor
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -133,7 +135,7 @@ fun FinFrame(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    RoundGlassButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onBack)
+                    RoundGlassButton(FinIcons.Back, stringResource(R.string.back), onBack)
                     Spacer(Modifier.width(12.dp))
                 }
                 Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -157,7 +159,7 @@ fun TabHeader(title: String, name: String, sample: Boolean, unread: Int, onBell:
 
 @Composable
 fun BellAndAvatar(name: String, unread: Int, onBell: () -> Unit, onAvatar: () -> Unit) {
-    RoundGlassButton(Icons.Outlined.Notifications, stringResource(R.string.nav_notifications), onBell, dot = unread > 0)
+    RoundGlassButton(FinIcons.Bell, stringResource(R.string.nav_notifications), onBell, dot = unread > 0)
     Spacer(Modifier.width(10.dp))
     Box(Modifier.pressable(onAvatar)) { Avatar(name, 48.dp) }
 }
@@ -381,7 +383,7 @@ fun DropPill(text: String, onClick: () -> Unit) {
     ) {
         Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.width(6.dp))
-        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(16.dp))
+        Icon(FinIcons.ChevronDown, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -549,7 +551,7 @@ fun MenuLine(icon: ImageVector, title: String, value: String? = null, danger: Bo
         Spacer(Modifier.width(14.dp))
         Text(title, color = if (danger) Fin.Transfer else Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         if (value != null) AmountText(value, 16.sp)
-        else if (!danger) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Fin.Faint)
+        else if (!danger) Icon(FinIcons.ChevronRight, contentDescription = null, tint = Fin.Faint)
     }
 }
 
@@ -577,7 +579,7 @@ fun FinPill(text: String, tone: Tone = Tone.Green) {
 fun InfoTip(text: String) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.size(34.dp).clip(CircleShape).pressable { open = true }, contentAlignment = Alignment.Center) {
-        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.fin_more_info), tint = Fin.Muted, modifier = Modifier.size(20.dp))
+        Icon(FinIcons.Info, contentDescription = stringResource(R.string.fin_more_info), tint = Fin.Muted, modifier = Modifier.size(20.dp))
     }
     if (open) {
         AlertDialog(
@@ -602,7 +604,7 @@ fun FinPasswordField(value: String, onChange: (String) -> Unit, label: String) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         trailingIcon = {
             Icon(
-                if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null, tint = Fin.Muted,
+                if (show) FinIcons.EyeSlash else FinIcons.Eye, contentDescription = null, tint = Fin.Muted,
                 modifier = Modifier.clip(CircleShape).pressable { show = !show }.padding(8.dp),
             )
         },
@@ -622,7 +624,7 @@ fun FinMessage(text: String, isError: Boolean) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (isError) Fin.RedSoft else Fin.GreenSoft).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle, contentDescription = null, tint = if (isError) Fin.Transfer else Fin.Income, modifier = Modifier.size(20.dp))
+        Icon(if (isError) FinIcons.Info else FinIcons.CheckCircle, contentDescription = null, tint = if (isError) Fin.Transfer else Fin.Income, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 14.sp)
     }
@@ -633,33 +635,48 @@ fun FinMessage(text: String, isError: Boolean) {
 /** One tab: outline icon when idle, filled icon when it is the open page. */
 data class FinTab(val route: String, val label: Int, val icon: ImageVector, val activeIcon: ImageVector)
 
-/** The plain white bar of the image: five equal tabs, the open one black and bold. */
+/**
+ * The plain white bar of the image: five equal tabs with thin line icons (FinIcons) and small light
+ * labels; the open tab shows its solid black icon and a black label. A soft shadow, no hard line.
+ */
 @Composable
 fun FinBottomBar(tabs: List<FinTab>, current: String?, badges: Map<String, Int>, onSelect: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Fin.White)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fin.Line.copy(alpha = 0.6f)))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 6.dp)) {
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(24.dp, RectangleShape, ambientColor = Fin.Shadow.copy(alpha = 0.10f), spotColor = Fin.Shadow.copy(alpha = 0.12f))
+            .background(Fin.White),
+    ) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 8.dp)) {
             tabs.forEach { tab ->
                 val on = tab.route == current
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable { onSelect(tab.route) }.padding(vertical = 4.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).pressable { onSelect(tab.route) }.padding(vertical = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box {
-                        Icon(if (on) tab.activeIcon else tab.icon, contentDescription = null, tint = if (on) Fin.Ink else Fin.Faint, modifier = Modifier.size(24.dp))
-                        if ((badges[tab.route] ?: 0) > 0 && !on) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp).size(7.dp).clip(CircleShape).background(Fin.Transfer))
+                    Box(Modifier.size(22.dp)) {
+                        Crossfade(on, animationSpec = tween(220), label = "tab") { active ->
+                            if (active) {
+                                Image(tab.activeIcon, contentDescription = null, modifier = Modifier.size(22.dp))
+                            } else {
+                                Icon(tab.icon, contentDescription = null, tint = BarGrey, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                        if ((badges[tab.route] ?: 0) > 0 && !on) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-1).dp).size(6.dp).clip(CircleShape).background(Fin.Transfer))
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        stringResource(tab.label), fontFamily = Urbanist, fontSize = 12.sp,
+                        stringResource(tab.label), fontFamily = Urbanist, fontSize = 10.5.sp, letterSpacing = 0.1.sp,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (on) Fin.Ink else Fin.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (on) Fin.Ink else BarGrey, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
     }
 }
+
+/** The light grey of the closed tabs in the image. */
+private val BarGrey = Color(0xFFA2A7AC)
 
 /** Padding for a page's scrolling column. */
 val PagePadding = PaddingValues(horizontal = 20.dp)
