@@ -26,7 +26,10 @@ object Ims {
     val LimeDeep = Color(0xFF5C8A00)      // lime that is readable on white (small icons, arrows)
     val Ink = Color(0xFF111311)
     val InkSoft = Color(0xFF2A2D2A)
-    val Background = Color(0xFFF5F6F2)
+    val Background = Color(0xFFF8F9FA)
+    // The plain white page (owner 2026-12-10): top and bottom of the soft vertical gradient.
+    val PageTop = Color(0xFFFAFAFB)
+    val PageBottom = Color(0xFFF3F4F5)
     val Surface = Color(0xFFFFFFFF)
     val SurfaceDim = Color(0xFFF0F1EC)
     val TextMuted = Color(0xFF5E625C)

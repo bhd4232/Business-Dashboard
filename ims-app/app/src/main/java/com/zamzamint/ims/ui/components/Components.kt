@@ -116,36 +116,11 @@ class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 1
 
 /** Soft near-white page with faint lime glows in the corners. */
 @Composable
-fun ImsBackground(modifier: Modifier = Modifier, plain: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+fun ImsBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     if (LocalFinLook.current) return FinLookBackground(modifier, content)
     if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
-    // The CEO home: clean neutral white, no lime wash (owner's image ceo-four-tiles-final.png, 2026-12-10).
-    if (plain) return Box(
-        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFAFAFB), Color(0xFFF3F4F5)))),
-        content = content,
-    )
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Ims.Background)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Ims.Lime.copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(0f, 0f), radius = size.width * 0.75f,
-                    ),
-                    radius = size.width * 0.75f, center = Offset(0f, 0f),
-                )
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Ims.Lime.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(size.width, size.height), radius = size.width * 0.8f,
-                    ),
-                    radius = size.width * 0.8f, center = Offset(size.width, size.height),
-                )
-            },
-        content = content,
-    )
+    // Plain white on every page (owner 2026-12-10, like references/ceo-four-tiles-final.png): no lime wash.
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ims.PageTop, Ims.PageBottom))), content = content)
 }
 
 /** Scales down a little while pressed: makes every card feel touchable. */
@@ -472,40 +447,161 @@ fun Plate3D(
     )
 }
 
+/** Points along the shorter arc around [c] from [from] to [to] (both at the same distance from [c]). */
+internal fun arcPoints(c: Offset, from: Offset, to: Offset, n: Int = 14): List<Offset> {
+    val r = (from - c).getDistance()
+    val a0 = kotlin.math.atan2(from.y - c.y, from.x - c.x)
+    var sweep = kotlin.math.atan2(to.y - c.y, to.x - c.x) - a0
+    while (sweep > Math.PI) sweep -= (2 * Math.PI).toFloat()
+    while (sweep < -Math.PI) sweep += (2 * Math.PI).toFloat()
+    return (0..n).map { i ->
+        val a = a0 + sweep * i / n
+        Offset(c.x + r * kotlin.math.cos(a), c.y + r * kotlin.math.sin(a))
+    }
+}
+
 /**
- * The CEO home tile plate (owner's image `references/ceo-four-tiles-final.png`, 2026-12-10):
- * an octagon with [cut] on every corner, and on the hub corner ([hubCorner]: 0 top-left,
- * 1 top-right, 2 bottom-right, 3 bottom-left) a round recess of [hubRadius] around the hub,
- * whose centre lies [gapX] / [gapY] outside that corner (half the gaps between the tiles).
+ * Where a straight plate edge meets the round hub recess through a rounded corner (fillet), as in
+ * the owner's image: the edge runs along y = [edgeY] (the plate on the side of [plateBelow]) and the
+ * recess is the circle ([c], [r]); the fillet has radius [f]. Returns (point on the edge, fillet
+ * centre, point on the circle); [left] picks the meeting point left of the circle's centre.
+ */
+internal fun filletOnHorizontalEdge(c: Offset, r: Float, edgeY: Float, plateBelow: Boolean, f: Float, left: Boolean): Triple<Offset, Offset, Offset> {
+    val fy = if (plateBelow) edgeY + f else edgeY - f
+    val dy = kotlin.math.abs(fy - c.y)
+    val dx = kotlin.math.sqrt(((r + f) * (r + f) - dy * dy).coerceAtLeast(0f))
+    val fc = Offset(if (left) c.x - dx else c.x + dx, fy)
+    val onCircle = c + (fc - c) * (r / (r + f))
+    return Triple(Offset(fc.x, edgeY), fc, onCircle)
+}
+
+/** The same for a vertical plate edge x = [edgeX] (the plate on the side of [plateRight]); [above] picks the point above the centre. */
+internal fun filletOnVerticalEdge(c: Offset, r: Float, edgeX: Float, plateRight: Boolean, f: Float, above: Boolean): Triple<Offset, Offset, Offset> {
+    val fx = if (plateRight) edgeX + f else edgeX - f
+    val dx = kotlin.math.abs(fx - c.x)
+    val dy = kotlin.math.sqrt(((r + f) * (r + f) - dx * dx).coerceAtLeast(0f))
+    val fc = Offset(fx, if (above) c.y - dy else c.y + dy)
+    val onCircle = c + (fc - c) * (r / (r + f))
+    return Triple(Offset(edgeX, fc.y), fc, onCircle)
+}
+
+/**
+ * The CEO home tile plate, shaped like the owner's image (`references/ceo-four-tiles-final.png`,
+ * 2026-12-10): cut outer corners — a bigger cut on the outer bottom corner — and, on the hub corner
+ * ([hubCorner]: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left), a round recess of
+ * [hubRadius] around the hub whose centre lies [gapX] / [gapY] outside that corner (half the
+ * channels between the tiles). Where the straight edges meet the recess the corner is rounded
+ * ([fillet]), so the channels flow smoothly into the ring around the hub.
  */
 class HubTileShape(
-    private val cut: Dp,
     private val hubCorner: Int,
     private val hubRadius: Dp,
     private val gapX: Dp,
     private val gapY: Dp,
-    private val round: Dp = 14.dp,
+    private val cut: Dp = 24.dp,
+    private val bigCutX: Dp = 34.dp,
+    private val bigCutY: Dp = 46.dp,
+    private val fillet: Dp = 18.dp,
+    private val round: Dp = 12.dp,
 ) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val c = min(with(density) { cut.toPx() }, min(size.width, size.height) / 2.2f)
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
         val w = size.width
         val h = size.height
-        val base = roundedPolygon(
-            listOf(Offset(c, 0f), Offset(w - c, 0f), Offset(w, c), Offset(w, h - c), Offset(w - c, h), Offset(c, h), Offset(0f, h - c), Offset(0f, c)),
-            with(density) { round.toPx() },
-        )
-        if (hubCorner !in 0..3) return Outline.Generic(base)
-        val gx = with(density) { gapX.toPx() }
-        val gy = with(density) { gapY.toPx() }
-        val centre = when (hubCorner) {
-            0 -> Offset(-gx, -gy)
-            1 -> Offset(w + gx, -gy)
-            2 -> Offset(w + gx, h + gy)
-            else -> Offset(-gx, h + gy)
+        // Built with the hub at the bottom-right, then mirrored into place.
+        val mirrorX = hubCorner == 0 || hubCorner == 3
+        val mirrorY = hubCorner == 0 || hubCorner == 1
+        val small = Offset(cut.toPx(), cut.toPx())
+        val big = Offset(bigCutX.toPx(), min(bigCutY.toPx(), h / 3f))
+        // The bigger cut is on the plate's outer bottom corner, wherever that lands after mirroring.
+        val bigAtBottomLeft = !mirrorY // canonical bottom-left is the outer bottom corner only when not flipped vertically
+        val cTL = if (!bigAtBottomLeft) big else small
+        val cBL = if (bigAtBottomLeft) big else small
+        val cTR = small
+        val c = Offset(w + gapX.toPx(), h + gapY.toPx())
+        val r = hubRadius.toPx()
+        val f = fillet.toPx()
+        val (t1, f1, h1) = filletOnVerticalEdge(c, r, w, plateRight = false, f = f, above = true)
+        val (t2, f2, h2) = filletOnHorizontalEdge(c, r, h, plateBelow = false, f = f, left = true)
+        val pts = mutableListOf<Pair<Offset, Boolean>>()
+        pts += Offset(0f, cTL.y) to true
+        pts += Offset(cTL.x, 0f) to true
+        pts += Offset(w - cTR.x, 0f) to true
+        pts += Offset(w, cTR.y) to true
+        pts += t1 to false
+        arcPoints(f1, t1, h1, 8).drop(1).forEach { pts += it to false }
+        arcPoints(c, h1, h2, 18).drop(1).forEach { pts += it to false }
+        arcPoints(f2, h2, t2, 8).drop(1).forEach { pts += it to false }
+        pts += Offset(cBL.x, h) to true
+        pts += Offset(0f, h - cBL.y) to true
+        val placed = pts.map { (p, rnd) -> Offset(if (mirrorX) w - p.x else p.x, if (mirrorY) h - p.y else p.y) to rnd }
+        Outline.Generic(roundedPath(placed, round.toPx()))
+    }
+}
+
+/** A closed path through [pts]; the points marked true get a soft rounded corner of [r], the others are passed straight through. */
+private fun roundedPath(pts: List<Pair<Offset, Boolean>>, r: Float): Path {
+    val path = Path()
+    fun towards(from: Offset, to: Offset, d: Float): Offset {
+        val v = to - from
+        val len = v.getDistance()
+        val t = if (len == 0f) 0f else min(d, len / 2f) / len
+        return from + v * t
+    }
+    pts.forEachIndexed { i, (p, round) ->
+        if (!round) {
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+            return@forEachIndexed
         }
-        val r = with(density) { hubRadius.toPx() }
-        val hole = Path().apply { addOval(androidx.compose.ui.geometry.Rect(centre, r)) }
-        return Outline.Generic(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, base, hole))
+        val prev = pts[(i + pts.size - 1) % pts.size].first
+        val next = pts[(i + 1) % pts.size].first
+        val a = towards(p, prev, r)
+        val b = towards(p, next, r)
+        if (i == 0) path.moveTo(a.x, a.y) else path.lineTo(a.x, a.y)
+        path.quadraticTo(p.x, p.y, b.x, b.y)
+    }
+    path.close()
+    return path
+}
+
+/**
+ * The lime light around the hub, as in the owner's image: it runs along the lower half of the ring
+ * around the hub and flows out along the top edges of the two lower plates (Website, Office),
+ * fading away, so the hub's light joins the tiles next to it. Drawn over the grid; [hubCenter] is the
+ * hub's centre, [recess] the ring radius, [gapX] / [gapY] half the channels, [fillet] the plates'
+ * rounded corner.
+ */
+@Composable
+fun HubGlow(modifier: Modifier, hubCenter: androidx.compose.ui.unit.DpOffset, recess: Dp, gapX: Dp, gapY: Dp, fillet: Dp = 18.dp, reach: Dp = 64.dp) {
+    Canvas(modifier) {
+        val c = Offset(hubCenter.x.toPx(), hubCenter.y.toPx())
+        val r = recess.toPx()
+        val f = fillet.toPx()
+        val edgeY = c.y + gapY.toPx()
+        val (tl, fl, hl) = filletOnHorizontalEdge(c, r, edgeY, plateBelow = true, f = f, left = true)
+        val (tr, fr, hr) = filletOnHorizontalEdge(c, r, edgeY, plateBelow = true, f = f, left = false)
+        val far = reach.toPx()
+        val pts = buildList {
+            add(Offset(tl.x - far, edgeY))
+            addAll(arcPoints(fl, tl, hl, 10))
+            addAll(arcPoints(c, hl, hr, 30).drop(1))
+            addAll(arcPoints(fr, hr, tr, 10).drop(1))
+            add(Offset(tr.x + far, edgeY))
+        }
+        val path = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+        val x0 = tl.x - far
+        val x1 = tr.x + far
+        val fadeL = (far / (x1 - x0)).coerceIn(0f, 0.5f)
+        listOf(12.dp.toPx() to 0.16f, 6.dp.toPx() to 0.32f, 3.dp.toPx() to 0.7f, 1.4.dp.toPx() to 1f).forEach { (width, alpha) ->
+            val lime = (if (width < 2.dp.toPx()) Ims.LimeBright else Ims.Lime).copy(alpha = alpha)
+            drawPath(
+                path,
+                Brush.horizontalGradient(
+                    0f to Color.Transparent, fadeL to lime, 1f - fadeL to lime, 1f to Color.Transparent,
+                    startX = x0, endX = x1,
+                ),
+                style = Stroke(width, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round),
+            )
+        }
     }
 }
 
@@ -623,7 +719,7 @@ fun CommandTile(
     plateFrom: Float = 0f,
     status: @Composable () -> Unit,
 ) {
-    val shape = remember(hubCorner, hubRadius, gapX, gapY) { HubTileShape(30.dp, hubCorner, hubRadius, gapX, gapY) }
+    val shape = remember(hubCorner, hubRadius, gapX, gapY) { HubTileShape(hubCorner, hubRadius, gapX, gapY) }
     BoxWithConstraints(modifier.pressable(onClick)) {
         val plateTop = maxHeight * plateFrom
         Slab3D(shape, Modifier.fillMaxSize().padding(top = plateTop), depth = 12.dp)

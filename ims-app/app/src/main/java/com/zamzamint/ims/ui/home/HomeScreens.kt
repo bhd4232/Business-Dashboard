@@ -70,6 +70,7 @@ import com.zamzamint.ims.ui.components.TileGlyph
 import com.zamzamint.ims.ui.components.GlassIconButton
 import com.zamzamint.ims.ui.components.HealthBars
 import com.zamzamint.ims.ui.components.HubConnectors
+import com.zamzamint.ims.ui.components.HubGlow
 import com.zamzamint.ims.ui.components.IllustrationPuck
 import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LimeAvatar
@@ -127,8 +128,7 @@ private fun PageColumn(
     showHeader: Boolean = true,
     body: @Composable () -> Unit,
 ) {
-    // The clean CEO home is plain white like the owner's image; other pages keep the lime wash.
-    ImsBackground(plain = !showHeader) {
+    ImsBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (showHeader) ScreenHeader(
                 title = title,
@@ -193,13 +193,13 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         // narrow channel between the columns, a wider one between the rows, and the hub in the round
         // recess where the four plates meet.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val gapX = 10.dp
-            val gapY = 22.dp
+            val gapX = 12.dp
+            val gapY = 12.dp
             val tileWidth = (maxWidth - gapX) / 2
             val topHeight = tileWidth / 0.72f
             val bottomHeight = tileWidth / 0.74f
             val hub = tileWidth * 0.92f
-            val recess = tileWidth * 0.40f
+            val recess = tileWidth * 0.37f
             val halfX = gapX / 2
             val halfY = gapY / 2
             Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
@@ -255,10 +255,12 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
                     }
                 }
             }
-            // The hub sits where the four plates meet (the rows differ in height, so it is placed, not centred).
-            HubConnectors(
-                Modifier.fillMaxWidth().height(hub).offset(y = topHeight + halfY - hub / 2),
-                hubSize = hub,
+            // The hub sits where the four plates meet (the rows differ in height, so it is placed, not centred);
+            // its lime light runs round the ring and out along the lower plates' edges.
+            HubGlow(
+                Modifier.matchParentSize(),
+                hubCenter = androidx.compose.ui.unit.DpOffset(maxWidth / 2, topHeight + halfY),
+                recess = recess, gapX = halfX, gapY = halfY, reach = tileWidth * 0.16f,
             )
             CommandHub(
                 stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) },

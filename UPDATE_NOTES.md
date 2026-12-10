@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: white pages, tile shape and hub light like the image
+
+- **Reason:** Owner (Bangla): white background on every page; the plate shape under the tiles must match the reference image exactly; the green light round Business Command must join the neighbouring tiles as in the image.
+- **Compared (zoomed reference vs render):** in the image the plates curve into the ring through rounded corners, the outer bottom corner has a bigger cut, both channels are equally narrow and the ring hugs the dome; the lime light hugs the dome's lower half and curves a short way into the channels along the lower plates. All of these now match.
+- **Files:** `ui/components/Components.kt` (`HubTileShape` rebuilt with fillets + bigger outer-bottom cut, `arcPoints` / fillet helpers, new `HubGlow`, `ImsBackground` plain white), `ui/components/SoftBento.kt` (`SoftBackground` plain white, `Soft.Page`), `ui/staff/StaffKit.kt` (`StaffBackground` plain white, `Staff.Page`), `ui/theme/Theme.kt` (`Ims.Background`, `PageTop`, `PageBottom`), `ui/home/HomeScreens.kt` (12 dp channels both ways, ring 0.37 of the tile width, `HubGlow` instead of the straight line). `CLAUDE.md` and `DESIGN.md` §9 updated: no lime wash any more. The investor look (`ui/investor/`) is unchanged.
+- **Verification:** `./gradlew assembleDebug` passes. Rendered with the temporary Robolectric screenshot (not committed): CEO home next to the image (`references/ceo-four-tiles-compare-2026-12-10.png`, updated) and the Approvals page on white. The Staff pages were not rendered (only their background colour changed). Check on the Nokia G10.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
 
 - **Reason:** Owner (Bangla), comparing the image again: the plate under the vault is fully 3D in the image but not in the app; Business Command is pure white in the image; the image is all white while the app is white + green; on Warehouse the In-Stock pill went outside its plate.

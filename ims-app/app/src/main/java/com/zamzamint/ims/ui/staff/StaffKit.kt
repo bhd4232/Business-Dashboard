@@ -72,7 +72,7 @@ import com.zamzamint.ims.ui.components.pressable
  */
 
 object Staff {
-    val Page = Color(0xFFEDF0EA)
+    val Page = Color(0xFFF5F6F7)
     val PageSoft = Color(0xFFF4F6F1)
     val Lime = Color(0xFFDDF37E)
     val LimeStrong = Color(0xFFCDEB5C)
@@ -124,21 +124,9 @@ private val CardShape = RoundedCornerShape(28.dp)
 /** Page with a soft lime wash in the top-left and a white glow top-right. */
 @Composable
 fun StaffBackground(content: @Composable BoxScope.() -> Unit) {
+    // Plain white on every page (owner 2026-12-10): no lime wash on the Staff side either.
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(Staff.Page)
-            .drawBehind {
-                val w = size.width
-                drawCircle(
-                    Brush.radialGradient(listOf(Staff.Lime.copy(alpha = 0.55f), Color.Transparent), Offset(w * 0.1f, -w * 0.1f), w * 0.95f),
-                    radius = w * 0.95f, center = Offset(w * 0.1f, -w * 0.1f),
-                )
-                drawCircle(
-                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), Color.Transparent), Offset(w, 0f), w * 0.6f),
-                    radius = w * 0.6f, center = Offset(w, 0f),
-                )
-            },
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFAFAFB), Color(0xFFF3F4F5)))),
         content = content,
     )
 }
