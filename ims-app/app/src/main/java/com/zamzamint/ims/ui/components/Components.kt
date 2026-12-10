@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -115,9 +116,14 @@ class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 1
 
 /** Soft near-white page with faint lime glows in the corners. */
 @Composable
-fun ImsBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun ImsBackground(modifier: Modifier = Modifier, plain: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     if (LocalFinLook.current) return FinLookBackground(modifier, content)
     if (LocalStaffLook.current) return StaffLookBackground(modifier, content)
+    // The CEO home: clean neutral white, no lime wash (owner's image ceo-four-tiles-final.png, 2026-12-10).
+    if (plain) return Box(
+        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFAFAFB), Color(0xFFF3F4F5)))),
+        content = content,
+    )
     Box(
         modifier
             .fillMaxSize()
@@ -503,6 +509,42 @@ class HubTileShape(
     }
 }
 
+/**
+ * The thick white 3D slab under each CEO tile (owner 2026-12-10: "the space the vault stands on is
+ * full 3D"): a soft wide shadow, a white side of [depth] that follows every edge and chamfer of
+ * [shape] (drawn as the face pushed down step by step), a pearl-white top face, a bright bevel on
+ * its upper edge and a soft shade on its lower edge.
+ */
+@Composable
+fun Slab3D(shape: Shape, modifier: Modifier = Modifier, depth: Dp = 12.dp) {
+    Box(
+        modifier
+            .shadow(22.dp, shape, ambientColor = Color(0xFF2A3340).copy(alpha = 0.30f), spotColor = Color(0xFF2A3340).copy(alpha = 0.28f))
+            .drawBehind {
+                val d = depth.toPx()
+                val faceSize = Size(size.width, size.height - d)
+                val face = shape.createOutline(faceSize, layoutDirection, this).toPath()
+                // the white side: the face pushed down one pixel at a time, lighter at the top
+                val steps = d.toInt().coerceAtLeast(1)
+                for (i in steps downTo 1) {
+                    val t = i / steps.toFloat()
+                    val side = androidx.compose.ui.graphics.lerp(Color(0xFFF1F3F5), Color(0xFFD5DAE0), t)
+                    translate(top = i.toFloat()) { drawPath(face, side) }
+                }
+                // a thin darker line where the side meets the floor
+                translate(top = d) { drawPath(face, Color(0xFFC9CED5), style = Stroke(1.dp.toPx())) }
+                // the top face: pearl white
+                drawPath(face, Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFBFC), Color(0xFFF2F4F6)), endY = faceSize.height))
+                drawPath(
+                    face,
+                    Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), center = Offset(size.width * 0.35f, 0f), radius = size.width * 0.9f),
+                )
+                // bevel: bright on the upper edge, soft shade on the lower edge
+                drawPath(face, Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.6f), Color(0xFFDCE0E5)), endY = faceSize.height), style = Stroke(2.5.dp.toPx()))
+            },
+    )
+}
+
 /** The small two-colour title icons of the four CEO tiles (black body, lime detail), as in the owner's image. */
 enum class TileGlyph { Investment, Warehouse, Website, Office }
 
@@ -584,11 +626,11 @@ fun CommandTile(
     val shape = remember(hubCorner, hubRadius, gapX, gapY) { HubTileShape(30.dp, hubCorner, hubRadius, gapX, gapY) }
     BoxWithConstraints(modifier.pressable(onClick)) {
         val plateTop = maxHeight * plateFrom
-        Plate3D(shape, Modifier.fillMaxSize().padding(top = plateTop), depth = 7.dp, elevation = 16.dp) {}
+        Slab3D(shape, Modifier.fillMaxSize().padding(top = plateTop), depth = 12.dp)
         val artSize = maxWidth * artShare
         Column(
             // Top row: the pill sits well above the plate's lower edge, clear of the hub (as in the image).
-            Modifier.fillMaxSize().padding(top = if (plateFrom > 0f) 2.dp else 20.dp, bottom = if (plateFrom > 0f) 38.dp else 18.dp, start = 12.dp, end = 12.dp),
+            Modifier.fillMaxSize().padding(top = if (plateFrom > 0f) 2.dp else 20.dp, bottom = if (plateFrom > 0f) 50.dp else 26.dp, start = 12.dp, end = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.align(awayFromHub), verticalAlignment = Alignment.CenterVertically) {
@@ -617,40 +659,35 @@ fun CommandHub(line1: String, line2: String, modifier: Modifier = Modifier, size
         Canvas(Modifier.fillMaxSize()) {
             val c = center
             val r = this.size.minDimension * domeShare
-            // lime glow, strongest under the dome (the owner's image lights it from below)
-            drawCircle(
-                Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.55f), Ims.Lime.copy(alpha = 0.18f), Color.Transparent), center = Offset(c.x, c.y + r * 0.35f), radius = this.size.minDimension / 2f),
-                radius = this.size.minDimension / 2f, center = Offset(c.x, c.y + r * 0.35f),
+            // a soft lime light spilling out under the dome (no solid green ring: the dome is pure white)
+            drawOval(
+                Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.55f), Ims.Lime.copy(alpha = 0.12f), Color.Transparent), center = Offset(c.x, c.y + r * 0.62f), radius = r * 1.05f),
+                topLeft = Offset(c.x - r * 1.15f, c.y + r * 0.05f), size = Size(r * 2.3f, r * 1.25f),
             )
-            // soft shadow under the dome
+            // soft grey drop shadow
             drawCircle(
-                Brush.radialGradient(listOf(Ims.Shadow.copy(alpha = 0.35f), Color.Transparent), center = Offset(c.x, c.y + r * 0.32f), radius = r * 1.25f),
-                radius = r * 1.25f, center = Offset(c.x, c.y + r * 0.32f),
+                Brush.radialGradient(listOf(Color(0xFF2A3340).copy(alpha = 0.22f), Color.Transparent), center = Offset(c.x, c.y + r * 0.22f), radius = r * 1.28f),
+                radius = r * 1.28f, center = Offset(c.x, c.y + r * 0.22f),
             )
-            // glowing lime rim the dome stands on
+            // the thin glowing lime line along the lower edge
             drawCircle(
-                Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime, Ims.LimeDeep), startY = c.y - r, endY = c.y + r * 1.2f),
-                radius = r * 1.07f, center = Offset(c.x, c.y + r * 0.11f),
+                Brush.verticalGradient(listOf(Color.Transparent, Ims.LimeBright.copy(alpha = 0.9f), Ims.Lime), startY = c.y + r * 0.35f, endY = c.y + r * 1.04f),
+                radius = r * 1.025f, center = Offset(c.x, c.y + r * 0.04f),
             )
-            // the pearl-white dome
+            // the pure white dome, only a whisper of grey at its rim
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color.White, Color(0xFFF5F7F2), Color(0xFFDCE1D5)),
-                    center = Offset(c.x - r * 0.25f, c.y - r * 0.45f), radius = r * 1.65f,
+                    listOf(Color.White, Color.White, Color(0xFFF4F5F6), Color(0xFFE6E9EC)),
+                    center = Offset(c.x - r * 0.15f, c.y - r * 0.30f), radius = r * 1.45f,
                 ),
-                radius = r, center = c,
-            )
-            // shade on the lower part of the dome
-            drawCircle(
-                Brush.verticalGradient(listOf(Color.Transparent, Ims.Shadow.copy(alpha = 0.10f)), startY = c.y + r * 0.2f, endY = c.y + r),
                 radius = r, center = c,
             )
             // glossy highlight on top
             drawOval(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0f)), startY = c.y - r * 0.92f, endY = c.y - r * 0.35f),
-                topLeft = Offset(c.x - r * 0.58f, c.y - r * 0.92f), size = Size(r * 1.16f, r * 0.6f),
+                Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), startY = c.y - r * 0.95f, endY = c.y - r * 0.30f),
+                topLeft = Offset(c.x - r * 0.62f, c.y - r * 0.95f), size = Size(r * 1.24f, r * 0.65f),
             )
-            drawCircle(Color.White.copy(alpha = 0.9f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+            drawCircle(Color.White, radius = r, center = c, style = Stroke(1.5.dp.toPx()))
         }
         val dome = size * (domeShare * 2f)
         Box(Modifier.size(dome).clip(CircleShape).pressable(onClick), contentAlignment = Alignment.Center) {

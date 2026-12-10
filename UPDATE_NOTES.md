@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
+
+- **Reason:** Owner (Bangla), comparing the image again: the plate under the vault is fully 3D in the image but not in the app; Business Command is pure white in the image; the image is all white while the app is white + green; on Warehouse the In-Stock pill went outside its plate.
+- **Changed:** `ui/components/Components.kt`: new `Slab3D` (thick white side drawn by pushing the face down, bevel, wide soft shadow) used by `CommandTile`; `CommandHub` dome pure white with a thin lime glow line and a lime light spill under it (no solid ring; also seen on the sign-in and "coming soon" screens); `ImsBackground(plain = true)` neutral white; top-row pills 50 dp above the plate's edge. `ui/home/HomeScreens.kt`: the CEO home uses the plain background, smaller dot pills (10 sp), recess 0.40 of the tile width, top row height = width / 0.72.
+- **Verification:** `./gradlew assembleDebug` passes. Rendered at 360 × 800 dp with the temporary Robolectric screenshot (not committed), English and Bangla, next to the image: `docs/mobile-app/references/ceo-four-tiles-compare-2026-12-10.png` (updated). Check on the Nokia G10.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: the four CEO tiles like the owner's image
 
 - **Reason:** Owner (Bangla) gave the four-tiles image: compare it with the current home and, where it differs, rebuild it to match (3D art, every label in its exact place).

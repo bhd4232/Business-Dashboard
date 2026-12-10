@@ -127,7 +127,8 @@ private fun PageColumn(
     showHeader: Boolean = true,
     body: @Composable () -> Unit,
 ) {
-    ImsBackground {
+    // The clean CEO home is plain white like the owner's image; other pages keep the lime wash.
+    ImsBackground(plain = !showHeader) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (showHeader) ScreenHeader(
                 title = title,
@@ -195,10 +196,10 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
             val gapX = 10.dp
             val gapY = 22.dp
             val tileWidth = (maxWidth - gapX) / 2
-            val topHeight = tileWidth / 0.80f
+            val topHeight = tileWidth / 0.72f
             val bottomHeight = tileWidth / 0.74f
             val hub = tileWidth * 0.92f
-            val recess = tileWidth * 0.43f
+            val recess = tileWidth * 0.40f
             val halfX = gapX / 2
             val halfY = gapY / 2
             Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
@@ -308,12 +309,12 @@ private fun TileLimePill(text: String, lime: Boolean) {
 @Composable
 private fun TileDotPill(text: String, tone: TileDot) {
     Row(
-        Modifier.clip(CircleShape).background(tone.bg).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.clip(CircleShape).background(tone.bg).padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(tone.dot))
+        Box(Modifier.size(6.dp).clip(CircleShape).background(tone.dot))
         Spacer(Modifier.width(4.dp))
-        Text(text, color = Ims.Ink, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1)
+        Text(text, color = Ims.Ink, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, maxLines = 1)
     }
 }
 
