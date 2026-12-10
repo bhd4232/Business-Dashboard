@@ -2,6 +2,8 @@
 
 ### Added
 
+- **IMS app: Command Center plan and Groups status filter (owner 2026-12-10).** The CEO home no longer shows company chips (every tile is for all companies). On Groups, tapping Running / Open / Closed (the summary tiles or the new chips) shows only those groups. The owner's full Command Center wishes are in `docs/mobile-app/COMMAND-CENTER-PLAN.md`, with task prompts for the helper agents in `docs/mobile-app/agent-prompts/`.
+
 - **IMS app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6, 2026-12-08).** Built from the ERP & Trade Portal's own services (`PurchaseWorkflowService`, `LcFile`, `LcFileService`, `LandedCostService`, `Shipment`, `Container`, `Supplier`, `SupplierPayment`) with zero invented business rules:
   - **Warehouse Center (W1):** CEO home's Warehouse tile opens the new Warehouse Center with a Soft Bento summary (in transit, at port, open LC, stock items), active import journey previews, and tiles for Imports, LC files, Shipments, Stock (existing Inventory page), and Suppliers (Staff ERP Home's Inventory & Purchasing tiles stay unchanged).
   - **Imports & Executive Journey Map (W2):** Import list with 8-step progress and filters (`In transit`, `At port`, `Received`, `All`). Import detail follows the owner-approved executive layout (`docs/mobile-app/references/warehouse-journey-approved.jpg`): botanical lime-to-emerald hero progress card, frosted pill tabs (`Journey`, `LC & Docs`, `Landed Cost`), editorial vertical numbered stage stepper (`01`–`08`) with an embedded minimalist China → Chattogram → Dhaka vector route map, floating advance pill bar (confirmation with note via `PurchaseWorkflowService::transition()`), cancel action, and PI / CI / PL PDF downloads (`rememberWhPdfOpener`).

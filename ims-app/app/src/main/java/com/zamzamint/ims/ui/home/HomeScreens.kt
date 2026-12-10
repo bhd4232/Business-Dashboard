@@ -148,9 +148,9 @@ enum class CeoArea {
 @Composable
 fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (CeoArea) -> Unit) {
     PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo) {
-        Loadable(load, onSignedOut, reloadKey = CompanyFilter.selected ?: 0L) { home ->
+        Loadable(load, onSignedOut) { home ->
+            // No company chips on the Command Center home (owner 2026-12-10): every tile is for all companies.
             Column {
-                CompanyPicker(home.companyOptions, home.selectedCompany)
                 CeoBody(home, onOpen)
             }
         }

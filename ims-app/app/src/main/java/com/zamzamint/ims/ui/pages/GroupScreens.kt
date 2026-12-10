@@ -143,10 +143,14 @@ fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedO
     val pins = remember(session.user.id) { GroupPins(context, session.user.id) }
     var pinned by remember { mutableStateOf(pins.all()) }
     var timeline by rememberSaveable { mutableStateOf(false) }
+    // Tapping Running / Open / Closed shows only those groups (owner 2026-12-10); tap again for all.
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    fun pick(s: String) { status = if (status == s) null else s }
 
     PageFrame(stringResource(R.string.groups_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut) { all ->
-            val rows = all.sortedByDescending { pinKey(it.companyId, it.id) in pinned }
+            val everyGroup = all.sortedByDescending { pinKey(it.companyId, it.id) in pinned }
+            val rows = everyGroup.filter { status == null || it.status == status }
             val currency = rows.firstOrNull()?.currency ?: "BDT"
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -155,13 +159,13 @@ fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedO
             ) {
                 item {
                     BentoSummary(
-                        value = Money.short(rows.filter { it.status != "closed" }.fold(BigDecimal.ZERO) { a, g -> a + amount(g.activeDeposits) }.toPlainString(), currency),
+                        value = Money.short(everyGroup.filter { it.status != "closed" }.fold(BigDecimal.ZERO) { a, g -> a + amount(g.activeDeposits) }.toPlainString(), currency),
                         label = stringResource(R.string.groups_money_label),
                         icon = Icons.Rounded.Groups,
                         stats = listOf(
-                            BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.group_running), Icons.Rounded.PlayCircle, Pastel.Lime),
-                            BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.group_open), Icons.Rounded.Savings, Pastel.Amber),
-                            BentoStat(rows.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), Icons.Rounded.Lock, Pastel.Neutral),
+                            BentoStat(everyGroup.count { it.status == "running" }.toString(), stringResource(R.string.group_running), Icons.Rounded.PlayCircle, Pastel.Lime) { pick("running") },
+                            BentoStat(everyGroup.count { it.status == "open" }.toString(), stringResource(R.string.group_open), Icons.Rounded.Savings, Pastel.Amber) { pick("open") },
+                            BentoStat(everyGroup.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), Icons.Rounded.Lock, Pastel.Neutral) { pick("closed") },
                         ),
                     )
                 }
@@ -169,6 +173,13 @@ fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedO
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SoftChip(stringResource(R.string.groups_view_list), !timeline, onClick = { timeline = false })
                         SoftChip(stringResource(R.string.groups_view_timeline), timeline, onClick = { timeline = true })
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoftChip(stringResource(R.string.filter_all), status == null, onClick = { status = null })
+                        SoftChip(stringResource(R.string.group_running), status == "running", onClick = { pick("running") })
+                        SoftChip(stringResource(R.string.group_open), status == "open", onClick = { pick("open") })
+                        SoftChip(stringResource(R.string.group_closed), status == "closed", onClick = { pick("closed") })
                     }
                 }
                 if (rows.isEmpty()) item { SoftEmpty("ill_investors_people") }

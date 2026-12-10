@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-10 (latest) — Command Center plan, agent prompts, CEO home without company chips, Groups filter
+
+- Reason: the owner wants the Executive Command Center made complete (Warehouse, Investment, Office, Mailbox). Plan: `docs/mobile-app/COMMAND-CENTER-PLAN.md`; prompts for the helper agents: `docs/mobile-app/agent-prompts/` (`_COMMON.md`, `A-warehouse.md`, `B-mailbox.md`, `C-investment-polish.md`).
+- Code: `HomeScreens.kt` (CEO home has no `CompanyPicker`), `MainActivity.kt` (CEO home loads all companies), `GroupScreens.kt` (status filter: tiles + chips).
+- Checked: `assembleDebug` builds; the APK was installed on the Nokia G10, but the screen was locked, so no screenshot was taken.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-09 (latest) — IMS Android app: Warehouse Center & China-to-Bangladesh Import Journey (W1–W6) merged with `main`
 
 Owner approved the executive Journey Map design (`docs/mobile-app/references/warehouse-journey-approved.jpg`: botanical lime-to-emerald hero progress card, frosted pill tabs, vertical editorial numbered stage stepper with an inline minimalist China → Chattogram → Dhaka route map, and floating advance pill bar) and requested pushing `feature/ims-app-warehouse` to `main`.
