@@ -239,6 +239,28 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-10 — Company, General and Documentation batch.** The Companies
+  list joined the list language with All/Active/Inactive tabs, an ink rail, a
+  building identity tile, status chips and one card per company below 1280px;
+  row actions are a primary View and an ellipsis for Edit/Delete. The company
+  record is a dossier: identity band, invoice/currency/timezone/colour facts,
+  and Contact, Storefront, Registration, Branding and Record sheets in two
+  columns. Company settings opens on the same identity band and a sticky
+  section index (Business Profile, Branding, Dashboard Color, Invoice Settings,
+  Purchase Documents, Shipping Zones) above the unchanged form and save action.
+  The Admin Dashboard opens on a dark Business desk band with the day, company
+  and four permission-aware quick links, then groups the existing widgets under
+  Money today, The last six months, Top performers, Customer health, Needs
+  attention and Operations; empty groups disappear. The six-month chart is full
+  width at 20rem. Dashboard widget and stat labels now pass through the
+  translation layer, so they read in Bangla. The Documentation page is a guide
+  reader: a dark library band with search, a category rail of published guides
+  with hover/focus and chevrons, and one warm article sheet; the rail becomes a
+  chip list on tablet and phone. No count, filter, permission, route, money
+  definition or Tier A KPI changed, and no decorative KPI was added. The
+  `/investments` cluster root still redirects to the already-redesigned Investor
+  groups, so no standalone page was invented. Notes and screenshots:
+  `docs/design/company-general-docs-pilot/`.
 - **2026-12-10 — Site + Shipping batch.** Incomplete checkouts, Checkout
   attempts, Storefront payments, Containers and Shipments joined the list
   language; the Meta Events table used inside Integrations and Logs got the
@@ -337,20 +359,17 @@ No page code is changed by this audit. The next implementation step is the share
   Tier A KPI changed. Notes and screenshots:
   `docs/design/purchasing-atlas-pilot/`.
 
-## Remaining after the Site/Shipping batch (30 pages)
+## Remaining after the Company/General/Documentation batch (25 pages)
 
-Settings/System is the largest block; the rest are small list/view/form
-surfaces. Tier C pages get compact filter-first rows and section cards, not
-decorative KPIs.
+Settings/System is the last admin block. Tier C pages get compact filter-first
+rows and section cards, not decorative KPIs.
 
 | Batch | Count | Pages |
 | --- | --- | --- |
 | Settings/System | 25 | Users, User roles, Login security; Audit logs, Email log, SMS log, SMS dashboard, Logs, Deployment errors, Mobile crash reports; Backups, R2 backups, Cloud storage, Deployment settings, App versions, Release notes; Integrations, Image providers, Video providers, Smart scan, Prompt enhancer, Product setup, Push notifications, Order WhatsApp card, Documentation articles. |
-| Company | 2 | Companies, Company settings. |
-| General | 2 | Admin Dashboard, Investments view. |
-| Documentation | 1 | Documentation. |
 
 Media hub and the Settings landing page are already covered, so they are not in
-the 25. Earlier waves (Tier A, CRM, Site, Shipping, Inventory, Investor,
-Reseller, Ads/AI, Finance) are recorded in their `docs/design/*-pilot/`
-folders.
+the 25. The Company, General and Documentation group is complete. Earlier waves
+(Tier A, CRM, Site, Shipping, Inventory, Investor, Reseller, Ads/AI, Finance)
+are recorded in their `docs/design/*-pilot/` folders. The portals (IMS Office,
+Investor, Reseller, Trade) remain outside this admin rollout.

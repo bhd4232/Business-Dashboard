@@ -10,6 +10,8 @@ class ViewCompany extends ViewRecord
 {
     protected static string $resource = CompanyResource::class;
 
+    protected string $view = 'filament.companies.view';
+
     protected function getHeaderActions(): array
     {
         return [

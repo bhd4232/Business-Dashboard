@@ -687,6 +687,23 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-10 — Company, General and Documentation close the small pages.**
+  Companies uses status tabs, the ink rail, a building identity tile and phone
+  cards; its record page is a dossier and Company settings opens on the same
+  identity band with a sticky section index above the unchanged form. The
+  Admin Dashboard opens on a dark Business desk band with the day, company and
+  four permission-aware quick links, then groups the existing widgets under
+  Money today, The last six months, Top performers, Customer health, Needs
+  attention and Operations; empty groups disappear and the chart is full width
+  at 20rem. Widget and stat labels now translate, so the Bangla dashboard reads
+  in Bangla (month labels stay English). Documentation is a guide reader with
+  a dark library band, search, a category rail with hover/focus/chevrons and a
+  warm article sheet; the rail becomes chips on tablet and phone. No count,
+  filter, permission, route, money definition or Tier A KPI changed. The
+  `/investments` root still redirects to Investor groups, which is already on
+  the list language, so no new Investments page was invented. Screenshots at
+  1440/1024/390, dark and Bangla are in
+  `docs/design/company-general-docs-pilot/`.
 - **2026-12-10 — Site + Shipping join the list language.** Incomplete
   checkouts, Checkout attempts, Storefront payments, Containers and Shipments
   now use status/outcome tabs with counts, the ink column rail, two-line

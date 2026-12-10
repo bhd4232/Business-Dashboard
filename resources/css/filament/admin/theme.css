@@ -4406,7 +4406,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    the ⋯ menu, and below 768px every row is drawn as a card. The colours are the design's own (warm greys, amber accent),
    set once as --ol-* on the page and given dark values for the dark theme. */
 .zz-list-page,
-.zz-cart-page {
+.zz-cart-page,
+.zz-co-dossier,
+.zz-co-settings-page,
+.zz-doc-page {
     --ol-surface: #fff;
     --ol-ink: #1c1917;
     --ol-ink2: #3a362f;
@@ -4435,7 +4438,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-tab-ink: #5b564e;
 }
 .dark .zz-list-page,
-.dark .zz-cart-page {
+.dark .zz-cart-page,
+.dark .zz-co-dossier,
+.dark .zz-co-settings-page,
+.dark .zz-doc-page {
     --ol-surface: var(--gray-900);
     --ol-ink: var(--gray-50);
     --ol-ink2: var(--gray-200);
@@ -29236,5 +29242,1403 @@ a.zz-ai-tool-card:hover {
 
     .zz-cart-fact-wide {
         grid-column: auto;
+    }
+}
+
+/* Company pages (2026-12-10): the company directory, the company dossier and
+   the settings desk share the warm surface and ink rail of the list pages.
+   --ol-* tokens come from the .zz-list-page group above. */
+.zz-co-card-id {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.zz-co-card-logo {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.22rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.65rem;
+    background: var(--ol-head);
+    object-fit: contain;
+}
+
+.zz-co-card-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.65rem;
+    background: var(--co, var(--ol-accent));
+    color: #1c1917;
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.zz-co-vmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.625rem;
+    font-weight: 650;
+    line-height: 1rem;
+    white-space: nowrap;
+}
+
+.zz-co-vmark::before {
+    content: "";
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.zz-co-vmark.is-ok {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+.zz-co-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.68rem;
+    font-weight: 650;
+    line-height: 1rem;
+    white-space: nowrap;
+}
+
+.zz-co-chip::before {
+    content: "";
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.zz-co-chip.is-ok {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+.zz-co-chip.is-bad {
+    background: var(--ol-badbg);
+    color: var(--ol-badink);
+}
+
+.zz-co-kicker {
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 720;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+/* company dossier and the settings identity band */
+.zz-co-dossier {
+    display: grid;
+    gap: 0.9rem;
+    color: var(--ol-ink);
+}
+
+.zz-co-dossier-hero,
+.zz-co-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
+    gap: 1rem 1.75rem;
+    align-items: center;
+    overflow: hidden;
+    padding: 1.3rem 1.5rem 1.3rem 1.75rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 1.15rem;
+    background: var(--ol-surface);
+}
+
+.zz-co-dossier-hero::before,
+.zz-co-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--ol-accent);
+}
+
+.zz-co-dossier-id,
+.zz-co-hero-id {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.zz-co-dossier-logo,
+.zz-co-hero-logo {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    padding: 0.4rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 1rem;
+    background: var(--ol-head);
+    object-fit: contain;
+}
+
+.zz-co-dossier-avatar,
+.zz-co-hero-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 1rem;
+    background: var(--co, var(--ol-accent));
+    color: #1c1917;
+    font-size: 1.45rem;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+}
+
+.zz-co-dossier-name,
+.zz-co-hero-name {
+    display: grid;
+    flex: 1;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.zz-co-dossier-name h2,
+.zz-co-hero-name h2 {
+    margin: 0;
+    color: var(--ol-ink);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.zz-co-dossier-name p,
+.zz-co-hero-name p {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-co-dossier-facts,
+.zz-co-hero-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.zz-co-dossier-fact {
+    min-width: 0;
+    padding-left: 0.8rem;
+    border-left: 1px solid var(--ol-line2);
+}
+
+.zz-co-dossier-fact:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.zz-co-dossier-fact > span {
+    display: block;
+    color: var(--ol-muted);
+    font-size: 0.59rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.zz-co-dossier-fact > b {
+    display: block;
+    margin-top: 0.12rem;
+    color: var(--ol-ink);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.zz-co-swatch-line {
+    display: flex !important;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.zz-co-swatch {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 0.25rem;
+    background: var(--co, var(--ol-accent));
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+
+.zz-co-dossier-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+}
+
+.zz-co-dossier-col {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.zz-co-sheet {
+    padding: 1rem 1.15rem 1.1rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.9rem;
+    background: var(--ol-surface);
+}
+
+.zz-co-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-co-sheet-head h3 {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.65rem;
+    font-weight: 720;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.zz-co-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    margin: 0.6rem 0 0;
+}
+
+.zz-co-facts div {
+    min-width: 0;
+}
+
+.zz-co-facts dt {
+    color: var(--ol-muted);
+    font-size: 0.59rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.zz-co-facts dd {
+    margin: 0.12rem 0 0;
+    color: var(--ol-ink);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-co-facts a {
+    color: var(--ol-ink);
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+}
+
+.zz-co-facts a:hover {
+    color: var(--ol-accent);
+}
+
+.zz-co-fact-wide {
+    grid-column: 1 / -1;
+}
+
+.zz-co-domain {
+    margin: 0.65rem 0 0;
+    color: var(--ol-ink);
+    font-size: 0.9rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.zz-co-empty {
+    margin: 0.6rem 0 0;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+}
+
+.zz-co-brand {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+}
+
+.zz-co-brand figure {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    min-height: 4.5rem;
+    margin: 0;
+    padding: 0.7rem;
+    border: 1px solid var(--ol-line2);
+    border-radius: 0.7rem;
+    background: var(--ol-head);
+}
+
+.zz-co-brand span {
+    color: var(--ol-muted);
+    font-size: 0.59rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.zz-co-brand img {
+    max-width: 100%;
+    max-height: 2.5rem;
+    object-fit: contain;
+}
+
+.zz-co-brand em {
+    color: var(--ol-muted);
+    font-size: 0.72rem;
+    font-style: normal;
+}
+
+/* company settings: identity band, section index and the existing form */
+.zz-co-settings-shell {
+    display: grid;
+    gap: 0.9rem;
+    color: var(--ol-ink);
+}
+
+.zz-co-settings-grid {
+    display: grid;
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.zz-co-jump {
+    position: sticky;
+    top: 5.75rem;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.9rem 0.75rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.9rem;
+    background: var(--ol-surface);
+}
+
+.zz-co-jump-title {
+    margin: 0 0 0.35rem 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.zz-co-jump-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.42rem 0.5rem;
+    border-radius: 0.5rem;
+    color: var(--ol-ink2);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+}
+
+.zz-co-jump-link:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-co-jump-link:focus-visible {
+    outline: 2px solid var(--ol-accent);
+    outline-offset: 1px;
+}
+
+.zz-co-jump-link em {
+    flex: none;
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.zz-co-settings-form {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.zz-co-settings-form .zz-co-settings-section {
+    scroll-margin-top: 5.5rem;
+    border-color: var(--ol-line);
+    border-radius: 0.95rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-co-settings-form .zz-co-settings-section > .fi-section-header {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-co-settings-form .zz-co-settings-section .fi-section-header-heading {
+    color: var(--ol-muted);
+    font-size: 0.68rem;
+    font-weight: 720;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.zz-co-settings-form .zz-co-settings-section .fi-section-header-description {
+    color: var(--ol-muted);
+    font-size: 0.78rem;
+}
+
+.zz-co-settings-form .zz-co-settings-section .fi-fo-field-wrp-label span {
+    color: var(--ol-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+}
+
+@media (max-width: 1279.98px) {
+    .zz-co-dossier-hero,
+    .zz-co-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-co-dossier-facts,
+    .zz-co-hero-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .zz-co-dossier-fact:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .zz-co-dossier-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-co-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-co-jump {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding: 0.55rem;
+    }
+
+    .zz-co-jump-title {
+        flex: 1 0 100%;
+        margin-bottom: 0.1rem;
+    }
+
+    .zz-co-jump-link {
+        padding: 0.35rem 0.6rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 999px;
+        font-size: 0.72rem;
+    }
+
+    .zz-co-jump-link em {
+        display: none;
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-co-dossier-hero,
+    .zz-co-hero {
+        padding: 1rem 1rem 1.05rem 1.25rem;
+    }
+
+    .zz-co-dossier-id,
+    .zz-co-hero-id {
+        flex-wrap: wrap;
+    }
+
+    .zz-co-dossier-id .zz-co-chip,
+    .zz-co-hero-id .zz-co-chip {
+        margin-left: 4.9rem;
+    }
+
+    .zz-co-dossier-facts,
+    .zz-co-hero-facts {
+        gap: 0.7rem;
+    }
+
+    .zz-co-dossier-fact,
+    .zz-co-dossier-fact:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .zz-co-facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-co-fact-wide {
+        grid-column: auto;
+    }
+
+    .zz-co-brand {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-co-settings-form .zz-co-settings-section > .fi-section-header {
+        padding-bottom: 0.6rem;
+    }
+}
+
+/* Documentation reader (2026-12-10): a dark guide band, a quiet category rail
+   and one warm sheet for the article. The rows are buttons, so the hover/focus
+   and the chevron say they open something. */
+.zz-doc-page {
+    display: grid;
+    gap: 0.9rem;
+    color: var(--ol-ink);
+}
+
+.zz-doc-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    gap: 1rem 1.5rem;
+    align-items: center;
+    overflow: hidden;
+    padding: 1.4rem 1.6rem;
+    border-radius: 1.15rem;
+    background: #191612;
+    color: #f6f1e7;
+}
+
+.zz-doc-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(85% 130% at 90% -30%, rgb(242 169 47 / 0.22), transparent 58%);
+}
+
+.zz-doc-hero-copy,
+.zz-doc-search {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+.zz-doc-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #b3a998;
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.zz-doc-eyebrow i {
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 2px;
+    background: var(--company-color, var(--primary-500));
+    box-shadow: 0 0 12px color-mix(in oklab, var(--company-color, var(--primary-500)) 80%, transparent);
+}
+
+.zz-doc-hero h2 {
+    margin: 0.4rem 0 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.zz-doc-hero p {
+    margin: 0.25rem 0 0;
+    color: #c5bcad;
+    font-size: 0.82rem;
+}
+
+.zz-doc-search .fi-input-wrp {
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.08);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-doc-search .fi-input-wrp:focus-within {
+    border-color: var(--company-color, var(--primary-500));
+}
+
+.zz-doc-search .fi-input {
+    color: #f6f1e7;
+    font-size: 0.86rem;
+}
+
+.zz-doc-search .fi-input::placeholder {
+    color: #a89e8e;
+}
+
+.zz-doc-search .fi-icon {
+    color: #b3a998;
+}
+
+.zz-doc-shell {
+    display: grid;
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+}
+
+.zz-doc-rail {
+    position: sticky;
+    top: 5.75rem;
+    display: grid;
+    gap: 0.6rem;
+    max-height: calc(100vh - 7rem);
+    overflow: auto;
+    padding: 0.9rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.9rem;
+    background: var(--ol-surface);
+    scrollbar-width: thin;
+}
+
+.zz-doc-rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.25rem 0.55rem;
+    border-bottom: 1px solid var(--ol-line2);
+    color: var(--ol-muted);
+    font-size: 0.61rem;
+    font-weight: 720;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.zz-doc-rail-head b {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+}
+
+.zz-doc-cat {
+    display: grid;
+    gap: 0.1rem;
+}
+
+.zz-doc-cat + .zz-doc-cat {
+    margin-top: 0.45rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--ol-line2);
+}
+
+.zz-doc-cat-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 720;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.zz-doc-cat-head span {
+    flex: 1;
+    min-width: 0;
+}
+
+.zz-doc-cat-head em {
+    color: var(--ol-muted);
+    font-size: 0.62rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-doc-cat-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+    flex: none;
+}
+
+.zz-doc-list {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0.2rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zz-doc-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--ol-ink2);
+    font-size: 0.79rem;
+    font-weight: 550;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+}
+
+.zz-doc-link span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zz-doc-link-chevron {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: var(--ol-muted);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.zz-doc-link:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-doc-link:hover .zz-doc-link-chevron,
+.zz-doc-link:focus-visible .zz-doc-link-chevron {
+    opacity: 1;
+}
+
+.zz-doc-link:focus-visible {
+    outline: 2px solid var(--ol-accent);
+    outline-offset: -2px;
+}
+
+.zz-doc-link.is-active {
+    background: var(--ol-sel);
+    border-color: var(--ol-line);
+    color: var(--ol-ink);
+    font-weight: 700;
+}
+
+.zz-doc-link.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--ol-accent);
+}
+
+.zz-doc-link.is-active .zz-doc-link-chevron {
+    opacity: 1;
+    color: var(--ol-accent);
+}
+
+.zz-doc-article {
+    min-width: 0;
+    padding: 1.4rem 1.7rem 1.8rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.95rem;
+    background: var(--ol-surface);
+}
+
+.zz-doc-article-head {
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-doc-kicker {
+    display: inline-flex;
+    color: var(--ol-accent);
+    font-size: 0.61rem;
+    font-weight: 720;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.zz-doc-article-head h1 {
+    margin: 0.3rem 0 0;
+    color: var(--ol-ink);
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.zz-doc-article-head p {
+    margin: 0.35rem 0 0;
+    color: var(--ol-muted);
+    font-size: 0.72rem;
+}
+
+.zz-doc-prose {
+    max-width: 72ch;
+    margin-top: 1rem;
+    color: var(--ol-ink2);
+    font-size: 0.92rem;
+    line-height: 1.75;
+}
+
+.zz-doc-prose h2,
+.zz-doc-prose h3 {
+    margin: 1.4rem 0 0.4rem;
+    color: var(--ol-ink);
+    letter-spacing: -0.01em;
+}
+
+.zz-doc-prose h2 {
+    font-size: 1.1rem;
+}
+
+.zz-doc-prose h3 {
+    font-size: 0.98rem;
+}
+
+.zz-doc-empty {
+    margin: 0;
+    padding: 0.6rem 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+}
+
+.zz-doc-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.zz-doc-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.95rem;
+    background: var(--ol-sel);
+    color: var(--ol-accent);
+}
+
+.zz-doc-empty-icon .fi-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.zz-doc-empty-title {
+    margin: 0.35rem 0 0;
+    color: var(--ol-ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.zz-doc-empty-copy {
+    max-width: 28rem;
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+    line-height: 1.55;
+}
+
+@media (max-width: 1279.98px) {
+    .zz-doc-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-doc-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-doc-rail {
+        position: static;
+        max-height: none;
+        padding: 0.7rem;
+    }
+
+    .zz-doc-cat-head {
+        padding: 0.25rem 0.35rem;
+    }
+
+    .zz-doc-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+    }
+
+    .zz-doc-list li {
+        min-width: 0;
+    }
+
+    .zz-doc-link {
+        width: auto;
+        max-width: 100%;
+        padding: 0.35rem 0.65rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 999px;
+        font-size: 0.73rem;
+    }
+
+    .zz-doc-link-chevron {
+        display: none;
+    }
+
+    .zz-doc-link.is-active::before {
+        display: none;
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-doc-hero {
+        padding: 1.1rem 1.15rem;
+    }
+
+    .zz-doc-hero h2 {
+        font-size: 1.45rem;
+    }
+
+    .zz-doc-article {
+        padding: 1.1rem 1rem 1.4rem;
+    }
+
+    .zz-doc-article-head h1 {
+        font-size: 1.3rem;
+    }
+}
+
+/* Dashboard desk (2026-12-10): the admin home opens on a dark "business desk"
+   band with the day, the company and four ways in, then groups the existing
+   widgets under quiet ink headings. Every number and definition is the same
+   as before; the page only changes how it is read. */
+.zz-desk-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-head: #fbfaf8;
+    --ol-hover: #f3f2ee;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-sel: #fff8ee;
+    --ol-accent: var(--company-color, var(--primary-600));
+}
+
+.dark .zz-desk-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-head: rgb(255 255 255 / 0.03);
+    --ol-hover: rgb(255 255 255 / 0.07);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-sel: color-mix(in oklab, var(--primary-500) 10%, transparent);
+    --ol-accent: var(--company-color, var(--primary-500));
+}
+
+.zz-desk-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
+    gap: 1rem 2rem;
+    align-items: center;
+    overflow: hidden;
+    padding: 1.45rem 1.7rem 1.5rem;
+    border-radius: 1.2rem;
+    background: #191612;
+    color: #f6f1e7;
+    box-shadow: 0 30px 70px -46px rgb(25 23 19 / 0.7);
+}
+
+.dark .zz-desk-hero {
+    background: #1e1a15;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.055);
+}
+
+.zz-desk-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(85% 130% at 92% -30%, rgb(242 169 47 / 0.22), transparent 56%),
+        radial-gradient(55% 100% at 8% 120%, rgb(120 96 62 / 0.16), transparent 60%);
+}
+
+.zz-desk-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.45;
+    background-image: radial-gradient(rgb(255 255 255 / 0.1) 0.6px, transparent 0.7px);
+    background-size: 17px 17px;
+    mask-image: linear-gradient(110deg, transparent 40%, #000 100%);
+    -webkit-mask-image: linear-gradient(110deg, transparent 40%, #000 100%);
+}
+
+.zz-desk-main,
+.zz-desk-links {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+.zz-desk-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #b3a998;
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.zz-desk-eyebrow i {
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 2px;
+    background: var(--company-color, var(--primary-500));
+    box-shadow: 0 0 12px color-mix(in oklab, var(--company-color, var(--primary-500)) 80%, transparent);
+}
+
+.zz-desk-hero h2 {
+    margin: 0.45rem 0 0;
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+}
+
+.zz-desk-hero p {
+    margin: 0.3rem 0 0;
+    color: #c5bcad;
+    font-size: 0.8rem;
+}
+
+.zz-desk-hero p span {
+    margin: 0 0.25rem;
+    color: #8e8475;
+}
+
+.zz-desk-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.zz-desk-link {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.7rem;
+    background: rgb(255 255 255 / 0.045);
+    color: #f6f1e7;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.zz-desk-link:hover {
+    border-color: color-mix(in oklab, var(--company-color, var(--primary-500)) 55%, transparent);
+    background: rgb(255 255 255 / 0.09);
+    color: #fff;
+}
+
+.zz-desk-link:focus-visible {
+    outline: 2px solid var(--company-color, var(--primary-500));
+    outline-offset: 2px;
+}
+
+.zz-desk-link-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 0.08);
+    color: var(--company-color, #f2a92f);
+}
+
+.zz-desk-link-icon .fi-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.zz-desk-link > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.zz-desk-link-chevron {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: #8e8475;
+}
+
+.zz-desk-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.55rem;
+}
+
+.zz-desk-group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.7rem;
+    min-width: 0;
+}
+
+.zz-desk-group-title {
+    color: var(--ol-ink);
+    font-size: 0.68rem;
+    font-weight: 720;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.zz-desk-group-note {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-desk-rule {
+    flex: 1;
+    min-width: 2rem;
+    height: 1px;
+    background: var(--ol-line);
+}
+
+.zz-desk-page .fi-page-content > .fi-grid {
+    row-gap: 0.75rem;
+}
+
+.zz-desk-page .zz-desk-group + .fi-grid-col {
+    margin-top: -0.25rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview,
+.zz-desk-page .fi-wi-widget > .fi-section {
+    border-color: var(--ol-line);
+    border-radius: 1rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-desk-page .fi-wi-stats-overview .fi-section-header-heading,
+.zz-desk-page .fi-wi-widget .fi-section-header-heading {
+    color: var(--ol-ink);
+    font-size: 0.86rem;
+    font-weight: 750;
+}
+
+.zz-desk-page .fi-wi-stats-overview .fi-section-header-description,
+.zz-desk-page .fi-wi-widget .fi-section-header-description {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 1023.98px) {
+    .zz-desk-hero {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1.25rem 1.3rem;
+    }
+
+    .zz-desk-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-desk-hero {
+        padding: 1.1rem 1.15rem;
+    }
+
+    .zz-desk-hero h2 {
+        font-size: 1.35rem;
+    }
+
+    .zz-desk-links {
+        gap: 0.35rem;
+    }
+
+    .zz-desk-link {
+        padding: 0.5rem 0.55rem;
+        min-height: 2.75rem;
+    }
+
+    .zz-desk-group {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .zz-desk-rule {
+        flex: 1 0 100%;
+    }
+}
+
+/* the documentation reader keeps the rich editor's lists: the shared
+   storefront prose reset draws them flat, which reads as one paragraph. */
+.zz-doc-prose ul,
+.zz-doc-prose ol {
+    margin: 0.6rem 0 0.9rem;
+    padding-left: 1.35rem;
+}
+
+.zz-doc-prose ul {
+    list-style: disc;
+}
+
+.zz-doc-prose ol {
+    list-style: decimal;
+}
+
+.zz-doc-prose li {
+    margin-top: 0.25rem;
+    padding-left: 0.1rem;
+}
+
+.zz-doc-prose li::marker {
+    color: var(--ol-accent);
+    font-weight: 700;
+}
+
+.zz-doc-prose p {
+    margin: 0.55rem 0 0;
+}
+
+.zz-doc-prose table {
+    width: 100%;
+    margin: 0.85rem 0;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+}
+
+.zz-doc-prose th,
+.zz-doc-prose td {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--ol-line);
+    text-align: left;
+}
+
+.zz-doc-prose th {
+    background: var(--ol-head);
+    color: var(--ol-ink);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* The company directory uses the same card fallback as the Site/Shipping
+   lists: below 1280px the row becomes one record card next to the expanded
+   sidebar, and the phone layout turns it into the same warm record card. */
+.fi-resource-companies.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-companies.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 1279.98px) {
+    .fi-resource-companies.zz-list-page .fi-ta-table,
+    .fi-resource-companies.zz-list-page .fi-ta-table > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        margin-top: 0.5rem;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-companies.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.375rem;
     }
 }

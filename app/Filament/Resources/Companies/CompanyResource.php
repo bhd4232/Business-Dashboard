@@ -15,6 +15,7 @@ use App\Services\CompanyDeletionService;
 use App\Services\DynamicColorService;
 use App\Support\CompanyMedia;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -36,8 +37,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -259,52 +260,74 @@ class CompanyResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('name')
             ->columns([
-                ImageColumn::make('logo')
-                    ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
-                    ->height(40)
-                    ->square()
-                    ->toggleable(),
                 TextColumn::make('name')
+                    ->label(__('Company'))
+                    ->icon(Heroicon::OutlinedBuildingStorefront)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->description(fn (Company $record): string => collect([$record->business_type, $record->slug])->filter()->implode(' · '))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('business_type')
-                    ->searchable()
-                    ->toggleable(),
                 TextColumn::make('domain')
                     ->label(__('Storefront Domain'))
+                    ->formatStateUsing(fn (?string $state): string => $state ?: '-')
+                    ->description(fn (Company $record): ?string => $record->domain
+                        ? ($record->domain_verified ? __('Verified') : __('Not verified'))
+                        : null)
+                    ->color(fn (Company $record): string => $record->domain && $record->domain_verified ? 'success' : 'gray')
                     ->searchable()
-                    ->placeholder('-')
-                    ->toggleable(),
-                IconColumn::make('domain_verified')
-                    ->label(__('Domain Verified'))
-                    ->boolean()
-                    ->sortable()
                     ->toggleable(),
                 TextColumn::make('invoice_prefix')
+                    ->label(__('Invoice prefix'))
                     ->badge()
                     ->searchable(),
+                TextColumn::make('currency')
+                    ->label(__('Currency'))
+                    ->description(fn (Company $record): string => (string) $record->timezone),
                 ColorColumn::make('dashboard_color')
                     ->label(__('Color'))
-                    ->toggleable(),
-                TextColumn::make('currency')
-                    ->badge(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('is_active')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable(),
+                TextColumn::make('domain_verified')
+                    ->label(__('Domain Verified'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Verified') : __('Not verified'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('business_type')
+                    ->label(__('Business type'))
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('timezone')
                     ->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean()
-                    ->sortable(),
                 IconColumn::make('reseller_module_enabled')
                     ->label(__('Resellers'))
                     ->boolean()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.companies.company-card')
+                    ->label('')
+                    ->hiddenFrom('xl')
+                    ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                static::deleteAction(),
+                ViewAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    EditAction::make()
+                        ->visible(fn (Company $record): bool => static::canEdit($record)),
+                    static::deleteAction(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

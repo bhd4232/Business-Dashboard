@@ -110,6 +110,33 @@ class CompanySettings extends Page
         return $this->companyId !== null;
     }
 
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-co-settings-page'];
+    }
+
+    /**
+     * The company the page is editing, for the identity band. Null in the
+     * all-companies mode, where the page shows its select-a-company state.
+     */
+    public function settingsCompany(): ?Company
+    {
+        if (! $this->hasSelectedCompany()) {
+            return null;
+        }
+
+        $context = app(CompanyContext::class);
+
+        if ($context->isAllCompanies() || ! $context->hasCompany()) {
+            return null;
+        }
+
+        return Company::query()->find($this->companyId);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -135,6 +162,7 @@ class CompanySettings extends Page
             ->components([
                 Section::make(__('Business Profile'))
                     ->infoTip(__('Identity and regional defaults for the currently selected company.'))
+                    ->extraAttributes(['id' => 'zz-co-profile', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Company name'))
@@ -168,6 +196,7 @@ class CompanySettings extends Page
 
                 Section::make(__('Branding'))
                     ->infoTip(__('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.'))
+                    ->extraAttributes(['id' => 'zz-co-branding', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         $this->logoUpload('logo', 'Light logo'),
                         $this->logoUpload('dark_logo', 'Dark logo'),
@@ -178,6 +207,7 @@ class CompanySettings extends Page
 
                 Section::make(__('Dashboard Color'))
                     ->infoTip(__('The company\'s default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.'))
+                    ->extraAttributes(['id' => 'zz-co-color', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         ColorPicker::make('dashboard_color')
                             ->label(__('Default color'))
@@ -200,6 +230,7 @@ class CompanySettings extends Page
 
                 Section::make(__('Invoice Settings'))
                     ->infoTip(__('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.'))
+                    ->extraAttributes(['id' => 'zz-co-invoice', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         TextInput::make('invoice_prefix')
                             ->label(__('Invoice prefix'))
@@ -249,6 +280,7 @@ class CompanySettings extends Page
 
                 Section::make(__('Purchase Documents'))
                     ->infoTip(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
+                    ->extraAttributes(['id' => 'zz-co-documents', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         Textarea::make('purchase_documents.pi_payment_terms')
                             ->label(__('PI — Payment Terms'))
@@ -268,6 +300,7 @@ class CompanySettings extends Page
 
                 Section::make(__('Shipping Zones'))
                     ->infoTip(__('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.'))
+                    ->extraAttributes(['id' => 'zz-co-shipping', 'class' => 'zz-co-settings-section'])
                     ->schema([
                         $this->areaSelect('shipping.inside', 'Inside areas', BangladeshDistricts::options()),
                         $this->areaSelect('shipping.outside', 'Outside areas', BangladeshDistricts::options()),

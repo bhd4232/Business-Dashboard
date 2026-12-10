@@ -1,5 +1,78 @@
 # Update Notes
 
+## 2026-12-10 — Company, General and Documentation batch
+
+The last small admin group before Settings/System is on the shared design
+language. The surfaces changed; counts, filters, permissions, routes, money
+definitions and Tier A KPI definitions did not. No decorative KPI was added.
+
+What changed:
+- **Companies**: All/Active/Inactive tabs with counts; ink-rail rows with a
+  building identity tile, business type and slug, storefront domain with its
+  verified state, invoice prefix, currency with timezone, and an Active chip.
+  Row actions are a primary View plus an ellipsis for Edit/Delete. Below
+  1280px each company is a record card; below 768px the phone card carries the
+  same identity, prefix, currency, timezone and domain.
+- **Company view**: a dossier with the company identity band (logo or colour
+  initial, name, slug, status, invoice prefix, currency, timezone, dashboard
+  colour) and Contact, Storefront, Registration, Branding and Record sheets.
+  Edit and Delete stay in the header.
+- **Company settings**: the company identity band plus a section index
+  (Business Profile, Branding, Dashboard Color, Invoice Settings, Purchase
+  Documents, Shipping Zones) that sticks on desktop and wraps into chips on
+  tablet and phone. The form, save action, `⌘/Ctrl+S` binding and dirty-only
+  floating save bar are unchanged; section headings use the tracked ink style.
+- **Admin Dashboard**: a dark Business desk band with the signed-in user, the
+  current company, the day and permission-aware quick links to Orders,
+  Purchases, Customers and Reports. Existing widgets are grouped under Money
+  today, The last six months, Top performers, Customer health, Needs attention
+  and Operations; groups with no visible widget disappear. The six-month chart
+  is full width at 20rem. Widget and stat labels now translate, so the Bangla
+  dashboard reads in Bangla; chart month labels remain English.
+- **Documentation**: a dark guide band with search, a category rail with guide
+  counts, hover/focus surfaces and chevrons, and a warm article sheet with the
+  rich-editor content, category kicker and last-updated line. On tablet and
+  phone the rail becomes a wrapped chip list.
+
+Important files:
+- `app/Filament/Resources/Companies/*` (list, view, table, card)
+- `app/Filament/Pages/CompanySettings.php`, `CompanySettings` view
+- `app/Filament/Pages/Dashboard.php`, dashboard views
+- `app/Filament/Pages/Documentation.php`, documentation view
+- `app/Filament/Widgets/BusinessOverview.php`, `CustomerRiskOverview.php`,
+  `SalesPurchaseTrend.php`, `CourierHealthWidget.php`,
+  `resources/views/filament/widgets/top-business-performers.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/CompanyGeneralDocsPilotTest.php`
+- `docs/design/company-general-docs-pilot/`
+
+Verification:
+- `php artisan test tests/Feature/CompanyGeneralDocsPilotTest.php` — 6 passed,
+  47 assertions.
+- The affected existing tests pass: company settings, documentation module,
+  business overview layout, dashboard colour/drilldown/summary cards, customer
+  due, low stock, admin navigation clusters, English/Bangla leftovers,
+  settings Bangla, multi-company isolation, info-tip guard and translation
+  parity — 109 passed, 41,020 assertions.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Playwright at 1440, 1024 and 390px, light, dark and Bangla; no horizontal
+  overflow.
+
+Known limits:
+- The six-month chart's month labels remain the report service's English short
+  month names; the surrounding dashboard labels are translated.
+- The dashboard alert tables keep the widget table treatment; they are not main
+  list pages.
+- Company settings still saves the whole form in one action; no second save
+  flow was added.
+- `/investments` remains the cluster redirect to Investor groups, which is
+  already on the list language; no standalone Investments page was invented.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this
+  checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-12-10 — Site + Shipping on the shared list language
 
 The six small Site and Shipping pages joined the list language; the surface
