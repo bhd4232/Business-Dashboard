@@ -21,6 +21,10 @@
   - **Suppliers & Payments (W6):** Read-only supplier payables summary and recent supplier payments (`purchasing.view`).
   - Server & tests: `OfficeWarehouseController` (17 routes under `// Warehouse (W1–W6)`), `MobileAppWarehouseTest`, `WarehouseScreens.kt`, `ApiJsonWarehouseTest`, 107 new EN+BN `wh_*` string keys, `docs/mobile-app/WAREHOUSE-PLAN.md`.
 
+### Technical Notes
+
+- **IMS app: user-testing kit for an outside tester agent (owner 2026-12-10).** New folder `ims-app-testing/`: a tester guide (CEO / investor / staff personas, how to drive the phone over adb, safety rules for live data, problem types and severities), three test scripts (`01-CEO-COMMAND-CENTER.md`, `02-INVESTOR-PORTAL.md`, `03-STAFF-PORTAL.md`), a report template, one-file-per-problem fix tickets (`fixes/open` → `fixes/done` / `fixes/wont-fix`) and paste-ready prompts. No app or server code changed.
+
 ## [2.159.0] - 2026-12-09
 
 **Release type:** Minor Feature Update

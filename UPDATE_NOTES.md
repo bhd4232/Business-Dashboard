@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-10 (latest) — IMS app: Warehouse Command Center completion (company row, new purchase, step logistics, LC create/edit/upload)
+## 2026-12-10 (latest) — IMS app: user-testing kit (`ims-app-testing/`)
+
+- **Reason:** Owner (Bangla): the app is tested by another agent (Gemini), not by Claude — first the CEO Command Center with a busy, non-technical CEO's mind-set, then the investor portal, then the staff portal. Gemini writes a report and one fix file per problem; Claude fixes them later from those files.
+- **Files:** `ims-app-testing/README.md` (the flow), `00-TESTER-GUIDE.md`, `01-CEO-COMMAND-CENTER.md`, `02-INVESTOR-PORTAL.md`, `03-STAFF-PORTAL.md`, `PROMPTS.md`, `reports/REPORT-TEMPLATE.md`, `fixes/FIX-TEMPLATE.md`, empty `reports/shots/`, `fixes/open/`, `fixes/done/`, `fixes/wont-fix/`.
+- **Safety default:** tests run in Sample mode; on a real (live) account the tester fills forms but never presses money / approve / delete / send / invite buttons unless the owner names a test record, and never writes personal data or passwords in files.
+- **Verification:** documentation only; no code changed, no tests run.
+- **Needs Bangla review:** none.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main`).
+
+## 2026-12-10 — IMS app: Warehouse Command Center completion (company row, new purchase, step logistics, LC create/edit/upload)
 
 - **Reason:** Owner's Executive Command Center Warehouse requirements (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §1, `docs/mobile-app/agent-prompts/A-warehouse.md`). Merged latest `origin/feature/ims-mobile-app` into `feature/ims-app-warehouse` first.
 - **Server:**
