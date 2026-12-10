@@ -1,6 +1,27 @@
 # Update Notes
 
-## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
+## 2026-12-10 (latest) — Reseller store: advance switch; paid checkout with no order is found, placed and shown
+
+Owner report: on a reseller's subdomain store the customer sees ZamZam International's mandatory advance and terms; after paying the advance the money is taken but there is no thank-you page, no order in the ERP, and no message to the reseller or the customer. Owner asked where the order and the payment data went, and for a switch for the advance in the ERP and in the reseller dashboard.
+
+Findings: the payment data is saved (`storefront_payments`: gateway, invoice id, amount, status, and the whole checkout -- customer, address, items -- encrypted in `checkout_data`); the order is made only at `StorefrontOrderPlacementService::placePaidCheckout()`, called when the browser returns from the gateway or the gateway calls back. Messages to the customer, the reseller and the staff all come from the order being created, so with no order there is none. A normal reseller-store checkout with the advance works end to end (reproduced in tests, return and thank-you page included), so the failing case is one of: the browser never returned; PayStation's check needed a transaction reference that only the browser's return carries (PayStation's own notice is configured per merchant with PayStation and our per-payment webhook address is not one it knows); or the order failed to save and only a log line said so. The real cause of the owner's payment cannot be named from here: the payment row (Storefront -> Payments) now shows the reason once the recovery has looked at it.
+
+What changed:
+- `storefront:recover-paid-checkouts` (every 5 minutes, last 48 hours): asks the gateway again, places the order when the money is there. `StorefrontPaymentService::recover()`; a failure keeps `placement_error` on the payment and is reported.
+- PayStation without a transaction reference: lookup by invoice number alone (`/transaction-status`, from third-party SDK readmes -- UNCONFIRMED against a live payment). New `POST /webhooks/paystation` for PayStation's own notice.
+- Payments list: Customer, Store, Problem columns, Paid-no-order status and filter, "Check payment and place order" action.
+- Reseller-store advance switch: company (Reseller Settings, off by default) and reseller (My Store). See CHANGELOG.
+
+Owner actions after deploy: (1) run `php artisan migrate`; (2) open Storefront -> Payments, filter "Paid, no order" -- the stuck payment is there with the customer's name and phone; press "Check payment and place order", or wait for the 5-minute job; (3) ask PayStation to set `https://<your domain>/webhooks/paystation` as the IPN address (if the gateway is PayStation); (4) decide whether reseller stores should ask for the advance (Reseller Settings, default off now).
+
+Known limits: the invoice-only PayStation lookup and the IPN field names come from third-party SDK documentation, not a live call; a payment older than 48 hours is not looked at by the job (the Payments action still works); a customer who paid more than the checkout asked for is not handled.
+
+Needs Bangla review: 9 new keys (the two switch texts, "Paid, no order", "Check payment and place order", the three notices, "Order could not be saved", "Main store").
+
+Verification: `StorefrontPaidCheckoutRecoveryTest` (5), `ResellerStoreAdvanceSwitchTest` (5), `PayStationClientTest` (invoice-only lookup). Full suite: 4845 passed, 2 skipped, 5 failed -- the 5 were this work's own `StorefrontPaidCheckoutRecoveryTest` (its store setup assumed the advance, which is now off by default in reseller stores); the setup was fixed and that file passes (5/5). Nothing else failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-21 — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
 
 Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
 

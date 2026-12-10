@@ -21,6 +21,7 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -72,6 +73,7 @@ class MyStore extends Page
             'reseller_subdomain' => $reseller->reseller_subdomain,
             'reseller_custom_domain' => $reseller->reseller_custom_domain,
             'reseller_store_name' => $reseller->reseller_store_name,
+            'reseller_advance_enabled' => (bool) ($reseller->reseller_advance_enabled ?? true),
             'reseller_logo' => $reseller->reseller_logo,
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
             'reseller_banner_image' => $reseller->reseller_banner_image,
@@ -181,6 +183,12 @@ class MyStore extends Page
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
                             ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+
+                        // Only while the company asks for an advance in reseller stores at all.
+                        Toggle::make('reseller_advance_enabled')
+                            ->label(__('Ask new customers for an advance'))
+                            ->visible(fn (): bool => (bool) $this->company()?->storefrontSetting?->reseller_store_advance_enabled)
+                            ->infoTip(__('On: your customers pay the advance the company asks for before their order is placed (for example the delivery charge of a new customer). Off: your customers place the order without paying anything first. They can still choose to pay the whole order online.')),
                     ]),
 
                 Section::make(__('Store look'))
@@ -269,6 +277,7 @@ class MyStore extends Page
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
             'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
             'reseller_brand_color' => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),

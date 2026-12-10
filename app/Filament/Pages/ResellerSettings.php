@@ -103,6 +103,7 @@ class ResellerSettings extends Page
             'reseller_min_withdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
             'reseller_payout_user_id' => $setting?->reseller_payout_user_id,
             'reseller_program_enabled' => (bool) ($setting?->reseller_program_enabled ?? true),
+            'reseller_store_advance_enabled' => (bool) ($setting?->reseller_store_advance_enabled ?? false),
             'reseller_guide_enabled' => (bool) ($setting?->reseller_guide_enabled ?? true),
             'reseller_guide_intro' => $setting?->reseller_guide_intro,
             'reseller_guide_show_figures' => (bool) ($setting?->reseller_guide_show_figures ?? false),
@@ -252,6 +253,9 @@ class ResellerSettings extends Page
                         Toggle::make('reseller_program_enabled')
                             ->label(__('Show reseller program'))
                             ->infoTip(__('Off hides "Become a reseller" from the storefront\'s account menu and footer. The reseller pages keep working at their direct URL — only the links are hidden.')),
+                        Toggle::make('reseller_store_advance_enabled')
+                            ->label(__('Ask for an advance in resellers\' stores'))
+                            ->infoTip(__('Off (the default): a customer ordering from a reseller\'s store never has to pay an advance, and the new-customer delivery advance, pre-order advance and risk advance notices are not shown there. On: the same advance rules as your own store apply in reseller stores, and each reseller can still switch it off for their own store from My Store. A customer who chooses to pay the whole order online can always do so.')),
                         StorefrontSettingResource::designImageUpload('reseller_banner_image', __('Website banner button'))
                             ->infoTip(__('The picture the website\'s footer shows as the "Become a reseller" button. Leave it empty for the standard "Reselling Program" banner. A wide picture works best, about 3:1 (for example 1080 × 360).')),
                     ]),
@@ -592,6 +596,7 @@ class ResellerSettings extends Page
             'reseller_min_withdrawal' => round((float) $data['reseller_min_withdrawal'], 2),
             'reseller_payout_user_id' => filled($data['reseller_payout_user_id'] ?? null) ? (int) $data['reseller_payout_user_id'] : null,
             'reseller_program_enabled' => (bool) $data['reseller_program_enabled'],
+            'reseller_store_advance_enabled' => (bool) ($data['reseller_store_advance_enabled'] ?? false),
             'reseller_guide_enabled' => (bool) $data['reseller_guide_enabled'],
             'reseller_guide_intro' => filled($data['reseller_guide_intro'] ?? null) ? trim($data['reseller_guide_intro']) : null,
             'reseller_guide_show_figures' => (bool) $data['reseller_guide_show_figures'],

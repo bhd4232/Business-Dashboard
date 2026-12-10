@@ -586,6 +586,10 @@ Route::post('/webhooks/zinipay/{payment}', ZiniPayWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('zinipay.webhook');
 
+Route::post('/webhooks/paystation', [PayStationWebhookController::class, 'ipn'])
+    ->middleware('throttle:120,1')
+    ->name('paystation.ipn');
+
 Route::post('/webhooks/paystation/{payment}', PayStationWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('paystation.webhook');
