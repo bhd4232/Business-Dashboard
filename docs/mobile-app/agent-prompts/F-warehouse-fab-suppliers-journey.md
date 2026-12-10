@@ -1,7 +1,7 @@
-# Task F (new Claude session): Warehouse — "+" at the bottom, add supplier / item on the spot, highlighted company tabs, the journey explained and completed
+# Task F (new Claude session): Warehouse — "+" at the bottom, add supplier / item on the spot, highlighted company tabs, the import journey with its papers
 
 > Owner request 2026-12-10 (Bangla, by voice). Do this in a **new session**, not in the session that wrote this file.
-> Other agents work at the same time: Task D (`D-ceo-clean-home-approvals.md`: CEO home, Approvals, Notifications) and Task E (`E-gemini-bangla.md`: Gemini, Bangla strings + language switch). **Do not edit** `HomeScreens.kt`, `Pages.kt`, `AccountScreens.kt`; in `strings.xml` / `values-bn/strings.xml` only **add** your own keys.
+> Other agents work at the same time: Task D (`D-ceo-clean-home-approvals.md`: CEO home, Approvals, Notifications) and Task E (`E-gemini-bangla.md`: Gemini, Bangla strings + language switch). **Do not edit** `HomeScreens.kt`, `Pages.kt`, `AccountScreens.kt`; in `strings.xml` / `values-bn/strings.xml` only **add** your own keys. Task D also changes `OfficeController::todo()` / `todoList()`; in `OfficeController` touch only the in-transit list.
 
 **Branch:** `feature/ims-app-warehouse-2`. Start: `git fetch origin`, then `git worktree add ../bd-warehouse-2 -b feature/ims-app-warehouse-2 origin/feature/ims-mobile-app` and work in `D:\Projects\code\bd-warehouse-2`. First read `docs/mobile-app/agent-prompts/_COMMON.md` (every rule there applies), `docs/mobile-app/CONTEXT.md`, `docs/mobile-app/WAREHOUSE-PLAN.md`, `docs/mobile-app/agent-prompts/A-warehouse.md` (what was built before; keep it).
 
@@ -21,24 +21,63 @@ The owner is happy the company tabs exist ("thanks for this tab, so everything s
 - New endpoints, e.g. `POST warehouse/suppliers/{company}` and `POST warehouse/products/{company}`, same permission the web needs to create a supplier / product in that purchase form (check the Resource policies), company-scoped (`BelongsToCompany`, `CompanyContext`). After saving, the new supplier/item is selected in the form automatically.
 - Tests (`tests/Feature/Api/`): 403 without permission, no creating into a company the person may not open, required-field errors, happy path, and the new supplier/product can then be used in `importStore`.
 
-## 4. The import journey (the 8 steps) — explain to the owner, then complete it
-**Owner's question:** "Active journeys" shows the steps — China factory pickup, China port, Chattogram port unload, warehouse receive, … 8 in total. Where are they managed, and why can't they be added from here?
+## 4. The import journey, step by step with its papers (owner explained it 2026-12-10; decisions made)
 
-**Answer (checked in the code on 2026-12-10, confirm it again before telling the owner):**
-- The 8 steps are **fixed in the code**, not stored in a settings table: `app/Models/Purchase.php` → `Purchase::FLOW` (China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received), with `Purchase::TRANSITIONS` (each step can only move to the next one, or Cancelled) and the labels in `Purchase::STATUSES`. The database only stores the current step as a text in `purchases.status`.
-- So **neither the website nor the app has a page to add, rename or remove a step** — that is why the app cannot add one. The web and the app can only move an import to its next step (`PurchaseWorkflowService`, app endpoint `warehouse/imports/{company}/{purchase}/advance`), and each move is logged in `purchase_status_transitions` (who, when, note).
-- The steps are fixed on purpose: only the last step ("Received") books stock, and the late-import / port-overdue alerts (`App\Ims\Warehouse\ImportAlerts`), reports (`ReportService`), the web's purchase list and the app all read `Purchase::FLOW`. Changing the list touches all of those.
-- What the app **can** already change per import: shipment/logistics details (vessel, BL, container, ETA/ETD, ports, tracking, note) through `warehouse/imports/{company}/{purchase}/logistics`.
+### What the owner means (the real-world flow)
+1. **Buy from the China factory** → the journey starts.
+2. **Make the PI (Proforma Invoice)** from the app and **send it to the bank** for the LC or the TT.
+3. **Payment by LC or TT** (owner chose: both):
+   - LC: when the bank gives the LC, **upload the LC** in the app.
+   - TT (bank transfer): upload the bank's TT copy / swift instead; no LC file is needed.
+4. **Factory documents (optional):** after the LC, the factory e-mails its documents. It should be possible to **save that e-mail's attachments straight onto this import** from the app's mailbox. Optional, and only one place for them per import.
+5. **Shipping by sea or by air** (owner chose: separate air steps):
+   - Sea: China port → Chattogram port arrived → unload / truck → on the way to warehouse → warehouse received (as now).
+   - Air: China airport → Dhaka airport arrived → **Customs cleared** → on the way to warehouse → warehouse received.
+6. **When the ship reaches Chattogram:** a clear **"Make PL (Packing List)"** button on that step.
 
-**Then complete it (owner: "then implement it fully"):**
-1. First tell the owner the answer above in short, simple Bangla, with this recommendation (the way industrial ERPs do it — CONTEXT.md rule 2026-12-10): **keep the 8 main steps fixed** (they drive stock and alerts) and **let people add updates to each step from the app** — a "journey update" entry on the step: short text, date/time, place (optional), photo or paper (camera/file, same limits as the LC upload), shown in the journey as a feed under that step, with who added it. This needs one new table (e.g. `purchase_journey_updates`, `BelongsToCompany`, soft deletes + Trash per `docs/rules/delete-and-trash.md`), which is a new decision, so **wait for the owner's yes** before writing the migration.
-2. If the owner instead wants **new steps of their own** (e.g. "Customs clearance"), ask which steps and where they go in the order; that is a change to `Purchase::FLOW` / `TRANSITIONS` / `STATUSES` plus `ImportAlerts`, reports and their tests — do it only with the owner's exact list.
-3. Whatever the owner chooses: show the step's history clearly in the journey (who moved it, when, the note) — `purchase_status_transitions` already has it; make sure it is shown on every step, and that tapping a journey in "Active journeys" opens that import on the step it is at.
-4. Add the web side too when you add a new table (the update entries visible on the purchase's view page in Filament, with `->infoTip()` help, bilingual), so the web and the app show the same thing.
+### What the code has today (checked 2026-12-10; confirm before building)
+- **The 8 steps** are fixed constants in `app/Models/Purchase.php` (`FLOW`, `TRANSITIONS`, `STATUSES`). Neither the web nor the app has a page to change them. Only `received` books stock. `ImportAlerts`, `ReportService` and the purchase list read `FLOW`. There is **only one path, the sea one**: an air import goes through "China port shipped → Chittagong arrived".
+- **How a step moves:** **only by hand.** On the web, the "Move to next step" action on `ViewPurchase` (~line 136). In the app, `POST warehouse/imports/{company}/{purchase}/advance`. Both call `PurchaseWorkflowService::transition()` with `source = 'workflow'`. Each move is logged in `purchase_status_transitions` (who, when, note). Nothing moves by itself: there is no ship-tracking link, and `ims:shipment-delays` (`WarnLateShipments`) only **warns** when the ETA has passed.
+- **Three trackers that do not talk to each other:**
+  - the purchase's 8 steps;
+  - the LC file's 6 stages (`LcFile::STAGES`: PI received → LC opened → Under inspection → On vessel → Port clearance → Cleared, moved by hand with `lc-files/.../next-stage`);
+  - the shipment's status (`Shipment::STATUSES`: planned / booked / shipped / in_transit / customs / received, plus `transport_mode` sea/air/road/rail).
+- **PI / CI / PL:** already exist as PDFs, on the web (`PurchaseDocumentActions`) and in the app ("Trade docs" on the import detail, `GET warehouse/imports/{company}/{purchase}/documents/{pi|ci|pl}`). The number is made automatically by `ensureDocumentNumber` (`<purchase no.>-PI`).
+  - PI needs a supplier and at least one item.
+  - CI and PL also need delivery terms, port of loading and port of discharge.
+  - The app only **opens** the PDF. There is no "Send / Share" button, and the papers are not placed at the step where they are needed.
+- **LC upload:** exists, but on the separate LC file page (`lc-files/.../attachments`, camera or file), not on the journey. The LC file is linked to the purchase (`Purchase::lcFile()`).
+- **TT:** does not exist anywhere in the ERP.
+- **Saving an e-mail attachment to an import / LC file:** does not exist (the mailbox has attachments, `email/attachments/...`, but no link to imports).
+
+### What to build
+Keep using the ERP's own services. New rules are only the ones the owner decided above.
+1. **Journey screen = the steps with their papers.** On each step, show what belongs to it:
+   - Step 1 (purchased): "Make PI" + **Share** (Android share sheet, so it can go to the bank by e-mail or WhatsApp), and the payment choice **LC / TT**.
+   - Payment step: "Upload LC" (creates or uses the LC file linked to this purchase, through `LcFileService`) or "Upload TT copy".
+   - After payment: "Factory documents" (upload from file or camera, or **"Save from e-mail"**; see item 4).
+   - Chattogram arrived (sea): "Make PL" + Share. Customs cleared (air): the same.
+   - Every step also shows who moved it, when, and the note (`purchase_status_transitions`). Tapping a journey in "Active journeys" opens the import on the step it is at.
+2. **Sea and air paths:**
+   - Add the transport mode to the purchase (chosen when the import is created, changeable until it leaves China). Add the air steps to `Purchase`: separate `FLOW` lists per mode, `TRANSITIONS`, `STATUSES` with labels in `lang/en.json` + `lang/bn.json`.
+   - Update everything that reads `FLOW`: `ImportAlerts` (air has no port free days; use the ETA rule), `ReportService`, `PurchaseListData`/`PurchaseViewData`, `ListPurchases`, `OfficeController`/`OfficeInventoryController`/`OfficeWarehouseController` transit lists, and the web's "Move to next step".
+   - Existing purchases stay on the sea path (default `sea`). Write a migration with a named index (MySQL 8.4 rule). Test both paths, including that only `received` books stock.
+3. **One tap updates all three trackers** (owner chose this; still by hand, no paid tracking service). Put the mapping in **one** service used by the web and the app, and test it:
+   - LC uploaded → LC stage "LC opened";
+   - China port shipped / China airport → LC "On vessel" and shipment "shipped";
+   - Chattogram arrived → LC "Port clearance" and shipment "customs";
+   - Customs cleared (air) → shipment "customs" done;
+   - Received → LC "Cleared" and shipment "received".
+   A tracker never moves backwards, and a tracker that does not exist (e.g. no LC file because the payment is TT) is skipped.
+4. **TT copy and factory documents:**
+   - Store them the way the LC attachments are stored (same disk, same size/type limits), labelled `tt_copy` / `factory_documents`, against the purchase. Read how `lcAttachmentUpload` stores files first, and reuse it if it fits. If a new table is needed: `BelongsToCompany`, Trash per `docs/rules/delete-and-trash.md`, added to `MultiCompanyIsolationTest`.
+   - "Save from e-mail": in the app's mail view, each attachment gets "Save to an import" → pick the company's running import → stored as factory documents. Only for people who may open both that mailbox and that import.
+5. **Web side too:** the purchase view in Filament shows the mode, the papers per step and the TT / factory documents, with `->infoTip()` help, bilingual, so the web and the app match.
+6. If something above turns out to clash with an existing ERP rule, stop and ask the owner in short, simple Bangla, with a recommendation.
 
 ## Done means
 - Company tabs clearly highlighted; "+" at the bottom-right on Warehouse Center and Imports; new supplier / new item from inside the new-purchase form, saved by the same code as the web.
-- The owner got the journey answer in Bangla; what the owner chose is built (or the session stopped and is waiting for the owner, said clearly in the report).
+- The journey shows each step with its papers (PI + share, LC / TT upload, factory documents incl. save-from-e-mail, PL + share); sea and air paths; one tap keeps the purchase steps, the LC stages and the shipment status in step.
 - Server tests pass with `--filter`, plus `--filter=ImsAppStringsParity`, `--filter=TranslationParity`, `--filter=InfoTip`, `--filter=MultiCompanyIsolation` (new model); `cd ims-app; .\gradlew.bat assembleDebug` builds. If a phone is connected, screenshots in sample mode (sample mode gets sample data for the new parts).
 - `WAREHOUSE-PLAN.md`, `TRD.md`, `docs/codebase-map/*.md` (new endpoints / table), `CHANGELOG.md`, `UPDATE_NOTES.md`, one dated line in `CONTEXT.md`; commit and push to `feature/ims-app-warehouse-2`. Never to `main`, no force, no rebase.
 - Report to the owner in short, simple Bangla.
