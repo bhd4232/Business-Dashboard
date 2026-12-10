@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: prompts for the Command Center design finalisation
+
+- **Reason:** Owner (Bangla, voice): note the design-finalisation points and write prompts so other agents do the work — D for the other agent in this repo (CEO home clean-up, Approvals, Notifications), E for Gemini (simple Bangla + language button), F for a new Claude session (Warehouse).
+- **Files:** `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`, `E-gemini-bangla.md`, `F-warehouse-fab-suppliers-journey.md`; decision line in `docs/mobile-app/CONTEXT.md`; `CHANGELOG.md`.
+- **Found while writing them:** the approvals list (`OfficeController::todo()`) adds every company's rows together, so company tabs need a per-company breakdown on the server; the 8 import steps are constants in `Purchase::FLOW` / `TRANSITIONS` (no settings page on the web or the app); the language switch only works on Android 13+ today.
+- **Verification:** documentation only; no code changed, no tests needed.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: investor test findings INV-001…013
 
 - **Reason:** Owner: "হ্যাঁ, শুরু করো" — fix Gemini's 13 investor findings the same way as the CEO ones.
