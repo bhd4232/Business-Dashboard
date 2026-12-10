@@ -55,7 +55,7 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
     - User must be active and have `trade.access` (Super Admin has `*`).
     - Company must be active **and** have `companies.trade_portal_enabled = true` (`Company::tradePortalIsOn()`).
     - Super Admin sees every active `trade_portal_enabled` company; other staff only their assigned `trade_portal_enabled` companies.
-  - **App boundary (W3):** Creating and full-editing an LC file has 40+ fields and stays on the web (`/trade`). The mobile LC screen shows an info note (`ⓘ`) explaining this.
+  - **App boundary (updated 2026-12-10):** Creating a new LC file (`CreateLcFile` required fields), editing important fields (bank, LC number/date, USD value, margin %, vessel, carrier, B/L, container, ETD, ETA, doc status, note) through `LcFileService::save()`, and uploading LC paper scans (PDF, JPG, PNG up to 10 MB via `LcFileAttachment` + `CompanyStorageService`) now work from the app (`trade.lc`). Rare fields (insurance, PSI, bank BIN, weights, supplier details) remain on the web (`/trade`), noted behind an `ⓘ` icon.
 
 ### 1.3 Landed Cost Worksheet (Trade Portal)
 - **Model & Service:** `App\Models\LandedCostLine` (`KINDS`, `SOURCES`), `App\Services\LandedCostService` (`worksheet()`, `addLine()`, `setRate()`, `applyToStock()`).
@@ -100,14 +100,22 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
 
 | Endpoint | Method | Permission | Purpose |
 |---|---|---|---|
-| `office/warehouse/home` | GET | any of `purchasing.view`, `inventory.view`, `trade.lc` | W1 Bento summary (in transit, at port, open LC, stock items, low stock) + recent active imports preview |
-| `office/warehouse/imports` | GET | `purchasing.view` | W2 Import/purchase list with 8-step progress, port/origin metadata, LC stage badge |
-| `office/warehouse/imports/{company}/{purchase}` | GET | `purchasing.view` | W2 Full import detail: 8-step flow, transition history, items, totals, shipments, PI/CI/PL availability, linked LC summary |
+| `office/warehouse/home` | GET | any of `purchasing.view`, `inventory.view`, `trade.lc` | W1 Bento summary + active company row with running counts (`?company_id=` filter) + recent active imports preview |
+| `office/warehouse/imports` | GET | `purchasing.view` | W2 Import/purchase list with 8-step progress, port/origin metadata, LC stage badge (`?company_id=`, `filter=in_transit\|at_port\|draft\|received\|all`) |
+| `office/warehouse/imports/create-options` | GET | `purchasing.create` | New purchase form options (open companies, active suppliers, warehouses, products, `PurchaseWizard::NEW_STATUSES`) |
+| `office/warehouse/imports/{company}` | POST | `purchasing.create` | Create new purchase + items through `Purchase` + `PurchaseWorkflowService::sync()` with web validation |
+| `office/warehouse/imports/{company}/{purchase}` | GET | `purchasing.view` | W2 Full import detail: 8-step flow (with per-step `changed_by`/`changed_at`/`note`), transition history, items, totals, shipments, PI/CI/PL availability, linked LC summary |
 | `office/warehouse/imports/{company}/{purchase}/advance` | POST | `purchasing.update` | W2 Move to next step (or cancel) via `PurchaseWorkflowService::transition()` |
+| `office/warehouse/imports/{company}/{purchase}/logistics` | POST | `purchasing.update` | Update step/shipment logistics (vessel, B/L, ETA, ETD, container no., carrier, ports, note) across Purchase, Shipment/Container, and linked `LcFile` via `LcFileService::save()` |
 | `office/warehouse/imports/{company}/{purchase}/documents/{type}` | GET | `purchasing.view` | W2 Download PI / CI / PL PDF (calls `ensureDocumentNumber`, validates `hasShippingDetailsForDocuments` for CI/PL) |
-| `office/warehouse/lc-files` | GET | `trade.lc` | W3 LC files list across `TradePortalCompanies` |
-| `office/warehouse/lc-files/{company}/{lcFile}` | GET | `trade.lc` | W3 LC detail: stages, `doc_status`, bank/vessel/BL/ETA, 5 papers with `missing` lists, `can_landed_cost` |
+| `office/warehouse/lc-files` | GET | `trade.lc` | W3 LC files list across `TradePortalCompanies` (`?company_id=` filter + per-company open counts) |
+| `office/warehouse/lc-files/create-options` | GET | `trade.lc` | Eligible purchases without an LC file per `TradePortalCompanies` company + stage/doc_status choices |
+| `office/warehouse/lc-files/{company}` | POST | `trade.lc` | Create new LC file through `LcFileService::save()` |
+| `office/warehouse/lc-files/{company}/{lcFile}` | GET | `trade.lc` | W3 LC detail: stages, `doc_status`, bank/vessel/BL/ETA, uploaded scans (`attachments`), 5 papers with `missing` lists, `can_landed_cost` |
+| `office/warehouse/lc-files/{company}/{lcFile}/update` | POST | `trade.lc` | Update important LC fields through `LcFileService::save()` while preserving rare web-only fields |
 | `office/warehouse/lc-files/{company}/{lcFile}/next-stage` | POST | `trade.lc` | W3 Advance stage via `LcFileService::nextStage()` |
+| `office/warehouse/lc-files/{company}/{lcFile}/attachments` | POST | `trade.lc` | Upload LC paper scan (PDF, JPG, PNG up to 10 MB) to private company storage (`LcFileAttachment`) |
+| `office/warehouse/lc-files/{company}/{lcFile}/attachments/{attachment}` | GET | `trade.lc` | Download uploaded LC paper scan from private company storage |
 | `office/warehouse/lc-files/{company}/{lcFile}/papers/{document}` | GET | `trade.lc` | W3 Download LC paper PDF (returns 422 JSON with missing fields if incomplete) |
 | `office/warehouse/lc-files/{company}/{lcFile}/landed-cost` | GET | `trade.landed_cost` | W5 Landed cost worksheet from `LandedCostService::worksheet()` |
 | `office/warehouse/lc-files/{company}/{lcFile}/landed-cost/lines` | POST | `trade.landed_cost` | W5 Add cost line via `LandedCostService::addLine()` |
@@ -151,7 +159,12 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
 
 ## 5. Status & Remaining Work
 - **Completed on `feature/ims-app-warehouse` (2026-12-08):** W0 (ERP audit & plan), W1 (Warehouse Center), W2 (Imports list + Owner-approved Executive Journey Map detail + PI/CI/PL PDF downloads), W3 (LC files list/detail + next stage + 5 PDF papers + `missingFor`), W4 (Shipments & Containers + status updates), W5 (Landed Cost worksheet + add/remove line + apply to stock), W6 (read-only Suppliers & Payments).
-- **Remaining / Future Phase 2 Work (Not in ERP Yet):**
+- **Completed on `feature/ims-app-warehouse` (2026-12-10, Executive Command Center completion):**
+  - Top company row (`WarehouseCompanyStrip`) with running import counts per active company, faded idle companies, and `?company_id=` narrowing across Home, Imports, LC files, Shipments, and Suppliers.
+  - Header `+` button & `WarehouseCreatePurchaseScreen` (`purchasing.create`, `PurchaseWorkflowService::sync()`).
+  - In-transit step handling: per-step `changed_by`/`changed_at`/`note` (`PurchaseStatusTransition`) + inline Step & Shipment card with `EditImportLogisticsDialog` (vessel, B/L, ETA, container no., carrier, ports via `importLogistics` + `LcFileService::save()`).
+  - LC create (`CreateLcDialog`), LC important-field update (`EditLcDialog` via `LcFileService::save()`, rare fields behind ⓘ), and LC paper/scan uploads (`UploadLcPaperDialog` — camera or PDF/JPG/PNG stored privately in `lc_file_attachments`).
+  - All 5 LC PDF papers and Landed Cost kept intact.
+- **Remaining / Future Phase 2 Work:**
   - Local vs. International purchase split & Air 9-step customs flow (to be added once ERP introduces those purchase modes/fields).
-  - Document/invoice photo upload (LC/TT slip upload) from mobile.
-  - On-device phone QA (reserved for main agent via ADB after merging `feature/ims-app-warehouse`).
+  - On-device sample-mode screenshots once the Android phone is reconnected over USB.

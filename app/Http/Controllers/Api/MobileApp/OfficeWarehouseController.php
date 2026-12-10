@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api\MobileApp;
 
+use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Container;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
+use App\Models\LcFileAttachment;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -15,8 +17,10 @@ use App\Models\Shipment;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\CompanyStorageService;
 use App\Services\LandedCostService;
 use App\Services\LcFileService;
 use App\Services\MobileAppStaffAccess;
@@ -26,6 +30,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -33,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Warehouse Center & China-to-BD Import Journey API for the mobile app
- * (docs/mobile-app/WAREHOUSE-PLAN.md, W1–W6).
+ * (docs/mobile-app/WAREHOUSE-PLAN.md, W1–W6 + Command Center completion).
  *
  * All business rules, transitions, document readiness checks and landed-cost
  * calculations come directly from PurchaseWorkflowService, LcFile,
@@ -60,6 +65,14 @@ class OfficeWarehouseController extends Controller
 
     public const PURCHASE_DOC_TYPES = ['pi', 'ci', 'pl'];
 
+    /** Important LC fields editable from the mobile app via LcFileService::save(). */
+    public const MOBILE_LC_EDIT_FIELDS = [
+        'lc_bank', 'lc_number', 'lc_date', 'lc_value_usd',
+        'margin_percent', 'margin_amount_bdt',
+        'vessel_name', 'carrier', 'bl_number', 'bl_date', 'container_number',
+        'etd', 'eta', 'doc_status', 'stage', 'note',
+    ];
+
     public function __construct(
         protected MobileAppStaffAccess $staffAccess,
         protected TradePortalCompanies $tradeCompanies,
@@ -68,6 +81,7 @@ class OfficeWarehouseController extends Controller
         protected LcFileService $lcFileService,
         protected LandedCostService $landedCostService,
         protected CompanySettingsService $settings,
+        protected CompanyStorageService $storage,
     ) {}
 
     // ------------------------------------------------------------------ W1 Home
@@ -78,6 +92,7 @@ class OfficeWarehouseController extends Controller
         $user = $request->attributes->get('mobile_app_user');
 
         $canImports = $user->hasPermission('purchasing.view');
+        $canCreatePurchase = $user->hasPermission('purchasing.create');
         $canStock = $user->hasPermission('inventory.view');
         $canLc = $user->hasPermission('trade.lc');
         $canLandedCost = $user->hasPermission('trade.landed_cost');
@@ -86,6 +101,17 @@ class OfficeWarehouseController extends Controller
             return $this->forbidden();
         }
 
+        $companyFilter = (int) $request->query('company_id', 0);
+        $staffCompanies = $this->staffAccess->companiesFor($user);
+
+        if ($companyFilter > 0 && ! $staffCompanies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
+        $tradeCompanyIds = $canLc
+            ? $this->tradeCompanies->for($user)->pluck('id')->map(fn ($id): int => (int) $id)->all()
+            : [];
+
         $inTransitCount = 0;
         $atPortCount = 0;
         $openLcCount = 0;
@@ -93,39 +119,60 @@ class OfficeWarehouseController extends Controller
         $lowStockCount = 0;
         $activeShipmentsCount = 0;
         $activeImports = [];
+        $companyCards = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($staffCompanies as $company) {
+            $companyId = (int) $company->getKey();
+            $matchesFilter = $companyFilter === 0 || $companyId === $companyFilter;
+            $hasTradePortal = in_array($companyId, $tradeCompanyIds, true);
+
+            $cInTransit = 0;
+            $cDraft = 0;
+            $cOpenLc = 0;
+
             $this->context->within($company, function () use (
                 $company,
                 $canImports,
                 $canStock,
+                $canLc,
+                $hasTradePortal,
+                $matchesFilter,
+                &$cInTransit,
+                &$cDraft,
+                &$cOpenLc,
                 &$inTransitCount,
                 &$atPortCount,
+                &$openLcCount,
                 &$stockItemsCount,
                 &$lowStockCount,
                 &$activeShipmentsCount,
                 &$activeImports,
             ): void {
                 if ($canImports) {
-                    $inTransitCount += Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
-                    $atPortCount += Purchase::query()->whereIn('status', self::AT_PORT_STATUSES)->count();
-                    $activeShipmentsCount += Shipment::query()->whereNotIn('status', ['received', 'cancelled'])->count();
+                    $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
+                    $cDraft = Purchase::query()->where('status', Purchase::STATUS_DRAFT)->count();
 
-                    $rows = Purchase::query()
-                        ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
-                        ->withCount('items')
-                        ->whereIn('status', self::IN_TRANSIT_STATUSES)
-                        ->orderByDesc('purchase_date')
-                        ->orderByDesc('id')
-                        ->limit(5)
-                        ->get();
+                    if ($matchesFilter) {
+                        $inTransitCount += $cInTransit;
+                        $atPortCount += Purchase::query()->whereIn('status', self::AT_PORT_STATUSES)->count();
+                        $activeShipmentsCount += Shipment::query()->whereNotIn('status', ['received', 'cancelled'])->count();
 
-                    foreach ($rows as $purchase) {
-                        $activeImports[] = $this->importRowPayload($company, $purchase);
+                        $rows = Purchase::query()
+                            ->with(['supplier:id,name', 'lcFile:id,purchase_id,stage'])
+                            ->withCount('items')
+                            ->whereIn('status', self::IN_TRANSIT_STATUSES)
+                            ->orderByDesc('purchase_date')
+                            ->orderByDesc('id')
+                            ->limit(5)
+                            ->get();
+
+                        foreach ($rows as $purchase) {
+                            $activeImports[] = $this->importRowPayload($company, $purchase);
+                        }
                     }
                 }
 
-                if ($canStock) {
+                if ($canStock && $matchesFilter) {
                     $products = Product::query()->where('is_active', true)->get(['stock', 'reorder_level']);
                     foreach ($products as $product) {
                         $qty = (int) ($product->stock ?? 0);
@@ -138,21 +185,39 @@ class OfficeWarehouseController extends Controller
                         }
                     }
                 }
+
+                if ($canLc && $hasTradePortal) {
+                    $cOpenLc = LcFile::query()->where('stage', '!=', 'cleared')->count();
+                    if ($matchesFilter) {
+                        $openLcCount += $cOpenLc;
+                    }
+                }
             });
+
+            $companyCards[] = [
+                'id' => $companyId,
+                'name' => (string) $company->name,
+                'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+                'in_transit_count' => $cInTransit,
+                'draft_count' => $cDraft,
+                'running_count' => $cInTransit + $cDraft,
+                'open_lc_count' => $cOpenLc,
+                'has_trade_portal' => $hasTradePortal,
+            ];
         }
 
-        if ($canLc) {
-            foreach ($this->tradeCompanies->for($user) as $company) {
-                $this->context->within($company, function () use (&$openLcCount): void {
-                    $openLcCount += LcFile::query()->where('stage', '!=', 'cleared')->count();
-                });
-            }
-        }
+        usort($companyCards, function (array $a, array $b): int {
+            $aScore = $a['running_count'] + $a['open_lc_count'];
+            $bScore = $b['running_count'] + $b['open_lc_count'];
+
+            return ($bScore <=> $aScore) ?: strcmp($a['name'], $b['name']);
+        });
 
         usort($activeImports, fn (array $a, array $b): int => ($b['at_port'] <=> $a['at_port']) ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
 
         return response()->json([
             'ok' => true,
+            'selected_company_id' => $companyFilter > 0 ? $companyFilter : null,
             'in_transit_count' => $inTransitCount,
             'at_port_count' => $atPortCount,
             'open_lc_count' => $openLcCount,
@@ -160,11 +225,14 @@ class OfficeWarehouseController extends Controller
             'low_stock_count' => $lowStockCount,
             'active_shipments_count' => $activeShipmentsCount,
             'can_imports' => $canImports,
+            'can_create_purchase' => $canCreatePurchase,
             'can_lc' => $canLc,
+            'can_create_lc' => $canLc && count($tradeCompanyIds) > 0,
             'can_landed_cost' => $canLandedCost,
             'can_shipments' => $canImports,
             'can_stock' => $canStock,
             'can_suppliers' => $canImports,
+            'companies' => $companyCards,
             'active_imports' => array_slice($activeImports, 0, 5),
         ]);
     }
@@ -180,6 +248,13 @@ class OfficeWarehouseController extends Controller
             return $this->forbidden();
         }
 
+        $companyFilter = (int) $request->query('company_id', 0);
+        $staffCompanies = $this->staffAccess->companiesFor($user);
+
+        if ($companyFilter > 0 && ! $staffCompanies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
         $filter = (string) $request->query('filter', 'in_transit');
         $search = trim((string) $request->query('q', ''));
 
@@ -188,20 +263,37 @@ class OfficeWarehouseController extends Controller
         $inTransitCount = 0;
         $atPortCount = 0;
         $receivedCount = 0;
+        $companySummaries = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($staffCompanies as $company) {
+            $companyId = (int) $company->getKey();
+            $matchesFilter = $companyFilter === 0 || $companyId === $companyFilter;
+
+            $cInTransit = 0;
+            $cDraft = 0;
+
             $this->context->within($company, function () use (
                 $company,
                 $filter,
                 $search,
+                $matchesFilter,
+                &$cInTransit,
+                &$cDraft,
                 &$items,
                 &$totalCount,
                 &$inTransitCount,
                 &$atPortCount,
                 &$receivedCount,
             ): void {
+                $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
+                $cDraft = Purchase::query()->where('status', Purchase::STATUS_DRAFT)->count();
+
+                if (! $matchesFilter) {
+                    return;
+                }
+
                 $totalCount += Purchase::query()->count();
-                $inTransitCount += Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
+                $inTransitCount += $cInTransit;
                 $atPortCount += Purchase::query()->whereIn('status', self::AT_PORT_STATUSES)->count();
                 $receivedCount += Purchase::query()->where('status', Purchase::STATUS_RECEIVED)->count();
 
@@ -211,6 +303,7 @@ class OfficeWarehouseController extends Controller
                     ->when($filter === 'in_transit', fn (Builder $q) => $q->whereIn('status', self::IN_TRANSIT_STATUSES))
                     ->when($filter === 'at_port', fn (Builder $q) => $q->whereIn('status', self::AT_PORT_STATUSES))
                     ->when($filter === 'received', fn (Builder $q) => $q->where('status', Purchase::STATUS_RECEIVED))
+                    ->when($filter === 'draft', fn (Builder $q) => $q->where('status', Purchase::STATUS_DRAFT))
                     ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                         ->where('purchase_number', 'like', '%'.$search.'%')
                         ->orWhere('lc_number', 'like', '%'.$search.'%')
@@ -224,32 +317,249 @@ class OfficeWarehouseController extends Controller
                     $items[] = $this->importRowPayload($company, $purchase);
                 }
             });
+
+            $companySummaries[] = [
+                'id' => $companyId,
+                'name' => (string) $company->name,
+                'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+                'in_transit_count' => $cInTransit,
+                'draft_count' => $cDraft,
+                'running_count' => $cInTransit + $cDraft,
+                'open_lc_count' => 0,
+                'has_trade_portal' => (bool) $company->tradePortalIsOn(),
+            ];
         }
 
+        usort($companySummaries, fn (array $a, array $b): int => ($b['running_count'] <=> $a['running_count']) ?: strcmp($a['name'], $b['name']));
         usort($items, fn (array $a, array $b): int => ($b['in_transit'] <=> $a['in_transit']) ?: strcmp((string) ($b['purchase_date'] ?? ''), (string) ($a['purchase_date'] ?? '')));
 
         return response()->json([
             'ok' => true,
+            'selected_company_id' => $companyFilter > 0 ? $companyFilter : null,
+            'can_create' => $user->hasPermission('purchasing.create'),
             'total_count' => $totalCount,
             'in_transit_count' => $inTransitCount,
             'at_port_count' => $atPortCount,
             'received_count' => $receivedCount,
+            'companies' => $companySummaries,
             'items' => array_slice($items, 0, self::LIST_LIMIT),
         ]);
+    }
+
+    public function importCreateOptions(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+
+        if (! $user->hasPermission('purchasing.create')) {
+            return $this->forbidden();
+        }
+
+        $companies = $this->staffAccess->companiesFor($user);
+        if ($companies->isEmpty()) {
+            return $this->notFound();
+        }
+
+        $companyFilter = (int) $request->query('company_id', 0);
+        $company = $companyFilter > 0
+            ? $companies->first(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)
+            : $companies->first();
+
+        if (! $company) {
+            return $this->notFound();
+        }
+
+        $search = trim((string) $request->query('q', ''));
+
+        $payload = $this->context->within($company, function () use ($company, $search): array {
+            $suppliers = Supplier::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->limit(100)
+                ->get(['id', 'name', 'company_name', 'phone'])
+                ->map(fn (Supplier $s): array => [
+                    'id' => (int) $s->getKey(),
+                    'name' => (string) $s->name,
+                    'company_name' => $s->company_name,
+                    'phone' => $s->phone,
+                ])->values()->all();
+
+            $warehouses = Warehouse::query()
+                ->where('is_active', true)
+                ->orderByDesc('is_default')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'name', 'is_default'])
+                ->map(fn (Warehouse $w): array => [
+                    'id' => (int) $w->getKey(),
+                    'name' => (string) $w->name,
+                    'is_default' => (bool) $w->is_default,
+                ])->values()->all();
+
+            $products = Product::query()
+                ->where('is_active', true)
+                ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
+                    ->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('sku', 'like', '%'.$search.'%')
+                    ->orWhere('barcode', 'like', '%'.$search.'%')
+                    ->orWhere('brand', 'like', '%'.$search.'%')))
+                ->orderBy('name')
+                ->limit(100)
+                ->get(['id', 'name', 'sku', 'cost_price', 'unit'])
+                ->map(fn (Product $p): array => [
+                    'id' => (int) $p->getKey(),
+                    'name' => (string) $p->name,
+                    'sku' => $p->sku,
+                    'cost_price' => $this->decimal($p->cost_price ?? 0),
+                    'unit' => (string) ($p->unit ?: 'pcs'),
+                ])->values()->all();
+
+            return [
+                ...$this->companyKeys($company),
+                'default_warehouse_id' => Warehouse::defaultIdForCompany((int) $company->getKey()),
+                'default_purchase_date' => now()->toDateString(),
+                'suppliers' => $suppliers,
+                'warehouses' => $warehouses,
+                'products' => $products,
+            ];
+        });
+
+        return response()->json([
+            'ok' => true,
+            ...$payload,
+            'companies' => $companies->map(fn (Company $c): array => [
+                'id' => (int) $c->getKey(),
+                'name' => (string) $c->name,
+                'currency' => strtoupper((string) ($c->currency ?: 'BDT')),
+            ])->values()->all(),
+            'statuses' => $this->choiceList(PurchaseWizard::NEW_STATUSES),
+        ]);
+    }
+
+    public function importStore(Request $request, int $company): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.create', function (Company $company, User $user) use ($request): JsonResponse {
+            try {
+                $data = $request->validate([
+                    'supplier_id' => ['required', 'integer'],
+                    'warehouse_id' => ['nullable', 'integer'],
+                    'purchase_date' => ['required', 'date'],
+                    'purchase_number' => ['nullable', 'string', 'max:255'],
+                    'status' => ['required', 'string', Rule::in(array_keys(PurchaseWizard::NEW_STATUSES))],
+                    'discount' => ['nullable', 'numeric', 'min:0'],
+                    'vat' => ['nullable', 'numeric', 'min:0'],
+                    'paid_amount' => ['nullable', 'numeric', 'min:0'],
+                    'update_cost_price' => ['nullable', 'boolean'],
+                    'delivery_terms' => ['nullable', 'string', 'max:255'],
+                    'country_of_origin' => ['nullable', 'string', 'max:255'],
+                    'port_of_loading' => ['nullable', 'string', 'max:255'],
+                    'port_of_discharge' => ['nullable', 'string', 'max:255'],
+                    'lc_number' => ['nullable', 'string', 'max:255'],
+                    'note' => ['nullable', 'string', 'max:2000'],
+                    'items' => ['required', 'array', 'min:1', 'max:50'],
+                    'items.*.product_id' => ['required', 'integer'],
+                    'items.*.quantity' => ['required', 'integer', 'min:1'],
+                    'items.*.unit_cost' => ['required', 'numeric', 'min:0'],
+                    'items.*.fob_unit_price_usd' => ['nullable', 'numeric', 'min:0'],
+                ], [
+                    'items.required' => __('Add at least one product.'),
+                    'items.min' => __('Add at least one product.'),
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the purchase form fields.'));
+            }
+
+            $supplier = Supplier::query()->where('is_active', true)->find((int) $data['supplier_id']);
+            if (! $supplier) {
+                return $this->refused(__('Please select a valid supplier for this company.'));
+            }
+
+            $warehouseId = ! empty($data['warehouse_id'])
+                ? (int) $data['warehouse_id']
+                : Warehouse::defaultIdForCompany((int) $company->getKey());
+
+            $warehouse = $warehouseId ? Warehouse::query()->where('is_active', true)->find($warehouseId) : null;
+            if (! $warehouse) {
+                return $this->refused(__('Please select a valid warehouse for this company.'));
+            }
+
+            $customNumber = isset($data['purchase_number']) ? trim((string) $data['purchase_number']) : '';
+            if ($customNumber !== '') {
+                $exists = Purchase::query()->withTrashed()->where('purchase_number', $customNumber)->exists();
+                if ($exists) {
+                    return $this->refused(__('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.'));
+                }
+            }
+
+            $resolvedItems = [];
+            foreach ($data['items'] as $row) {
+                $product = Product::query()->where('is_active', true)->find((int) $row['product_id']);
+                if (! $product) {
+                    return $this->refused(__('Please select valid products from this company.'));
+                }
+                $resolvedItems[] = [
+                    'product_id' => (int) $product->getKey(),
+                    'quantity' => (int) $row['quantity'],
+                    'unit_cost' => round((float) $row['unit_cost'], 2),
+                    'fob_unit_price_usd' => isset($row['fob_unit_price_usd']) && $row['fob_unit_price_usd'] !== ''
+                        ? round((float) $row['fob_unit_price_usd'], 2)
+                        : null,
+                ];
+            }
+
+            $purchase = DB::transaction(function () use ($company, $supplier, $warehouse, $data, $customNumber, $resolvedItems): Purchase {
+                $attributes = [
+                    'company_id' => $company->getKey(),
+                    'supplier_id' => $supplier->getKey(),
+                    'warehouse_id' => $warehouse->getKey(),
+                    'purchase_date' => $data['purchase_date'],
+                    'status' => $data['status'],
+                    'discount' => round((float) ($data['discount'] ?? 0), 2),
+                    'vat' => round((float) ($data['vat'] ?? 0), 2),
+                    'paid_amount' => round((float) ($data['paid_amount'] ?? 0), 2),
+                    'update_cost_price' => (bool) ($data['update_cost_price'] ?? false),
+                    'delivery_terms' => filled($data['delivery_terms'] ?? null) ? trim((string) $data['delivery_terms']) : null,
+                    'country_of_origin' => filled($data['country_of_origin'] ?? null) ? trim((string) $data['country_of_origin']) : null,
+                    'port_of_loading' => filled($data['port_of_loading'] ?? null) ? trim((string) $data['port_of_loading']) : null,
+                    'port_of_discharge' => filled($data['port_of_discharge'] ?? null) ? trim((string) $data['port_of_discharge']) : null,
+                    'lc_number' => filled($data['lc_number'] ?? null) ? trim((string) $data['lc_number']) : null,
+                    'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                ];
+
+                if ($customNumber !== '') {
+                    $attributes['purchase_number'] = $customNumber;
+                }
+
+                $record = Purchase::query()->create($attributes);
+
+                foreach ($resolvedItems as $line) {
+                    PurchaseItem::query()->create([
+                        'company_id' => $company->getKey(),
+                        'purchase_id' => $record->getKey(),
+                        ...$line,
+                    ]);
+                }
+
+                $this->purchaseWorkflow->sync($record);
+
+                return $record;
+            });
+
+            $fresh = $purchase->fresh()->load($this->importDetailRelations());
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Purchase created.'),
+                ...$this->importDetailPayload($company, $user, $fresh),
+            ], 201);
+        });
     }
 
     public function importShow(Request $request, int $company, int $purchase): JsonResponse
     {
         return $this->inStaffCompany($request, $company, 'purchasing.view', function (Company $company, User $user) use ($purchase): JsonResponse {
             $record = Purchase::query()
-                ->with([
-                    'supplier:id,name,phone',
-                    'warehouse:id,name',
-                    'items.product:id,name,sku',
-                    'shipments.container:id,container_number',
-                    'statusTransitions.changedBy:id,name',
-                    'lcFile',
-                ])
+                ->with($this->importDetailRelations())
                 ->findOrFail($purchase);
 
             return response()->json(['ok' => true, ...$this->importDetailPayload($company, $user, $record)]);
@@ -277,16 +587,157 @@ class OfficeWarehouseController extends Controller
                 return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'));
             }
 
-            $fresh = $record->fresh()->load([
-                'supplier:id,name,phone',
-                'warehouse:id,name',
-                'items.product:id,name,sku',
-                'shipments.container:id,container_number',
-                'statusTransitions.changedBy:id,name',
-                'lcFile',
-            ]);
+            $fresh = $record->fresh()->load($this->importDetailRelations());
 
             return response()->json(['ok' => true, ...$this->importDetailPayload($company, $user, $fresh)]);
+        });
+    }
+
+    public function importLogistics(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            $record = Purchase::query()->with(['shipments.container', 'lcFile'])->findOrFail($purchase);
+
+            if ($record->status === Purchase::STATUS_CANCELLED) {
+                return $this->refused(__('Cancelled purchases cannot be updated.'));
+            }
+
+            try {
+                $data = $request->validate([
+                    'port_of_loading' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'port_of_discharge' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'delivery_terms' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'country_of_origin' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+                    'shipment_id' => ['sometimes', 'nullable', 'integer'],
+                    'tracking_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+                    'carrier' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'transport_mode' => ['sometimes', 'nullable', 'string', Rule::in(['sea', 'air', 'road', 'rail'])],
+                    'shipment_status' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(Shipment::STATUSES))],
+                    'shipped_at' => ['sometimes', 'nullable', 'date'],
+                    'eta' => ['sometimes', 'nullable', 'date'],
+                    'etd' => ['sometimes', 'nullable', 'date'],
+                    'received_at' => ['sometimes', 'nullable', 'date'],
+                    'container_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+                    'vessel_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'bl_number' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'bl_date' => ['sometimes', 'nullable', 'date'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the shipment fields.'));
+            }
+
+            try {
+                DB::transaction(function () use ($company, $user, $record, $data): void {
+                    // 1. Purchase shipping fields
+                    $purchaseUpdates = [];
+                    foreach (['port_of_loading', 'port_of_discharge', 'delivery_terms', 'country_of_origin', 'note'] as $field) {
+                        if (array_key_exists($field, $data)) {
+                            $purchaseUpdates[$field] = filled($data[$field]) ? trim((string) $data[$field]) : null;
+                        }
+                    }
+                    if ($purchaseUpdates !== []) {
+                        $record->update($purchaseUpdates);
+                    }
+
+                    // 2. Shipment + Container fields
+                    $hasShipmentInput = collect([
+                        'tracking_number', 'carrier', 'transport_mode', 'shipment_status',
+                        'shipped_at', 'eta', 'received_at', 'container_number',
+                    ])->contains(fn (string $k): bool => array_key_exists($k, $data));
+
+                    if ($hasShipmentInput) {
+                        $shipment = ! empty($data['shipment_id'])
+                            ? $record->shipments()->whereKey((int) $data['shipment_id'])->first()
+                            : $record->shipments()->orderByDesc('id')->first();
+
+                        $containerId = $shipment?->container_id;
+                        if (array_key_exists('container_number', $data) && filled($data['container_number'])) {
+                            $contNo = trim((string) $data['container_number']);
+                            $container = Container::query()->firstOrCreate(
+                                ['company_id' => $company->getKey(), 'container_number' => $contNo],
+                                [
+                                    'shipping_line' => filled($data['carrier'] ?? null) ? trim((string) $data['carrier']) : null,
+                                    'origin' => $record->port_of_loading,
+                                    'destination' => $record->port_of_discharge,
+                                    'status' => 'in_transit',
+                                    'estimated_arrival' => $data['eta'] ?? null,
+                                ],
+                            );
+                            if (array_key_exists('eta', $data) && filled($data['eta'])) {
+                                $container->update(['estimated_arrival' => $data['eta']]);
+                            }
+                            $containerId = $container->getKey();
+                        }
+
+                        if ($shipment) {
+                            $shipUpdates = [];
+                            if (array_key_exists('tracking_number', $data) && filled($data['tracking_number'])) {
+                                $shipUpdates['tracking_number'] = trim((string) $data['tracking_number']);
+                            }
+                            if (array_key_exists('carrier', $data)) {
+                                $shipUpdates['carrier'] = filled($data['carrier']) ? trim((string) $data['carrier']) : null;
+                            }
+                            if (array_key_exists('transport_mode', $data) && filled($data['transport_mode'])) {
+                                $shipUpdates['transport_mode'] = $data['transport_mode'];
+                            }
+                            if (array_key_exists('shipment_status', $data) && filled($data['shipment_status'])) {
+                                $shipUpdates['status'] = $data['shipment_status'];
+                            }
+                            if (array_key_exists('shipped_at', $data)) {
+                                $shipUpdates['shipped_at'] = $data['shipped_at'] ?: null;
+                            }
+                            if (array_key_exists('eta', $data)) {
+                                $shipUpdates['estimated_arrival'] = $data['eta'] ?: null;
+                            }
+                            if (array_key_exists('received_at', $data)) {
+                                $shipUpdates['received_at'] = $data['received_at'] ?: null;
+                            }
+                            if ($containerId !== null) {
+                                $shipUpdates['container_id'] = $containerId;
+                            }
+                            if ($shipUpdates !== []) {
+                                $shipment->update($shipUpdates);
+                            }
+                        } elseif (filled($data['tracking_number'] ?? null) || filled($data['carrier'] ?? null) || $containerId !== null) {
+                            Shipment::query()->create([
+                                'company_id' => $company->getKey(),
+                                'purchase_id' => $record->getKey(),
+                                'container_id' => $containerId,
+                                'tracking_number' => filled($data['tracking_number'] ?? null)
+                                    ? trim((string) $data['tracking_number'])
+                                    : ($record->purchase_number.'-SHP'),
+                                'carrier' => filled($data['carrier'] ?? null) ? trim((string) $data['carrier']) : null,
+                                'transport_mode' => $data['transport_mode'] ?? 'sea',
+                                'status' => $data['shipment_status'] ?? 'in_transit',
+                                'shipped_at' => $data['shipped_at'] ?? null,
+                                'estimated_arrival' => $data['eta'] ?? null,
+                                'received_at' => $data['received_at'] ?? null,
+                            ]);
+                        }
+                    }
+
+                    // 3. Linked LC File logistics fields via LcFileService::save() (only if trade.lc + Trade Portal enabled)
+                    $lcFile = $record->lcFile;
+                    if ($lcFile && $user->hasPermission('trade.lc') && $company->tradePortalIsOn()) {
+                        $lcKeys = ['vessel_name', 'bl_number', 'bl_date', 'eta', 'etd', 'container_number', 'carrier', 'port_of_loading', 'port_of_discharge'];
+                        $lcUpdates = array_intersect_key($data, array_flip($lcKeys));
+                        if ($lcUpdates !== []) {
+                            $this->lcFileService->save($lcFile, $lcUpdates);
+                        }
+                    }
+                });
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update shipment details.'));
+            }
+
+            $fresh = $record->fresh()->load($this->importDetailRelations());
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Shipment details updated.'),
+                ...$this->importDetailPayload($company, $user, $fresh),
+            ]);
         });
     }
 
@@ -335,6 +786,13 @@ class OfficeWarehouseController extends Controller
             return $this->forbidden();
         }
 
+        $companyFilter = (int) $request->query('company_id', 0);
+        $tradeCompanies = $this->tradeCompanies->for($user);
+
+        if ($companyFilter > 0 && ! $tradeCompanies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
         $stageFilter = trim((string) $request->query('stage', ''));
         $search = trim((string) $request->query('q', ''));
 
@@ -343,20 +801,33 @@ class OfficeWarehouseController extends Controller
         $openCount = 0;
         $clearedCount = 0;
         $discrepancyCount = 0;
+        $companySummaries = [];
 
-        foreach ($this->tradeCompanies->for($user) as $company) {
+        foreach ($tradeCompanies as $company) {
+            $companyId = (int) $company->getKey();
+            $matchesFilter = $companyFilter === 0 || $companyId === $companyFilter;
+            $cOpen = 0;
+
             $this->context->within($company, function () use (
                 $company,
                 $stageFilter,
                 $search,
+                $matchesFilter,
+                &$cOpen,
                 &$items,
                 &$totalCount,
                 &$openCount,
                 &$clearedCount,
                 &$discrepancyCount,
             ): void {
+                $cOpen = LcFile::query()->where('stage', '!=', 'cleared')->count();
+
+                if (! $matchesFilter) {
+                    return;
+                }
+
                 $totalCount += LcFile::query()->count();
-                $openCount += LcFile::query()->where('stage', '!=', 'cleared')->count();
+                $openCount += $cOpen;
                 $clearedCount += LcFile::query()->where('stage', 'cleared')->count();
                 $discrepancyCount += LcFile::query()->where('doc_status', 'discrepancy_pending')->count();
 
@@ -379,26 +850,279 @@ class OfficeWarehouseController extends Controller
                     $items[] = $this->lcRowPayload($company, $file);
                 }
             });
+
+            $companySummaries[] = [
+                'id' => $companyId,
+                'name' => (string) $company->name,
+                'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+                'in_transit_count' => 0,
+                'draft_count' => 0,
+                'running_count' => $cOpen,
+                'open_lc_count' => $cOpen,
+                'has_trade_portal' => true,
+            ];
         }
+
+        usort($companySummaries, fn (array $a, array $b): int => ($b['open_lc_count'] <=> $a['open_lc_count']) ?: strcmp($a['name'], $b['name']));
 
         return response()->json([
             'ok' => true,
+            'selected_company_id' => $companyFilter > 0 ? $companyFilter : null,
+            'can_create' => $tradeCompanies->isNotEmpty(),
             'total_count' => $totalCount,
             'open_count' => $openCount,
             'cleared_count' => $clearedCount,
             'discrepancy_count' => $discrepancyCount,
+            'companies' => $companySummaries,
             'items' => array_slice($items, 0, self::LIST_LIMIT),
         ]);
+    }
+
+    public function lcCreateOptions(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+
+        if (! $user->hasPermission('trade.lc')) {
+            return $this->forbidden();
+        }
+
+        $companies = $this->tradeCompanies->for($user);
+        $companyFilter = (int) $request->query('company_id', 0);
+
+        if ($companyFilter > 0 && ! $companies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
+        $company = $companyFilter > 0
+            ? $companies->first(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)
+            : $companies->first();
+
+        $purchases = [];
+        if ($company) {
+            $purchases = $this->context->within($company, fn (): array => Purchase::query()
+                ->with('supplier:id,name')
+                ->whereDoesntHave('lcFile')
+                ->where('status', '!=', Purchase::STATUS_CANCELLED)
+                ->latest('id')
+                ->limit(80)
+                ->get()
+                ->map(fn (Purchase $p): array => [
+                    'id' => (int) $p->getKey(),
+                    'purchase_number' => (string) $p->purchase_number,
+                    'supplier_name' => (string) ($p->supplier?->name ?? __('No supplier')),
+                    'purchase_date' => $p->purchase_date?->toDateString(),
+                    'lc_number' => $p->lc_number,
+                    'pi_number' => $p->pi_number,
+                    'total_amount' => $this->decimal($p->total_amount ?? 0),
+                ])->values()->all());
+        }
+
+        return response()->json([
+            'ok' => true,
+            'company_id' => $company ? (int) $company->getKey() : null,
+            'company_name' => $company ? (string) $company->name : '',
+            'currency' => $company ? strtoupper((string) ($company->currency ?: 'BDT')) : 'BDT',
+            'companies' => $companies->map(fn (Company $c): array => [
+                'id' => (int) $c->getKey(),
+                'name' => (string) $c->name,
+                'currency' => strtoupper((string) ($c->currency ?: 'BDT')),
+            ])->values()->all(),
+            'purchases' => $purchases,
+            'stages' => $this->choiceList(LcFile::STAGES),
+            'doc_statuses' => $this->choiceList(LcFile::DOC_STATUSES),
+        ]);
+    }
+
+    public function lcStore(Request $request, int $company): JsonResponse
+    {
+        return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company, User $user) use ($request): JsonResponse {
+            try {
+                $data = $request->validate([
+                    'purchase_id' => ['required', 'integer'],
+                    'stage' => ['nullable', 'string', Rule::in(array_keys(LcFile::STAGES))],
+                    'doc_status' => ['nullable', 'string', Rule::in(array_keys(LcFile::DOC_STATUSES))],
+                    'lc_number' => ['nullable', 'string', 'max:255'],
+                    'lc_date' => ['nullable', 'date'],
+                    'pi_number' => ['nullable', 'string', 'max:255'],
+                    'pi_date' => ['nullable', 'date'],
+                    'lc_bank' => ['nullable', 'string', 'max:1000'],
+                    'lc_value_usd' => ['nullable', 'numeric', 'min:0'],
+                    'vessel_name' => ['nullable', 'string', 'max:255'],
+                    'carrier' => ['nullable', 'string', 'max:255'],
+                    'bl_number' => ['nullable', 'string', 'max:255'],
+                    'bl_date' => ['nullable', 'date'],
+                    'container_number' => ['nullable', 'string', 'max:255'],
+                    'etd' => ['nullable', 'date'],
+                    'eta' => ['nullable', 'date'],
+                    'note' => ['nullable', 'string', 'max:2000'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the LC file fields.'));
+            }
+
+            $purchase = Purchase::query()->find((int) $data['purchase_id']);
+            if (! $purchase) {
+                return $this->refused(__('Choose the purchase (PI) this LC is for.'));
+            }
+            if ($purchase->status === Purchase::STATUS_CANCELLED) {
+                return $this->refused(__('Cancelled purchases cannot have an LC file.'));
+            }
+
+            $payload = array_filter($data, fn ($v, $k): bool => $k === 'purchase_id' || $v !== null, ARRAY_FILTER_USE_BOTH);
+            $payload['stage'] ??= array_key_first(LcFile::STAGES);
+            $payload['doc_status'] ??= array_key_first(LcFile::DOC_STATUSES);
+
+            try {
+                $created = $this->lcFileService->save(null, $payload);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not create LC file.'));
+            }
+
+            $fresh = $created->fresh()->load($this->lcDetailRelations());
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('LC file created.'),
+                ...$this->lcDetailPayload($company, $user, $fresh),
+            ], 201);
+        });
     }
 
     public function lcShow(Request $request, int $company, int $lcFile): JsonResponse
     {
         return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company, User $user) use ($lcFile): JsonResponse {
             $record = LcFile::query()
-                ->with(['purchase.supplier', 'purchase.company', 'purchase.items.product'])
+                ->with($this->lcDetailRelations())
                 ->findOrFail($lcFile);
 
             return response()->json(['ok' => true, ...$this->lcDetailPayload($company, $user, $record)]);
+        });
+    }
+
+    public function lcUpdate(Request $request, int $company, int $lcFile): JsonResponse
+    {
+        return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company, User $user) use ($request, $lcFile): JsonResponse {
+            $record = LcFile::query()->with(['purchase.supplier'])->findOrFail($lcFile);
+
+            try {
+                $data = $request->validate([
+                    'lc_bank' => ['sometimes', 'nullable', 'string', 'max:1000'],
+                    'lc_number' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'lc_date' => ['sometimes', 'nullable', 'date'],
+                    'lc_value_usd' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+                    'margin_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+                    'margin_amount_bdt' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+                    'vessel_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'carrier' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'bl_number' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'bl_date' => ['sometimes', 'nullable', 'date'],
+                    'container_number' => ['sometimes', 'nullable', 'string', 'max:255'],
+                    'etd' => ['sometimes', 'nullable', 'date'],
+                    'eta' => ['sometimes', 'nullable', 'date'],
+                    'doc_status' => ['sometimes', 'required', 'string', Rule::in(array_keys(LcFile::DOC_STATUSES))],
+                    'stage' => ['sometimes', 'required', 'string', Rule::in(array_keys(LcFile::STAGES))],
+                    'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the LC file fields.'));
+            }
+
+            $updates = array_intersect_key($data, array_flip(self::MOBILE_LC_EDIT_FIELDS));
+
+            try {
+                $saved = $this->lcFileService->save($record, $updates);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update LC file.'));
+            }
+
+            $fresh = $saved->fresh()->load($this->lcDetailRelations());
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('LC file updated.'),
+                ...$this->lcDetailPayload($company, $user, $fresh),
+            ]);
+        });
+    }
+
+    public function lcAttachmentUpload(Request $request, int $company, int $lcFile): JsonResponse
+    {
+        return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company, User $user) use ($request, $lcFile): JsonResponse {
+            $record = LcFile::query()->findOrFail($lcFile);
+
+            try {
+                $data = $request->validate([
+                    'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+                    'label' => ['nullable', 'string', 'max:150'],
+                ]);
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please upload a PDF, JPG or PNG file up to 10 MB.'));
+            }
+
+            $uploaded = $request->file('file');
+            $bytes = $uploaded->get();
+            if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > LcFileAttachment::MAX_BYTES) {
+                return $this->refused(__('Please upload a PDF, JPG or PNG file up to 10 MB.'));
+            }
+
+            $ext = strtolower((string) ($uploaded->guessExtension() ?: $uploaded->getClientOriginalExtension() ?: 'pdf'));
+            if (! in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+                return $this->refused(__('Only PDF, JPG and PNG files are allowed.'));
+            }
+
+            $originalName = Str::limit(trim((string) $uploaded->getClientOriginalName()) ?: ('lc-paper.'.$ext), 240, '');
+            $mime = (string) ($uploaded->getMimeType() ?: ($ext === 'pdf' ? 'application/pdf' : 'image/jpeg'));
+            $storedPath = $this->storage->putPrivate(
+                $company,
+                'lc-files/'.$record->getKey(),
+                Str::uuid()->toString().'.'.$ext,
+                $bytes,
+            );
+
+            LcFileAttachment::query()->create([
+                'company_id' => $company->getKey(),
+                'lc_file_id' => $record->getKey(),
+                'uploaded_by' => $user->getKey(),
+                'label' => filled($data['label'] ?? null) ? trim((string) $data['label']) : null,
+                'filename' => $originalName,
+                'mime' => $mime,
+                'size' => strlen($bytes),
+                'path' => $storedPath,
+            ]);
+
+            $fresh = $record->fresh()->load($this->lcDetailRelations());
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('LC paper uploaded.'),
+                ...$this->lcDetailPayload($company, $user, $fresh),
+            ], 201);
+        });
+    }
+
+    public function lcAttachmentDownload(Request $request, int $company, int $lcFile, int $attachment): Response
+    {
+        return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company) use ($lcFile, $attachment): Response {
+            $record = LcFile::query()->findOrFail($lcFile);
+            $item = $record->attachments()->whereKey($attachment)->first();
+
+            if (! $item) {
+                return $this->notFound();
+            }
+
+            $bytes = $this->storage->readPrivate($item->path, $company);
+            if ($bytes === null) {
+                return $this->notFound();
+            }
+
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $item->filename) ?: 'lc-paper';
+
+            return response($bytes, 200, [
+                'Content-Type' => $item->mime ?: 'application/octet-stream',
+                'Content-Disposition' => 'attachment; filename="'.$safeName.'"',
+                'Cache-Control' => 'private, no-store',
+            ]);
         });
     }
 
@@ -406,7 +1130,7 @@ class OfficeWarehouseController extends Controller
     {
         return $this->inTradeCompany($request, $company, 'trade.lc', function (Company $company, User $user) use ($lcFile): JsonResponse {
             $record = LcFile::query()
-                ->with(['purchase.supplier', 'purchase.company', 'purchase.items.product'])
+                ->with($this->lcDetailRelations())
                 ->findOrFail($lcFile);
 
             if ($record->nextStage() === null) {
@@ -414,7 +1138,7 @@ class OfficeWarehouseController extends Controller
             }
 
             $this->lcFileService->nextStage($record);
-            $fresh = $record->fresh()->load(['purchase.supplier', 'purchase.company', 'purchase.items.product']);
+            $fresh = $record->fresh()->load($this->lcDetailRelations());
 
             return response()->json(['ok' => true, ...$this->lcDetailPayload($company, $user, $fresh)]);
         });
@@ -553,12 +1277,23 @@ class OfficeWarehouseController extends Controller
             return $this->forbidden();
         }
 
+        $companyFilter = (int) $request->query('company_id', 0);
+        $staffCompanies = $this->staffAccess->companiesFor($user);
+
+        if ($companyFilter > 0 && ! $staffCompanies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
         $search = trim((string) $request->query('q', ''));
         $canUpdate = $user->hasPermission('purchasing.update');
         $shipments = [];
         $containers = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($staffCompanies as $company) {
+            if ($companyFilter > 0 && (int) $company->getKey() !== $companyFilter) {
+                continue;
+            }
+
             $this->context->within($company, function () use ($company, $search, &$shipments, &$containers): void {
                 $shipRows = Shipment::query()
                     ->with(['purchase:id,purchase_number', 'container:id,container_number'])
@@ -593,6 +1328,7 @@ class OfficeWarehouseController extends Controller
 
         return response()->json([
             'ok' => true,
+            'selected_company_id' => $companyFilter > 0 ? $companyFilter : null,
             'can_update' => $canUpdate,
             'active_shipments_count' => count(array_filter($shipments, fn (array $s): bool => ! in_array($s['status'], ['received', 'cancelled'], true))),
             'active_containers_count' => count(array_filter($containers, fn (array $c): bool => ! in_array($c['status'], ['released', 'cancelled'], true))),
@@ -612,10 +1348,21 @@ class OfficeWarehouseController extends Controller
             }
 
             $record = Shipment::query()->findOrFail($shipment);
-            $record->update([
+            $updates = [
                 'status' => $status,
                 'received_at' => $status === 'received' && $record->received_at === null ? now()->toDateString() : $record->received_at,
-            ]);
+            ];
+            if ($request->has('carrier')) {
+                $updates['carrier'] = filled($request->input('carrier')) ? trim((string) $request->input('carrier')) : null;
+            }
+            if ($request->has('estimated_arrival')) {
+                $eta = $request->input('estimated_arrival');
+                if (filled($eta) && strtotime((string) $eta) === false) {
+                    return $this->refused(__('Please enter a valid ETA date.'));
+                }
+                $updates['estimated_arrival'] = filled($eta) ? (string) $eta : null;
+            }
+            $record->update($updates);
 
             return response()->json([
                 'ok' => true,
@@ -633,10 +1380,21 @@ class OfficeWarehouseController extends Controller
             }
 
             $record = Container::query()->withCount('shipments')->findOrFail($container);
-            $record->update([
+            $updates = [
                 'status' => $status,
                 'actual_arrival' => $status === 'arrived' && $record->actual_arrival === null ? now()->toDateString() : $record->actual_arrival,
-            ]);
+            ];
+            if ($request->has('shipping_line')) {
+                $updates['shipping_line'] = filled($request->input('shipping_line')) ? trim((string) $request->input('shipping_line')) : null;
+            }
+            if ($request->has('estimated_arrival')) {
+                $eta = $request->input('estimated_arrival');
+                if (filled($eta) && strtotime((string) $eta) === false) {
+                    return $this->refused(__('Please enter a valid ETA date.'));
+                }
+                $updates['estimated_arrival'] = filled($eta) ? (string) $eta : null;
+            }
+            $record->update($updates);
 
             return response()->json([
                 'ok' => true,
@@ -656,12 +1414,23 @@ class OfficeWarehouseController extends Controller
             return $this->forbidden();
         }
 
+        $companyFilter = (int) $request->query('company_id', 0);
+        $staffCompanies = $this->staffAccess->companiesFor($user);
+
+        if ($companyFilter > 0 && ! $staffCompanies->contains(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)) {
+            return $this->notFound();
+        }
+
         $search = trim((string) $request->query('q', ''));
         $suppliers = [];
         $payments = [];
         $totalPayable = 0.0;
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($staffCompanies as $company) {
+            if ($companyFilter > 0 && (int) $company->getKey() !== $companyFilter) {
+                continue;
+            }
+
             $this->context->within($company, function () use ($company, $search, &$suppliers, &$payments, &$totalPayable): void {
                 $rows = Supplier::query()
                     ->where('is_active', true)
@@ -719,6 +1488,7 @@ class OfficeWarehouseController extends Controller
 
         return response()->json([
             'ok' => true,
+            'selected_company_id' => $companyFilter > 0 ? $companyFilter : null,
             'total_payable' => $this->decimal($totalPayable),
             'supplier_count' => count($suppliers),
             'suppliers' => array_slice($suppliers, 0, self::LIST_LIMIT),
@@ -727,6 +1497,30 @@ class OfficeWarehouseController extends Controller
     }
 
     // ------------------------------------------------------------------ Payload Builders
+
+    /** @return list<string> */
+    protected function importDetailRelations(): array
+    {
+        return [
+            'supplier:id,name,phone',
+            'warehouse:id,name',
+            'items.product:id,name,sku',
+            'shipments.container:id,container_number',
+            'statusTransitions.changedBy:id,name',
+            'lcFile',
+        ];
+    }
+
+    /** @return list<string> */
+    protected function lcDetailRelations(): array
+    {
+        return [
+            'purchase.supplier',
+            'purchase.company',
+            'purchase.items.product',
+            'attachments.uploader:id,name',
+        ];
+    }
 
     /** @return array<string, mixed> */
     protected function importRowPayload(Company $company, Purchase $purchase): array
@@ -777,7 +1571,14 @@ class OfficeWarehouseController extends Controller
 
         $firstShipment = $purchase->shipments->first();
         $lcFile = $purchase->lcFile;
-        $showLc = $lcFile !== null && $user->hasPermission('trade.lc') && $company->tradePortalIsOn();
+        $tradeOpen = $user->hasPermission('trade.lc') && $company->tradePortalIsOn();
+        $showLc = $lcFile !== null && $tradeOpen;
+
+        /** @var array<string, PurchaseStatusTransition> $latestByStep */
+        $latestByStep = [];
+        foreach ($purchase->statusTransitions->sortBy('id') as $transition) {
+            $latestByStep[(string) $transition->to_status] = $transition;
+        }
 
         return [
             ...$this->companyKeys($company),
@@ -805,6 +1606,9 @@ class OfficeWarehouseController extends Controller
             'paid_amount' => $this->decimal($purchase->paid_amount ?? 0),
             'due_amount' => $this->decimal($purchase->due_amount ?? 0),
             'can_update' => $canUpdate,
+            'can_edit_logistics' => $canUpdate && $status !== Purchase::STATUS_CANCELLED,
+            'can_edit_lc' => $showLc,
+            'can_create_lc' => $lcFile === null && $tradeOpen && $status !== Purchase::STATUS_CANCELLED,
             'can_cancel' => $canCancel,
             'next_status' => $nextKey !== null ? [
                 'key' => $nextKey,
@@ -814,13 +1618,21 @@ class OfficeWarehouseController extends Controller
                 'key' => $s,
                 'label' => __(Purchase::STATUSES[$s] ?? ucfirst($s)),
             ], $allowed)),
-            'flow' => array_values(array_map(fn (string $step, int $idx): array => [
-                'step_number' => $idx + 1,
-                'key' => $step,
-                'label' => __(Purchase::STATUSES[$step] ?? ucfirst($step)),
-                'done' => $flowIndex !== false && $idx <= $flowIndex,
-                'current' => $flowIndex !== false && $idx === $flowIndex,
-            ], Purchase::FLOW, array_keys(Purchase::FLOW))),
+            'shipment_statuses' => $this->choiceList(Shipment::STATUSES),
+            'flow' => array_values(array_map(function (string $step, int $idx) use ($flowIndex, $latestByStep): array {
+                $t = $latestByStep[$step] ?? null;
+
+                return [
+                    'step_number' => $idx + 1,
+                    'key' => $step,
+                    'label' => __(Purchase::STATUSES[$step] ?? ucfirst($step)),
+                    'done' => $flowIndex !== false && $idx <= $flowIndex,
+                    'current' => $flowIndex !== false && $idx === $flowIndex,
+                    'changed_by' => $t?->changedBy?->name,
+                    'changed_at' => $t?->created_at?->toDateTimeString(),
+                    'note' => $t?->note,
+                ];
+            }, Purchase::FLOW, array_keys(Purchase::FLOW))),
             'history' => $purchase->statusTransitions
                 ->sortByDesc('id')
                 ->values()
@@ -860,11 +1672,14 @@ class OfficeWarehouseController extends Controller
                 'tracking_number' => (string) $s->tracking_number,
                 'carrier' => $s->carrier,
                 'transport_mode' => $s->transport_mode,
+                'container_id' => $s->container_id ? (int) $s->container_id : null,
                 'container_number' => $s->container?->container_number,
                 'status' => (string) $s->status,
                 'status_label' => __(Shipment::STATUSES[$s->status] ?? ucfirst((string) $s->status)),
                 'shipped_at' => $s->shipped_at?->toDateString(),
                 'estimated_arrival' => $s->estimated_arrival?->toDateString(),
+                'received_at' => $s->received_at?->toDateString(),
+                'notes' => $s->notes,
             ])->values()->all(),
             'lc_file' => $showLc ? [
                 'id' => (int) $lcFile->getKey(),
@@ -875,8 +1690,12 @@ class OfficeWarehouseController extends Controller
                 'doc_status_label' => LcFile::docStatusLabel($lcFile->doc_status),
                 'lc_bank' => $lcFile->lc_bank,
                 'lc_value_usd' => $this->decimal($lcFile->lcValue()),
+                'carrier' => $lcFile->carrier,
                 'vessel_name' => $lcFile->vessel_name,
                 'bl_number' => $lcFile->bl_number,
+                'bl_date' => $lcFile->bl_date?->toDateString(),
+                'container_number' => $lcFile->container_number,
+                'etd' => $lcFile->etd?->toDateString(),
                 'eta' => $lcFile->eta?->toDateString(),
                 'can_landed_cost' => $user->hasPermission('trade.landed_cost'),
             ] : null,
@@ -929,6 +1748,18 @@ class OfficeWarehouseController extends Controller
             ];
         }
 
+        $attachments = $file->relationLoaded('attachments')
+            ? $file->attachments->map(fn (LcFileAttachment $a): array => [
+                'id' => (int) $a->getKey(),
+                'label' => $a->label,
+                'filename' => (string) $a->filename,
+                'mime' => (string) $a->mime,
+                'size' => (int) $a->size,
+                'uploaded_by' => $a->uploader?->name,
+                'created_at' => $a->created_at?->toDateTimeString(),
+            ])->values()->all()
+            : [];
+
         return [
             ...$this->companyKeys($company),
             'id' => (int) $file->getKey(),
@@ -965,13 +1796,18 @@ class OfficeWarehouseController extends Controller
             'port_of_shipment' => $file->port_of_shipment ?: $file->purchase?->port_of_loading,
             'port_of_discharge' => $file->purchase?->port_of_discharge,
             'bl_number' => $file->bl_number,
+            'bl_date' => $file->bl_date?->toDateString(),
             'container_number' => $file->container_number,
             'etd' => $file->etd?->toDateString(),
             'eta' => $file->eta?->toDateString(),
             'note' => $file->note,
+            'can_edit' => $user->hasPermission('trade.lc'),
             'can_landed_cost' => $user->hasPermission('trade.landed_cost'),
             'landed_cost_applied_at' => $file->landed_cost_applied_at?->toDateTimeString(),
+            'stage_options' => $this->choiceList(LcFile::STAGES),
+            'doc_status_options' => $this->choiceList(LcFile::DOC_STATUSES),
             'papers' => $papers,
+            'attachments' => $attachments,
         ];
     }
 

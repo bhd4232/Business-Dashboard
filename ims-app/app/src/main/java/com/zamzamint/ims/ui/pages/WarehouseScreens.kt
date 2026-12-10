@@ -1,9 +1,14 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,11 +42,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Anchor
+import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DirectionsBoat
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
@@ -49,8 +57,10 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Store
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -66,9 +76,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -93,8 +105,14 @@ import androidx.core.content.FileProvider
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AddLandedCostLineRequest
 import com.zamzamint.ims.data.Choice
+import com.zamzamint.ims.data.CreateWarehouseLcRequest
+import com.zamzamint.ims.data.CreateWarehousePurchaseItemRequest
+import com.zamzamint.ims.data.CreateWarehousePurchaseRequest
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.Session
+import com.zamzamint.ims.data.UpdateImportLogisticsRequest
+import com.zamzamint.ims.data.UpdateWarehouseLcRequest
+import com.zamzamint.ims.data.WarehouseCompanySummary
 import com.zamzamint.ims.data.WarehouseContainerRow
 import com.zamzamint.ims.data.WarehouseFlowStep
 import com.zamzamint.ims.data.WarehouseHome
@@ -103,11 +121,17 @@ import com.zamzamint.ims.data.WarehouseImportList
 import com.zamzamint.ims.data.WarehouseImportRow
 import com.zamzamint.ims.data.WarehouseLandedCost
 import com.zamzamint.ims.data.WarehouseLandedCostLine
+import com.zamzamint.ims.data.WarehouseLcAttachment
+import com.zamzamint.ims.data.WarehouseLcCreateOptions
 import com.zamzamint.ims.data.WarehouseLcDetail
 import com.zamzamint.ims.data.WarehouseLcList
+import com.zamzamint.ims.data.WarehouseLcPurchaseOption
 import com.zamzamint.ims.data.WarehouseLcRow
+import com.zamzamint.ims.data.WarehouseProductOption
+import com.zamzamint.ims.data.WarehousePurchaseCreateOptions
 import com.zamzamint.ims.data.WarehouseShipmentRow
 import com.zamzamint.ims.data.WarehouseShipmentsResponse
+import com.zamzamint.ims.data.WarehouseSupplierOption
 import com.zamzamint.ims.data.WarehouseSuppliersResponse
 import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.auth.errorText
@@ -132,7 +156,9 @@ import com.zamzamint.ims.ui.components.WhitePillButton
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /*
@@ -209,39 +235,163 @@ private fun rememberWhPdfOpener(): WhPdfOpener {
     )
 }
 
+@Composable
+private fun WhInfoTip(text: String) {
+    var open by remember { mutableStateOf(false) }
+    GlassIconButton(Icons.Rounded.Info, stringResource(R.string.wh_info_title), onClick = { open = true }, size = 40.dp)
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.wh_info_title)) },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
+}
+
+@Composable
+private fun WarehouseCompanyStrip(
+    companies: List<WarehouseCompanySummary>,
+    selectedCompanyId: Long?,
+    onSelect: (Long?) -> Unit,
+    forLc: Boolean = false,
+) {
+    if (companies.isEmpty()) return
+    val totalRunning = companies.sumOf { if (forLc) it.openLcCount else it.runningCount }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // "All" card
+            val allSelected = selectedCompanyId == null
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (allSelected) Pastel.Lime.bg else Color.White)
+                    .border(
+                        width = if (allSelected) 1.5.dp else 1.dp,
+                        color = if (allSelected) WhPalette.BotanicalMid else Color(0xFFE6EAE7),
+                        shape = RoundedCornerShape(20.dp),
+                    )
+                    .pressable { onSelect(null) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Business, contentDescription = null, tint = if (allSelected) WhPalette.BotanicalDeep else Ims.TextMuted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.wh_all_companies),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Ims.Ink,
+                    )
+                }
+                Text(
+                    stringResource(R.string.wh_company_running_count, totalRunning),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (allSelected) WhPalette.BotanicalDeep else Ims.TextMuted,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            // One card per active company (0 running work shown faded)
+            companies.forEach { company ->
+                val count = if (forLc) company.openLcCount else company.runningCount
+                val hasWork = count > 0 || company.openLcCount > 0
+                val selected = selectedCompanyId == company.id
+                Column(
+                    Modifier
+                        .alpha(if (hasWork || selected) 1f else 0.48f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (selected) Pastel.Lime.bg else Color.White)
+                        .border(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) WhPalette.BotanicalMid else Color(0xFFE6EAE7),
+                            shape = RoundedCornerShape(20.dp),
+                        )
+                        .pressable { onSelect(company.id) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        company.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Ims.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (count > 0) stringResource(R.string.wh_company_running_count, count) else stringResource(R.string.wh_company_idle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (count > 0) WhPalette.BotanicalDeep else Ims.TextMuted,
+                        fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
 // ================================================================ W1: Warehouse Center
 
 @Composable
 fun WarehouseCenterScreen(
     session: Session,
-    load: suspend () -> WarehouseHome,
+    load: suspend (companyId: Long?) -> WarehouseHome,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
-    onOpenImports: () -> Unit,
+    onCreatePurchase: (companyId: Long?) -> Unit,
+    onOpenImports: (companyId: Long?) -> Unit,
     onOpenImport: (companyId: Long, purchaseId: Long) -> Unit,
-    onOpenLcFiles: () -> Unit,
-    onOpenShipments: () -> Unit,
+    onOpenLcFiles: (companyId: Long?) -> Unit,
+    onOpenShipments: (companyId: Long?) -> Unit,
     onOpenStock: () -> Unit,
-    onOpenSuppliers: () -> Unit,
+    onOpenSuppliers: (companyId: Long?) -> Unit,
 ) {
-    PageFrame(stringResource(R.string.wh_center_title), session, onBack) {
-        Loadable(load = load, onSignedOut = onSignedOut) { home ->
+    var selectedCompanyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var canCreatePurchase by remember { mutableStateOf(false) }
+
+    PageFrame(
+        title = stringResource(R.string.wh_center_title),
+        session = session,
+        onBack = onBack,
+        action = {
+            if (canCreatePurchase) {
+                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_purchase), { onCreatePurchase(selectedCompanyId) })
+            }
+        },
+    ) {
+        Loadable(load = { load(selectedCompanyId).also { canCreatePurchase = it.canCreatePurchase } }, onSignedOut = onSignedOut, reloadKey = selectedCompanyId ?: 0L) { home ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (home.companies.isNotEmpty()) {
+                    item {
+                        WarehouseCompanyStrip(
+                            companies = home.companies,
+                            selectedCompanyId = selectedCompanyId,
+                            onSelect = { selectedCompanyId = it },
+                        )
+                    }
+                }
+
                 item {
                     BentoSummary(
                         value = home.inTransitCount.toString(),
                         label = stringResource(R.string.wh_in_transit),
                         icon = Icons.Rounded.DirectionsBoat,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 2.dp),
                         action = if (home.canImports) {
-                            { WhitePillButton(stringResource(R.string.wh_tile_imports), onOpenImports) }
+                            { WhitePillButton(stringResource(R.string.wh_tile_imports), { onOpenImports(selectedCompanyId) }) }
                         } else null,
                         stats = listOf(
-                            BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), Icons.Rounded.Anchor, Pastel.Amber, onClick = if (home.canImports) onOpenImports else null),
-                            BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), Icons.Rounded.AccountBalance, Pastel.Sky, onClick = if (home.canLc) onOpenLcFiles else null),
+                            BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), Icons.Rounded.Anchor, Pastel.Amber, onClick = if (home.canImports) { { onOpenImports(selectedCompanyId) } } else null),
+                            BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), Icons.Rounded.AccountBalance, Pastel.Sky, onClick = if (home.canLc) { { onOpenLcFiles(selectedCompanyId) } } else null),
                             BentoStat(home.stockItemsCount.toString(), stringResource(R.string.wh_stock_items), Icons.Rounded.Warehouse, Pastel.Mint, onClick = if (home.canStock) onOpenStock else null),
                         ),
                     )
@@ -263,7 +413,7 @@ fun WarehouseCenterScreen(
                             tone = Pastel.Lime,
                             title = stringResource(R.string.wh_tile_imports),
                             subtitle = stringResource(R.string.wh_tile_imports_sub),
-                            onClick = onOpenImports,
+                            onClick = { onOpenImports(selectedCompanyId) },
                             trailing = { StatusPill(home.inTransitCount.toString(), PillTone.Lime, compact = true) },
                         )
                     }
@@ -275,7 +425,7 @@ fun WarehouseCenterScreen(
                             tone = Pastel.Sky,
                             title = stringResource(R.string.wh_tile_lc),
                             subtitle = stringResource(R.string.wh_tile_lc_sub),
-                            onClick = onOpenLcFiles,
+                            onClick = { onOpenLcFiles(selectedCompanyId) },
                             trailing = { StatusPill(home.openLcCount.toString(), PillTone.Amber, compact = true) },
                         )
                     }
@@ -287,7 +437,7 @@ fun WarehouseCenterScreen(
                             tone = Pastel.Lavender,
                             title = stringResource(R.string.wh_tile_shipments),
                             subtitle = stringResource(R.string.wh_tile_shipments_sub),
-                            onClick = onOpenShipments,
+                            onClick = { onOpenShipments(selectedCompanyId) },
                             trailing = { StatusPill(home.activeShipmentsCount.toString(), PillTone.Neutral, compact = true) },
                         )
                     }
@@ -311,7 +461,7 @@ fun WarehouseCenterScreen(
                             tone = Pastel.Peach,
                             title = stringResource(R.string.wh_tile_suppliers),
                             subtitle = stringResource(R.string.wh_tile_suppliers_sub),
-                            onClick = onOpenSuppliers,
+                            onClick = { onOpenSuppliers(selectedCompanyId) },
                         )
                     }
                 }
@@ -375,20 +525,33 @@ private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> U
     }
 }
 
-// ================================================================ W2: Imports List
+// ================================================================ W2: Imports List & New Purchase
 
 @Composable
 fun WarehouseImportsScreen(
     session: Session,
-    load: suspend (filter: String, q: String) -> WarehouseImportList,
+    initialCompanyId: Long? = null,
+    load: suspend (filter: String, q: String, companyId: Long?) -> WarehouseImportList,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    onCreatePurchase: (companyId: Long?) -> Unit,
     onOpenImport: (WarehouseImportRow) -> Unit,
 ) {
-    var filter by remember { mutableStateOf("in_transit") }
-    var query by remember { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("in_transit") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var companyId by rememberSaveable { mutableStateOf(initialCompanyId) }
+    var canCreate by remember { mutableStateOf(false) }
 
-    PageFrame(stringResource(R.string.wh_imports_title), session, onBack) {
+    PageFrame(
+        title = stringResource(R.string.wh_imports_title),
+        session = session,
+        onBack = onBack,
+        action = {
+            if (canCreate) {
+                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_purchase), { onCreatePurchase(companyId) })
+            }
+        },
+    ) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
@@ -396,17 +559,27 @@ fun WarehouseImportsScreen(
             ) {
                 SoftChip(stringResource(R.string.wh_filter_in_transit), filter == "in_transit", onClick = { filter = "in_transit" })
                 SoftChip(stringResource(R.string.wh_filter_at_port), filter == "at_port", onClick = { filter = "at_port" })
+                SoftChip(stringResource(R.string.wh_filter_draft), filter == "draft", onClick = { filter = "draft" })
                 SoftChip(stringResource(R.string.wh_filter_received), filter == "received", onClick = { filter = "received" })
                 SoftChip(stringResource(R.string.wh_filter_all), filter == "all", onClick = { filter = "all" })
             }
 
             SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
 
-            Loadable(load = { load(filter, query) }, onSignedOut = onSignedOut, reloadKey = "$filter|$query") { data ->
+            Loadable(load = { load(filter, query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$filter|$query|${companyId ?: 0L}") { data ->
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (data.companies.size > 1) {
+                        item {
+                            WarehouseCompanyStrip(
+                                companies = data.companies,
+                                selectedCompanyId = companyId,
+                                onSelect = { companyId = it },
+                            )
+                        }
+                    }
                     item {
                         BentoSummary(
                             value = data.inTransitCount.toString(),
@@ -431,6 +604,312 @@ fun WarehouseImportsScreen(
     }
 }
 
+private data class DraftPurchaseLine(
+    val product: WarehouseProductOption,
+    val quantity: String = "1",
+    val unitCost: String = product.costPrice,
+)
+
+@Composable
+fun WarehouseCreatePurchaseScreen(
+    session: Session,
+    initialCompanyId: Long? = null,
+    loadOptions: suspend (companyId: Long?) -> WarehousePurchaseCreateOptions,
+    onCreate: suspend (companyId: Long, req: CreateWarehousePurchaseRequest) -> WarehouseImportDetail,
+    onCreated: (companyId: Long, purchaseId: Long) -> Unit,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var pickedCompanyId by rememberSaveable { mutableStateOf(initialCompanyId) }
+
+    PageFrame(stringResource(R.string.wh_new_purchase), session, onBack) {
+        Loadable(load = { loadOptions(pickedCompanyId) }, onSignedOut = onSignedOut, reloadKey = pickedCompanyId ?: 0L) { opts ->
+            var supplier by remember(opts.companyId) { mutableStateOf<WarehouseSupplierOption?>(opts.suppliers.firstOrNull()) }
+            var warehouseId by remember(opts.companyId) { mutableStateOf(opts.defaultWarehouseId ?: opts.warehouses.firstOrNull()?.id) }
+            var purchaseDate by remember(opts.companyId) { mutableStateOf(opts.defaultPurchaseDate.ifBlank { "2026-12-10" }) }
+            var status by remember(opts.companyId) { mutableStateOf(opts.statuses.firstOrNull { it.key == "china_purchased" }?.key ?: opts.statuses.firstOrNull()?.key ?: "china_purchased") }
+            var lines by remember(opts.companyId) { mutableStateOf<List<DraftPurchaseLine>>(emptyList()) }
+            var showOptional by remember { mutableStateOf(false) }
+            var portLoading by remember(opts.companyId) { mutableStateOf("") }
+            var portDischarge by remember(opts.companyId) { mutableStateOf("") }
+            var deliveryTerms by remember(opts.companyId) { mutableStateOf("") }
+            var lcNumber by remember(opts.companyId) { mutableStateOf("") }
+            var discount by remember(opts.companyId) { mutableStateOf("") }
+            var vat by remember(opts.companyId) { mutableStateOf("") }
+            var paidAmount by remember(opts.companyId) { mutableStateOf("") }
+            var note by remember(opts.companyId) { mutableStateOf("") }
+
+            var pickSupplierOpen by remember { mutableStateOf(false) }
+            var pickProductOpen by remember { mutableStateOf(false) }
+            var busy by remember { mutableStateOf(false) }
+            var error by remember { mutableStateOf<Throwable?>(null) }
+
+            LazyColumn(
+                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (opts.companies.size > 1) {
+                    item {
+                        BentoCard(Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.wh_purchase_company), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                opts.companies.forEach { c ->
+                                    SoftChip(c.name, c.id == opts.companyId, onClick = { pickedCompanyId = c.id })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Supplier, warehouse, date, initial status
+                item {
+                    BentoCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(stringResource(R.string.wh_purchase_supplier), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                            SoftListRow(
+                                icon = Icons.Rounded.Store,
+                                tone = Pastel.Peach,
+                                title = supplier?.name ?: stringResource(R.string.wh_pick_supplier),
+                                subtitle = listOfNotNull(supplier?.companyName, supplier?.phone).joinToString(" · "),
+                                onClick = { pickSupplierOpen = true },
+                            )
+
+                            if (opts.warehouses.isNotEmpty()) {
+                                Text(stringResource(R.string.wh_purchase_warehouse), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    opts.warehouses.forEach { wh ->
+                                        SoftChip(wh.name, warehouseId == wh.id, onClick = { warehouseId = wh.id })
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = purchaseDate,
+                                onValueChange = { purchaseDate = it },
+                                label = { Text(stringResource(R.string.wh_purchase_date)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Text(stringResource(R.string.wh_purchase_status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                opts.statuses.forEach { st ->
+                                    SoftChip(st.label, status == st.key, onClick = { status = st.key })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Items (product, qty, unit cost)
+                item {
+                    BentoCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.wh_purchase_items), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                TintPillButton(
+                                    text = stringResource(R.string.wh_add_product),
+                                    onClick = { pickProductOpen = true },
+                                    tone = Pastel.Lime,
+                                )
+                            }
+                            if (lines.isEmpty()) {
+                                Text(stringResource(R.string.wh_pick_product), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                            } else {
+                                lines.forEachIndexed { idx, line ->
+                                    if (idx > 0) HorizontalDivider(color = Soft.Rim)
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(line.product.name, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                                                line.product.sku?.takeIf { it.isNotBlank() }?.let {
+                                                    Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                                                }
+                                            }
+                                            Box(
+                                                Modifier.size(34.dp).clip(CircleShape).background(Pastel.Rose.bg).pressable {
+                                                    lines = lines.filterIndexed { i, _ -> i != idx }
+                                                },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.wh_landed_remove_btn), tint = Pastel.Rose.fg, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = line.quantity,
+                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(quantity = v.filter { ch -> ch.isDigit() }) else l } },
+                                                label = { Text(stringResource(R.string.wh_item_qty)) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            OutlinedTextField(
+                                                value = line.unitCost,
+                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(unitCost = v) else l } },
+                                                label = { Text(stringResource(R.string.wh_item_unit_cost)) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1.4f),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Optional shipping & payment fields
+                item {
+                    BentoCard(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth().pressable { showOptional = !showOptional },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(stringResource(R.string.wh_purchase_optional), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+                            }
+                            if (showOptional) {
+                                OutlinedTextField(value = portLoading, onValueChange = { portLoading = it }, label = { Text(stringResource(R.string.wh_port_loading)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = portDischarge, onValueChange = { portDischarge = it }, label = { Text(stringResource(R.string.wh_port_discharge)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = deliveryTerms, onValueChange = { deliveryTerms = it }, label = { Text(stringResource(R.string.wh_delivery_terms)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = lcNumber, onValueChange = { lcNumber = it }, label = { Text(stringResource(R.string.wh_lc_number_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(value = discount, onValueChange = { discount = it }, label = { Text(stringResource(R.string.wh_discount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(value = vat, onValueChange = { vat = it }, label = { Text(stringResource(R.string.wh_vat)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                                }
+                                OutlinedTextField(value = paidAmount, onValueChange = { paidAmount = it }, label = { Text(stringResource(R.string.wh_paid_now)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.wh_note_optional)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+
+                error?.let { err ->
+                    item { ErrorLine(errorText(err)) }
+                }
+
+                item {
+                    val canSubmit = !busy && supplier != null && lines.isNotEmpty() && purchaseDate.isNotBlank() && lines.all { (it.quantity.toIntOrNull() ?: 0) >= 1 && (it.unitCost.toDoubleOrNull() ?: -1.0) >= 0.0 }
+                    LimeActionButton(
+                        text = stringResource(R.string.wh_create_purchase_btn),
+                        enabled = canSubmit,
+                        onClick = {
+                            val sup = supplier ?: return@LimeActionButton
+                            busy = true
+                            error = null
+                            scope.launch {
+                                runCatching {
+                                    onCreate(
+                                        opts.companyId,
+                                        CreateWarehousePurchaseRequest(
+                                            supplierId = sup.id,
+                                            warehouseId = warehouseId,
+                                            purchaseDate = purchaseDate.trim(),
+                                            status = status,
+                                            discount = discount.trim().takeIf { it.isNotBlank() },
+                                            vat = vat.trim().takeIf { it.isNotBlank() },
+                                            paidAmount = paidAmount.trim().takeIf { it.isNotBlank() },
+                                            deliveryTerms = deliveryTerms.trim().takeIf { it.isNotBlank() },
+                                            portOfLoading = portLoading.trim().takeIf { it.isNotBlank() },
+                                            portOfDischarge = portDischarge.trim().takeIf { it.isNotBlank() },
+                                            lcNumber = lcNumber.trim().takeIf { it.isNotBlank() },
+                                            note = note.trim().takeIf { it.isNotBlank() },
+                                            items = lines.map {
+                                                CreateWarehousePurchaseItemRequest(
+                                                    productId = it.product.id,
+                                                    quantity = it.quantity.toIntOrNull() ?: 1,
+                                                    unitCost = it.unitCost.trim().ifBlank { "0" },
+                                                )
+                                            },
+                                        ),
+                                    )
+                                }.onSuccess { detail ->
+                                    onCreated(detail.companyId, detail.id)
+                                }.onFailure {
+                                    if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                                    else error = it
+                                }
+                                busy = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                item { Spacer(Modifier.height(pageBottom())) }
+            }
+
+            if (pickSupplierOpen) {
+                var supSearch by remember { mutableStateOf("") }
+                val filtered = opts.suppliers.filter { supSearch.isBlank() || it.name.contains(supSearch, true) || (it.phone?.contains(supSearch, true) == true) }
+                AlertDialog(
+                    onDismissRequest = { pickSupplierOpen = false },
+                    title = { Text(stringResource(R.string.wh_pick_supplier)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = supSearch, onValueChange = { supSearch = it }, label = { Text(stringResource(R.string.search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                                filtered.forEach { s ->
+                                    Row(
+                                        Modifier.fillMaxWidth().pressable { supplier = s; pickSupplierOpen = false }.padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        RadioButton(selected = supplier?.id == s.id, onClick = { supplier = s; pickSupplierOpen = false })
+                                        Column {
+                                            Text(s.name, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                                            listOfNotNull(s.companyName, s.phone).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
+                                                Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { pickSupplierOpen = false }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
+
+            if (pickProductOpen) {
+                var prodSearch by remember { mutableStateOf("") }
+                val filtered = opts.products.filter { prodSearch.isBlank() || it.name.contains(prodSearch, true) || (it.sku?.contains(prodSearch, true) == true) }
+                AlertDialog(
+                    onDismissRequest = { pickProductOpen = false },
+                    title = { Text(stringResource(R.string.wh_pick_product)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = prodSearch, onValueChange = { prodSearch = it }, label = { Text(stringResource(R.string.search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                                filtered.forEach { p ->
+                                    Row(
+                                        Modifier.fillMaxWidth().pressable {
+                                            lines = lines + DraftPurchaseLine(product = p)
+                                            pickProductOpen = false
+                                        }.padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(p.name, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                                            Text(listOfNotNull(p.sku, Money.full(p.costPrice, opts.currency)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                                        }
+                                        Icon(Icons.Rounded.Add, contentDescription = null, tint = WhPalette.BotanicalMid)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { pickProductOpen = false }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
+        }
+    }
+}
+
 // ================================================================ W2: Import Detail (Owner-Approved Executive Journey Map)
 
 @Composable
@@ -438,6 +917,8 @@ fun WarehouseImportDetailScreen(
     session: Session,
     load: suspend () -> WarehouseImportDetail,
     onAdvance: suspend (status: String, note: String?) -> WarehouseImportDetail,
+    onUpdateLogistics: suspend (UpdateImportLogisticsRequest) -> WarehouseImportDetail,
+    onCreateLcForPurchase: suspend (CreateWarehouseLcRequest) -> WarehouseLcDetail,
     onDownloadDoc: suspend (type: String) -> File,
     onOpenLc: (companyId: Long, lcId: Long) -> Unit,
     onOpenLandedCost: (companyId: Long, lcId: Long) -> Unit,
@@ -450,6 +931,8 @@ fun WarehouseImportDetailScreen(
     var focusedStep by remember { mutableStateOf<Int?>(null) }
     var confirmAdvance by remember { mutableStateOf<Choice?>(null) }
     var confirmCancel by remember { mutableStateOf(false) }
+    var editLogistics by remember { mutableStateOf(false) }
+    var openNewLc by remember { mutableStateOf(false) }
     val pdfOpener = rememberWhPdfOpener()
 
     WarehouseJourneyBackground {
@@ -468,6 +951,10 @@ fun WarehouseImportDetailScreen(
                         Spacer(Modifier.weight(1f))
                         if (session.sample) {
                             SampleBadge(stringResource(R.string.sample_badge))
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        if (detail.canEditLogistics) {
+                            GlassIconButton(Icons.Rounded.Edit, stringResource(R.string.wh_edit_logistics_btn), onClick = { editLogistics = true })
                             Spacer(Modifier.width(8.dp))
                         }
                         GlassIconButton(Icons.Rounded.Description, stringResource(R.string.wh_tab_lc_docs), onClick = { selectedTab = 1 })
@@ -504,6 +991,7 @@ fun WarehouseImportDetailScreen(
                                         showDetails = showDetails,
                                         onSelectStep = { focusedStep = it },
                                         onToggleDetails = { showDetails = !showDetails },
+                                        onEditLogistics = if (detail.canEditLogistics) { { editLogistics = true } } else null,
                                     )
                                 }
                                 if (showDetails) {
@@ -522,6 +1010,7 @@ fun WarehouseImportDetailScreen(
                                         pdfOpener = pdfOpener,
                                         onDownloadDoc = onDownloadDoc,
                                         onOpenLc = onOpenLc,
+                                        onCreateLc = if (detail.canCreateLc) { { openNewLc = true } } else null,
                                     )
                                 }
                             }
@@ -562,6 +1051,36 @@ fun WarehouseImportDetailScreen(
                         confirmAdvance = null
                         focusedStep = null
                         reload++
+                    },
+                    onSignedOut = onSignedOut,
+                )
+            }
+
+            // Edit shipment / container / BL / Vessel / ETA dialog
+            if (editLogistics) {
+                EditImportLogisticsDialog(
+                    detail = detail,
+                    onDismiss = { editLogistics = false },
+                    onSave = { req ->
+                        onUpdateLogistics(req)
+                        editLogistics = false
+                        reload++
+                    },
+                    onSignedOut = onSignedOut,
+                )
+            }
+
+            // Open new LC file right from this purchase
+            if (openNewLc) {
+                QuickCreateLcForPurchaseDialog(
+                    purchaseId = detail.id,
+                    purchaseNumber = detail.purchaseNumber,
+                    onDismiss = { openNewLc = false },
+                    onCreate = { req ->
+                        val created = onCreateLcForPurchase(req)
+                        openNewLc = false
+                        reload++
+                        onOpenLc(created.companyId, created.id)
                     },
                     onSignedOut = onSignedOut,
                 )
@@ -753,6 +1272,7 @@ private fun WarehouseEditorialJourneyStepper(
     showDetails: Boolean,
     onSelectStep: (Int) -> Unit,
     onToggleDetails: () -> Unit,
+    onEditLogistics: (() -> Unit)? = null,
 ) {
     val flow = detail.flow
     if (flow.isEmpty()) return
@@ -764,7 +1284,7 @@ private fun WarehouseEditorialJourneyStepper(
             val shortTitle = shortStepLabel(step.key, step.label)
 
             if (isExpanded) {
-                // Active / Expanded editorial stage block with inline route map
+                // Active / Expanded editorial stage block with inline route map & step handling card
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     // Left stem column
                     Column(
@@ -781,7 +1301,7 @@ private fun WarehouseEditorialJourneyStepper(
                             Box(
                                 Modifier
                                     .width(1.5.dp)
-                                    .height(216.dp)
+                                    .height(290.dp)
                                     .background(WhPalette.StemGrey),
                             )
                         }
@@ -841,11 +1361,19 @@ private fun WarehouseEditorialJourneyStepper(
 
                         // Embedded Minimalist Route Map Card (China -> Chattogram -> Dhaka)
                         WarehouseInlineRouteMapCard(detail = detail, step = step)
+                        Spacer(Modifier.height(10.dp))
+
+                        // Step Handling & Logistics Card (who did it, when, note, B/L, vessel, container, ETA)
+                        WarehouseStepHandlingCard(detail = detail, step = step, onEditLogistics = onEditLogistics)
                         Spacer(Modifier.height(8.dp))
                     }
                 }
             } else {
                 // Compact muted editorial row (03 China Port, 05 Port Unload, ...)
+                val metaLine = listOfNotNull(
+                    step.changedBy?.takeIf { it.isNotBlank() },
+                    step.changedAt?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -869,19 +1397,97 @@ private fun WarehouseEditorialJourneyStepper(
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = shortTitle,
-                        color = if (step.done) Ims.Ink.copy(alpha = 0.72f) else Ims.TextMuted,
-                        fontSize = 15.5.sp,
-                        fontWeight = if (step.current) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = shortTitle,
+                            color = if (step.done) Ims.Ink.copy(alpha = 0.78f) else Ims.TextMuted,
+                            fontSize = 15.5.sp,
+                            fontWeight = if (step.current) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (metaLine.isNotBlank()) {
+                            Text(
+                                text = metaLine,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Ims.TextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!step.note.isNullOrBlank()) {
+                            Text(
+                                text = step.note,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WhPalette.BotanicalDeep,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     if (step.done) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = WhPalette.StageGreen.copy(alpha = 0.75f), modifier = Modifier.size(17.dp))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarehouseStepHandlingCard(
+    detail: WarehouseImportDetail,
+    step: WarehouseFlowStep,
+    onEditLogistics: (() -> Unit)?,
+) {
+    val firstShipment = detail.shipments.firstOrNull()
+    val vessel = detail.lcFile?.vesselName?.takeIf { it.isNotBlank() }
+    val bl = detail.lcFile?.blNumber?.takeIf { it.isNotBlank() }
+    val container = detail.lcFile?.containerNumber?.takeIf { it.isNotBlank() } ?: firstShipment?.containerNumber?.takeIf { it.isNotBlank() }
+    val carrier = detail.lcFile?.carrier?.takeIf { it.isNotBlank() } ?: firstShipment?.carrier?.takeIf { it.isNotBlank() }
+    val eta = detail.lcFile?.eta?.takeIf { it.isNotBlank() } ?: firstShipment?.estimatedArrival?.takeIf { it.isNotBlank() }
+
+    BentoCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.wh_step_logistics_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                if (step.done) {
+                    StatusPill(stringResource(R.string.wh_step_of, step.stepNumber, detail.totalSteps), PillTone.Lime, compact = true)
+                }
+            }
+
+            if (!step.changedBy.isNullOrBlank() || !step.changedAt.isNullOrBlank()) {
+                val who = step.changedBy?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.wh_step_handled_by, it) }
+                Text(
+                    listOfNotNull(who, step.changedAt?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = WhPalette.BotanicalDeep,
+                )
+            } else if (!step.done) {
+                Text(stringResource(R.string.wh_step_pending), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+            }
+
+            if (!step.note.isNullOrBlank()) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Pastel.Lime.bg).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Text(step.note, style = MaterialTheme.typography.bodySmall, color = Ims.Ink)
+                }
+            }
+
+            vessel?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
+            bl?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bl), it) }
+            container?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
+            carrier?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
+            eta?.let { WhKeyValueRow(stringResource(R.string.wh_lc_eta), it) }
+
+            if (onEditLogistics != null) {
+                Spacer(Modifier.height(2.dp))
+                TintPillButton(
+                    text = stringResource(R.string.wh_edit_logistics_btn),
+                    onClick = onEditLogistics,
+                    tone = Pastel.Sky,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -1175,6 +1781,7 @@ private fun WarehouseDocsAndLcPanel(
     pdfOpener: WhPdfOpener,
     onDownloadDoc: suspend (type: String) -> File,
     onOpenLc: (companyId: Long, lcId: Long) -> Unit,
+    onCreateLc: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SoftSection(stringResource(R.string.wh_trade_docs))
@@ -1212,6 +1819,7 @@ private fun WarehouseDocsAndLcPanel(
                 Spacer(Modifier.height(10.dp))
                 lc.vesselName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
                 lc.blNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bl), it) }
+                lc.containerNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
                 lc.eta?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_eta), it) }
                 Spacer(Modifier.height(10.dp))
                 LimeActionButton(
@@ -1223,7 +1831,17 @@ private fun WarehouseDocsAndLcPanel(
             }
         } else {
             BentoCard(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.wh_no_lc_linked), color = Ims.TextMuted)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.wh_no_lc_linked), color = Ims.TextMuted)
+                    if (onCreateLc != null) {
+                        LimeActionButton(
+                            text = stringResource(R.string.wh_new_lc),
+                            onClick = onCreateLc,
+                            modifier = Modifier.fillMaxWidth(),
+                            compact = true,
+                        )
+                    }
+                }
             }
         }
 
@@ -1371,32 +1989,194 @@ private fun CancelImportDialog(
     )
 }
 
+@Composable
+private fun EditImportLogisticsDialog(
+    detail: WarehouseImportDetail,
+    onDismiss: () -> Unit,
+    onSave: suspend (UpdateImportLogisticsRequest) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val ship = detail.shipments.firstOrNull()
+    val lc = detail.lcFile
+    var vessel by remember { mutableStateOf(lc?.vesselName.orEmpty()) }
+    var blNumber by remember { mutableStateOf(lc?.blNumber.orEmpty()) }
+    var containerNo by remember { mutableStateOf(lc?.containerNumber ?: ship?.containerNumber.orEmpty()) }
+    var carrier by remember { mutableStateOf(lc?.carrier ?: ship?.carrier.orEmpty()) }
+    var eta by remember { mutableStateOf(lc?.eta ?: ship?.estimatedArrival.orEmpty()) }
+    var etd by remember { mutableStateOf(lc?.etd.orEmpty()) }
+    var portLoading by remember { mutableStateOf(detail.portOfLoading.orEmpty()) }
+    var portDischarge by remember { mutableStateOf(detail.portOfDischarge.orEmpty()) }
+    var note by remember { mutableStateOf(detail.note.orEmpty()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_edit_logistics_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (detail.canEditLc) {
+                    OutlinedTextField(value = vessel, onValueChange = { vessel = it }, label = { Text(stringResource(R.string.wh_lc_vessel)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = blNumber, onValueChange = { blNumber = it }, label = { Text(stringResource(R.string.wh_lc_bl)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(value = containerNo, onValueChange = { containerNo = it }, label = { Text(stringResource(R.string.wh_lc_container)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = carrier, onValueChange = { carrier = it }, label = { Text(stringResource(R.string.wh_carrier)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = etd, onValueChange = { etd = it }, label = { Text(stringResource(R.string.wh_etd)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = eta, onValueChange = { eta = it }, label = { Text(stringResource(R.string.wh_eta_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = portLoading, onValueChange = { portLoading = it }, label = { Text(stringResource(R.string.wh_port_loading)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = portDischarge, onValueChange = { portDischarge = it }, label = { Text(stringResource(R.string.wh_port_discharge)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.wh_note_optional)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching {
+                            onSave(
+                                UpdateImportLogisticsRequest(
+                                    portOfLoading = portLoading.trim().ifBlank { null },
+                                    portOfDischarge = portDischarge.trim().ifBlank { null },
+                                    carrier = carrier.trim().ifBlank { null },
+                                    vesselName = if (detail.canEditLc) vessel.trim().ifBlank { null } else null,
+                                    blNumber = if (detail.canEditLc) blNumber.trim().ifBlank { null } else null,
+                                    containerNumber = containerNo.trim().ifBlank { null },
+                                    etd = etd.trim().ifBlank { null },
+                                    eta = eta.trim().ifBlank { null },
+                                    note = note.trim().ifBlank { null },
+                                ),
+                            )
+                        }.onFailure {
+                            if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                            else error = it
+                        }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun QuickCreateLcForPurchaseDialog(
+    purchaseId: Long,
+    purchaseNumber: String,
+    onDismiss: () -> Unit,
+    onCreate: suspend (CreateWarehouseLcRequest) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var lcNumber by remember { mutableStateOf("") }
+    var lcBank by remember { mutableStateOf("") }
+    var lcValueUsd by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("${stringResource(R.string.wh_new_lc)} · $purchaseNumber") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = lcNumber, onValueChange = { lcNumber = it }, label = { Text(stringResource(R.string.wh_lc_number_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = lcBank, onValueChange = { lcBank = it }, label = { Text(stringResource(R.string.wh_lc_bank)) }, singleLine = false, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = lcValueUsd, onValueChange = { lcValueUsd = it }, label = { Text(stringResource(R.string.wh_lc_value)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching {
+                            onCreate(
+                                CreateWarehouseLcRequest(
+                                    purchaseId = purchaseId,
+                                    stage = if (lcNumber.isNotBlank()) "lc_opened" else "pi_received",
+                                    docStatus = "awaiting_docs",
+                                    lcNumber = lcNumber.trim().ifBlank { null },
+                                    lcBank = lcBank.trim().ifBlank { null },
+                                    lcValueUsd = lcValueUsd.trim().ifBlank { null },
+                                ),
+                            )
+                        }.onFailure {
+                            if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                            else error = it
+                        }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.wh_lc_create_btn)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 // ================================================================ W3: LC Files List & Detail
 
 @Composable
 fun WarehouseLcListScreen(
     session: Session,
-    load: suspend (stage: String, q: String) -> WarehouseLcList,
+    initialCompanyId: Long? = null,
+    load: suspend (stage: String, q: String, companyId: Long?) -> WarehouseLcList,
+    loadCreateOptions: suspend (companyId: Long?) -> WarehouseLcCreateOptions,
+    onCreateLc: suspend (companyId: Long, req: CreateWarehouseLcRequest) -> WarehouseLcDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenLc: (WarehouseLcRow) -> Unit,
+    onOpenCreatedLc: (companyId: Long, lcId: Long) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var companyId by rememberSaveable { mutableStateOf(initialCompanyId) }
+    var canCreate by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
 
-    PageFrame(stringResource(R.string.wh_lc_title), session, onBack) {
+    PageFrame(
+        title = stringResource(R.string.wh_lc_title),
+        session = session,
+        onBack = onBack,
+        action = {
+            if (canCreate) {
+                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_lc), { showCreate = true })
+            }
+        },
+    ) {
         Column(Modifier.fillMaxSize()) {
             SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
-            Loadable(load = { load("", query) }, onSignedOut = onSignedOut, reloadKey = query) { data ->
+            Loadable(load = { load("", query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$query|${companyId ?: 0L}|$reload") { data ->
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (data.companies.size > 1) {
+                        item {
+                            WarehouseCompanyStrip(
+                                companies = data.companies,
+                                selectedCompanyId = companyId,
+                                onSelect = { companyId = it },
+                                forLc = true,
+                            )
+                        }
+                    }
                     item {
                         BentoSummary(
                             value = data.openCount.toString(),
                             label = stringResource(R.string.wh_open_lc),
                             icon = Icons.Rounded.AccountBalance,
                             modifier = Modifier.padding(top = 4.dp),
+                            action = if (data.canCreate) {
+                                { WhitePillButton(stringResource(R.string.wh_new_lc), { showCreate = true }, icon = Icons.Rounded.Add) }
+                            } else null,
                             stats = listOf(
                                 BentoStat(data.clearedCount.toString(), stringResource(R.string.wh_lc_cleared_count), Icons.Rounded.CheckCircle, Pastel.Mint),
                                 BentoStat(data.discrepancyCount.toString(), stringResource(R.string.wh_lc_discrepancy_count), Icons.Rounded.Info, Pastel.Rose),
@@ -1409,7 +2189,7 @@ fun WarehouseLcListScreen(
                             icon = Icons.Rounded.AccountBalance,
                             tone = if (row.stage == "cleared") Pastel.Mint else Pastel.Sky,
                             title = row.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
-                            subtitle = listOfNotNull(row.supplierName, "USD ${row.lcValueUsd}", row.stageLabel).joinToString(" · "),
+                            subtitle = listOfNotNull(row.companyName.takeIf { it.isNotBlank() }, row.supplierName, "USD ${row.lcValueUsd}", row.stageLabel).joinToString(" · "),
                             onClick = { onOpenLc(row) },
                             trailing = { StatusPill(row.docStatusLabel, if (row.docStatus == "released") PillTone.Lime else if (row.docStatus == "discrepancy_pending") PillTone.Red else PillTone.Amber, compact = true) },
                         )
@@ -1419,13 +2199,139 @@ fun WarehouseLcListScreen(
             }
         }
     }
+
+    if (showCreate) {
+        CreateLcDialog(
+            initialCompanyId = companyId,
+            loadOptions = loadCreateOptions,
+            onDismiss = { showCreate = false },
+            onCreate = { cId, req ->
+                val created = onCreateLc(cId, req)
+                showCreate = false
+                reload++
+                onOpenCreatedLc(created.companyId, created.id)
+            },
+            onSignedOut = onSignedOut,
+        )
+    }
+}
+
+@Composable
+private fun CreateLcDialog(
+    initialCompanyId: Long?,
+    loadOptions: suspend (companyId: Long?) -> WarehouseLcCreateOptions,
+    onDismiss: () -> Unit,
+    onCreate: suspend (companyId: Long, req: CreateWarehouseLcRequest) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var pickedCompany by remember { mutableStateOf(initialCompanyId) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_new_lc)) },
+        text = {
+            Loadable(load = { loadOptions(pickedCompany) }, onSignedOut = onSignedOut, reloadKey = pickedCompany ?: 0L) { opts ->
+                var selectedPurchase by remember(opts.companyId) { mutableStateOf<WarehouseLcPurchaseOption?>(opts.purchases.firstOrNull()) }
+                var stage by remember(opts.companyId) { mutableStateOf(opts.stages.firstOrNull()?.key ?: "pi_received") }
+                var docStatus by remember(opts.companyId) { mutableStateOf(opts.docStatuses.firstOrNull()?.key ?: "awaiting_docs") }
+                var lcNumber by remember(opts.companyId) { mutableStateOf("") }
+                var lcBank by remember(opts.companyId) { mutableStateOf("") }
+                var lcValueUsd by remember(opts.companyId) { mutableStateOf("") }
+
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (opts.companies.size > 1) {
+                        Text(stringResource(R.string.wh_purchase_company), fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            opts.companies.forEach { c ->
+                                SoftChip(c.name, c.id == opts.companyId, onClick = { pickedCompany = c.id })
+                            }
+                        }
+                    }
+
+                    Text(stringResource(R.string.wh_lc_pick_purchase), fontWeight = FontWeight.Bold, color = Ims.Ink)
+                    if (opts.purchases.isEmpty()) {
+                        Text(stringResource(R.string.wh_lc_no_purchases), color = Ims.TextMuted, style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        opts.purchases.forEach { p ->
+                            Row(
+                                Modifier.fillMaxWidth().pressable { selectedPurchase = p },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = selectedPurchase?.id == p.id, onClick = { selectedPurchase = p })
+                                Column {
+                                    Text(p.purchaseNumber, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                                    Text(listOfNotNull(p.supplierName, p.purchaseDate).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(value = lcNumber, onValueChange = { lcNumber = it }, label = { Text(stringResource(R.string.wh_lc_number_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = lcBank, onValueChange = { lcBank = it }, label = { Text(stringResource(R.string.wh_lc_bank)) }, singleLine = false, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = lcValueUsd, onValueChange = { lcValueUsd = it }, label = { Text(stringResource(R.string.wh_lc_value)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                        Text(stringResource(R.string.wh_lc_stage), fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            opts.stages.forEach { st -> SoftChip(st.label, stage == st.key, onClick = { stage = st.key }) }
+                        }
+
+                        Text(stringResource(R.string.wh_lc_doc_status), fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            opts.docStatuses.forEach { ds -> SoftChip(ds.label, docStatus == ds.key, onClick = { docStatus = ds.key }) }
+                        }
+
+                        error?.let { ErrorLine(errorText(it)) }
+
+                        Spacer(Modifier.height(4.dp))
+                        LimeActionButton(
+                            text = stringResource(R.string.wh_lc_create_btn),
+                            enabled = !busy && selectedPurchase != null && opts.companyId != null,
+                            onClick = {
+                                val targetPurchase = selectedPurchase ?: return@LimeActionButton
+                                val targetCompany = opts.companyId ?: return@LimeActionButton
+                                busy = true
+                                error = null
+                                scope.launch {
+                                    runCatching {
+                                        onCreate(
+                                            targetCompany,
+                                            CreateWarehouseLcRequest(
+                                                purchaseId = targetPurchase.id,
+                                                stage = stage,
+                                                docStatus = docStatus,
+                                                lcNumber = lcNumber.trim().ifBlank { null },
+                                                lcBank = lcBank.trim().ifBlank { null },
+                                                lcValueUsd = lcValueUsd.trim().ifBlank { null },
+                                            ),
+                                        )
+                                    }.onFailure {
+                                        if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                                        else error = it
+                                    }
+                                    busy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            compact = true,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
 fun WarehouseLcDetailScreen(
     session: Session,
     load: suspend () -> WarehouseLcDetail,
+    onUpdateLc: suspend (UpdateWarehouseLcRequest) -> WarehouseLcDetail,
     onNextStage: suspend () -> WarehouseLcDetail,
+    onUploadAttachment: suspend (filename: String, mime: String, bytes: ByteArray, label: String?) -> WarehouseLcDetail,
+    onDownloadAttachment: suspend (attachment: WarehouseLcAttachment) -> File,
     onDownloadPaper: suspend (document: String) -> File,
     onOpenLandedCost: (companyId: Long, lcId: Long) -> Unit,
     onSignedOut: () -> Unit,
@@ -1433,10 +2339,25 @@ fun WarehouseLcDetailScreen(
 ) {
     var reload by remember { mutableIntStateOf(0) }
     var confirmNext by remember { mutableStateOf<Choice?>(null) }
+    var editOpen by remember { mutableStateOf(false) }
+    var uploadOpen by remember { mutableStateOf(false) }
+    var latestLc by remember { mutableStateOf<WarehouseLcDetail?>(null) }
     val pdfOpener = rememberWhPdfOpener()
 
-    PageFrame(stringResource(R.string.wh_lc_title), session, onBack) {
-        Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { lc ->
+    PageFrame(
+        title = stringResource(R.string.wh_lc_title),
+        session = session,
+        onBack = onBack,
+        action = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                WhInfoTip(stringResource(R.string.wh_lc_web_info))
+                if (latestLc?.canEdit == true) {
+                    GlassIconButton(Icons.Rounded.Edit, stringResource(R.string.wh_lc_edit_btn), { editOpen = true }, size = 40.dp)
+                }
+            }
+        },
+    ) {
+        Loadable(load = { load().also { latestLc = it } }, onSignedOut = onSignedOut, reloadKey = reload) { lc ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1455,17 +2376,6 @@ fun WarehouseLcDetailScreen(
                             BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), Icons.Rounded.Description, Pastel.Sky),
                         ),
                     )
-                }
-
-                // Web-only creation/editing info note (W3 requirement)
-                item {
-                    BentoCard(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastelBadge(Icons.Rounded.Info, Pastel.Amber, 38.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(stringResource(R.string.wh_lc_web_info), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                        }
-                    }
                 }
 
                 // 6-stage progress
@@ -1488,14 +2398,20 @@ fun WarehouseLcDetailScreen(
                     }
                 }
 
-                // Bank & Vessel details
+                // Bank & Vessel details + Edit button
                 item {
                     BentoCard(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.wh_lc_bank_info), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.wh_lc_bank_info), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            if (lc.canEdit) {
+                                TintPillButton(text = stringResource(R.string.wh_lc_edit_btn), onClick = { editOpen = true }, tone = Pastel.Sky)
+                            }
+                        }
                         Spacer(Modifier.height(8.dp))
                         lc.lcBank?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bank), it) }
                         WhKeyValueRow(stringResource(R.string.wh_lc_value), "USD ${lc.lcValueUsd}", bold = true)
                         lc.marginPercent?.let { WhKeyValueRow(stringResource(R.string.wh_lc_margin), "$it%") }
+                        lc.carrier?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
                         lc.vesselName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
                         lc.blNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bl), it) }
                         lc.containerNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
@@ -1512,7 +2428,42 @@ fun WarehouseLcDetailScreen(
                     }
                 }
 
-                // 5 LC PDF Papers
+                // Uploaded LC papers & scans (camera or PDF/JPG/PNG)
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SoftSection(stringResource(R.string.wh_lc_uploads_section)) }
+                        if (lc.canEdit) {
+                            TintPillButton(text = stringResource(R.string.wh_lc_upload_btn), onClick = { uploadOpen = true }, tone = Pastel.Lime)
+                        }
+                    }
+                }
+                if (lc.attachments.isEmpty()) {
+                    item {
+                        BentoCard(Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.wh_lc_upload_empty), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                        }
+                    }
+                } else {
+                    items(lc.attachments, key = { "att-${it.id}" }) { att ->
+                        val opening = pdfOpener.openingKey() == "att-${att.id}"
+                        SoftListRow(
+                            icon = Icons.Rounded.UploadFile,
+                            tone = Pastel.Sky,
+                            title = att.label?.takeIf { it.isNotBlank() } ?: att.filename,
+                            subtitle = listOfNotNull(att.filename.takeIf { !att.label.isNullOrBlank() }, att.uploadedBy, att.createdAt).joinToString(" · "),
+                            onClick = { pdfOpener.open("att-${att.id}") { onDownloadAttachment(att) } },
+                            trailing = {
+                                StatusPill(
+                                    stringResource(if (opening) R.string.opening_document else R.string.download),
+                                    PillTone.Lime,
+                                    compact = true,
+                                )
+                            },
+                        )
+                    }
+                }
+
+                // 5 LC PDF Papers (kept unchanged)
                 item { SoftSection(stringResource(R.string.wh_lc_papers)) }
                 items(lc.papers, key = { it.key }) { paper ->
                     val opening = pdfOpener.openingKey() == "lc-${paper.key}"
@@ -1536,6 +2487,31 @@ fun WarehouseLcDetailScreen(
                 item { Spacer(Modifier.height(pageBottom())) }
             }
 
+            if (editOpen) {
+                EditLcDialog(
+                    lc = lc,
+                    onDismiss = { editOpen = false },
+                    onSave = { req ->
+                        onUpdateLc(req)
+                        editOpen = false
+                        reload++
+                    },
+                    onSignedOut = onSignedOut,
+                )
+            }
+
+            if (uploadOpen) {
+                UploadLcPaperDialog(
+                    onDismiss = { uploadOpen = false },
+                    onUpload = { name, mime, bytes, label ->
+                        onUploadAttachment(name, mime, bytes, label)
+                        uploadOpen = false
+                        reload++
+                    },
+                    onSignedOut = onSignedOut,
+                )
+            }
+
             confirmNext?.let { next ->
                 SimpleConfirmDialog(
                     title = stringResource(R.string.wh_lc_next_stage_confirm, next.label),
@@ -1554,6 +2530,211 @@ fun WarehouseLcDetailScreen(
     }
     pdfOpener.ErrorDialog()
 }
+
+@Composable
+private fun EditLcDialog(
+    lc: WarehouseLcDetail,
+    onDismiss: () -> Unit,
+    onSave: suspend (UpdateWarehouseLcRequest) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var lcBank by remember { mutableStateOf(lc.lcBank.orEmpty()) }
+    var lcNumber by remember { mutableStateOf(lc.lcNumber.orEmpty()) }
+    var lcDate by remember { mutableStateOf(lc.lcDate.orEmpty()) }
+    var lcValueUsd by remember { mutableStateOf(lc.lcValueUsd) }
+    var marginPct by remember { mutableStateOf(lc.marginPercent.orEmpty()) }
+    var vessel by remember { mutableStateOf(lc.vesselName.orEmpty()) }
+    var carrier by remember { mutableStateOf(lc.carrier.orEmpty()) }
+    var blNumber by remember { mutableStateOf(lc.blNumber.orEmpty()) }
+    var containerNo by remember { mutableStateOf(lc.containerNumber.orEmpty()) }
+    var etd by remember { mutableStateOf(lc.etd.orEmpty()) }
+    var eta by remember { mutableStateOf(lc.eta.orEmpty()) }
+    var docStatus by remember { mutableStateOf(lc.docStatus) }
+    var note by remember { mutableStateOf(lc.note.orEmpty()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.wh_lc_edit_title), modifier = Modifier.weight(1f))
+                WhInfoTip(stringResource(R.string.wh_lc_web_info))
+            }
+        },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = lcBank, onValueChange = { lcBank = it }, label = { Text(stringResource(R.string.wh_lc_bank)) }, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = lcNumber, onValueChange = { lcNumber = it }, label = { Text(stringResource(R.string.wh_lc_number_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = lcDate, onValueChange = { lcDate = it }, label = { Text(stringResource(R.string.wh_lc_date_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = lcValueUsd, onValueChange = { lcValueUsd = it }, label = { Text(stringResource(R.string.wh_lc_value)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1.3f))
+                    OutlinedTextField(value = marginPct, onValueChange = { marginPct = it }, label = { Text(stringResource(R.string.wh_lc_margin)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(0.9f))
+                }
+                OutlinedTextField(value = vessel, onValueChange = { vessel = it }, label = { Text(stringResource(R.string.wh_lc_vessel)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = carrier, onValueChange = { carrier = it }, label = { Text(stringResource(R.string.wh_carrier)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = blNumber, onValueChange = { blNumber = it }, label = { Text(stringResource(R.string.wh_lc_bl)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = containerNo, onValueChange = { containerNo = it }, label = { Text(stringResource(R.string.wh_lc_container)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = etd, onValueChange = { etd = it }, label = { Text(stringResource(R.string.wh_etd)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = eta, onValueChange = { eta = it }, label = { Text(stringResource(R.string.wh_eta_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                if (lc.docStatusOptions.isNotEmpty()) {
+                    Text(stringResource(R.string.wh_lc_doc_status), fontWeight = FontWeight.Bold, color = Ims.Ink)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        lc.docStatusOptions.forEach { ds ->
+                            SoftChip(ds.label, docStatus == ds.key, onClick = { docStatus = ds.key })
+                        }
+                    }
+                }
+                OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.wh_note_optional)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching {
+                            onSave(
+                                UpdateWarehouseLcRequest(
+                                    lcBank = lcBank.trim().ifBlank { null },
+                                    lcNumber = lcNumber.trim().ifBlank { null },
+                                    lcDate = lcDate.trim().ifBlank { null },
+                                    lcValueUsd = lcValueUsd.trim().ifBlank { null },
+                                    marginPercent = marginPct.trim().ifBlank { null },
+                                    vesselName = vessel.trim().ifBlank { null },
+                                    carrier = carrier.trim().ifBlank { null },
+                                    blNumber = blNumber.trim().ifBlank { null },
+                                    containerNumber = containerNo.trim().ifBlank { null },
+                                    etd = etd.trim().ifBlank { null },
+                                    eta = eta.trim().ifBlank { null },
+                                    docStatus = docStatus,
+                                    note = note.trim().ifBlank { null },
+                                ),
+                            )
+                        }.onFailure {
+                            if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                            else error = it
+                        }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun UploadLcPaperDialog(
+    onDismiss: () -> Unit,
+    onUpload: suspend (filename: String, mime: String, bytes: ByteArray, label: String?) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var label by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var tooBig by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    fun submitUri(uri: Uri, isCameraPhoto: Boolean) {
+        busy = true
+        tooBig = false
+        error = null
+        scope.launch {
+            val payload = withContext(Dispatchers.IO) {
+                if (isCameraPhoto) {
+                    readPhoto(context, uri, 1800)?.let { p -> Triple("lc-scan-${System.currentTimeMillis()}.jpg", p.type, p.bytes) }
+                } else {
+                    readLcFileBytes(context, uri)
+                }
+            }
+            if (payload == null) {
+                tooBig = true
+                busy = false
+                return@launch
+            }
+            runCatching {
+                onUpload(payload.first, payload.second, payload.third, label.trim().ifBlank { null })
+            }.onFailure {
+                if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                else error = it
+            }
+            busy = false
+        }
+    }
+
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        pendingCameraUri?.let { if (ok) submitUri(it, true) }
+        pendingCameraUri = null
+    }
+    val docPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) submitUri(uri, false)
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_lc_upload_btn)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.wh_lc_upload_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TintPillButton(
+                        text = stringResource(R.string.wh_lc_upload_camera),
+                        onClick = {
+                            if (!busy) {
+                                val dir = File(context.cacheDir, "lc-scans").apply { mkdirs() }
+                                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", File(dir, "lc-${System.currentTimeMillis()}.jpg"))
+                                pendingCameraUri = uri
+                                camera.launch(uri)
+                            }
+                        },
+                        tone = Pastel.Lime,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TintPillButton(
+                        text = stringResource(R.string.wh_lc_upload_file),
+                        onClick = {
+                            if (!busy) docPicker.launch(arrayOf("application/pdf", "image/jpeg", "image/png"))
+                        },
+                        tone = Pastel.Sky,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (tooBig) ErrorLine(stringResource(R.string.wh_lc_upload_too_big))
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun readLcFileBytes(context: Context, uri: Uri): Triple<String, String, ByteArray>? = runCatching {
+    val resolver = context.contentResolver
+    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        if (c.moveToFirst()) c.getString(0) else null
+    }.orEmpty().ifBlank { "lc-paper.pdf" }
+    val mime = resolver.getType(uri).orEmpty().ifBlank {
+        if (name.endsWith(".png", true)) "image/png"
+        else if (name.endsWith(".jpg", true) || name.endsWith(".jpeg", true)) "image/jpeg"
+        else "application/pdf"
+    }
+    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    if (bytes.isEmpty() || bytes.size > 10 * 1024 * 1024) return null
+    Triple(name, mime, bytes)
+}.getOrNull()
 
 // ================================================================ W5: Landed Cost Worksheet
 
@@ -1973,7 +3154,12 @@ fun WarehouseSuppliersScreen(
     var tab by remember { mutableIntStateOf(0) } // 0 = Suppliers, 1 = Payments
     var query by remember { mutableStateOf("") }
 
-    PageFrame(stringResource(R.string.wh_suppliers_title), session, onBack) {
+    PageFrame(
+        title = stringResource(R.string.wh_suppliers_title),
+        session = session,
+        onBack = onBack,
+        action = { WhInfoTip(stringResource(R.string.wh_readonly_note)) },
+    ) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftChip(stringResource(R.string.wh_suppliers_title), tab == 0, onClick = { tab = 0 })
@@ -1997,15 +3183,6 @@ fun WarehouseSuppliersScreen(
                                 BentoStat(data.payments.size.toString(), stringResource(R.string.wh_payments_tab), Icons.Rounded.Payments, Pastel.Mint) { tab = 1 },
                             ),
                         )
-                    }
-                    item {
-                        BentoCard(Modifier.fillMaxWidth()) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                PastelBadge(Icons.Rounded.Info, Pastel.Neutral, 34.dp)
-                                Spacer(Modifier.width(10.dp))
-                                Text(stringResource(R.string.wh_readonly_note), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-                            }
-                        }
                     }
                     if (tab == 0) {
                         if (data.suppliers.isEmpty()) item { SoftEmpty() }

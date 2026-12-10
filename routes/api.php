@@ -236,12 +236,20 @@ Route::prefix('v1/app')
             // Warehouse (W1–W6): China imports, LC files, Shipments/Containers, Landed Cost, Suppliers.
             Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);
             Route::get('warehouse/imports', [MobileAppOfficeWarehouseController::class, 'imports']);
+            Route::get('warehouse/imports/create-options', [MobileAppOfficeWarehouseController::class, 'importCreateOptions']);
+            Route::post('warehouse/imports/{company}', [MobileAppOfficeWarehouseController::class, 'importStore'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('warehouse/imports/{company}/{purchase}', [MobileAppOfficeWarehouseController::class, 'importShow'])->whereNumber(['company', 'purchase']);
             Route::post('warehouse/imports/{company}/{purchase}/advance', [MobileAppOfficeWarehouseController::class, 'importAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::post('warehouse/imports/{company}/{purchase}/logistics', [MobileAppOfficeWarehouseController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::get('warehouse/imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeWarehouseController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl']);
             Route::get('warehouse/lc-files', [MobileAppOfficeWarehouseController::class, 'lcFiles']);
+            Route::get('warehouse/lc-files/create-options', [MobileAppOfficeWarehouseController::class, 'lcCreateOptions']);
+            Route::post('warehouse/lc-files/{company}', [MobileAppOfficeWarehouseController::class, 'lcStore'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('warehouse/lc-files/{company}/{lcFile}', [MobileAppOfficeWarehouseController::class, 'lcShow'])->whereNumber(['company', 'lcFile']);
+            Route::post('warehouse/lc-files/{company}/{lcFile}/update', [MobileAppOfficeWarehouseController::class, 'lcUpdate'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');
             Route::post('warehouse/lc-files/{company}/{lcFile}/next-stage', [MobileAppOfficeWarehouseController::class, 'lcNextStage'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');
+            Route::post('warehouse/lc-files/{company}/{lcFile}/attachments', [MobileAppOfficeWarehouseController::class, 'lcAttachmentUpload'])->whereNumber(['company', 'lcFile'])->middleware('throttle:20,1');
+            Route::get('warehouse/lc-files/{company}/{lcFile}/attachments/{attachment}', [MobileAppOfficeWarehouseController::class, 'lcAttachmentDownload'])->whereNumber(['company', 'lcFile', 'attachment']);
             Route::get('warehouse/lc-files/{company}/{lcFile}/papers/{document}', [MobileAppOfficeWarehouseController::class, 'lcPaper'])->whereNumber(['company', 'lcFile']);
             Route::get('warehouse/lc-files/{company}/{lcFile}/landed-cost', [MobileAppOfficeWarehouseController::class, 'landedCostShow'])->whereNumber(['company', 'lcFile']);
             Route::post('warehouse/lc-files/{company}/{lcFile}/landed-cost/lines', [MobileAppOfficeWarehouseController::class, 'landedCostAddLine'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');

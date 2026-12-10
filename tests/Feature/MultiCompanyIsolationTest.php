@@ -83,6 +83,7 @@ use App\Models\InvestorSecurityInstrument;
 use App\Models\KnowledgeDocument;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
+use App\Models\LcFileAttachment;
 use App\Models\Lead;
 use App\Models\LeadAttachment;
 use App\Models\LeadItem;
@@ -193,7 +194,7 @@ class MultiCompanyIsolationTest extends TestCase
             Customer::class, CustomerPayment::class, Expense::class, ExpenseCategory::class,
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class, OrderSample::class,
-            DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
+            DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LcFileAttachment::class, LandedCostLine::class, MachineSerial::class,
             Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
             PurchaseStatusTransition::class, SupplierImport::class, SupplierImportMedia::class, SupplierImportToken::class,
             SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,

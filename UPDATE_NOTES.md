@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: Warehouse Command Center completion (company row, new purchase, step logistics, LC create/edit/upload)
+
+- **Reason:** Owner's Executive Command Center Warehouse requirements (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §1, `docs/mobile-app/agent-prompts/A-warehouse.md`). Merged latest `origin/feature/ims-mobile-app` into `feature/ims-app-warehouse` first.
+- **Server:**
+  - New migration `database/migrations/2026_12_10_120000_create_lc_file_attachments_table.php` and company-scoped model `app/Models/LcFileAttachment.php` (`BelongsToCompany`, added to `MultiCompanyIsolationTest`), relation `LcFile::attachments()`, private storage via `CompanyStorageService::putPrivate()`.
+  - `OfficeWarehouseController.php` + `routes/api.php`: added `?company_id=` filtering and per-company running counts on `home`/`imports`/`lc-files`/`shipments`/`suppliers`; added `importCreateOptions`, `importStore` (`purchasing.create`, `PurchaseWorkflowService::sync()`), `importLogistics` (`purchasing.update`, syncing linked LC fields through `LcFileService::save()`), `lcCreateOptions`, `lcStore`, `lcUpdate` (`trade.lc`, `LcFileService::save()`, preserving rare web fields), `lcAttachmentUpload`, and `lcAttachmentDownload`. Enriched each `flow` step with `changed_by`, `changed_at`, `note` from `PurchaseStatusTransition`. Kept the 5 LC PDF papers and Landed Cost unchanged.
+  - Bilingual keys: 19 new keys in `lang/en.json` + `lang/bn.json`.
+- **App (`ims-app/`):**
+  - `WarehouseScreens.kt`: kept the owner-approved Journey Map UI, 5 LC papers, and Landed Cost intact; added `WarehouseCompanyStrip` (active company row with running counts, faded idle companies, "All" chip), header "+" button and `WarehouseCreatePurchaseScreen`, per-step `changedBy`/`changedAt`/`note` + inline Step & Shipment card with `EditImportLogisticsDialog`, `CreateLcDialog`, `EditLcDialog`, `UploadLcPaperDialog` (camera + PDF/JPG/PNG picker) and uploaded papers list, and `WhInfoTip` (ⓘ icon for help text, removing grey paragraph cards).
+  - Updated `Api.kt`, `Repository.kt` (including 4-company sample mode), `MainActivity.kt` (Warehouse routes with `?company=` and `WarehouseImportNew`), and 52 new `wh_*` keys in `values/strings.xml` + `values-bn/strings.xml`. Did not touch `ui/staff/`, `StaffHomeScreen.kt`, Mailbox, or Investment files.
+- **Verification:**
+  - `php artisan test --filter="MobileAppWarehouseTest|MultiCompanyIsolationTest|MigrationIdentifierLengthTest|TranslationParity"` — 16 passed (41,868 assertions).
+  - `php artisan test --filter="TranslationParity|ImsAppStringsParity|InfoTip|MobileAppWarehouseTest"` — 121 passed (49,950 assertions).
+  - `cd ims-app; .\gradlew.bat assembleDebug` — BUILD SUCCESSFUL.
+  - Phone QA: ADB connection reset/disconnected during APK install (`no devices/emulators found`), so sample-mode phone screenshots are pending reconnection.
+- **Needs Bangla review:** none.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: the real mailbox + Investment polish
 
 - Reason: the owner's Command Center list (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §2 and §4). The owner gave both jobs to the main agent; only Warehouse goes to the strong agent.

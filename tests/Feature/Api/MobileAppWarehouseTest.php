@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Container;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
+use App\Models\LcFileAttachment;
 use App\Models\MobileAppToken;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -18,7 +19,9 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MobileAppWarehouseTest extends TestCase
@@ -289,6 +292,351 @@ class MobileAppWarehouseTest extends TestCase
             ->assertJsonCount(1, 'payments');
     }
 
+    public function test_company_row_and_company_filter_isolate_companies(): void
+    {
+        $noor = $this->company('Noor Solar', tradePortal: true);
+        $zamzam = $this->company('ZamZam International', tradePortal: false);
+        $idle = $this->company('ZamZam Gadget', tradePortal: false);
+
+        $owner = $this->staffOf($noor, 'super_admin');
+        $noorManager = $this->staffOf($noor, 'manager'); // cannot open ZamZam
+
+        $this->seedImportGraph($noor);
+        $this->seedImportGraph($zamzam);
+
+        $activeCompanyCount = Company::query()->where('is_active', true)->count();
+
+        // Super admin sees all active companies sorted by running work
+        $home = $this->getJson('/api/v1/app/office/warehouse/home', $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('in_transit_count', 2)
+            ->assertJsonPath('open_lc_count', 1)
+            ->assertJsonPath('can_create_purchase', true)
+            ->assertJsonPath('can_create_lc', true)
+            ->assertJsonCount($activeCompanyCount, 'companies');
+
+        $companies = collect($home->json('companies'))->keyBy('id');
+        $this->assertSame(1, $companies[$noor->id]['running_count']);
+        $this->assertSame(1, $companies[$noor->id]['open_lc_count']);
+        $this->assertSame(1, $companies[$zamzam->id]['running_count']);
+        $this->assertSame(0, $companies[$idle->id]['running_count']);
+
+        // Filtering home + imports + shipments + suppliers by Noor narrows strictly to Noor
+        $this->getJson("/api/v1/app/office/warehouse/home?company_id={$noor->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('selected_company_id', $noor->id)
+            ->assertJsonPath('in_transit_count', 1)
+            ->assertJsonPath('open_lc_count', 1)
+            ->assertJsonCount($activeCompanyCount, 'companies');
+
+        $this->getJson("/api/v1/app/office/warehouse/imports?company_id={$zamzam->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('in_transit_count', 1)
+            ->assertJsonPath('items.0.company_id', $zamzam->id);
+
+        $this->getJson("/api/v1/app/office/warehouse/shipments?company_id={$noor->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('shipments.0.company_id', $noor->id)
+            ->assertJsonCount(1, 'shipments');
+
+        $this->getJson("/api/v1/app/office/warehouse/suppliers?company_id={$zamzam->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('supplier_count', 1)
+            ->assertJsonPath('suppliers.0.company_id', $zamzam->id);
+
+        // Manager assigned only to Noor cannot filter by ZamZam -> 404
+        $this->getJson("/api/v1/app/office/warehouse/home?company_id={$zamzam->id}", $this->bearer($this->tokenFor($noorManager)))
+            ->assertStatus(404)
+            ->assertJsonPath('error', 'not_found');
+
+        $this->getJson("/api/v1/app/office/warehouse/imports?company_id={$zamzam->id}", $this->bearer($this->tokenFor($noorManager)))
+            ->assertStatus(404)
+            ->assertJsonPath('error', 'not_found');
+    }
+
+    public function test_create_purchase_and_in_transit_step_logistics_work_with_guards(): void
+    {
+        $company = $this->company('Noor Solar', tradePortal: true);
+        $other = $this->company('Other Co', tradePortal: true);
+        $owner = $this->staffOf($company, 'super_admin');
+        $invStaff = $this->staffOf($company, 'inventory_staff'); // purchasing.view only, NO create/update
+        $otherManager = $this->staffOf($other, 'manager');
+
+        [$existingPurchase, $lc, $product] = $this->seedImportGraph($company);
+        $supplier = $existingPurchase->supplier;
+        $warehouse = $existingPurchase->warehouse;
+        [, , $otherProduct] = $this->seedImportGraph($other);
+
+        // 403 without purchasing.create
+        $this->getJson('/api/v1/app/office/warehouse/imports/create-options', $this->bearer($this->tokenFor($invStaff)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}", [], $this->bearer($this->tokenFor($invStaff)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        // 404 for another company
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}", [
+            'supplier_id' => $supplier->id,
+            'purchase_date' => '2026-12-10',
+            'status' => Purchase::STATUS_CHINA_PURCHASED,
+            'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_cost' => 1200]],
+        ], $this->bearer($this->tokenFor($otherManager)))
+            ->assertStatus(404)
+            ->assertJsonPath('error', 'not_found');
+
+        // Create options returns suppliers, warehouses, products & valid new statuses
+        $this->getJson("/api/v1/app/office/warehouse/imports/create-options?company_id={$company->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('company_id', $company->id)
+            ->assertJsonCount(1, 'suppliers')
+            ->assertJsonCount(1, 'products')
+            ->assertJsonCount(2, 'statuses');
+
+        // Missing items -> 422
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}", [
+            'supplier_id' => $supplier->id,
+            'purchase_date' => '2026-12-10',
+            'status' => Purchase::STATUS_CHINA_PURCHASED,
+            'items' => [],
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'refused');
+
+        // Product from another company -> 422
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}", [
+            'supplier_id' => $supplier->id,
+            'purchase_date' => '2026-12-10',
+            'status' => Purchase::STATUS_CHINA_PURCHASED,
+            'items' => [['product_id' => $otherProduct->id, 'quantity' => 2, 'unit_cost' => 500]],
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'refused');
+
+        // Happy path: creates purchase with items and computes totals via PurchaseWorkflowService
+        $created = $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}", [
+            'supplier_id' => $supplier->id,
+            'warehouse_id' => $warehouse->id,
+            'purchase_date' => '2026-12-10',
+            'status' => Purchase::STATUS_CHINA_PURCHASED,
+            'port_of_loading' => 'SHENZHEN, CHINA',
+            'port_of_discharge' => 'CHATTOGRAM SEAPORT',
+            'delivery_terms' => 'CFR CHATTOGRAM',
+            'note' => 'Urgent solar batch',
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 4, 'unit_cost' => 2500],
+            ],
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(201)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status', Purchase::STATUS_CHINA_PURCHASED)
+            ->assertJsonPath('total_amount', '10000.00')
+            ->assertJsonPath('due_amount', '10000.00')
+            ->assertJsonCount(1, 'items');
+
+        $newPurchaseId = (int) $created->json('id');
+
+        // Advancing step records who & when directly on the flow step
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$newPurchaseId}/advance", [
+            'status' => Purchase::STATUS_FACTORY_PICKUP,
+            'note' => 'Picked up by Shenzhen forwarder',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('flow.1.key', Purchase::STATUS_FACTORY_PICKUP)
+            ->assertJsonPath('flow.1.changed_by', $owner->name)
+            ->assertJsonPath('flow.1.note', 'Picked up by Shenzhen forwarder');
+
+        // Step logistics update: 403 without purchasing.update, 404 for another company
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$existingPurchase->id}/logistics", [
+            'vessel_name' => 'MV OCEAN STAR',
+        ], $this->bearer($this->tokenFor($invStaff)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$existingPurchase->id}/logistics", [
+            'vessel_name' => 'MV OCEAN STAR',
+        ], $this->bearer($this->tokenFor($otherManager)))
+            ->assertStatus(404)
+            ->assertJsonPath('error', 'not_found');
+
+        // Happy path: updates Purchase, Shipment, Container & linked LC file via LcFileService::save()
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$existingPurchase->id}/logistics", [
+            'vessel_name' => 'MV OCEAN STAR',
+            'bl_number' => 'BL-NEW-777',
+            'eta' => '2026-12-22',
+            'container_number' => 'CMAU-112233',
+            'carrier' => 'CMA CGM',
+            'port_of_loading' => 'SHANGHAI, CHINA',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('port_of_loading', 'SHANGHAI, CHINA')
+            ->assertJsonPath('lc_file.vessel_name', 'MV OCEAN STAR')
+            ->assertJsonPath('lc_file.bl_number', 'BL-NEW-777')
+            ->assertJsonPath('lc_file.eta', '2026-12-22')
+            ->assertJsonPath('lc_file.container_number', 'CMAU-112233')
+            ->assertJsonPath('shipments.0.carrier', 'CMA CGM')
+            ->assertJsonPath('shipments.0.container_number', 'CMAU-112233');
+
+        $this->assertSame('MV OCEAN STAR', $lc->fresh()->vessel_name);
+        $this->assertSame('BL-NEW-777', $lc->fresh()->bl_number);
+    }
+
+    public function test_lc_create_update_and_paper_upload_work_with_guards(): void
+    {
+        Storage::fake('local');
+
+        $company = $this->company('Tasneem Net', tradePortal: true);
+        $nonTrade = $this->company('Non Trade Co', tradePortal: false);
+        $otherTrade = $this->company('Other Trade', tradePortal: true);
+        $owner = $this->staffOf($company, 'super_admin');
+        $manager = $this->staffOf($company, 'manager'); // lacks trade.lc
+        $otherTradeUser = $this->staffOf($otherTrade, 'super_admin');
+        // Non-super-admin with trade.access + trade.lc assigned only to $otherTrade
+        $otherStaff = User::factory()->create(['role' => 'manager', 'is_active' => true]);
+        $otherStaff->companies()->attach($otherTrade->id, ['role' => 'manager', 'is_default' => true]);
+
+        [$existingPurchase, $lc, $product] = $this->seedImportGraph($company);
+        // Set rare fields on existing LC to verify mobile update preserves them
+        $lc->update([
+            'insurer_name' => 'Green Delta Insurance',
+            'psi_agency' => 'Intertek',
+            'bank_bin' => '000483356-0202',
+        ]);
+
+        // Create a second purchase without an LC file yet
+        $secondPurchase = app(CompanyContext::class)->within($company, fn (): Purchase => Purchase::query()->create([
+            'company_id' => $company->id,
+            'warehouse_id' => $existingPurchase->warehouse_id,
+            'supplier_id' => $existingPurchase->supplier_id,
+            'purchase_number' => 'PO-2026-099',
+            'purchase_date' => '2026-12-09',
+            'status' => Purchase::STATUS_CHINA_PURCHASED,
+        ]));
+
+        // 403 without trade.lc
+        $this->getJson('/api/v1/app/office/warehouse/lc-files/create-options', $this->bearer($this->tokenFor($manager)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        $this->postJson("/api/v1/app/office/warehouse/lc-files/{$company->id}", [
+            'purchase_id' => $secondPurchase->id,
+        ], $this->bearer($this->tokenFor($manager)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        // 404 on non-trade company
+        $this->postJson("/api/v1/app/office/warehouse/lc-files/{$nonTrade->id}", [
+            'purchase_id' => $secondPurchase->id,
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(404)
+            ->assertJsonPath('error', 'not_found');
+
+        // Create options lists only purchases without an LC file
+        $this->getJson("/api/v1/app/office/warehouse/lc-files/create-options?company_id={$company->id}", $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonCount(1, 'purchases')
+            ->assertJsonPath('purchases.0.id', $secondPurchase->id);
+
+        // Creating duplicate LC for purchase that already has one -> 422 refused
+        $this->postJson("/api/v1/app/office/warehouse/lc-files/{$company->id}", [
+            'purchase_id' => $existingPurchase->id,
+            'lc_number' => 'LC-DUP-1',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'refused');
+
+        // Happy path: create new LC file via LcFileService::save()
+        $createdLc = $this->postJson("/api/v1/app/office/warehouse/lc-files/{$company->id}", [
+            'purchase_id' => $secondPurchase->id,
+            'lc_number' => 'LC-2026-500',
+            'lc_bank' => 'Islami Bank Gulshan',
+            'lc_value_usd' => 25000,
+            'stage' => 'lc_opened',
+            'doc_status' => 'awaiting_docs',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(201)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('lc_number', 'LC-2026-500')
+            ->assertJsonPath('lc_bank', 'Islami Bank Gulshan')
+            ->assertJsonPath('lc_value_usd', '25000.00')
+            ->assertJsonPath('stage', 'lc_opened');
+
+        $this->assertSame('LC-2026-500', $secondPurchase->fresh()->lc_number);
+
+        // LC Update: 403 without trade.lc, happy path saves through LcFileService::save() and preserves rare fields
+        $this->postJson("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/update", [
+            'lc_bank' => 'City Bank Trade Branch',
+        ], $this->bearer($this->tokenFor($manager)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        $this->postJson("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/update", [
+            'lc_bank' => 'City Bank Trade Branch',
+            'lc_number' => 'LC-2026-009-REV',
+            'lc_value_usd' => 14500.50,
+            'vessel_name' => 'MV PADMA EXPRESS',
+            'bl_number' => 'BL-PADMA-88',
+            'eta' => '2026-12-25',
+            'doc_status' => 'released',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('lc_bank', 'City Bank Trade Branch')
+            ->assertJsonPath('lc_number', 'LC-2026-009-REV')
+            ->assertJsonPath('lc_value_usd', '14500.50')
+            ->assertJsonPath('vessel_name', 'MV PADMA EXPRESS')
+            ->assertJsonPath('bl_number', 'BL-PADMA-88')
+            ->assertJsonPath('eta', '2026-12-25')
+            ->assertJsonPath('doc_status', 'released');
+
+        $freshLc = $lc->fresh();
+        $this->assertSame('Green Delta Insurance', $freshLc->insurer_name);
+        $this->assertSame('Intertek', $freshLc->psi_agency);
+        $this->assertSame('000483356-0202', $freshLc->bank_bin);
+
+        // LC Attachment Upload: rejects bad mime (422), 403 without trade.lc, uploads PDF & downloads privately
+        $badFile = UploadedFile::fake()->create('script.txt', 10, 'text/plain');
+        $this->post("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/attachments", [
+            'file' => $badFile,
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'refused');
+
+        $pdfFile = UploadedFile::fake()->createWithContent('lc-copy.pdf', '%PDF-1.4 sample lc scan');
+        $this->post("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/attachments", [
+            'file' => $pdfFile,
+            'label' => 'Bank LC Copy',
+        ], $this->bearer($this->tokenFor($manager)))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+
+        $uploaded = $this->post("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/attachments", [
+            'file' => $pdfFile,
+            'label' => 'Bank LC Copy',
+        ], $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(201)
+            ->assertJsonPath('ok', true)
+            ->assertJsonCount(1, 'attachments')
+            ->assertJsonPath('attachments.0.label', 'Bank LC Copy')
+            ->assertJsonPath('attachments.0.filename', 'lc-copy.pdf');
+
+        $attId = (int) $uploaded->json('attachments.0.id');
+        $this->assertDatabaseHas('lc_file_attachments', [
+            'id' => $attId,
+            'company_id' => $company->id,
+            'lc_file_id' => $lc->id,
+        ]);
+
+        // Download returns exact bytes
+        $dl = $this->get("/api/v1/app/office/warehouse/lc-files/{$company->id}/{$lc->id}/attachments/{$attId}", $this->bearer($this->tokenFor($owner)));
+        $dl->assertOk();
+        $this->assertSame('%PDF-1.4 sample lc scan', $dl->getContent());
+
+        // Non-trade company cannot download -> 404
+        $this->getJson("/api/v1/app/office/warehouse/lc-files/{$nonTrade->id}/{$lc->id}/attachments/{$attId}", $this->bearer($this->tokenFor($owner)))
+            ->assertStatus(404);
+    }
+
     // ------------------------------------------------------------------ Fixtures
 
     /** @return array{0: Purchase, 1: LcFile, 2: Product, 3: Shipment, 4: Container} */
@@ -406,9 +754,12 @@ class MobileAppWarehouseTest extends TestCase
 
     private function company(string $name, bool $tradePortal = false): Company
     {
+        static $seq = 1;
+
         return Company::query()->create([
             'name' => $name,
             'slug' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid(),
+            'invoice_prefix' => 'C'.($seq++),
             'currency' => 'BDT',
             'is_active' => true,
             'trade_portal_enabled' => $tradePortal,

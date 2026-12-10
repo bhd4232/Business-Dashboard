@@ -70,6 +70,7 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WarehouseCenterScreen
+import com.zamzamint.ims.ui.pages.WarehouseCreatePurchaseScreen
 import com.zamzamint.ims.ui.pages.WarehouseImportDetailScreen
 import com.zamzamint.ims.ui.pages.WarehouseImportsScreen
 import com.zamzamint.ims.ui.pages.WarehouseLandedCostScreen
@@ -282,13 +283,19 @@ private object Routes {
     const val Documents = "documents"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
-    const val WarehouseImports = "warehouse/imports"
+    const val WarehouseImports = "warehouse/imports?company={company}"
+    const val WarehouseImportNew = "warehouse/imports/new?company={company}"
     const val WarehouseImportOne = "warehouse/imports/{company}/{id}"
-    const val WarehouseLcFiles = "warehouse/lc-files"
+    const val WarehouseLcFiles = "warehouse/lc-files?company={company}"
     const val WarehouseLcOne = "warehouse/lc-files/{company}/{id}"
     const val WarehouseLandedCost = "warehouse/lc-files/{company}/{id}/landed-cost"
-    const val WarehouseShipments = "warehouse/shipments"
-    const val WarehouseSuppliers = "warehouse/suppliers"
+    const val WarehouseShipments = "warehouse/shipments?company={company}"
+    const val WarehouseSuppliers = "warehouse/suppliers?company={company}"
+    fun warehouseImports(companyId: Long? = null) = "warehouse/imports?company=${companyId ?: 0L}"
+    fun warehouseImportNew(companyId: Long? = null) = "warehouse/imports/new?company=${companyId ?: 0L}"
+    fun warehouseLcFiles(companyId: Long? = null) = "warehouse/lc-files?company=${companyId ?: 0L}"
+    fun warehouseShipments(companyId: Long? = null) = "warehouse/shipments?company=${companyId ?: 0L}"
+    fun warehouseSuppliers(companyId: Long? = null) = "warehouse/suppliers?company=${companyId ?: 0L}"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
 }
 
@@ -1395,29 +1402,50 @@ fun ImsApp() {
                 InvestorDocumentsScreen(s, load = { repo.documents(s) }, download = { d -> repo.downloadDocument(s, d) }, onSignedOut = ::signedOut, onBack = back)
             }
             // Warehouse (W1–W6)
+            val whCompanyArg = listOf(navArgument("company") { type = NavType.LongType; defaultValue = 0L })
+            fun NavBackStackEntry.whCompanyId(): Long? = arguments?.getLong("company")?.takeIf { it > 0L }
+
             composable(Routes.Warehouse) {
                 val s = session ?: return@composable
                 WarehouseCenterScreen(
                     s,
-                    load = { repo.warehouseHome(s) },
+                    load = { cId -> repo.warehouseHome(s, cId) },
                     onSignedOut = ::signedOut,
                     onBack = back,
-                    onOpenImports = { nav.navigate(Routes.WarehouseImports) },
+                    onCreatePurchase = { cId -> nav.navigate(Routes.warehouseImportNew(cId)) },
+                    onOpenImports = { cId -> nav.navigate(Routes.warehouseImports(cId)) },
                     onOpenImport = { c, id -> nav.navigate("warehouse/imports/$c/$id") },
-                    onOpenLcFiles = { nav.navigate(Routes.WarehouseLcFiles) },
-                    onOpenShipments = { nav.navigate(Routes.WarehouseShipments) },
+                    onOpenLcFiles = { cId -> nav.navigate(Routes.warehouseLcFiles(cId)) },
+                    onOpenShipments = { cId -> nav.navigate(Routes.warehouseShipments(cId)) },
                     onOpenStock = { nav.navigate(Routes.Inventory) },
-                    onOpenSuppliers = { nav.navigate(Routes.WarehouseSuppliers) },
+                    onOpenSuppliers = { cId -> nav.navigate(Routes.warehouseSuppliers(cId)) },
                 )
             }
-            composable(Routes.WarehouseImports) {
+            composable(Routes.WarehouseImports, arguments = whCompanyArg) { e ->
                 val s = session ?: return@composable
                 WarehouseImportsScreen(
                     s,
-                    load = { f, q -> repo.warehouseImports(s, f, q) },
+                    initialCompanyId = e.whCompanyId(),
+                    load = { f, q, cId -> repo.warehouseImports(s, f, q, cId) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onCreatePurchase = { cId -> nav.navigate(Routes.warehouseImportNew(cId)) },
                     onOpenImport = { r -> nav.navigate("warehouse/imports/${r.companyId}/${r.id}") },
+                )
+            }
+            composable(Routes.WarehouseImportNew, arguments = whCompanyArg) { e ->
+                val s = session ?: return@composable
+                WarehouseCreatePurchaseScreen(
+                    s,
+                    initialCompanyId = e.whCompanyId(),
+                    loadOptions = { cId -> repo.warehouseImportCreateOptions(s, cId) },
+                    onCreate = { cId, req -> repo.createWarehouseImport(s, cId, req) },
+                    onCreated = { c, id ->
+                        nav.popBackStack()
+                        nav.navigate("warehouse/imports/$c/$id")
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.WarehouseImportOne, arguments = idArgs) { e ->
@@ -1427,6 +1455,8 @@ fun ImsApp() {
                     s,
                     load = { repo.warehouseImport(s, company, id) },
                     onAdvance = { st, note -> repo.advanceWarehouseImport(s, company, id, st, note) },
+                    onUpdateLogistics = { req -> repo.updateWarehouseImportLogistics(s, company, id, req) },
+                    onCreateLcForPurchase = { req -> repo.createWarehouseLc(s, company, req) },
                     onDownloadDoc = { type -> repo.downloadImportDocument(s, company, id, type) },
                     onOpenLc = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId") },
                     onOpenLandedCost = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId/landed-cost") },
@@ -1434,14 +1464,18 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            composable(Routes.WarehouseLcFiles) {
+            composable(Routes.WarehouseLcFiles, arguments = whCompanyArg) { e ->
                 val s = session ?: return@composable
                 WarehouseLcListScreen(
                     s,
-                    load = { st, q -> repo.warehouseLcFiles(s, st, q) },
+                    initialCompanyId = e.whCompanyId(),
+                    load = { st, q, cId -> repo.warehouseLcFiles(s, st, q, cId) },
+                    loadCreateOptions = { cId -> repo.warehouseLcCreateOptions(s, cId) },
+                    onCreateLc = { cId, req -> repo.createWarehouseLc(s, cId, req) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenLc = { r -> nav.navigate("warehouse/lc-files/${r.companyId}/${r.id}") },
+                    onOpenCreatedLc = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId") },
                 )
             }
             composable(Routes.WarehouseLcOne, arguments = idArgs) { e ->
@@ -1450,7 +1484,10 @@ fun ImsApp() {
                 WarehouseLcDetailScreen(
                     s,
                     load = { repo.warehouseLc(s, company, id) },
+                    onUpdateLc = { req -> repo.updateWarehouseLc(s, company, id, req) },
                     onNextStage = { repo.nextWarehouseLcStage(s, company, id) },
+                    onUploadAttachment = { name, mime, bytes, label -> repo.uploadLcAttachment(s, company, id, name, mime, bytes, label) },
+                    onDownloadAttachment = { att -> repo.downloadLcAttachment(s, company, id, att.id, att.filename) },
                     onDownloadPaper = { doc -> repo.downloadLcPaper(s, company, id, doc) },
                     onOpenLandedCost = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId/landed-cost") },
                     onSignedOut = ::signedOut,
@@ -1470,22 +1507,24 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            composable(Routes.WarehouseShipments) {
+            composable(Routes.WarehouseShipments, arguments = whCompanyArg) { e ->
                 val s = session ?: return@composable
+                val cId = e.whCompanyId()
                 WarehouseShipmentsScreen(
                     s,
-                    load = { q -> repo.warehouseShipments(s, q) },
+                    load = { q -> repo.warehouseShipments(s, q, cId) },
                     onUpdateShipment = { c, id, st -> repo.updateShipmentStatus(s, c, id, st) },
                     onUpdateContainer = { c, id, st -> repo.updateContainerStatus(s, c, id, st) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
             }
-            composable(Routes.WarehouseSuppliers) {
+            composable(Routes.WarehouseSuppliers, arguments = whCompanyArg) { e ->
                 val s = session ?: return@composable
+                val cId = e.whCompanyId()
                 WarehouseSuppliersScreen(
                     s,
-                    load = { q -> repo.warehouseSuppliers(s, q) },
+                    load = { q -> repo.warehouseSuppliers(s, q, cId) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )

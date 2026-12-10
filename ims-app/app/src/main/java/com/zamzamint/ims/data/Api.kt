@@ -1474,10 +1474,26 @@ interface ImsApi {
 
     // Warehouse (W1–W6)
     @GET("api/v1/app/office/warehouse/home")
-    suspend fun warehouseHome(): WarehouseHome
+    suspend fun warehouseHome(@Query("company_id") companyId: Long? = null): WarehouseHome
 
     @GET("api/v1/app/office/warehouse/imports")
-    suspend fun warehouseImports(@Query("filter") filter: String = "in_transit", @Query("q") q: String? = null): WarehouseImportList
+    suspend fun warehouseImports(
+        @Query("filter") filter: String = "in_transit",
+        @Query("q") q: String? = null,
+        @Query("company_id") companyId: Long? = null,
+    ): WarehouseImportList
+
+    @GET("api/v1/app/office/warehouse/imports/create-options")
+    suspend fun warehouseImportCreateOptions(
+        @Query("company_id") companyId: Long? = null,
+        @Query("q") q: String? = null,
+    ): WarehousePurchaseCreateOptions
+
+    @POST("api/v1/app/office/warehouse/imports/{company}")
+    suspend fun createWarehouseImport(
+        @Path("company") company: Long,
+        @Body body: CreateWarehousePurchaseRequest,
+    ): WarehouseImportDetail
 
     @GET("api/v1/app/office/warehouse/imports/{company}/{id}")
     suspend fun warehouseImport(@Path("company") company: Long, @Path("id") id: Long): WarehouseImportDetail
@@ -1485,18 +1501,62 @@ interface ImsApi {
     @POST("api/v1/app/office/warehouse/imports/{company}/{id}/advance")
     suspend fun advanceWarehouseImport(@Path("company") company: Long, @Path("id") id: Long, @Body body: AdvancePurchaseRequest): WarehouseImportDetail
 
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/logistics")
+    suspend fun updateWarehouseImportLogistics(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Body body: UpdateImportLogisticsRequest,
+    ): WarehouseImportDetail
+
     @Streaming
     @GET("api/v1/app/office/warehouse/imports/{company}/{id}/documents/{type}")
     suspend fun downloadImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
 
     @GET("api/v1/app/office/warehouse/lc-files")
-    suspend fun warehouseLcFiles(@Query("stage") stage: String? = null, @Query("q") q: String? = null): WarehouseLcList
+    suspend fun warehouseLcFiles(
+        @Query("stage") stage: String? = null,
+        @Query("q") q: String? = null,
+        @Query("company_id") companyId: Long? = null,
+    ): WarehouseLcList
+
+    @GET("api/v1/app/office/warehouse/lc-files/create-options")
+    suspend fun warehouseLcCreateOptions(@Query("company_id") companyId: Long? = null): WarehouseLcCreateOptions
+
+    @POST("api/v1/app/office/warehouse/lc-files/{company}")
+    suspend fun createWarehouseLc(
+        @Path("company") company: Long,
+        @Body body: CreateWarehouseLcRequest,
+    ): WarehouseLcDetail
 
     @GET("api/v1/app/office/warehouse/lc-files/{company}/{id}")
     suspend fun warehouseLc(@Path("company") company: Long, @Path("id") id: Long): WarehouseLcDetail
 
+    @POST("api/v1/app/office/warehouse/lc-files/{company}/{id}/update")
+    suspend fun updateWarehouseLc(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Body body: UpdateWarehouseLcRequest,
+    ): WarehouseLcDetail
+
     @POST("api/v1/app/office/warehouse/lc-files/{company}/{id}/next-stage")
     suspend fun nextWarehouseLcStage(@Path("company") company: Long, @Path("id") id: Long): WarehouseLcDetail
+
+    @Multipart
+    @POST("api/v1/app/office/warehouse/lc-files/{company}/{id}/attachments")
+    suspend fun uploadLcAttachment(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("label") label: RequestBody? = null,
+    ): WarehouseLcDetail
+
+    @Streaming
+    @GET("api/v1/app/office/warehouse/lc-files/{company}/{id}/attachments/{attachment}")
+    suspend fun downloadLcAttachment(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Path("attachment") attachment: Long,
+    ): Response<ResponseBody>
 
     @Streaming
     @GET("api/v1/app/office/warehouse/lc-files/{company}/{id}/papers/{document}")
@@ -1515,7 +1575,10 @@ interface ImsApi {
     suspend fun applyLandedCost(@Path("company") company: Long, @Path("id") id: Long): WarehouseLandedCost
 
     @GET("api/v1/app/office/warehouse/shipments")
-    suspend fun warehouseShipments(@Query("q") q: String? = null): WarehouseShipmentsResponse
+    suspend fun warehouseShipments(
+        @Query("q") q: String? = null,
+        @Query("company_id") companyId: Long? = null,
+    ): WarehouseShipmentsResponse
 
     @POST("api/v1/app/office/warehouse/shipments/{company}/{id}/status")
     suspend fun updateShipmentStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: StatusUpdateRequest): ShipmentStatusResponse
@@ -1524,7 +1587,10 @@ interface ImsApi {
     suspend fun updateContainerStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: StatusUpdateRequest): ContainerStatusResponse
 
     @GET("api/v1/app/office/warehouse/suppliers")
-    suspend fun warehouseSuppliers(@Query("q") q: String? = null): WarehouseSuppliersResponse
+    suspend fun warehouseSuppliers(
+        @Query("q") q: String? = null,
+        @Query("company_id") companyId: Long? = null,
+    ): WarehouseSuppliersResponse
 
     // Investor
     @GET("api/v1/app/investor/projects")
@@ -2565,7 +2631,20 @@ data class AgreementRow(
 // ---- Warehouse (W1–W6) ----
 
 @Serializable
+data class WarehouseCompanySummary(
+    val id: Long,
+    val name: String = "",
+    val currency: String = "BDT",
+    @SerialName("in_transit_count") val inTransitCount: Int = 0,
+    @SerialName("draft_count") val draftCount: Int = 0,
+    @SerialName("running_count") val runningCount: Int = 0,
+    @SerialName("open_lc_count") val openLcCount: Int = 0,
+    @SerialName("has_trade_portal") val hasTradePortal: Boolean = false,
+)
+
+@Serializable
 data class WarehouseHome(
+    @SerialName("selected_company_id") val selectedCompanyId: Long? = null,
     @SerialName("in_transit_count") val inTransitCount: Int = 0,
     @SerialName("at_port_count") val atPortCount: Int = 0,
     @SerialName("open_lc_count") val openLcCount: Int = 0,
@@ -2573,20 +2652,26 @@ data class WarehouseHome(
     @SerialName("low_stock_count") val lowStockCount: Int = 0,
     @SerialName("active_shipments_count") val activeShipmentsCount: Int = 0,
     @SerialName("can_imports") val canImports: Boolean = false,
+    @SerialName("can_create_purchase") val canCreatePurchase: Boolean = false,
     @SerialName("can_lc") val canLc: Boolean = false,
+    @SerialName("can_create_lc") val canCreateLc: Boolean = false,
     @SerialName("can_landed_cost") val canLandedCost: Boolean = false,
     @SerialName("can_shipments") val canShipments: Boolean = false,
     @SerialName("can_stock") val canStock: Boolean = false,
     @SerialName("can_suppliers") val canSuppliers: Boolean = false,
+    val companies: List<WarehouseCompanySummary> = emptyList(),
     @SerialName("active_imports") val activeImports: List<WarehouseImportRow> = emptyList(),
 )
 
 @Serializable
 data class WarehouseImportList(
+    @SerialName("selected_company_id") val selectedCompanyId: Long? = null,
+    @SerialName("can_create") val canCreate: Boolean = false,
     @SerialName("total_count") val totalCount: Int = 0,
     @SerialName("in_transit_count") val inTransitCount: Int = 0,
     @SerialName("at_port_count") val atPortCount: Int = 0,
     @SerialName("received_count") val receivedCount: Int = 0,
+    val companies: List<WarehouseCompanySummary> = emptyList(),
     val items: List<WarehouseImportRow> = emptyList(),
 )
 
@@ -2624,6 +2709,9 @@ data class WarehouseFlowStep(
     val label: String = "",
     val done: Boolean = false,
     val current: Boolean = false,
+    @SerialName("changed_by") val changedBy: String? = null,
+    @SerialName("changed_at") val changedAt: String? = null,
+    val note: String? = null,
 )
 
 @Serializable
@@ -2663,11 +2751,14 @@ data class WarehouseImportShipment(
     @SerialName("tracking_number") val trackingNumber: String = "",
     val carrier: String? = null,
     @SerialName("transport_mode") val transportMode: String? = null,
+    @SerialName("container_id") val containerId: Long? = null,
     @SerialName("container_number") val containerNumber: String? = null,
     val status: String = "",
     @SerialName("status_label") val statusLabel: String = "",
     @SerialName("shipped_at") val shippedAt: String? = null,
     @SerialName("estimated_arrival") val estimatedArrival: String? = null,
+    @SerialName("received_at") val receivedAt: String? = null,
+    val notes: String? = null,
 )
 
 @Serializable
@@ -2680,8 +2771,12 @@ data class WarehouseLcSummary(
     @SerialName("doc_status_label") val docStatusLabel: String = "",
     @SerialName("lc_bank") val lcBank: String? = null,
     @SerialName("lc_value_usd") val lcValueUsd: String = "0.00",
+    val carrier: String? = null,
     @SerialName("vessel_name") val vesselName: String? = null,
     @SerialName("bl_number") val blNumber: String? = null,
+    @SerialName("bl_date") val blDate: String? = null,
+    @SerialName("container_number") val containerNumber: String? = null,
+    val etd: String? = null,
     val eta: String? = null,
     @SerialName("can_landed_cost") val canLandedCost: Boolean = false,
 )
@@ -2715,9 +2810,13 @@ data class WarehouseImportDetail(
     @SerialName("paid_amount") val paidAmount: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
     @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("can_edit_logistics") val canEditLogistics: Boolean = false,
+    @SerialName("can_edit_lc") val canEditLc: Boolean = false,
+    @SerialName("can_create_lc") val canCreateLc: Boolean = false,
     @SerialName("can_cancel") val canCancel: Boolean = false,
     @SerialName("next_status") val nextStatus: Choice? = null,
     @SerialName("allowed_transitions") val allowedTransitions: List<Choice> = emptyList(),
+    @SerialName("shipment_statuses") val shipmentStatuses: List<Choice> = emptyList(),
     val flow: List<WarehouseFlowStep> = emptyList(),
     val history: List<WarehouseHistoryRow> = emptyList(),
     val documents: List<WarehousePurchaseDoc> = emptyList(),
@@ -2728,10 +2827,13 @@ data class WarehouseImportDetail(
 
 @Serializable
 data class WarehouseLcList(
+    @SerialName("selected_company_id") val selectedCompanyId: Long? = null,
+    @SerialName("can_create") val canCreate: Boolean = false,
     @SerialName("total_count") val totalCount: Int = 0,
     @SerialName("open_count") val openCount: Int = 0,
     @SerialName("cleared_count") val clearedCount: Int = 0,
     @SerialName("discrepancy_count") val discrepancyCount: Int = 0,
+    val companies: List<WarehouseCompanySummary> = emptyList(),
     val items: List<WarehouseLcRow> = emptyList(),
 )
 
@@ -2766,6 +2868,17 @@ data class WarehouseLcPaper(
 )
 
 @Serializable
+data class WarehouseLcAttachment(
+    val id: Long = 0,
+    val label: String? = null,
+    val filename: String = "",
+    val mime: String = "",
+    val size: Long = 0,
+    @SerialName("uploaded_by") val uploadedBy: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
 data class WarehouseLcDetail(
     @SerialName("company_id") val companyId: Long,
     @SerialName("company_name") val companyName: String = "",
@@ -2795,13 +2908,155 @@ data class WarehouseLcDetail(
     @SerialName("port_of_shipment") val portOfShipment: String? = null,
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
     @SerialName("bl_number") val blNumber: String? = null,
+    @SerialName("bl_date") val blDate: String? = null,
     @SerialName("container_number") val containerNumber: String? = null,
     val etd: String? = null,
     val eta: String? = null,
     val note: String? = null,
+    @SerialName("can_edit") val canEdit: Boolean = false,
     @SerialName("can_landed_cost") val canLandedCost: Boolean = false,
     @SerialName("landed_cost_applied_at") val landedCostAppliedAt: String? = null,
+    @SerialName("stage_options") val stageOptions: List<Choice> = emptyList(),
+    @SerialName("doc_status_options") val docStatusOptions: List<Choice> = emptyList(),
     val papers: List<WarehouseLcPaper> = emptyList(),
+    val attachments: List<WarehouseLcAttachment> = emptyList(),
+)
+
+@Serializable
+data class WarehouseCompanyOption(
+    val id: Long,
+    val name: String = "",
+    val currency: String = "BDT",
+)
+
+@Serializable
+data class WarehouseSupplierOption(
+    val id: Long,
+    val name: String = "",
+    @SerialName("company_name") val companyName: String? = null,
+    val phone: String? = null,
+)
+
+@Serializable
+data class WarehouseOptionItem(
+    val id: Long,
+    val name: String = "",
+    @SerialName("is_default") val isDefault: Boolean = false,
+)
+
+@Serializable
+data class WarehouseProductOption(
+    val id: Long,
+    val name: String = "",
+    val sku: String? = null,
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    val unit: String = "pcs",
+)
+
+@Serializable
+data class WarehousePurchaseCreateOptions(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    @SerialName("default_warehouse_id") val defaultWarehouseId: Long? = null,
+    @SerialName("default_purchase_date") val defaultPurchaseDate: String = "",
+    val companies: List<WarehouseCompanyOption> = emptyList(),
+    val suppliers: List<WarehouseSupplierOption> = emptyList(),
+    val warehouses: List<WarehouseOptionItem> = emptyList(),
+    val products: List<WarehouseProductOption> = emptyList(),
+    val statuses: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class CreateWarehousePurchaseItemRequest(
+    @SerialName("product_id") val productId: Long,
+    val quantity: Int,
+    @SerialName("unit_cost") val unitCost: String,
+)
+
+@Serializable
+data class CreateWarehousePurchaseRequest(
+    @SerialName("supplier_id") val supplierId: Long,
+    @SerialName("warehouse_id") val warehouseId: Long? = null,
+    @SerialName("purchase_date") val purchaseDate: String,
+    val status: String,
+    val discount: String? = null,
+    val vat: String? = null,
+    @SerialName("paid_amount") val paidAmount: String? = null,
+    @SerialName("delivery_terms") val deliveryTerms: String? = null,
+    @SerialName("country_of_origin") val countryOfOrigin: String? = null,
+    @SerialName("port_of_loading") val portOfLoading: String? = null,
+    @SerialName("port_of_discharge") val portOfDischarge: String? = null,
+    @SerialName("lc_number") val lcNumber: String? = null,
+    val note: String? = null,
+    val items: List<CreateWarehousePurchaseItemRequest>,
+)
+
+@Serializable
+data class UpdateImportLogisticsRequest(
+    @SerialName("port_of_loading") val portOfLoading: String? = null,
+    @SerialName("port_of_discharge") val portOfDischarge: String? = null,
+    @SerialName("delivery_terms") val deliveryTerms: String? = null,
+    val carrier: String? = null,
+    @SerialName("vessel_name") val vesselName: String? = null,
+    @SerialName("bl_number") val blNumber: String? = null,
+    @SerialName("container_number") val containerNumber: String? = null,
+    val eta: String? = null,
+    val etd: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+data class WarehouseLcPurchaseOption(
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String = "",
+    @SerialName("supplier_name") val supplierName: String = "",
+    @SerialName("purchase_date") val purchaseDate: String? = null,
+    @SerialName("lc_number") val lcNumber: String? = null,
+    @SerialName("pi_number") val piNumber: String? = null,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+)
+
+@Serializable
+data class WarehouseLcCreateOptions(
+    @SerialName("company_id") val companyId: Long? = null,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<WarehouseCompanyOption> = emptyList(),
+    val purchases: List<WarehouseLcPurchaseOption> = emptyList(),
+    val stages: List<Choice> = emptyList(),
+    @SerialName("doc_statuses") val docStatuses: List<Choice> = emptyList(),
+)
+
+@Serializable
+data class CreateWarehouseLcRequest(
+    @SerialName("purchase_id") val purchaseId: Long,
+    val stage: String = "pi_received",
+    @SerialName("doc_status") val docStatus: String = "awaiting_docs",
+    @SerialName("lc_number") val lcNumber: String? = null,
+    @SerialName("lc_bank") val lcBank: String? = null,
+    @SerialName("lc_value_usd") val lcValueUsd: String? = null,
+    @SerialName("vessel_name") val vesselName: String? = null,
+    @SerialName("bl_number") val blNumber: String? = null,
+    val eta: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+data class UpdateWarehouseLcRequest(
+    @SerialName("lc_bank") val lcBank: String? = null,
+    @SerialName("lc_number") val lcNumber: String? = null,
+    @SerialName("lc_date") val lcDate: String? = null,
+    @SerialName("lc_value_usd") val lcValueUsd: String? = null,
+    @SerialName("margin_percent") val marginPercent: String? = null,
+    @SerialName("vessel_name") val vesselName: String? = null,
+    val carrier: String? = null,
+    @SerialName("bl_number") val blNumber: String? = null,
+    @SerialName("container_number") val containerNumber: String? = null,
+    val etd: String? = null,
+    val eta: String? = null,
+    @SerialName("doc_status") val docStatus: String? = null,
+    val note: String? = null,
 )
 
 @Serializable

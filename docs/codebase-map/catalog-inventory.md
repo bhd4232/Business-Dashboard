@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-10, branch `feature/ims-app-warehouse` (Warehouse Command Center completion: `LcFileAttachment` model + `lc_file_attachments` table for private LC paper/scan uploads; `OfficeWarehouseController` company row/filtering, purchase creation, step logistics update, LC create/update/upload)
 > Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product website fields: `ProductSpec`, `ProductDocument`, `ProductWebsiteSections`, `availability_mode`, `show_price`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Media Hub uses a responsive 5/2-card gallery; per-card Delete removed in favour of header bulk actions; permanent file deletion, upload, picker reuse, scoping and permissions unchanged)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)
@@ -76,7 +77,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Services/OrderStockCheckService.php` | Validates inventory availability during checkout and order status transitions. |
 | `app/Services/LowStockAlertService.php` | Generates system notifications when inventory dips below configured reorder levels. |
 | `app/Services/PurchaseWorkflowService.php` | Books purchase stock on Received, records supplier balances, sets landed costs, and advances a purchase one milestone at a time (`transition()`). |
-| `app/Models/LcFile.php` | The Trade Portal's LC file of a purchase (`Purchase::lcFile()`, one per purchase): opening bank, margin, bank trade office + BIN, insurer and cover note, PSI, goods description, used-machine flag, this shipment's weights / packages / CBM, carrier, vessel, B/L, container, seal, paper dates, `stage` (`STAGES`) and `doc_status` (`DOC_STATUSES`); `missingFor($document)` lists the empty fields of each paper (`DOCUMENTS`). |
+| `app/Models/LcFile.php` | The Trade Portal's LC file of a purchase (`Purchase::lcFile()`, one per purchase): opening bank, margin, bank trade office + BIN, insurer and cover note, PSI, goods description, used-machine flag, this shipment's weights / packages / CBM, carrier, vessel, B/L, container, seal, paper dates, `stage` (`STAGES`), `doc_status` (`DOC_STATUSES`), and `attachments()` (`LcFileAttachment`); `missingFor($document)` lists the empty fields of each paper (`DOCUMENTS`). |
+| `app/Models/LcFileAttachment.php` | Private company-scoped uploaded LC paper/scan (`PDF`, `JPG`, `PNG` up to 10 MB) stored via `CompanyStorageService::putPrivate()`; auto-deletes underlying private file on row deletion (`BelongsToCompany`). |
 | `app/Models/LandedCostLine.php` | A cost of an import beyond the goods on the LC file's worksheet (`KINDS` with default `SOURCES`: C&F agent, owner, bank, other). Kept apart from the purchase's own cost fields, which the ERP adds to the purchase total and the supplier's due. |
 | `app/Services/LandedCostService.php` | Landed cost worksheet: goods = LC value × `lc_files.exchange_rate` (else the purchase lines' buying price) + cost lines = total; shared over the purchase lines by FOB USD, else buying price, else quantity (last line takes the rounding); `applyToStock()` writes each landed unit cost to the product's `cost_price` and stamps `landed_cost_applied_at`. Never changes the purchase total or supplier due. |
 | `app/Models/MachineSerial.php` | A machine serial number: product, the purchase it came with, the Delivery Challan it left on (null = in the shop). |
@@ -154,7 +156,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives a capture; attaches the extension's uploaded media ids and stores the original URLs as the fallback. |
 | `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | `POST /api/v1/purchase-import/media`: validates and stores one browser-uploaded image/video privately for the paired company. |
 | `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice or Packing List PDF; buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, amounts in words by `App\Support\NumberToWords`). |
-| `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` | Mobile app Warehouse Center & Import Journey API (W1–W6, `/api/v1/app/office/warehouse/*`): home summary, 8-step imports + PI/CI/PL PDFs, Trade Portal LC files + 5 papers (`TradePortalCompanies`, `trade.lc`), Landed Cost worksheet + apply to stock (`trade.landed_cost`), Shipments & Containers status updates, and read-only Suppliers & Payments. |
+| `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` | Mobile app Warehouse Center & Import Journey API (W1–W6 + Command Center completion, `/api/v1/app/office/warehouse/*`): active company row & `?company_id=` scoping, home summary, new purchase creation (`purchasing.create`, `PurchaseWorkflowService`), 8-step imports with per-step transition history + logistics updates (`purchasing.update`) + PI/CI/PL PDFs, Trade Portal LC files create/edit/next-stage/scan-upload (`TradePortalCompanies`, `trade.lc`, `LcFileService::save()`, `LcFileAttachment`) + 5 PDF papers, Landed Cost worksheet + apply to stock (`trade.landed_cost`), Shipments & Containers status updates, and read-only Suppliers & Payments. |
 
 ### Console Commands
 | Path | What it does |
@@ -179,6 +181,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `database/migrations/*create_purchase_items_table.php`
 - `database/migrations/*create_media_table.php`
 - `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php`
+- `database/migrations/2026_12_10_120000_create_lc_file_attachments_table.php`
 
 ### Tests
 | Path | What it does |

@@ -769,29 +769,76 @@ class Repository(private val context: Context) {
     suspend fun downloadOfficeDocument(session: Session, doc: DocumentRow): File = downloadDocument(session, doc, office = true)
 
     // ---- Warehouse (W1–W6) ----
-    suspend fun warehouseHome(session: Session): WarehouseHome =
-        if (session.sample) SampleData.warehouseHome else call { it.warehouseHome() }
+    suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
+        if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
-    suspend fun warehouseImports(session: Session, filter: String = "in_transit", q: String = ""): WarehouseImportList =
-        if (session.sample) SampleData.warehouseImports(filter, q) else call { it.warehouseImports(filter, q.takeIf { s -> s.isNotBlank() }) }
+    suspend fun warehouseImports(session: Session, filter: String = "in_transit", q: String = "", companyId: Long? = null): WarehouseImportList =
+        if (session.sample) SampleData.warehouseImports(filter, q, companyId)
+        else call { it.warehouseImports(filter, q.takeIf { s -> s.isNotBlank() }, companyId) }
+
+    suspend fun warehouseImportCreateOptions(session: Session, companyId: Long? = null, q: String = ""): WarehousePurchaseCreateOptions =
+        if (session.sample) SampleData.warehouseImportCreateOptions(companyId, q)
+        else call { it.warehouseImportCreateOptions(companyId, q.takeIf { s -> s.isNotBlank() }) }
+
+    suspend fun createWarehouseImport(session: Session, companyId: Long, body: CreateWarehousePurchaseRequest): WarehouseImportDetail =
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.createWarehouseImport(companyId, body) }
 
     suspend fun warehouseImport(session: Session, company: Long, id: Long): WarehouseImportDetail =
         if (session.sample) SampleData.warehouseImportDetail(id) else call { it.warehouseImport(company, id) }
 
     suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null): WarehouseImportDetail =
-        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change))) else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() })) }
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() })) }
+
+    suspend fun updateWarehouseImportLogistics(session: Session, company: Long, id: Long, body: UpdateImportLogisticsRequest): WarehouseImportDetail =
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.updateWarehouseImportLogistics(company, id, body) }
 
     suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String): File =
         savePdfResponse(session, "purchase-$id-$type.pdf") { it.downloadImportDocument(company, id, type) }
 
-    suspend fun warehouseLcFiles(session: Session, stage: String = "", q: String = ""): WarehouseLcList =
-        if (session.sample) SampleData.warehouseLcList(stage, q) else call { it.warehouseLcFiles(stage.takeIf { s -> s.isNotBlank() }, q.takeIf { s -> s.isNotBlank() }) }
+    suspend fun warehouseLcFiles(session: Session, stage: String = "", q: String = "", companyId: Long? = null): WarehouseLcList =
+        if (session.sample) SampleData.warehouseLcList(stage, q, companyId)
+        else call { it.warehouseLcFiles(stage.takeIf { s -> s.isNotBlank() }, q.takeIf { s -> s.isNotBlank() }, companyId) }
+
+    suspend fun warehouseLcCreateOptions(session: Session, companyId: Long? = null): WarehouseLcCreateOptions =
+        if (session.sample) SampleData.warehouseLcCreateOptions(companyId)
+        else call { it.warehouseLcCreateOptions(companyId) }
+
+    suspend fun createWarehouseLc(session: Session, companyId: Long, body: CreateWarehouseLcRequest): WarehouseLcDetail =
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.createWarehouseLc(companyId, body) }
 
     suspend fun warehouseLc(session: Session, company: Long, id: Long): WarehouseLcDetail =
         if (session.sample) SampleData.warehouseLcDetail(id) else call { it.warehouseLc(company, id) }
 
+    suspend fun updateWarehouseLc(session: Session, company: Long, id: Long, body: UpdateWarehouseLcRequest): WarehouseLcDetail =
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.updateWarehouseLc(company, id, body) }
+
     suspend fun nextWarehouseLcStage(session: Session, company: Long, id: Long): WarehouseLcDetail =
-        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change))) else call { it.nextWarehouseLcStage(company, id) }
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        else call { it.nextWarehouseLcStage(company, id) }
+
+    suspend fun uploadLcAttachment(
+        session: Session,
+        company: Long,
+        id: Long,
+        filename: String,
+        mime: String,
+        bytes: ByteArray,
+        label: String? = null,
+    ): WarehouseLcDetail {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        val safeName = filename.ifBlank { "lc-paper.pdf" }
+        val part = MultipartBody.Part.createFormData("file", safeName, bytes.toRequestBody(mime.ifBlank { "application/pdf" }.toMediaType()))
+        val labelBody = label?.trim()?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
+        return call { it.uploadLcAttachment(company, id, part, labelBody) }
+    }
+
+    suspend fun downloadLcAttachment(session: Session, company: Long, id: Long, attachmentId: Long, filename: String): File =
+        savePdfResponse(session, filename.ifBlank { "lc-$id-paper-$attachmentId.pdf" }) { it.downloadLcAttachment(company, id, attachmentId) }
 
     suspend fun downloadLcPaper(session: Session, company: Long, id: Long, document: String): File =
         savePdfResponse(session, "lc-$id-$document.pdf") { it.downloadLcPaper(company, id, document) }
@@ -808,8 +855,9 @@ class Repository(private val context: Context) {
     suspend fun applyLandedCost(session: Session, company: Long, lcId: Long): WarehouseLandedCost =
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change))) else call { it.applyLandedCost(company, lcId) }
 
-    suspend fun warehouseShipments(session: Session, q: String = ""): WarehouseShipmentsResponse =
-        if (session.sample) SampleData.warehouseShipments(q) else call { it.warehouseShipments(q.takeIf { s -> s.isNotBlank() }) }
+    suspend fun warehouseShipments(session: Session, q: String = "", companyId: Long? = null): WarehouseShipmentsResponse =
+        if (session.sample) SampleData.warehouseShipments(q, companyId)
+        else call { it.warehouseShipments(q.takeIf { s -> s.isNotBlank() }, companyId) }
 
     suspend fun updateShipmentStatus(session: Session, company: Long, id: Long, status: String): WarehouseShipmentRow? =
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change))) else call { it.updateShipmentStatus(company, id, StatusUpdateRequest(status)) }.shipment
@@ -817,8 +865,9 @@ class Repository(private val context: Context) {
     suspend fun updateContainerStatus(session: Session, company: Long, id: Long, status: String): WarehouseContainerRow? =
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change))) else call { it.updateContainerStatus(company, id, StatusUpdateRequest(status)) }.container
 
-    suspend fun warehouseSuppliers(session: Session, q: String = ""): WarehouseSuppliersResponse =
-        if (session.sample) SampleData.warehouseSuppliers(q) else call { it.warehouseSuppliers(q.takeIf { s -> s.isNotBlank() }) }
+    suspend fun warehouseSuppliers(session: Session, q: String = "", companyId: Long? = null): WarehouseSuppliersResponse =
+        if (session.sample) SampleData.warehouseSuppliers(q, companyId)
+        else call { it.warehouseSuppliers(q.takeIf { s -> s.isNotBlank() }, companyId) }
 
     private suspend fun savePdfResponse(session: Session, fallbackName: String, fetch: suspend (ImsApi) -> retrofit2.Response<okhttp3.ResponseBody>): File {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
@@ -1579,47 +1628,98 @@ object SampleData {
     )
 
     // ---- Warehouse (W1–W6) Sample Data ----
+    private val sampleWarehouseCompanies = listOf(
+        WarehouseCompanySummary(1, "Tasnim Net Industry", "BDT", 2, 0, 2, 1, true),
+        WarehouseCompanySummary(2, "Noor Solar", "BDT", 1, 0, 1, 1, true),
+        WarehouseCompanySummary(3, "ZamZam International", "BDT", 1, 0, 1, 0, false),
+        WarehouseCompanySummary(4, "ZamZam Gadget", "BDT", 0, 0, 0, 0, false),
+    )
+
     private val sampleWarehouseImports = listOf(
-        WarehouseImportRow(1, "Tasneem Knitting", "BDT", 41, "PO-2026-041", "Ningbo Machinery Co.", "2026-12-01", "chittagong_arrived", "Chittagong arrived", 4, 8, 50, true, true, "NINGBO, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-009", 1, "port_clearance", "Port clearance", 3, "4520000.00", "900000.00"),
-        WarehouseImportRow(1, "Tasneem Knitting", "BDT", 42, "PO-2026-042", "Shenzhen Electronics Ltd.", "2026-12-04", "china_port_shipped", "China port shipped", 3, 8, 38, true, false, "SHENZHEN, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-010", 2, "on_vessel", "On vessel", 2, "2180000.00", "2180000.00"),
-        WarehouseImportRow(1, "Tasneem Knitting", "BDT", 43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", "in_transit_to_warehouse", "On the way to warehouse", 6, 8, 75, true, false, "GUANGZHOU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 5, "1340000.00", "200000.00"),
-        WarehouseImportRow(1, "Tasneem Knitting", "BDT", 44, "PO-2026-044", "Yiwu Gadget Supply", "2026-12-07", "factory_pickup", "Factory pickup", 2, 8, 25, true, false, "YIWU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 4, "890000.00", "890000.00"),
-        WarehouseImportRow(1, "Tasneem Knitting", "BDT", 39, "PO-2026-039", "Xiamen Industrial Co.", "2026-11-05", "received", "Received", 8, 8, 100, false, false, "XIAMEN, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 2, "3200000.00", "0.00"),
+        WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 41, "PO-2026-041", "Ningbo Machinery Co.", "2026-12-01", "chittagong_arrived", "Chittagong arrived", 4, 8, 50, true, true, "NINGBO, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-009", 1, "port_clearance", "Port clearance", 3, "4520000.00", "900000.00"),
+        WarehouseImportRow(2, "Noor Solar", "BDT", 42, "PO-2026-042", "Shenzhen Solar Tech Ltd.", "2026-12-04", "china_port_shipped", "China port shipped", 3, 8, 38, true, false, "SHENZHEN, CHINA", "CHATTOGRAM SEAPORT", "LC-2026-010", 2, "on_vessel", "On vessel", 2, "2180000.00", "2180000.00"),
+        WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", "in_transit_to_warehouse", "On the way to warehouse", 6, 8, 75, true, false, "GUANGZHOU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 5, "1340000.00", "200000.00"),
+        WarehouseImportRow(3, "ZamZam International", "BDT", 44, "PO-2026-044", "Yiwu Wholesale Supply", "2026-12-07", "factory_pickup", "Factory pickup", 2, 8, 25, true, false, "YIWU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 4, "890000.00", "890000.00"),
+        WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 39, "PO-2026-039", "Xiamen Industrial Co.", "2026-11-05", "received", "Received", 8, 8, 100, false, false, "XIAMEN, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 2, "3200000.00", "0.00"),
     )
 
-    val warehouseHome = WarehouseHome(
-        inTransitCount = 4,
-        atPortCount = 1,
-        openLcCount = 2,
-        stockItemsCount = 142,
-        lowStockCount = 5,
-        activeShipmentsCount = 3,
-        canImports = true,
-        canLc = true,
-        canLandedCost = true,
-        canShipments = true,
-        canStock = true,
-        canSuppliers = true,
-        activeImports = sampleWarehouseImports.filter { it.inTransit },
-    )
+    fun warehouseHome(companyId: Long? = null): WarehouseHome {
+        val scoped = sampleWarehouseImports.filter { companyId == null || it.companyId == companyId }
+        val scopedLcs = sampleLcFiles.filter { companyId == null || it.companyId == companyId }
+        return WarehouseHome(
+            selectedCompanyId = companyId,
+            inTransitCount = scoped.count { it.inTransit },
+            atPortCount = scoped.count { it.atPort },
+            openLcCount = scopedLcs.count { it.stage != "cleared" },
+            stockItemsCount = if (companyId == null) 142 else 48,
+            lowStockCount = if (companyId == null) 5 else 2,
+            activeShipmentsCount = scoped.count { it.inTransit }.coerceAtMost(3),
+            canImports = true,
+            canCreatePurchase = true,
+            canLc = true,
+            canCreateLc = true,
+            canLandedCost = true,
+            canShipments = true,
+            canStock = true,
+            canSuppliers = true,
+            companies = sampleWarehouseCompanies,
+            activeImports = scoped.filter { it.inTransit },
+        )
+    }
 
-    fun warehouseImports(filter: String, q: String): WarehouseImportList {
-        val filtered = sampleWarehouseImports.filter { row ->
+    fun warehouseImports(filter: String, q: String, companyId: Long? = null): WarehouseImportList {
+        val scoped = sampleWarehouseImports.filter { companyId == null || it.companyId == companyId }
+        val filtered = scoped.filter { row ->
             val matchFilter = when (filter) {
                 "in_transit" -> row.inTransit
                 "at_port" -> row.atPort
                 "received" -> row.status == "received"
+                "draft" -> row.status == "draft"
                 else -> true
             }
             val matchQ = q.isBlank() || row.purchaseNumber.contains(q, true) || row.supplierName.contains(q, true) || (row.lcNumber?.contains(q, true) == true)
             matchFilter && matchQ
         }
         return WarehouseImportList(
-            totalCount = sampleWarehouseImports.size,
-            inTransitCount = sampleWarehouseImports.count { it.inTransit },
-            atPortCount = sampleWarehouseImports.count { it.atPort },
-            receivedCount = sampleWarehouseImports.count { it.status == "received" },
+            selectedCompanyId = companyId,
+            canCreate = true,
+            totalCount = scoped.size,
+            inTransitCount = scoped.count { it.inTransit },
+            atPortCount = scoped.count { it.atPort },
+            receivedCount = scoped.count { it.status == "received" },
+            companies = sampleWarehouseCompanies,
             items = filtered,
+        )
+    }
+
+    fun warehouseImportCreateOptions(companyId: Long? = null, q: String = ""): WarehousePurchaseCreateOptions {
+        val comp = sampleWarehouseCompanies.firstOrNull { it.id == companyId } ?: sampleWarehouseCompanies.first()
+        val products = listOf(
+            WarehouseProductOption(1, "Circular Knitting Machine 30\"", "CKM-30", "850000.00", "pcs"),
+            WarehouseProductOption(2, "Positive Feeder Spare Kit", "PF-KIT", "25000.00", "pcs"),
+            WarehouseProductOption(3, "550W Mono Solar Panel", "NS-550", "16500.00", "pcs"),
+        ).filter { q.isBlank() || it.name.contains(q, true) || (it.sku?.contains(q, true) == true) }
+        return WarehousePurchaseCreateOptions(
+            companyId = comp.id,
+            companyName = comp.name,
+            currency = comp.currency,
+            defaultWarehouseId = 1,
+            defaultPurchaseDate = "2026-12-10",
+            companies = sampleWarehouseCompanies.map { WarehouseCompanyOption(it.id, it.name, it.currency) },
+            suppliers = listOf(
+                WarehouseSupplierOption(1, "Ningbo Machinery Co.", "Ningbo Machinery Ltd.", "+86 574 8888 1200"),
+                WarehouseSupplierOption(2, "Shenzhen Solar Tech Ltd.", "Shenzhen Solar Tech", "+86 755 8899 2100"),
+                WarehouseSupplierOption(3, "Yiwu Wholesale Supply", "Yiwu Supply Co.", "+86 579 8522 3300"),
+            ),
+            warehouses = listOf(
+                WarehouseOptionItem(1, "Dhaka Main Warehouse", true),
+                WarehouseOptionItem(2, "Chattogram Port Godown", false),
+            ),
+            products = products,
+            statuses = listOf(
+                Choice("china_purchased", "China purchased"),
+                Choice("draft", "Draft"),
+            ),
         )
     }
 
@@ -1637,6 +1737,12 @@ object SampleData {
         )
         val cur = row.stepIndex.coerceIn(1, 8)
         val next = steps.getOrNull(cur)
+        val stepMeta = mapOf(
+            "china_purchased" to Triple("Tariq (CEO)", "2026-11-18 11:20", "PI confirmed & advance sent"),
+            "factory_pickup" to Triple("Rafiq (Ops)", "2026-11-24 14:05", "Loaded at Ningbo factory"),
+            "china_port_shipped" to Triple("Rafiq (Ops)", "2026-11-28 16:40", "Container loaded on MV Bay Express"),
+            "chittagong_arrived" to Triple("Kamal (C&F)", "2026-12-07 10:15", "Vessel berthed at NCT jetty 3"),
+        )
         return WarehouseImportDetail(
             companyId = row.companyId,
             companyName = row.companyName,
@@ -1665,13 +1771,20 @@ object SampleData {
             paidAmount = "3620000.00",
             dueAmount = row.dueAmount,
             canUpdate = true,
+            canEditLogistics = true,
+            canEditLc = row.lcFileId != null,
+            canCreateLc = row.lcFileId == null,
             canCancel = row.status != "received",
             nextStatus = next?.let { Choice(it.first, it.second) },
             allowedTransitions = listOfNotNull(next?.let { Choice(it.first, it.second) }),
-            flow = steps.mapIndexed { idx, (k, l) -> WarehouseFlowStep(idx + 1, k, l, done = idx + 1 <= cur, current = idx + 1 == cur) },
+            flow = steps.mapIndexed { idx, (k, l) ->
+                val done = idx + 1 <= cur
+                val m = if (done) stepMeta[k] else null
+                WarehouseFlowStep(idx + 1, k, l, done = done, current = idx + 1 == cur, changedBy = m?.first, changedAt = m?.second, note = m?.third)
+            },
             history = listOf(
-                WarehouseHistoryRow(3, "china_port_shipped", "China port shipped", "chittagong_arrived", "Chittagong arrived", "Vessel berthed at NCT jetty 3", "Operations", "2026-12-07 10:15"),
-                WarehouseHistoryRow(2, "factory_pickup", "Factory pickup", "china_port_shipped", "China port shipped", "Container loaded on MV Bay Express", "Operations", "2026-11-28 16:40"),
+                WarehouseHistoryRow(3, "china_port_shipped", "China port shipped", "chittagong_arrived", "Chittagong arrived", "Vessel berthed at NCT jetty 3", "Kamal (C&F)", "2026-12-07 10:15"),
+                WarehouseHistoryRow(2, "factory_pickup", "Factory pickup", "china_port_shipped", "China port shipped", "Container loaded on MV Bay Express", "Rafiq (Ops)", "2026-11-28 16:40"),
             ),
             documents = listOf(
                 WarehousePurchaseDoc("pi", "Proforma Invoice (PI)", "${row.purchaseNumber}-PI", true, null),
@@ -1683,25 +1796,62 @@ object SampleData {
                 WarehouseImportItem(2, "Positive Feeder Spare Kit", "PF-KIT", 20, "25000.00", "30000.00"),
             ),
             shipments = listOf(
-                WarehouseImportShipment(1, "SHP-2026-041", "MAERSK", "sea", "MSKU-445566", "customs", "Customs", "2026-11-28", "2026-12-10"),
+                WarehouseImportShipment(1, "SHP-2026-041", "MAERSK", "sea", 1, "MSKU-445566", "customs", "Customs", "2026-11-28", "2026-12-10"),
             ),
             lcFile = row.lcFileId?.let {
-                WarehouseLcSummary(it, row.lcNumber, row.lcStage ?: "port_clearance", row.lcStageLabel ?: "Port clearance", "released", "Released", "NCC Bank Gulshan Branch", "35600.00", "MV BAY EXPRESS", "BL-998877", "2026-12-10", true)
+                WarehouseLcSummary(it, row.lcNumber, row.lcStage ?: "port_clearance", row.lcStageLabel ?: "Port clearance", "released", "Released", "NCC Bank Gulshan Branch", "35600.00", "MAERSK", "MV BAY EXPRESS", "BL-998877", "2026-11-28", "MSKU-445566", "2026-11-28", "2026-12-10", true)
             },
         )
     }
 
     private val sampleLcFiles = listOf(
-        WarehouseLcRow(1, "Tasneem Knitting", "BDT", 1, 41, "PO-2026-041", "LC-2026-009", "Ningbo Machinery Co.", "port_clearance", "Port clearance", 5, 6, "released", "Released", "NCC Bank Gulshan Branch", "35600.00", "MV BAY EXPRESS", "2026-12-10"),
-        WarehouseLcRow(1, "Tasneem Knitting", "BDT", 2, 42, "PO-2026-042", "LC-2026-010", "Shenzhen Electronics Ltd.", "on_vessel", "On vessel", 4, 6, "awaiting_docs", "Awaiting docs", "Islami Bank Head Office", "18400.00", "MV ORIENT STAR", "2026-12-18"),
+        WarehouseLcRow(1, "Tasnim Net Industry", "BDT", 1, 41, "PO-2026-041", "LC-2026-009", "Ningbo Machinery Co.", "port_clearance", "Port clearance", 5, 6, "released", "Released", "NCC Bank Gulshan Branch", "35600.00", "MV BAY EXPRESS", "2026-12-10"),
+        WarehouseLcRow(2, "Noor Solar", "BDT", 2, 42, "PO-2026-042", "LC-2026-010", "Shenzhen Solar Tech Ltd.", "on_vessel", "On vessel", 4, 6, "awaiting_docs", "Awaiting docs", "Islami Bank Head Office", "18400.00", "MV ORIENT STAR", "2026-12-18"),
     )
 
-    fun warehouseLcList(stage: String, q: String): WarehouseLcList {
-        val list = sampleLcFiles.filter {
+    fun warehouseLcList(stage: String, q: String, companyId: Long? = null): WarehouseLcList {
+        val scoped = sampleLcFiles.filter { companyId == null || it.companyId == companyId }
+        val list = scoped.filter {
             (stage.isBlank() || it.stage == stage) &&
                 (q.isBlank() || (it.lcNumber?.contains(q, true) == true) || it.supplierName.contains(q, true))
         }
-        return WarehouseLcList(sampleLcFiles.size, 2, 0, 0, list)
+        return WarehouseLcList(
+            selectedCompanyId = companyId,
+            canCreate = true,
+            totalCount = scoped.size,
+            openCount = scoped.count { it.stage != "cleared" },
+            clearedCount = scoped.count { it.stage == "cleared" },
+            discrepancyCount = scoped.count { it.docStatus == "discrepancy_pending" },
+            companies = sampleWarehouseCompanies.filter { it.hasTradePortal },
+            items = list,
+        )
+    }
+
+    fun warehouseLcCreateOptions(companyId: Long? = null): WarehouseLcCreateOptions {
+        val tradeCos = sampleWarehouseCompanies.filter { it.hasTradePortal }
+        val comp = tradeCos.firstOrNull { it.id == companyId } ?: tradeCos.first()
+        return WarehouseLcCreateOptions(
+            companyId = comp.id,
+            companyName = comp.name,
+            currency = comp.currency,
+            companies = tradeCos.map { WarehouseCompanyOption(it.id, it.name, it.currency) },
+            purchases = listOf(
+                WarehouseLcPurchaseOption(43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", null, "PO-2026-043-PI", "1340000.00"),
+            ),
+            stages = listOf(
+                Choice("pi_received", "PI received"),
+                Choice("lc_opened", "LC opened"),
+                Choice("under_inspection", "Under inspection"),
+                Choice("on_vessel", "On vessel"),
+                Choice("port_clearance", "Port clearance"),
+                Choice("cleared", "Cleared"),
+            ),
+            docStatuses = listOf(
+                Choice("awaiting_docs", "Awaiting docs"),
+                Choice("discrepancy_pending", "Discrepancy pending"),
+                Choice("released", "Released"),
+            ),
+        )
     }
 
     fun warehouseLcDetail(id: Long): WarehouseLcDetail {
@@ -1726,8 +1876,14 @@ object SampleData {
             lcBank = row.lcBank, lcValueUsd = row.lcValueUsd, marginPercent = "25.00", marginAmountBdt = "1068000.00",
             insurerName = "Green Delta Insurance", coverNoteNumber = "CN-2026-881", psiAgency = "Intertek",
             carrier = "MAERSK", vesselName = row.vesselName, portOfShipment = "NINGBO, CHINA", portOfDischarge = "CHATTOGRAM SEAPORT",
-            blNumber = "BL-998877", containerNumber = "MSKU-445566", etd = "2026-11-28", eta = row.eta,
-            canLandedCost = true, landedCostAppliedAt = null,
+            blNumber = "BL-998877", blDate = "2026-11-28", containerNumber = "MSKU-445566", etd = "2026-11-28", eta = row.eta,
+            canEdit = true, canLandedCost = true, landedCostAppliedAt = null,
+            stageOptions = stages.map { Choice(it.first, it.second) },
+            docStatusOptions = listOf(
+                Choice("awaiting_docs", "Awaiting docs"),
+                Choice("discrepancy_pending", "Discrepancy pending"),
+                Choice("released", "Released"),
+            ),
             papers = listOf(
                 WarehouseLcPaper("opening-letter", "LC Opening Letter", true, emptyList()),
                 WarehouseLcPaper("beneficiary-certificate", "Beneficiary's Certificate", true, emptyList()),
@@ -1735,11 +1891,14 @@ object SampleData {
                 WarehouseLcPaper("shipment-advice", "Shipment Advice", false, listOf("Insurance cover note date")),
                 WarehouseLcPaper("drl", "Discrepancy Release Letter (DRL)", true, emptyList()),
             ),
+            attachments = listOf(
+                WarehouseLcAttachment(1, "Signed LC Copy", "lc-2026-009-bank.pdf", "application/pdf", 245000, "Operations", "2026-11-19 14:20"),
+            ),
         )
     }
 
     val warehouseLandedCost = WarehouseLandedCost(
-        companyId = 1, companyName = "Tasneem Knitting", currency = "BDT", lcFileId = 1,
+        companyId = 1, companyName = "Tasnim Net Industry", currency = "BDT", lcFileId = 1,
         purchaseNumber = "PO-2026-041", lcNumber = "LC-2026-009", supplierName = "Ningbo Machinery Co.",
         rate = "120.5000", goodsUsd = "35600.00", goodsBdt = "4289800.00", goodsFrom = "rate",
         costs = "645000.00", total = "4934800.00", quantity = 24, perUnit = "205616.67",
@@ -1772,15 +1931,15 @@ object SampleData {
         ),
     )
 
-    fun warehouseShipments(q: String): WarehouseShipmentsResponse {
+    fun warehouseShipments(q: String, companyId: Long? = null): WarehouseShipmentsResponse {
         val ships = listOf(
-            WarehouseShipmentRow(1, "Tasneem Knitting", "BDT", 1, "SHP-2026-041", "MAERSK", "sea", "customs", "Customs", 41, "PO-2026-041", "MSKU-445566", "2026-11-28", "2026-12-10", null),
-            WarehouseShipmentRow(1, "Tasneem Knitting", "BDT", 2, "SHP-2026-042", "COSCO", "sea", "in_transit", "In Transit", 42, "PO-2026-042", "CSNU-778899", "2026-12-04", "2026-12-18", null),
-        ).filter { q.isBlank() || it.trackingNumber.contains(q, true) || (it.purchaseNumber?.contains(q, true) == true) }
+            WarehouseShipmentRow(1, "Tasnim Net Industry", "BDT", 1, "SHP-2026-041", "MAERSK", "sea", "customs", "Customs", 41, "PO-2026-041", "MSKU-445566", "2026-11-28", "2026-12-10", null),
+            WarehouseShipmentRow(2, "Noor Solar", "BDT", 2, "SHP-2026-042", "COSCO", "sea", "in_transit", "In Transit", 42, "PO-2026-042", "CSNU-778899", "2026-12-04", "2026-12-18", null),
+        ).filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.trackingNumber.contains(q, true) || (it.purchaseNumber?.contains(q, true) == true)) }
         val conts = listOf(
-            WarehouseContainerRow(1, "Tasneem Knitting", "BDT", 1, "MSKU-445566", "MAERSK", "Ningbo", "Chattogram", "customs", "Customs", 1, "2026-11-28", "2026-12-10", null),
-            WarehouseContainerRow(1, "Tasneem Knitting", "BDT", 2, "CSNU-778899", "COSCO", "Shenzhen", "Chattogram", "in_transit", "In Transit", 1, "2026-12-04", "2026-12-18", null),
-        ).filter { q.isBlank() || it.containerNumber.contains(q, true) }
+            WarehouseContainerRow(1, "Tasnim Net Industry", "BDT", 1, "MSKU-445566", "MAERSK", "Ningbo", "Chattogram", "customs", "Customs", 1, "2026-11-28", "2026-12-10", null),
+            WarehouseContainerRow(2, "Noor Solar", "BDT", 2, "CSNU-778899", "COSCO", "Shenzhen", "Chattogram", "in_transit", "In Transit", 1, "2026-12-04", "2026-12-18", null),
+        ).filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.containerNumber.contains(q, true)) }
         return WarehouseShipmentsResponse(
             canUpdate = true, activeShipmentsCount = ships.size, activeContainersCount = conts.size,
             shipmentStatuses = listOf(Choice("planned", "Planned"), Choice("booked", "Booked"), Choice("shipped", "Shipped"), Choice("in_transit", "In Transit"), Choice("customs", "Customs"), Choice("received", "Received"), Choice("cancelled", "Cancelled")),
@@ -1789,16 +1948,16 @@ object SampleData {
         )
     }
 
-    fun warehouseSuppliers(q: String) = WarehouseSuppliersResponse(
+    fun warehouseSuppliers(q: String, companyId: Long? = null) = WarehouseSuppliersResponse(
         totalPayable = "1100000.00",
         supplierCount = 2,
         suppliers = listOf(
-            SupplierRow(1, "Tasneem Knitting", "BDT", 1, "Ningbo Machinery Co.", "Ningbo Machinery Ltd.", "+86 574 8888 1200", null, "900000.00"),
-            SupplierRow(1, "Tasneem Knitting", "BDT", 2, "Guangzhou Textile Parts", null, "+86 139 0000 0002", null, "200000.00"),
-        ).filter { q.isBlank() || it.name.contains(q, true) },
+            SupplierRow(1, "Tasnim Net Industry", "BDT", 1, "Ningbo Machinery Co.", "Ningbo Machinery Ltd.", "+86 574 8888 1200", null, "900000.00"),
+            SupplierRow(2, "Noor Solar", "BDT", 2, "Shenzhen Solar Tech Ltd.", "Shenzhen Solar Tech", "+86 755 8899 2100", null, "200000.00"),
+        ).filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.name.contains(q, true)) },
         payments = listOf(
-            WarehouseSupplierPaymentRow(1, "Tasneem Knitting", "BDT", 1, "SPAY-2026-001", "Ningbo Machinery Co.", "1500000.00", "2026-12-02", "Bank Transfer", "LC-2026-009 Margin"),
-            WarehouseSupplierPaymentRow(1, "Tasneem Knitting", "BDT", 2, "SPAY-2026-002", "Guangzhou Textile Parts", "400000.00", "2026-11-29", "Bank Transfer", "TT-7744"),
-        ).filter { q.isBlank() || it.supplierName.contains(q, true) || it.paymentNumber.contains(q, true) },
+            WarehouseSupplierPaymentRow(1, "Tasnim Net Industry", "BDT", 1, "SPAY-2026-001", "Ningbo Machinery Co.", "1500000.00", "2026-12-02", "Bank Transfer", "LC-2026-009 Margin"),
+            WarehouseSupplierPaymentRow(2, "Noor Solar", "BDT", 2, "SPAY-2026-002", "Shenzhen Solar Tech Ltd.", "400000.00", "2026-11-29", "Bank Transfer", "TT-7744"),
+        ).filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.supplierName.contains(q, true) || it.paymentNumber.contains(q, true)) },
     )
 }
