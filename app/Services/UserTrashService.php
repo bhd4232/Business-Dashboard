@@ -68,6 +68,7 @@ class UserTrashService
         'investor_portal_accounts' => ['invited_by'],
         'investor_requests' => ['decided_by'],
         'investors' => ['kyc_reviewed_by'],
+        'lc_file_attachments' => ['uploaded_by'],
         'lead_activities' => ['user_id'],
         'leads' => ['created_by', 'assigned_to'],
         'media' => ['uploaded_by'],

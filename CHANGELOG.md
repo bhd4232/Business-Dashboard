@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- **Users Trash knows the new LC papers table.** `lc_file_attachments.uploaded_by` (who uploaded an LC paper from the app) counts as a record of that user in `UserTrashService`, like `investment_documents` and `media`; found by `UserTrashTest` during the release check.
 - **IMS app (Investor glass look): phone-verified narrow-screen (`320dp`/`360dp`) and Bangla layout fixes.** Verified on Nokia G10 (EN & BN, 411dp / 360dp / 320dp): prevented Home's black `+` button from squishing on narrow screens by making the left quick-action pills horizontally scrollable and tightening pill padding; fixed `BalanceCard` bottom Bangla labels (`আপনার পাওনা লাভ`, `আপনাকে দেওয়া হয়েছে`) clipping mid-phrase on `320dp` (`maxLines = 2` + `TextOverflow.Ellipsis` + column spacing) and protected the hide-amount eye icon on long amounts; tightened `BrandMark` and `SmallWhitePill` / `SheetHeader` overflow guards; raised `CardStack` peek step (`42.dp`, `16.dp` card padding) so stacked back-card headers and status pills stay fully legible and easier to tap, and darkened `p.code` (`Fin.Ink` 72%) for contrast over the petal corner; clamped `LineBarChart` and `WaveChart` tooltips using their measured width and ellipsized long Bangla axis labels.
 
 ### Technical Notes
