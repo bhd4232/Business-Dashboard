@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Services\CompanyStorageService;
@@ -44,6 +45,7 @@ class MyStore extends Page
 {
     use ForApprovedResellers;
     use OptimizesUploadedImages;
+    use WarnsWhenStoreNotSetUp;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
@@ -102,6 +104,23 @@ class MyStore extends Page
 
         if ($storeUrl === null) {
             return [];
+        }
+
+        // Before the minimum setup is done both buttons only warn (owner request 2026-12-10).
+        if (! $this->storeIsSetUp()) {
+            return [
+                Action::make('visitStore')
+                    ->label(__('Visit store'))
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->action(fn () => $this->warnStoreNotSetUp()),
+                Action::make('shareStore')
+                    ->label(__('Share'))
+                    ->icon(Heroicon::OutlinedShare)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->action(fn () => $this->warnStoreNotSetUp()),
+            ];
         }
 
         return [

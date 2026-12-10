@@ -10343,5 +10343,10 @@
     "Privacy policy wording": "\"গোপনীয়তা নীতি\" পাতার লেখা",
     "Separate paragraphs with a blank line.": "অনুচ্ছেদগুলো একটি ফাঁকা লাইন দিয়ে আলাদা করুন।",
     "Shown on your store's About us, Privacy policy and Contact us pages (the phone number comes from the Footer section above). Leave a box empty to leave that line out.": "আপনার স্টোরের \"আমাদের সম্পর্কে\", \"গোপনীয়তা নীতি\" ও \"যোগাযোগ করুন\" পাতায় দেখায় (ফোন নম্বর উপরের ফুটার অংশ থেকে আসে)। কোনো ঘর ফাঁকা রাখলে সেই লাইনটি বাদ যাবে।",
-    "The name of the business behind your store. Leave it empty to use your business name.": "আপনার স্টোরের পেছনের ব্যবসার নাম। ফাঁকা রাখলে আপনার ব্যবসার নাম ব্যবহার হবে।"
+    "The name of the business behind your store. Leave it empty to use your business name.": "আপনার স্টোরের পেছনের ব্যবসার নাম। ফাঁকা রাখলে আপনার ব্যবসার নাম ব্যবহার হবে।",
+    "A few lines about your store": "আপনার স্টোর সম্পর্কে কয়েক লাইন",
+    "A phone or WhatsApp number": "একটি ফোন বা হোয়াটসঅ্যাপ নম্বর",
+    "Company address": "কোম্পানির ঠিকানা",
+    "Set up your store first": "আগে আপনার স্টোর সাজিয়ে নিন",
+    "Before you open or share your store link, please fill in: :parts.": "স্টোরের লিংক খোলা বা শেয়ার করার আগে এগুলো পূরণ করুন: :parts।"
 }

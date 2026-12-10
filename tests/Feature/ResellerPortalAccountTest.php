@@ -642,6 +642,8 @@ class ResellerPortalAccountTest extends TestCase
     public function test_my_store_has_a_visit_store_button_and_no_copy_link_button(): void
     {
         [$company, $reseller] = $this->setUpCompany('visit-store.example.test');
+        // The store link only opens and shares once the minimum store setup is done (owner request 2026-12-10).
+        $reseller->update(['reseller_store_name' => 'Test Store', 'reseller_about' => 'About my store.', 'reseller_phone' => '01711111111', 'reseller_company_address' => '12 Road, Dhaka']);
         $this->asPortal($company, $reseller);
 
         Livewire::test(MyStore::class)
