@@ -20,6 +20,8 @@ class ImsPanelLinks
         'investor-security-instruments.contract',
         'investments.reports.investor-payout',
         'investments.reports.project-register',
+        'investments.reports.profit-share',
+        'investments.reports.profit-share-investor',
         'investor-portal.open-investor',
         'investor-portal.open-partner',
     ];

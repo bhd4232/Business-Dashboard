@@ -156,7 +156,7 @@ final class TypeToConfirmDelete
     }
 
     /** @return list<Component> */
-    private static function fields(string $expected, bool $isCount): array
+    public static function fields(string $expected, bool $isCount): array
     {
         return [
             Text::make($expected)
@@ -204,7 +204,7 @@ final class TypeToConfirmDelete
             : __('The selected records will be moved to Trash. You can restore them, or delete them permanently, from the Trash page.');
     }
 
-    private static function nameOf(Action $action): string
+    public static function nameOf(Action $action): string
     {
         $record = $action->getRecord();
 

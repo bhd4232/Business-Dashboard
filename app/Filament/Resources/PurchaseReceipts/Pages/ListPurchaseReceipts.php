@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PurchaseReceipts\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource;
 use App\Models\PurchaseReceipt;
@@ -15,6 +16,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
@@ -22,6 +25,8 @@ use Illuminate\Validation\ValidationException;
 
 class ListPurchaseReceipts extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = PurchaseReceiptResource::class;
 
     protected function getHeaderActions(): array
@@ -150,5 +155,12 @@ class ListPurchaseReceipts extends ListRecords
         fclose($handle);
 
         return $map;
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
     }
 }

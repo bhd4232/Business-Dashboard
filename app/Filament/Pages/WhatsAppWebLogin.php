@@ -12,10 +12,12 @@ use App\Services\CompanyContext;
 use App\Services\WhatsAppWeb\WhatsAppWebBridgeClient;
 use App\Services\WhatsAppWeb\WhatsAppWebBridgeException;
 use App\Services\WhatsAppWeb\WhatsAppWebSettingsService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -52,6 +54,19 @@ class WhatsAppWebLogin extends Page
     public function getTitle(): string
     {
         return __('WhatsApp Web Login (QR)');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('WhatsApp Web Login (QR)'),
+            __('Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox; the connection is read-only.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-wa-web-page'];
     }
 
     public static function canAccess(): bool

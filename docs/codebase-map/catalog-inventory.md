@@ -1,6 +1,19 @@
 # Catalog & Inventory
+> Last checked: 2026-12-10, branch `feature/ims-app-warehouse` (Warehouse Command Center completion: `LcFileAttachment` model + `lc_file_attachments` table for private LC paper/scan uploads; `OfficeWarehouseController` company row/filtering, purchase creation, step logistics update, LC create/update/upload)
+> Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product website fields: `ProductSpec`, `ProductDocument`, `ProductWebsiteSections`, `availability_mode`, `show_price`)
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Media Hub uses a responsive 5/2-card gallery; per-card Delete removed in favour of header bulk actions; permanent file deletion, upload, picker reuse, scoping and permissions unchanged)
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product list/view show media thumbnails; desktop rows 40px and view 88px, phone cards 44px and view full-width 4:3; missing-image initials fallback and card-only phone list; no model, query, stock, pricing or permission change)
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Transfer history uses compact report rows and phone transfer cards; no query, filter, stock or permission change)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock by warehouse uses compact report rows and phone cards; no stock query, low-stock or permission change)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Shared Stock Pools list/create/edit/Trash and the Bulk link tool use compact pool/matching cards; no pool, stock-sync, delete/restore or permission change)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock Movements list/view/create/edit and the Transfer stock dialog use compact cards; no model, stock rule, permission or no-delete change)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Warehouses list/create/edit/Trash use compact cards and phone cards; no model, guard, stock-link or Trash rule changed)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Categories list/view/form/Trash use compact cards and phone cards; no model, storefront fallback, product-link or Trash rule changed)
 > Last checked: 2026-11-19, branch `ccr-842c0724-ddqvqb` (Bangla versions of product and category text: `Product`, `Category` use `HasTranslations` with a `translations` JSON column; `App\Filament\Forms\BanglaCompanion` adds the Bangla field with its AI icon in the product form, its Quick Edit and the category form; the product page's "Translate all to Bangla" button fills them)
 > Last checked: 2026-11-18, branch `claude/upbeat-franklin-hy6fhr` merged with `origin/main` (T9: `SupplierOrder`, `PurchaseReceipt` and `SupplierAccountAdjustment` are soft-deleted; their lines are hidden with them; `Trashed*` pages; restore re-books stock in one transaction; Products view page uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
+> Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Suppliers pilot: compact list/phone cards, identity/facts view, open-card form, Restore-first Trash; Tier B keeps its plain header)
+> Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Purchases list pilot: KPI/tabs, compact rows/phone cards, View primary + `⋯`, Restore-first Trash; existing purchase view/wizard/edit unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Products view page now uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
 > Last checked: 2026-11-12, branch `feature/amazon-supplier-import` (Amazon.com/.ae/.co.uk/.de/.in support through the config source registry; Amazon Twister parser; catalog-only imports with inactive products; before it: review popup variation preview; before it: browser-side media upload fallback; before it: Phase 6 warehouse reports)
 > Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
@@ -50,7 +63,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Models/Supplier.php` | Vendor records tracking balances, purchase history, and payment ledgers. Soft-deleted (T4a, Trash page): purchases and payments keep pointing at a supplier in Trash (`->withTrashed()`), its balance still re-syncs, and the supplier CSV import restores a match from Trash. |
 | `app/Models/SupplierPayment.php` | Financial payment vouchers issued to suppliers against purchases. |
 | `app/Models/ProductCarousel.php` | Curated product groupings displayed in storefront slider carousels. Soft-deleted (T3). |
-| `app/Models/ProductReview.php` | Customer product reviews with approval statuses and ratings. Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
+| `app/Models/ProductSpec.php` | One row of a product's specification table (`label`, `value`, Bangla versions in `translations`, `sort_order`); saving or removing one refreshes the website (`RefreshesProductOnWebsite`). |
+| `app/Models/ProductDocument.php` | A file a visitor can download from the product page (`kind` datasheet / manual / warranty / other, `title`, `path` on the public disk, Bangla title in `translations`); deleting the row deletes the file. |
+| `app/Models/ProductReview.php` | Product reviews with approval statuses and ratings: a customer's (with order) or a website visitor's (no order or customer; optional `title`, `author_role`, `company_name`; only while the site's `guest_reviews_enabled` is on). Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
 
 ### Services
 | Path | What it does |
@@ -62,7 +77,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Services/OrderStockCheckService.php` | Validates inventory availability during checkout and order status transitions. |
 | `app/Services/LowStockAlertService.php` | Generates system notifications when inventory dips below configured reorder levels. |
 | `app/Services/PurchaseWorkflowService.php` | Books purchase stock on Received, records supplier balances, sets landed costs, and advances a purchase one milestone at a time (`transition()`). |
-| `app/Models/LcFile.php` | The Trade Portal's LC file of a purchase (`Purchase::lcFile()`, one per purchase): opening bank, margin, bank trade office + BIN, insurer and cover note, PSI, goods description, used-machine flag, this shipment's weights / packages / CBM, carrier, vessel, B/L, container, seal, paper dates, `stage` (`STAGES`) and `doc_status` (`DOC_STATUSES`); `missingFor($document)` lists the empty fields of each paper (`DOCUMENTS`). |
+| `app/Models/LcFile.php` | The Trade Portal's LC file of a purchase (`Purchase::lcFile()`, one per purchase): opening bank, margin, bank trade office + BIN, insurer and cover note, PSI, goods description, used-machine flag, this shipment's weights / packages / CBM, carrier, vessel, B/L, container, seal, paper dates, `stage` (`STAGES`), `doc_status` (`DOC_STATUSES`), and `attachments()` (`LcFileAttachment`); `missingFor($document)` lists the empty fields of each paper (`DOCUMENTS`). |
+| `app/Models/LcFileAttachment.php` | Private company-scoped uploaded LC paper/scan (`PDF`, `JPG`, `PNG` up to 10 MB) stored via `CompanyStorageService::putPrivate()`; auto-deletes underlying private file on row deletion (`BelongsToCompany`). |
 | `app/Models/LandedCostLine.php` | A cost of an import beyond the goods on the LC file's worksheet (`KINDS` with default `SOURCES`: C&F agent, owner, bank, other). Kept apart from the purchase's own cost fields, which the ERP adds to the purchase total and the supplier's due. |
 | `app/Services/LandedCostService.php` | Landed cost worksheet: goods = LC value × `lc_files.exchange_rate` (else the purchase lines' buying price) + cost lines = total; shared over the purchase lines by FOB USD, else buying price, else quantity (last line takes the rounding); `applyToStock()` writes each landed unit cost to the product's `cost_price` and stamps `landed_cost_applied_at`. Never changes the purchase total or supplier due. |
 | `app/Models/MachineSerial.php` | A machine serial number: product, the purchase it came with, the Delivery Challan it left on (null = in the shop). |
@@ -79,10 +95,18 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Clusters/Inventory.php` | Navigation cluster for products, categories, stock ledgers, and media hub. |
 | `app/Filament/Clusters/Purchasing.php` | Navigation cluster for purchases, suppliers, shipments, and containers. |
 | `app/Filament/Resources/Products/ProductResource.php` | Filament resource for catalog management, pricing, and variants. |
-| `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with search, category filtering, and export actions. |
+| `app/Filament/Resources/Products/Schemas/ProductWebsiteSections.php` | The product form's website sections: Website listing, Specifications (relationship repeater), Downloads (relationship repeater with a public-disk file, PDF / Office / ZIP / image only, 10 MB) and Search engine text; every text through `BanglaCompanion::pair()`. |
+| `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with KPI/tabs, search, category filtering, export actions and card-only phone lists. |
+| `app/Filament/Resources/Products/Tables/ProductsTable.php` | Product list columns, filters and actions; the Image column uses `table-thumbnail.blade.php`, and the phone card is hidden from `md`. |
+| `resources/views/filament/products/table-thumbnail.blade.php` | Desktop product thumbnail with an initial-tile fallback for a missing or failed image. |
+| `resources/views/filament/products/list-card.blade.php` | Phone product card with a 44px image/initial tile, status, stock/reorder and price. |
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
-| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; relation managers render as stacked folds. |
+| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; the identity image is an 88px desktop thumbnail and a full-width 4:3 image on phones, with an initials/icon fallback; relation managers render as stacked folds. |
+| `app/Filament/Resources/ProductReviews/ProductReviewResource.php` | Storefront review moderation list: product, customer/order, stars, comment, status and submitted time; Approve primary and Reject under `⋯`; no create/edit/view. |
+| `app/Filament/Resources/ProductReviews/Pages/ListProductReviews.php` | Compact review list layer with Trash action and card-only phone rows. |
+| `app/Filament/Resources/ProductReviews/Pages/TrashedProductReviews.php` | Restore-first review Trash with permanent delete under `⋯`. |
+| `resources/views/filament/product-reviews/list-card.blade.php` | Phone review card with rating tile, quoted comment, status and submitted/trash time. |
 | `app/Filament/Resources/Products/Support/ProductViewData.php` | Read-only product view data: image/gallery URLs, prices, stock facts, tiers, variants, status and labels. |
 | `resources/views/filament/products/view-*.blade.php` | Product view head, facts, details/wholesale, variations, media and description partials. |
 | `resources/views/filament/products/ledger-relation-manager.blade.php` | Product support-table fold used by Stock Movement History and Videos. |
@@ -96,13 +120,23 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Pages/WarehouseTransferHistory.php` | Inventory → **Transfer history**: one row per `WarehouseTransferService` transfer (date, product/variation, from and to warehouse, quantity, note, warehouse/product filters), read from the paired ledger legs by `transfer_group`. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
-| `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
+| `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing and reuse; responsive gallery cards (5 desktop / 2 phone), pinned upload, header bulk Delete (no per-card Delete), permanent file deletion and Media Hub picker integration. |
 | `app/Filament/Resources/SupplierImports/SupplierImportResource.php` | Hidden Purchasing resource listing extension captures (15-second poll), the pairing-code modal and **Review & import** (name, cost, sale price, quantity, pre-order %, supplier, warehouse). The review popup previews the captured variations, has **Create the detected variations**, and **Create a draft purchase too** (off = inactive catalog-only product). The **Pair browser extension** popup has **Download extension (.zip)** (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`); page headers do not repeat it. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
+| `app/Filament/Resources/PurchaseReceipts/Tables/PurchaseReceiptsTable.php` | Compact goods-receipt rows, View primary action, Edit under `⋯` and phone cards. |
+| `app/Filament/Resources/SupplierOrders/Tables/SupplierOrdersTable.php` | Compact supplier-order rows, View primary action, Edit under `⋯` and phone cards. |
+| `app/Filament/Resources/SupplierOrders/Schemas/SupplierOrderInfolist.php` | Identity/facts/Order/Goods/Totals view built from the supplier-order cards. |
+| `app/Filament/Resources/PurchaseReceipts/Schemas/PurchaseReceiptInfolist.php` | Identity/facts/Receipt/Goods/Totals view built from the purchase-receipt cards. |
+| `app/Filament/Resources/Purchases/Tables/PurchasesTable.php` | Compact purchase rows, phase tabs, View primary action, Edit/documents under `⋯` and phone cards. |
+| `app/Filament/Resources/Purchases/Support/PurchaseListData.php` | Four Purchases KPI values inside ModuleGuard. |
+| `app/Filament/Resources/Purchases/Pages/ListPurchases.php` | Adds the KPI/tabs/content layer to the existing import/new/trash actions. |
 | `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page uses `PurchaseForm` (two-column layout), whose builders (supplier, product search, item cards, costs) the wizard shares. |
 | `app/Filament/Resources/Purchases/Pages/EditPurchase.php` | Edit purchase (redesign 2026-11-05): layout in `Schemas/PurchaseForm::configure()` (top card `edit-head`, main column, sticky side column with Status / Payment / `edit-summary`); header Save + Generate PI/CI/PL/View, phone-only footer Save/Cancel (`zz-pe-footer`). `Pages/Concerns/SummarisesPurchaseForm::formSummary()` feeds the views. |
 | `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `advanceStatus` (one import milestone at a time, optional note) and `cancelPurchase` (open purchases only). The main column draws the eight-step timeline and status history. Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
 | `app/Filament/Resources/Suppliers/SupplierResource.php` | Supplier profile management, phone, address, and balance ledgers. |
+| `app/Filament/Resources/Suppliers/Tables/SuppliersTable.php` | Compact supplier rows, View primary action, Edit under `⋯` and phone cards. |
+| `app/Filament/Resources/Suppliers/Support/SupplierViewData.php` | Balance/purchase/account facts for the supplier view. |
+| `app/Filament/Resources/Suppliers/Schemas/SupplierInfolist.php` | Identity/facts/details view built from `resources/views/filament/suppliers/view-*.blade.php`. |
 | `app/Filament/Resources/SupplierPayments/SupplierPaymentResource.php` | Records payment disbursements made to suppliers. |
 | `app/Filament/Resources/Containers/ContainerResource.php` | Shipping container registry tracking tracking numbers and arrival dates. |
 | `app/Filament/Resources/Shipments/ShipmentResource.php` | Shipment tracking linking containers and purchase consignments. |
@@ -122,6 +156,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives a capture; attaches the extension's uploaded media ids and stores the original URLs as the fallback. |
 | `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | `POST /api/v1/purchase-import/media`: validates and stores one browser-uploaded image/video privately for the paired company. |
 | `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice or Packing List PDF; buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, amounts in words by `App\Support\NumberToWords`). |
+| `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` | Mobile app Warehouse Center & Import Journey API (W1–W6 + Command Center completion, `/api/v1/app/office/warehouse/*`): active company row & `?company_id=` scoping, home summary, new purchase creation (`purchasing.create`, `PurchaseWorkflowService`), 8-step imports with per-step transition history + logistics updates (`purchasing.update`) + PI/CI/PL PDFs, Trade Portal LC files create/edit/next-stage/scan-upload (`TradePortalCompanies`, `trade.lc`, `LcFileService::save()`, `LcFileAttachment`) + 5 PDF papers, Landed Cost worksheet + apply to stock (`trade.landed_cost`), Shipments & Containers status updates, and read-only Suppliers & Payments. |
 
 ### Console Commands
 | Path | What it does |
@@ -146,6 +181,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `database/migrations/*create_purchase_items_table.php`
 - `database/migrations/*create_media_table.php`
 - `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php`
+- `database/migrations/2026_12_10_120000_create_lc_file_attachments_table.php`
 
 ### Tests
 | Path | What it does |
@@ -167,6 +203,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/SupplierCsvTest.php` | Tests supplier CSV import and sample template downloads. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier balance aggregation and PDF statement generation. |
 | `tests/Feature/LowStockNotificationTest.php` | Tests low-stock alert triggers when inventory crosses reorder thresholds. |
+| `tests/Feature/ProductWebsiteFieldsFormTest.php` | The product form's website sections: listing facts with Bangla versions, specification rows (add / edit / remove, required fields), downloads (public disk, allowed types, file deleted with the row). |
+| `tests/Feature/StorefrontApiProductWebsiteFieldsTest.php` | The API side: new card/detail fields, availability label and listing rule, hidden prices (payload, sort order, cart), specs, downloads, SEO text, company isolation, refresh webhook. |
 | `tests/Feature/MediaHubTest.php` | Tests media uploads, deduplication, and attachment to catalog products. |
 
 ## Routes and panels
@@ -187,7 +225,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
   - `POST /api/v1/purchase-import/media` -> `App\Http\Controllers\Api\V1\SupplierImportMediaController@store` (Bearer extension token; multipart file)
 
 ## Data
-- `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `reseller_wholesale_rate` (nullable; what the reseller pays before the company cost per unit, else the lowest tier), `cost_price`, `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `supplier_url`, `awaiting_purchase_id`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
+- `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `reseller_wholesale_rate` (nullable; what the reseller pays before the company cost per unit, else the lowest tier), `cost_price`, website fields `model_number`, `short_description`, `lead_time`, `moq_text` (the minimum order as text, Bangla in `translations`), `availability_mode` (`auto` default), `show_price` (default true), `meta_title`, `meta_description`, `translations` (JSON), `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `supplier_url`, `awaiting_purchase_id`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
+- `product_specs`: `id`, `company_id`, `product_id`, `label`, `value`, `translations` (JSON), `sort_order`.
+- `product_documents`: `id`, `company_id`, `product_id`, `kind`, `title`, `translations` (JSON), `path`, `sort_order`.
 - `product_variants`: Variant SKU table. Key columns: `id`, `company_id`, `product_id`, `sku`, `options` (JSON), `cost_price`, `sale_price`, `reseller_wholesale_rate` (nullable; else the variation sale price), `stock`, `images` (JSON), `is_active`, `sort_order`, `weight_kg`, `reseller_suggested_price`, `created_at`, `updated_at`.
 - `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`, `deleted_at` (T3).
 - `media`: Centralized media library. Key columns: `id`, `company_id`, `path`, `original_filename`, `mime_type`, `size`, `uploaded_by`, `created_at`, `updated_at`.
@@ -237,3 +277,46 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
 
 - **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.
+- **Website listing rule (2026-11-22):** `Product::scopeListedOnWebsite()` = `availableToBuy()` OR `availability_mode` is `in_stock` / `incoming` / `on_request`; only the Next.js API (`StorefrontCatalogService`) uses it. `show_price` off removes the product's prices from the API and the cart refuses it (`quote_only`). Neither switch touches stock or the Blade storefront.
+
+## Categories pilot (2026-11-21)
+
+- `CategoryResource`, `ListCategories`, `TrashedCategories` — shared list layer, pinned New category, Active filter, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `CategoriesTable` — product category + slug/tagline, product count, icon fallback and status, View primary / Edit under the menu; no change to Delete → Trash or permissions.
+- `CategoryForm` — Product category / Description / Category media cards around the same image, icon, tagline and active fields.
+- `CategoryInfolist` and `resources/views/filament/categories/view-{head,facts,details}.blade.php` — image/icon/initial identity, status/products/icon/updated facts and description.
+- `resources/views/filament/categories/list-card.blade.php` and `zz-category-*` CSS — phone cards and table layer. No model, service, route, storefront fallback, product-link or Trash rule change.
+
+## Warehouses pilot (2026-11-21)
+
+- `WarehouseResource`, `ListWarehouses`, `TrashedWarehouses` — shared list layer, pinned Add warehouse, search and Default/Active filters, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- The table uses a building icon, two-line warehouse identity (name + address), code badge, contact/phone, Default and Status badges; Edit is primary and Delete is in a guarded `⋯` menu. The default warehouse has no Delete menu.
+- `resources/views/filament/warehouses/list-card.blade.php` and `zz-warehouse-*` CSS — phone cards.
+- Create/edit keep the existing Warehouse details card, InfoTip, fields and validation; the sticky form save action is the shared one. No model, service, route, guard, stock-link or permission change.
+
+## Stock Movements pilot (2026-11-21)
+
+- `StockMovementResource`, `ListStockMovements`, `ViewStockMovement` — translated resource/page labels, shared list layer, pinned Add movement, existing Transfer stock action and compact view title.
+- `StockMovementsTable` — product/SKU or variation, warehouse, translated type, signed impact + entered quantity, reason/date, View primary and a guarded Edit menu; no Delete or bulk action.
+- `resources/views/filament/stock-movements/{list-card,view-head,view-facts,view-details}.blade.php` and scoped `zz-movement-*` CSS — phone cards and compact view.
+- Create/Edit use the shared sticky save action and Movement details card; the Transfer stock dialog groups the same fields in a card. No model, service, route, stock rule, permission or immutable-ledger change.
+
+## Shared Stock Pools pilot (2026-11-21)
+
+- `StockPoolResource`, `ListStockPools`, `TrashedStockPools` — shared list layer, pinned Link products, compact pool rows and phone cards, Edit primary / Delete under the menu; Restore primary and permanent delete under the menu in Trash.
+- `CreateStockPool`/`EditStockPool` — existing Shared Stock source/member form in a card, shared sticky save action; pool membership sync and delete/release/restore are unchanged.
+- `resources/views/filament/stock-pools/list-card.blade.php` and `zz-pool-*` CSS — phone pool cards.
+- `BulkLinkStockPools` — companies card, shared list table layer, phone matching cards before the existing match SelectColumn, translated labels/notifications, pinned Save links; the existing suggest/save path and stock validation are unchanged.
+- `resources/views/filament/stock-pools/bulk-link-card.blade.php` and `zz-bulk-pool-*` CSS — bulk matching cards. Superadmin-only cross-company behavior is unchanged.
+
+## Stock by warehouse pilot (2026-11-21)
+
+- `WarehouseStockReport` — compact report table with product/SKU/category identity, selected-warehouse stock, total stock and status; phone `ViewColumn` card with Low stock and reorder context.
+- `resources/views/filament/pages/warehouse-stock-report.blade.php` and `resources/views/filament/warehouse-stock-report/card.blade.php` — table-only page and phone card.
+- Scoped `zz-stock-report-*` CSS; existing warehouse filter, low-stock toggle, search, pagination and read-only behavior. No model, service, route, query, low-stock predicate or permission change.
+
+## Transfer history pilot (2026-11-22)
+
+- `WarehouseTransferHistory` — compact report table and phone `ViewColumn` card with product/SKU or variation, date, From → To warehouses, quantity and note.
+- `resources/views/filament/pages/warehouse-transfer-history.blade.php` and `resources/views/filament/warehouse-transfer-history/card.blade.php` — table-only page and phone card.
+- Scoped `zz-transfer-*` CSS; existing paired transfer-leg query, filters, search, pagination and read-only permission. No model, service, route, query or filter change.

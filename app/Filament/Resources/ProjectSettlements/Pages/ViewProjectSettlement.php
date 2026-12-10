@@ -29,6 +29,8 @@ class ViewProjectSettlement extends ViewRecord
 
             Action::make('confirm')
                 ->label(__('Confirm Settlement'))
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === 'draft' && $canSettle())

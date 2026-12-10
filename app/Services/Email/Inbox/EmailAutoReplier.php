@@ -9,6 +9,7 @@ use App\Models\EmailAiRun;
 use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
+use App\Models\User;
 use App\Services\BusinessNotificationService;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
@@ -453,6 +454,7 @@ class EmailAutoReplier
                 ['thread_id' => (string) $thread->getKey()],
                 EmailInbox::getUrl(['mailbox' => $mailbox->getKey(), 'thread' => $thread->getKey()], panel: 'admin'),
                 __('Open email'),
+                fn (User $user): bool => $user->canOpenEmailMailbox($mailbox),
             );
         } catch (Throwable $exception) {
             report($exception);

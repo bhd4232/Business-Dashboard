@@ -14,6 +14,13 @@ class ViewInvestor extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [InvestorPortalAccessAction::make(), InvestorPortalOpenAction::make(), EditAction::make()];
+        return [
+            InvestorPortalAccessAction::make(),
+            InvestorPortalOpenAction::make(),
+            EditAction::make()
+                ->button()
+                ->color('primary')
+                ->extraAttributes(['data-header-pinned' => true]),
+        ];
     }
 }

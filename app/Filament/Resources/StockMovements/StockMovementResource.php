@@ -29,9 +29,22 @@ class StockMovementResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Stock Movement';
-
     protected static ?string $recordTitleAttribute = 'id';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Stock Movement');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Stock movement');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stock movements');
+    }
 
     public static function form(Schema $schema): Schema
     {

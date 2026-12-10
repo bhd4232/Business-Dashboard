@@ -19,7 +19,7 @@ class Product extends Model
     use BelongsToCompany, HasTranslations, SoftDeletes;
 
     /** Text with a Bangla version (HasTranslations). */
-    protected array $translatable = ['name', 'description'];
+    protected array $translatable = ['name', 'description', 'short_description', 'lead_time', 'moq_text', 'meta_title', 'meta_description'];
 
     /**
      * Set by the website API's PATCH /products/{sku} controller right
@@ -28,6 +28,40 @@ class Product extends Model
      * same pattern as Order::$suppressWooCommercePush.
      */
     public bool $suppressWebsiteWebhook = false;
+
+    /**
+     * How the Next.js website labels a product's availability. `auto` (the default, and every product that existed
+     * before) follows the stock ledger: a product with no stock and no pre-order is not shown. The other three are
+     * the owner's own label: the product stays on the website with no stock and the website shows that label (a
+     * product sold by quotation, or one that is on its way). The label never changes stock or what checkout allows.
+     */
+    public const AVAILABILITY_AUTO = 'auto';
+
+    public const AVAILABILITY_IN_STOCK = 'in_stock';
+
+    public const AVAILABILITY_INCOMING = 'incoming';
+
+    public const AVAILABILITY_ON_REQUEST = 'on_request';
+
+    public const AVAILABILITY_MODES = [
+        self::AVAILABILITY_AUTO => 'Follow the stock',
+        self::AVAILABILITY_IN_STOCK => 'In stock',
+        self::AVAILABILITY_INCOMING => 'Incoming',
+        self::AVAILABILITY_ON_REQUEST => 'On request',
+    ];
+
+    /** Columns that change what a visitor sees on the website's product page; a change to one tells the website to refresh. */
+    public const WEBSITE_LISTING_FIELDS = [
+        'availability_mode',
+        'show_price',
+        'model_number',
+        'short_description',
+        'lead_time',
+        'moq_text',
+        'meta_title',
+        'meta_description',
+        'translations',
+    ];
 
     public const STATUS_AVAILABLE = 'available';
 
@@ -54,6 +88,14 @@ class Product extends Model
         'pcs_per_carton',
         'weight_kg',
         'brand',
+        'model_number',
+        'short_description',
+        'lead_time',
+        'moq_text',
+        'availability_mode',
+        'show_price',
+        'meta_title',
+        'meta_description',
         'supplier_url',
         'awaiting_purchase_id',
         'cost_price',
@@ -97,6 +139,7 @@ class Product extends Model
         'gallery_images' => 'array',
         'variant_attributes' => 'array',
         'has_variants' => 'boolean',
+        'show_price' => 'boolean',
         'trash_cascade' => 'array',
         'translations' => 'json:unicode',
     ];
@@ -121,7 +164,7 @@ class Product extends Model
             // writes the derived total through a query-builder mass update,
             // which never fires this hook anyway) — StockMovement::booted()
             // is the single dispatch point for stock-driven webhooks.
-            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price'])) {
+            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price', ...self::WEBSITE_LISTING_FIELDS])) {
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($product);
             }
         });
@@ -165,6 +208,45 @@ class Product extends Model
     public function reviews()
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    /** The specification table shown on the website's product page, in the admin's order. */
+    public function specs()
+    {
+        return $this->hasMany(ProductSpec::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** The datasheet, manual, warranty and other files a visitor can download, in the admin's order. */
+    public function documents()
+    {
+        return $this->hasMany(ProductDocument::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** The owner labelled the availability by hand (in stock / incoming / on request) instead of following the stock. */
+    public function hasManualAvailability(): bool
+    {
+        return in_array($this->availability_mode, [
+            self::AVAILABILITY_IN_STOCK,
+            self::AVAILABILITY_INCOMING,
+            self::AVAILABILITY_ON_REQUEST,
+        ], true);
+    }
+
+    /** False when the owner turned "Show the price on the website" off: no price is sent and the product is quotation-only. */
+    public function showsPriceOnWebsite(): bool
+    {
+        return (bool) ($this->show_price ?? true);
+    }
+
+    /**
+     * Products the Next.js website lists: those a visitor can buy now (see scopeAvailableToBuy) plus those the owner
+     * labelled by hand, which stay listed with no stock. The Blade storefront and the resellers keep scopeAvailableToBuy.
+     */
+    public function scopeListedOnWebsite(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $inner) => $inner
+            ->where('products.availability_mode', '!=', self::AVAILABILITY_AUTO)
+            ->orWhere(fn (Builder $buyable) => $buyable->availableToBuy()));
     }
 
     /**

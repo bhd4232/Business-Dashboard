@@ -14,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -60,6 +61,16 @@ class VideoGovernance extends Page
         return __('Video Governance');
     }
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-video-governance-page'];
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Set monthly video limits and choose which roles need approval before attaching.');
+    }
+
     public function hasSelectedCompany(): bool
     {
         $context = app(CompanyContext::class);
@@ -94,20 +105,24 @@ class VideoGovernance extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Monthly video cap per role'))
+                    ->icon('heroicon-o-calculator')
+                    ->extraAttributes(['class' => 'zz-vg-card'])
                     ->infoTip(__('The most videos a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
                     ->columns(2)
                     ->schema(collect($roles)->map(fn (string $label, string $role): TextInput => TextInput::make($this->capField($role))
-                        ->label($label)
+                        ->label(__($label))
                         ->numeric()
                         ->minValue(0)
                         ->step(1)
                         ->default(0))->values()->all()),
                 Section::make(__('Approval before attaching'))
+                    ->icon('heroicon-o-shield-check')
+                    ->extraAttributes(['class' => 'zz-vg-card'])
                     ->infoTip(__('Videos made by these roles land as “pending review”. The video is still generated, but it cannot be put on a product or offer until someone with the “approve others’ videos” permission approves it in the Video Library.'))
                     ->schema([
                         CheckboxList::make('review_roles')
                             ->hiddenLabel()
-                            ->options($roles)
+                            ->options(collect($roles)->map(fn (string $label): string => __($label))->all())
                             ->columns(2),
                     ]),
             ]);

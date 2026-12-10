@@ -26,6 +26,8 @@ class MetaEventsManagerPageTest extends TestCase
         $this->makePixelSetting($company, '123456789012345');
         $account = $this->makeAccount($company);
 
+        Http::fake();
+
         Livewire::test(MetaEventsManager::class)
             ->assertSet('accountId', $account->getKey())
             ->assertSet('pixelId', '123456789012345');

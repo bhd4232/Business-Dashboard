@@ -22,11 +22,13 @@ use App\Services\Email\Inbox\EmailMessageView;
 use App\Services\Email\Inbox\EmailThreadActions;
 use App\Services\Email\Inbox\EmailThreadQuery;
 use App\Services\StorefrontNotificationService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -56,8 +58,6 @@ class EmailInbox extends Page
     protected static ?string $cluster = Crm::class;
 
     protected static ?int $navigationSort = 1;
-
-    protected static ?string $title = 'Email';
 
     protected static ?string $slug = 'email';
 
@@ -118,9 +118,31 @@ class EmailInbox extends Page
         return __('Email inbox');
     }
 
+    public function getTitle(): string
+    {
+        return __('Email inbox');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Email inbox'),
+            __('The shared company mailbox: read and search every conversation, reply or forward, and label, assign, snooze or archive it.'),
+        );
+    }
+
     protected static function navigationBadge(): ?string
     {
-        $count = (int) EmailThread::query()->where('folder', EmailThread::FOLDER_INBOX)->whereNull('snoozed_until')->where('unread_count', '>', 0)->count();
+        $user = Auth::user();
+
+        if ($user === null) {
+            return null;
+        }
+
+        // Only the mailboxes this person may open count (owner request 2026-11-19).
+        $count = (int) EmailThread::query()
+            ->whereIn('mailbox_id', EmailMailbox::query()->visibleTo($user)->select('email_mailboxes.id'))
+            ->where('folder', EmailThread::FOLDER_INBOX)->whereNull('snoozed_until')->where('unread_count', '>', 0)->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -167,8 +189,15 @@ class EmailInbox extends Page
     #[Computed]
     public function mailboxes(): Collection
     {
-        // The oldest mailbox (the company's main address) opens first.
-        return EmailMailbox::query()->orderBy('id')->get();
+        // The oldest mailbox (the company's main address) opens first. A person limited to some mailboxes (owner request
+        // 2026-11-19) gets only those: the switcher, ?mailbox= in the address and a changed mailboxId all pass through here.
+        return EmailMailbox::query()->visibleTo($this->user())->orderBy('id')->get();
+    }
+
+    /** The company has mailboxes, but this person was given none of them. */
+    public function hasNoMailboxOfTheirs(): bool
+    {
+        return $this->mailboxes->isEmpty() && EmailMailbox::query()->exists();
     }
 
     #[Computed]

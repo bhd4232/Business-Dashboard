@@ -46,11 +46,14 @@ class InvestorFormTest extends TestCase
                 'phone' => '01712345678',
                 'email' => 'karim@example.com',
                 'nid_number' => '1990123456789',
-                'nominee_name' => 'Karima Begum',
-                'nominee_nid_or_passport' => 'BQ0912345',
-                'nominee_phone' => '01812345678',
-                'nominee_relation' => 'স্ত্রী',
-                'nominee_address' => 'House 4, Dhaka',
+                'nominees' => [[
+                    'name' => 'Karima Begum',
+                    'nid' => 'BQ0912345',
+                    'phone' => '01812345678',
+                    'relation' => 'স্ত্রী',
+                    'address' => 'House 4, Dhaka',
+                    'share_percent' => 100,
+                ]],
                 'stamp_number' => '9363512, 9363513, 9363514',
                 'cheque_number' => 'SBL-4457821',
             ])
@@ -63,6 +66,8 @@ class InvestorFormTest extends TestCase
         $this->assertSame('Investor A', $investor->display_name);
         $this->assertSame('Abdul Rahim', $investor->guardian_name);
         $this->assertSame('1980-05-01', $investor->date_of_birth->toDateString());
+        // The nominee is kept as a nominee row, and the first nominee is mirrored on the investor's own fields.
+        $this->assertSame(1, $investor->nominees()->count());
         $this->assertSame('Karima Begum', $investor->nominee_name);
         $this->assertSame('BQ0912345', $investor->nominee_nid_or_passport);
         $this->assertSame('01812345678', $investor->nominee_phone);
@@ -83,8 +88,7 @@ class InvestorFormTest extends TestCase
 
         Livewire::test(EditInvestor::class, ['record' => $investor->getKey()])
             ->fillForm([
-                'nominee_name' => 'Ayesha Islam',
-                'nominee_phone' => '01988877766',
+                'nominees' => [['name' => 'Ayesha Islam', 'phone' => '01988877766', 'share_percent' => 100]],
                 'stamp_number' => '7001',
                 'cheque_number' => 'CHQ-1',
             ])

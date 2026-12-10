@@ -7,9 +7,11 @@ use App\Filament\Resources\Investors\InvestorResource;
 use App\Models\InvestorDraft;
 use App\Services\Investment\InvestorImportService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
@@ -25,22 +27,47 @@ class EditInvestorDraft extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            InvestorDraftResource::rejectApplicationAction()->after(fn () => $this->redirect(InvestorDraftResource::getUrl())),
-            DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+            ActionGroup::make([
+                InvestorDraftResource::rejectApplicationAction()->after(fn () => $this->redirect(InvestorDraftResource::getUrl())),
+                DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+            ])
+                ->label(__('More'))
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray'),
+            Action::make('saveDraftHeader')
+                ->label(__('Save draft'))
+                ->color('gray')
+                ->action(fn () => $this->save()),
+            Action::make('saveAndConfirmHeader')
+                ->label(__('Save & confirm'))
+                ->icon(Heroicon::OutlinedCheckCircle)
+                ->color('success')
+                ->action(fn () => $this->saveAndConfirm()),
         ];
     }
 
     protected function getFormActions(): array
     {
         return [
+            $this->getCancelFormAction(),
             $this->getSaveFormAction()->label(__('Save draft')),
             Action::make('saveAndConfirm')
                 ->label(__('Save & confirm'))
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('success')
                 ->action(fn () => $this->saveAndConfirm()),
-            $this->getCancelFormAction(),
         ];
+    }
+
+    public function getFormActionsContentComponent(): Component
+    {
+        return parent::getFormActionsContentComponent()->extraAttributes(['class' => 'zz-draft-form-actions']);
+    }
+
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-draft-page'];
     }
 
     /** The reviewer has seen the import notes once the draft is saved from this form. */

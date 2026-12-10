@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\AuditLogService;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Services\ImsOfficeCompanies;
 use App\Services\TradePortalCompanies;
 use App\Support\AppDeployment;
@@ -40,6 +41,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         static::updated(function (User $user): void {
             if ($user->wasChanged('password')) {
                 app(AuditLogService::class)->record('password_changed', $user);
+            }
+
+            // A new password or a switched-off account signs the IMS app out on every phone.
+            if ($user->wasChanged('password') || ($user->wasChanged('is_active') && $user->is_active === false)) {
+                MobileAppToken::revokeAllFor($user);
             }
         });
 
@@ -108,6 +114,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $fillable = [
         'name',
         'email',
+        'username',
         'password',
         'role',
         'is_active',
@@ -405,6 +412,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public const MODEL_MODULES = [
         Customer::class => 'sales',
         Order::class => 'sales',
+        OrderSample::class => 'sales',
         CustomerPayment::class => 'sales',
         ResellerCommission::class => 'sales',
         ResellerPayoutRequest::class => 'sales',
@@ -789,6 +797,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->belongsToMany(Company::class)
             ->withPivot(['role', 'is_default'])
             ->withTimestamps();
+    }
+
+    /** Whether this person may open the email mailbox (owner request 2026-11-19); the CRM permission is checked separately. */
+    public function canOpenEmailMailbox(EmailMailbox|int $mailbox): bool
+    {
+        return app(EmailMailboxAccess::class)->canOpen($this, $mailbox);
     }
 
     public function pushDevices(): HasMany

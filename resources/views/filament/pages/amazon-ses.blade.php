@@ -1,12 +1,12 @@
-<x-filament-panels::page>
+<x-filament-panels::page class="zz-ses-page">
     @if (! $this->hasSite())
-        <x-filament::section>
+        <x-filament::section compact>
             <p class="text-sm">{{ __('This company has no site yet. Add one in Site → Storefront Settings; the AWS key and the email account belong to a site.') }}</p>
         </x-filament::section>
     @else
-        <div class="zz-ses space-y-6" wire:init="refresh">
+        <div class="zz-ses zz-ses-scope" wire:init="refresh">
             {{-- 1. The AWS key --}}
-            <x-filament::section :heading="\App\Support\InfoTip::heading(__('1. Connect your AWS account'), __('Emails still go out through the SMTP account in Integrations → Email Setup. This key lets the dashboard control the Amazon SES account behind it.'))">
+            <x-filament::section compact class="zz-ses-card" :heading="\App\Support\InfoTip::heading(__('1. Connect your AWS account'), __('Emails still go out through the SMTP account in Integrations → Email Setup. This key lets the dashboard control the Amazon SES account behind it.'))">
                 <form wire:submit="saveCredentials" class="space-y-4">
                     {{ $this->form }}
 
@@ -24,12 +24,12 @@
             </x-filament::section>
 
             @if (! $loaded)
-                <x-filament::section>
+                <x-filament::section compact class="zz-ses-card">
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Reading your Amazon SES account…') }}</p>
                 </x-filament::section>
             @else
                 {{-- Checklist --}}
-                <x-filament::section :heading="__('Is email set up properly?')">
+                <x-filament::section compact class="zz-ses-card" :heading="__('Is email set up properly?')">
                     <ul class="space-y-3 text-sm">
                         @foreach ($this->checklist() as $item)
                             <li class="flex items-start gap-2.5">
@@ -40,11 +40,11 @@
                                 @else
                                     <x-filament::icon icon="heroicon-m-question-mark-circle" aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
                                 @endif
-                                <div class="min-w-0 flex-1">
+                                <div class="zz-ses-check-main">
                                     <span class="sr-only">{{ $item['ok'] === true ? __('Done') : ($item['ok'] === false ? __('Needs attention') : __('Not checked yet')) }}:</span>
-                                    {{ $item['label'] }}
+                                    <span>{{ $item['label'] }}</span>
                                     @if ($item['hint'])
-                                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ $item['hint'] }}</p>
+                                        <x-info-tip :text="$item['hint']" />
                                     @endif
                                 </div>
                             </li>
@@ -56,7 +56,7 @@
                 </x-filament::section>
 
                 @if (! empty($overview['errors']['account']))
-                    <x-filament::section>
+                    <x-filament::section compact class="zz-ses-card">
                         <p class="text-sm text-danger-600 dark:text-danger-400">{{ $overview['errors']['account'] }}</p>
                     </x-filament::section>
                 @endif
@@ -66,7 +66,7 @@
 
                 {{-- 3. Domains and addresses --}}
                 @if (isset($overview['identities']) || ! empty($overview['errors']['identities']))
-                    <x-filament::section :heading="\App\Support\InfoTip::heading(__('3. Domains and addresses that may send'), __('This company\'s own domains come first. Domains of other companies on the same AWS account are listed below them.'))">
+                    <x-filament::section compact class="zz-ses-card" :heading="\App\Support\InfoTip::heading(__('3. Domains and addresses that may send'), __('This company\'s own domains come first. Domains of other companies on the same AWS account are listed below them.'))">
                         <x-slot name="afterHeader">{{ $this->addIdentityAction }}</x-slot>
 
                         @if (! empty($overview['errors']['identities']))
@@ -79,15 +79,15 @@
                                 {{-- info-tip:keep (permission notice) --}}
                                 <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Only a super admin can remove a domain or address.') }}</p>
                             @endunless
-                            <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
+                            <ul class="zz-ses-list">
                                 @php($identities = collect($overview['identities'])->sortByDesc('own')->values())
                                 @foreach ($identities as $identity)
                                     @if (! $identity['own'] && ($loop->first || $identities[$loop->index - 1]['own']))
-                                        <li class="pb-1 pt-5 text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                        <li class="zz-ses-list-heading">
                                             {{ __('Other domains and addresses in this AWS account (used by other companies)') }}
                                         </li>
                                     @endif
-                                    <li class="py-3 {{ $identity['own'] ? '' : 'opacity-75' }}">
+                                    <li class="zz-ses-list-item {{ $identity['own'] ? '' : 'is-other' }}">
                                         {{-- Phone: the name has a line to itself, then the status, the kind and the button. From sm up everything sits on one line. --}}
                                         <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
                                             <span class="w-full min-w-0 break-all font-semibold sm:w-auto">{{ $identity['name'] }}</span>
@@ -124,7 +124,7 @@
 
                 {{-- 4. Tracking --}}
                 @php($tracking = $overview['tracking'] ?? [])
-                <x-filament::section :heading="\App\Support\InfoTip::heading(__('4. Bounces, complaints and deliveries'), __('When on, Amazon reports what became of every email and the Email Log changes from Sent to Delivered, Bounced or Marked as spam.'))">
+                <x-filament::section compact class="zz-ses-card" :heading="\App\Support\InfoTip::heading(__('4. Bounces, complaints and deliveries'), __('When on, Amazon reports what became of every email and the Email Log changes from Sent to Delivered, Bounced or Marked as spam.'))">
                     @if ($tracking['enabled'] ?? false)
                         <p class="text-sm">
                             <x-filament::badge :color="($tracking['confirmed'] ?? null) === true ? 'success' : 'warning'">
@@ -144,7 +144,7 @@
 
                 {{-- 5. Suppression list --}}
                 @if (isset($overview['suppressed']) || ! empty($overview['errors']['suppressed']))
-                    <x-filament::section :heading="\App\Support\InfoTip::heading(__('5. Addresses Amazon will not send to'), __('After a bounce or a spam complaint Amazon puts the address here and refuses to send to it, which protects your sending reputation.'))">
+                    <x-filament::section compact class="zz-ses-card" :heading="\App\Support\InfoTip::heading(__('5. Addresses Amazon will not send to'), __('After a bounce or a spam complaint Amazon puts the address here and refuses to send to it, which protects your sending reputation.'))">
                         <x-slot name="afterHeader">{{ $this->addSuppressedAction }}</x-slot>
 
                         @if (! empty($overview['errors']['suppressed']))
@@ -152,9 +152,9 @@
                         @elseif (($overview['suppressed'] ?? []) === [])
                             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No address is blocked.') }}</p>
                         @else
-                            <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
+                            <ul class="zz-ses-list">
                                 @foreach ($overview['suppressed'] as $row)
-                                    <li class="flex flex-wrap items-center gap-x-2 gap-y-2 py-3">
+                                    <li class="zz-ses-list-item">
                                         <span class="w-full min-w-0 break-all font-semibold sm:w-auto">{{ $row['email'] }}</span>
                                         <x-filament::badge :color="$row['reason'] === 'COMPLAINT' ? 'danger' : 'warning'">{{ $row['reason'] === 'COMPLAINT' ? __('Marked as spam') : __('Bounced') }}</x-filament::badge>
                                         <span class="text-xs text-gray-500 dark:text-gray-400">{{ $row['since'] }}</span>

@@ -85,6 +85,22 @@ class EmailInboxPageTest extends TestCase
         Livewire::test(EmailInbox::class)->assertSee('Add a mailbox');
     }
 
+    public function test_page_title_help_and_the_phone_toolbar_are_bilingual_and_wrapped(): void
+    {
+        $page = Livewire::test(EmailInbox::class);
+        $this->assertSame('Email inbox', $page->instance()->getTitle());
+        $page->assertSeeHtml('zz-mail-page')->assertSee('info@shop.test');
+
+        $css = file_get_contents(resource_path('css/filament/admin/theme.css'));
+        $this->assertStringContainsString('.zz-mail-read > .zz-mail-bar', $css);
+        $this->assertStringContainsString('flex-wrap: wrap', $css);
+
+        $this->app->setLocale('bn');
+        $this->assertSame(__('Email inbox'), $page->instance()->getTitle());
+        $this->assertNotSame('Email inbox', $page->instance()->getTitle());
+        $this->app->setLocale('en');
+    }
+
     public function test_a_company_without_a_mailbox_is_told_so(): void
     {
         app(CompanyContext::class)->set($this->makeCompany('Empty Co', 'empty-co'));
@@ -603,6 +619,33 @@ class EmailInboxPageTest extends TestCase
         Auth::logout();
         $this->flushSession();
         $this->get(route('email-attachments.download', $file))->assertRedirect();
+    }
+
+    public function test_a_file_is_shown_or_saved_with_its_real_type(): void
+    {
+        $message = $this->received('With documents')->messages()->firstOrFail();
+        $pdf = $this->attach($message, 'Invoice.PDF', 'PDF', mime: 'text/html');
+        $sheet = $this->attach($message, 'price-list.xlsx', 'DATA');
+        $vector = $this->attach($message, 'logo.svg', '<svg/>', mime: 'image/svg+xml');
+        $this->actingAs($this->user)->withSession(['current_company_id' => $this->company->getKey(), 'current_company_selection_explicit' => true]);
+
+        $shown = $this->get(route('email-attachments.download', $pdf))->assertOk();
+        $this->assertSame('application/pdf', $shown->headers->get('content-type'));
+        $this->assertStringStartsWith('inline', (string) $shown->headers->get('content-disposition'));
+
+        $saved = $this->get(route('email-attachments.download', ['attachment' => $pdf, 'download' => 1]));
+        $this->assertStringStartsWith('attachment', (string) $saved->headers->get('content-disposition'));
+
+        $app = $this->get(route('email-attachments.download', $pdf), ['User-Agent' => 'Mozilla/5.0 (Linux; Android 15; wv) ZamZamMail']);
+        $this->assertStringStartsWith('attachment', (string) $app->headers->get('content-disposition'));
+
+        $office = $this->get(route('email-attachments.download', $sheet));
+        $this->assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $office->headers->get('content-type'));
+        $this->assertStringStartsWith('attachment', (string) $office->headers->get('content-disposition'));
+
+        $unsafe = $this->get(route('email-attachments.download', $vector));
+        $this->assertSame('application/octet-stream', $unsafe->headers->get('content-type'));
+        $this->assertStringStartsWith('attachment', (string) $unsafe->headers->get('content-disposition'));
     }
 
     public function test_a_message_lists_its_files_with_a_download_link_but_not_its_inline_pictures(): void

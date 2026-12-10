@@ -25,11 +25,14 @@ class InvestorRequest extends Model
 
     public const TYPE_SUPPORT = 'support';
 
+    public const TYPE_EMERGENCY = 'emergency_withdrawal';
+
     public const TYPES = [
         self::TYPE_TOP_UP => 'Add money (top-up)',
         self::TYPE_WITHDRAWAL => 'Withdrawal notice',
         self::TYPE_REINVEST => 'Payout choice (withdraw or reinvest)',
         self::TYPE_SUPPORT => 'Question / support',
+        self::TYPE_EMERGENCY => 'Emergency withdrawal',
     ];
 
     public const STATUS_PENDING = 'pending';

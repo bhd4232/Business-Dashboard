@@ -6,6 +6,7 @@ use App\Filament\Resources\PayoutBatches\PayoutBatchResource;
 use App\Models\PayoutBatch;
 use App\Services\Investment\PayoutBatchService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,6 +21,11 @@ class ViewPayoutBatch extends ViewRecord
 {
     protected static string $resource = PayoutBatchResource::class;
 
+    public function getTitle(): string
+    {
+        return __('Payout batch');
+    }
+
     protected function getHeaderActions(): array
     {
         $can = fn (string $permission): bool => auth()->user()?->hasPermission($permission) ?? false;
@@ -29,6 +35,8 @@ class ViewPayoutBatch extends ViewRecord
                 ->label(__('Approve'))
                 ->icon(Heroicon::OutlinedCheckBadge)
                 ->color('success')
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
                 ->visible(fn (): bool => $this->record->status === PayoutBatch::STATUS_DRAFT && $can('investments.payout_batch_approve'))
                 ->requiresConfirmation()
                 ->modalDescription(__('Check every payee, account and amount. After approval the batch cannot be changed.'))
@@ -36,6 +44,7 @@ class ViewPayoutBatch extends ViewRecord
             Action::make('download')
                 ->label(fn (): string => $this->record->export_path ? __('Download payment list') : __('Make payment list'))
                 ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
                 ->visible(fn (): bool => in_array($this->record->status, [PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED, PayoutBatch::STATUS_COMPLETED], true) && $can('investments.payout_batch_create'))
                 ->action(function (): ?StreamedResponse {
                     try {
@@ -54,6 +63,8 @@ class ViewPayoutBatch extends ViewRecord
                 ->label(__('Record as paid'))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success')
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
                 ->visible(fn (): bool => in_array($this->record->status, [PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED], true) && $can('investments.payout_batch_create'))
                 ->modalDescription(__('Mark failed payments on the list below first. Every other payout is marked paid with this reference, and one payout voucher is booked for the batch.'))
                 ->schema([
@@ -61,14 +72,20 @@ class ViewPayoutBatch extends ViewRecord
                     DatePicker::make('paid_on')->label(__('Paid on'))->default(now()->toDateString())->required(),
                 ])
                 ->action(fn (array $data) => $this->run(fn (PayoutBatchService $service) => $service->complete($this->record, auth()->user(), (string) $data['bank_reference'], $data['paid_on'] ?? null), __('Batch recorded as paid'))),
-            Action::make('cancel')
-                ->label(__('Cancel batch'))
-                ->icon(Heroicon::OutlinedXCircle)
-                ->color('danger')
-                ->visible(fn (): bool => $this->record->isLive() && ($can('investments.payout_batch_create') || $can('investments.payout_batch_approve')))
-                ->modalDescription(__('The payouts go back to pending and can join a new batch. Use this only if nothing of the batch was sent.'))
-                ->schema([Textarea::make('cancel_reason')->label(__('Reason'))->required()->maxLength(2000)])
-                ->action(fn (array $data) => $this->run(fn (PayoutBatchService $service) => $service->cancel($this->record, auth()->user(), (string) $data['cancel_reason']), __('Batch cancelled'))),
+            ActionGroup::make([
+                Action::make('cancel')
+                    ->label(__('Cancel batch'))
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->visible(fn (): bool => $this->record->isLive() && ($can('investments.payout_batch_create') || $can('investments.payout_batch_approve')))
+                    ->modalDescription(__('The payouts go back to pending and can join a new batch. Use this only if nothing of the batch was sent.'))
+                    ->schema([Textarea::make('cancel_reason')->label(__('Reason'))->required()->maxLength(2000)])
+                    ->action(fn (array $data) => $this->run(fn (PayoutBatchService $service) => $service->cancel($this->record, auth()->user(), (string) $data['cancel_reason']), __('Batch cancelled'))),
+            ])
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray')
+                ->iconButton()
+                ->visible(fn (): bool => $this->record->isLive() && ($can('investments.payout_batch_create') || $can('investments.payout_batch_approve'))),
         ];
     }
 

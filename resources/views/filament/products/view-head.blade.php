@@ -3,14 +3,19 @@
 @endphp
 
 <div class="zz-pv zz-pd-head">
-    <div class="zz-pd-media">
+    <div @class(['zz-pd-media', 'is-missing-image' => ! $d['imageUrl']])>
         @if ($d['imageUrl'])
-            <img src="{{ $d['imageUrl'] }}" alt="{{ $d['name'] }}" loading="lazy">
-        @else
-            <span class="zz-pd-media-empty" aria-hidden="true">
-                <x-filament::icon icon="heroicon-o-photo" class="h-7 w-7" />
-            </span>
+            <img
+                src="{{ $d['imageUrl'] }}"
+                alt="{{ $d['name'] }}"
+                loading="lazy"
+                decoding="async"
+                onerror="this.style.display='none'; this.parentElement.classList.add('is-missing-image');"
+            >
         @endif
+        <span class="zz-pd-media-empty" aria-hidden="true">
+            <x-filament::icon icon="heroicon-o-photo" class="h-7 w-7" />
+        </span>
     </div>
 
     <div class="zz-pd-id">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Filament\Resources\InvestmentRecords\Pages\ViewInvestmentRecord;
 use App\Filament\Resources\Investors\Pages\ListInvestors;
 use App\Models\Account;
@@ -125,6 +126,13 @@ class InvestmentWithdrawalTest extends TestCase
 
         $this->assertTrue($investment->fresh()->isWithdrawn());
         $this->assertSame($this->fundSource->id, $investment->fresh()->withdrawalVoucher->fund_source_id);
+
+        $this->actingAs($this->admin)
+            ->withSession(['current_company_id' => $this->company->id])
+            ->get(InvestmentRecordResource::getUrl('view', ['record' => $investment->getRouteKey()]))
+            ->assertOk()
+            ->assertSee(__('Withdrawal'))
+            ->assertSee($investment->fresh()->withdrawalVoucher->voucher_number);
 
         $other = $this->investment('01722222222', '1901688455');
         $accountant = User::factory()->create(['role' => 'accountant', 'is_active' => true]);

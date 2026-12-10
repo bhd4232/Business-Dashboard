@@ -16,6 +16,8 @@ class AccountForm
     {
         return $schema->columns(1)->components([
             Section::make(__('Account'))
+                ->icon('heroicon-o-wallet')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('name')->required()->maxLength(255),
@@ -23,6 +25,8 @@ class AccountForm
                     Toggle::make('is_active')->label(__('Active'))->default(true),
                 ])->columns(2),
             Section::make(__('Balance'))
+                ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('current_balance')

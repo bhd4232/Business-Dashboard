@@ -9,6 +9,7 @@ use App\Services\CompanyContext;
 use App\Services\MetaAdsAiAssistantService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -18,6 +19,7 @@ use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -55,6 +57,21 @@ class MetaAdsAiAssistant extends Page implements HasTable
 
     #[Url]
     public ?int $accountId = null;
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-meta-ai-page'];
+    }
+
+    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        return __('AI Marketing Assistant');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('AI Assistant');
+    }
 
     public function mount(): void
     {
@@ -124,6 +141,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
+            ->heading(__('AI Recommendations'))
             ->query($this->currentQuery())
             ->columns([
                 TextColumn::make('product.name')->label(__('Product'))->searchable()->limit(40)->placeholder('-'),
@@ -133,40 +151,57 @@ class MetaAdsAiAssistant extends Page implements HasTable
                     ->moneyWithoutTrailingZeroes(fn (MetaAdProposal $record): string => $record->account?->currency ?? 'USD'),
                 TextColumn::make('suggested_duration_days')->label(__('Duration (days)'))->placeholder('-'),
                 TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        MetaAdProposal::STATUS_DRAFT => __('Draft'),
+                        MetaAdProposal::STATUS_LAUNCHED => __('Launched'),
+                        default => __(ucfirst($state)),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         MetaAdProposal::STATUS_DRAFT => 'warning',
                         MetaAdProposal::STATUS_LAUNCHED => 'success',
                         default => 'gray',
                     }),
                 TextColumn::make('created_at')->label(__('Generated'))->since()->sortable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.meta-ads-ai-assistant.row-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
-                Action::make('reasoning')
-                    ->label(__('Reasoning'))
-                    ->icon(Heroicon::OutlinedLightBulb)
-                    ->color('gray')
-                    ->modalHeading(__('AI Reasoning'))
-                    ->modalWidth(Width::Large)
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('Close'))
-                    ->schema(fn (MetaAdProposal $record): array => [
-                        TextEntry::make('reasoning')->label('')->state($record->reasoning_text ?: 'No reasoning recorded.'),
-                    ]),
                 Action::make('reviewAndLaunch')
                     ->label(__('Review & Launch'))
                     ->icon(Heroicon::OutlinedArrowRight)
+                    ->button()
+                    ->color('primary')
                     ->visible(fn (MetaAdProposal $record): bool => $record->status === MetaAdProposal::STATUS_DRAFT
                         && (Auth::user()?->hasPermission('marketing.create') ?? false))
                     ->url(fn (MetaAdProposal $record): string => CreateMetaAdCampaign::getUrl(['proposalId' => $record->getKey()])),
-                Action::make('dismiss')
-                    ->label(__('Dismiss'))
-                    ->icon(Heroicon::OutlinedXMark)
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->visible(fn (MetaAdProposal $record): bool => $record->status === MetaAdProposal::STATUS_DRAFT
-                        && (Auth::user()?->hasPermission('marketing.create') ?? false))
-                    ->action(fn (MetaAdProposal $record) => $record->forceFill(['status' => MetaAdProposal::STATUS_DISMISSED])->save()),
+                ActionGroup::make([
+                    Action::make('reasoning')
+                        ->label(__('Reasoning'))
+                        ->icon(Heroicon::OutlinedLightBulb)
+                        ->color('gray')
+                        ->modalHeading(__('AI Reasoning'))
+                        ->modalWidth(Width::Large)
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel(__('Close'))
+                        ->schema(fn (MetaAdProposal $record): array => [
+                            TextEntry::make('reasoning')->label('')->state($record->reasoning_text ?: __('No reasoning recorded.')),
+                        ]),
+                    Action::make('dismiss')
+                        ->label(__('Dismiss'))
+                        ->icon(Heroicon::OutlinedXMark)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->visible(fn (MetaAdProposal $record): bool => $record->status === MetaAdProposal::STATUS_DRAFT
+                            && (Auth::user()?->hasPermission('marketing.create') ?? false))
+                        ->action(fn (MetaAdProposal $record) => $record->forceFill(['status' => MetaAdProposal::STATUS_DISMISSED])->save()),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->defaultSort('created_at', 'desc')
             ->emptyStateHeading($this->selectedAccount() ? 'No recommendations yet' : 'No ad account selected')

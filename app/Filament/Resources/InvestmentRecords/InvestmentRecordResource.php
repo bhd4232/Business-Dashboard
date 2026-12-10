@@ -9,18 +9,16 @@ use App\Filament\Resources\InvestmentProjects\RelationManagers\DocumentsRelation
 use App\Filament\Resources\InvestmentRecords\Pages\ViewInvestmentRecord;
 use App\Filament\Resources\InvestmentRecords\RelationManagers\SecurityInstrumentsRelationManager;
 use App\Filament\Resources\InvestmentRecords\RelationManagers\WitnessesRelationManager;
+use App\Filament\Resources\InvestmentRecords\Schemas\InvestmentRecordInfolist;
 use App\Models\Investment;
 use App\Services\Investment\InvestmentWithdrawalService;
-use App\Support\ImsPanelLinks;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -37,32 +35,7 @@ class InvestmentRecordResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([
-            Section::make(__('Investment'))->schema([
-                TextEntry::make('project.project_code')->label(__('Project')),
-                TextEntry::make('investor.name'),
-                TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('payment_method')->badge(),
-                TextEntry::make('payment_reference')->placeholder('-'),
-                TextEntry::make('invested_at')->date(),
-                TextEntry::make('status')
-                    ->label(__('Status'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => static::statusLabel($state))
-                    ->color(fn (?string $state): string => static::statusColor($state)),
-            ])->columns(2),
-            Section::make(__('Withdrawal'))
-                ->visible(fn (Investment $record): bool => $record->isWithdrawn())
-                ->schema([
-                    TextEntry::make('withdrawn_at')->label(__('Withdrawn on'))->date(),
-                    TextEntry::make('withdrawalVoucher.voucher_number')
-                        ->label(__('Withdrawal voucher'))
-                        ->url(fn (Investment $record): ?string => $record->withdrawal_voucher_id ? ImsPanelLinks::voucher($record->withdrawal_voucher_id) : null)
-                        ->placeholder('-'),
-                    TextEntry::make('withdrawalVoucher.status')->label(__('Voucher status'))->badge()->placeholder('-'),
-                    TextEntry::make('withdrawal_note')->label(__('Note'))->placeholder('-')->columnSpanFull(),
-                ])->columns(3),
-        ]);
+        return InvestmentRecordInfolist::configure($schema);
     }
 
     public static function statusLabel(?string $status): string

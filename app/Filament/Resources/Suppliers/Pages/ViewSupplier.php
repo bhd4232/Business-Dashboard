@@ -43,7 +43,7 @@ class ViewSupplier extends ViewRecord
                 ->color('gray')
                 ->visible(fn (): bool => (bool) $user()?->canPerformModelAbility('create', SupplierOrder::class))
                 ->url(fn (): string => SupplierOrderResource::getUrl('create', ['supplier' => $this->getRecord()->getKey()])),
-            EditAction::make(),
+            EditAction::make()->button()->color('primary'),
         ];
     }
 }

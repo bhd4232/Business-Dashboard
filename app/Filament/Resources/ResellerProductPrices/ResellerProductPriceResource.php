@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\ResellerProductPrices;
 
 use App\Filament\Clusters\Resellers;
-use App\Filament\Resources\Resellers\ResellerResource;
 use App\Filament\Resources\ResellerProductPrices\Pages\ListResellerProductPrices;
+use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\Product;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -16,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -68,11 +69,12 @@ class ResellerProductPriceResource extends Resource
                 TextColumn::make('name')
                     ->label(__('Product'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (Product $record): string => $record->sku ?: '—'),
                 TextColumn::make('sku')
                     ->label(__('SKU'))
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sale_price')
                     ->label(__('Sale price'))
                     ->formatStateUsing(fn ($state, Product $record): string => MoneyFormatter::screenCurrency($record->baseSellingPrice()))
@@ -103,6 +105,10 @@ class ResellerProductPriceResource extends Resource
                         $price = is_numeric($state) && (float) $state > 0 ? round((float) $state, 2) : null;
                         $record->update(['reseller_suggested_price' => $price]);
                     }),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-product-prices.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 Filter::make('no_reseller_wholesale_rate')
@@ -201,7 +207,7 @@ class ResellerProductPriceResource extends Resource
     }
 
     /** Prices are edited from the table itself, which needs the right to change products. */
-    protected static function canEditPrices(): bool
+    public static function canEditPrices(): bool
     {
         return Auth::user()?->canPerformModelAbility('update', Product::class) ?? false;
     }

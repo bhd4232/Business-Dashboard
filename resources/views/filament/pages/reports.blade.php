@@ -99,7 +99,7 @@
             @endif
         </x-filament::section>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <div class="reports-kpis grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             @foreach ([
                 ['label' => __('Today Sales'), 'value' => $this->money($summary['sales_today'] ?? 0), 'icon' => 'heroicon-o-shopping-bag'],
                 ['label' => __('Purchases'), 'value' => $this->money($summary['purchases_today'] ?? 0), 'icon' => 'heroicon-o-truck'],

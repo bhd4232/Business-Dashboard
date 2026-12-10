@@ -43,6 +43,7 @@ use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
+use App\Models\OrderSample;
 use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
@@ -197,6 +198,18 @@ class AppServiceProvider extends ServiceProvider
         // resets are additionally counted per account (CustomerAccountService).
         RateLimiter::for('storefront-auth', fn (Request $request): Limit => Limit::perMinute(20)->by(
             'storefront-auth:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // Quotation requests from the Next.js site's quote form: counted per VISITOR (client_ip),
+        // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
+        RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
+            'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // A product review from a visitor with no account: 5 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website had before it moved onto the ERP.
+        RateLimiter::for('storefront-review', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
+            'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
         // ->infoTip('text') on fields, entries and sections: instruction text in
@@ -457,6 +470,7 @@ class AppServiceProvider extends ServiceProvider
             OrderItem::class,
             OrderPayment::class,
             OrderCost::class,
+            OrderSample::class,
             Product::class,
             Purchase::class,
             PurchaseItem::class,

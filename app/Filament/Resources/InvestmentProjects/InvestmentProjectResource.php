@@ -10,18 +10,19 @@ use App\Filament\Resources\InvestmentProjects\Pages\EditInvestmentProject;
 use App\Filament\Resources\InvestmentProjects\Pages\ListInvestmentProjects;
 use App\Filament\Resources\InvestmentProjects\Pages\TrashedInvestmentProjects;
 use App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject;
+use App\Filament\Resources\InvestmentProjects\Schemas\InvestmentProjectInfolist;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\CostItemsRelationManager;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\DocumentsRelationManager;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\InvestmentsRelationManager;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\LinkedPurchasesRelationManager;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\MilestonesRelationManager;
-use App\Filament\Resources\InvestorGroups\InvestorGroupResource;
 use App\Models\InvestmentProject;
 use App\Models\InvestorGroup;
 use App\Support\GuardedDelete;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Closure;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -29,7 +30,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
@@ -37,6 +37,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -56,10 +57,28 @@ class InvestmentProjectResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Investment Projects');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('investment project');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('investment projects');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Project Details'))->schema([
+            Section::make(__('Project Details'))
+                ->icon('heroicon-o-briefcase')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
                 TextInput::make('project_code')
                     ->infoTip(__('A unique reference number for every investment project. It is created automatically when you save, by company and year; you do not need to type or change it.'))
                     ->disabled()->dehydrated(false)->placeholder(__('Generated on save')),
@@ -113,8 +132,10 @@ class InvestmentProjectResource extends Resource
                 Textarea::make('description')
                     ->infoTip(__('Write the purpose of the deal, the goods, the expected sales plan, any direct cost told to investors in advance and other important terms. It stays as a transparency and audit reference.'))
                     ->rows(3)->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(['default' => 1, 'md' => 2]),
             Section::make(__('Profit Split (%)'))
+                ->icon('heroicon-o-chart-pie')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('The three shares must total exactly 100%. Defaults are 40% investor, 10% channel partner, and 50% company.'))
                 ->schema([
                     TextInput::make('investor_share_percent')
@@ -136,7 +157,7 @@ class InvestmentProjectResource extends Resource
                         ->description(fn (Get $get): string => __('Current total: :total%. Investor, channel partner, and company shares must total exactly 100.00%.', ['total' => \App\Support\BanglaDigits::localize(MoneyFormatter::screenNumber(static::profitSplitTotal($get)))]))
                         ->status(fn (Get $get): string => static::hasValidProfitSplit($get) ? 'success' : 'danger')
                         ->columnSpanFull(),
-                ])->columns(3),
+                ])->columns(['default' => 1, 'md' => 3]),
         ]);
     }
 
@@ -163,105 +184,90 @@ class InvestmentProjectResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->columns(1)->components([
-            Section::make(__('Project Summary'))->schema([
-                TextEntry::make('project_code'),
-                TextEntry::make('name'),
-                TextEntry::make('group.name')
-                    ->label(__('Group'))
-                    ->formatStateUsing(fn (InvestmentProject $record): string => $record->group->name.' · P'.$record->sequence_in_group)
-                    ->url(fn (InvestmentProject $record): ?string => $record->group_id ? InvestorGroupResource::getUrl('view', ['record' => $record->group_id]) : null)
-                    ->visible(fn (InvestmentProject $record): bool => $record->isGrouped()),
-                TextEntry::make('deal_reference')->placeholder('-'),
-                TextEntry::make('status')->badge(),
-                TextEntry::make('investment_window')
-                    ->label(__('Investment Window'))
-                    ->state(fn (InvestmentProject $record): ?string => $record->investmentWindowLabel())
-                    ->badge()
-                    ->color(fn (InvestmentProject $record): string => $record->isWithinInvestmentWindow() ? 'success' : 'danger')
-                    ->visible(fn (InvestmentProject $record): bool => filled($record->investmentWindowLabel())),
-                TextEntry::make('start_date')->date(),
-                TextEntry::make('end_date')->date()->placeholder('-'),
-                TextEntry::make('target_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-                TextEntry::make('total_invested')->state(fn (InvestmentProject $record): float => $record->totalInvested())->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('company_contribution_amount')
-                    ->label(__('Company Contribution'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-')
-                    // info-tip:keep (record data: the contribution note)
-                    ->hint(fn (InvestmentProject $record): ?string => $record->company_contribution_note),
-                TextEntry::make('capital_base')
-                    ->label(__('Total Capital Base'))
-                    ->state(fn (InvestmentProject $record): float => $record->totalCapitalBase())
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->infoTip(__('Investor + company contribution — the profit pool and the rate per lac in the settlement are worked out on this.')),
-                TextEntry::make('capital_gap')
-                    ->label(__('Capital base vs landed cost'))
-                    ->state(fn (InvestmentProject $record): ?string => $record->capitalBaseGap() === null ? null : ViewInvestmentProject::capitalGapMessage($record))
-                    ->color('warning')
-                    ->columnSpanFull()
-                    ->visible(fn (InvestmentProject $record): bool => $record->capitalBaseGap() !== null && $record->status !== 'settled'),
-                TextEntry::make('receivingFundSource.name')->label(__('Receiving Fund Source'))->placeholder(__('Not configured — no voucher created')),
-                TextEntry::make('payoutFundSource.name')->label(__('Payout Fund Source'))->placeholder(__('Not configured — no voucher created')),
-                TextEntry::make('funding_progress')
-                    ->label(__('Funding Progress'))
-                    ->state(fn (InvestmentProject $record): ?float => static::fundingProgress($record))
-                    ->suffix('%')
-                    ->badge()
-                    ->color(fn (?float $state): string => static::fundingProgressColor($state))
-                    ->placeholder(__('No target')),
-                TextEntry::make('profit_split')->state(fn (InvestmentProject $record): string => "{$record->investor_share_percent}% / {$record->channel_partner_share_percent}% / {$record->company_share_percent}%")->label(__('Investor / Channel / Company')),
-                TextEntry::make('description')->columnSpanFull()->placeholder('-'),
-            ])->columns(2),
-            Section::make(__('Direct Cost Summary'))->schema([
-                TextEntry::make('total_landed_cost')
-                    ->label(__('Total Landed Cost'))
-                    ->state(fn (InvestmentProject $record): float => $record->totalLandedCost())
-                    ->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('total_local_expense')
-                    ->label(__('Total Local Expense'))
-                    ->state(fn (InvestmentProject $record): float => $record->totalLocalExpense())
-                    ->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('total_direct_cost')
-                    ->label(__('Total Direct Cost'))
-                    ->state(fn (InvestmentProject $record): float => $record->totalCostItems())
-                    ->moneyWithoutTrailingZeroes('BDT'),
-            ])->columns(3),
-        ]);
+        return InvestmentProjectInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->withSum('investments', 'amount'))->columns([
-            TextColumn::make('project_code')->searchable()->sortable(),
-            TextColumn::make('name')->searchable()->sortable(),
-            TextColumn::make('group.group_code')->label(__('Group'))->placeholder('-')->sortable()->toggleable(),
-            TextColumn::make('deal_reference')->limit(30)->placeholder('-'),
-            TextColumn::make('investments_sum_amount')->label(__('Invested'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
-            TextColumn::make('target_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-            TextColumn::make('funding_progress')
-                ->label(__('Funding'))
-                ->state(fn (InvestmentProject $record): ?float => static::fundingProgress($record))
-                ->suffix('%')
-                ->badge()
-                ->color(fn (?float $state): string => static::fundingProgressColor($state))
-                ->icon(Heroicon::OutlinedChartBar)
-                ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
-                    ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
-                    : null)
-                ->placeholder(__('No target')),
-            TextColumn::make('status')->badge()->sortable(),
-            TextColumn::make('investment_window')
-                ->label(__('Window'))
-                ->state(fn (InvestmentProject $record): ?string => $record->investmentWindowLabel())
-                ->badge()
-                ->color(fn (InvestmentProject $record): string => $record->isWithinInvestmentWindow() ? 'success' : 'danger')
-                ->placeholder('-'),
-        ])->filters([
-            SelectFilter::make('group_id')
-                ->label(__('Group'))
-                ->options(fn (): array => InvestorGroup::query()->orderBy('id')->pluck('name', 'id')->all()),
-        ])->recordActions([ViewAction::make(), EditAction::make()])->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction()])]);
+        return $table
+            ->modifyQueryUsing(fn ($query) => $query->withSum('investments', 'amount'))
+            ->defaultSort('created_at', 'desc')
+            ->columns([
+                TextColumn::make('name')
+                    ->label(__('Project'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(function (InvestmentProject $record): string {
+                        $parts = [$record->project_code];
+
+                        if ($record->isGrouped()) {
+                            $parts[] = $record->group->name.' · P'.$record->sequence_in_group;
+                        }
+
+                        if (filled($record->deal_reference)) {
+                            $parts[] = $record->deal_reference;
+                        }
+
+                        return implode(' · ', $parts);
+                    }),
+
+                TextColumn::make('project_code')
+                    ->label(__('Code'))
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('funding_progress')
+                    ->label(__('Funding'))
+                    ->state(fn (InvestmentProject $record): ?float => static::fundingProgress($record))
+                    ->suffix('%')
+                    ->badge()
+                    ->color(fn (?float $state): string => static::fundingProgressColor($state))
+                    ->icon(Heroicon::OutlinedChartBar)
+                    ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
+                        ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
+                        : null)
+                    ->placeholder(__('No target')),
+
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(InvestmentProject::STATUSES[$state] ?? $state))
+                    ->color(fn (string $state): string => match ($state) {
+                        'open' => 'info',
+                        'running' => 'warning',
+                        'closed' => 'gray',
+                        'settled' => 'success',
+                        default => 'gray',
+                    })
+                    ->sortable(),
+
+                TextColumn::make('investment_window')
+                    ->label(__('Window'))
+                    ->state(fn (InvestmentProject $record): ?string => $record->investmentWindowLabel())
+                    ->badge()
+                    ->color(fn (InvestmentProject $record): string => $record->isWithinInvestmentWindow() ? 'success' : 'danger')
+                    ->placeholder('-'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ])->filters([
+                SelectFilter::make('group_id')
+                    ->label(__('Group'))
+                    ->options(fn (): array => InvestorGroup::query()->orderBy('id')->pluck('name', 'id')->all()),
+            ])->recordActions([
+                ViewAction::make()->button()->color('primary'),
+
+                ActionGroup::make([
+                    EditAction::make()
+                        ->visible(fn (InvestmentProject $record): bool => static::canEdit($record)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (InvestmentProject $record): bool => static::canEdit($record)),
+            ])->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction()])]);
     }
 
     private static function fundingProgress(InvestmentProject $record): ?float

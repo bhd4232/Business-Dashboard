@@ -112,19 +112,19 @@ class AgentDesk extends Page
             'about' => [
                 'label' => __('About the business'),
                 'hint' => __('What you sell and who your customers are. It helps the AI understand product names and spellings and what is outside its job. The AI never quotes it as a fact.'),
-                'rows' => 5,
+                'rows' => 4,
                 'max' => 4000,
             ],
             'voice' => [
                 'label' => __('Voice'),
                 'hint' => __('How the AI should sound, for example friendly and simple Bangla.'),
-                'rows' => 3,
+                'rows' => 2,
                 'max' => 2000,
             ],
             'guidelines' => [
                 'label' => __('Conversation guidelines'),
                 'hint' => __('How to talk with customers and when to hand a chat to the team. Prices, stock and delivery charges always come from your catalog, and answers like delivery time or warranty must be saved as FAQ answers.'),
-                'rows' => 14,
+                'rows' => 12,
                 'max' => 16000,
             ],
         ];

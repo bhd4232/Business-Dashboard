@@ -17,8 +17,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -38,9 +38,22 @@ class MediaResource extends Resource
 
     protected static ?string $model = Media::class;
 
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+
+    protected static ?string $cluster = Settings::class;
+
+    protected static ?int $navigationSort = 7;
+
+    protected static ?string $recordTitleAttribute = 'original_filename';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Media Hub');
+    }
+
     public static function getModelLabel(): string
     {
-        return __('image');
+        return __('Image');
     }
 
     public static function getPluralModelLabel(): string
@@ -48,42 +61,17 @@ class MediaResource extends Resource
         return __('Media Hub');
     }
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
-
-    protected static ?string $cluster = Settings::class;
-
-    protected static ?int $navigationSort = 7;
-
-    protected static ?string $navigationLabel = 'Media Hub';
-
-    protected static ?string $recordTitleAttribute = 'original_filename';
-
     public static function table(Table $table): Table
     {
         return $table
-            ->contentGrid(['sm' => 2, 'md' => 3, 'lg' => 4, 'xl' => 6])
+            ->contentGrid(['sm' => 2, 'md' => 3, 'lg' => 4, 'xl' => 5])
             ->columns([
-                ImageColumn::make('path')
-                    ->label('')
-                    ->state(fn (Media $record): ?string => CompanyMedia::filamentPublicUrl($record->path, $record))
-                    ->size(160)
-                    ->extraImgAttributes(['loading' => 'lazy', 'class' => 'object-cover']),
-                TextColumn::make('original_filename')
-                    ->label(__('File'))
-                    ->placeholder('—')
-                    ->searchable()
-                    ->limit(30)
-                    ->tooltip(fn (Media $record): ?string => $record->original_filename),
-                TextColumn::make('size')
-                    ->label(__('Size'))
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : \App\Support\BanglaDigits::numberFormat($state / 1024, 1).' KB'),
-                TextColumn::make('company.name')
-                    ->label(__('Company'))
-                    ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies()),
-                TextColumn::make('created_at')
-                    ->label(__('Uploaded'))
-                    ->since()
-                    ->sortable(),
+                Stack::make([
+                    ViewColumn::make('original_filename')
+                        ->view('filament.media.card')
+                        ->label(__('File'))
+                        ->searchable(),
+                ]),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
@@ -104,8 +92,12 @@ class MediaResource extends Resource
                                 $record->delete();
                             });
                         }),
-                ]),
-            ]);
+                ])
+                    ->dropdownPlacement('bottom-end')
+                    ->dropdownOffset(80),
+            ])
+            ->emptyStateHeading(__('No images yet'))
+            ->emptyStateDescription(__('Upload images to reuse them in any image field.'));
     }
 
     public static function getPages(): array
@@ -120,6 +112,7 @@ class MediaResource extends Resource
         return Action::make('upload')
             ->label(__('Upload Images'))
             ->icon(Heroicon::OutlinedArrowUpTray)
+            ->extraAttributes(['data-header-pinned' => true])
             ->modalHeading(__('Upload Images'))
             ->modalSubmitActionLabel(__('Upload'))
             ->disabled(fn (): bool => ! app(CompanyContext::class)->hasCompany())

@@ -12,8 +12,10 @@ use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
 use App\Http\Controllers\Admin\InvestmentReportController;
 use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
+use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
+use App\Http\Controllers\Admin\NuportStockListController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
 use App\Http\Controllers\Admin\VoucherShareController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -546,6 +549,25 @@ Route::view('/docs', 'marketing.docs')->name('marketing.docs');
 Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
 
+// Android app links (IMS app): lets the phone open invite links in the app. Needs IMS_ANDROID_CERT_SHA256, otherwise 404.
+Route::get('/.well-known/assetlinks.json', function () {
+    $fingerprints = collect(explode(',', (string) config('ims.android_cert_sha256')))
+        ->map(fn ($f) => strtoupper(trim($f)))
+        ->filter(fn ($f) => preg_match('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $f) === 1)
+        ->values();
+
+    abort_if($fingerprints->isEmpty(), 404);
+
+    return response()->json([[
+        'relation' => ['delegate_permission/common.handle_all_urls'],
+        'target' => [
+            'namespace' => 'android_app',
+            'package_name' => (string) config('ims.android_package'),
+            'sha256_cert_fingerprints' => $fingerprints->all(),
+        ],
+    ]]);
+})->name('well-known.assetlinks');
+
 Route::get('/health/version', function () {
     $release = AppRelease::current();
     $publishedRelease = AppRelease::latestPublished();
@@ -783,11 +805,17 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/products/export/csv', [ProductCsvController::class, 'export'])
         ->name('products.export.csv');
 
+    Route::get('/admin/orders/nuport-stock-list.csv', NuportStockListController::class)
+        ->name('orders.nuport-stock-list');
+
     Route::get('/admin/products/import/sample', [ProductCsvController::class, 'sample'])
         ->name('products.import.sample');
 
     Route::get('/admin/products/stock/sample', [ProductCsvController::class, 'stockSample'])
         ->name('products.stock.sample');
+
+    Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
+        ->name('leads.export.website-requests');
 
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');
@@ -815,6 +843,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/email-attachments/{attachment}/download', EmailAttachmentDownloadController::class)
         ->whereNumber('attachment')
         ->name('email-attachments.download');
+
+    Route::get('/admin/lead-attachments/{attachment}/download', LeadAttachmentDownloadController::class)
+        ->whereNumber('attachment')
+        ->name('lead-attachments.download');
 
     Route::get('/admin/expense-scans/{scan}/images/{index}', ExpenseScanImageController::class)
         ->whereNumber(['scan', 'index'])
@@ -852,6 +884,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/investments/settlement-payouts/{payout}/report', [InvestmentReportController::class, 'investorPayout'])
         ->whereNumber('payout')
         ->name('investments.reports.investor-payout');
+
+    Route::get('/admin/investments/projects/{project}/profit-share', [InvestmentReportController::class, 'profitShare'])
+        ->whereNumber('project')
+        ->name('investments.reports.profit-share');
+
+    Route::get('/admin/investments/projects/{project}/profit-share/investors/{investor}', [InvestmentReportController::class, 'profitShareInvestor'])
+        ->whereNumber(['project', 'investor'])
+        ->name('investments.reports.profit-share-investor');
 
     Route::get('/admin/investments/projects/{project}/register', [InvestmentReportController::class, 'projectRegister'])
         ->whereNumber('project')

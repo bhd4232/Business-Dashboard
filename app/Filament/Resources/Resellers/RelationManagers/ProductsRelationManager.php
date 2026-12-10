@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Resellers\RelationManagers;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /**
@@ -27,6 +28,11 @@ class ProductsRelationManager extends RelationManager
                 TextColumn::make('sku')->searchable(),
                 TextColumn::make('sale_price')->moneyWithoutTrailingZeroes('BDT'),
                 IconColumn::make('pivot.is_active')->label(__('Shown in store'))->boolean(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.resellers.relation-product-card')
+                    ->hiddenFrom('md')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-reseller-rel-card-cell']),
             ])
             ->recordActions([])
             ->toolbarActions([]);

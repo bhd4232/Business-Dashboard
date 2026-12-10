@@ -20,6 +20,8 @@ class LeadForm
             ->columns(1)
             ->components([
                 Section::make(__('Lead Information'))
+                    ->icon('heroicon-o-user')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -56,6 +58,8 @@ class LeadForm
                     ->columns(2),
 
                 Section::make(__('Follow-up'))
+                    ->icon('heroicon-o-calendar-days')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Select::make('assigned_to')
@@ -71,6 +75,8 @@ class LeadForm
                     ->columns(2),
 
                 Section::make(__('Details'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Textarea::make('interest')
@@ -80,7 +86,11 @@ class LeadForm
                         Textarea::make('note')
                             ->rows(2),
                     ]),
-                Section::make(__('Sales qualification'))->schema([
+                Section::make(__('Sales qualification'))
+                    ->icon('heroicon-o-chart-bar')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->columnSpanFull()
+                    ->schema([
                     Select::make('temperature')->options(['cold' => __('Cold'), 'warm' => __('Warm'), 'hot' => __('Hot')])->required()->default('cold'),
                     Toggle::make('temperature_locked')->label(__('Keep staff-selected temperature'))->infoTip(__('Prevents later AI qualification from changing this rating.')),
                     TextInput::make('qualification_score')->numeric()->disabled()->dehydrated(false),

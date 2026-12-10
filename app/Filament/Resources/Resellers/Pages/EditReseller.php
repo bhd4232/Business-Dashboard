@@ -15,13 +15,20 @@ class EditReseller extends EditRecord
 
     protected static string $resource = ResellerResource::class;
 
+    public function getRelationManagers(): array
+    {
+        // Store Orders/Products are read-only reference tables; the view page
+        // keeps them, while the edit form stays a focused applicant/reseller card.
+        return [];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            ViewAction::make(),
+            ViewAction::make()->color('gray'),
             ResellerPortalOpenAction::make(),
-            ResellerPasswordActions::setPassword(),
-            ResellerPasswordActions::emailResetLink(),
+            ResellerPasswordActions::setPassword()->color('gray'),
+            ResellerPasswordActions::emailResetLink()->color('gray'),
             $this->getStickySaveFormAction(),
         ];
     }

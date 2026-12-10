@@ -12,6 +12,7 @@ use App\Models\OfferItem;
 use App\Models\Product;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
+use App\Models\StorefrontSlide;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Support\StorefrontSiteDesign;
@@ -368,6 +369,32 @@ class NextjsSiteDesignTest extends TestCase
     }
 
     // ------------------------------------------------------------- catalog
+
+    /**
+     * Owner request 2026-12-04, "code provides the default, ERP overrides": the website shows the design pictures
+     * it ships with until the ERP content is saved after that design's release, so the API says when each was saved.
+     */
+    public function test_slides_categories_and_the_home_builder_say_when_they_were_last_saved(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(10, 0));
+        $this->category('Solar Fan');
+        StorefrontSlide::query()->create(['image' => 'storefront/slides/hero.jpg', 'is_active' => true]);
+
+        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('categories')->assertOk()->json('data.0.updated_at'));
+        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('slides')->assertOk()->json('data.0.updated_at'));
+        $this->assertNull($this->api('site')->assertOk()->json('data.home_sections_updated_at'));
+
+        // Another setting on the row does not count as a Home Page Builder change.
+        $this->travelTo(now()->setDate(2026, 12, 3));
+        $this->nextjs->update(['meta_title' => 'ZamZam']);
+        $this->assertNull($this->nextjs->fresh()->home_sections_updated_at);
+
+        $this->travelTo(now()->setDate(2026, 12, 5)->setTime(9, 30));
+        $this->nextjs->update(['home_sections' => [['type' => 'hero', 'enabled' => true]]]);
+        Cache::flush();
+
+        $this->assertSame('2026-12-05T09:30:00+00:00', $this->api('site')->assertOk()->json('data.home_sections_updated_at'));
+    }
 
     public function test_categories_carry_their_tagline(): void
     {

@@ -123,6 +123,8 @@ class ResellerDepositAdminTest extends TestCase
         ]);
 
         Livewire::test(ListResellerDeposits::class)
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-deposit-card')
             ->assertCanSeeTableRecords([$adjustment, $automatic])
             ->assertSee('Goodwill credit')
             ->assertSee('Adjusted by staff')

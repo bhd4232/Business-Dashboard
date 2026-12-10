@@ -1,4 +1,4 @@
-<x-filament-panels::page>
+<x-filament-panels::page class="zz-air-page">
     @php
         $report = $this->report();
         $cards = [
@@ -14,8 +14,8 @@
         ];
     @endphp
 
-    <div class="space-y-6">
-        <div class="flex flex-wrap gap-2">
+    <div class="zz-air">
+        <div class="zz-air-periods" aria-label="{{ __('Report period') }}">
             @foreach ($this->periods() as $key => $label)
                 <x-filament::button
                     size="sm"
@@ -29,59 +29,95 @@
             @endforeach
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="zz-air-kpis">
             @foreach ($cards as $card)
-                <x-filament::section>
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $card['label'] }}</p>
-                    <p class="mt-1 text-3xl font-semibold tracking-tight">{{ $card['value'] }}</p>
+                <div class="zz-air-kpi" wire:key="ai-report-card-{{ $loop->index }}">
+                    <span>{{ $card['label'] }}</span>
+                    <b>{{ $card['value'] }}</b>
                     @if ($card['hint'])
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $card['hint'] }}</p>
+                        <small>{{ $card['hint'] }}</small>
                     @endif
-                </x-filament::section>
+                </div>
             @endforeach
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
-            <x-filament::section :heading="__('Why the AI handed over')">
+        <div class="zz-air-panels">
+            <x-filament::section
+                class="zz-air-card"
+                icon="heroicon-o-arrow-right-circle"
+                :heading="__('Why the AI handed over')"
+                compact
+            >
                 @forelse ($report['reasons'] as $row)
-                    <div class="flex items-center justify-between gap-4 py-1.5 text-sm {{ ! $loop->first ? 'border-t border-gray-200 dark:border-white/10' : '' }}">
+                    <div class="zz-air-list-row" wire:key="ai-report-reason-{{ $row['reason'] }}">
                         <span>{{ $this->reasonLabel($row['reason']) }}</span>
-                        <span class="font-semibold">{{ \App\Support\BanglaDigits::numberFormat($row['total']) }}</span>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($row['total']) }}</b>
                     </div>
                 @empty
-                    {{-- info-tip:keep (empty state) --}}
-                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('The AI did not hand over any chat in this period.') }}</p>
+                    <x-filament::empty-state
+                        compact
+                        icon="heroicon-o-check-circle"
+                        :heading="__('The AI did not hand over any chat in this period.')"
+                    />
                 @endforelse
             </x-filament::section>
 
-            <x-filament::section :heading="__('By channel')">
+            <x-filament::section
+                class="zz-air-card zz-air-channels-card"
+                icon="heroicon-o-signal"
+                :heading="\App\Support\InfoTip::heading(__('By channel'), __('First reply time counts from the moment the AI handed the chat over until a person first answered it.'))"
+                compact
+            >
                 @if ($report['channels']->isEmpty())
-                    {{-- info-tip:keep (empty state) --}}
-                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No customer messages in this period.') }}</p>
+                    <x-filament::empty-state
+                        compact
+                        icon="heroicon-o-chat-bubble-left-right"
+                        :heading="__('No customer messages in this period.')"
+                    />
                 @else
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
+                    <div class="zz-air-channel-table-wrap">
+                        <table class="zz-air-channel-table">
                             <thead>
-                                <tr class="text-left text-gray-500 dark:text-gray-400">
-                                    <th class="py-1.5 pe-3 font-medium">{{ __('Channel') }}</th>
-                                    <th class="py-1.5 pe-3 font-medium text-right">{{ __('Chats') }}</th>
-                                    <th class="py-1.5 pe-3 font-medium text-right">{{ __('Handed over') }}</th>
-                                    <th class="py-1.5 pe-3 font-medium text-right">{{ __('Average first reply') }} <x-info-tip :text="__('First reply time counts from the moment the AI handed the chat over until a person first answered it.')" /></th>
-                                    <th class="py-1.5 font-medium text-right">{{ __('Late') }}</th>
+                                <tr>
+                                    <th>{{ __('Channel') }}</th>
+                                    <th>{{ __('Chats') }}</th>
+                                    <th>{{ __('Handed over') }}</th>
+                                    <th>{{ __('Average first reply') }}</th>
+                                    <th>{{ __('Late') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($report['channels'] as $row)
-                                    <tr class="border-t border-gray-200 dark:border-white/10">
-                                        <td class="py-1.5 pe-3">{{ $row['name'] }} <span class="text-xs text-gray-500 dark:text-gray-400">{{ ucfirst($row['provider']) }}</span></td>
-                                        <td class="py-1.5 pe-3 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['chats']) }}</td>
-                                        <td class="py-1.5 pe-3 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['handoffs']) }}</td>
-                                        <td class="py-1.5 pe-3 text-right">{{ $this->minutes($row['avg_response_minutes']) }}</td>
-                                        <td class="py-1.5 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['late']) }}</td>
+                                    <tr wire:key="ai-report-channel-{{ $loop->index }}">
+                                        <td>
+                                            <b>{{ $row['name'] }}</b>
+                                            <span>{{ ucfirst($row['provider']) }}</span>
+                                        </td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['chats']) }}</td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['handoffs']) }}</td>
+                                        <td>{{ $this->minutes($row['avg_response_minutes']) }}</td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['late']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    <div class="zz-air-channel-cards">
+                        @foreach ($report['channels'] as $row)
+                            <div class="zz-air-channel-card" wire:key="ai-report-channel-card-{{ $loop->index }}">
+                                <div class="zz-air-channel-head">
+                                    <b>{{ $row['name'] }}</b>
+                                    <span>{{ ucfirst($row['provider']) }}</span>
+                                </div>
+                                <dl>
+                                    <div><dt>{{ __('Chats') }}</dt><dd>{{ number_format($row['chats']) }}</dd></div>
+                                    <div><dt>{{ __('Handed over') }}</dt><dd>{{ number_format($row['handoffs']) }}</dd></div>
+                                    <div><dt>{{ __('Average first reply') }}</dt><dd>{{ $this->minutes($row['avg_response_minutes']) }}</dd></div>
+                                    <div><dt>{{ __('Late') }}</dt><dd>{{ number_format($row['late']) }}</dd></div>
+                                </dl>
+                            </div>
+                        @endforeach
                     </div>
                 @endif
             </x-filament::section>

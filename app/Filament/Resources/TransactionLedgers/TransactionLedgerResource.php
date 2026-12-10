@@ -9,6 +9,8 @@ use App\Filament\Resources\TransactionLedgers\Schemas\TransactionLedgerInfolist;
 use App\Filament\Resources\TransactionLedgers\Tables\TransactionLedgersTable;
 use App\Models\TransactionLedger;
 use BackedEnum;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -25,6 +27,30 @@ class TransactionLedgerResource extends Resource
     protected static ?string $recordTitleAttribute = 'type';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Transaction Ledgers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('transaction ledger');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('transaction ledgers');
+    }
+
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if ($record instanceof TransactionLedger) {
+            return __(TransactionLedger::TYPES[$record->type] ?? $record->type);
+        }
+
+        return null;
+    }
 
     public static function canCreate(): bool
     {

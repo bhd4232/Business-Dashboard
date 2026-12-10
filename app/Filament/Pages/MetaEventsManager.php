@@ -13,6 +13,7 @@ use App\Services\MetaMarketingApiClient;
 use App\Services\StorefrontMetaTrackingService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -22,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -87,6 +89,21 @@ class MetaEventsManager extends Page implements HasTable
 
     public ?string $pixelHealthError = null;
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-meta-events-page'];
+    }
+
+    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        return __('Meta Events Manager');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Events Manager');
+    }
+
     public function mount(): void
     {
         if ($this->accountId === null) {
@@ -107,7 +124,7 @@ class MetaEventsManager extends Page implements HasTable
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(['default' => 2, 'md' => 3])->components([
             Select::make('accountId')
                 ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
@@ -134,7 +151,7 @@ class MetaEventsManager extends Page implements HasTable
                 }),
             Select::make('datePreset')
                 ->label(__('Stats Window'))
-                ->options(MetaAdsDashboard::DATE_PRESETS)
+                ->options(array_map(fn (string $label): string => __($label), MetaAdsDashboard::DATE_PRESETS))
                 ->native(false)
                 ->live()
                 ->maxWidth(Width::ExtraSmall)
@@ -198,37 +215,53 @@ class MetaEventsManager extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
+            ->heading(__('Audiences'))
             ->query($this->currentQuery())
             ->columns([
-                TextColumn::make('name')->searchable()->limit(40),
+                TextColumn::make('name')->label(__('Name'))->searchable()->limit(40),
                 TextColumn::make('subtype')
+                    ->label(__('Type'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        MetaAudience::SUBTYPE_WEBSITE => __('Website'),
+                        MetaAudience::SUBTYPE_LOOKALIKE => __('Lookalike'),
+                        default => (string) $state,
+                    })
                     ->color(fn (string $state): string => $state === MetaAudience::SUBTYPE_LOOKALIKE ? 'info' : 'success'),
                 TextColumn::make('size')
                     ->label(__('Approx. Size'))
                     ->getStateUsing(fn (MetaAudience $record): string => $record->approximateSizeLabel()),
-                TextColumn::make('delivery_status')->badge()->placeholder('-'),
+                TextColumn::make('delivery_status')->label(__('Delivery'))->badge()->formatStateUsing(fn (?string $state): string => $state ? __(ucfirst($state)) : '-')->placeholder('-'),
                 TextColumn::make('origin')
                     ->label(__('Origin'))
                     ->getStateUsing(fn (MetaAudience $record): string => $record->subtype === MetaAudience::SUBTYPE_WEBSITE
                         ? 'Pixel '.($record->pixel_id ?? '-')
                         : ($record->originAudience?->name ?? $record->origin_audience_meta_id ?? '-')),
                 TextColumn::make('last_synced_at')->label(__('Last Synced'))->since()->placeholder(__('never')),
+                ViewColumn::make('phone_card')
+                    ->view('filament.meta-events-manager.row-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
-                Action::make('delete')
-                    ->label(__('Delete'))
-                    ->icon(Heroicon::OutlinedTrash)
-                    ->color('danger')
-                    ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.delete') ?? false)
-                    ->requiresConfirmation()
-                    ->action(fn (MetaAudience $record, MetaMarketingApiClient $client) => $this->deleteAudience($record, $client)),
+                ActionGroup::make([
+                    Action::make('delete')
+                        ->label(__('Delete'))
+                        ->icon(Heroicon::OutlinedTrash)
+                        ->color('danger')
+                        ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.delete') ?? false)
+                        ->requiresConfirmation()
+                        ->action(fn (MetaAudience $record, MetaMarketingApiClient $client) => $this->deleteAudience($record, $client)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->emptyStateHeading($this->selectedAccount() ? 'No audiences yet' : 'No ad account selected')
+            ->emptyStateHeading($this->selectedAccount() ? __('No audiences yet') : __('No ad account selected'))
             ->emptyStateDescription($this->selectedAccount()
-                ? 'Click Sync Audiences to pull existing ones from Meta, or New Audience to create one.'
-                : 'Add and select a Meta Ads account to get started.')
+                ? __('Click Sync Audiences to pull existing ones from Meta, or New Audience to create one.')
+                : __('Add and select a Meta Ads account to get started.'))
             ->emptyStateIcon(Heroicon::OutlinedUserGroup);
     }
 
@@ -310,7 +343,7 @@ class MetaEventsManager extends Page implements HasTable
     public function sendLogRows(): Collection
     {
         if (! $this->pixelId) {
-            return collect();
+            return new Collection();
         }
 
         [$start, $end] = $this->dateRangeForPreset($this->datePreset);
@@ -396,8 +429,8 @@ class MetaEventsManager extends Page implements HasTable
             Select::make('type')
                 ->label(__('Type'))
                 ->options([
-                    MetaAudience::SUBTYPE_WEBSITE => 'Website Visitors (from Pixel)',
-                    MetaAudience::SUBTYPE_LOOKALIKE => 'Lookalike (from an existing audience)',
+                    MetaAudience::SUBTYPE_WEBSITE => __('Website Visitors (from Pixel)'),
+                    MetaAudience::SUBTYPE_LOOKALIKE => __('Lookalike (from an existing audience)'),
                 ])
                 ->required()
                 ->live()

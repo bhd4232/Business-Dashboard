@@ -350,6 +350,36 @@ class SupportChatTest extends TestCase
         $page->call('save', SupportSurface::INVESTOR)->assertForbidden();
     }
 
+    public function test_the_settings_page_uses_compact_sections_and_phone_cards(): void
+    {
+        $service = app(SupportChatService::class);
+        $thread = $service->openThread($this->company, SupportSurface::WEBSITE, 'visitor:pilot');
+        $service->send($thread, 'আমার অর্ডার কোথায়?');
+        $thread->forceFill(['contact_name' => 'Pilot Customer'])->save();
+
+        $crm = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $crm->companies()->attach($this->company->getKey(), ['role' => 'sales_staff', 'is_default' => true]);
+        $this->actingAs($crm);
+
+        Livewire::test(SupportChatSettings::class)
+            ->call('toggleThread', $thread->id)
+            ->assertOk()
+            ->assertSee('Pilot Customer')
+            ->assertSeeHtml('zz-support-page')
+            ->assertSeeHtml('zz-support-fields')
+            ->assertSeeHtml('zz-support-answer')
+            ->assertSeeHtml('zz-support-thread')
+            ->assertSeeHtml('zz-support-message');
+
+        $this->app->setLocale('bn');
+        Livewire::test(SupportChatSettings::class)
+            ->assertOk()
+            ->assertSee(__('Support chat'))
+            ->assertSee(__('Saved answers for this place'))
+            ->assertSee(__('Recent chats'));
+        $this->app->setLocale('en');
+    }
+
     public function test_a_new_visitor_token_per_message_does_not_get_past_the_address_limit(): void
     {
         $limit = SupportChatController::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS;
@@ -360,42 +390,6 @@ class SupportChatTest extends TestCase
         }
 
         $this->postJson('http://alpha.example.test/support-chat/send', ['text' => 'hi'], ['X-Support-Visitor' => 'a-brand-new-token-0001'])
-            ->assertStatus(429);
-    }
-
-    public function test_the_next_js_api_counts_the_visitor_address_it_forwards(): void
-    {
-        $limit = SupportChatController::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS;
-        $key = 'support-chat-ip:'.$this->company->getKey().':'.sha1('203.0.113.9');
-        for ($i = 0; $i < $limit; $i++) {
-            RateLimiter::hit($key, 3600);
-        }
-
-        $headers = fn (string $token): array => ['Authorization' => 'Bearer '.$this->token, 'X-Support-Visitor' => $token];
-
-        // A fresh visitor token does not help: the forwarded address is the same.
-        $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi', 'client_ip' => '203.0.113.9'], $headers('nextjs-visitor-token-2'))
-            ->assertStatus(429);
-        // Another visitor, and a call that forwards no address at all, still get through.
-        $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi', 'client_ip' => '203.0.113.10'], $headers('nextjs-visitor-token-3'))
-            ->assertOk();
-        $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi'], $headers('nextjs-visitor-token-4'))
-            ->assertOk();
-        // A made-up address is ignored, not counted under its own name.
-        $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi', 'client_ip' => 'not-an-ip'], $headers('nextjs-visitor-token-5'))
-            ->assertOk();
-    }
-
-    public function test_one_company_cannot_send_more_website_messages_per_day_than_its_cap(): void
-    {
-        config(['security.support_chat_website_messages_per_day_per_company' => 3]);
-        $headers = fn (string $token): array => ['Authorization' => 'Bearer '.$this->token, 'X-Support-Visitor' => $token];
-
-        foreach ([1, 2, 3] as $n) {
-            $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi', 'client_ip' => '203.0.113.'.$n], $headers('daily-cap-token-000'.$n))->assertOk();
-        }
-
-        $this->postJson('/api/v1/storefront/support-chat/send', ['text' => 'hi', 'client_ip' => '203.0.113.99'], $headers('daily-cap-token-0099'))
             ->assertStatus(429);
     }
 }

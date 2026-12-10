@@ -12,6 +12,7 @@ class DeductNuportOrderStock extends Command
     protected $signature = 'orders:deduct-nuport-stock
         {company : Company slug whose imported Nuport orders are taken out of stock}
         {--gross : Also deduct the pieces Nuport lists as cancelled, returned or damaged on delivered orders}
+        {--skip= : SKUs, separated by commas, whose stock is already counted after the sales: leave them alone (replaces the list remembered from the app)}
         {--undo : Take back what this command deducted earlier (it finds its own movements, nothing else)}
         {--apply : Save the changes. Without it the command only previews and saves nothing}';
 
@@ -40,6 +41,11 @@ class DeductNuportOrderStock extends Command
     {
         $gross = (bool) $this->option('gross');
         $dryRun = ! $this->option('apply');
+
+        if ($this->option('skip') !== null) {
+            $service->skipping((string) $this->option('skip'));
+        }
+
         $report = $service->plan($gross);
 
         foreach ($service->summary($report, $dryRun) as $line) {

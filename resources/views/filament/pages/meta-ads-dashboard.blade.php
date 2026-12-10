@@ -10,7 +10,7 @@
             <p class="text-sm">
                 {{ __('No Meta Ads accounts configured yet. Add one on') }}
                 <a href="{{ \App\Filament\Resources\MetaAdAccounts\MetaAdAccountResource::getUrl() }}" class="underline font-medium">
-                    {{ __('Ads → Ad Accounts') }}
+                    {{ __('Ads') }} &rarr; {{ __('Ad Accounts') }}
                 </a>
                 {{ __('to get started.') }}
             </p>
