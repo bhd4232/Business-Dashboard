@@ -6,7 +6,9 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\ProductDocument;
 use App\Models\ProductReview;
+use App\Models\ProductSpec;
 use App\Models\ProductVariant;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\RichText;
@@ -35,6 +37,9 @@ class StorefrontCatalogService
         'new-arrivals' => Offer::KIND_NEW_ARRIVALS,
     ];
 
+    /** How many specification rows a product card carries (the first ones in the admin's order). */
+    public const CARD_SPEC_COUNT = 2;
+
     /** @var array<int, array<string, mixed>>|null product_id => live deal */
     protected ?array $deals = null;
 
@@ -57,10 +62,10 @@ class StorefrontCatalogService
     public function visibleProducts(): Builder
     {
         return Product::query()
-            ->with('category')
+            ->with(['category', 'specs'])
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
-            ->availableToBuy()
+            ->listedOnWebsite()
             ->withCount(['reviews as approved_reviews_count' => fn (Builder $query) => $query->approved()])
             ->withAvg(['reviews as approved_reviews_avg' => fn (Builder $query) => $query->approved()], 'rating');
     }
@@ -73,6 +78,10 @@ class StorefrontCatalogService
         $hasDiscount = $salePrice !== null && $price > 0 && $salePrice < $price;
         $stock = (int) $product->stock;
         $isPreorder = (bool) $product->is_preorder;
+        // "Show the price on the website" off: no price of any kind leaves the ERP and the product is quotation-only.
+        $priceVisible = $product->showsPriceOnWebsite();
+        // Normally loaded together with the list (visibleProducts); a card built from a single model loads them here.
+        $product->loadMissing('specs');
 
         return [
             'id' => $product->getKey(),
@@ -80,6 +89,8 @@ class StorefrontCatalogService
             'slug' => $product->slug,
             'name' => $product->translated('name'),
             'brand' => $product->brand,
+            'model' => $product->model_number,
+            'short_description' => $product->translated('short_description'),
             'unit' => $product->unit,
             'category' => $product->category ? [
                 'id' => $product->category->getKey(),
@@ -87,12 +98,13 @@ class StorefrontCatalogService
                 'slug' => $product->category->slug,
             ] : null,
             'image_url' => Media::url($product->image, $this->company),
-            'price' => $price,
-            'sale_price' => $salePrice,
-            'selling_price' => $salePrice ?? $price,
-            'has_discount' => $hasDiscount,
-            'discount_percent' => $hasDiscount ? (int) round((1 - $salePrice / $price) * 100) : 0,
-            'deal' => $this->dealFor($product),
+            'price_visible' => $priceVisible,
+            'price' => $priceVisible ? $price : null,
+            'sale_price' => $priceVisible ? $salePrice : null,
+            'selling_price' => $priceVisible ? ($salePrice ?? $price) : null,
+            'has_discount' => $priceVisible && $hasDiscount,
+            'discount_percent' => $priceVisible && $hasDiscount ? (int) round((1 - $salePrice / $price) * 100) : 0,
+            'deal' => $priceVisible ? $this->dealFor($product) : null,
             'stock' => $stock,
             'reorder_level' => (int) $product->reorder_level,
             // The ERP's own low-stock rule (stock <= reorder level), not a website guess.
@@ -101,11 +113,23 @@ class StorefrontCatalogService
                 $product->isLowStock() => 'low_stock',
                 default => 'in_stock',
             },
+            // The owner's own label (in_stock | incoming | on_request), or null while the product follows the stock
+            // (then `stock_status` above is the answer).
+            'availability' => $product->hasManualAvailability() ? $product->availability_mode : null,
+            'lead_time' => $product->translated('lead_time'),
+            // The first rows of the specification table, for the key facts a listing card prints under the name.
+            'key_specs' => $product->specs->take(self::CARD_SPEC_COUNT)->map(fn (ProductSpec $spec): array => [
+                'label' => $spec->translated('label'),
+                'value' => $spec->translated('value'),
+            ])->values()->all(),
             'is_preorder' => $isPreorder,
             // A variable product's stock is the sum of its active variants (see ProductVariant).
-            'orderable' => $stock > 0 || $isPreorder,
+            // A quotation-only product (price hidden) is never bought through the cart.
+            'orderable' => $priceVisible && ($stock > 0 || $isPreorder),
             'moq' => $product->effectiveMoq(),
-            'tier_prices' => $product->normalizedTiers(),
+            // The minimum order as the owner words it ("31 pcs (1 Pallet)"), in the visitor's language; null when none was written.
+            'moq_text' => $product->translated('moq_text'),
+            'tier_prices' => $priceVisible ? $product->normalizedTiers() : [],
             'has_variants' => (bool) $product->has_variants,
             // Live Offers → Collection kinds the product is in (flash_sale / trending / new_arrivals): drives the "New" badge.
             'collection_kinds' => $this->kindsFor($product),
@@ -146,7 +170,7 @@ class StorefrontCatalogService
                 'sku' => $variant->sku ?: $product->sku,
                 'options' => $variant->options ?? [],
                 'label' => $variant->label(),
-                'price' => $variant->effectiveSalePrice(),
+                'price' => $product->showsPriceOnWebsite() ? $variant->effectiveSalePrice() : null,
                 'stock' => (int) $variant->stock,
                 'weight_kg' => $variant->effectiveWeightKg(),
                 'image_urls' => Media::urls($variant->images ?? [], $this->company),
@@ -157,17 +181,38 @@ class StorefrontCatalogService
             'reviews' => $product->reviews()->approved()->latest()->limit(10)->get()
                 ->map(fn (ProductReview $review): array => [
                     'customer_name' => $review->customer_name,
+                    'title' => $review->title,
+                    'author_role' => $review->author_role,
+                    'company' => $review->company_name,
                     'rating' => (int) $review->rating,
                     'comment' => $review->comment,
                     'photo_url' => Media::url($review->photo, $this->company),
                     'created_at' => $review->created_at?->toIso8601String(),
                 ])->all(),
             'related' => $related->map(fn (Product $item): array => $this->card($item))->all(),
+            'specs' => $product->specs->map(fn (ProductSpec $spec): array => [
+                'label' => $spec->translated('label'),
+                'value' => $spec->translated('value'),
+            ])->values()->all(),
+            'documents' => $product->documents->map(fn (ProductDocument $document): array => [
+                'kind' => $document->kind,
+                'title' => $document->displayTitle(),
+                'url' => Media::url($document->path, $this->company),
+            ])->filter(fn (array $document): bool => filled($document['url']))->values()->all(),
+            // The admin's own SEO text when there is one, else what the page itself says.
             'seo' => [
-                'title' => $product->translated('name'),
-                'description' => Str::limit(RichText::text($product->translated('description')), 160, ''),
+                'title' => $this->filledOr($product->translated('meta_title'), $product->translated('name')),
+                'description' => $this->filledOr(
+                    $product->translated('meta_description'),
+                    Str::limit(RichText::text($product->translated('description')), 160, ''),
+                ),
             ],
         ];
+    }
+
+    private function filledOr(?string $value, ?string $fallback): ?string
+    {
+        return filled($value) ? $value : $fallback;
     }
 
     /** @return list<array<string, mixed>> */
@@ -178,7 +223,7 @@ class StorefrontCatalogService
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
-                ->availableToBuy()])
+                ->listedOnWebsite()])
             ->orderBy('name')
             ->get()
             ->map(fn (Category $category): array => [
@@ -190,6 +235,8 @@ class StorefrontCatalogService
                 'image_url' => Media::url($category->image, $this->company),
                 'icon' => $category->icon,
                 'products_count' => (int) $category->visible_products_count,
+                // The website keeps its bundled design picture until the category is saved after that design's release.
+                'updated_at' => $category->updated_at?->toIso8601String(),
             ])->values()->all();
     }
 

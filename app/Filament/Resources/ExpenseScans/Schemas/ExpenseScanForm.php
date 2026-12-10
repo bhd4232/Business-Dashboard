@@ -33,6 +33,8 @@ class ExpenseScanForm
     {
         return $schema->columns(1)->components([
             Section::make(__('Source (photo / pasted text)'))
+                ->icon('heroicon-o-photo')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->collapsible()
                 ->schema([
@@ -40,6 +42,8 @@ class ExpenseScanForm
                         ->viewData(fn (?ExpenseScan $record): array => ['scan' => $record]),
                 ]),
             Section::make(__('Expense lines'))
+                ->icon('heroicon-o-list-bullet')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.'))
                 ->columnSpanFull()
                 ->schema([
@@ -52,7 +56,7 @@ class ExpenseScanForm
                         ->orderColumn('sort_order')
                         ->hiddenLabel()
                         ->schema(static::lineFields())
-                        ->columns(2)
+                        ->columns(['default' => 1, 'md' => 2])
                         ->itemLabel(fn (array $state): string => static::lineLabel($state))
                         ->collapsible()
                         ->defaultItems(0)
@@ -66,6 +70,8 @@ class ExpenseScanForm
     {
         return $schema->columns(1)->components([
             Section::make(__('Your expenses'))
+                ->icon('heroicon-o-camera')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Upload a clear photo of a handwritten note, receipt, or any expense list, and/or paste expenses as text (Bangla or English). The AI reads them into draft lines for you to review. Nothing is posted until you publish.'))
                 ->columnSpanFull()
                 ->schema([
@@ -86,7 +92,7 @@ class ExpenseScanForm
                         ->label(__('Or paste expenses as text'))
                         ->rows(8)
                         ->maxLength(ExpenseScan::MAX_TEXT_LENGTH)
-                        ->placeholder("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000")
+                        ->placeholder(__("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000"))
                         ->infoTip(__('Paste several expenses at once: one per line, in any format. Dates, amounts and payment methods are read the same way as from a photo.'))
                         ->required(fn (Get $get): bool => blank($get('image_paths')))
                         ->validationMessages(['required' => __('Upload a photo or paste your expenses as text.')]),
@@ -106,7 +112,7 @@ class ExpenseScanForm
             DatePicker::make('expense_date')
                 ->label(__('Date'))
                 // info-tip:keep (a warning about the scanned data)
-                ->helperText(fn (Get $get): ?string => blank($get('expense_date')) ? 'No date found on the note — please set one.' : null),
+                ->helperText(fn (Get $get): ?string => blank($get('expense_date')) ? __('No date found on the note — please set one.') : null),
             TextInput::make('amount')
                 ->label(__('Amount'))
                 ->numeric()
@@ -155,7 +161,7 @@ class ExpenseScanForm
         $amount = is_numeric($state['amount'] ?? null) ? '৳'.\App\Support\BanglaDigits::numberFormat((float) $state['amount'], 2) : '৳ ?';
         $description = Str::limit((string) ($state['description'] ?? ''), 50);
 
-        return trim($amount.' — '.($description !== '' ? $description : 'Expense line'));
+        return trim($amount.' — '.($description !== '' ? $description : __('Expense line')));
     }
 
     protected static function warnings(Get $get, ?int $scanId): HtmlString
@@ -164,7 +170,7 @@ class ExpenseScanForm
         $confidence = $get('confidence');
 
         if (is_numeric($confidence) && (float) $confidence < 0.6) {
-            $messages[] = 'The AI was not sure about this line — check the amount and date against the photo.';
+            $messages[] = __('The AI was not sure about this line — check the amount and date against the photo.');
         }
 
         $duplicate = app(ExpenseScanPublisher::class)->possibleDuplicate(
@@ -174,7 +180,7 @@ class ExpenseScanForm
         );
 
         if ($duplicate) {
-            $messages[] = 'Possible duplicate: '.$duplicate->expense_number.' is already recorded for the same date and amount.';
+            $messages[] = __('Possible duplicate: :expense is already recorded for the same date and amount.', ['expense' => $duplicate->expense_number]);
         }
 
         if ($messages === []) {
@@ -194,7 +200,7 @@ class ExpenseScanForm
 
         if (! $company) {
             throw ValidationException::withMessages([
-                'image_paths' => 'Select a company before uploading an expense photo.',
+                'image_paths' => __('Select a company before uploading an expense photo.'),
             ]);
         }
 
@@ -207,7 +213,7 @@ class ExpenseScanForm
 
         if (! is_resource($stream)) {
             throw ValidationException::withMessages([
-                'image_paths' => 'The photo could not be read. Please upload it again.',
+                'image_paths' => __('The photo could not be read. Please upload it again.'),
             ]);
         }
 

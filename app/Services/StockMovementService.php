@@ -248,37 +248,38 @@ class StockMovementService
 
         $signed = $this->signedQuantityFor($movement->type, (int) $movement->quantity);
 
-        StockMovement::query()->withoutGlobalScopes()->updateOrCreate(
+        // Both legs follow the movement that caused them: a sale that is allowed to go below zero (a storefront sale that
+        // already happened, an old order taken out afterwards) must not be stopped by its own pass-through leg.
+        $legs = [
             [
-                'product_id' => $product->getKey(),
-                'type' => 'transfer',
-                'reference_type' => StockMovement::class,
-                'reference_id' => $movement->getKey(),
+                ['product_id' => $product->getKey(), 'type' => 'transfer', 'reference_type' => StockMovement::class, 'reference_id' => $movement->getKey()],
+                [
+                    'company_id' => $product->company_id,
+                    'warehouse_id' => $movement->warehouse_id,
+                    'quantity' => -$signed,
+                    'reason' => 'Shared stock pass-through',
+                    'note' => "Auto-mirrors this product's own {$movement->type} movement #{$movement->getKey()}.",
+                ],
             ],
             [
-                'company_id' => $product->company_id,
-                'warehouse_id' => $movement->warehouse_id,
-                'quantity' => -$signed,
-                'reason' => 'Shared stock pass-through',
-                'note' => "Auto-mirrors this product's own {$movement->type} movement #{$movement->getKey()}.",
+                ['product_id' => $sourceProduct->getKey(), 'type' => 'transfer', 'reference_type' => StockMovement::class, 'reference_id' => $movement->getKey()],
+                [
+                    'company_id' => $sourceProduct->company_id,
+                    'warehouse_id' => $movement->warehouse_id,
+                    'quantity' => $signed,
+                    'reason' => 'Shared stock pass-through',
+                    'note' => "Auto-mirrors a {$movement->type} movement #{$movement->getKey()} recorded against \"{$product->name}\" ({$product->company?->name}).",
+                ],
             ],
-        );
+        ];
 
-        StockMovement::query()->withoutGlobalScopes()->updateOrCreate(
-            [
-                'product_id' => $sourceProduct->getKey(),
-                'type' => 'transfer',
-                'reference_type' => StockMovement::class,
-                'reference_id' => $movement->getKey(),
-            ],
-            [
-                'company_id' => $sourceProduct->company_id,
-                'warehouse_id' => $movement->warehouse_id,
-                'quantity' => $signed,
-                'reason' => 'Shared stock pass-through',
-                'note' => "Auto-mirrors a {$movement->type} movement #{$movement->getKey()} recorded against \"{$product->name}\" ({$product->company?->name}).",
-            ],
-        );
+        foreach ($legs as [$key, $values]) {
+            $leg = StockMovement::query()->withoutGlobalScopes()->firstOrNew($key);
+            $leg->fill($values);
+            $leg->allowNegativeStock = $movement->allowNegativeStock;
+            $leg->skipWebsiteWebhook = $movement->skipWebsiteWebhook;
+            $leg->save();
+        }
     }
 
     public function projectedVariantStockFor(StockMovement $movement, ?int $warehouseId = null): int

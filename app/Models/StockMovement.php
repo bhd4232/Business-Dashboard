@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\StockMovementService;
 use App\Services\WebsiteWebhookDispatcher;
+use App\Support\Lang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -34,7 +35,7 @@ class StockMovement extends Model
      */
     public static function userSelectableTypes(): array
     {
-        return \App\Support\Lang::map(Arr::except(self::TYPES, ['transfer']));
+        return Lang::map(Arr::except(self::TYPES, ['transfer']));
     }
 
     public const DAMAGE_SOURCE_CUSTOMER_RETURN = 'customer_return';
@@ -94,6 +95,13 @@ class StockMovement extends Model
      * itself, instead of one `product.updated` webhook for every movement it saves. Not fillable, not persisted.
      */
     public bool $skipWebsiteWebhook = false;
+
+    /**
+     * Set by the same one-off job: a colour (variation) and its warehouse row may go below zero instead of stopping at 0.
+     * A colour's stock is a live counter, so a sale it cannot cover would otherwise be partly forgotten (the counter
+     * stops at 0 while the ledger says more) and could never be taken back exactly. Not fillable, not persisted.
+     */
+    public bool $allowNegativeVariantStock = false;
 
     protected static function booted(): void
     {
@@ -248,17 +256,17 @@ class StockMovement extends Model
         // change goes to the movement's own warehouse.
         if (! $this->wasRecentlyCreated && $oldWarehouseId > 0 && $oldWarehouseId !== $newWarehouseId) {
             if ($oldSigned !== 0) {
-                ProductVariantWarehouseStock::adjust($variant, $oldWarehouseId, -$oldSigned);
+                ProductVariantWarehouseStock::adjust($variant, $oldWarehouseId, -$oldSigned, $this->allowNegativeVariantStock);
             }
 
             if ($newSigned !== 0) {
-                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $newSigned);
+                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $newSigned, $this->allowNegativeVariantStock);
             }
         } else {
             $delta = $newSigned - $oldSigned;
 
             if ($delta !== 0 && $newWarehouseId > 0) {
-                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $delta);
+                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $delta, $this->allowNegativeVariantStock);
             }
         }
 
@@ -269,7 +277,7 @@ class StockMovement extends Model
         }
 
         $variant->skipWarehouseReconciliation = true;
-        $variant->update(['stock' => max(0, (int) $variant->stock + $delta)]);
+        $variant->update(['stock' => $this->allowNegativeVariantStock ? (int) $variant->stock + $delta : max(0, (int) $variant->stock + $delta)]);
         $variant->skipWarehouseReconciliation = false;
     }
 
@@ -294,11 +302,11 @@ class StockMovement extends Model
         $warehouseId = (int) ($this->warehouse_id ?: Warehouse::defaultIdForCompany((int) $this->company_id));
 
         if ($warehouseId > 0) {
-            ProductVariantWarehouseStock::adjust($variant, $warehouseId, -$signed);
+            ProductVariantWarehouseStock::adjust($variant, $warehouseId, -$signed, $this->allowNegativeVariantStock);
         }
 
         $variant->skipWarehouseReconciliation = true;
-        $variant->update(['stock' => max(0, (int) $variant->stock - $signed)]);
+        $variant->update(['stock' => $this->allowNegativeVariantStock ? (int) $variant->stock - $signed : max(0, (int) $variant->stock - $signed)]);
         $variant->skipWarehouseReconciliation = false;
     }
 
@@ -316,6 +324,9 @@ class StockMovement extends Model
             ->withoutGlobalScopes()
             ->where('reference_type', self::class)
             ->where('reference_id', $this->getKey())
+            // The leg that takes stock away goes first: the other leg gives it back, so removing the pair can never
+            // pass through a moment where the pool's stock looks negative (and the delete guard refuses it).
+            ->orderBy('quantity')
             ->get()
             ->each->delete();
     }

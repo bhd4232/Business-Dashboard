@@ -226,7 +226,7 @@ class InboxPageTest extends TestCase
         $this->assertStringContainsString("'justify-center' => \$conversation->messages->isEmpty()", $view);
         $this->assertStringContainsString("'justify-end' => \$conversation->messages->isNotEmpty()", $view);
         $this->assertStringContainsString('icon="heroicon-o-document-plus"', $view);
-        $this->assertStringContainsString('label="Add note"', $view);
+        $this->assertStringContainsString(":label=\"__('Add note')\"", $view);
         $this->assertStringContainsString('.fi-page-header-main-ctn {', $theme);
         $this->assertStringContainsString('padding-block: 0 0.5rem;', $theme);
         $this->assertStringNotContainsString('.zz-inbox-page > .fi-page-header-main-ctn', $theme);

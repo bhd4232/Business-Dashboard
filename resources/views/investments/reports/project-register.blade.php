@@ -46,7 +46,7 @@
                 <tr>
                     <th>#</th>
                     <th>Investor</th>
-                    <th>Father / Spouse</th>
+                    <th>Father / Spouse / Representative</th>
                     <th>Phone</th>
                     <th>NID / Passport</th>
                     <th>Nominee</th>
@@ -63,14 +63,38 @@
                             {{ $row['investor']->name }}
                             @if ($row['investor']->display_name)<div class="muted">({{ $row['investor']->display_name }})</div>@endif
                             @if ($row['investor']->address)<div class="muted">{{ $row['investor']->address }}</div>@endif
+                            {{-- Held jointly (owner 2026-11-28): the second investor is named beside the first. --}}
+                            @foreach ($row['co_investors'] as $co)
+                                <div class="muted"><strong>{{ __('Joint investor') }}:</strong> {{ $co->name }}@if ($co->investorId()) &middot; {{ $co->investorId() }}@endif @if ($co->phone) &middot; {{ $co->phone }}@endif</div>
+                            @endforeach
                         </td>
-                        <td>{{ $row['investor']->guardian_name ?: '—' }}</td>
-                        <td>{{ $row['investor']->phone }}</td>
-                        <td>{{ $row['investor']->nid_number ?: '—' }}</td>
                         <td>
-                            {{ $row['investor']->nominee_name ?: '—' }}
-                            @if ($row['investor']->nominee_nid_or_passport)<div class="muted">{{ $row['investor']->nominee_nid_or_passport }}</div>@endif
-                            @if ($row['investor']->nominee_phone)<div class="muted">{{ $row['investor']->nominee_phone }}</div>@endif
+                            @if ($row['investor']->isCompany())
+                                {{ $row['investor']->representative_name ?: '—' }}
+                                @if ($row['investor']->representative_designation)<div class="muted">{{ $row['investor']->representative_designation }}</div>@endif
+                            @else
+                                {{ $row['investor']->guardian_name ?: '—' }}
+                            @endif
+                        </td>
+                        <td>{{ $row['investor']->phone }}</td>
+                        <td>
+                            @if ($row['investor']->isCompany())
+                                {{ __('Trade licence number') }}: {{ $row['investor']->trade_licence_number ?: '—' }}
+                                <div class="muted">{{ __('TIN number') }}: {{ $row['investor']->tin_number ?: '—' }}</div>
+                            @else
+                                {{ $row['investor']->nid_number ?: '—' }}
+                            @endif
+                        </td>
+                        <td>
+                            @forelse ($row['investor']->nomineeList() as $nominee)
+                                <div @if (! $loop->first) style="margin-top: 4px;" @endif>
+                                    {{ $nominee['name'] }}@if ($nominee['share'] !== null) ({{ rtrim(rtrim(number_format($nominee['share'], 2), '0'), '.') }}%)@endif
+                                    @if ($nominee['nid'])<div class="muted">{{ $nominee['nid'] }}</div>@endif
+                                    @if ($nominee['phone'])<div class="muted">{{ $nominee['phone'] }}</div>@endif
+                                </div>
+                            @empty
+                                —
+                            @endforelse
                         </td>
                         <td class="num">{{ $money($row['amount']) }}</td>
                         <td>{{ collect($row['stamps'])->implode(', ') ?: '—' }}</td>

@@ -44,6 +44,7 @@ class ProductViewDesignTest extends TestCase
             'is_active' => true,
             'status' => Product::STATUS_AVAILABLE,
             'description' => 'Warm-white dimmable bulb with a low standby draw.',
+            'image' => 'products/smart-led-bulb.jpg',
             'has_variants' => true,
             'moq' => 2,
             'tier_prices' => [
@@ -76,6 +77,8 @@ class ProductViewDesignTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('zz-pd-head', $html);
+        $this->assertStringContainsString('zz-pd-media', $html);
+        $this->assertStringContainsString('smart-led-bulb.jpg', $html);
         $this->assertStringContainsString('zz-pd-facts', $html);
         $this->assertStringContainsString('zz-pd-card', $html);
         $this->assertStringContainsString('zz-pd-fold', $html);
@@ -110,6 +113,8 @@ class ProductViewDesignTest extends TestCase
             ->assertOk()
             ->assertSee('Plain Product')
             ->assertSee('No description.')
+            ->assertSee('zz-pd-media is-missing-image', false)
+            ->assertSee('zz-pd-media-empty', false)
             ->assertDontSee('zz-pd-variants', false);
     }
 }

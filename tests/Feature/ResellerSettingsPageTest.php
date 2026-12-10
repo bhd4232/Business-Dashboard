@@ -46,7 +46,12 @@ class ResellerSettingsPageTest extends TestCase
             'name' => 'bKash', 'account_number' => '01800000000', 'is_active' => true,
         ]);
 
-        $this->get(ResellerSettings::getUrl())->assertOk()->assertSee('Reseller Settings');
+        $this->get(ResellerSettings::getUrl())
+            ->assertOk()
+            ->assertSee('Reseller Settings')
+            ->assertSeeHtml('zz-reseller-settings-page')
+            ->assertSeeHtml('zz-reseller-settings-footer')
+            ->assertSeeHtml('zz-pf-card');
 
         Livewire::test(ResellerSettings::class)
             ->assertFormSet(['reseller_module_enabled' => false, 'reseller_program_enabled' => true])
@@ -78,6 +83,18 @@ class ResellerSettingsPageTest extends TestCase
         $this->assertSame('300.00', $setting->reseller_min_withdrawal);
         $this->assertFalse($setting->reseller_program_enabled);
         $this->assertSame(20, $setting->reseller_subdomain_setup_minutes);
+    }
+
+    public function test_the_header_save_action_saves_the_form(): void
+    {
+        $this->asUser(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
+        Livewire::test(ResellerSettings::class)
+            ->fillForm(['reseller_cost_per_unit' => 21])
+            ->callAction('saveChanges')
+            ->assertNotified('Reseller settings saved');
+
+        $this->assertSame('21.00', $this->company->fresh()->storefrontSetting->reseller_cost_per_unit);
     }
 
     public function test_the_portal_domain_cannot_be_used_by_two_companies(): void

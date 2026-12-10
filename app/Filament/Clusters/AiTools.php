@@ -24,6 +24,16 @@ class AiTools extends NavigationCluster
 
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('AI Tools');
+    }
+
+    public static function getClusterBreadcrumb(): ?string
+    {
+        return __('AI Tools');
+    }
+
     public static function canAccess(): bool
     {
         return static::canAccessClusteredComponents();

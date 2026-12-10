@@ -81,7 +81,7 @@ class EmailInboxMaintenance
             $user = collect([$thread->snoozed_by, $thread->assigned_to])
                 ->filter()
                 ->map(fn ($id) => User::query()->find($id))
-                ->first(fn (?User $user): bool => $user !== null && $this->actions->isStaff($user));
+                ->first(fn (?User $user): bool => $user !== null && $this->actions->isStaff($user) && $user->canOpenEmailMailbox((int) $thread->mailbox_id));
             $body = filled($thread->subject) ? (string) $thread->subject : __('(no subject)');
             $url = EmailInbox::getUrl(['mailbox' => $thread->mailbox_id, 'thread' => $thread->getKey()], panel: 'admin');
             $notifications = app(BusinessNotificationService::class);
@@ -89,7 +89,7 @@ class EmailInboxMaintenance
             if ($user !== null) {
                 $notifications->notifyUser($user, 'email.snooze_due', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey(), 'company_id' => (string) $thread->company_id], $url, __('Open email'));
             } else {
-                $notifications->notifyCompany($company, 'email.snooze_due', 'crm.manage', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'));
+                $notifications->notifyCompany($company, 'email.snooze_due', 'crm.manage', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'), fn (User $user): bool => $user->canOpenEmailMailbox((int) $thread->mailbox_id));
             }
         } catch (Throwable $exception) {
             report($exception);

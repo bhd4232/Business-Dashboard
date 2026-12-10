@@ -1,4 +1,26 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (d), branch `claude/funny-lamport-a3a61v` (CSV of website quotation requests: `WebsiteRequestCsvService`, `WebsiteRequestCsvController`, route `leads.export.website-requests`, `Lead::attentionItem()`, first-response lines on the lead page; website quotation request e-mails: `QuoteRequestEmailService`, `SendQuoteRequestEmailJob`, template `quote.received`, `storefront_settings.quote_alert_emails`, Email Log kinds `quote_request` and `quote_alert`); before it: 2026-11-21, branch `claude/funny-lamport-a3a61v` (`LeadAttachment`, `LeadAttachmentDownloadController`, `leads.submitted_by_customer_id`); before it: 2026-11-19 (website quotation requests: `LeadItem` / `lead_items`, `leads.reference` and the buyer-detail columns, the **Website request** section of the lead page); before it: 2026-11-16 (Quotations admin pilot: four KPI cards, real-status tabs, compact rows/phone cards with Edit + workflow `⋯`, open-card create/edit form with sticky save, and the same list layer on Trash; public quotation page unchanged)
+> Last checked: 2026-11-23 (Email inbox titled/described bilingually; phone conversation toolbar wraps; mailbox workflows unchanged)
+> Last checked: 2026-11-23 (WhatsApp Web login uses compact bridge/channel cards; archive, QR linking, logout, polling and access unchanged)
+> Last checked: 2026-11-23 (Support chat uses compact settings cards and phone chat cards; per-surface settings/access/handoff/limits unchanged)
+> Last checked: 2026-11-23 (Sales automation/follow-ups use compact KPIs/rows/phone cards; metrics, queries, actions and permissions unchanged)
+> Last checked: 2026-11-23 (Email inbox settings uses compact sections/phone actions; mailbox, forwarding, labels, rules, import and AI rules unchanged)
+> Last checked: 2026-11-23 (Email Templates uses compact chip tabs/sections; placeholders, preview, test, custom templates and sending rules unchanged)
+> Last checked: 2026-11-23 (Email delivery uses compact site/provider cards around the existing usage report; all calculations/scope unchanged)
+> Last checked: 2026-11-23 (AI / Team Activity uses compact switch rows/phone cards; filters, polling, labels, CSV and access unchanged)
+> Last checked: 2026-11-23 (Connect WhatsApp App uses compact credential/connect cards; Embedded Signup, secret encryption and superadmin access unchanged)
+> Last checked: 2026-11-23 (Amazon SES uses compact cards/lists; AWS key, identities, tracking, suppression and audit rules unchanged)
+> Last checked: 2026-11-23 (Setup checklist uses compact progress/checklist rows; step hints are InfoTips and Go live/practice rules unchanged)
+> Last checked: 2026-11-23 (AI Inbox Report uses compact KPI cards and phone channel cards; report formulas, periods, scope and access unchanged)
+> Last checked: 2026-11-22 (Unanswered questions uses compact answer rows and phone cards; 30-day AI handover query, FAQ/knowledge creation and permissions unchanged)
+> Last checked: 2026-11-22 (To chase uses compact filters and follow-up rows/phone cards; look-back/source/contacted rules and actions unchanged)
+> Last checked: 2026-11-22 (Needs attention uses compact two-line rows and phone cards; filters/polling/Claim/Done/response target and permissions unchanged)
+> Last checked: 2026-11-22 (Agent Desk uses compact instruction/test/version cards; hints are InfoTips and draft/publish/test/restore rules are unchanged)
+> Last checked: 2026-11-22 (Inbox keeps the exception chat workspace; compact shared header, quiet selected row, phone-safe thread heading and Bangla chrome; polling/messages/composer/AI unchanged)
+> Last checked: 2026-11-22 (Knowledge Base uses compact cards/card-only phone lists; AI lookup, content limits, import, content.delete permission, cache and Trash unchanged)
+> Last checked: 2026-11-22 (Chat Channels use compact cards/card-only phone lists; Meta credentials, Test & Subscribe, uniqueness, Trash/webhook behavior and superadmin access unchanged)
+> Last checked: 2026-11-22 (Quick Replies use compact cards and card-only phone lists; Inbox insertion, active filtering, Trash and permissions unchanged)
+> Last checked: 2026-11-22 (FAQs use compact cards and card-only phone lists; keyword matching, auto-reply and contact-page behavior unchanged)
 > Last checked: 2026-11-16 (Quotations admin pilot: four KPI cards, real-status tabs, compact rows/phone cards with Edit + workflow `⋯`, open-card create/edit form with sticky save, and the same list layer on Trash; public quotation page unchanged)
 > Last checked: 2026-11-05 (Email inbox step 13: the AI answering mail by itself, `EmailAutoReplier`, `AutoReplyEmailJob`; step 11: Suggest reply, `EmailReplySuggester`; CRM → Emails: the email pages are one collapsible row of the CRM menu, `InEmailsMenu`, `NavigationCluster` submenus, old Settings addresses redirect; 2026-11-03: Email inbox Phase 2 step 10: Rules and address suggestions; step 9: Send later; step 8: Snooze and the Trash that empties itself; steps 2-6: the Email page (folders, list, conversation, labels, search, compose window, customer panel, assignee and status) and CRM -> Emails -> Email inbox settings, writing and sending mail with undo send, `email:send-due`; mailboxes, conversations and messages tables, the inbound webhook for the Cloudflare Email Routing Worker, MIME parsing, HTML cleaning, threading and customer matching; CRM → Emails → Email delivery works for any mail service; plan in `docs/email-inbox-plan.md`; earlier: Email Templates, SMS Dashboard, OTPs live 3 minutes at most; 2026-11-03: Order Form AI Fill (a service that reads a pasted customer message for the new-order form, its Integrations tab, the AI client sending no empty tools list, the Groq quick-setup model list))
 > Last checked: 2026-11-09, branch `feature/company-notifications` (notification taps stay in the APK: host-independent admin paths + company-switching open route; super admins receive every company's alerts; the bell/badge/mobile menu are company-scoped by the new `notifications.company_id` and `App\Models\DatabaseNotification`; old bell URLs normalised; phone browsers no longer register web push)
@@ -23,6 +45,8 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | Path | What it does |
 | --- | --- |
 | `app/Models/Lead.php` | Sales lead entity tracking acquisition source, pipeline stage, estimated value, and assigned agent. Soft-deleted (T4b): a lead in Trash gets no broadcast or reminder and is off Needs attention. |
+| `app/Models/LeadItem.php` | One product line a buyer listed on a website quotation request (company-owned): linked product when it is ours, name copied, model, quantity in the buyer's words, unit note. Not priced; staff price it in a Quotation. A lead from a website also carries `reference` (`Q-<year>-<serial>`), `company_name`, `location`, `quantity_note`, `source_page` and the `utm_*` columns. |
+| `app/Models/LeadAttachment.php` | A file a buyer sent with a website quotation request (company-owned): original name cleaned, server-set type, size, random private path; the file is removed with the row. Downloaded by staff through `Http/Controllers/Admin/LeadAttachmentDownloadController.php` (`crm.view`, same company, always a download). `leads.submitted_by_customer_id` links a request to the signed-in website customer. |
 | `app/Models/LeadActivity.php` | Activity timeline recording notes, calls, follow-up tasks, and stage changes per lead. Soft-deleted (T4b); its Trash is a button inside the lead (`HasTrashView`). |
 | `app/Models/AttentionItem.php` | One time a chat or website lead needed a person (Needs attention). A global scope `leadNotInTrash` hides the item of a lead in Trash (T4b). |
 | `app/Models/Conversation.php` | Unified conversation thread grouping customer messages across a specific channel. |
@@ -56,6 +80,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Services/Crm/AiInboxReportService.php` | Compiles AI performance reports (resolution rates, handover counts, customer sentiment). |
 | `app/Services/Crm/AiSetupChecklistService.php` | Audits readiness of AI settings, catalog completeness, and channel credentials. |
 | `app/Services/Crm/KnowledgeBaseService.php` | Searches and retrieves company FAQ knowledge chunks for RAG-assisted answers. A knowledge document in Trash (T7a, `KnowledgeDocument` is soft-deleted, Trash page `TrashedKnowledgeDocuments`) is not searched; the passage cache is cleared on delete and restore. |
+| `app/Filament/Resources/KnowledgeDocuments/KnowledgeDocumentResource.php` | CRUD interface for AI-compatible knowledge base documents (plain text / Markdown); compact rows/phone cards, Active filter, Document card with Import file, Test a question and Restore-first Trash. |
 | `app/Services/Crm/AttentionQueueService.php` | Filters conversations requiring urgent human review due to escalation or negative sentiment. |
 | `app/Services/Crm/ToChaseService.php` | Identifies high-value pending sales conversations requiring proactive customer outreach. |
 | `app/Services/Crm/BroadcastService.php` | Dispatches rate-limited bulk campaigns via Meta Cloud API or SMS. The customer audience skips customers in Trash (`withoutTrashed()`, the query strips global scopes). |
@@ -75,6 +100,9 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Services/SmsTemplateService.php` | Parses template tags and dispatches SMS via configured bulk SMS gateways. |
 | `app/Services/OrderStatusSmsService.php` | Formats and sends automated parcel tracking SMS messages to customers. |
 | `app/Services/EmailTemplateService.php` | The list of emails the owner can write (order stages, codes and reset, IMS news and invitation), their `:placeholders`, built-in wording, saving, rendering to subject + text + escaped HTML, the company's brand (logo, site colour, contact lines) and `mailableOr()`: the owner's template in the branded layout, else the built-in mail unchanged. |
+| `app/Services/WebsiteRequestCsvService.php` | Streams the CSV of the company's website quotation requests (source `website`, not in Trash, newest first, 200 at a time): reference, date, buyer, items, status, assignee, first response and minutes to it (from the Needs attention item), campaign fields, newest shared quotation (number, status, total), message. Every cell goes through `CsvSafe`. |
+| `app/Http/Controllers/Admin/WebsiteRequestCsvController.php` | `GET admin/leads/export/website-requests` (name `leads.export.website-requests`); allowed only when the user may view leads. The **Export website requests (CSV)** button of the Leads list links to it. |
+| `app/Services/QuoteRequestEmailService.php` | The two e-mails of a new website quotation request: the buyer's acknowledgment (Email Templates → Quotation emails, key `quote.received`; no wording = nothing mailed; skipped with a logged reason for no address, opted out, no e-mail account, a repeat) and the alert to the staff addresses in `storefront_settings.quote_alert_emails` (up to five, the Next.js site row; empty = none). Sent through the company's own e-mail account, logged as `quote_request` / `quote_alert`. |
 | `app/Services/OrderStatusEmailService.php` | Emails the customer when an order is placed and at each new stage with the Email Templates wording (blank = nothing), and sends one of the owner's own templates by hand (`sendCustom`). Skips and logs imports, reseller orders, no address, opted out, duplicates. |
 | `app/Services/SmsLogService.php` | Writes the SMS log (queued / sent / failed / skipped + reason), counts messages sent without a row of their own (`other()`, called by `StorefrontNotificationService::sendSms()`) and messages stuck for lack of a queue worker. |
 | `app/Services/SmsUsageService.php` | The SMS dashboard's numbers from the SMS log: counts by result, by kind and by day, SMS parts used and the estimated cost. |
@@ -111,10 +139,11 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Resources/Quotations/Tables/QuotationsTable.php` | Two-line quotation rows, party/valid/total/status columns, Edit primary action, workflow `⋯` menu and expiring filter. |
 | `app/Filament/Resources/Quotations/Schemas/QuotationForm.php` | Quotation → Items → Totals open-card form, with Totals beside Items on desktop. |
 | `app/Filament/Resources/Quotations/Support/QuotationListData.php` | Four Quotations KPI values (open, expiring, converted, total open value) inside ModuleGuard. |
-| `app/Filament/Resources/ConversationChannels/ConversationChannelResource.php` | Channel configuration (Cloud API, Web QR, Messenger, Telegram, SMS). Super Admin only (also its delete and Trash). Trash page `Pages/TrashedConversationChannels.php` (T4b). |
+| `app/Filament/Resources/ConversationChannels/ConversationChannelResource.php` | Channel configuration (Cloud API, Web QR, Messenger, Telegram, SMS); compact rows/phone cards, Chat Channel and Credentials & Webhook Setup cards, diagnostics, Test & Subscribe under `⋯` and Restore-first Trash. Super Admin only (also delete and Trash; `Pages/TrashedConversationChannels.php`, T4b). |
 | `app/Filament/Resources/Broadcasts/BroadcastResource.php` | Marketing broadcast campaign builder with audience filters and scheduling. |
-| `app/Filament/Resources/QuickReplies/QuickReplyResource.php` | Canned response snippet manager with keyboard shortcuts. Trash page `Pages/TrashedQuickReplies.php` (T3); FAQs (`CompanyFaqResource`) have `Pages/TrashedCompanyFaqs.php`. |
-| `app/Filament/Pages/Inbox.php` | Live unified messaging inbox for real-time customer communication. |
+| `app/Filament/Resources/QuickReplies/QuickReplyResource.php` | Canned response snippet manager with compact rows/phone cards, Active filter, card-styled Quick Reply form and Restore-first Trash (`Pages/TrashedQuickReplies.php`, T3); Inbox insertion unchanged. |
+| `app/Filament/Resources/CompanyFaqs/CompanyFaqResource.php` | Customer-facing FAQ manager shared by the storefront contact page and keyword AI replies; compact rows/phone cards, FAQ/Matching form cards, Active filter and Restore-first Trash (`Pages/TrashedCompanyFaqs.php`). |
+| `app/Filament/Pages/Inbox.php` | Live unified messaging inbox for real-time customer communication. Exception layout with the existing three-pane workspace, polling, message log and composer; shared header, quiet selected row, phone-safe thread heading and bilingual chrome only. |
 | `app/Filament/Pages/EmailInbox.php` | CRM -> Email (`admin/crm/email`): folders, labels, conversation list with quick filters, search, bulk actions with Undo, the open conversation, mailbox switcher, phone layout. `crm.view` reads; `crm.manage` changes. Views: `email-inbox.blade.php`, `email-inbox-message.blade.php`; styles `.zz-mail-*` in the admin theme. |
 | `app/Filament/Pages/Concerns/ComposesEmail.php` | The writing half of the Email page: the compose window state (To / Cc / Bcc / subject / editor), `composeNew` / `composeReply` / `composeForward` / `editDraft`, `saveCompose` (autosave), `closeCompose` (an unchanged new draft is thrown away, by a fingerprint of its content), files (`WithFileUploads`), Quick Replies (inserted with the editor's `run-rich-editor-commands`), `sendCompose` / `undoSend` / `deliverDue` / `retryMessage`, internal notes. A second schema `composeForm` holds Filament's `RichEditor`; `composeBodyHtml()` is its HTML. `crm.manage` for everything. View: `email-inbox-compose.blade.php`. |
 | `app/Filament/Pages/Concerns/ManagesEmailConversation.php` | Who a conversation is with and who handles it: `assignThread` / `staff` (active staff with `crm.view` of the company), `setThreadStatus`, the customer panel's data `contact()` (matched customer, orders, spent, balance, WhatsApp / tel / chat links, lead, linked order), `startLead` / `createLeadForThread` (a lead needs a phone), `linkOrder` / `unlinkOrder` (by invoice number). Writing needs `crm.manage`. View: `email-inbox-customer.blade.php`. |
@@ -126,11 +155,11 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Pages/Concerns/SchedulesEmail.php` | Send later in the compose window: `scheduleChoices` (In 1 hour, Tomorrow / In 3 days / Next week at 8:00 in the company zone), `sendLater`, `cancelScheduled` and `sendScheduledNow` (author only), typed time in `scheduleCustom`. A scheduled message has `EmailMessage::STATUS_SCHEDULED`, `send_after` = `sent_at` = the chosen time; `OutboundEmailService::queue($draft, $user, $at)` creates it, `email:send-due` sends it, a failure sends the bell message `email.scheduled_failed`. View: `EmailThreadQuery::VIEW_SCHEDULED`. |
 | `app/Services/Email/Inbox/EmailInboxMaintenance.php`, `app/Console/Commands/WakeSnoozedEmails.php`, `PurgeEmailTrash.php` | The clock-driven work: `email:wake-snoozed` (every minute) brings back snoozed conversations whose time came (unread, bell message to who snoozed it) and `email:purge-trash` (daily 03:40) deletes Trash older than each mailbox's `trash_days` (default 30, 0 = never). Both loop per company. |
 | `app/Filament/Pages/EmailInboxSettings.php` | CRM -> Emails -> Email inbox settings (`admin/crm/email-inbox`, Settings access; the old `admin/settings/email-inbox` redirects): add a mailbox, the forwarding address (shown once; `issueToken`), New token, test mail to the mailbox address, the Connection and Sending cards, the form (name, address, on / off, how mail arrives, site, signature and signature on replies, undo seconds, match customers, load pictures, alert staff) and the company's labels (add, rename, recolour, delete). Address uniqueness per company ignores case. View: `email-inbox-settings.blade.php`; shows `docs/email-inbox/cloudflare-email-worker.js` with a Copy button. |
-| `app/Filament/Pages/AgentDesk.php` | Dedicated queue view for human agents managing assigned chats and order requests. |
-| `app/Filament/Pages/NeedsAttention.php` | Prioritized inbox view showing frustrated customers and unhandled questions. |
-| `app/Filament/Pages/ToChase.php` | Prospect chasing queue tracking customers who showed buying interest without ordering. |
-| `app/Filament/Pages/UnansweredQuestions.php` | Shows questions where the AI had no answer, allowing one-click FAQ creation. |
-| `app/Filament/Pages/AiInboxReport.php` | Analytics dashboard evaluating AI reply quality, deflection rates, and handovers. |
+| `app/Filament/Pages/AgentDesk.php` | Where the owner writes the sales agent instructions, saves/publishes drafts, runs a real-tool test chat and restores earlier versions. Compact page; business rules are in `AiInstructionService` and `AiReplyService`. |
+| `app/Filament/Pages/NeedsAttention.php` | Prioritized queue of AI handovers and website leads, with compact two-line rows and phone cards. Search/filter state, 15-second polling, Open inbox/Open lead, Claim, Done, response target and crm permissions are unchanged. |
+| `app/Filament/Pages/ToChase.php` | Derived prospect chasing queue for carts, unpaid checkouts and leads with no order. Compact filters and follow-up rows/phone cards; the service and mark/undo rules are unchanged. |
+| `app/Filament/Pages/UnansweredQuestions.php` | 30-day queue of questions the AI handed over with no saved answer. Compact rows with customer search and phone cards; Add FAQ / Add knowledge / Open inbox remain the only actions. |
+| `app/Filament/Pages/AiInboxReport.php` | AI inbox analytics with nine existing measures, period switch, reasons and channel breakdown; compact KPI/phone-card presentation only. |
 | `app/Filament/Pages/SmsDashboard.php` | Settings → SMS Dashboard: SMS sent / refused / skipped, parts, estimated cost (price per SMS is set on Integrations → SMS Gateway), the BulkSMSBD balance with a low-balance warning and a recharge link. Needs the manage-settings permission. |
 | `app/Filament/Pages/SalesAutomation.php` | Automation rules manager for follow-up triggers and inactivity timeouts. |
 | `app/Filament/Pages/SalesFollowUps.php` | Monitor for active and completed automated sales follow-up sequences. |
@@ -166,6 +195,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | Path | What it does |
 | --- | --- |
 | `app/Jobs/AutoReplyEmailJob.php` | The AI's turn on one received email (Email inbox step 13), inside the message's company; never retried. |
+| `app/Jobs/SendQuoteRequestEmailJob.php` | Runs `QuoteRequestEmailService::send()` for one lead inside its company's context; never retried. Queued by `StorefrontQuoteRequestController@store` only when there is something to send. |
 | `app/Jobs/SendOrderEmailJob.php` | Mails a customer about their order (`placed` or a stage name) inside the order's company context; never retried. |
 | `app/Mail/TemplatedEmail.php` | The mailable for every email written on Email Templates: subject, escaped HTML body, text body, brand, optional button link and PDF. |
 | `app/Jobs/AiAutoReplyJob.php` | Queued job executing LLM reasoning and sending AI responses to customer chats. |
@@ -185,9 +215,11 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 ### Views
 | Path | What it does |
 | --- | --- |
-| `resources/views/filament/pages/inbox.blade.php` | Real-time chat inbox template with message feed, composer, and customer sidebar. |
-| `resources/views/filament/pages/agent-desk.blade.php` | Streamlined operational desk view for human chat agents. |
-| `resources/views/filament/pages/to-chase.blade.php` | Lead follow-up queue interface. |
+| `resources/views/filament/pages/inbox.blade.php` | Real-time chat inbox template with message feed, composer and customer sidebar; compatible phone thread heading, translated chrome and unchanged Livewire bindings. |
+| `resources/views/filament/pages/agent-desk.blade.php` | Compact Agent Desk editor: Instructions, Test chat and Versions cards; hints in InfoTips, phone-stacked fields and scoped `zz-agent-*` styling. |
+| `resources/views/filament/pages/needs-attention.blade.php`, `resources/views/filament/needs-attention/card.blade.php` | Table wrapper for the Needs attention list layer and its card-only phone item; scoped `zz-attention-*` CSS in the admin theme. |
+| `resources/views/filament/pages/to-chase.blade.php` | Compact To chase filters and follow-up list with source chips, Call/WhatsApp and Mark contacted/Undo; scoped `zz-chase-*` CSS in the admin theme. |
+| `resources/views/filament/pages/unanswered-questions.blade.php`, `resources/views/filament/unanswered-questions/card.blade.php` | Table wrapper for the Unanswered questions list layer and its card-only phone question item; scoped `zz-unanswered-*` CSS in the admin theme. |
 | `resources/views/filament/pages/sales-automation.blade.php` | Multi-tab sales automation and attention queue template. |
 | `resources/views/filament/pages/ai-inbox-report.blade.php` | Analytics dashboard view for AI customer engagement metrics. |
 | `resources/views/filament/pages/whats-app-web-login.blade.php` | QR code scanning screen for linking the Baileys bridge. |
@@ -281,3 +313,15 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 - `16_AI_INBOX_CONTROL_PLANE_PLAN.md` — Complete plan for the AI Inbox Control Plane, queues, and handover rules.
 - `docs/whatsapp-web-rules.md` — Safety invariants, Meta legal constraints, and bridge operational rules.
 - `docs/CRM_AI_SALES_AUDIT_2026-09-09.md` — Comprehensive sales qualification and conversation audit findings.
+
+
+## Leads pilot (2026-11-17)
+
+- `app/Filament/Resources/Leads/Tables/LeadsTable.php` — real-status tabs, compact rows, View/Edit/Convert actions and phone cards.
+- `app/Filament/Resources/Leads/Schemas/LeadForm.php` / `LeadInfolist.php` — open-card form and identity/facts view; existing activity/quotation relations remain.
+
+
+## Broadcasts pilot (2026-11-17)
+
+- `app/Filament/Resources/Broadcasts/Tables/BroadcastsTable.php` — compact rows/phone card, Edit primary, build/test/send `⋯`.
+- `app/Filament/Resources/Broadcasts/Schemas/BroadcastForm.php` and recipients relation cards; audience/messaging rules unchanged.

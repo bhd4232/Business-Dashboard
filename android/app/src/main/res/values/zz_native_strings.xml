@@ -6,4 +6,5 @@
     <string name="zz_download_started">Download started. Tap the notification to open the file.</string>
     <string name="zz_download_failed">The file could not be downloaded.</string>
     <string name="zz_download_blocked">Files can only be downloaded from ZamZam.</string>
+    <string name="zz_download_open_failed">No app on this phone can open the file. It is in Downloads.</string>
 </resources>

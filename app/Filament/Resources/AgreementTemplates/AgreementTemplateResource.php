@@ -12,15 +12,18 @@ use App\Models\AgreementTemplate;
 use App\Services\AgreementService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -91,17 +94,23 @@ class AgreementTemplateResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Select::make('kind')
-                ->label(__('For'))
-                ->options(collect(AgreementTemplate::KINDS)->map(fn (string $label): string => __($label))->all())
-                ->required()
-                ->disabledOn('edit'),
-            TextInput::make('title')->label(__('Title'))->required()->maxLength(255),
-            Textarea::make('body')
-                ->label(__('Agreement text'))
-                ->infoTip(__('Paste the agreement exactly as it should be read. The portal shows it as written, line by line.'))
-                ->required()
-                ->rows(20),
+            Section::make(__('Agreement'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
+                    Select::make('kind')
+                        ->label(__('For'))
+                        ->options(collect(AgreementTemplate::KINDS)->map(fn (string $label): string => __($label))->all())
+                        ->required()
+                        ->disabledOn('edit'),
+                    TextInput::make('title')->label(__('Title'))->required()->maxLength(255),
+                    Textarea::make('body')
+                        ->label(__('Agreement text'))
+                        ->infoTip(__('Paste the agreement exactly as it should be read. The portal shows it as written, line by line.'))
+                        ->required()
+                        ->rows(14)
+                        ->columnSpanFull(),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
@@ -110,35 +119,35 @@ class AgreementTemplateResource extends Resource
         return $table
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('kind')->label(__('For'))->formatStateUsing(fn (string $state): string => AgreementTemplate::kindLabel($state)),
-                TextColumn::make('title')->label(__('Title'))->wrap(),
+                TextColumn::make('title')
+                    ->label(__('Title'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (AgreementTemplate $record): string => AgreementTemplate::kindLabel($record->kind))
+                    ->wrap(),
                 TextColumn::make('version')->label(__('Version')),
-                TextColumn::make('published_at')->label(__('Published'))->dateTime()->placeholder(__('Draft')),
+                TextColumn::make('published_at')
+                    ->label(__('Published'))
+                    ->badge()
+                    ->state(fn (AgreementTemplate $record): string => $record->isPublished() ? __('Published') : __('Draft'))
+                    ->color(fn (AgreementTemplate $record): string => $record->isPublished() ? 'success' : 'warning')
+                    ->description(fn (AgreementTemplate $record): ?string => $record->published_at?->format('d M Y H:i')),
                 TextColumn::make('acceptances_count')->label(__('Accepted by'))->counts('acceptances'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.agreement-templates.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
-                EditAction::make(),
-                Action::make('publish')
-                    ->label(__('Publish'))
-                    ->icon(Heroicon::OutlinedCheckBadge)
-                    ->color('success')
-                    ->visible(fn (AgreementTemplate $record): bool => static::canManage() && ! $record->isPublished())
-                    ->requiresConfirmation()
-                    ->modalDescription(__('After publishing, the text cannot be changed, and every investor (or partner) is asked to accept it in the portal.'))
-                    ->action(function (AgreementTemplate $record): void {
-                        try {
-                            app(AgreementService::class)->publish($record, auth()->user());
-                        } catch (ValidationException $exception) {
-                            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
-
-                            return;
-                        }
-
-                        Notification::make()->success()->title(__('Agreement published'))->send();
-                    }),
+                EditAction::make()
+                    ->button()
+                    ->color('primary')
+                    ->visible(fn (AgreementTemplate $record): bool => static::canEdit($record)),
                 Action::make('newVersion')
                     ->label(__('New version'))
                     ->icon(Heroicon::OutlinedDocumentDuplicate)
+                    ->color('primary')
+                    ->button()
                     ->visible(fn (AgreementTemplate $record): bool => static::canManage() && $record->isPublished())
                     ->action(function (AgreementTemplate $record) {
                         $copy = AgreementTemplate::query()->create([
@@ -151,6 +160,30 @@ class AgreementTemplateResource extends Resource
 
                         return redirect(static::getUrl('edit', ['record' => $copy]));
                     }),
+                ActionGroup::make([
+                    Action::make('publish')
+                        ->label(__('Publish'))
+                        ->icon(Heroicon::OutlinedCheckBadge)
+                        ->color('success')
+                        ->visible(fn (AgreementTemplate $record): bool => static::canManage() && ! $record->isPublished())
+                        ->requiresConfirmation()
+                        ->modalDescription(__('After publishing, the text cannot be changed, and every investor (or partner) is asked to accept it in the portal.'))
+                        ->action(function (AgreementTemplate $record): void {
+                            try {
+                                app(AgreementService::class)->publish($record, auth()->user());
+                            } catch (ValidationException $exception) {
+                                Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                                return;
+                            }
+
+                            Notification::make()->success()->title(__('Agreement published'))->send();
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (AgreementTemplate $record): bool => static::canManage() && ! $record->isPublished()),
             ]);
     }
 

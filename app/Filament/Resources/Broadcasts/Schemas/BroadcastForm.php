@@ -28,6 +28,8 @@ class BroadcastForm
             ->columns(1)
             ->components([
                 Section::make(__('Broadcast'))
+                    ->icon('heroicon-o-megaphone')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -62,6 +64,8 @@ class BroadcastForm
                     ->columns(2),
 
                 Section::make(__('Message'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->infoTip(__('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.'))
                     ->schema([

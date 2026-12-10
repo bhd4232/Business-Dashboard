@@ -125,6 +125,8 @@ class ImsOfficePanelProvider extends PanelProvider
                     Route::get('investment-documents/{document}/download', InvestmentDocumentDownloadController::class)->whereNumber('document')->name('investment-documents.download');
                     Route::get('investor-security-instruments/{instrument}/contract', InvestorContractDownloadController::class)->whereNumber('instrument')->name('investor-security-instruments.contract');
                     Route::get('settlement-payouts/{payout}/report', [InvestmentReportController::class, 'investorPayout'])->whereNumber('payout')->name('investments.reports.investor-payout');
+                    Route::get('projects/{project}/profit-share', [InvestmentReportController::class, 'profitShare'])->whereNumber('project')->name('investments.reports.profit-share');
+                    Route::get('projects/{project}/profit-share/investors/{investor}', [InvestmentReportController::class, 'profitShareInvestor'])->whereNumber(['project', 'investor'])->name('investments.reports.profit-share-investor');
                     Route::get('projects/{project}/register', [InvestmentReportController::class, 'projectRegister'])->whereNumber('project')->name('investments.reports.project-register');
                     Route::get('investor-portal/investors/{investor}/open', [InvestorPortalOpenController::class, 'investor'])->whereNumber('investor')->middleware('throttle:30,1')->name('investor-portal.open-investor');
                     Route::get('investor-portal/channel-partners/{partner}/open', [InvestorPortalOpenController::class, 'partner'])->whereNumber('partner')->middleware('throttle:30,1')->name('investor-portal.open-partner');
@@ -135,6 +137,11 @@ class ImsOfficePanelProvider extends PanelProvider
                     Route::get('project-reports/{report}/pdf', [ImsOfficeFileController::class, 'projectReport'])->whereNumber('report')->name('project-report');
                 });
             })
+            ->renderHook(
+                \Filament\Tables\View\TablesRenderHook::TOOLBAR_START,
+                fn (): View => view('filament.investors.list-toolbar', ['projects' => InvestorResource::projectFilterOptions(), 'groups' => InvestorResource::groupFilterOptions()]),
+                scopes: \App\Filament\Resources\Investors\Pages\ListInvestors::class,
+            )
             ->renderHook(PanelsRenderHook::BODY_START, fn (): View => view('filament.ims.icon-rail', ['rail' => OfficeNavigation::rail()]))
             // Phones and tablets: the bottom tab bar with its sheets (DESIGN.md §6.2).
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View => view('filament.ims.office.mobile-nav'))

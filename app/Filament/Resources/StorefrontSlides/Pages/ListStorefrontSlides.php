@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StorefrontSlides\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\StorefrontSlides\StorefrontSlideResource;
 use App\Models\StorefrontSetting;
@@ -11,17 +12,35 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 
 class ListStorefrontSlides extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = StorefrontSlideResource::class;
+
+    public function getTitle(): string
+    {
+        return __('Hero Slides');
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
+    }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->paginationDisplayAction(),
             TrashedRecords::linkAction(StorefrontSlideResource::class),
-            CreateAction::make(),
+            $this->paginationDisplayAction(),
+            CreateAction::make()
+                ->label(__('New hero slide'))
+                ->extraAttributes(['data-header-pinned' => true]),
         ];
     }
 

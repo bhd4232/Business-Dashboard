@@ -12,7 +12,6 @@ use App\Services\CourierManager;
 use App\Services\CourierService;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -20,10 +19,9 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -49,79 +47,19 @@ class CourierBookingResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['order.customer', 'provider']))
-            ->columns([
-                TextColumn::make('tracking_id')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('provider_reference')
-                    ->label(__('Consignment ID'))
-                    ->searchable()
-                    ->toggleable(),
-                TextColumn::make('order.order_number')
-                    ->label(__('Invoice'))
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('recipient_name')
-                    ->searchable(),
-                TextColumn::make('provider.name')
-                    ->label(__('Provider')),
-                TextColumn::make('cod_amount')
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable(),
-                TextColumn::make('delivery_fee_charged')
-                    ->label(__('Delivery Fee'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('delivery_cost')
-                    ->label(__('Courier Cost'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('cod_charge_amount')
-                    ->label(__('COD Charge'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('margin')
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-')
-                    ->color(fn (?string $state): ?string => $state === null ? null : ((float) $state >= 0 ? 'success' : 'danger'))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('status')
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
-                    ->color(fn (?string $state): string => self::statusColor($state))
-                    ->sortable(),
-                TextColumn::make('booked_at')
-                    ->dateTime()
-                    ->sortable(),
-            ])
-            ->filters([
-                SelectFilter::make('status')
-                    ->options(Lang::map(CourierBooking::STATUSES))
-                    ->multiple(),
-                SelectFilter::make('courier_provider_id')
-                    ->label(__('Provider'))
-                    ->relationship('provider', 'name'),
-            ])
-            ->recordActions([
-                ViewAction::make(),
-                self::statusAction(),
-                self::syncSteadfastAction(),
-                self::requestReturnAction(),
-                self::trackAction(),
-                self::labelAction(),
-                self::cancelAction(),
-            ]);
+        return \App\Filament\Resources\CourierBookings\Tables\CourierBookingsTable::configure($table);
+
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
+            View::make('filament.courier-bookings.view-head')->columnSpanFull(),
+            View::make('filament.courier-bookings.view-facts')->columnSpanFull(),
+
             Section::make(__('Booking'))
+                ->icon('heroicon-o-clipboard-document-check')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextEntry::make('tracking_id'),
@@ -139,6 +77,8 @@ class CourierBookingResource extends Resource
                 ->columns(2),
 
             Section::make(__('Delivery Economics'))
+                ->icon('heroicon-o-calculator')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextEntry::make('delivery_fee_charged')->label(__('Delivery Fee'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
@@ -153,6 +93,8 @@ class CourierBookingResource extends Resource
                 ->collapsible(),
 
             Section::make(__('Status Logs'))
+                ->icon('heroicon-o-arrow-path')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('statusLogs')

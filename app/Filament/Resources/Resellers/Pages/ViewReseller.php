@@ -31,9 +31,9 @@ class ViewReseller extends ViewRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
             ResellerPortalOpenAction::make(),
-            ResellerPasswordActions::setPassword(),
-            ResellerPasswordActions::emailResetLink(),
-            EditAction::make(),
+            ResellerPasswordActions::setPassword()->color('gray'),
+            ResellerPasswordActions::emailResetLink()->color('gray'),
+            EditAction::make()->color('primary'),
         ];
     }
 }

@@ -6,4 +6,5 @@
     <string name="zz_download_started">ডাউনলোড শুরু হয়েছে। ফাইল খুলতে নোটিফিকেশনে ট্যাপ করুন।</string>
     <string name="zz_download_failed">ফাইলটি ডাউনলোড করা যায়নি।</string>
     <string name="zz_download_blocked">শুধু ZamZam থেকে ফাইল ডাউনলোড করা যায়।</string>
+    <string name="zz_download_open_failed">ফাইলটি খোলার মতো অ্যাপ এই ফোনে নেই। ফাইলটি Downloads-এ আছে।</string>
 </resources>

@@ -1,4 +1,12 @@
 # Storefront (Blade)
+> Last checked: 2026-12-10 (later: a reseller store's own About us / Privacy policy / Contact us pages: `Support/ResellerStorePages.php`, `storefront/pages/reseller.blade.php`, routes `storefront.reseller_store.pages.show` / `.contact`, `StorefrontSetting::forResellerStore()` applied in `StorefrontThemeRegistry::page()`); 2026-12-10 (paid checkout with no order: `storefront:recover-paid-checkouts`, `StorefrontPaymentService::recover()`, Payments list columns/action, PayStation IPN `POST /webhooks/paystation`; reseller-store advance switch `StorefrontCheckoutService::advanceApplies()`)
+> Last checked: 2026-11-23 (d), branch `claude/funny-lamport-a3a61v` (`storefront_settings.quote_alert_emails` and `StorefrontSetting::quoteAlertAddresses()`, edited on the Next.js row); before it: 2026-11-23 (b), branch `claude/funny-lamport-a3a61v` (Site → Website content gained **Blog posts**: model `StorefrontBlogPost`, `Filament\Resources\StorefrontBlogPosts`, `BanglaCompanion::markdown()`); before it: 2026-11-23, branch `claude/funny-lamport-a3a61v` (Site → Website content gained **Projects**: model `StorefrontProject`, `Filament\Resources\StorefrontProjects`); before it: 2026-11-22 (evening), branch `claude/funny-lamport-a3a61v` (Site → **Website content**: testimonials, FAQ, statistics, certificates, partners; models `Storefront{Testimonial,Faq,Stat,Certification,Partner}`, `ListedOnWebsite`, `ManagesWebsiteContent`, `InWebsiteContentMenu`). Earlier the same day: (Next.js row: new **Website Content** tab, `NextjsContentSections`; new `storefront_settings` columns for tagline, address, phone lines, process steps, closing call to action, about, business photos, Google links, warranty statements)
+> Last checked: 2026-11-22 (Storefront Settings list uses compact site rows/phone cards; the section-navigation create/edit page, site-type/readiness/domain rules, settings fields, Preview/Open and permissions are unchanged)
+> Last checked: 2026-11-22 (Payment Methods list/form/Trash use compact cards; type/name rules, COD/gateway uniqueness, sort reorder, reseller filtering, checkout visibility and permissions unchanged)
+> Last checked: 2026-11-22 (Storefront Pages list/form/Trash use compact cards and cover thumbnails; site scope, publishing/slug/SEO, rich content, delete/restore and permissions unchanged)
+> Last checked: 2026-11-22 (Hero Slides list/form/Trash use compact cards and cover thumbnails; theme/template/site scope, image specs, scheduling, pagination display, delete/restore and permissions unchanged)
+> Last checked: 2026-11-22 (Homepage Carousels list/form/Trash use compact cards; no product visibility, ordering or permission change)
+> Last checked: 2026-11-17 (Storefront Complaints pilot: status tabs, compact rows/phone cards, read-only complaint + resolution cards; rules unchanged)
 > Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store; a reseller store has its own footer `partials/reseller-footer`, banner `partials/reseller-banner` and colour from `customers.reseller_*`, 2026-11-07) ; before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-20, commit 0e5316d
 
 ## What it does
@@ -21,6 +29,8 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | --- | --- |
 | `app/Models/StorefrontSetting.php` | Tenant storefront configuration for design, site type, payment keys, delivery fees, and Meta CAPI. |
 | `app/Models/StorefrontSlide.php` | Promotional carousel slides with responsive desktop and mobile image banners. Soft-deleted (T3); the cached slide list is cleared on delete and on restore. |
+| `app/Models/StorefrontTestimonial.php`, `StorefrontFaq.php`, `StorefrontStat.php`, `StorefrontCertification.php`, `StorefrontPartner.php`, `StorefrontProject.php`, `StorefrontBlogPost.php` | The website's content lists (Noor Solar move, steps 5a to 5c; a blog post has `is_published` + `published_at` instead of `is_active` + `sort_order`, Markdown `content`, comma-separated `tags`, scope `live()` = published, newest first; a project also has a `slug`, unique per company and kept while the project is in Trash, normalised on save): company-owned, soft-deleting, `is_active` + `sort_order`, Bangla versions in `translations` (a partner has none), a save tells the website. Shared scopes in `app/Models/Concerns/ListedOnWebsite.php` (`active()`, `inWebsiteOrder()`). |
+| `app/Filament/Resources/Storefront{BlogPosts,Projects,Testimonials,Faqs,Stats,Certifications,Partners}/` | The seven screens under Site → Website content (`StorefrontProjectResource`, `StorefrontTestimonialResource` …, each with List / Create / Edit / Trashed pages). Shared rules in `app/Filament/Concerns/ManagesWebsiteContent.php` (settings managers edit, Super Admins delete; picture upload; Active and sort fields) and `InWebsiteContentMenu.php` (the sidebar group). |
 | `app/Models/StorefrontPage.php` | Custom CMS content pages (Terms, Privacy Policy, About Us, Refund Policy). Soft-deleted (T3): a page in Trash keeps its slug. |
 | `app/Models/StorefrontPayment.php` | Online gateway transaction records tracking payment ID, gateway fee, and verification status. |
 | `app/Models/StorefrontPaymentMethod.php` | Configurable payment methods (COD, bKash manual, Nagad manual, bank deposit). Soft-deleted (T3): not offered while in Trash, still named on old orders (`StorefrontPayment::paymentMethod()` is `withTrashed()`); a company's single COD / gateway row still counts while in Trash. |
@@ -69,6 +79,10 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | `app/Support/StorefrontProductPage.php` | Prepares product specs, gallery images, and reviews for product detail views. |
 | `app/Support/StorefrontSchema.php` | Generates JSON-LD schema markup (Product, Organization, BreadcrumbList). |
 | `app/Support/StorefrontSeo.php` | Injects OpenGraph, Twitter card, and canonical meta tags into HTML heads. |
+| `app/Filament/Resources/StorefrontSettings/Schemas/NextjsContentSections.php` | The Next.js row's **Website Content** tab (company details and phone lines, How it works, Closing call to action, About us, Business photos, Google business, Warranty and support statements); every text through `BanglaCompanion::pair()`, list items keep their Bangla text inside the item. Hidden on a Blade row (`sectionAppliesToSite`). |
+| `app/Support/StorefrontApi/StorefrontWebsiteContent.php` | Shapes those settings for `GET /site` → `content` and `contact` (visitor's language, empty items dropped, photo slots limited to `StorefrontSetting::BUSINESS_PHOTO_SLOTS`, only the company's own files become links). |
+| `app/Support/StorefrontApi/PhoneDisplay.php` | A phone number as `+880 1728-714614`, as a `tel:` number and as `wa.me` digits. |
+| `app/Support/Locale/TranslatedText.php` | The text of one item of a JSON list in the visitor's language (item text, else its `translations.<field>.<locale>`, same fallback as `HasTranslations`). |
 | `app/Support/StorefrontSiteDesign.php` | Validates home page block schemas, colors, and typography settings. |
 | `app/Support/StorefrontSitemap.php` | Generates dynamic XML sitemaps for products, categories, and content pages. |
 | `app/Support/StorefrontThemeRegistry.php` | Resolves and registers available theme view namespaces. |
@@ -79,10 +93,10 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | Path | What it does |
 | --- | --- |
 | `app/Filament/Clusters/Storefront.php` | Navigation cluster grouping storefront settings, slides, pages, and payments. |
-| `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php` | Configuration resource for branding, themes, payment credentials, and policies. |
-| `app/Filament/Resources/StorefrontSlides/StorefrontSlideResource.php` | Manages hero carousel banners and promotional slides. Trash page `Pages/TrashedStorefrontSlides.php` (T3). |
-| `app/Filament/Resources/StorefrontPages/StorefrontPageResource.php` | CMS editor for custom content pages with rich text formatting. Trash page `Pages/TrashedStorefrontPages.php` (T3). |
-| `app/Filament/Resources/StorefrontPaymentMethods/StorefrontPaymentMethodResource.php` | Manages manual payment instructions (bKash/Nagad merchant accounts). Trash page `Pages/TrashedStorefrontPaymentMethods.php` (T3). |
+| `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php` | Configuration resource for branding, themes, payment credentials, and policies; compact site list with phone cards, domain/readiness summary, Preview/Open under `⋯`, and the section-navigation create/edit page. |
+| `app/Filament/Resources/StorefrontSlides/StorefrontSlideResource.php` | Manages hero carousel banners and promotional slides; compact rows with cover thumbnails, card-only phone banners, Slide/Images/Content/Schedule form cards, pagination display action and Restore-first Trash. |
+| `app/Filament/Resources/StorefrontPages/StorefrontPageResource.php` | CMS editor for custom content pages with rich text formatting; compact rows with cover thumbnails, card-only phone pages, Page/Cover image/Content/SEO form cards and Restore-first Trash (`Pages/TrashedStorefrontPages.php`, T3). |
+| `app/Filament/Resources/StorefrontPaymentMethods/StorefrontPaymentMethodResource.php` | Manages manual payment instructions (bKash/Nagad merchant accounts); compact rows/phone cards, Payment Method / Manual transfer details form cards, Type/Active filters, sort reorder and Restore-first Trash (`Pages/TrashedStorefrontPaymentMethods.php`, T3). |
 | `app/Filament/Resources/StorefrontPayments/StorefrontPaymentResource.php` | Transaction log of all online and manual payment attempts. |
 | `app/Filament/Resources/StorefrontComplaints/StorefrontComplaintResource.php` | Customer support complaint inbox with status resolution actions. |
 | `app/Filament/Resources/StorefrontCartRecords/StorefrontCartRecordResource.php` | Abandoned cart monitor displaying cart values, items, and customer phone numbers. |
@@ -123,6 +137,7 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | `app/Jobs/SendStorefrontMetaRecoveredJob.php` | Tracks when an abandoned cart customer returns and completes checkout. |
 | `app/Console/Commands/SendAbandonedCartReminders.php` | Scheduled hourly job sending SMS recovery discount links to abandoned cart visitors. |
 | `app/Console/Commands/RetryStorefrontMetaEvents.php` | Scheduled job running every 10 minutes to process queued Meta events. |
+| `app/Console/Commands/RecoverPaidCheckouts.php` | `storefront:recover-paid-checkouts` (every 5 minutes): asks the gateway again about checkout payments with no order (last 48 h) and places the order when the money is there. |
 | `app/Console/Commands/SeedDefaultFooterBlocks.php` | Seeds standard footer blocks for newly created storefront sites. |
 
 ### Views
@@ -216,3 +231,12 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 - `STOREFRONT_REDESIGN_PLAN.md` — Theme system design and layout block schemas.
 - `06_PAYSTATION_MULTI_COMPANY_GATEWAY_PLAN.md` — PayStation gateway integration architecture.
 - `docs/storefront-go-live.md` — Checklist for going live with Blade storefronts.
+- **Website Content columns (2026-11-22):** `storefront_settings` also holds `tagline`, `contact_address`, `contact_lines` (JSON), `hero_secondary_cta_label`, `process_headline`, `process_subheadline`, `process_steps` (JSON), `closing_cta_headline`, `closing_cta_subheadline`, `about_headline`, `about_body`, `business_photos` (JSON), `google_business_profile_url`, `google_review_url`, `google_maps_url`, `google_place_id`, `warranty_manufacturer_text`, `warranty_support_text`, `warranty_claim_text`; their Bangla text is in `translations`. Only the Next.js row uses them. Old-setting map: `docs/noor-solar-website-settings-map.md`.
+
+- Storefront Complaints: `app/Filament/Resources/StorefrontComplaints/Tables/StorefrontComplaintsTable.php` and `resources/views/filament/storefront-complaints/list-card.blade.php`.
+
+## Homepage Carousels pilot (2026-11-22)
+
+- `ProductCarouselResource`, `ListProductCarousels`, `TrashedProductCarousels` — shared list layer, pinned New carousel, Active filter, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `ProductCarouselResource` form — Carousel and Products cards, responsive columns, resolved product names and shared sticky save; existing InfoTips and product visibility rules unchanged.
+- `resources/views/filament/product-carousels/list-card.blade.php` and `zz-carousel-*` CSS — phone cards. No model, service, route, visibility, ordering, Trash or permission change.

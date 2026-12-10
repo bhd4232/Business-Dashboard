@@ -459,6 +459,33 @@ class WhatsAppWebArchiveTest extends TestCase
         Queue::assertPushed(RefreshWhatsAppWebNamesJob::class, fn (RefreshWhatsAppWebNamesJob $job): bool => $job->channelId === $this->channel->id);
     }
 
+    public function test_the_login_page_uses_compact_cards_and_bilingual_help(): void
+    {
+        $this->openPageAsAdminWithBridgeSaved();
+
+        Http::fake([
+            'bridge.test/sessions/*' => Http::response(['id' => 'web-test-session', 'status' => 'connected', 'qr' => null, 'phone' => '8801711000000', 'history_progress' => 100], 200),
+        ]);
+
+        Livewire::test(WhatsAppWebLogin::class)
+            ->assertOk()
+            ->assertSee('Sales WhatsApp')
+            ->assertSeeHtml('zz-wa-web-page')
+            ->assertSeeHtml('zz-wa-callout')
+            ->assertSeeHtml('zz-wa-how')
+            ->assertSeeHtml('zz-wa-form')
+            ->assertSeeHtml('zz-wa-facts')
+            ->assertSeeHtml('zz-wa-channel');
+
+        $this->app->setLocale('bn');
+        Livewire::test(WhatsAppWebLogin::class)
+            ->assertOk()
+            ->assertSee(__('Read-only connection'))
+            ->assertSee(__('Bridge connection'))
+            ->assertSee(__('Link a WhatsApp number'));
+        $this->app->setLocale('en');
+    }
+
     public function test_the_inbox_plays_video_and_audio_and_explains_a_file_that_was_not_saved(): void
     {
         Storage::fake(app(CompanyStorageService::class)->privateDiskName());

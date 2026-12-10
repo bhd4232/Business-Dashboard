@@ -29,6 +29,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -82,6 +83,26 @@ class ImageGeneration extends Page
 
     /** Per-request memo so one render does not query the same 12 rows three times. */
     private ?Collection $recentGenerationsCache = null;
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-image-gen-page'];
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('Image Generation');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Create product shots, ad creatives and offer banners from a prompt.');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Image Generation');
+    }
 
     public static function canAccess(): bool
     {
@@ -190,14 +211,14 @@ class ImageGeneration extends Page
                     ->native(false),
                 Select::make('aspect_ratio')
                     ->label(__('Aspect ratio'))
-                    ->options(collect(GeneratedImage::ASPECT_RATIOS)->map(fn (array $r): string => $r['label'])->all())
+                    ->options(collect(GeneratedImage::ASPECT_RATIOS)->map(fn (array $r): string => __($r['label']))->all())
                     ->default(GeneratedImage::DEFAULT_ASPECT_RATIO)
                     ->required()
                     ->native(false),
                 Select::make('variations')
                     ->label(__('How many images?'))
                     ->options(collect(range(1, GeneratedImage::MAX_VARIATIONS))
-                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? '1 image' : "{$n} images"])
+                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? __('1 image') : __(':count images', ['count' => $n])])
                         ->all())
                     ->default(1)
                     ->required()
@@ -216,6 +237,8 @@ class ImageGeneration extends Page
 
                 FileUpload::make('reference_image')
                     ->label(__('Start from an image (optional)'))
+                    ->imagePreviewHeight('64')
+                    ->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>'))
                     ->infoTip(__('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.'))
                     ->image()
                     ->tap(static::browserImagePrecompression())
@@ -227,7 +250,6 @@ class ImageGeneration extends Page
                     ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
                     ->saveUploadedFileUsing(static::optimizeImageUpload())
                     ->visible(fn (): bool => $this->canEditImages())
-                    ->live()
                     ->columnSpanFull(),
                 Select::make('reference_operation')
                     ->label(__('What to do with it'))
@@ -240,9 +262,9 @@ class ImageGeneration extends Page
                 Select::make('reference_strength')
                     ->label(__('How much to change'))
                     ->options([
-                        'subtle' => 'Subtle — keep it close to the original',
+                        'subtle' => __('Subtle — keep it close to the original'),
                         'balanced' => __('Balanced'),
-                        'strong' => 'Strong — reinterpret freely',
+                        'strong' => __('Strong — reinterpret freely'),
                     ])
                     ->default('balanced')
                     ->native(false)
@@ -763,9 +785,9 @@ class ImageGeneration extends Page
                     ->required()
                     ->default('balanced')
                     ->options([
-                        'subtle' => 'Subtle — keep it close to the original',
+                        'subtle' => __('Subtle — keep it close to the original'),
                         'balanced' => __('Balanced'),
-                        'strong' => 'Strong — reinterpret freely',
+                        'strong' => __('Strong — reinterpret freely'),
                     ]),
                 Select::make('variations')
                     ->label(__('How many images?'))
@@ -773,7 +795,7 @@ class ImageGeneration extends Page
                     ->required()
                     ->default(1)
                     ->options(collect(range(1, GeneratedImage::MAX_VARIATIONS))
-                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? '1 image' : "{$n} images"])
+                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? __('1 image') : __(':count images', ['count' => $n])])
                         ->all()),
             ])
             ->action(function (array $arguments, array $data): void {
@@ -834,8 +856,8 @@ class ImageGeneration extends Page
     public function referenceOperationOptions(): array
     {
         return collect([
-            GeneratedImage::OPERATION_IMAGE_TO_IMAGE => 'Reimagine it from my prompt',
-            GeneratedImage::OPERATION_BACKGROUND_REMOVAL => 'Just remove its background',
+            GeneratedImage::OPERATION_IMAGE_TO_IMAGE => __('Reimagine it from my prompt'),
+            GeneratedImage::OPERATION_BACKGROUND_REMOVAL => __('Just remove its background'),
         ])
             ->filter(fn (string $label, string $operation): bool => $this->configuredProfileSupporting($operation) !== null)
             ->all();

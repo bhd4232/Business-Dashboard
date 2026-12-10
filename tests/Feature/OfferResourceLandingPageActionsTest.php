@@ -54,6 +54,39 @@ class OfferResourceLandingPageActionsTest extends TestCase
         );
     }
 
+    public function test_offers_list_and_forms_use_the_compact_cards(): void
+    {
+        $company = $this->company(['domain' => 'offers-pilot.example.test', 'domain_verified' => true]);
+        $offer = $this->offer($company, Offer::STATUS_PUBLISHED);
+        $this->actingAs($this->superAdmin($company))
+            ->withSession(['current_company_id' => $company->getKey()]);
+
+        $this->get(OfferResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee($offer->title)
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-offer-card', false)
+            ->assertSee(__('New offer'));
+
+        $this->get(OfferResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee(__('Offer'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $this->get(OfferResource::getUrl('edit', ['record' => $offer]))
+            ->assertOk()
+            ->assertSee(__('Save changes'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $offer->delete();
+
+        $this->get(OfferResource::getUrl('trash'))
+            ->assertOk()
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-offer-card', false)
+            ->assertSee(__('Restore'));
+    }
+
     public function test_edit_offer_page_hides_open_page_for_a_draft_offer_but_always_shows_preview(): void
     {
         $company = $this->company(['domain' => 'zamzamgadgetbd.com', 'domain_verified' => true]);

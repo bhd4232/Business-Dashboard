@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Purchases\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Models\Purchase;
@@ -14,6 +15,11 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +27,8 @@ use App\Support\Lang;
 
 class ListPurchases extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = PurchaseResource::class;
 
     protected function getHeaderActions(): array
@@ -126,5 +134,39 @@ class ListPurchases extends ListRecords
 
                 $notification->send();
             });
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            View::make('filament.purchases.list-kpis'),
+            $this->getTabsContentComponent(),
+            EmbeddedTable::make(),
+        ]);
+    }
+
+    public function getTabs(): array
+    {
+        $all = Purchase::query();
+        $transit = array_values(array_diff(Purchase::FLOW, [Purchase::STATUS_RECEIVED]));
+
+        return [
+            'all' => Tab::make(__('All'))->badge((clone $all)->count()),
+            'draft' => Tab::make(__('Draft'))
+                ->badge((clone $all)->where('status', Purchase::STATUS_DRAFT)->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', Purchase::STATUS_DRAFT)),
+            'transit' => Tab::make(__('In transit'))
+                ->badge((clone $all)->whereIn('status', $transit)->count())
+                ->badgeColor('info')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', $transit)),
+            'received' => Tab::make(__('Received'))
+                ->badge((clone $all)->where('status', Purchase::STATUS_RECEIVED)->count())
+                ->badgeColor('success')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', Purchase::STATUS_RECEIVED)),
+            'cancelled' => Tab::make(__('Cancelled'))
+                ->badge((clone $all)->where('status', Purchase::STATUS_CANCELLED)->count())
+                ->badgeColor('danger')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', Purchase::STATUS_CANCELLED)),
+        ];
     }
 }

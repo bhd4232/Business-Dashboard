@@ -38,6 +38,11 @@ class CreateStorefrontSetting extends CreateRecord
         $this->normalizeActiveSection();
     }
 
+    public function getTitle(): string
+    {
+        return __('New site');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

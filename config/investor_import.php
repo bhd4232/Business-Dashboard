@@ -32,6 +32,13 @@ return [
         'nominee_phone' => ['nominee phone', 'nominee mobile', 'nominee phone number', 'নমিনির মোবাইল', 'নমিনির ফোন', 'নমিনির ফোন নম্বর', 'নমিনির ফোন নাম্বার', 'নমিনির মোবাইল নম্বর', 'নমিনির মোবাইল নাম্বার'],
         'nominee_relation' => ['nominee relation', 'relation', 'relationship', 'relation to investor', 'সম্পর্ক', 'নমিনির সম্পর্ক'],
         'nominee_address' => ['nominee address', 'নমিনির ঠিকানা'],
+        // The bank account columns of the INV sheets. Not investor fields: confirming the draft makes an
+        // approved payment account for the investor.
+        'bank_account_name' => ['a/c name', 'ac name', 'account name', 'account holder', 'account holder name', 'অ্যাকাউন্টের নাম', 'একাউন্টের নাম', 'অ্যাকাউন্ট নাম', 'হিসাবের নাম', 'হিসাব নাম'],
+        'bank_name' => ['bank', 'bank name', 'ব্যাংক', 'ব্যাংকের নাম', 'ব্যাংক নাম'],
+        'bank_branch' => ['branch', 'branch name', 'ব্রাঞ্চ', 'ব্রাঞ্চের নাম', 'শাখা', 'শাখার নাম'],
+        'bank_account_number' => ['a/c number', 'a/c no', 'ac number', 'ac no', 'account number', 'account no', 'অ্যাকাউন্ট নম্বর', 'অ্যাকাউন্ট নাম্বার', 'একাউন্ট নম্বর', 'একাউন্ট নাম্বার', 'হিসাব নম্বর', 'হিসাব নাম্বার'],
+        'bank_routing_number' => ['routing', 'routing number', 'routing no', 'রাউটিং', 'রাউটিং নম্বর', 'রাউটিং নাম্বার'],
         // Not an investor field: the amount is shown to the reviewer as a
         // note so the investment can be entered after confirming.
         'investment_amount' => ['investment', 'investment amount', 'amount', 'বিনিয়োগ', 'বিনিয়োগের পরিমাণ', 'ইনভেস্টমেন্ট', 'ইনভেস্টমেন্ট এমাউন্ট'],
@@ -44,9 +51,9 @@ return [
     // (INV sheets). The title line above the header is optional.
     'sample' => [
         'title' => 'প্রজেক্টের নাম (শেয়ারিং মেশিন বিনিয়োগকারীর বিবরণ), ঠিকানা (INV 1 - 10/04/2026)',
-        'headings' => ['SL', 'ইনভেস্টরদের নাম', 'পিতার নাম', 'ঠিকানা', 'ফোন নাম্বার', 'NID/Passport', 'নমিনীর নাম', 'নমিনী NID/Passport', 'নমিনীর ফোন নাম্বার', 'বিনিয়োগ (৳)', 'স্টাম্প নং.', 'চেক নং.'],
+        'headings' => ['SL', 'ইনভেস্টরদের নাম', 'পিতার নাম', 'ঠিকানা', 'ফোন নাম্বার', 'NID/Passport', 'নমিনীর নাম', 'নমিনী NID/Passport', 'নমিনীর ফোন নাম্বার', 'বিনিয়োগ (৳)', 'স্টাম্প নং.', 'চেক নং.', 'A/C Name', 'Bank', 'Branch', 'A/C Number', 'Routing'],
         'rows' => [
-            ['১', 'ইনভেস্টরের নাম', 'পিতার নাম', 'বাসা, রোড, এলাকা, জেলা', '০১৭১২৩৪৫৬৭৮', '১৯৯০১২৩৪৫৬৭৮৯', 'নমিনীর নাম', '১২৩৪৫৬৭৮৯০', '০১৮১২৩৪৫৬৭৮', '200,000', '১২৩৪৫৬৭, ১২৩৪৫৬৮', 'ব্যাংক/চেক নম্বর'],
+            ['১', 'ইনভেস্টরের নাম', 'পিতার নাম', 'বাসা, রোড, এলাকা, জেলা', '০১৭১২৩৪৫৬৭৮', '১৯৯০১২৩৪৫৬৭৮৯', 'নমিনীর নাম', '১২৩৪৫৬৭৮৯০', '০১৮১২৩৪৫৬৭৮', '200,000', '১২৩৪৫৬৭, ১২৩৪৫৬৮', 'ব্যাংক/চেক নম্বর', 'Account holder name', 'Bank name', 'Branch name', '1234567890123', '095261733'],
         ],
     ],
 

@@ -10,8 +10,8 @@
     $deliveryUrl = \App\Filament\Pages\EmailDelivery::canAccess() ? \App\Filament\Pages\EmailDelivery::getUrl() : null;
 @endphp
 
-<div class="zz-use space-y-4" id="ses-account">
-    <x-filament::section :heading="\App\Support\InfoTip::heading(__('2. Your Amazon SES account'), __('Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.'))">
+<div class="zz-use zz-ses-account" id="ses-account">
+    <x-filament::section compact class="zz-ses-card" :heading="\App\Support\InfoTip::heading(__('2. Your Amazon SES account'), __('Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.'))">
         @if ($account)
             @php($left = max(0, $account['max_24h'] - $account['sent_24h']))
             @php($dailyPercent = $account['max_24h'] > 0 ? min(100, $account['sent_24h'] / $account['max_24h'] * 100) : 0)

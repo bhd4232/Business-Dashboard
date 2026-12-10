@@ -5,6 +5,8 @@ namespace App\Filament\Ims\Portal\Pages;
 use App\Filament\Investor\Concerns\InvestorPortalPage;
 use App\Ims\Kyc\KycService;
 use App\Models\Investor;
+use App\Models\User;
+use App\Support\InvestorPortalStaffPreview;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -86,27 +88,40 @@ class Kyc extends Page
             ]);
     }
 
+    /**
+     * Owner (2026-11-24): a staff preview is look-only, except that staff who may manage investments can send the
+     * KYC pictures for the investor from here (recorded as staff, like "Send KYC for the investor" in the office).
+     */
+    public function staffMaySend(): bool
+    {
+        $preview = InvestorPortalStaffPreview::current();
+
+        return $this->isStaffPreview()
+            && $preview !== null
+            && (User::withoutGlobalScopes()->find($preview['staff_user_id'])?->hasPermission('investments.manage') ?? false);
+    }
+
     public function canSend(): bool
     {
-        return ! $this->isStaffPreview() && in_array($this->investor()->kyc_status, [Investor::KYC_NOT_SUBMITTED, Investor::KYC_REJECTED, Investor::KYC_PENDING], true);
+        return (! $this->isStaffPreview() || $this->staffMaySend()) && in_array($this->investor()->kyc_status, [Investor::KYC_NOT_SUBMITTED, Investor::KYC_REJECTED, Investor::KYC_PENDING], true);
     }
 
     public function send(): void
     {
-        $this->refuseInStaffPreview();
         abort_unless($this->canSend(), 403);
 
         $data = $this->form->getState();
+        $byStaff = $this->isStaffPreview();
 
         app(KycService::class)->submit(
             $this->investor(),
             array_filter(['nid_front' => $data['nid_front'] ?? null, 'nid_back' => $data['nid_back'] ?? null, 'selfie' => $data['selfie'] ?? null]),
-            'investor',
-            $this->account()->getKey(),
+            $byStaff ? 'staff' : 'investor',
+            $byStaff ? InvestorPortalStaffPreview::current()['staff_user_id'] : $this->account()->getKey(),
             ['nid_number' => $data['nid_number'] ?? null, 'date_of_birth' => $data['date_of_birth'] ?? null],
         );
 
-        Notification::make()->title(__('Thank you. The office will check your KYC soon.'))->success()->send();
+        Notification::make()->title($byStaff ? __('KYC sent for review') : __('Thank you. The office will check your KYC soon.'))->success()->send();
         $this->form->fill();
     }
 }

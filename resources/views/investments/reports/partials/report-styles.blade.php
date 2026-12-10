@@ -81,6 +81,6 @@
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         body { background: #fff; padding: 0; }
         .sheet { border: 0; box-shadow: none; max-width: none; padding: 0; }
-        .print-actions { display: none; }
+        .print-actions, .no-print { display: none; }
     }
 </style>

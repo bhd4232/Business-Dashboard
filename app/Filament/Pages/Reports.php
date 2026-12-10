@@ -57,6 +57,11 @@ class Reports extends Page implements HasTable
 
     private ?ReportDefinition $definitionCache = null;
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-reports-page'];
+    }
+
     public function getTitle(): string|Htmlable
     {
         return __('Reports');

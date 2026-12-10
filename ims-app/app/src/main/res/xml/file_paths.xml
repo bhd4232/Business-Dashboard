@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloaded documents (app cache) are shared, read-only, with the viewer app the person picks;
+     photos/ is where the camera app writes a photo for a project update or feed post. -->
+<paths>
+    <cache-path name="documents" path="documents/" />
+    <cache-path name="photos" path="photos/" />
+</paths>

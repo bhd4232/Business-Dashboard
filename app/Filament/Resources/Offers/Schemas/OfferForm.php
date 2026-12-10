@@ -38,9 +38,12 @@ class OfferForm
     {
         return $schema->columns(1)->components([
             Section::make(__('Offer'))
+                ->icon('heroicon-o-gift')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
+                        ->label(__('Company'))
                         ->relationship('company', 'name', modifyQueryUsing: fn ($query) => CompanyMedia::constrainCompanyQuery($query))
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
@@ -50,18 +53,21 @@ class OfferForm
                         ->preload()
                         ->live(),
                     Select::make('type')
+                        ->label(__('Type'))
                         ->options(fn (): array => array_map(fn (string $label): string => __($label), Offer::TYPES))
                         ->default(Offer::TYPE_SINGLE)
                         ->required()
                         ->native(false)
                         ->live(),
                     Select::make('status')
+                        ->label(__('Status'))
                         ->options(Lang::map(Offer::STATUSES))
                         ->default(Offer::STATUS_DRAFT)
                         ->required()
                         ->native(false)
                         ->infoTip(__('Only published offers are visible on the storefront.')),
                     TextInput::make('title')
+                        ->label(__('Title'))
                         ->required()
                         ->live(onBlur: true)
                         ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
@@ -72,6 +78,7 @@ class OfferForm
                         ->maxLength(255),
                     BanglaCompanion::text('title'),
                     TextInput::make('slug')
+                        ->label(__('Slug'))
                         ->required()
                         ->maxLength(120)
                         ->alphaDash()
@@ -82,6 +89,7 @@ class OfferForm
                             : __('Used in the public URL: /offers/your-slug')),
                     ...BanglaCompanion::pair(
                         Textarea::make('short_description')
+                            ->label(__('Short description'))
                             ->rows(2)
                             ->maxLength(500)
                             ->columnSpanFull(),
@@ -109,10 +117,11 @@ class OfferForm
                         ->label(__('Require full online payment'))
                         ->infoTip(__('When on, checkout for this offer requires the full amount paid online (no Cash on Delivery).'))
                         ->inline(false),
-                ])
-                ->columns(2),
+                ])->columns(['default' => 1, 'md' => 2]),
 
             Section::make(__('Collection'))
+                ->icon('heroicon-o-rectangle-stack')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('A curated product list for the Next.js storefront. It has no landing page or checkout of its own.'))
                 ->schema([
@@ -138,17 +147,18 @@ class OfferForm
                             }
                         })
                         ->infoTip(__('A Flash Sale needs an end time — it drives the countdown. The collection disappears automatically after this time.')),
-                ])
-                ->columns(3)
+                ])->columns(['default' => 1, 'md' => 3])
                 ->visible(fn (Get $get): bool => $get('type') === Offer::TYPE_COLLECTION),
 
             Section::make(__('Components'))
+                ->icon('heroicon-o-cube')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Combo offers: add every component product. Single offers: usually one row. Collections: add the products in display order.'))
                 ->schema([
                     Repeater::make('items')
                         ->relationship()
-                        ->label('')
+                        ->label(__('Products'))
                         ->schema([
                             Select::make('product_id')
                                 ->label(__('Product'))
@@ -174,6 +184,7 @@ class OfferForm
                                     && (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
                                 ->live(),
                             TextInput::make('quantity')
+                                ->label(__('Quantity'))
                                 ->integer()
                                 ->minValue(1)
                                 ->default(1)
@@ -188,7 +199,7 @@ class OfferForm
                                 ->visible(fn (Get $get): bool => $get('../../type') === Offer::TYPE_COLLECTION)
                                 ->infoTip(__('Optional. Shown instead of the normal price while this collection is live.')),
                         ])
-                        ->columns(3)
+                        ->columns(['default' => 1, 'md' => 3])
                         ->defaultItems(1)
                         ->addActionLabel(__('Add product'))
                         ->reorderable()
@@ -198,16 +209,20 @@ class OfferForm
                 ]),
 
             Section::make(__('Pricing'))
+                ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') !== Offer::TYPE_COLLECTION)
                 ->schema([
                     Select::make('price_mode')
+                        ->label(__('Price mode'))
                         ->options(Lang::map(Offer::PRICE_MODES))
                         ->default(Offer::PRICE_MODE_AUTO_SUM)
                         ->required()
                         ->native(false)
                         ->live(),
                     TextInput::make('manual_price')
+                        ->label(__('Manual price'))
                         ->numeric()
                         ->prefix('৳')
                         ->minValue(0)
@@ -215,11 +230,13 @@ class OfferForm
                         ->required(fn (Get $get): bool => $get('price_mode') === Offer::PRICE_MODE_MANUAL)
                         ->live(onBlur: true),
                     Select::make('discount_type')
+                        ->label(__('Discount type'))
                         ->options(Lang::map(Offer::DISCOUNT_TYPES))
                         ->native(false)
                         ->placeholder(__('No discount'))
                         ->live(),
                     TextInput::make('discount_value')
+                        ->label(__('Discount value'))
                         ->numeric()
                         ->minValue(0)
                         ->visible(fn (Get $get): bool => filled($get('discount_type')))
@@ -230,10 +247,9 @@ class OfferForm
                     Placeholder::make('final_price_preview')
                         ->label(__('Final selling price (preview)'))
                         ->content(fn (Get $get): string => MoneyFormatter::screenCurrency(static::previewFinalPrice($get))),
-                ])
-                ->columns(2),
+                ])->columns(['default' => 1, 'md' => 2]),
 
-            Section::make(__('Landing Page'))
+            Section::make(__('Landing page'))
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') !== Offer::TYPE_COLLECTION)
                 ->infoTip(__('Sections shown top to bottom on the public landing page. The checkout form always appears fixed at the bottom, regardless of these sections. Use the "Generate with AI" button (after saving) to draft this automatically.'))
@@ -242,6 +258,7 @@ class OfferForm
                         ->label(__('Sections'))
                         ->schema([
                             Select::make('type')
+                                ->label(__('Type'))
                                 ->options(Lang::map(Offer::BLOCK_TYPES))
                                 ->live()
                                 ->required(),
@@ -331,17 +348,20 @@ class OfferForm
                 ]),
 
             Section::make(__('SEO'))
+                ->icon('heroicon-o-magnifying-glass')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') !== Offer::TYPE_COLLECTION)
                 ->schema([
                     TextInput::make('meta_title')
+                        ->label(__('Meta title'))
                         ->maxLength(70),
                     Textarea::make('meta_description')
+                        ->label(__('Meta description'))
                         ->rows(3)
                         ->maxLength(160)
                         ->columnSpanFull(),
-                ])
-                ->columns(2),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 

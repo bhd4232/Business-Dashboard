@@ -61,6 +61,16 @@ class CreateMetaAdCampaign extends Page
     #[Url]
     public ?int $proposalId = null;
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-mac-page'];
+    }
+
+    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        return __('New Meta Ad Campaign');
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->hasPermission('marketing.create') ?? false;
@@ -116,6 +126,8 @@ class CreateMetaAdCampaign extends Page
             ->columns(1)
             ->components([
                 Section::make(__('Campaign'))
+                    ->icon('heroicon-o-megaphone')
+                    ->extraAttributes(['class' => 'zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Select::make('account_id')
@@ -140,6 +152,8 @@ class CreateMetaAdCampaign extends Page
                     ->collapsible(),
 
                 Section::make(__('Audience'))
+                    ->icon('heroicon-o-user-group')
+                    ->extraAttributes(['class' => 'zz-pf-card'])
                     ->columnSpanFull()
                     ->infoTip(__('Bangladesh only for now — interest/behavior targeting isn\'t supported yet.'))
                     ->schema([
@@ -159,7 +173,8 @@ class CreateMetaAdCampaign extends Page
                             ->gte('age_min')
                             ->required(),
                         Select::make('gender')
-                            ->options(['all' => __('All'), 'male' => 'Male', 'female' => 'Female'])
+                            ->label(__('Gender'))
+                            ->options(['all' => __('All'), 'male' => __('Male'), 'female' => __('Female')])
                             ->required()
                             ->native(false),
                     ])
@@ -167,6 +182,8 @@ class CreateMetaAdCampaign extends Page
                     ->collapsible(),
 
                 Section::make(__('Ad'))
+                    ->icon('heroicon-o-photo')
+                    ->extraAttributes(['class' => 'zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Select::make('product_id')
@@ -190,14 +207,15 @@ class CreateMetaAdCampaign extends Page
                         Select::make('call_to_action')
                             ->label(__('Call To Action'))
                             ->options([
-                                'SHOP_NOW' => 'Shop Now',
-                                'BUY_NOW' => 'Buy Now',
-                                'ORDER_NOW' => 'Order Now',
-                                'LEARN_MORE' => 'Learn More',
+                                'SHOP_NOW' => __('Shop Now'),
+                                'BUY_NOW' => __('Buy Now'),
+                                'ORDER_NOW' => __('Order Now'),
+                                'LEARN_MORE' => __('Learn More'),
                             ])
                             ->required()
                             ->native(false),
                         TextInput::make('headline')
+                            ->label(__('Headline'))
                             ->required()
                             ->maxLength(255)
                             ->columnSpanFull(),

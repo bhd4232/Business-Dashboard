@@ -128,6 +128,7 @@ class ResellerLevelsTest extends TestCase
         $this->level($this->other, 'Theirs', returnCharge: 5);
 
         Livewire::test(ManageResellerLevels::class)
+            ->assertSeeHtml('zz-list-page')
             ->assertSee('No reseller levels yet')
             ->callAction('create', ['name' => 'Silver', 'sort_order' => 2, 'return_charge' => '20', 'min_withdrawal' => null])
             ->assertHasNoActionErrors()
@@ -135,6 +136,7 @@ class ResellerLevelsTest extends TestCase
             ->assertHasNoActionErrors()
             ->assertSee('Silver')
             ->assertSee('Bronze')
+            ->assertSeeHtml('zz-level-card')
             ->assertDontSee('Theirs');
 
         $silver = ResellerLevel::query()->where('name', 'Silver')->sole();

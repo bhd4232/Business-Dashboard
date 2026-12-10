@@ -154,6 +154,8 @@ class ResellerSalesReportTest extends TestCase
         $this->sell($this->bina, 'B-1', Order::STATUS_CONFIRMED, '2026-09-20', 1);
 
         $page = Livewire::test(ResellerSalesReport::class)
+            ->assertSeeHtml('zz-rsr-kpis')
+            ->assertSeeHtml('zz-rsr-card')
             ->assertSee('Anna Traders')
             ->assertDontSee('Bina Shop')
             ->assertSee('Reseller sales report');

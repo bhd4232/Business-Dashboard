@@ -10,12 +10,14 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\Email\EmailProvider;
 use App\Services\Email\EmailUsageService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 
@@ -69,6 +71,19 @@ class EmailDelivery extends Page
     public function getTitle(): string
     {
         return __('Email delivery');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Email delivery'),
+            __('What this site\'s mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-delivery-page'];
     }
 
     public static function canAccess(): bool

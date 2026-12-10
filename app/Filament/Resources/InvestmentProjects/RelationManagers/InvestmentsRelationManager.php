@@ -22,6 +22,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use App\Support\Lang;
 
@@ -60,6 +61,12 @@ class InvestmentsRelationManager extends RelationManager
                     TextInput::make('phone')->required(),
                     TextInput::make('nid_number')->label(__('NID / Passport (Investor ID)'))->required(),
                 ])->createOptionUsing(fn (array $data): int => Investor::query()->create($data)->getKey())->required(),
+            Select::make('co_investor_id')
+                ->label(__('Joint investor (optional)'))
+                ->relationship('coInvestor', 'name')
+                ->searchable(['name', 'phone'])->preload()
+                ->different('investor_id')
+                ->infoTip(__('Fill this when two investors hold this investment together. It is one amount and one payout, paid to the main investor above; the joint investor\'s name is printed beside theirs.')),
             TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
             Select::make('payment_method')->options(Lang::map(Investment::PAYMENT_METHODS))->required(),
             TextInput::make('payment_reference'),
@@ -94,6 +101,7 @@ class InvestmentsRelationManager extends RelationManager
             // An investment has no name: the Delete confirmation asks for the investor and the amount.
             ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.\App\Support\BanglaDigits::numberFormat((float) $record->amount, 0))->columns([
                 TextColumn::make('investor.name')->searchable(),
+                TextColumn::make('coInvestor.name')->label(__('Joint investor'))->placeholder('-')->toggleable(),
                 TextColumn::make('investor.channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
                 TextColumn::make('payment_method')->badge(),
@@ -117,7 +125,11 @@ class InvestmentsRelationManager extends RelationManager
                     ->badge()
                     ->placeholder('-')
                     ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
-            ])->headerActions([
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.relation-investment-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ])->extraAttributes(['class' => 'zz-project-relation'])->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()
                     ->hidden(fn (): bool => $this->showTrash || $this->isGroupProject())

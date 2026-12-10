@@ -1,5 +1,6 @@
 # Accounts & Finance
 > Last checked: 2026-11-20, branch `claude/reseller-module-status-v9tobe` (share a debit voucher: `VoucherShareService`, `Admin/VoucherShareController`, route `vouchers.share`, `VoucherResource::shareAction()`, `Support/BanglaPdf`).
+> Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Expenses admin pilot: category-summary cards kept, compact list/phone cards, identity/facts view, open-card edit form and same Trash layer; money rules unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Voucher view page now uses the identity/fact/approval-trail/notes/attachments design; Fund Transfers folded ledger and prior list/form pilot unchanged)
 > Last checked: 2026-11-14, branch `feature/erp-pages-pilot` (Vouchers: Fund Transfers is an owner-approved folded ledger under the list with a closed summary, compact rows, a `⋯` action menu, phone stacking, `ftStatus` deep links and a New transfer link that preselects the transfer voucher form); before it 2026-11-07 (T6c: a payment is deleted only as a test payment — `GuardedDelete::bulkAction(testOption: true)`, `LinkedRecordsGuard::refusal($record, $testDelete)`; an opening balance is no longer a link); before it 2026-11-06 (T6: accounts, expense categories and customer / supplier payments are soft-deleted with a Trash page; `LinkedRecordsGuard` refuses to delete a record other modules or the books rely on); before it 2026-11-01 (Expenses got a Trash page; type-the-name on Voucher / Order trash); before it 2026-10-24, `feature/ims-fund-source-accounts` (fund sources made from money accounts); before it 2026-10-23, `feature/trade-portal-cash-book` (Trade Portal cash book)
 
@@ -63,6 +64,9 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `app/Filament/Resources/FundTransfers/FundTransferResource.php` | Manages transfer requests between internal bank and cash accounts. |
 | `app/Filament/Resources/TransactionLedgers/TransactionLedgerResource.php` | Read-only ledger audit trail showing debit, credit, balance, and reference links. |
 | `app/Filament/Resources/Expenses/ExpenseResource.php` | Registry of operational expenditures and category allocations. |
+| `app/Filament/Resources/Expenses/Tables/ExpensesTable.php` | Compact expense rows, View primary action, Edit under `⋯` and phone cards. |
+| `app/Filament/Resources/Expenses/Support/ExpenseViewData.php` | Amount/category/account/supplier facts for the Expense view. |
+| `app/Filament/Resources/Expenses/Schemas/ExpenseInfolist.php` | Identity/facts/details view built from `resources/views/filament/expenses/view-*.blade.php`. |
 | `app/Filament/Resources/Expenses/Pages/TrashedExpenses.php` | Trash page for deleted expenses (restore puts the money movement back on the account unless the balance would go negative; Super Admin only, like Delete). |
 | `app/Filament/Resources/ExpenseCategories/ExpenseCategoryResource.php` | Taxonomy of operational expense categories. A category used by an expense, expense scan or voucher cannot be deleted (T6); an unused one goes to Trash (`Pages/TrashedExpenseCategories.php`). |
 | `app/Services/LinkedRecordsGuard.php` | Owner rule 2026-11-06 (T6): a record other modules or the money books rely on is never deleted; `LINKS` maps Account, ExpenseCategory, Investment and InvestmentProject (and the voucher-booked payments) to the tables and columns that point at them, `refusal()` returns the warning that names them. Runs in the Filament delete actions, not in a model event (company deletion and test-data clean-up remove whole sets). |
@@ -172,3 +176,55 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md` — Complete architecture plan for vouchers, fund sources, and ledger rules.
 - `docs/roles-and-permissions.md` — Financial permissions (`voucher.create`, `voucher.verify`, `voucher.approve`, `fund_source.manage`).
 - `docs/screenshots/reports-page.png` — Visual reference for financial reporting dashboards.
+
+
+## Accounts pilot (2026-11-17)
+
+- `app/Filament/Resources/Accounts/Tables/AccountsTable.php` — compact two-line rows, phone card, View primary and Edit under `⋯` for manual accounts.
+- `app/Filament/Resources/Accounts/Schemas/AccountInfolist.php` and `resources/views/filament/accounts/{view-head,view-facts,ledger-card}.blade.php` — identity/facts view and phone ledger cards.
+- `app/Filament/Resources/Accounts/Pages/TrashedAccounts.php` — shared list layer with Restore and permanent delete.
+- Account types, balances, system-account protection and immutable ledger rules are unchanged.
+
+
+## Expense Categories pilot (2026-11-17)
+
+- `app/Filament/Resources/ExpenseCategories/Tables/ExpenseCategoriesTable.php` — compact two-line rows, phone card, View primary and Edit under `⋯`.
+- `app/Filament/Resources/ExpenseCategories/Schemas/ExpenseCategoryInfolist.php` and `resources/views/filament/expense-categories/{view-head,view-facts,view-details}.blade.php` — identity/facts/description view.
+- `app/Filament/Resources/ExpenseCategories/Pages/TrashedExpenseCategories.php` — shared list layer with Restore and permanent delete.
+- Slug uniqueness, active state, expense guard rules and permissions are unchanged.
+
+
+## Smart Scans pilot (2026-11-17)
+
+- `app/Filament/Resources/ExpenseScans/Tables/ExpenseScansTable.php` — compact scan rows, phone card, conditional Review/Open primary action.
+- `app/Filament/Resources/ExpenseScans/Schemas/ExpenseScanInfolist.php` and `resources/views/filament/expense-scans/{view-head,view-facts,view-source,view-lines}.blade.php` — identity/facts/source/lines view.
+- `ExpenseScanForm` — open-card upload/review forms and responsive expense-line repeater; `ReviewExpenseScan` — pinned Publish, `⋯` for reread/delete.
+- No Trash page. AI configuration, private image storage, publisher rules and `expenses.ai_scan` permissions are unchanged.
+
+
+## Transaction Ledgers pilot (2026-11-17)
+
+- `app/Filament/Resources/TransactionLedgers/Tables/TransactionLedgersTable.php` — flat two-line rows, phone card, View only, translated type/direction.
+- `app/Filament/Resources/TransactionLedgers/Schemas/TransactionLedgerInfolist.php` and `resources/views/filament/transaction-ledgers/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view.
+- Read-only resource: no KPI strip, create, edit, delete or Trash page. Ledger amounts and records are unchanged.
+
+
+## Reports page pilot (2026-11-17)
+
+- `app/Filament/Pages/Reports.php` adds the `zz-reports-page` page class; the existing `resources/views/filament/pages/reports.blade.php` KPI grid uses `reports-kpis` and keeps no page-local CSS.
+- Phone KPI/table styling is in `resources/css/filament/admin/theme.css`; the report table scrolls horizontally instead of clipping.
+- Report definitions, queries, date presets, totals, exports and permissions are unchanged.
+
+
+## Customer Payments pilot (2026-11-18)
+
+- `app/Filament/Resources/CustomerPayments/Tables/CustomerPaymentsTable.php` — compact customer payment rows, phone card, View/Edit actions.
+- `app/Filament/Resources/CustomerPayments/Schemas/CustomerPaymentInfolist.php` and `resources/views/filament/customer-payments/*.blade.php` — identity/facts/details view.
+- `CustomerPaymentForm` open cards; `ListCustomerPayments`/`TrashedCustomerPayments` shared list layer. Balance/ledger rules and test-payment deletion remain unchanged.
+
+
+## Supplier Payments pilot (2026-11-18)
+
+- `app/Filament/Resources/SupplierPayments/Tables/SupplierPaymentsTable.php` — compact supplier payment rows, phone card, View/Edit actions.
+- `app/Filament/Resources/SupplierPayments/Schemas/SupplierPaymentInfolist.php` and `resources/views/filament/supplier-payments/*.blade.php` — identity/facts/details view.
+- `SupplierPaymentForm` open cards; `ListSupplierPayments`/`TrashedSupplierPayments` shared list layer. Balance/ledger rules, supplier-account advances and test-payment deletion remain unchanged.

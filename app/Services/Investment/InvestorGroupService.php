@@ -45,6 +45,7 @@ class InvestorGroupService
             return InvestorGroupMember::query()->create([
                 'group_id' => $locked->getKey(),
                 'investor_id' => $investor->getKey(),
+                'co_investor_id' => filled($data['co_investor_id'] ?? null) ? (int) $data['co_investor_id'] : null,
                 'amount' => $data['amount'],
                 'invested_at' => $data['invested_at'] ?? now()->toDateString(),
                 'payment_method' => $data['payment_method'] ?? null,
@@ -153,6 +154,27 @@ class InvestorGroupService
         });
     }
 
+    /**
+     * The group's start date was corrected: every project that is not settled
+     * takes its dates from the new date. Settled projects keep theirs.
+     */
+    public function redateOpenProjects(InvestorGroup $group): int
+    {
+        $months = (int) $group->cycle_months;
+        $count = 0;
+
+        $group->projects()->where('status', '!=', 'settled')->whereNotNull('sequence_in_group')->get()
+            ->each(function (InvestmentProject $project) use ($group, $months, &$count): void {
+                $project->forceFill([
+                    'start_date' => GroupCycleCalendar::start($group->running_since, $months, (int) $project->sequence_in_group)->toDateString(),
+                    'end_date' => GroupCycleCalendar::end($group->running_since, $months, (int) $project->sequence_in_group)->toDateString(),
+                ])->saveQuietly();
+                $count++;
+            });
+
+        return $count;
+    }
+
     /** Project number `$sequence` of the group, dated from the group's anchor. Not saved twice: one project per position. */
     public function createProject(InvestorGroup $group, int $sequence): InvestmentProject
     {
@@ -208,6 +230,7 @@ class InvestorGroupService
                 'project_id' => $project->getKey(),
                 'group_member_id' => $member->getKey(),
                 'investor_id' => $member->investor_id,
+                'co_investor_id' => $member->co_investor_id,
                 'amount' => $carried,
                 'payment_method' => $member->payment_method ?: 'other',
                 'payment_reference' => $member->payment_reference,

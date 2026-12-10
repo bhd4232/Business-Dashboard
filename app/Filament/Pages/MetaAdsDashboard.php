@@ -12,13 +12,16 @@ use App\Services\MetaAdsSyncService;
 use App\Services\MetaMarketingApiClient;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -99,6 +102,21 @@ class MetaAdsDashboard extends Page implements HasTable
     #[Url]
     public ?int $adSetId = null;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Dashboard');
+    }
+
+    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        return __('Meta Ads Dashboard');
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-meta-ads-page'];
+    }
+
     public function mount(): void
     {
         if ($this->accountId === null) {
@@ -113,7 +131,7 @@ class MetaAdsDashboard extends Page implements HasTable
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(['default' => 2])->components([
             Select::make('accountId')
                 ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
@@ -129,7 +147,7 @@ class MetaAdsDashboard extends Page implements HasTable
                 }),
             Select::make('datePreset')
                 ->label(__('Sync Window'))
-                ->options(self::DATE_PRESETS)
+                ->options(array_map(fn (string $label): string => __($label), self::DATE_PRESETS))
                 ->native(false)
                 ->live()
                 ->maxWidth(Width::ExtraSmall)
@@ -198,11 +216,22 @@ class MetaAdsDashboard extends Page implements HasTable
                 ->toggleable();
 
         return $table
+            ->heading(fn (): string => match (true) {
+                $this->adSetId !== null => __('Ads'),
+                $this->campaignId !== null => __('Ad Sets'),
+                default => __('Campaigns'),
+            })
             ->query($this->currentQuery())
             ->columns([
-                TextColumn::make('name')->searchable()->sortable()->limit(40),
+                TextColumn::make('name')->label(__('Name'))->searchable()->sortable()->limit(40),
                 TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        MetaMarketingApiClient::STATUS_ACTIVE => __('Active'),
+                        MetaMarketingApiClient::STATUS_PAUSED => __('Paused'),
+                        default => (string) $state,
+                    })
                     ->color(fn (?string $state): string => match ($state) {
                         'ACTIVE' => 'success',
                         'PAUSED' => 'gray',
@@ -211,33 +240,60 @@ class MetaAdsDashboard extends Page implements HasTable
                     ->placeholder('-'),
                 $dailyBudgetColumn,
                 TextColumn::make('lifetime_budget')->label(__('Lifetime Budget'))->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('spend')->moneyWithoutTrailingZeroes('USD')->sortable(),
-                TextColumn::make('impressions')->numeric()->sortable()->toggleable(),
-                TextColumn::make('clicks')->numeric()->sortable(),
+                TextColumn::make('spend')->label(__('Spend'))->moneyWithoutTrailingZeroes('USD')->sortable(),
+                TextColumn::make('impressions')->label(__('Impressions'))->numeric()->sortable()->toggleable(),
+                TextColumn::make('clicks')->label(__('Clicks'))->numeric()->sortable(),
                 TextColumn::make('ctr')->label(__('CTR'))->suffix('%')->numeric(2)->sortable(),
                 TextColumn::make('cpc')->label(__('CPC'))->moneyWithoutTrailingZeroes('USD', decimalPlaces: 4)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('insights_synced_at')->label(__('Synced'))->since()->placeholder(__('never'))->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.meta-ads-dashboard.row-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
+                Action::make('drillDown')
+                    ->label(fn (): string => $this->campaignId === null ? __('View Ad Sets') : __('View Ads'))
+                    ->icon(Heroicon::OutlinedChevronRight)
+                    ->button()
+                    ->color('primary')
+                    ->visible(fn (): bool => $this->adSetId === null)
+                    ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
                 Action::make('toggleStatus')
-                    ->label(fn (Model $record): string => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? 'Pause' : 'Resume')
+                    ->label(fn (Model $record): string => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? __('Pause') : __('Resume'))
                     ->icon(fn (Model $record): Heroicon => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? Heroicon::OutlinedPause : Heroicon::OutlinedPlay)
                     ->color(fn (Model $record): string => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? 'warning' : 'success')
                     ->visible(fn (Model $record): bool => in_array($record->status, [MetaMarketingApiClient::STATUS_ACTIVE, MetaMarketingApiClient::STATUS_PAUSED], true))
                     ->requiresConfirmation()
                     ->action(fn (Model $record, MetaMarketingApiClient $client) => $this->toggleStatus($record, $client)),
-                Action::make('drillDown')
-                    ->label(fn (): string => $this->campaignId === null ? 'View Ad Sets' : 'View Ads')
-                    ->icon(Heroicon::OutlinedChevronRight)
-                    ->visible(fn (): bool => $this->adSetId === null)
-                    ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
+                ActionGroup::make([
+                    Action::make('editBudget')
+                        ->label(__('Edit Daily Budget'))
+                        ->icon(Heroicon::OutlinedPencilSquare)
+                        ->visible(fn (): bool => $this->adSetId === null)
+                        ->schema([
+                            TextInput::make('daily_budget')
+                                ->label(__('Daily Budget'))
+                                ->numeric()
+                                ->minValue(0)
+                                ->required(),
+                        ])
+                        ->fillForm(fn (Model $record): array => ['daily_budget' => $record->daily_budget !== null ? (float) $record->daily_budget : null])
+                        ->action(function (Model $record, array $data): void {
+                            $this->updateBudget($record, $data['daily_budget'] ?? null);
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (): bool => $this->adSetId === null),
             ])
             ->searchPlaceholder(__('Search by name...'))
             ->defaultSort('spend', 'desc')
-            ->emptyStateHeading($this->selectedAccount() ? 'No data synced yet' : 'No ad account selected')
+            ->emptyStateHeading($this->selectedAccount() ? __('No data synced yet') : __('No ad account selected'))
             ->emptyStateDescription($this->selectedAccount()
-                ? 'Click Sync Data to pull campaigns from Meta.'
-                : 'Add and select a Meta Ads account to see data here.')
+                ? __('Click Sync Data to pull campaigns from Meta.')
+                : __('Add and select a Meta Ads account to see data here.'))
             ->emptyStateIcon(Heroicon::OutlinedMegaphone);
     }
 
@@ -405,11 +461,11 @@ class MetaAdsDashboard extends Page implements HasTable
         $cpc = $clicks > 0 ? round($spend / $clicks, 4) : 0.0;
 
         return [
-            ['label' => 'Spend', 'value' => $spend, 'icon' => 'heroicon-o-banknotes', 'isCurrency' => true],
-            ['label' => 'Impressions', 'value' => $impressions, 'icon' => 'heroicon-o-eye'],
-            ['label' => 'Clicks', 'value' => $clicks, 'icon' => 'heroicon-o-cursor-arrow-rays'],
-            ['label' => 'CTR', 'value' => $ctr, 'icon' => 'heroicon-o-chart-bar', 'isPercent' => true],
-            ['label' => 'CPC', 'value' => $cpc, 'icon' => 'heroicon-o-currency-dollar', 'isCurrency' => true],
+            ['label' => __('Spend'), 'value' => $spend, 'icon' => 'heroicon-o-banknotes', 'isCurrency' => true],
+            ['label' => __('Impressions'), 'value' => $impressions, 'icon' => 'heroicon-o-eye'],
+            ['label' => __('Clicks'), 'value' => $clicks, 'icon' => 'heroicon-o-cursor-arrow-rays'],
+            ['label' => __('CTR'), 'value' => $ctr, 'icon' => 'heroicon-o-chart-bar', 'isPercent' => true],
+            ['label' => __('CPC'), 'value' => $cpc, 'icon' => 'heroicon-o-currency-dollar', 'isCurrency' => true],
         ];
     }
 

@@ -11,16 +11,19 @@ use App\Filament\Resources\ExchangeRates\Pages\TrashedExchangeRates;
 use App\Models\ExchangeRate;
 use App\Services\CompanyContext;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -76,28 +79,33 @@ class ExchangeRateResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('currency')
-                ->label(__('Currency'))
-                ->options(collect(ExchangeRate::CURRENCIES)->map(fn (string $label): string => __($label))->all())
-                ->required()
-                ->live(),
-            DatePicker::make('rate_date')
-                ->label(__('Rate date'))
-                ->default(now())
-                ->required()
-                ->unique(
-                    table: 'exchange_rates',
-                    column: 'rate_date',
-                    ignoreRecord: true,
-                    modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
-                        ->where('company_id', app(CompanyContext::class)->id())
-                        ->where('currency', $get('currency')),
-                )
-                ->validationMessages(['unique' => __('A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash.')]),
-            TextInput::make('rate')
-                ->label(__('Rate (BDT for 1 unit)'))
-                ->numeric()->minValue(0.000001)->required(),
-            TextInput::make('note')->label(__('Note'))->maxLength(255),
+            Section::make(__('Exchange rate'))
+                ->icon('heroicon-o-currency-dollar')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
+                    Select::make('currency')
+                        ->label(__('Currency'))
+                        ->options(collect(ExchangeRate::CURRENCIES)->map(fn (string $label): string => __($label))->all())
+                        ->required()
+                        ->live(),
+                    DatePicker::make('rate_date')
+                        ->label(__('Rate date'))
+                        ->default(now())
+                        ->required()
+                        ->unique(
+                            table: 'exchange_rates',
+                            column: 'rate_date',
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
+                                ->where('company_id', app(CompanyContext::class)->id())
+                                ->where('currency', $get('currency')),
+                        )
+                        ->validationMessages(['unique' => __('A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash.')]),
+                    TextInput::make('rate')
+                        ->label(__('Rate (BDT for 1 unit)'))
+                        ->numeric()->minValue(0.000001)->required(),
+                    TextInput::make('note')->label(__('Note'))->maxLength(255)->columnSpanFull(),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
@@ -109,17 +117,31 @@ class ExchangeRateResource extends Resource
                 TextColumn::make('rate_date')->label(__('Rate date'))->date()->sortable(),
                 TextColumn::make('currency')->label(__('Currency'))
                     ->formatStateUsing(fn (string $state): string => ExchangeRate::labelFor($state))
-                    ->badge()->sortable(),
+                    ->badge()
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('rate')->label(__('Rate (BDT for 1 unit)'))
                     ->formatStateUsing(fn (string $state): string => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $state, 6), '0'), '.')),
-                TextColumn::make('note')->label(__('Note'))->placeholder('-')->limit(40),
+                TextColumn::make('note')->label(__('Note'))->placeholder('-')->limit(40)->searchable(),
                 TextColumn::make('creator.name')->label(__('Entered by'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.exchange-rates.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('currency')->label(__('Currency'))
                     ->options(collect(ExchangeRate::CURRENCIES)->map(fn (string $label): string => __($label))->all()),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            ->recordActions([
+                EditAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
+            ]);
     }
 
     public static function canCreate(): bool

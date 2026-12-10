@@ -5,6 +5,7 @@ namespace App\Filament\Investor\Pages;
 use App\Filament\Investor\Concerns\InvestorPortalPage;
 use App\Services\AuditLogService;
 use App\Services\InvestorPortalAccountService;
+use App\Support\ImsNumbers;
 use App\Support\ImsPassword;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -74,17 +75,25 @@ class Profile extends Page
                 ->schema([
                     TextEntry::make('name')->label(__('Name'))->state($account->name),
                     TextEntry::make('phone')->label(__('Phone (sign-in)'))->state($account->phone),
-                    TextEntry::make('investor_id')->label(__('Investor ID (NID / Passport)'))->state($investor?->investorId())->visible($investor !== null)->placeholder('-'),
+                    TextEntry::make('investor_id')->label(fn (): string => $investor?->isCompany() ? __('Trade licence number') : __('Investor ID (NID / Passport)'))->state($investor?->investorId())->visible($investor !== null)->placeholder('-'),
+                    TextEntry::make('tin_number')->label(__('TIN number'))->state($investor?->tin_number)->visible($investor?->isCompany() ?? false)->placeholder('-'),
                     TextEntry::make('email')->label(__('Email'))->state($investor?->email ?? $partner?->email)->placeholder('-'),
                     TextEntry::make('address')->label(__('Address'))->state($investor?->address ?? $partner?->address)->placeholder('-')->columnSpanFull(),
                 ])->columns(2),
-            Section::make(__('Nominee'))
-                ->visible($investor !== null)
+            Section::make(__('Authorised representative'))
+                ->visible($investor?->isCompany() ?? false)
                 ->schema([
-                    TextEntry::make('nominee_name')->label(__('Name'))->state($investor?->nominee_name)->placeholder('-'),
-                    TextEntry::make('nominee_relation')->label(__('Relation'))->state($investor?->nominee_relation)->placeholder('-'),
-                    TextEntry::make('nominee_phone')->label(__('Phone'))->state($investor?->nominee_phone)->placeholder('-'),
+                    TextEntry::make('representative_name')->label(__('Name'))->state($investor?->representative_name)->placeholder('-'),
+                    TextEntry::make('representative_designation')->label(__('Designation'))->state($investor?->representative_designation)->placeholder('-'),
+                    TextEntry::make('representative_phone')->label(__('Phone'))->state($investor?->representative_phone)->placeholder('-'),
                 ])->columns(3),
+            // Every nominee the investor named (owner 2026-11-28), one entry each.
+            Section::make(fn (): string => ($investor?->nomineeList()->count() ?? 0) > 1 ? __('Nominees') : __('Nominee'))
+                ->visible($investor !== null && ! $investor->isCompany())
+                ->schema(fn (): array => ($investor?->nomineeList() ?? collect())->map(fn (array $nominee, int $index): TextEntry => TextEntry::make('nominee_'.$index)
+                    ->label($nominee['name'])
+                    ->state(collect([$nominee['relation'], $nominee['phone'], $nominee['share'] !== null ? ImsNumbers::percent($nominee['share']) : null])->filter()->implode(' · ') ?: '-'))->values()->all())
+                ->columns(1),
         ]);
     }
 

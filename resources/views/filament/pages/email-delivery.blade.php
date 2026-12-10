@@ -3,7 +3,7 @@
     through. The service is found from the SMTP host (EmailProvider), the numbers come from the Email Log
     (EmailUsageService) in email-delivery-usage.blade.php. Amazon SES keeps its own tools on CRM → Emails → Amazon SES.
 --}}
-<x-filament-panels::page>
+<x-filament-panels::page class="zz-delivery-page">
     @if (! $this->hasSite())
         <x-filament::section>
             <p class="text-sm">{{ __('This company has no site yet. Add one in Site → Storefront Settings; the email account belongs to a site.') }}</p>
@@ -20,11 +20,13 @@
             $sesUrl = $this->amazonSesUrl();
         @endphp
 
-        <div class="zz-ses space-y-6">
-            {{ $this->form }}
+        <div class="zz-delivery">
+            <x-filament::section compact class="zz-delivery-site-card">
+                {{ $this->form }}
+            </x-filament::section>
 
             {{-- The service, found from the SMTP host --}}
-            <x-filament::section>
+            <x-filament::section compact class="zz-delivery-provider-card">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex min-w-0 items-center gap-3">
                         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400">
@@ -70,7 +72,7 @@
             @include('filament.pages.email-delivery-usage')
 
             {{-- What this service can tell us --}}
-            <x-filament::section :heading="__('About this service')" :description="__('Only what :provider can tell us.', ['provider' => $provider->name])">
+            <x-filament::section compact class="zz-delivery-about-card" :heading="__('About this service')" :description="__('Only what :provider can tell us.', ['provider' => $provider->name])">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                     <li class="flex items-start justify-between gap-3 py-3 first:pt-0">
                         <div class="min-w-0">

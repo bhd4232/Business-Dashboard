@@ -92,17 +92,25 @@ class PayStationClientTest extends TestCase
         );
     }
 
-    public function test_verify_payment_requires_a_transaction_id_and_makes_no_request_without_one(): void
+    public function test_verify_payment_without_a_transaction_id_looks_the_payment_up_by_invoice_number_only(): void
     {
-        Http::fake();
+        Http::fake([
+            'api.paystation.com.bd/grant-token' => Http::response(['token' => 'tok-abc']),
+            'api.paystation.com.bd/transaction-status' => Http::response([
+                'status_code' => '200',
+                'status' => 'success',
+                'data' => ['invoice_number' => '1', 'trx_status' => 'Success', 'trx_id' => 'TRX-9', 'payment_amount' => '70'],
+            ]),
+        ]);
 
-        $this->expectException(RuntimeException::class);
+        $result = (new PayStationClient)->verifyPayment($this->setting(), '1', null);
 
-        try {
-            (new PayStationClient)->verifyPayment($this->setting(), '1', null);
-        } finally {
-            Http::assertNothingSent();
-        }
+        $this->assertSame('COMPLETED', $result['status']);
+        $this->assertSame('TRX-9', $result['transaction_id']);
+        $this->assertSame('70', (string) $result['amount']);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/transaction-status')
+            && $request['invoice_number'] === '1'
+            && ! isset($request['trx_id']));
     }
 
     public function test_verify_payment_sends_invoice_number_and_trx_id_and_normalizes_the_response(): void

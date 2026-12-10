@@ -47,8 +47,11 @@ trait ManagesEmailConversation
     {
         $actions = app(EmailThreadActions::class);
 
+        $mailbox = $this->mailbox;
+
+        // Only people who may open the open mailbox can be given its conversations (owner request 2026-11-19).
         return User::query()->where('is_active', true)->orderBy('name')->limit(300)->get()
-            ->filter(fn (User $user): bool => $actions->isStaff($user))->values();
+            ->filter(fn (User $user): bool => $actions->isStaff($user) && ($mailbox === null || $user->canOpenEmailMailbox($mailbox)))->values();
     }
 
     public function assignThread(?int $userId): void

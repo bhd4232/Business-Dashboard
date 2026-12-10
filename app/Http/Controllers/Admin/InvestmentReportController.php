@@ -37,8 +37,14 @@ class InvestmentReportController extends Controller
      */
     public static function investorPayoutView(SettlementPayout $record, array $companyProfile, bool $autoPrint): View
     {
-        $record->loadMissing(['settlement.project.costItems', 'settlement.project.investments', 'investor']);
+        $record->loadMissing(['settlement.project.costItems', 'settlement.project.investments.coInvestor', 'investor']);
         $project = $record->settlement->project;
+
+        // Held jointly (owner 2026-11-28): the slip names the joint investor beside the main investor.
+        $holderName = collect([$record->investor->reportName(), ...$project->investments
+            ->where('investor_id', $record->investor_id)
+            ->map(fn ($investment) => $investment->coInvestor?->reportName())
+            ->filter()->unique()->values()->all()])->implode(' & ');
 
         return view('investments.reports.investor-payout', [
             'company' => $companyProfile,
@@ -46,6 +52,7 @@ class InvestmentReportController extends Controller
             'settlement' => $record->settlement,
             'project' => $project,
             'investor' => $record->investor,
+            'holderName' => $holderName,
             'landedCosts' => $project->costItems->where('category', 'landed_cost')->values(),
             'localExpenses' => $project->costItems->where('category', 'local_expense')->values(),
             'grossProfit' => round((float) $record->settlement->total_revenue - $project->totalLandedCost(), 2),
@@ -56,7 +63,7 @@ class InvestmentReportController extends Controller
     public function projectRegister(Request $request, int $project, CompanyContext $context, CompanySettingsService $settings): View
     {
         $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()
-            ->with(['investments.investor', 'investments.securityInstruments'])
+            ->with(['investments.investor.nominees', 'investments.coInvestor', 'investments.securityInstruments'])
             ->findOrFail($project);
 
         $company = $this->authorizeCompany($request, $context, $record);
@@ -70,6 +77,7 @@ class InvestmentReportController extends Controller
 
                 return [
                     'investor' => $investor,
+                    'co_investors' => $investments->map(fn ($investment) => $investment->coInvestor)->filter()->unique('id')->values(),
                     'amount' => round((float) $investments->sum('amount'), 2),
                     'stamps' => $instrument?->stamp_serial_numbers ?? [],
                     'cheque_number' => $instrument?->cheque_number,
@@ -77,6 +85,47 @@ class InvestmentReportController extends Controller
             })->values(),
             'totalInvested' => $record->totalInvested(),
             'autoPrint' => $request->query('print') === '1',
+        ]);
+    }
+
+    /** Owner (2026-11-25): the profit share report of a project, with every investor's line. */
+    public function profitShare(Request $request, int $project, CompanyContext $context, CompanySettingsService $settings): View
+    {
+        $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()->findOrFail($project);
+        $company = $this->authorizeCompany($request, $context, $record);
+
+        return self::profitShareView($record, $settings->profile($company), $request->query('print') === '1', null);
+    }
+
+    /** The same report for one investor: only that investor's name, bank and line. */
+    public function profitShareInvestor(Request $request, int $project, int $investor, CompanyContext $context, CompanySettingsService $settings): View
+    {
+        $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()->findOrFail($project);
+        $company = $this->authorizeCompany($request, $context, $record);
+
+        return self::profitShareView($record, $settings->profile($company), $request->query('print') === '1', $investor);
+    }
+
+    /** Shared with the investor portal, which checks ownership itself and passes only its own investor. */
+    public static function profitShareView(InvestmentProject $project, array $companyProfile, bool $autoPrint, ?int $onlyInvestorId): View
+    {
+        $project->loadMissing(['profitReport', 'group']);
+        abort_if($project->profitReport === null, 404);
+
+        $service = app(\App\Services\Investment\ProfitShareReportService::class);
+        $figures = $service->figures($project, $project->profitReport);
+        $lines = $service->lines($project, $figures['rate_per_lac'], $onlyInvestorId);
+        abort_if($onlyInvestorId !== null && $lines->isEmpty(), 404);
+
+        return view('investments.reports.profit-share', [
+            'company' => $companyProfile,
+            'project' => $project,
+            'report' => $project->profitReport,
+            'figures' => $figures,
+            'lines' => $lines,
+            'single' => $onlyInvestorId !== null,
+            'headline' => $service->headline($project),
+            'autoPrint' => $autoPrint,
         ]);
     }
 

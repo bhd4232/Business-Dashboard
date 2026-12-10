@@ -27,6 +27,8 @@ class SupplierOrderForm
             ->columns(1)
             ->components([
                 Section::make(__('Order'))
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('order_number')
@@ -84,6 +86,8 @@ class SupplierOrderForm
                     ->columns(2),
 
                 Section::make(__('Goods'))
+                    ->icon('heroicon-o-cube')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('The supplier\'s buy price is taken from his latest receipt and fixed when the line is saved. It is what comes off his account.'))
                     ->columnSpanFull()
                     ->schema([
@@ -154,6 +158,8 @@ class SupplierOrderForm
                     ]),
 
                 Section::make(__('Advance'))
+                    ->icon('heroicon-o-banknotes')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Money the customer paid up front. If the customer paid in full, enter the full amount.'))
                     ->columnSpanFull()
                     ->schema([
