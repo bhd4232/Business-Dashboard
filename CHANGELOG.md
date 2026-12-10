@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.160.0] - 2026-12-10
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS Android app — investor icons redrawn like the owner's image (2026-12-10).** The bottom bar and the investor pages used heavy Material icons; they now use the investor side's own thin-line icon set (1.5 stroke, rounded, as in `investor-glass-reference.png`): house, chart square, tilted card, pulse square and gear in the bar (the open tab shows a solid black version), and matching bell, search, filter, eye, arrows, plus, wallet, document, lock and the rest on every investor page. Bar labels are smaller and light grey, the open one black; the hard top line became a soft shadow.
@@ -35,7 +39,6 @@
 - IMS app investor look (2026-12-10): `ui/theme/FinTheme.kt` has new `Fin` tokens and the `Urbanist` font family (`res/font/urbanist_*.ttf`, SIL OFL, licence in `ims-app/licenses/Urbanist-OFL.txt`); new `ui/investor/FinCharts.kt` (`LineBarChart`, `WaveChart`, drawn with Compose Canvas from per-row server values); `FinComponents.kt` / `FinLook.kt` / `InvestorScreens.kt` rewritten; new route `investor-analytics` in `MainActivity` (loads home, payouts and statement in parallel, each part failing on its own). Background and petal art `res/drawable-nodpi/inv_sky.webp` / `inv_petals.webp` were generated for this repo.
 
 - **IMS app: user-testing kit for an outside tester agent (owner 2026-12-10).** New folder `ims-app-testing/`: a tester guide (CEO / investor / staff personas, how to drive the phone over adb, safety rules for live data, problem types and severities), three test scripts (`01-CEO-COMMAND-CENTER.md`, `02-INVESTOR-PORTAL.md`, `03-STAFF-PORTAL.md`), a report template, one-file-per-problem fix tickets (`fixes/open` → `fixes/done` / `fixes/wont-fix`) and paste-ready prompts. No app or server code changed.
-
 ## [2.159.0] - 2026-12-09
 
 **Release type:** Minor Feature Update
