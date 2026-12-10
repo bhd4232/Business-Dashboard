@@ -19,8 +19,8 @@ Known limits: the built-in privacy wording is a general text, not legal advice; 
 
 Needs Bangla review: the 21 new keys (the five store-setup warning texts -- "Set up your store first", "Before you open or share your store link, please fill in: :parts.", "A few lines about your store", "A phone or WhatsApp number", "Company address" -- and the built-in About us and Privacy policy sentences, "Company details", "Trade licence no.", "Reseller store pages", the two wording labels, the three infoTip texts, "Separate paragraphs with a blank line.").
 
-Verification: `ResellerStorePagesTest` (12), `ResellerStoreLookTest`, `ResellerSubdomainTest`, `ResellerStorefrontTest`, `StorefrontUxFixesTest`, `TranslationParityTest`, `InfoTip` filter. Full suite: 4862 passed, 2 skipped, 0 failed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Verification: `ResellerStorePagesTest` (12), `ResellerStoreLookTest`, `ResellerSubdomainTest`, `ResellerStorefrontTest`, `StorefrontUxFixesTest`, `TranslationParityTest`, `InfoTip` filter. Full suite (after merging `main` v2.160.0, with the store-setup warning): 5734 passed, 2 skipped, 0 failed; `npm run build` clean.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10).
 
 ## 2026-12-10 (earlier) — Reseller store: advance switch; paid checkout with no order is found, placed and shown
 
@@ -41,7 +41,7 @@ Known limits: the invoice-only PayStation lookup and the IPN field names come fr
 Needs Bangla review: 9 new keys (the two switch texts, "Paid, no order", "Check payment and place order", the three notices, "Order could not be saved", "Main store").
 
 Verification: `StorefrontPaidCheckoutRecoveryTest` (5), `ResellerStoreAdvanceSwitchTest` (5), `PayStationClientTest` (invoice-only lookup). Full suite: 4845 passed, 2 skipped, 5 failed -- the 5 were this work's own `StorefrontPaidCheckoutRecoveryTest` (its store setup assumed the advance, which is now off by default in reseller stores); the setup was fixed and that file passes (5/5). Nothing else failed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10), together with the entry above.
 
 ## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
 
