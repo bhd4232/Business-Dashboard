@@ -1,6 +1,8 @@
 ## [Unreleased]
 
-**Release type:** Minor/Feature Update
+## [2.161.0] - 2026-12-10
+
+**Release type:** Minor Feature Update
 
 ### Added
 
@@ -28,7 +30,6 @@
 - Migration `2026_12_10_110000_add_reseller_company_details_and_store_page_texts`: `customers.reseller_company_name / _email / _license` (string) and `reseller_company_address` (text); `storefront_settings.reseller_page_about` and `reseller_page_privacy` (text). `App\Support\ResellerStorePages` (kinds, slugs and aliases, `details()`, `wording()` with the built-in text, `paragraphs()` that fills the placeholders, `view()`), `storefront/pages/reseller.blade.php`; `StorefrontSetting::forResellerStore()` (a copy of the settings with the company's phone, WhatsApp, helpline, email and hours replaced by the reseller's) applied inside `StorefrontThemeRegistry::page()`. Routes `storefront.reseller_store.pages.show` (`/store/{slug}/pages/{slug}`) and `storefront.reseller_store.contact`, both in `StorefrontUrl::RESELLER_STORE_FAMILIES`; `PageController::show()` reads the page slug by route-parameter name (`$request->route('slug')`), because `/store/{resellerSlug}/...` passes the reseller slug first. 16 new lang keys (en + bn).
 - `StorefrontPaymentService::recover()` and `recordProblem()` (payload keys `placement_error`, `last_check`); `Console\Commands\RecoverPaidCheckouts` (`storefront:recover-paid-checkouts {--hours=48} {--limit=50}`, scheduled in `bootstrap/app.php`); `PayStationWebhookController::ipn()` (route `paystation.ipn`, CSRF-exempt); `PayStationClient::verifyPayment()` falls back to `/transaction-status` and reads fields under `data`.
 - `StorefrontCheckoutService::advanceApplies()` is the one rule for the reseller-store advance; `CheckoutController::checkoutView()` passes `advanceApplies` to both checkout themes. Columns `storefront_settings.reseller_store_advance_enabled` (default false) and `customers.reseller_advance_enabled` (default true).
-
 ## [2.160.0] - 2026-12-10
 
 **Release type:** Minor Feature Update
