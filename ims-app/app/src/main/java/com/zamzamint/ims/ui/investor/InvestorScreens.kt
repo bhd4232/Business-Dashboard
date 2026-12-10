@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -235,6 +236,7 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
         // Brand, bell and avatar.
         Row(sidePad.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { BrandMark() }
+            Spacer(Modifier.width(8.dp))
             if (session.sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
             BellAndAvatar(h.name.ifBlank { session.user.name }, maxOf(unread, d.unread), { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
         }
@@ -268,12 +270,17 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
         }
         Spacer(Modifier.height(16.dp))
 
-        // Quick actions: two outline pills, the round "⋮" and the black "+".
+        // Quick actions: two outline pills, the round "⋮" (scrollable on narrow screens) and the pinned black "+".
         Row(sidePad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinePill(stringResource(R.string.projects_title), { onOpen(InvestorDest.Projects) }, FinIcons.ArrowUpRight)
-            OutlinePill(stringResource(R.string.fin_profit_short), { onOpen(InvestorDest.Payouts) }, FinIcons.ArrowDownLeft)
-            OutlineCircle(FinIcons.More, stringResource(R.string.nav_more), { onOpen(InvestorDest.More) })
-            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinePill(stringResource(R.string.projects_title), { onOpen(InvestorDest.Projects) }, FinIcons.ArrowUpRight)
+                OutlinePill(stringResource(R.string.fin_profit_short), { onOpen(InvestorDest.Payouts) }, FinIcons.ArrowDownLeft)
+                OutlineCircle(FinIcons.More, stringResource(R.string.nav_more), { onOpen(InvestorDest.More) })
+            }
             BlackCircle(FinIcons.Plus, stringResource(R.string.request_new), { onOpen(InvestorDest.NewRequest) })
         }
         Spacer(Modifier.height(18.dp))
@@ -326,7 +333,9 @@ private fun BalanceCard(
         Spacer(Modifier.weight(1f))
         Text(label, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Crossfade(hidden, label = "amount") { h -> AmountText(if (h) "৳ ••••••" else amount, 30.sp) }
+            Box(Modifier.weight(1f, fill = false)) {
+                Crossfade(hidden, label = "amount") { h -> AmountText(if (h) "৳ ••••••" else amount, 30.sp) }
+            }
             Spacer(Modifier.width(10.dp))
             Icon(
                 if (hidden) FinIcons.EyeSlash else FinIcons.Eye,
@@ -335,13 +344,13 @@ private fun BalanceCard(
             )
         }
         Spacer(Modifier.weight(1f))
-        Row {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(leftLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1)
+                Text(leftLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(leftValue, color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(rightLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1)
+                Text(rightLabel, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(rightValue, color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -460,9 +469,9 @@ private fun FigureLine(icon: ImageVector, label: String, value: String, onClick:
 fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onDest: (InvestorDest) -> Unit = {}, onOpen: (MyProject) -> Unit) {
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.projects_title), style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, modifier = Modifier.weight(1f))
-                if (session.sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.projects_title), style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (session.sample) SampleTag()
                 SmallWhitePill(stringResource(R.string.request_new)) { onDest(InvestorDest.NewRequest) }
             }
             FinLoadable(load, onSignedOut) { projects ->
@@ -497,7 +506,7 @@ fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>
 private fun CardStack(projects: List<MyProject>, front: Int, onPick: (Int) -> Unit) {
     val n = projects.size
     val behind = minOf(n - 1, 3)
-    val step = 30.dp
+    val step = 42.dp
     Box(Modifier.fillMaxWidth().height(206.dp + step * behind)) {
         projects.forEachIndexed { i, p ->
             val pos = (i - front + n) % n
@@ -511,6 +520,7 @@ private fun CardStack(projects: List<MyProject>, front: Int, onPick: (Int) -> Un
                     .graphicsLayer { translationY = y.dp.toPx(); scaleX = scale; scaleY = scale; this.alpha = alpha; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
                     .fillMaxWidth().height(206.dp)
                     .then(if (pos == 0) Modifier else Modifier.pressable { onPick(i) }),
+                padding = 16.dp,
                 solid = true,
             ) { ProjectCardFace(p, peek = pos != 0) }
         }
@@ -526,16 +536,17 @@ private fun ProjectCardFace(p: MyProject, peek: Boolean = false) {
             }
             Spacer(Modifier.width(8.dp))
             Text(p.company.ifBlank { stringResource(R.string.inv_brand) }, color = Fin.Ink, fontFamily = Urbanist, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
             projectPill(p.status)
         }
         // A card behind the front one shows only its top line, as in the image.
         if (peek) return@Column
         Spacer(Modifier.weight(1f))
-        Text(dates(p.startDate, p.endDate).ifBlank { stringResource(R.string.projects_title) }, color = Fin.Text.copy(alpha = 0.75f), fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1)
+        Text(dates(p.startDate, p.endDate).ifBlank { stringResource(R.string.projects_title) }, color = Fin.Text.copy(alpha = 0.75f), fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(p.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
-            Text(p.code, color = Fin.White, fontFamily = Urbanist, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(p.code, color = Fin.Ink.copy(alpha = 0.72f), fontFamily = Urbanist, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

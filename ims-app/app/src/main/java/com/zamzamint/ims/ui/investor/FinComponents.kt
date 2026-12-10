@@ -261,7 +261,7 @@ fun WhiteSheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 fun SheetHeader(title: String, left: ImageVector?, onLeft: () -> Unit, right: ImageVector?, onRight: () -> Unit, leftOn: Boolean = false, rightOn: Boolean = false) {
     Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp).height(44.dp)) {
         if (left != null) Box(Modifier.align(Alignment.CenterStart)) { RoundIcon(left, onLeft, on = leftOn) }
-        Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 19.sp, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.Center))
+        Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp))
         if (right != null) Box(Modifier.align(Alignment.CenterEnd)) { RoundIcon(right, onRight, on = rightOn) }
     }
 }
@@ -296,12 +296,12 @@ fun CircleIconButton(icon: ImageVector, label: String, onClick: () -> Unit, badg
 @Composable
 fun OutlinePill(text: String, onClick: () -> Unit, icon: ImageVector? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(42.dp).clip(CircleShape).background(Fin.Glass).border(1.dp, Fin.GlassRim, CircleShape).pressable(onClick).padding(horizontal = 18.dp),
+        modifier.height(42.dp).clip(CircleShape).background(Fin.Glass).border(1.dp, Fin.GlassRim, CircleShape).pressable(onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (icon != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(16.dp))
         }
     }
@@ -364,8 +364,8 @@ fun WhitePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 /** Small white pill at the top right of a page ("Order a card" in the image). */
 @Composable
 fun SmallWhitePill(text: String, onClick: () -> Unit) {
-    Box(Modifier.height(42.dp).clip(CircleShape).background(Fin.White).pressable(onClick).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    Box(Modifier.height(42.dp).clip(CircleShape).background(Fin.White).pressable(onClick).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = Fin.Ink, fontFamily = Urbanist, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -496,7 +496,7 @@ fun BrandMark() {
             Text("Z", color = Fin.White, fontFamily = Urbanist, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.inv_brand), color = Fin.Ink, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 19.sp)
+        Text(stringResource(R.string.inv_brand), color = Fin.Ink, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

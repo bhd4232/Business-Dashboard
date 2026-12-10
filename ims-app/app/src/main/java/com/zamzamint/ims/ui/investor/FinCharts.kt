@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ fun LineBarChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
     val n = points.size
     val chosenX by animateFloatAsState((chosen + 0.5f) / n, tween(350), label = "bar")
     var box by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
+    var tipW by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val chartH = 120.dp
 
@@ -104,8 +106,15 @@ fun LineBarChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
             // tooltip
             val p = points[chosen]
             val cxPx = chosenX * box.width
+            val halfW = if (tipW > 0) tipW / 2f else with(density) { 46.dp.toPx() }
+            val fullW = if (tipW > 0) tipW else with(density) { 92.dp.toPx() }.roundToInt()
             val barTop = with(density) { 44.dp.toPx() + chartH.toPx() - (0.10f + 0.90f * (p.value / peak).toFloat()) * chartH.toPx() * grow.value }
-            Tooltip(p.tooltip, Modifier.offset { IntOffset((cxPx - with(density) { 46.dp.toPx() }).roundToInt().coerceIn(0, max(0, box.width - with(density) { 92.dp.toPx() }.roundToInt())), (barTop - with(density) { 40.dp.toPx() }).roundToInt().coerceAtLeast(0)) })
+            Tooltip(
+                p.tooltip,
+                Modifier
+                    .offset { IntOffset((cxPx - halfW).roundToInt().coerceIn(0, max(0, box.width - fullW)), (barTop - with(density) { 40.dp.toPx() }).roundToInt().coerceAtLeast(0)) }
+                    .onSizeChanged { tipW = it.width },
+            )
         }
         AxisLabels(points.map { it.label }, chosen)
     }
@@ -123,6 +132,7 @@ fun WaveChart(series: List<List<Double>>, labels: List<String>, tooltips: List<S
     val draw = remember(series) { Animatable(0f) }
     LaunchedEffect(series) { draw.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
     var box by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
+    var tipW by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val chartH = 130.dp
     val top = 44.dp
@@ -173,9 +183,12 @@ fun WaveChart(series: List<List<Double>>, labels: List<String>, tooltips: List<S
             if (draw.value > 0.98f) {
                 val px = xs(main.size)
                 val cxPx = px[chosen] * box.width
+                val fullW = if (tipW > 0) tipW else with(density) { 100.dp.toPx() }.roundToInt()
                 Tooltip(
                     tooltips.getOrElse(chosen) { "" },
-                    Modifier.offset { IntOffset((cxPx - with(density) { 96.dp.toPx() }).roundToInt().coerceIn(0, max(0, box.width - with(density) { 100.dp.toPx() }.roundToInt())), with(density) { 2.dp.toPx() }.roundToInt()) },
+                    Modifier
+                        .offset { IntOffset((cxPx - fullW / 2f).roundToInt().coerceIn(0, max(0, box.width - fullW)), with(density) { 2.dp.toPx() }.roundToInt()) }
+                        .onSizeChanged { tipW = it.width },
                 )
             }
         }
@@ -195,7 +208,7 @@ private fun AxisLabels(labels: List<String>, chosen: Int) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         labels.forEachIndexed { i, l ->
             Text(
-                l, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1,
+                l, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (i == chosen) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (i == chosen) Fin.Ink else Fin.Faint,
             )

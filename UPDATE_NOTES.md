@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-10 (latest) — IMS Android app: investor icons redrawn like the owner's image
+## 2026-12-10 (latest) — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
+
+Verified `claude/lucid-mendel-4vrp10` (`eab39c81`) on the connected **Nokia G10** (EN & BN, `411dp` / `360dp` / `320dp`) across all 5 bottom tabs (`Home · Analytics · Projects · Activity · Settings`), Analytics chart taps, Projects stacked back-card taps, Home `+` → New request, and Bell → Notifications + Back, then fixed the small-screen and stack legibility issues found:
+
+- **Fixed (`ui/investor/InvestorScreens.kt`):**
+  - Wrapped Home's left quick-action pills (`Projects ↗`, `Profit ↙`, `⋮`) in a horizontally scrollable `Row(weight(1f))` so the right-hand black `+` (`BlackCircle`) stays a crisp `44dp` circle and never squishes into an oval on `320dp`.
+  - Updated `BalanceCard` bottom labels to `12.sp`, `maxLines = 2`, `TextOverflow.Ellipsis` with `10.dp` column spacing so Bangla `"আপনার পাওনা লাভ"` and `"আপনাকে দেওয়া হয়েছে"` never clip mid-phrase on `320dp`; wrapped the hero `Crossfade` amount in `Box(weight(1f, fill = false))` so long amounts never push the eye toggle off-card.
+  - Increased Projects `CardStack` peek `step` from `30.dp` to `42.dp` with `16.dp` card padding so back-card company names and status pills are fully legible and easier to tap, and darkened `p.code` to `Fin.Ink.copy(alpha = 0.72f)` for crisp contrast over the pale petal corner; added `maxLines = 1, overflow = TextOverflow.Ellipsis` on the Projects header title.
+- **Fixed (`ui/investor/FinComponents.kt`):** tightened `OutlinePill` / `SmallWhitePill` horizontal padding (`14.dp`), capped `BrandMark` to 2 lines (`15.sp` + ellipsis) to stop 3-line mid-word wrapping on `320dp`, and guarded `SheetHeader` centred titles with horizontal padding + ellipsis.
+- **Fixed (`ui/investor/FinCharts.kt`):** measured tooltip width via `onSizeChanged` when centering/clamping `LineBarChart` and `WaveChart` tooltips so wide currency figures never clip off-edge, and added `TextOverflow.Ellipsis` on `AxisLabels`.
+- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease` passed; re-verified on Nokia G10 at `411dp` and `320dp` in Bangla (density reset to native `280`). No PHP or string keys changed.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-10 — IMS Android app: investor icons redrawn like the owner's image
 
 Owner feedback (Bangla, with a crop of the image's bar next to ours): the bar icons in the image are premium thin-line icons, ours were heavy, beginner-level Material icons.
 
