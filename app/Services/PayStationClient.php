@@ -25,6 +25,7 @@ use RuntimeException;
  * - POST {base}/grant-token          headers: merchantId, password -> {token}
  * - POST {base}/create-payment       header: token -> {status, payment_url}
  * - POST {base}/retrive-transaction  header: token -> {trx_status, payment_amount, trx_id, payment_method}
+ * - POST {base}/transaction-status   header: merchantId (NOT token), form body invoice_number -> {data: {trx_status, ...}}
  *
  * Unlike ZiniPay, PayStation only accepts ONE callback URL (no separate
  * success/cancel/webhook URLs) and never echoes back an invoice/payment
@@ -90,27 +91,33 @@ class PayStationClient implements PaymentGatewayClient
 
     public function verifyPayment(StorefrontSetting $setting, string $invoiceId, ?string $transactionId = null): array
     {
-        // The transaction reference exists only on the customer's browser return. Without it (the customer closed
-        // the page after paying, or the recovery job is asking later) the payment is looked up by the invoice number
-        // alone. That lookup is taken from PayStation's published SDKs, not from a live call, so a failure here
-        // is reported with the gateway's own message instead of being guessed around.
-        $byInvoiceOnly = blank($transactionId);
+        // With the transaction reference the customer's browser brought back, PayStation is asked with it. The
+        // reference is missing when the customer closed the page after paying, and always when the recovery job
+        // or PayStation's own notice asks later; then the payment is found by its invoice number alone. Either way
+        // the other lookup is the second try when the first answers with no transaction status or fails.
+        $raw = [];
+        $failure = null;
 
-        $response = Http::timeout(30)
-            ->withHeaders(['token' => $this->token($setting)])
-            ->post($this->baseUrl($setting).($byInvoiceOnly ? '/transaction-status' : '/retrive-transaction'), array_filter([
-                'invoice_number' => $invoiceId,
-                'trx_id' => $transactionId,
-            ], fn ($value): bool => filled($value)));
+        foreach (filled($transactionId) ? ['reference', 'invoice'] : ['invoice'] as $how) {
+            try {
+                $raw = $how === 'reference'
+                    ? $this->retrieveTransaction($setting, $invoiceId, (string) $transactionId)
+                    : $this->lookupByInvoice($setting, $invoiceId);
+            } catch (RuntimeException $exception) {
+                $failure = $exception;
 
-        if ($response->failed()) {
-            throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
+                continue;
+            }
+
+            if (filled($raw['trx_status'] ?? null)) {
+                break;
+            }
         }
 
-        $raw = (array) $response->json();
-
-        // Some answers carry the transaction under "data".
-        $raw += (array) ($raw['data'] ?? []);
+        // Nothing could even be asked: say so rather than pretend the payment is merely not found.
+        if ($raw === [] && $failure !== null) {
+            throw $failure;
+        }
 
         // Normalize PayStation's own field names to the shared shape
         // StorefrontPaymentService::verifyAndFinalize() expects (uppercase
@@ -126,6 +133,63 @@ class PayStationClient implements PaymentGatewayClient
         $raw['transaction_id'] = $raw['trx_id'] ?? null;
 
         return $raw;
+    }
+
+    /**
+     * POST {base}/transaction-status, the merchant ID in a `merchantId` HEADER and only `invoice_number` in a
+     * form-encoded body (PayStation's Python SDK). The `token` header the other calls use is NOT accepted here: a
+     * request with it answers "Invalid Merchant ID" (seen on a real payment 2026-12-10, and reproduced against
+     * the live endpoint), so every payment checked that way stayed "Pending" in the ERP although PayStation had the
+     * money. Answers: {status_code, status, message, data: {invoice_number, trx_status, trx_id, payment_amount,
+     * payment_method, order_date_time, ...}}.
+     *
+     * @return array<string, mixed>
+     */
+    protected function lookupByInvoice(StorefrontSetting $setting, string $invoiceId): array
+    {
+        $response = Http::timeout(30)
+            ->asForm()
+            ->withHeaders(['merchantId' => $this->credential($setting, 'paystation_merchant_id')])
+            ->post($this->baseUrl($setting).'/transaction-status', ['invoice_number' => $invoiceId]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
+        }
+
+        return $this->flatten((array) $response->json());
+    }
+
+    /**
+     * POST {base}/retrive-transaction with the invoice number and the transaction reference, authenticated by a
+     * token (PayStation's PHP SDK). Used first when the browser brought the reference back.
+     *
+     * @return array<string, mixed>
+     */
+    protected function retrieveTransaction(StorefrontSetting $setting, string $invoiceId, string $transactionId): array
+    {
+        $response = Http::timeout(30)
+            ->withHeaders(['token' => $this->token($setting)])
+            ->post($this->baseUrl($setting).'/retrive-transaction', [
+                'invoice_number' => $invoiceId,
+                'trx_id' => $transactionId,
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
+        }
+
+        return $this->flatten((array) $response->json());
+    }
+
+    /**
+     * Some answers carry the transaction under "data"; its fields are lifted to the top level.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    protected function flatten(array $raw): array
+    {
+        return $raw + (array) ($raw['data'] ?? []);
     }
 
     /**

@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
+
+Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.
+
+Cause (found, and reproduced against the live endpoint without any key): the invoice-number lookup added earlier today called `POST /transaction-status` with the `token` header. That endpoint wants the merchant ID in a `merchantId` header (form body `invoice_number`); without it PayStation answers "Invalid Merchant ID" (with it: "Transaction not found in system" for an unknown invoice). My earlier tests did not check headers, so the mistake went through. Every path that confirms a payment without a browser transaction reference (recovery job every 5 minutes, "Check payment and place order", PayStation's own notice, a customer who closed the page) failed this way.
+
+What changed: `PayStationClient::verifyPayment()` -- by invoice number with the `merchantId` header and a form body (no token call); when the browser brought a `trx_id`, the token lookup (`/retrive-transaction`) is tried first and the invoice lookup second. New tests are strict about the headers (`PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`).
+
+Owner actions after deploy: (1) nothing to migrate; (2) within about five minutes the recovery job should place the orders of the two stuck payments (payments up to 48 hours old); an older one: `php artisan storefront:recover-paid-checkouts --hours=168`, or the Payments row action "Check payment and place order"; (3) check that each recovered payment now shows a Transaction ID and a method, that the order is in the ERP, and that the reseller and customer messages went out; (4) if a payment is still Pending, its Problem column now carries PayStation's own message.
+
+Known limits: the success answer's field names come from PayStation's third-party SDK samples (`data.trx_status` = "Success", `trx_id`, `payment_amount`, `payment_method`); the failure answer was seen live. The first real recovery is the proof -- if it fails the Problem column says what PayStation answered.
+
+Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (52 passed). Full suite: run before the push to `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+
 ## 2026-12-10 (latest) — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
 
 Owner request: the footer of a reseller's website must be the reseller's own; ZamZam's footer permalinks were taking the reseller's customers straight to ZamZam's website; About / Privacy policy pages must carry only the reseller's company details.

@@ -92,25 +92,93 @@ class PayStationClientTest extends TestCase
         );
     }
 
-    public function test_verify_payment_without_a_transaction_id_looks_the_payment_up_by_invoice_number_only(): void
+    /** What PayStation's transaction-status endpoint does: it wants the merchant ID in a `merchantId` header, not a token. */
+    protected function transactionStatusEndpoint(?array $found): \Closure
+    {
+        return function ($request) use ($found) {
+            if (! $request->hasHeader('merchantId')) {
+                return Http::response(['status_code' => '2001', 'status' => 'failed', 'message' => 'Invalid Merchant ID']);
+            }
+
+            return Http::response($found ?? ['status_code' => '1006', 'status' => 'failed', 'message' => 'Transaction not found in system']);
+        };
+    }
+
+    public function test_verify_payment_without_a_transaction_id_looks_the_payment_up_by_invoice_number_with_the_merchant_id_header(): void
     {
         Http::fake([
-            'api.paystation.com.bd/grant-token' => Http::response(['token' => 'tok-abc']),
-            'api.paystation.com.bd/transaction-status' => Http::response([
+            'api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint([
                 'status_code' => '200',
                 'status' => 'success',
-                'data' => ['invoice_number' => '1', 'trx_status' => 'Success', 'trx_id' => 'TRX-9', 'payment_amount' => '70'],
+                'message' => 'Transaction found',
+                'data' => ['invoice_number' => '13-MA9Mrf', 'trx_status' => 'Success', 'trx_id' => '76CKIMOP', 'payment_amount' => '70', 'payment_method' => 'Nagad'],
             ]),
         ]);
 
-        $result = (new PayStationClient)->verifyPayment($this->setting(), '1', null);
+        $result = (new PayStationClient)->verifyPayment($this->setting(), '13-MA9Mrf', null);
 
         $this->assertSame('COMPLETED', $result['status']);
-        $this->assertSame('TRX-9', $result['transaction_id']);
+        $this->assertSame('76CKIMOP', $result['transaction_id']);
         $this->assertSame('70', (string) $result['amount']);
+        $this->assertSame('Nagad', $result['payment_method']);
+        // The owner's real payment (2026-12-10) was never found because this call carried a token, not the merchant ID.
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/transaction-status')
-            && $request['invoice_number'] === '1'
+            && $request->hasHeader('merchantId', 'test-mid')
+            && ! $request->hasHeader('token')
+            && $request->isForm()
+            && $request['invoice_number'] === '13-MA9Mrf'
             && ! isset($request['trx_id']));
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/grant-token'));
+    }
+
+    public function test_a_payment_paystation_does_not_know_comes_back_without_a_status_and_with_its_message(): void
+    {
+        Http::fake(['api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint(null)]);
+
+        $result = (new PayStationClient)->verifyPayment($this->setting(), 'nobody', null);
+
+        $this->assertSame('', $result['status']);
+        $this->assertSame('Transaction not found in system', $result['message']);
+    }
+
+    public function test_the_invoice_lookup_is_the_second_try_when_the_transaction_reference_finds_nothing(): void
+    {
+        Http::fake([
+            'api.paystation.com.bd/grant-token' => Http::response(['token' => 'tok-abc']),
+            'api.paystation.com.bd/retrive-transaction' => Http::response(['status_code' => '1006', 'status' => 'failed', 'message' => 'Transaction not found in system']),
+            'api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint([
+                'status_code' => '200', 'status' => 'success',
+                'data' => ['trx_status' => 'Success', 'trx_id' => 'TRX-2', 'payment_amount' => '70'],
+            ]),
+        ]);
+
+        $result = (new PayStationClient)->verifyPayment($this->setting(), '1', 'TRX-2');
+
+        $this->assertSame('COMPLETED', $result['status']);
+        $this->assertSame('TRX-2', $result['transaction_id']);
+    }
+
+    public function test_the_invoice_lookup_is_used_when_the_token_lookup_fails_outright(): void
+    {
+        Http::fake([
+            'api.paystation.com.bd/grant-token' => Http::response(['message' => 'down'], 500),
+            'api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint([
+                'status_code' => '200', 'status' => 'success',
+                'data' => ['trx_status' => 'Success', 'trx_id' => 'TRX-3', 'payment_amount' => '70'],
+            ]),
+        ]);
+
+        $this->assertSame('COMPLETED', (new PayStationClient)->verifyPayment($this->setting(), '1', 'TRX-3')['status']);
+    }
+
+    public function test_verify_payment_reports_a_failure_when_nothing_could_be_asked(): void
+    {
+        Http::fake(['api.paystation.com.bd/transaction-status' => Http::response('boom', 500)]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('PayStation verification failed (HTTP 500)');
+
+        (new PayStationClient)->verifyPayment($this->setting(), '1', null);
     }
 
     public function test_verify_payment_sends_invoice_number_and_trx_id_and_normalizes_the_response(): void

@@ -86,7 +86,10 @@ class StorefrontPaidCheckoutRecoveryTest extends TestCase
             'api.paystation.com.bd/grant-token' => Http::response(['token' => 't']),
             // With a transaction reference PayStation is asked one way, with the invoice number alone the other.
             'api.paystation.com.bd/retrive-transaction' => $answer,
-            'api.paystation.com.bd/transaction-status' => $answer,
+            // Like the real endpoint: without the merchantId header it answers "Invalid Merchant ID".
+            'api.paystation.com.bd/transaction-status' => fn ($request) => $request->hasHeader('merchantId')
+                ? $answer
+                : Http::response(['status_code' => '2001', 'status' => 'failed', 'message' => 'Invalid Merchant ID']),
         ]);
     }
 
