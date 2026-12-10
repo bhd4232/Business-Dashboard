@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-09 (latest) — IMS Android app: Investor Fintech phone check & metric label wrap fix
+## 2026-12-10 (latest) — IMS Android app: investor portal built exactly to the owner's image
+
+Owner request (Bangla): the 2026-12-09 investor redesign was "beginner level", did not match the references and had the colours wrong. The owner gave one image (`docs/mobile-app/references/investor-glass-reference.png`, a glass fintech app with Home, Analytics and Cards screens) and said it is the actual design, not a reference: colours, icons, text, layout, grid and animation the same; only the name ("ZamZam International") and concepts our site does not have (currency flags, card numbers, Visa, wallet, PIN) change.
+
+- **Changed:** `ims-app/.../ui/theme/FinTheme.kt` (new tokens, Urbanist font), `ui/investor/FinComponents.kt`, `FinLook.kt`, `InvestorScreens.kt` rewritten; new `ui/investor/FinCharts.kt`; `MainActivity.kt` (5-tab bar Home · Analytics · Projects · Activity · Settings, new `investor-analytics` route, Notifications opened from the bell with Back, "+" → New request, "Ask about this project" → new support question).
+- **Mapping of the image to our data:** balance card → My investment (capital at work, active projects, total invested) and My profit; Send / Received → Projects / Profit; My Income → profit received per payout; My Expenses → statement lines; Cards → stacked project cards; card buttons → Details / Profit / Documents, Open project, Ask about this project.
+- **Assets:** Urbanist font (SIL OFL, from the `@fontsource/urbanist` npm package, licence in `ims-app/licenses/Urbanist-OFL.txt`); `res/drawable-nodpi/inv_sky.webp` and `inv_petals.webp` generated for this repo.
+- **Docs:** `CLAUDE.md` (investor exception now points to the image, 2026-12-10), `docs/mobile-app/CONTEXT.md` (decision log), `DESIGN.md` §10 rewritten.
+- **Verification:** `./gradlew assembleDebug assembleRelease` passed; screenshots of all 19 investor pages rendered with Robolectric and compared with the image; EN/BN string keys and placeholders checked equal. PHP tests not run here (container has PHP 8.3, the lock needs 8.4); no PHP changed.
+- **Needs Bangla review:** `inv_brand`, `inv_overview`, `inv_welcome`, `inv_analytics`, `inv_activity`, `inv_my_investment`, `inv_my_profit`, `inv_active_projects`, `inv_active_of`, `inv_show_amounts`, `inv_hide_amounts`, `inv_due_to_you`, `inv_paid_out_to_you`, `inv_money_invested`, `inv_latest`, `inv_all_time`, `inv_due_short`, `inv_open_project`, `inv_ask_project`, `inv_details`.
+
+Commit status: committed and pushed to `claude/lucid-mendel-4vrp10`.
+
+## 2026-12-09 — IMS Android app: Investor Fintech phone check & metric label wrap fix
 
 Verified `claude/lucid-mendel-4vrp10` on the connected Nokia G10 (720×1600, live `https://zamzaminv.app/` `Test Invite` investor session + Sample mode) across all 5 bottom tabs and all 8 `Services` buttons (`Feed`, `Requests`, `Agreements`, `KYC`, `Support`, `My businesses`, `My details`, `Documents`).
 

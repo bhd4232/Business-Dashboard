@@ -52,127 +52,111 @@ import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Fin
+import com.zamzamint.ims.ui.theme.Urbanist
 
 /*
- * Investor side (owner 2026-12-09): the shared pieces draw the "Clean Minimal Fintech"
- * look while this is on, so every investor page — also the ones built from the shared
- * Soft Bento pieces (feed, KYC, agreements, requests, businesses, support, my details) —
- * has the same look as the investor home. MainActivity turns it on only for an investor
- * session; CEO and Staff never see it. Same idea as LocalStaffLook (ui/staff/StaffLook.kt):
- * each shared piece starts with a one-line guard that hands over to the function here.
+ * Investor side (owner 2026-12-10): the shared pieces draw the investor glass look while
+ * this is on, so every investor page — also the ones built from the shared Soft Bento
+ * pieces (feed, KYC, agreements, requests, businesses, support, my details) — matches the
+ * owner's image (docs/mobile-app/references/investor-glass-reference.png). MainActivity
+ * turns it on only for an investor session; CEO and Staff never see it. Same idea as
+ * LocalStaffLook (ui/staff/StaffLook.kt): each shared piece starts with a one-line guard.
  */
 val LocalFinLook = compositionLocalOf { false }
 
-/** A whisper fill and a readable icon colour, from the Fin palette only. */
+/** A light fill and a readable icon colour from the investor palette (icons stay ink, as in the image). */
 private fun Pastel.fin(): Pair<Color, Color> = when (this) {
-    Pastel.Lime, Pastel.Mint -> Fin.GreenSoft to Fin.GreenText
+    Pastel.Lime, Pastel.Mint -> Fin.GreenSoft to Fin.Income
     Pastel.Amber, Pastel.Peach -> Fin.AmberSoft to Fin.Amber
-    Pastel.Rose -> Fin.RedSoft to Fin.Red
+    Pastel.Rose -> Fin.RedSoft to Fin.Transfer
     Pastel.Sky, Pastel.Lavender, Pastel.Neutral -> Fin.Field to Fin.Ink
 }
 
-private val Card28 = RoundedCornerShape(28.dp)
+private val Card26 = RoundedCornerShape(26.dp)
 
+/** A frosted glass card on the sky (white 55 % with a bright rim). */
 @Composable
 private fun Modifier.finCard(onClick: (() -> Unit)?): Modifier =
-    this.shadow(10.dp, Card28, ambientColor = Fin.Shadow.copy(alpha = 0.18f), spotColor = Fin.Shadow.copy(alpha = 0.12f))
-        .clip(Card28)
-        .background(Fin.White)
+    this.shadow(12.dp, Card26, ambientColor = Fin.Shadow.copy(alpha = 0.10f), spotColor = Fin.Shadow.copy(alpha = 0.14f))
+        .clip(Card26)
+        .background(Fin.GlassStrong)
+        .border(1.dp, Fin.GlassRim, Card26)
         .then(if (onClick != null) Modifier.pressable(onClick) else Modifier)
 
 @Composable
-fun FinLookBackground(modifier: Modifier, content: @Composable BoxScope.() -> Unit) =
-    Box(modifier.fillMaxSize().background(Fin.Background), content = content)
+fun FinLookBackground(modifier: Modifier, content: @Composable BoxScope.() -> Unit) = SkyBackground(modifier, content)
 
 @Composable
 fun FinLookFrame(title: String, session: Session, onBack: (() -> Unit)?, action: (@Composable () -> Unit)?, content: @Composable () -> Unit) =
     FinFrame(title, session.sample, onBack, action) { content() }
 
 @Composable
-fun FinLookIconButton(icon: ImageVector, description: String?, onClick: () -> Unit, size: Dp) {
-    Box(
-        Modifier.size(size).shadow(6.dp, CircleShape, ambientColor = Fin.Shadow.copy(alpha = 0.2f), spotColor = Fin.Shadow.copy(alpha = 0.15f))
-            .clip(CircleShape).background(Fin.White).pressable(onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = description, tint = Fin.Ink, modifier = Modifier.size(size * 0.48f)) }
-}
+fun FinLookIconButton(icon: ImageVector, description: String?, onClick: () -> Unit, size: Dp) = RoundGlassButton(icon, description, onClick, size = size)
 
 @Composable
 fun FinLookCard(modifier: Modifier, onClick: (() -> Unit)?, padding: PaddingValues, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.finCard(onClick).padding(padding), content = content)
 
-/** The highlight card: the bright green card of the reference (ink text reads well on it). */
+/** The highlight card becomes the glass card with the petal glow. */
 @Composable
-fun FinLookLimeCard(modifier: Modifier, padding: PaddingValues, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier.shadow(12.dp, Card28, ambientColor = Fin.Green, spotColor = Fin.Green.copy(alpha = 0.6f))
-            .clip(Card28).background(Fin.Green).padding(padding),
-        content = content,
-    )
-}
+fun FinLookLimeCard(modifier: Modifier, padding: PaddingValues, content: @Composable BoxScope.() -> Unit) =
+    PetalCard(modifier, padding = 0.dp) { Box(Modifier.padding(padding), content = content) }
 
 @Composable
 fun FinLookWhitePill(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean) {
-    // A black pill: reads on the green highlight card and on white alike.
     Row(
-        modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (enabled) Fin.Ink else Fin.Field)
+        modifier.heightIn(min = 42.dp).clip(CircleShape).background(if (enabled) Fin.White else Fin.Field)
             .then(if (enabled) Modifier.pressable(onClick) else Modifier).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(text, color = if (enabled) Fin.White else Fin.Muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = if (enabled) Fin.Ink else Fin.Muted, fontFamily = Urbanist, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (icon != null) {
             Spacer(Modifier.width(6.dp))
-            Icon(icon, contentDescription = null, tint = if (enabled) Fin.Green else Fin.Muted, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = if (enabled) Fin.Ink else Fin.Muted, modifier = Modifier.size(16.dp))
         }
     }
 }
 
 @Composable
 fun FinLookTintPill(text: String, onClick: () -> Unit, modifier: Modifier, tone: Pastel, strong: Boolean, enabled: Boolean) {
-    val (bg, fg) = if (strong) Fin.Green to Fin.Ink else tone.fin()
+    val (bg, fg) = if (strong) Fin.Ink to Fin.White else tone.fin()
     Box(
         modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (enabled) bg else Fin.Field)
             .then(if (enabled) Modifier.pressable(onClick) else Modifier).padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (enabled) fg else Fin.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { Text(text, color = if (enabled) fg else Fin.Muted, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
 fun FinLookBadge(icon: ImageVector, tone: Pastel, size: Dp) {
-    val (bg, fg) = tone.fin()
+    // Outline-icon discs as in the image: light fill, ink icon; red / amber only for those tones.
+    val (bg, fg) = when (tone) {
+        Pastel.Rose -> Fin.RedSoft to Fin.Transfer
+        Pastel.Amber, Pastel.Peach -> Fin.AmberSoft to Fin.Amber
+        else -> Fin.White to Fin.Ink
+    }
     IconDisc(icon, size, fill = bg, tint = fg)
 }
 
 @Composable
 fun FinLookMetric(value: String, label: String, icon: ImageVector, tone: Pastel, modifier: Modifier, inline: Boolean, onClick: (() -> Unit)?) {
     FinLookCard(modifier, onClick, PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
-        if (inline) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FinLookBadge(icon, tone, 40.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(value, fontSize = if (value.length > 5) 17.sp else 22.sp, fontWeight = FontWeight.ExtraBold, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(label, fontSize = 13.sp, lineHeight = 16.sp, color = Fin.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        } else {
-            FinLookBadge(icon, tone, 36.dp)
-            Spacer(Modifier.size(10.dp))
-            Text(value, fontSize = if (value.length > 5) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, fontSize = 12.5.sp, lineHeight = 15.5.sp, color = Fin.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        FinLookBadge(icon, tone, 36.dp)
+        Spacer(Modifier.size(10.dp))
+        Text(value, fontFamily = Urbanist, fontSize = if (value.length > 6) 17.sp else 22.sp, fontWeight = FontWeight.Medium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, fontFamily = Urbanist, fontSize = 13.sp, color = Fin.Muted, maxLines = 2, lineHeight = 16.sp)
     }
 }
 
 @Composable
 fun FinLookChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
-        modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (selected) Fin.Ink else Fin.White)
-            .then(if (selected) Modifier else Modifier.border(1.dp, Fin.Line, CircleShape))
+        modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (selected) Fin.Ink else Fin.Glass)
+            .then(if (selected) Modifier else Modifier.border(1.dp, Fin.GlassRim, CircleShape))
             .pressable(onClick).padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (selected) Fin.White else Fin.Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1) }
+    ) { Text(text, color = if (selected) Fin.White else Fin.Ink, fontFamily = Urbanist, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1) }
 }
 
 @Composable
@@ -183,10 +167,10 @@ fun FinLookListRow(
     FinLookCard(modifier.fillMaxWidth(), onClick, PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FinLookBadge(icon, tone, 44.dp)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = Fin.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) Text(subtitle, color = Fin.Muted, fontSize = 13.sp, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
+                Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!subtitle.isNullOrBlank()) Text(subtitle, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
             }
             if (trailing != null) {
                 Spacer(Modifier.width(8.dp))
@@ -194,7 +178,7 @@ fun FinLookListRow(
             }
             if (onClick != null) {
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Fin.Muted)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Fin.Faint)
             }
         }
     }
@@ -204,32 +188,32 @@ fun FinLookListRow(
 fun FinLookCount(count: Int, danger: Boolean) {
     val (bg, fg) = when {
         count == 0 -> Fin.Field to Fin.Muted
-        danger -> Fin.RedSoft to Fin.Red
-        else -> Fin.Green to Fin.Ink
+        danger -> Fin.RedSoft to Fin.Transfer
+        else -> Fin.Ink to Fin.White
     }
-    Box(Modifier.heightIn(min = 28.dp).clip(CircleShape).background(bg).padding(horizontal = 11.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(if (count > 99) "99+" else count.toString(), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+    Box(Modifier.heightIn(min = 26.dp).clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp), contentAlignment = Alignment.Center) {
+        Text(if (count > 99) "99+" else count.toString(), color = fg, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
 
 @Composable
 fun FinLookSection(text: String, modifier: Modifier) =
-    Text(text, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = modifier.padding(top = 10.dp, bottom = 2.dp, start = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp))
 
 @Composable
 fun FinLookEmpty(text: String) {
     FinLookCard(Modifier.fillMaxWidth(), null, PaddingValues(vertical = 28.dp, horizontal = 20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            IconDisc(Icons.Rounded.Search, 56.dp, fill = Fin.Field)
+            IconDisc(Icons.Rounded.Search, 56.dp, fill = Fin.White)
             Spacer(Modifier.size(10.dp))
-            Text(text, color = Fin.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Text(text, color = Fin.Muted, fontFamily = Urbanist, fontSize = 15.sp, textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
 fun FinLookAvatar(name: String, size: Dp, icon: ImageVector?) {
-    if (icon != null) IconDisc(icon, size, fill = Fin.Green) else Initials(name, size = size)
+    if (icon != null) IconDisc(icon, size, fill = Fin.White) else Avatar(name, size)
 }
 
 @Composable
@@ -244,64 +228,62 @@ fun FinLookSearch(value: String, onValueChange: (String) -> Unit, hint: String, 
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(hint, color = Fin.Muted) },
+        placeholder = { Text(hint, color = Fin.Muted, fontFamily = Urbanist) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Fin.Ink) },
         singleLine = true,
         shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Fin.Green, unfocusedBorderColor = Fin.Line,
-            focusedContainerColor = Fin.White, unfocusedContainerColor = Fin.White, cursorColor = Fin.Ink,
+            focusedBorderColor = Fin.GlassRim, unfocusedBorderColor = Fin.GlassRim,
+            focusedContainerColor = Fin.GlassStrong, unfocusedContainerColor = Fin.Glass, cursorColor = Fin.Ink,
         ),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
 
+/** "+ New …" at the top of a list: the small white pill of the image ("Order a card"). */
 @Composable
 fun FinLookNewPill(text: String, onClick: () -> Unit, modifier: Modifier) {
-    Row(
-        modifier.heightIn(min = 40.dp).clip(CircleShape).background(Fin.Ink).pressable(onClick).padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = Fin.Green, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(text.removePrefix("+").trim(), color = Fin.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-    }
+    Box(modifier) { SmallWhitePill(text.removePrefix("+").trim(), onClick) }
 }
 
+/** The page's main action: the black pill. */
 @Composable
 fun FinLookMainAction(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, compact: Boolean) {
-    Row(
-        modifier.heightIn(min = if (compact) 44.dp else 56.dp).clip(CircleShape).background(if (enabled) Fin.Green else Fin.Field)
-            .then(if (enabled) Modifier.pressable(onClick) else Modifier).padding(horizontal = if (compact) 14.dp else 22.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(text, color = if (enabled) Fin.Ink else Fin.Muted, fontWeight = FontWeight.Bold, fontSize = if (compact) 14.sp else 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(6.dp))
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = if (enabled) Fin.Ink else Fin.Muted, modifier = Modifier.size(18.dp))
+    if (compact) {
+        Box(
+            modifier.heightIn(min = 42.dp).clip(CircleShape).background(if (enabled) Fin.Ink else Fin.Faint)
+                .then(if (enabled) Modifier.pressable(onClick) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(text, color = Fin.White, fontFamily = Urbanist, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    } else {
+        BlackPill(text, onClick, modifier, enabled = enabled)
     }
 }
 
-/** A list page's summary: the main number big on a white card (like Home's hero), then small figure cards. */
+/** A list page's summary: the main number on the petal glass card, then small glass figure cards. */
 @Composable
 fun FinLookSummary(value: String, label: String, icon: ImageVector, modifier: Modifier, action: (@Composable () -> Unit)?, stats: List<BentoStat>) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FinCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, color = Fin.Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(value, color = Fin.Ink, fontSize = if (value.length > 8) 28.sp else 36.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (action != null) {
-                        Spacer(Modifier.size(12.dp))
-                        action()
+        PetalCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(Fin.White), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = Fin.Ink, modifier = Modifier.size(18.dp))
                     }
+                    Spacer(Modifier.width(10.dp))
+                    Text(label, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
-                IconDisc(icon, 52.dp, fill = Fin.Green)
+                Spacer(Modifier.size(14.dp))
+                AmountText(value, if (value.length > 9) 28.sp else 34.sp)
+                if (action != null) {
+                    Spacer(Modifier.size(12.dp))
+                    action()
+                }
             }
         }
         if (stats.isNotEmpty()) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                stats.forEach { s -> FinLookMetric(s.value, s.label, s.icon, s.tone, Modifier.weight(1f).fillMaxHeight(), stats.size < 3, s.onClick) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                stats.forEach { s -> FinLookMetric(s.value, s.label, s.icon, s.tone, Modifier.weight(1f), stats.size < 3, s.onClick) }
             }
         }
     }
@@ -309,18 +291,17 @@ fun FinLookSummary(value: String, label: String, icon: ImageVector, modifier: Mo
 
 @Composable
 fun FinLookRoundAction(icon: ImageVector, description: String?, onClick: () -> Unit, tone: Pastel) {
-    val (bg, fg) = tone.fin()
-    Box(Modifier.size(42.dp).clip(CircleShape).background(bg).pressable(onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = description, tint = fg, modifier = Modifier.size(20.dp))
+    Box(Modifier.size(42.dp).clip(CircleShape).background(Fin.White).pressable(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = description, tint = Fin.Ink, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
 fun FinLookStatusPill(text: String, tone: PillTone, dot: Boolean, big: Boolean, compact: Boolean) {
     val (bg, fg) = when (tone) {
-        PillTone.Lime -> Fin.Green to Fin.Ink
-        PillTone.Amber -> Fin.AmberSoft to Fin.Ink
-        PillTone.Red -> Fin.RedSoft to Fin.Red
+        PillTone.Lime -> Fin.GreenSoft to Fin.Income
+        PillTone.Amber -> Fin.AmberSoft to Fin.Amber
+        PillTone.Red -> Fin.RedSoft to Fin.Transfer
         PillTone.Neutral -> Fin.Field to Fin.Muted
     }
     Row(
@@ -334,24 +315,24 @@ fun FinLookStatusPill(text: String, tone: PillTone, dot: Boolean, big: Boolean, 
             Box(Modifier.size(if (compact) 6.dp else 7.dp).clip(CircleShape).background(fg))
             Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
         }
-        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = if (big) 16.sp else if (compact) 11.sp else 12.sp, maxLines = 1)
+        Text(text, color = fg, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = if (big) 16.sp else if (compact) 11.sp else 12.sp, maxLines = 1)
     }
 }
 
 @Composable
-fun FinLookPuck(icon: ImageVector, size: Dp) = IconDisc(icon, size * 0.7f, fill = Fin.GreenSoft)
+fun FinLookPuck(icon: ImageVector, size: Dp) = IconDisc(icon, size * 0.7f, fill = Fin.White)
 
 @Composable
 fun FinLookSampleBadge(@Suppress("UNUSED_PARAMETER") text: String) = SampleTag()
 
 @Composable
 fun FinLookInkButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) =
-    FinButton(text, onClick, modifier, dark = true, enabled = enabled)
+    BlackPill(text, onClick, modifier, enabled = enabled)
 
 @Composable
 fun FinLookHeader(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Fin.Ink, fontWeight = FontWeight.Bold)
-        if (subtitle.isNotBlank()) Text(subtitle, color = Fin.Muted, fontSize = 14.sp)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink)
+        if (subtitle.isNotBlank()) Text(subtitle, color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp)
     }
 }

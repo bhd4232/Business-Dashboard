@@ -7,6 +7,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
@@ -154,6 +163,8 @@ import androidx.compose.material.icons.rounded.GridView
 import com.zamzamint.ims.ui.investor.FinBottomBar
 import com.zamzamint.ims.ui.investor.FinTab
 import com.zamzamint.ims.ui.investor.InvestorDashboard
+import com.zamzamint.ims.ui.investor.InvestorAnalytics
+import com.zamzamint.ims.ui.investor.InvestorAnalyticsScreen
 import com.zamzamint.ims.ui.investor.InvestorDashboardScreen
 import com.zamzamint.ims.ui.investor.InvestorDest
 import com.zamzamint.ims.ui.investor.InvestorDocumentsScreen
@@ -189,6 +200,7 @@ private object Routes {
     const val Ceo = "ceo"
     const val Staff = "staff"
     const val Investor = "investor"
+    const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
     const val More = "more"
     const val Profile = "profile"
@@ -290,18 +302,16 @@ private val staffErpTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
-// Investor bottom bar (owner, 2026-12-09, reference image 2): two tabs, the round green
-// Transactions button in the middle, two tabs (ui/investor/FinComponents.kt FinBottomBar).
-private val investorLeft = listOf(
-    FinTab(Routes.Investor, R.string.nav_home, Icons.Rounded.Home),
-    FinTab(Routes.MyProjects, R.string.projects_title, Icons.Rounded.Work),
+// Investor bottom bar (owner, 2026-12-10, investor-glass-reference.png): five equal tabs —
+// Home, Analytics, Projects, Activity, Settings — the active one filled black (FinBottomBar).
+private val investorBar = listOf(
+    FinTab(Routes.Investor, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
+    FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, Icons.Outlined.Analytics, Icons.Filled.Analytics),
+    FinTab(Routes.MyProjects, R.string.projects_title, Icons.Outlined.Style, Icons.Filled.Style),
+    FinTab(Routes.Statement, R.string.inv_activity, Icons.Outlined.MonitorHeart, Icons.Filled.MonitorHeart),
+    FinTab(Routes.More, R.string.settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 )
-private val investorCentre = FinTab(Routes.Statement, R.string.fin_transactions, Icons.AutoMirrored.Rounded.ReceiptLong)
-private val investorRight = listOf(
-    FinTab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
-    FinTab(Routes.More, R.string.nav_more, Icons.Rounded.GridView),
-)
-private val investorTabs = (investorLeft + investorCentre + investorRight).map { Tab(it.route, it.label, it.icon) }
+private val investorTabs = investorBar.map { Tab(it.route, it.label, it.icon) }
 
 @Composable
 fun ImsApp() {
@@ -398,12 +408,19 @@ fun ImsApp() {
         InvestorDashboard(home, recent.await(), notes.await().count { !it.read }).also { unread = it.unread }
     }
 
+    // Investor Analytics: the summary with the payout rows and statement lines the charts draw.
+    suspend fun investorAnalytics(s: Session): InvestorAnalytics = coroutineScope {
+        val payouts = async { runCatching { repo.payouts(s) }.getOrDefault(emptyList()) }
+        val lines = async { runCatching { repo.statement(s) }.getOrDefault(emptyList()) }
+        InvestorAnalytics(repo.investorHome(s), payouts.await(), lines.await())
+    }
+
     FinTheme(enabled = investor) {
     Scaffold(
-        containerColor = if (investor) Fin.Background else Ims.Background,
+        containerColor = if (investor) Fin.Page else Ims.Background,
         bottomBar = {
             if (investor && showBar) {
-                FinBottomBar(investorLeft, investorCentre, investorRight, route, mapOf(Routes.Notifications to unread)) { nav.goTab(it, Routes.Investor) }
+                FinBottomBar(investorBar, route, emptyMap()) { nav.goTab(it, Routes.Investor) }
             }
         },
     ) { inner ->
@@ -538,10 +555,14 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 InvestorDashboardScreen(s, load = { investorDashboard(s) }, unread = unread, onSignedOut = ::signedOut, onOpen = { nav.openInvestor(it) })
             }
+            composable(Routes.InvestorAnalytics) {
+                val s = session ?: return@composable
+                InvestorAnalyticsScreen(s, load = { investorAnalytics(s) }, unread = unread, onSignedOut = ::signedOut, onOpen = { nav.openInvestor(it) })
+            }
             composable(Routes.More) {
                 val s = session ?: return@composable
                 if (s.user.role == AppRole.Investor) {
-                    InvestorMoreScreen(s, onOpen = { nav.openInvestor(it) }, onSignOut = ::signOut)
+                    InvestorMoreScreen(s, onOpen = { nav.openInvestor(it) }, onSignOut = ::signOut, unread = unread)
                     return@composable
                 }
                 if (officeMode == OfficeMode.Staff) {
@@ -1216,7 +1237,7 @@ fun ImsApp() {
             composable(Routes.Notifications) {
                 val s = session ?: return@composable
                 if (s.user.role == AppRole.Investor) {
-                    InvestorNotificationsScreen(s, load = { repo.notifications(s).also { list -> unread = list.count { !it.read } } }, onSignedOut = ::signedOut)
+                    InvestorNotificationsScreen(s, load = { repo.notifications(s).also { list -> unread = list.count { !it.read } } }, onSignedOut = ::signedOut, onBack = back)
                     return@composable
                 }
                 if (officeMode == OfficeMode.Staff) {
@@ -1227,7 +1248,7 @@ fun ImsApp() {
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable
-                InvestorProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut) { p ->
+                InvestorProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onDest = { nav.openInvestor(it) }) { p ->
                     nav.navigate("my-projects/${p.companyId}/${p.id}/${android.net.Uri.encode(p.currency)}")
                 }
             }
@@ -1341,8 +1362,8 @@ fun ImsApp() {
             }
             composable(Routes.Statement) {
                 val s = session ?: return@composable
-                // A tab of the investor bar (the round centre button): no back arrow.
-                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null)
+                // The Activity tab of the investor bar: no back arrow.
+                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) })
             }
             composable(Routes.Documents) {
                 val s = session ?: return@composable
@@ -1369,9 +1390,13 @@ fun ImsApp() {
 
 /** Where an investor-side button leads: bottom-bar pages as tabs, the rest on top. */
 private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
+    InvestorDest.Home -> goTab(Routes.Investor, Routes.Investor)
+    InvestorDest.Analytics -> goTab(Routes.InvestorAnalytics, Routes.Investor)
     InvestorDest.Projects -> goTab(Routes.MyProjects, Routes.Investor)
     InvestorDest.Statement -> goTab(Routes.Statement, Routes.Investor)
-    InvestorDest.Notifications -> goTab(Routes.Notifications, Routes.Investor)
+    InvestorDest.Notifications -> navigate(Routes.Notifications)
+    InvestorDest.NewRequest -> navigate(Routes.NewRequest)
+    InvestorDest.AskQuestion -> navigate(Routes.MySupportNew)
     InvestorDest.More -> goTab(Routes.More, Routes.Investor)
     InvestorDest.Payouts -> navigate(Routes.Payouts)
     InvestorDest.Documents -> navigate(Routes.Documents)

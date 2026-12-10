@@ -54,6 +54,8 @@
 
 ### Technical Notes
 
+- IMS app investor look (2026-12-10): `ui/theme/FinTheme.kt` has new `Fin` tokens and the `Urbanist` font family (`res/font/urbanist_*.ttf`, SIL OFL, licence in `ims-app/licenses/Urbanist-OFL.txt`); new `ui/investor/FinCharts.kt` (`LineBarChart`, `WaveChart`, drawn with Compose Canvas from per-row server values); `FinComponents.kt` / `FinLook.kt` / `InvestorScreens.kt` rewritten; new route `investor-analytics` in `MainActivity` (loads home, payouts and statement in parallel, each part failing on its own). Background and petal art `res/drawable-nodpi/inv_sky.webp` / `inv_petals.webp` were generated for this repo.
+
 - **IMS app design rule (owner, final 2026-12-09):** the Investor side keeps its own Clean Minimal Fintech look; the Soft Bento "no black slab" rule covers the CEO and Staff sides only. Recorded in `CLAUDE.md`, `docs/mobile-app/CONTEXT.md` and `DESIGN.md` §10.
 - **IMS app investor look:**
   - New files: `ims-app/.../ui/theme/FinTheme.kt` (`Fin` tokens; `FinTheme(enabled)` switches the colour scheme while an investor is signed in), `ui/investor/FinComponents.kt` (frame, cards, chips, rows, ⓘ `InfoTip`, `FinBottomBar`) and `ui/investor/InvestorScreens.kt`.
@@ -82,6 +84,8 @@
 - **IMS app: investor API isolation feature tests** (`tests/Feature/Api/MobileAppInvestorIsolationTest.php`) verifying same-company and cross-company isolation across projects, payouts, statement, and documents, plus office/investor cross-side refusal.
 
 ### Changed
+
+- **IMS Android app — investor portal rebuilt exactly to the owner's image (2026-12-10).** The owner's single image (`docs/mobile-app/references/investor-glass-reference.png`) is now the investor design itself, replacing the green "Clean Minimal Fintech" look of 2026-12-09: sky-and-cloud background, frosted glass cards with a pink/orange petal glow, near-black text, black pills, Urbanist font. New bottom bar Home · Analytics · Projects · Activity · Settings. **Home:** "Welcome to ZamZam International", swipeable glass cards (My investment with hide-amount eye, My profit), Projects ↗ / Profit ↙ / ⋮ / black "+" (new request), and a white Transactions sheet with filter and search. **Analytics (new):** profit received as a line-bar chart (one bar per payout, tap to pick, black tooltip) and money invested as a wave chart. **Projects:** stacked glass project cards (tap to bring forward), Details / Profit / Documents round buttons, "Open project" and "Ask about this project". **Activity** is the full statement; **Settings** is the old More page; Notifications open from the bell. Every other investor page (Feed, Requests, KYC, Agreements, Support, My businesses, My details) follows through `LocalFinLook`. Same APIs and figures; the app adds nothing up. 20 new `inv_*` strings in English and Bangla.
 
 - **IMS Android app: the investor side has a new look of its own, "Clean Minimal Fintech".** Owner request 2026-12-09, with two reference images (`docs/mobile-app/references/investor-fintech-*`). Three colours: green `#5ED21C`, near-black `#111411` and white. Figures are big and bold, cards are rounded white or black, and filters are pill chips. Every investor page was redrawn:
   - **Home:** the capital at work as one big number with the profit received under it, four quick buttons, four figure cards, a black card whose ring shows running projects, and the newest transactions.

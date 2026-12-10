@@ -1,60 +1,97 @@
 package com.zamzamint.ims.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.zamzamint.ims.R
 
-/**
- * The investor side's own look (owner, 2026-12-09): a clean minimal fintech style —
- * three colours (green #5ED21C, near-black #111411, white), big bold "hero" numbers,
- * pill chips and a bottom bar with a round green centre button.
- * References: docs/mobile-app/references/investor-fintech-*.{png,webp}.
- * The CEO / office side keeps [Ims] (Executive Command Center); never mix the two.
- *
- * Rules: green is a FILL (buttons, chips, badges, rings) with Ink text on it;
- * green as text on white only in its readable [Fin.GreenText] shade.
+/*
+ * The investor side's own look (owner, 2026-12-10): the owner's image
+ * docs/mobile-app/references/investor-glass-reference.png is the design itself, not a
+ * loose reference — a calm sky with clouds behind frosted-glass cards, a soft petal
+ * glow on the main card, thin outline icons, black only for the one strong action,
+ * white sheets for lists, and the Urbanist type. DESIGN.md §10.
  */
 object Fin {
-    val Green = Color(0xFF5ED21C)
-    val GreenBright = Color(0xFF8BE84F)
-    val GreenSoft = Color(0xFFE8F8DD)
-    val GreenText = Color(0xFF2B7F0C)      // green that is readable on white (amounts in, ticks)
-    val Ink = Color(0xFF111411)
-    val InkSoft = Color(0xFF262A25)
-    val InkLine = Color(0xFF34392F)        // rings and lines on the black card
+    val Ink = Color(0xFF121212)            // titles, figures, the black "+" / main pill
+    val Text = Color(0xFF1C1D1F)
+    val Muted = Color(0xFF8C9196)          // labels ("Capital at work", dates)
+    val Faint = Color(0xFFB4B9BD)          // decimals, chart labels, inactive tab
+    val Line = Color(0xFFE9ECED)
     val White = Color(0xFFFFFFFF)
-    val Background = Color(0xFFF2F4F1)
-    val Field = Color(0xFFF0F2EE)          // chip and button fill on white
-    val Muted = Color(0xFF6B7068)
-    val Line = Color(0xFFE6E9E3)
-    val Amber = Color(0xFFB77900)          // "to be paid" as text (readable on white)
-    val AmberSoft = Color(0xFFFFF1CC)
-    val Red = Color(0xFFD93A3F)
-    val RedSoft = Color(0xFFFFE3E3)
-    val Shadow = Color(0xFF0B1A00)
+    val Page = Color(0xFFF3F6F6)           // below the sky picture
+    val Field = Color(0xFFF2F4F5)          // round icon fills on white
+    val Glass = Color(0x8CFFFFFF)          // frosted card on the sky (white 55 %)
+    val GlassStrong = Color(0xCCFFFFFF)
+    val GlassRim = Color(0xD9FFFFFF)
+    val Income = Color(0xFF22B24C)         // "Money in" label (green as in the image)
+    val Transfer = Color(0xFFE5484D)       // "Money out" label (red as in the image)
+    val Amber = Color(0xFFC08500)
+    val AmberSoft = Color(0xFFFFF3D6)
+    val RedSoft = Color(0xFFFFE6E7)
+    val GreenSoft = Color(0xFFE3F6E8)
+    val Shadow = Color(0xFF6E8792)
 }
+
+/** Urbanist (SIL Open Font License, ims-app/licenses/Urbanist-OFL.txt); Bangla falls back to the phone's font. */
+val Urbanist = FontFamily(
+    Font(R.font.urbanist_light, FontWeight.Light),
+    Font(R.font.urbanist_regular, FontWeight.Normal),
+    Font(R.font.urbanist_medium, FontWeight.Medium),
+    Font(R.font.urbanist_semibold, FontWeight.SemiBold),
+    Font(R.font.urbanist_bold, FontWeight.Bold),
+)
 
 private val finColors = lightColorScheme(
     primary = Fin.Ink,
     onPrimary = Fin.White,
-    secondary = Fin.Green,
-    onSecondary = Fin.Ink,
-    background = Fin.Background,
-    onBackground = Fin.Ink,
+    secondary = Fin.Ink,
+    onSecondary = Fin.White,
+    background = Fin.Page,
+    onBackground = Fin.Text,
     surface = Fin.White,
-    onSurface = Fin.Ink,
+    onSurface = Fin.Text,
     surfaceVariant = Fin.Field,
     onSurfaceVariant = Fin.Muted,
     outline = Fin.Line,
-    error = Fin.Red,
+    error = Fin.Transfer,
+)
+
+private fun t(size: Int, weight: FontWeight, line: Float = size * 1.3f) =
+    TextStyle(fontFamily = Urbanist, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+
+private val finType = Typography(
+    displaySmall = t(34, FontWeight.Medium),
+    headlineLarge = t(30, FontWeight.Medium),
+    headlineMedium = t(28, FontWeight.Medium),
+    headlineSmall = t(24, FontWeight.Medium),
+    titleLarge = t(22, FontWeight.Medium),
+    titleMedium = t(17, FontWeight.Medium),
+    titleSmall = t(15, FontWeight.SemiBold),
+    bodyLarge = t(16, FontWeight.Normal),
+    bodyMedium = t(14, FontWeight.Normal),
+    bodySmall = t(12, FontWeight.Normal),
+    labelLarge = t(15, FontWeight.Medium),
+    labelMedium = t(13, FontWeight.Medium),
+    labelSmall = t(11, FontWeight.Medium),
 )
 
 /**
- * The fintech colours while [enabled] (an investor is signed in), else the surrounding
- * [ImsTheme] unchanged. Always the same call, so switching side keeps the screen's state.
+ * The investor colours and Urbanist type while [enabled] (an investor is signed in), else
+ * the surrounding [ImsTheme] unchanged. Always the same call, so switching keeps state.
  */
 @Composable
 fun FinTheme(enabled: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (enabled) finColors else MaterialTheme.colorScheme, typography = MaterialTheme.typography, content = content)
+    MaterialTheme(
+        colorScheme = if (enabled) finColors else MaterialTheme.colorScheme,
+        typography = if (enabled) finType else MaterialTheme.typography,
+        content = content,
+    )
 }
