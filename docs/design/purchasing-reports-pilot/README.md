@@ -3,7 +3,9 @@
 > **Superseded 2026-12-07.** The owner rejected this warm surface and picked
 > Atlas Operations. These four pages now use the dark pulse band and ink-rail
 > report cards in `docs/design/purchasing-atlas-pilot/`. This folder stays as
-> the record of the 2026-12-06 pass.
+> the record of the 2026-12-06 pass. The supplier report was redesigned again
+> on 2026-12-10 as a product dossier; see
+> `docs/design/supplier-report-dossier/`.
 
 Production screenshots from `feature/erp-pages-pilot` (2026-12-06) after the
 Courier batch and the shared table system. This batch covers the four remaining

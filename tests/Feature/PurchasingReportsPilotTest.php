@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\SupplierReport;
 use App\Filament\Resources\SupplierAccountAdjustments\Pages\ManageSupplierAccountAdjustments;
 use App\Filament\Resources\SupplierImports\Pages\ListSupplierImports;
 use App\Models\Company;
@@ -150,7 +151,7 @@ class PurchasingReportsPilotTest extends TestCase
             ->assertSee('Restore');
     }
 
-    public function test_supplier_report_uses_the_filter_bar_and_stat_tiles(): void
+    public function test_supplier_report_uses_the_dossier_workspace(): void
     {
         [$supplier, $product] = [$this->supplier(), $this->product()];
 
@@ -172,12 +173,48 @@ class PurchasingReportsPilotTest extends TestCase
             ->assertSee('zz-report-detail-page')
             ->assertSee('zz-sr-filter', false)
             ->assertSee('zz-rband', false)
-            ->assertSee('zz-sr-kpis', false)
+            ->assertSee('zz-srd-facts', false)
+            ->assertSee('zz-srd-rail', false)
+            ->assertSee('zz-srd-dossier', false)
             ->assertSee('01 Nov – 06 Dec 2026')
             ->assertSee('Download PDF')
-            ->assertSee('Purchase dates')
-            ->assertSee('Products overview')
+            ->assertSee('Supplier details')
+            ->assertSee('Product account')
+            ->assertSee('Sold at these prices')
+            ->assertSee('Purchases of this product')
+            ->assertSee('Stock today')
+            ->assertSee('1 purchase')
+            ->assertDontSee('1 purchases')
             ->assertSee($product->name);
+    }
+
+    public function test_supplier_report_opens_a_purchase_receipt_and_returns_to_the_product(): void
+    {
+        [$supplier, $product] = [$this->supplier(), $this->product()];
+
+        $purchase = Purchase::query()->create([
+            'company_id' => $this->company->getKey(),
+            'supplier_id' => $supplier->getKey(),
+            'purchase_date' => '2026-11-10',
+            'status' => 'received',
+        ]);
+        PurchaseItem::query()->create([
+            'purchase_id' => $purchase->getKey(),
+            'product_id' => $product->getKey(),
+            'quantity' => 120,
+            'unit_cost' => 620,
+        ]);
+
+        Livewire::test(SupplierReport::class)
+            ->set('supplierId', (string) $supplier->getKey())
+            ->assertSee('zz-srd-dossier', false)
+            ->call('selectPurchase', $purchase->getKey())
+            ->assertSee('Purchase record')
+            ->assertSee('zz-srd-receipt', false)
+            ->assertSee($purchase->purchase_number)
+            ->call('showProduct')
+            ->assertDontSee('Purchase record')
+            ->assertSee('zz-srd-dossier', false);
     }
 
     public function test_supplier_product_account_uses_the_warm_report_surface(): void

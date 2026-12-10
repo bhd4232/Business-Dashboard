@@ -3707,7 +3707,7 @@
     "Challan :number (:date) — due :due": "চালান :number (:date) — বাকি :due",
     "Old due — :due": "পুরোনো বাকি — :due",
     "Total to collect: :total": "মোট পাওনা: :total",
-    "purchase": "কেনা",
+    "purchase": "ক্রয়",
     "Goods in": "মাল এলো",
     "Supplier name": "সাপ্লায়ারের নাম",
     "LC no.": "এলসি নং",
@@ -9892,5 +9892,13 @@
     "Latest entry": "সর্বশেষ এন্ট্রি",
     "New entry": "নতুন এন্ট্রি",
     "No entries yet": "এখনো কোনো এন্ট্রি নেই",
-    "Supplier report": "সাপ্লায়ার রিপোর্ট"
+    "Supplier report": "সাপ্লায়ার রিপোর্ট",
+    "Back to product account": "পণ্যের হিসাবে ফিরুন",
+    "Billed": "বিলকৃত",
+    "Damaged after": "পরে নষ্ট",
+    "Net": "নিট",
+    "Product account": "পণ্যের হিসাব",
+    "Purchase record": "ক্রয়ের রেকর্ড",
+    "Supplier details": "সাপ্লায়ারের বিবরণ",
+    "purchases": "ক্রয়"
 }

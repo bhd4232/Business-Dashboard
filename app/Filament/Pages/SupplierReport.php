@@ -35,6 +35,12 @@ class SupplierReport extends Page
 
     public string $dateTo = '';
 
+    /** The product whose account the workspace shows; null falls back to the first. */
+    public ?int $selectedProductId = null;
+
+    /** A purchase opened in the workspace; null shows the product account. */
+    public ?int $selectedPurchaseId = null;
+
     public static function getNavigationLabel(): string
     {
         return __('Supplier Report');
@@ -69,6 +75,44 @@ class SupplierReport extends Page
     public function updatedSupplierId(): void
     {
         $this->productId = '';
+        $this->resetSelection();
+    }
+
+    public function updatedProductId(): void
+    {
+        $this->resetSelection();
+    }
+
+    public function updatedDateFrom(): void
+    {
+        $this->resetSelection();
+    }
+
+    public function updatedDateTo(): void
+    {
+        $this->resetSelection();
+    }
+
+    public function selectProduct(int $productId): void
+    {
+        $this->selectedProductId = $productId;
+        $this->selectedPurchaseId = null;
+    }
+
+    public function selectPurchase(int $purchaseId): void
+    {
+        $this->selectedPurchaseId = $purchaseId;
+    }
+
+    public function showProduct(): void
+    {
+        $this->selectedPurchaseId = null;
+    }
+
+    private function resetSelection(): void
+    {
+        $this->selectedProductId = null;
+        $this->selectedPurchaseId = null;
     }
 
     public function supplierOptions(): array
@@ -134,6 +178,31 @@ class SupplierReport extends Page
     public function number(float|int|string|null $amount): string
     {
         return MoneyFormatter::screenNumber($amount);
+    }
+
+    /** The two-letter tile used by the supplier and product rails. */
+    /** "1 purchase" / "2 purchases" without a pluralisation key in the language files. */
+    public function purchaseCount(int $count): string
+    {
+        return $this->number($count).' '.($count === 1 ? __('purchase') : __('purchases'));
+    }
+
+    public function initials(?string $name): string
+    {
+        $words = array_values(array_filter(
+            preg_split('/\s+/u', trim((string) $name)) ?: [],
+            fn (string $word): bool => $word !== '',
+        ));
+
+        if ($words === []) {
+            return '—';
+        }
+
+        if (count($words) === 1) {
+            return mb_strtoupper(mb_substr($words[0], 0, 2));
+        }
+
+        return mb_strtoupper(mb_substr($words[0], 0, 1).mb_substr($words[1], 0, 1));
     }
 
     private function supplier(): ?Supplier

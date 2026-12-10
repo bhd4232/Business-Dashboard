@@ -687,6 +687,20 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-10 — Supplier report becomes a product dossier.** The owner
+  rejected the 2026-12-07 Atlas tables on `/reports/supplier-report` and
+  picked Dossier from three HTML directions (Ledger / Dossier / Sheet). A
+  record rail lists products with sold, stock and net, then received purchases
+  with date, number, billed, landed and net. The selected product opens as one
+  account: units flow, price ladder and sales source, profit statement,
+  expandable batch records with every total, and the stock check. Selecting a
+  purchase opens its receipt with eight figures and product lines; a back
+  button returns to the open product. Supplier details and the overall profit
+  working are disclosures. The 11- and 13-column tables are gone; every figure
+  remains. Counts, filters, permissions, money definitions, exports,
+  destinations and Tier A KPIs are unchanged, and the PDF template stays as it
+  was. Screenshots at 1440/1024/390, dark and Bangla are in
+  `docs/design/supplier-report-dossier/`.
 - **2026-12-07 — Purchasing + Reports in Atlas Operations.** The owner rejected
   the 2026-12-06 warm surface and picked Atlas Operations. Supplier imports and
   Account entries now open with the dark pulse band from the Courier dashboard;

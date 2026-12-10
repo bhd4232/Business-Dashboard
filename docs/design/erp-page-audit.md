@@ -239,6 +239,24 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-10 — Supplier report rebuilt as a product dossier.** The owner
+  rejected the 2026-12-07 Atlas tables on this page — the 11- and 13-column
+  tables clipped, eight equal KPI boxes repeated the same weight, and the
+  per-product chapters were a wall of small tables — and picked Dossier from
+  three HTML directions. The page now opens on the supplier band, a six-fact
+  strip and a record rail: products with sold, stock and net; purchases with
+  date, number, billed, landed and net. One product account is the workspace:
+  a six-segment units flow with the check line, the price ladder and sales
+  source, the product profit statement, expandable batch records with a full
+  total strip, and the stock check. Selecting a purchase swaps in its receipt
+  (eight figures plus that purchase's product lines) with a back button;
+  supplier details and the overall profit working are disclosures. No wide
+  tables remain, and every figure from Purchase dates, Products overview and
+  the batch table is still present. No count, filter, permission, money
+  definition, export, destination or Tier A KPI changed; the PDF template is
+  unchanged. Notes and screenshots: `docs/design/supplier-report-dossier/`.
+  This supersedes the supplier-report part of the 2026-12-07 entry in
+  `docs/design/purchasing-atlas-pilot/`.
 - **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
   Payments, Courier returns, Courier status logs, Courier webhook logs, Customer
   blacklists, Customer risk events, Customer risk profiles, Customer risk

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\SupplierReport;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Customer;
@@ -17,13 +18,14 @@ use App\Models\Warehouse;
 use App\Services\SupplierReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Tests\TestCase;
+use Livewire\Livewire;
 use Tests\Concerns\InDefaultCompany;
+use Tests\TestCase;
 
 class SupplierReportTest extends TestCase
 {
-    use RefreshDatabase;
     use InDefaultCompany;
+    use RefreshDatabase;
 
     public function test_report_works_out_landed_cost_loss_gross_and_net_profit(): void
     {
@@ -339,7 +341,7 @@ class SupplierReportTest extends TestCase
         $this->assertSame(5, preg_match_all('#/Type\s*/Page\b(?!s)#', $response->getContent()));
     }
 
-    public function test_report_page_shows_an_account_for_every_product(): void
+    public function test_report_page_lists_every_product_and_opens_its_account(): void
     {
         $user = User::factory()->create();
         $supplier = $this->supplier('Screen Traders');
@@ -353,11 +355,22 @@ class SupplierReportTest extends TestCase
         $this->actingAs($user)
             ->get('/admin/reports/supplier-report?supplier='.$supplier->id)
             ->assertOk()
-            ->assertSee('Units account')
             ->assertSee('Sold at these prices')
             ->assertSee('Stock today')
+            ->assertSee('zz-srd-rail', false)
+            ->assertSee($one->name)
+            ->assertSee($two->name)
             ->assertSee('id="product-'.$one->id.'"', false)
-            ->assertSee('id="product-'.$two->id.'"', false);
+            ->assertDontSee('id="product-'.$two->id.'"', false);
+
+        $this->actingAs($user);
+
+        Livewire::test(SupplierReport::class)
+            ->set('supplierId', (string) $supplier->id)
+            ->call('selectProduct', $two->id)
+            ->assertSee('id="product-'.$two->id.'"', false)
+            ->assertDontSee('id="product-'.$one->id.'"', false)
+            ->assertSee('Sold at these prices');
     }
 
     public function test_purchase_form_renders_with_loss_and_cost_fields(): void

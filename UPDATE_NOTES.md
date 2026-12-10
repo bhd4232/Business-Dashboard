@@ -1,5 +1,68 @@
 # Update Notes
 
+## 2026-12-10 — Supplier Report: one product at a time
+
+The owner rejected the 2026-12-07 Atlas tables on the Supplier Report and
+picked **Dossier** from three HTML directions. This pass changes the page and
+its tables; no count, calculation, filter, permission, money definition, PDF
+export or Tier A KPI changed.
+
+What changed:
+- The page opens on the dark supplier band (chosen range, net profit, Download
+  PDF) and one six-fact strip: sales, landed cost, average sale price, short,
+  damaged and payable.
+- A record rail lists the products with sold, stock and net profit, then the
+  received purchases with date, full number, billed, landed and net. Every rail
+  item has hover, keyboard focus and a chevron; the selected item gets the
+  company-colour edge.
+- Selecting a product swaps the workspace to its account: units flow and check
+  line, price ladder and sales source, product profit statement, expandable
+  batch records with every batch figure and a full total strip, and the stock
+  check.
+- Selecting a purchase opens its receipt: purchase number, date, warehouse,
+  billed, short, damaged, sold, landed, sales, gross and net, plus the products
+  in that purchase. A product line opens that product's account; the round back
+  button returns to the product that was open before.
+- Supplier details and the overall "How the profit is worked out" statement
+  moved into quiet disclosures, so they are still one click away.
+- The old 11-column Purchase dates and 13-column Products overview tables are
+  gone. Every figure they carried is still in the receipt, the product account,
+  the facts strip, the batch total strip and the stock check.
+- On phones the products become a one-column record list, the purchase receipt
+  uses two-column figures, and the four filters put the two dates side by side.
+  There is no horizontal page scroll at 390px.
+
+Important files:
+- `app/Filament/Pages/SupplierReport.php`
+- `resources/views/filament/pages/supplier-report.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/PurchasingReportsPilotTest.php`, `tests/Feature/SupplierReportTest.php`
+- `docs/design/supplier-report-dossier/`
+
+Verification:
+- 24 tests in the two report page test files, 172 assertions.
+- Playwright: product switching, purchase receipt and back, product link from
+  a receipt, both disclosures, and the product filter; no page errors and no
+  horizontal overflow at 390px.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Screenshots at 1440/1024/390, dark and Bangla in
+  `docs/design/supplier-report-dossier/screenshots/`.
+
+Known limits:
+- The selected product and receipt are Livewire state, not URL state; a reload
+  starts from the first product. The report's Product filter is still the
+  deep-linkable control.
+- A supplier with dozens of products makes the phone rail long.
+- The four filters remain open on phones, now in two columns.
+- The receipt is report-local and does not link to the purchase view page.
+- The PDF remains the separate old report document; it was not rebuilt in this
+  pass.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this
+  checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-12-07 — Purchasing + Reports move to Atlas Operations
 
 The owner rejected the 2026-12-06 warm surface for these four pages and picked

@@ -6,6 +6,11 @@ rejected the 2026-12-06 warm report surface for these four pages and picked
 replaces that surface; it does not replace the ledger behaviour, the
 create/trash rules or any report calculation.
 
+> **Supplier report only, superseded 2026-12-10.** The owner rejected the
+> Atlas tables on `/reports/supplier-report` and picked the Dossier workspace.
+> The supplier report now lives in `docs/design/supplier-report-dossier/`; the
+> other three pages in this folder keep the Atlas surface below.
+
 Covered surfaces:
 
 - **Supplier imports** — `/purchasing/supplier-imports`
