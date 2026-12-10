@@ -138,7 +138,8 @@ fun FinFrame(
                     RoundGlassButton(FinIcons.Back, stringResource(R.string.back), onBack)
                     Spacer(Modifier.width(12.dp))
                 }
-                Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                // Two lines before it is cut, so a long title beside the SAMPLE tag stays readable (INV-010).
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
                 if (action != null) action()
             }
@@ -427,7 +428,8 @@ fun ChipRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
  * the decimals ("·80") in the faint grey. The text itself comes from Money; nothing is added up.
  */
 @Composable
-fun AmountText(text: String, size: TextUnit, color: Color = Fin.Ink, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Medium) {
+fun AmountText(raw: String, size: TextUnit, color: Color = Fin.Ink, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Medium) {
+    val text = localDigits(raw)
     val dot = text.lastIndexOf('.')
     val hasDecimals = dot > 0 && dot < text.length - 1 && text.substring(dot + 1).all { it.isDigit() }
     val head = if (hasDecimals) text.substring(0, dot) else text
@@ -526,7 +528,7 @@ fun MoneyRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val line = listOfNotNull(sub?.takeIf { it.isNotBlank() }, date?.takeIf { it.isNotBlank() }?.let { "⟳ $it" }).joinToString("  •  ")
+            val line = listOfNotNull(sub?.takeIf { it.isNotBlank() }, date?.takeIf { it.isNotBlank() }).joinToString("  ·  ")
             if (line.isNotBlank()) Text(line, color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (amount != null || note != null) {
@@ -542,6 +544,11 @@ fun MoneyRow(
         }
     }
 }
+
+/** Bangla digits when the app is in Bangla (INV-009), so figures, dates and counts read alike. */
+fun localDigits(text: String): String =
+    if (java.util.Locale.getDefault().language != "bn") text
+    else buildString(text.length) { text.forEach { c -> append(if (c in '0'..'9') '০' + (c - '0') else c) } }
 
 /** A plain menu row on a white card: outline icon in a light disc, the word, a chevron. */
 @Composable

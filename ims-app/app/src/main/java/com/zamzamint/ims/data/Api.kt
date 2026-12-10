@@ -268,7 +268,12 @@ data class InvestorHome(
     val active: Boolean,
     @SerialName("active_projects") val activeProjects: Int,
     val projects: Int = 0,
+    /** The soonest end date among the person's open and running projects: profit is worked out after it (INV-005). */
+    @SerialName("next_settlement") val nextSettlement: NextSettlement? = null,
 )
+
+@Serializable
+data class NextSettlement(val project: String, @SerialName("end_date") val endDate: String)
 
 @Serializable
 data class ItemList<T>(val items: List<T> = emptyList())
@@ -1034,6 +1039,10 @@ data class MyProject(
     val currency: String = "BDT",
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
+    /** "<company id>:<project id>", matches StatementLine.projectKey / PayoutRow.projectKey. */
+    val key: String? = null,
+    @SerialName("my_capital") val myCapital: String? = null,
+    @SerialName("my_profit") val myProfit: String? = null,
 )
 
 @Serializable
@@ -1060,6 +1069,9 @@ data class ProjectFigures(
     @SerialName("my_share") val myShare: String,
     val revenue: String,
     @SerialName("net_profit") val netProfit: String,
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("investor_pool") val investorPool: String? = null,
+    @SerialName("my_capital_percent") val myCapitalPercent: Double = 0.0,
     @SerialName("units_sold") val unitsSold: Int = 0,
     @SerialName("units_in_stock") val unitsInStock: Int = 0,
 )
@@ -1080,6 +1092,8 @@ data class PayoutRow(
     val company: String = "",
     val currency: String = "BDT",
     val project: String? = null,
+    @SerialName("project_key") val projectKey: String? = null,
+    @SerialName("investment_amount") val investmentAmount: String = "0",
     @SerialName("profit_share_amount") val profitShare: String,
     @SerialName("principal_returned") val principalReturned: String = "0",
     @SerialName("total_payout") val totalPayout: String,
@@ -1092,7 +1106,10 @@ data class PayoutRow(
 )
 
 @Serializable
-data class StatementLine(val date: String, val type: String, val label: String, val project: String? = null, val company: String = "", val currency: String = "BDT", val amount: String)
+data class StatementLine(
+    val date: String, val type: String, val label: String, val project: String? = null, val company: String = "", val currency: String = "BDT", val amount: String,
+    @SerialName("project_key") val projectKey: String? = null,
+)
 
 @Serializable
 data class DocumentRow(@SerialName("company_id") val companyId: Long, val id: Long, val company: String = "", val label: String, val about: String = "", @SerialName("created_at") val createdAt: String? = null)

@@ -736,7 +736,7 @@
     <string name="feed_like">পছন্দ</string>
     <string name="feed_liked">পছন্দ করেছেন</string>
     <string name="feed_comments_count">%1$dটি মন্তব্য</string>
-    <string name="feed_comment_hint">মন্তব্য লিখুন (অন্যেরা আপনার নাম দেখবে না)</string>
+    <string name="feed_comment_hint">মন্তব্য লিখুন (নাম দেখাবে না)</string>
     <string name="feed_send">পাঠান</string>
     <string name="feed_delete">মুছুন</string>
     <string name="feed_delete_title">মন্তব্যটি মুছে ফেলবেন?</string>
@@ -750,7 +750,7 @@
     <string name="feed_kind_news">খবর</string>
     <string name="feed_kind_link">লিংক</string>
     <string name="feed_sample_image">সার্ভারের সাথে যুক্ত হলে ছবি এখানে দেখাবে।</string>
-    <string name="home_tile_kyc">KYC</string>
+    <string name="home_tile_kyc">পরিচয় যাচাই (KYC)</string>
     <string name="home_tile_agreements">চুক্তি</string>
     <!-- Investment area for the executive -->
     <string name="investors_total">ইনভেস্টর</string>
@@ -1127,7 +1127,7 @@
     <string name="fin_yesterday">গতকাল</string>
     <string name="fin_not_paid_yet">এখনো দেওয়া হয়নি</string>
     <string name="fin_search">খুঁজুন</string>
-    <string name="fin_search_statement">নাম বা প্রজেক্ট দিয়ে খুঁজুন</string>
+    <string name="fin_search_statement">প্রজেক্ট বা ধরন দিয়ে খুঁজুন</string>
     <string name="fin_no_match">খোঁজার সাথে কিছু মেলেনি</string>
     <string name="fin_your_details">আপনার তথ্য</string>
     <string name="fin_more_info">আরও তথ্য</string>
@@ -1241,4 +1241,61 @@
     <string name="term_kyc">KYC হলো পরিচয় যাচাই: টাকা নেওয়ার আগে ব্যক্তির NID আর ছবি মিলিয়ে দেখা হয়।</string>
     <string name="term_landed_cost">ল্যান্ডেড কস্ট হলো মাল গুদামে পৌঁছানো পর্যন্ত আসল খরচ: সাপ্লায়ারকে দেওয়া দাম আর শুল্ক ও কর (AIT, ATV, RD), C&amp;F এজেন্ট, বন্দর ও পরিবহন খরচ। এটা পণ্যগুলোর মধ্যে ভাগ করে প্রতি পিসের আসল খরচ বের করা হয়।</string>
     <string name="term_lc">LC (লেটার অব ক্রেডিট) হলো ব্যাংকের প্রতিশ্রুতি যে শিপিং কাগজ ঠিক থাকলে সাপ্লায়ারকে টাকা দেবে। PI = সাপ্লায়ারের দামের প্রস্তাব, CI = চূড়ান্ত ইনভয়েস, PL = প্যাকিং লিস্ট, B/L = জাহাজে মাল তোলার রসিদ।</string>
+    <!-- Investor findings INV-001…013 (2026-12-10) -->
+    <string name="inv_next_profit_after">পরের লাভ যেদিনের পর</string>
+    <string name="inv_profit_on_the_way">%1$s লাভ অনুমোদিত, আপনার কাছে পাঠানো হচ্ছে</string>
+    <string name="inv_next_profit_line">%1$s শেষ হলে (%2$s) পরের লাভের হিসাব হবে</string>
+    <string name="inv_no_next_profit">এখন কোনো প্রজেক্ট চলছে না</string>
+    <string name="inv_check_kyc_ok">পরিচয় যাচাই হয়েছে</string>
+    <string name="inv_check_kyc_waiting">পরিচয় যাচাই অপেক্ষায়</string>
+    <string name="inv_check_kyc_needed">পরিচয় যাচাই দরকার</string>
+    <string name="inv_check_agreements">%1$dটি চুক্তি সই বাকি</string>
+    <string name="inv_check_agreements_ok">চুক্তি সই হয়েছে</string>
+    <string name="inv_check_bank_ok">টাকা পাওয়ার অ্যাকাউন্ট অনুমোদিত</string>
+    <string name="inv_check_bank_needed">অনুমোদিত অ্যাকাউন্ট নেই</string>
+    <string name="fin_tx_invested">আপনি বিনিয়োগ করেছেন</string>
+    <string name="fin_tx_profit">লাভ হয়েছে</string>
+    <string name="fin_tx_paid_to_you">আপনার অ্যাকাউন্টে পাঠানো হয়েছে</string>
+    <string name="fin_tx_capital_back">মূলধন আপনাকে ফেরত দেওয়া হয়েছে</string>
+    <string name="fin_tx_loss">লোকসানের ভাগ</string>
+    <string name="fin_tx_invested_short">বিনিয়োগ</string>
+    <string name="fin_tx_paid_short">আপনাকে পাঠানো</string>
+    <string name="fin_note_put_in">জমা</string>
+    <string name="fin_note_earned">আয়</string>
+    <string name="fin_note_sent_to_you">আপনাকে পাঠানো</string>
+    <string name="fin_note_loss">লোকসান</string>
+    <string name="fin_r_project">প্রজেক্ট</string>
+    <string name="fin_r_company">কোম্পানি</string>
+    <string name="fin_r_date">তারিখ</string>
+    <string name="fin_r_status">অবস্থা</string>
+    <string name="fin_r_paid_on">পাঠানোর তারিখ</string>
+    <string name="fin_r_your_money">এতে আপনার টাকা</string>
+    <string name="fin_r_capital_back">মূলধন ফেরত</string>
+    <string name="fin_r_reference">ব্যাংক রেফারেন্স</string>
+    <string name="fin_r_none">এখনো নয়</string>
+    <string name="fin_r_invested_explain">এই প্রজেক্টে আপনার দেওয়া টাকা। প্রজেক্ট শেষ হওয়া পর্যন্ত এটা প্রজেক্টে কাজ করে।</string>
+    <string name="fin_r_profit_explain">প্রজেক্টের লাভে আপনার ভাগ। কবে পাঠানো হবে তা লাভের ইতিহাসে দেখুন।</string>
+    <string name="fin_r_paid_explain">কোম্পানি থেকে আপনার অ্যাকাউন্টে পাঠানো টাকা। এটা লোকসান নয়।</string>
+    <string name="fin_r_payout_paid_explain">এই টাকা আপনার অ্যাকাউন্টে পাঠানো হয়েছে। উপরের ব্যাংক রেফারেন্সই প্রমাণ।</string>
+    <string name="fin_r_payout_pending_explain">এই লাভ অনুমোদিত, আপনার অ্যাকাউন্টে পাঠানো হচ্ছে। পাঠানো হলে নোটিফিকেশন পাবেন।</string>
+    <string name="fin_payout_on_the_way">পাঠানো হচ্ছে</string>
+    <string name="fin_share">শেয়ার করুন</string>
+    <string name="inv_ask_short">প্রশ্ন</string>
+    <string name="inv_open_project_named">%1$s খুলুন</string>
+    <string name="inv_your_money">আপনার টাকা</string>
+    <string name="inv_profit_plus">+%1$s লাভ</string>
+    <string name="fin_share_explain">আপনার ভাগ যেভাবে হিসাব হয়: লাভ %1$s × ইনভেস্টরদের অংশ %2$s = সব ইনভেস্টরের জন্য %3$s। প্রজেক্টের টাকার মধ্যে আপনার %4$s হলো %5$s, তাই আপনার ভাগ %6$s।</string>
+    <string name="fin_share_estimate_note">প্রজেক্ট সেটেল না হওয়া পর্যন্ত এটা আনুমানিক।</string>
+    <string name="fin_pdf_button">PDF স্টেটমেন্ট</string>
+    <string name="fin_period_all">সব সময়</string>
+    <string name="fin_period_3m">গত ৩ মাস</string>
+    <string name="fin_period_this_year">এই বছর</string>
+    <string name="fin_period_last_year">গত বছর</string>
+    <string name="fin_all_projects">সব প্রজেক্ট</string>
+    <string name="fin_search_documents">কাগজ বা প্রজেক্ট খুঁজুন</string>
+    <string name="fin_sample_no_file">এটা নমুনা ডাটা, তাই খোলার মতো আসল ফাইল নেই। আসল অ্যাকাউন্টে কাগজটা এখানে খুলবে।</string>
+    <string name="fin_pdf_title">হিসাবের বিবরণী</string>
+    <string name="fin_pdf_made_on">তৈরির তারিখ</string>
+    <string name="fin_pdf_what">বিবরণ</string>
+    <string name="fin_pdf_amount">পরিমাণ</string>
 </resources>

@@ -167,7 +167,7 @@ fun WaveChart(series: List<List<Double>>, labels: List<String>, tooltips: List<S
                         }
                         drawPath(
                             path,
-                            color = if (si == 0) Fin.Ink else Fin.Muted.copy(alpha = 0.55f),
+                            color = when (si) { 0 -> Fin.Ink; 1 -> Fin.Income.copy(alpha = 0.75f); else -> Fin.Muted.copy(alpha = 0.55f) },
                             style = Stroke(width = if (si == 0) 2.4.dp.toPx() else 1.2.dp.toPx(), cap = StrokeCap.Round),
                         )
                     }

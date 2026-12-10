@@ -88,7 +88,8 @@ object FinIcons {
     val Back = build("Back", P("M9.57 5.93 L3.5 12 l6.07 6.07 M20.5 12 H3.67"))
     val ChevronRight = build("ChevronRight", P("M8.91 19.92 l6.52 -6.52 c.77 -.77 .77 -2.03 0 -2.8 L8.91 4.08"))
     val ChevronDown = build("ChevronDown", P("M19.92 8.95 l-6.52 6.52 c-.77 .77 -2.03 .77 -2.8 0 L4.08 8.95"))
-    val Info = build("Info", P(CIRCLE), P("M12 8 v5"), P("M12 15.4 a1 1 0 1 1 0 2 1 1 0 0 1 0 -2Z", fill = true))
+    // "i" (dot on top, line below), so it never reads as a warning "!" (INV-008/010).
+    val Info = build("Info", P(CIRCLE), P("M12 11 v5.5"), P("M12 6.8 a1 1 0 1 1 0 2 1 1 0 0 1 0 -2Z", fill = true))
     val CheckCircle = build("CheckCircle", P(CIRCLE), P("M7.75 12 l2.83 2.83 5.67 -5.66"))
     val Check = build("Check", P("M5 12.5 l4.5 4.5 L19 7.5"))
     val Close = build("Close", P("M6.5 6.5 l11 11 M17.5 6.5 l-11 11"))

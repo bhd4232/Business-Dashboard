@@ -630,7 +630,7 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.myProjects else call { it.myProjects() }.items
 
     suspend fun myProject(session: Session, company: Long, id: Long): MyProjectDetail =
-        if (session.sample) SampleData.myProjectDetail else call { it.myProject(company, id) }
+        if (session.sample) SampleData.myProjectDetail(id) else call { it.myProject(company, id) }
 
     suspend fun payouts(session: Session): List<PayoutRow> =
         if (session.sample) SampleData.payouts else call { it.payouts() }.items
@@ -1069,16 +1069,20 @@ object SampleData {
         runningProjects = 2,
         companyOptions = listOf(CompanyOption(1, "Sample Company"), CompanyOption(2, "Second Company")),
     )
+    // One sample investor whose figures agree on every page (INV-002): P-001 running (৳5,00,000 in),
+    // P-002 open (৳2,00,000 in), P-000 settled (৳2,00,000 in, profit ৳2,40,000 paid, capital paid back).
+    // P-001's first-cycle profit of ৳45,000 is approved and not paid yet.
     val investorHome = InvestorHome(
         name = "Investor",
-        capitalAtWork = "2500000.00",
-        totalInvested = "2500000.00",
+        capitalAtWork = "700000.00",
+        totalInvested = "900000.00",
         profitReceived = "240000.00",
-        profitPending = "80000.00",
-        paidOut = "240000.00",
+        profitPending = "45000.00",
+        paidOut = "440000.00",
         active = true,
-        activeProjects = 3,
+        activeProjects = 2,
         projects = 3,
+        nextSettlement = NextSettlement("P-001 — Solar fan import", "2026-12-31"),
     )
 
     val investors = listOf(
@@ -1333,36 +1337,55 @@ object SampleData {
         NotificationRow("4", "Support message", "Rahim Uddin asked when the next payout is.", true, "2026-12-07T17:30:00", "approvals"),
     )
     val myProjects = listOf(
-        MyProject(1, 1, "Sample Company", "P-001", "Solar fan import", "running", "BDT", "2026-09-01", "2026-12-31"),
-        MyProject(2, 1, "Sample Company", "P-002", "Gift items for Eid", "open", "BDT", "2027-01-01", null),
-        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30"),
+        MyProject(1, 1, "Sample Company", "P-001", "Solar fan import", "running", "BDT", "2026-09-01", "2026-12-31", "1:1", "500000.00", "45000.00"),
+        MyProject(2, 1, "Sample Company", "P-002", "Gift items for Eid", "open", "BDT", "2027-01-01", "2027-04-30", "1:2", "200000.00", "0.00"),
+        MyProject(3, 1, "Sample Company", "P-000", "Earlier project", "settled", "BDT", "2026-03-01", "2026-08-30", "1:3", "200000.00", "240000.00"),
     )
-    val myProjectDetail = MyProjectDetail(
-        1, ProjectPlan("P-001", "Solar fan import", null, "running", "2026-09-01", "2026-12-31"), true,
-        listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
-        listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
-        ProjectFigures(true, "500000.00", "40000.00", "1800000.00", "300000.00", 120, 40),
-    )
+    /** Each sample project opens its own page (INV-001). Share = net profit × investors' part × your part of the capital. */
+    fun myProjectDetail(id: Long): MyProjectDetail = when (id) {
+        2L -> MyProjectDetail(
+            1, ProjectPlan("P-002", "Gift items for Eid", "Gift items bought for the Eid season.", "open", "2027-01-01", "2027-04-30"), true,
+            emptyList(),
+            listOf(MilestoneRow("Money collected", "2026-12-31", null, false), MilestoneRow("Goods bought", "2027-01-20", null, false)),
+            ProjectFigures(true, "200000.00", "0.00", "0.00", "0.00", investorSharePercent = 60.0, investorPool = "0.00", myCapitalPercent = 25.0),
+        )
+        3L -> MyProjectDetail(
+            1, ProjectPlan("P-000", "Earlier project", "Settled. Profit and capital were paid back.", "settled", "2026-03-01", "2026-08-30"), true,
+            listOf(ProjectUpdateRow(2, "Project settled", "All goods sold; profit shared and capital paid back.", "2026-08-30")),
+            listOf(MilestoneRow("Goods bought", null, "2026-03-15", true), MilestoneRow("Sales finished", null, "2026-08-20", true)),
+            ProjectFigures(false, "200000.00", "240000.00", "3000000.00", "800000.00", investorSharePercent = 60.0, investorPool = "480000.00", myCapitalPercent = 50.0),
+        )
+        else -> MyProjectDetail(
+            1, ProjectPlan("P-001", "Solar fan import", null, "running", "2026-09-01", "2026-12-31"), true,
+            listOf(ProjectUpdateRow(1, "Goods arrived", "Sample update.", "2026-10-15")),
+            listOf(MilestoneRow("Goods bought", null, "2026-09-10", true), MilestoneRow("Sales finished", "2026-12-31", null, false)),
+            ProjectFigures(true, "500000.00", "45000.00", "1800000.00", "300000.00", investorSharePercent = 60.0, investorPool = "180000.00", myCapitalPercent = 25.0, unitsSold = 120, unitsInStock = 40),
+        )
+    }
     val payouts = listOf(
-        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Solar fan import", "80000.00", "0", "80000.00", "pending", null),
-        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "60000.00", "0", "60000.00", "paid", "2026-08-30"),
-        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "180000.00", "0", "180000.00", "paid", "2026-06-30"),
+        PayoutRow("1-2", "Sample Company", "BDT", "P-001 — Solar fan import", "1:1", "500000.00", "45000.00", "0", "45000.00", "pending", null),
+        PayoutRow("1-1", "Sample Company", "BDT", "P-000 — Earlier project", "1:3", "200000.00", "60000.00", "200000.00", "260000.00", "paid", "2026-08-30", paymentReference = "CITY-TRX-88214"),
+        PayoutRow("1-0", "Sample Company", "BDT", "P-000 — Earlier project", "1:3", "200000.00", "180000.00", "0", "180000.00", "paid", "2026-06-30", staysInvested = true, paymentReference = "CITY-TRX-71530"),
     )
     val statement = listOf(
-        StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Solar fan import", "Sample Company", "BDT", "500000.00"),
-        StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00"),
-        StatementLine("2026-08-30", "withdrawal", "Capital returned", "P-000 — Earlier project", "Sample Company", "BDT", "-200000.00"),
-        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00"),
-        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00"),
+        StatementLine("2026-12-01", "deposit", "Investment", "P-002 — Gift items for Eid", "Sample Company", "BDT", "200000.00", "1:2"),
+        StatementLine("2026-09-01", "deposit", "Investment", "P-001 — Solar fan import", "Sample Company", "BDT", "500000.00", "1:1"),
+        StatementLine("2026-08-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "60000.00", "1:3"),
+        StatementLine("2026-08-30", "payout", "Paid to you", "P-000 — Earlier project", "Sample Company", "BDT", "-260000.00", "1:3"),
+        StatementLine("2026-06-30", "profit", "Profit share", "P-000 — Earlier project", "Sample Company", "BDT", "180000.00", "1:3"),
+        StatementLine("2026-06-30", "payout", "Paid to you", "P-000 — Earlier project", "Sample Company", "BDT", "-180000.00", "1:3"),
+        StatementLine("2026-03-01", "deposit", "Investment", "P-000 — Earlier project", "Sample Company", "BDT", "200000.00", "1:3"),
     )
     val documents = listOf(
+        DocumentRow(1, 5, "Sample Company", "Investment certificate", "P-002 — Gift items for Eid", "2026-12-01"),
         DocumentRow(1, 1, "Sample Company", "Agreement", "P-001 — Solar fan import", "2026-09-01"),
         DocumentRow(1, 2, "Sample Company", "Investment certificate", "P-001 — Solar fan import", "2026-09-01"),
+        DocumentRow(1, 4, "Sample Company", "Payout receipt", "P-000 — Earlier project", "2026-08-30"),
+        DocumentRow(1, 3, "Sample Company", "Profit report", "P-000 — Earlier project", "2026-08-30"),
     )
 
     val businesses = listOf(
-        BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "500000.00", totalInvested = "560000.00", profitReceived = "60000.00", profitPending = "45000.00"),
-        BusinessRow(2, "Sample Traders", "BDT", investor = true, capitalAtWork = "200000.00", totalInvested = "200000.00", profitReceived = "0.00", profitPending = "12000.00"),
+        BusinessRow(1, "Sample Company", "BDT", current = true, investor = true, capitalAtWork = "700000.00", totalInvested = "900000.00", profitReceived = "240000.00", profitPending = "45000.00"),
     )
 
     val myRequests = listOf(
@@ -1389,7 +1412,7 @@ object SampleData {
     val mySupport = InvestorSupportList(
         items = listOf(ThreadRow(1, "Sample Company", 1, "When will the profit be paid?", project = "P-001 — Solar fan import", status = "open", unread = true, lastMessageAt = "2026-12-05T10:00:00+06:00")),
         companies = listOf(Choice("1", "Sample Company")),
-        projects = listOf(Choice("1:1", "P-001 — Solar fan import")),
+        projects = listOf(Choice("1:1", "P-001 — Solar fan import"), Choice("1:2", "P-002 — Gift items for Eid"), Choice("1:3", "P-000 — Earlier project")),
     )
 
     val myAccount = InvestorAccountDetails(
@@ -1462,9 +1485,9 @@ object SampleData {
 
     val requestOptions = RequestOptions(
         types = listOf(Choice("top_up", "Add money (top-up)"), Choice("withdrawal", "Withdrawal notice"), Choice("reinvest", "Payout choice (withdraw or reinvest)")),
-        targets = listOf(Choice("1:g1", "Group A — open")),
+        targets = listOf(Choice("1:p2", "P-002 — Gift items for Eid")),
         withdrawalTargets = listOf(Choice("1:p1", "P-001 — Solar fan import")),
-        payouts = listOf(Choice("1:7", "P-001 — Solar fan import — 45000.00")),
+        payouts = listOf(Choice("1:7", "P-001 — Solar fan import — ৳ 45,000")),
         elections = listOf(Choice("withdraw", "Withdraw"), Choice("reinvest", "Reinvest (Full)"), Choice("partial_reinvest", "Partial Reinvest")),
         paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
     )

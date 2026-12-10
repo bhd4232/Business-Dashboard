@@ -1,5 +1,9 @@
 package com.zamzamint.ims.ui.pages
 
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,11 +106,10 @@ private fun BusinessCard(b: BusinessRow) {
                 Text(b.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
                 Text(b.currency, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
             }
-            if (b.current) StatusPill(stringResource(R.string.business_current), PillTone.Lime)
         }
         Spacer(Modifier.height(10.dp))
         if (b.investor) {
-            Line(stringResource(R.string.invested_amount), Money.full(b.capitalAtWork, b.currency))
+            Line(stringResource(R.string.capital_at_work), Money.full(b.capitalAtWork, b.currency))
             Line(stringResource(R.string.business_total_invested), Money.full(b.totalInvested, b.currency))
             Line(stringResource(R.string.profit_received), Money.full(b.profitReceived, b.currency))
             Line(stringResource(R.string.profit_pending), Money.full(b.profitPending, b.currency))
@@ -221,7 +224,8 @@ fun NewRequestScreen(
             var amount by remember { mutableStateOf("") }
             var method by remember { mutableStateOf("") }
             var reference by remember { mutableStateOf("") }
-            var sentOn by remember { mutableStateOf("") }
+            // The day the money was sent: today unless changed with the calendar (INV-007).
+            var sentOn by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
             var payout by remember { mutableStateOf("") }
             var election by remember { mutableStateOf("") }
             var nextTarget by remember { mutableStateOf("") }
@@ -235,6 +239,15 @@ fun NewRequestScreen(
             // Reinvested money stays in the payout's own company (same rule as the web form).
             val payoutCompany = payout.substringBefore(':', "")
             val nextChoices = opts.targets.filter { it.key.substringBefore(':') == payoutCompany }
+
+            // With only one choice it is already chosen, so Send is not greyed out for no clear reason (INV-007).
+            LaunchedEffect(type) {
+                when {
+                    isTopUp && opts.targets.size == 1 -> target = opts.targets.first().key
+                    isWithdrawal && opts.withdrawalTargets.size == 1 -> target = opts.withdrawalTargets.first().key
+                    isReinvest && opts.payouts.size == 1 -> payout = opts.payouts.first().key
+                }
+            }
 
             val ready = type.isNotBlank() && when {
                 isTopUp -> target.isNotBlank() && amount.isNotBlank() && method.isNotBlank()
@@ -259,7 +272,7 @@ fun NewRequestScreen(
                     FormSection(stringResource(R.string.request_amount)) { MoneyField(amount) { amount = it } }
                     FormSection(stringResource(R.string.request_how_sent)) { ChipPick(opts.paymentMethods, method) { method = it } }
                     FormSection(stringResource(R.string.request_reference)) { PlainField(reference, { reference = it.take(100) }) }
-                    FormSection(stringResource(R.string.request_sent_on)) { PlainField(sentOn, { sentOn = it.take(10) }, hint = "2026-12-08") }
+                    FormSection(stringResource(R.string.request_sent_on)) { DateField(sentOn) { sentOn = it } }
                     NoteBento(stringResource(R.string.request_topup_note))
                 }
                 if (isWithdrawal) {
@@ -347,7 +360,39 @@ internal fun ChipPick(choices: List<Choice>, selected: String, onPick: (String) 
 
 @Composable
 internal fun MoneyField(value: String, onChange: (String) -> Unit) {
-    PlainField(value, { onChange(it.filter { ch -> ch.isDigit() || ch == '.' }.take(14)) }, keyboard = KeyboardType.Decimal)
+    // "৳" in front and an example, so it is clear the amount is in taka (INV-007).
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onChange(it.filter { ch -> ch.isDigit() || ch == '.' }.take(14)) },
+        prefix = { Text("৳ ") },
+        placeholder = { Text("50000") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** A day picked from the calendar; shown as "10 Dec 2026", sent as 2026-12-10. */
+@Composable
+internal fun DateField(value: String, onChange: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val day = runCatching { java.time.LocalDate.parse(value) }.getOrNull() ?: java.time.LocalDate.now()
+    val shown = day.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault()))
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = shown, onValueChange = {}, readOnly = true, singleLine = true,
+            trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+            shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
+        )
+        // A clear layer on top takes the tap (a read-only field would swallow it).
+        Box(
+            Modifier.matchParentSize().clickable {
+                android.app.DatePickerDialog(context, { _, y, m, d -> onChange(java.time.LocalDate.of(y, m + 1, d).toString()) }, day.year, day.monthValue - 1, day.dayOfMonth)
+                    .apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+            },
+        )
+    }
 }
 
 @Composable

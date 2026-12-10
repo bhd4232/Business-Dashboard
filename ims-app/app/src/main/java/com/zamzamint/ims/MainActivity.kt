@@ -1,5 +1,11 @@
 package com.zamzamint.ims
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -178,6 +184,7 @@ import com.zamzamint.ims.ui.investor.InvestorPayoutsScreen
 import com.zamzamint.ims.ui.investor.InvestorProfileScreen
 import com.zamzamint.ims.ui.investor.InvestorProjectDetailScreen
 import com.zamzamint.ims.ui.investor.InvestorProjectsScreen
+import com.zamzamint.ims.ui.investor.InvestorSafety
 import com.zamzamint.ims.ui.investor.InvestorStatementScreen
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import com.zamzamint.ims.ui.theme.Fin
@@ -346,7 +353,8 @@ private val investorBar = listOf(
     FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, FinIcons.Chart, FinIcons.ChartFill),
     FinTab(Routes.MyProjects, R.string.projects_title, FinIcons.Cards, FinIcons.CardsFill),
     FinTab(Routes.Statement, R.string.inv_activity, FinIcons.Activity, FinIcons.ActivityFill),
-    FinTab(Routes.More, R.string.settings, FinIcons.Setting, FinIcons.SettingFill),
+    // "More", not "Settings": Documents, KYC, Agreements and Support live there (INV-008).
+    FinTab(Routes.More, R.string.nav_more, FinIcons.Setting, FinIcons.SettingFill),
 )
 private val investorTabs = investorBar.map { Tab(it.route, it.label, it.icon) }
 
@@ -456,8 +464,18 @@ fun ImsApp() {
     suspend fun investorDashboard(s: Session): InvestorDashboard = coroutineScope {
         val recent = async { runCatching { repo.statement(s).take(5) }.getOrDefault(emptyList()) }
         val notes = async { runCatching { repo.notifications(s) }.getOrDefault(emptyList()) }
+        // The three account checks for Home's strip (INV-011); a page that cannot be read is left out.
+        val kyc = async { runCatching { repo.myKyc(s).items }.getOrNull() }
+        val agreements = async { runCatching { repo.myAgreements(s).waiting.size }.getOrNull() }
+        val accounts = async { runCatching { repo.myAccount(s).paymentAccounts }.getOrNull() }
         val home = repo.investorHome(s)
-        InvestorDashboard(home, recent.await(), notes.await().count { !it.read }).also { unread = it.unread }
+        val kycItems = kyc.await()
+        val safety = InvestorSafety(
+            kyc = kycItems?.let { items -> if (items.isNotEmpty() && items.all { it.status == "verified" }) "verified" else items.firstOrNull { it.status != "verified" }?.status },
+            agreementsWaiting = agreements.await() ?: 0,
+            payoutAccountApproved = accounts.await()?.any { it.status == "approved" },
+        )
+        InvestorDashboard(home, recent.await(), notes.await().count { !it.read }, safety).also { unread = it.unread }
     }
 
     // Investor Analytics: the summary with the payout rows and statement lines the charts draw.
@@ -479,7 +497,17 @@ fun ImsApp() {
       CompositionLocalProvider(LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp, LocalFinLook provides investor) {
       Box(Modifier.fillMaxSize()) {
         StaffLookProvider(staffLook) {
-        NavHost(nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
+        // Tab to tab is instant: the default cross-fade drew both pages on top of each other (INV-010).
+        val barRoutes = tabs.map { it.route }.toSet()
+        fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs() =
+            initialState.destination.route in barRoutes && targetState.destination.route in barRoutes
+        NavHost(
+            nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner),
+            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
+            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
+            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+        ) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
                     val s = repo.restore()
@@ -1341,7 +1369,10 @@ fun ImsApp() {
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable
-                InvestorProjectsScreen(s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onDest = { nav.openInvestor(it) }) { p ->
+                InvestorProjectsScreen(
+                    s, load = { repo.myProjects(s) }, onSignedOut = ::signedOut, onDest = { nav.openInvestor(it) },
+                    onAsk = { p -> nav.navigate("${Routes.MySupportNew}?project=${p.companyId}:${p.id}") },
+                ) { p ->
                     nav.navigate("my-projects/${p.companyId}/${p.id}/${android.net.Uri.encode(p.currency)}")
                 }
             }
@@ -1366,10 +1397,11 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            composable(Routes.MySupportNew) {
+            composable("${Routes.MySupportNew}?project={project}", arguments = listOf(navArgument("project") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
                 val s = session ?: return@composable
                 NewQuestionScreen(
                     s,
+                    preset = e.arguments?.getString("project"),
                     load = { repo.mySupport(s) },
                     onSend = { body -> repo.askSupport(s, body) },
                     onSent = { nav.popBackStack() },
@@ -1456,7 +1488,7 @@ fun ImsApp() {
             composable(Routes.Statement) {
                 val s = session ?: return@composable
                 // The Activity tab of the investor bar: no back arrow.
-                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) })
+                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) }, loadSummary = { repo.investorHome(s) })
             }
             composable(Routes.Documents) {
                 val s = session ?: return@composable

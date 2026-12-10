@@ -197,7 +197,7 @@ fun PageFrame(
 
 /** Bottom padding for a scrolling page: room for the floating glass bar when it is shown. */
 @Composable
-internal fun pageBottom() = 32.dp + LocalBarSpace.current
+internal fun pageBottom() = 48.dp + LocalBarSpace.current
 
 @Composable
 internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {

@@ -112,6 +112,8 @@ fun MySupportScreen(
 @Composable
 fun NewQuestionScreen(
     session: Session,
+    /** "<company id>:<project id>" when asked from a project card (INV-001). */
+    preset: String? = null,
     load: suspend () -> InvestorSupportList,
     onSend: suspend (NewSupportQuestion) -> String?,
     onSent: () -> Unit,
@@ -123,8 +125,9 @@ fun NewQuestionScreen(
 
     PageFrame(stringResource(R.string.support_new_question), session, onBack) {
         Loadable(load, onSignedOut) { data ->
-            var company by remember { mutableStateOf(data.companies.firstOrNull()?.key.orEmpty()) }
-            var project by remember { mutableStateOf("") }
+            val presetProject = data.projects.firstOrNull { it.key == preset }
+            var company by remember { mutableStateOf(presetProject?.key?.substringBefore(':') ?: data.companies.firstOrNull()?.key.orEmpty()) }
+            var project by remember { mutableStateOf(presetProject?.key.orEmpty()) }
             var subject by remember { mutableStateOf("") }
             var body by remember { mutableStateOf("") }
             val projects = data.projects.filter { it.key.substringBefore(':') == company }

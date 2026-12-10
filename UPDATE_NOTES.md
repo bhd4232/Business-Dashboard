@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-10 (latest) — IMS app: investor test findings INV-001…013
+
+- **Reason:** Owner: "হ্যাঁ, শুরু করো" — fix Gemini's 13 investor findings the same way as the CEO ones.
+- **Cause of the big ones:** INV-001/002 were mostly Sample mode: every sample project answered with P-001's page and the sample figures contradicted each other (and Gemini ran an older build where P-001 was "Sample project"). The sample investor now tells one consistent story; real accounts read everything from `InvestorPortfolio` as before.
+- **Server:** `InvestorController` (home `next_settlement`; projects `key`, `my_capital`, `my_profit`; statement and payouts `project_key`; project figures `investor_pool`, `my_capital_percent`), `InvestorPortfolio::projects()` (adds `my_capital`), `InvestorProjectSummary` (adds `capital_base`), `InvestorRequestsController` (payout label as `৳ 45,000` via `ImsNumbers::money`). Test: `MobileAppApiTest::test_project_cards_carry_the_persons_money_home_says_when_the_next_profit_can_come_and_the_share_is_explained`.
+- **App:** `ui/investor/InvestorScreens.kt` (labels by type, hide-all, receipts, next-profit strip + checks, filters, PDF, project card money, share explanation, docs search, More tab), new `ui/investor/StatementPdf.kt`, `FinComponents.kt` (`localDigits`, row date, 2-line titles), `FinIcons.Info` drawn as "i", `FinCharts.kt` (profit line green + legend), `MainActivity.kt` (account checks, ask-with-project route, instant tab switches, More label), `InvestorAccountScreens.kt` (question form takes a preset project), `InvestorRequestScreens.kt` (date picker, ৳ field, single choice pre-picked, businesses card), `Pages.kt` (`pageBottom` 48dp), sample data in `Repository.kt`. 58 new strings in English and Bangla.
+- **Fix files:** INV-001/002/004/005/006/008/009/010/011/012/013 → `fixes/done/`. INV-007 stays open for the owner: receipt photo on Add money and a "change nominee" request (new features touching the web form and the office review).
+- **Verification:** `assembleDebug` passes; phone (Nokia G10, Sample mode): Home figures, next-profit strip and checks, transaction rows and receipt, Projects → P-000 opens P-000 with the share explanation, Activity project filter, PDF made and read back, Bangla Home. Another tester was using the phone (it was turned to landscape twice), so Profit history, Documents search and the request form were checked by build only. `php artisan test --filter="MobileApp|Investor|TranslationParity|ImsAppStringsParity|InfoTip"`: 585 passed; full `php artisan test`: 5688 passed, 16 failed — the same Backup*, R2Backup, SesTracking and OrderSummaryCardPdf tests that need tools this Windows machine lacks.
+- **Needs Bangla review:** `fin_share_explain`, `fin_r_*` explanations, `inv_next_profit_line`.
+
+Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
+
 ## 2026-12-10 (latest) — IMS app: Business health, late imports, approval ages (ERP rules)
 
 - **Reason:** Owner (Bangla): for the points that needed a decision, follow how industrial ERPs do it (e.g. when a shipment counts as late, how health is measured), and report only what is still left.

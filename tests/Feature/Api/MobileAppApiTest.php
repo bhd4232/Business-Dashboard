@@ -648,6 +648,38 @@ class MobileAppApiTest extends TestCase
             ->assertJsonPath('follows', true);
     }
 
+    public function test_project_cards_carry_the_persons_money_home_says_when_the_next_profit_can_come_and_the_share_is_explained(): void
+    {
+        $company = $this->portalCompany('Beta');
+        $account = $this->activeAccount($company);
+        $token = $this->tokenFor($account);
+        $project = $this->project($company, 'P-NEXT');
+        $project->forceFill(['end_date' => now()->addDays(20)->toDateString()])->save();
+        $later = $this->project($company, 'P-LATER');
+        $later->forceFill(['end_date' => now()->addDays(90)->toDateString()])->save();
+        foreach ([[$project, 25000], [$project, 5000], [$later, 10000]] as [$p, $amount]) {
+            Investment::query()->create(['company_id' => $company->id, 'project_id' => $p->id, 'investor_id' => $account->investor_id, 'amount' => $amount, 'payment_method' => 'bank', 'invested_at' => now()->toDateString()]);
+        }
+
+        // Profit can only come after a project ends, so Home names the soonest end date (INV-005/011).
+        $this->getJson('/api/v1/app/investor/home', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('next_settlement.project', 'P-NEXT — Project P-NEXT')
+            ->assertJsonPath('next_settlement.end_date', now()->addDays(20)->toDateString());
+
+        // Each card says what the person put in (INV-008), keyed like the statement lines.
+        $items = collect($this->getJson('/api/v1/app/investor/projects', $this->bearer($token))->assertOk()->json('items'))->keyBy('code');
+        $this->assertSame('30000.00', $items['P-NEXT']['my_capital']);
+        $this->assertSame('10000.00', $items['P-LATER']['my_capital']);
+        $this->assertSame('0.00', $items['P-NEXT']['my_profit']);
+        $this->assertSame($company->id.':'.$project->id, $items['P-NEXT']['key']);
+
+        // The detail sends what the plain "how your share is worked out" line needs (INV-005).
+        $this->getJson("/api/v1/app/investor/projects/{$company->id}/{$project->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonStructure(['figures' => ['investor_pool', 'my_capital_percent', 'investor_share_percent']]);
+    }
+
     // ---- Profile and password change (C10) -----------------------------
 
     public function test_profile_shows_the_persons_own_details_on_both_sides(): void

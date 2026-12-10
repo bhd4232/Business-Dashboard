@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Support\ImsNumbers;
 use App\Models\Company;
 use App\Models\Investment;
 use App\Models\InvestorCycleElection;
@@ -108,7 +109,7 @@ class InvestorRequestsController extends Controller
             'payouts' => $this->pairs($this->portfolio->choices($account, fn (InvestorPortalAccount $one): array => $this->portal->payouts($one)
                 ->where('payment_status', 'pending')->whereDoesntHave('cycleElection')->with('settlement.project')->get()
                 ->mapWithKeys(fn (SettlementPayout $payout): array => [
-                    $payout->getKey() => $this->portal->projectLabel($payout->settlement?->project).' — '.$this->money($payout->total_payout),
+                    $payout->getKey() => $this->portal->projectLabel($payout->settlement?->project).' — '.ImsNumbers::money($payout->total_payout, $payout->company?->currency ?: 'BDT'),
                 ])->all())),
             'elections' => $this->pairs(collect(InvestorCycleElection::ELECTIONS)->map(fn (string $label): string => __($label))->all()),
             'payment_methods' => $this->pairs(collect(Investment::PAYMENT_METHODS)->map(fn (string $label): string => __($label))->all()),
