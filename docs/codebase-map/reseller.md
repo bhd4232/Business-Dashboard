@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-10 (store link warning: `Filament/Reseller/Concerns/WarnsWhenStoreNotSetUp.php` on Dashboard / MyStore / Products, minimum setup in `ResellerStoreSetup::mandatory()`); 2026-12-10 (later: reseller company details on My Store, `customers.reseller_company_*`, and the store's own About us / Privacy policy / Contact us pages: `Support/ResellerStorePages.php`, wording boxes on Reseller Settings `storefront_settings.reseller_page_about / _privacy`); 2026-12-10 (advance in a reseller's store is a switch: `storefront_settings.reseller_store_advance_enabled` on Reseller Settings, `customers.reseller_advance_enabled` on My Store, rule in `StorefrontCheckoutService::advanceApplies()`)
 > Last checked: 2026-11-21 (Reseller Settings uses compact section cards, desktop header Save and phone Save bar; no setting or permission changed)
 > Last checked: 2026-11-21 (Reseller Sales Report uses compact KPI cards and phone reseller cards; no sales, paid-out or period rule changed)
 > Last checked: 2026-11-21 (Reseller variation selling prices use editable phone cards while the desktop quick table remains; no pricing rule changed)

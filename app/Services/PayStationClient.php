@@ -90,25 +90,27 @@ class PayStationClient implements PaymentGatewayClient
 
     public function verifyPayment(StorefrontSetting $setting, string $invoiceId, ?string $transactionId = null): array
     {
-        if (blank($transactionId)) {
-            // TODO: confirm in sandbox whether invoice_number alone resolves
-            // retrive-transaction, or trx_id is genuinely required as the
-            // reference SDK's required-params list implies.
-            throw new RuntimeException('PayStation verification requires a transaction reference (trx_id) which was not provided.');
-        }
+        // The transaction reference exists only on the customer's browser return. Without it (the customer closed
+        // the page after paying, or the recovery job is asking later) the payment is looked up by the invoice number
+        // alone. That lookup is taken from PayStation's published SDKs, not from a live call, so a failure here
+        // is reported with the gateway's own message instead of being guessed around.
+        $byInvoiceOnly = blank($transactionId);
 
         $response = Http::timeout(30)
             ->withHeaders(['token' => $this->token($setting)])
-            ->post($this->baseUrl($setting).'/retrive-transaction', [
+            ->post($this->baseUrl($setting).($byInvoiceOnly ? '/transaction-status' : '/retrive-transaction'), array_filter([
                 'invoice_number' => $invoiceId,
                 'trx_id' => $transactionId,
-            ]);
+            ], fn ($value): bool => filled($value)));
 
         if ($response->failed()) {
             throw new RuntimeException('PayStation verification failed (HTTP '.$response->status().').');
         }
 
         $raw = (array) $response->json();
+
+        // Some answers carry the transaction under "data".
+        $raw += (array) ($raw['data'] ?? []);
 
         // Normalize PayStation's own field names to the shared shape
         // StorefrontPaymentService::verifyAndFinalize() expects (uppercase

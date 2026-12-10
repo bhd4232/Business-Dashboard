@@ -497,6 +497,13 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
+
+        // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
+        Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
+            ->name('storefront.reseller_store.pages.show');
+
+        Route::get('/contact', [StorefrontContactController::class, 'show'])
+            ->name('storefront.reseller_store.contact');
     });
 
 // The reseller portal's own product-photos download (Phase 4 of
@@ -607,6 +614,10 @@ Route::post('/webhooks/couriers/{provider}', CourierWebhookController::class)
 Route::post('/webhooks/zinipay/{payment}', ZiniPayWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('zinipay.webhook');
+
+Route::post('/webhooks/paystation', [PayStationWebhookController::class, 'ipn'])
+    ->middleware('throttle:120,1')
+    ->name('paystation.ipn');
 
 Route::post('/webhooks/paystation/{payment}', PayStationWebhookController::class)
     ->middleware('throttle:120,1')

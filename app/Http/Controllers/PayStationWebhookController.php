@@ -50,4 +50,31 @@ class PayStationWebhookController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    /**
+     * PayStation's own server-to-server notice (its IPN): one address set up per merchant with PayStation, so it
+     * carries no payment id -- only the invoice number we sent when the payment was made. The payment is found by
+     * that number and then finished exactly like any other return: the gateway is asked again before anything is
+     * placed, so a made-up notice completes nothing.
+     */
+    public function ipn(Request $request, StorefrontPaymentService $payments): JsonResponse
+    {
+        $invoiceId = trim((string) $request->input('invoice_number'));
+
+        if ($invoiceId === '') {
+            return response()->json(['ok' => true]);
+        }
+
+        $payment = StorefrontPayment::withoutGlobalScopes()
+            ->where('gateway', 'paystation')
+            ->where('invoice_id', $invoiceId)
+            ->first();
+
+        // Answered with success all the same: PayStation retries on an error, and there is nothing to retry for.
+        if (! $payment) {
+            return response()->json(['ok' => true]);
+        }
+
+        return $this->__invoke($request, (string) $payment->getKey(), $payments);
+    }
 }

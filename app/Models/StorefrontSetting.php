@@ -566,6 +566,9 @@ class StorefrontSetting extends Model
         'reseller_return_charge',
         'reseller_min_withdrawal',
         'reseller_payout_user_id',
+        'reseller_store_advance_enabled',
+        'reseller_page_about',
+        'reseller_page_privacy',
         'reseller_subdomain_setup_minutes',
         'reseller_guide_enabled',
         'reseller_guide_intro',
@@ -664,6 +667,7 @@ class StorefrontSetting extends Model
         'home_sections_updated_at' => 'datetime',
         'site_design' => 'array',
         'reseller_program_enabled' => 'boolean',
+        'reseller_store_advance_enabled' => 'boolean',
         'reseller_cost_per_unit' => 'decimal:2',
         'reseller_packaging_cost_per_unit' => 'decimal:2',
         'reseller_return_charge' => 'decimal:2',
@@ -682,6 +686,25 @@ class StorefrontSetting extends Model
         'typography_heading_weight' => 'integer',
         'typography_body_weight' => 'integer',
     ];
+
+    /**
+     * A copy for drawing a reseller's store: the ways to reach the store (phone, WhatsApp, helpline, e-mail, hours)
+     * are the reseller's own, and empty where the reseller gave none, so a visitor is never sent to the company
+     * (owner request 2026-12-10). The copy is only read by views; it is never saved.
+     */
+    public function forResellerStore(Customer $reseller): static
+    {
+        $phone = trim((string) $reseller->reseller_phone) ?: null;
+
+        $copy = clone $this;
+        $copy->setAttribute('phone_number', $phone);
+        $copy->setAttribute('whatsapp_number', trim((string) $reseller->reseller_whatsapp) ?: null);
+        $copy->setAttribute('marketplace_helpline', $phone);
+        $copy->setAttribute('contact_email', trim((string) $reseller->reseller_company_email) ?: null);
+        $copy->setAttribute('contact_hours', null);
+
+        return $copy;
+    }
 
     public function customerAdvanceMessage(): string
     {

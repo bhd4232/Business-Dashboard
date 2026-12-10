@@ -23,6 +23,8 @@ class StorefrontUrl
         'cart.remove',
         'checkout.show',
         'checkout.store',
+        'pages.show',
+        'contact',
     ];
 
     /**

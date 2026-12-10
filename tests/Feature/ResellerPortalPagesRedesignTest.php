@@ -290,6 +290,8 @@ class ResellerPortalPagesRedesignTest extends TestCase
     public function test_my_store_has_visit_share_copy_and_a_qr_code(): void
     {
         [$company, $reseller] = $this->setUpCompany('store-card.example.test');
+        // The store link only opens and shares once the minimum store setup is done (owner request 2026-12-10).
+        $reseller->update(['reseller_store_name' => 'Test Store', 'reseller_about' => 'About my store.', 'reseller_phone' => '01711111111', 'reseller_company_address' => '12 Road, Dhaka']);
         $this->asPortal($company, $reseller);
 
         Livewire::test(MyStore::class)

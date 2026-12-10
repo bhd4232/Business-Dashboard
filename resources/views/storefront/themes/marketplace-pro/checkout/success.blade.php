@@ -114,11 +114,13 @@
         @endif
 
         <div class="mx-auto mt-4 grid max-w-5xl gap-4 md:grid-cols-2">
+            @unless (request()->attributes->get('storefront_reseller'))
             <section class="mp-panel">
                 <h2 class="text-base font-bold">{{ __('Get product and stock updates') }}</h2>
                 <p class="mt-2 text-sm mp-muted">{{ $setting->whatsappGroupMessage() }}</p>
                 <a class="mp-button mp-button-outline mt-4" href="{{ $setting->whatsappGroupUrl() }}" target="_blank" rel="noopener">{{ __('Join WhatsApp group') }}</a>
             </section>
+            @endunless
             <section class="mp-panel">
                 <h2 class="text-base font-bold">{{ __('Problem with this parcel?') }}</h2>
                 <p class="mt-2 text-sm mp-muted">{{ __('Report damaged products, wrong items, or a quantity mismatch using this order ID.') }}</p>

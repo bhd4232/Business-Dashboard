@@ -83,6 +83,49 @@ Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
+## 2026-12-10 (latest) — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
+
+Owner request: the footer of a reseller's website must be the reseller's own; ZamZam's footer permalinks were taking the reseller's customers straight to ZamZam's website; About / Privacy policy pages must carry only the reseller's company details.
+
+Findings: on a reseller's store the footer already hid the company's footer blocks, but (a) its About / Privacy / Contact addresses could still be opened and showed the company's pages, (b) the tab title and the shared-link name said "ZamZam International", (c) the header phone / WhatsApp buttons, the contact page and the product page used the company's numbers, (d) the thank-you page invited the reseller's customer to the company's WhatsApp group, (e) the footer had two links (Delivery, Returns) that led nowhere.
+
+What changed:
+- The reseller footer always links to three real pages of the store: About us, Privacy policy, Contact us (`/pages/about-us`, `/pages/privacy-policy`, `/contact`; also on `/store/{slug}/...`). Any other page address on a reseller's store is 404.
+- Pages are built by `ResellerStorePages` from the reseller's details: My Store → **Company details** (company name, address, email, trade licence no.) plus the phone / WhatsApp / Facebook already in My Store. Built-in wording is used for About us and Privacy policy; the company can replace it under Reseller Settings → **Reseller store pages** with placeholders (`:company :store :address :phone :email :license`).
+- `StorefrontSetting::forResellerStore()` hides the company's phone, WhatsApp, helpline, email and hours on a reseller's store; the page title / og name use the store's name; the company's WhatsApp-group card is not shown on the reseller thank-you page.
+
+Also in this entry (owner request 2026-12-10, "store link before setup"): a reseller who presses any button that opens or shares the store link (portal Dashboard, My Store, Products) before the minimum setup is done gets the warning "Set up your store first" with what is missing and a **Set up now** button. **The minimum is my choice, not the owner's list -- please confirm:** store name, a few lines about the store, a phone or WhatsApp number, and the company address (`ResellerStoreSetup::mandatory()`, one place to change). Logo, banner, colour, welcome text, company e-mail and licence are optional. Customers opening an already-shared link are not stopped. `ResellerStoreSetupWarningTest` (8).
+
+Owner actions after deploy: (1) run `php artisan migrate` (new migration `2026_12_10_110000_...`); (2) each reseller fills My Store → Company details; until then the pages show the store name and whatever else is filled; (3) read the built-in Privacy policy and About us wording (Reseller Settings → Reseller store pages shows it as the placeholder) and replace it if the company wants other words -- it was written without a lawyer.
+
+Known limits: the built-in privacy wording is a general text, not legal advice; the Next.js site (zamzamint.com) is unchanged; the reseller's logo / banner are untouched.
+
+Needs Bangla review: the 21 new keys (the five store-setup warning texts -- "Set up your store first", "Before you open or share your store link, please fill in: :parts.", "A few lines about your store", "A phone or WhatsApp number", "Company address" -- and the built-in About us and Privacy policy sentences, "Company details", "Trade licence no.", "Reseller store pages", the two wording labels, the three infoTip texts, "Separate paragraphs with a blank line.").
+
+Verification: `ResellerStorePagesTest` (12), `ResellerStoreLookTest`, `ResellerSubdomainTest`, `ResellerStorefrontTest`, `StorefrontUxFixesTest`, `TranslationParityTest`, `InfoTip` filter. Full suite (after merging `main` v2.160.0, with the store-setup warning): 5734 passed, 2 skipped, 0 failed; `npm run build` clean.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10).
+
+## 2026-12-10 (earlier) — Reseller store: advance switch; paid checkout with no order is found, placed and shown
+
+Owner report: on a reseller's subdomain store the customer sees ZamZam International's mandatory advance and terms; after paying the advance the money is taken but there is no thank-you page, no order in the ERP, and no message to the reseller or the customer. Owner asked where the order and the payment data went, and for a switch for the advance in the ERP and in the reseller dashboard.
+
+Findings: the payment data is saved (`storefront_payments`: gateway, invoice id, amount, status, and the whole checkout -- customer, address, items -- encrypted in `checkout_data`); the order is made only at `StorefrontOrderPlacementService::placePaidCheckout()`, called when the browser returns from the gateway or the gateway calls back. Messages to the customer, the reseller and the staff all come from the order being created, so with no order there is none. A normal reseller-store checkout with the advance works end to end (reproduced in tests, return and thank-you page included), so the failing case is one of: the browser never returned; PayStation's check needed a transaction reference that only the browser's return carries (PayStation's own notice is configured per merchant with PayStation and our per-payment webhook address is not one it knows); or the order failed to save and only a log line said so. The real cause of the owner's payment cannot be named from here: the payment row (Storefront -> Payments) now shows the reason once the recovery has looked at it.
+
+What changed:
+- `storefront:recover-paid-checkouts` (every 5 minutes, last 48 hours): asks the gateway again, places the order when the money is there. `StorefrontPaymentService::recover()`; a failure keeps `placement_error` on the payment and is reported.
+- PayStation without a transaction reference: lookup by invoice number alone (`/transaction-status`, from third-party SDK readmes -- UNCONFIRMED against a live payment). New `POST /webhooks/paystation` for PayStation's own notice.
+- Payments list: Customer, Store, Problem columns, Paid-no-order status and filter, "Check payment and place order" action.
+- Reseller-store advance switch: company (Reseller Settings, off by default) and reseller (My Store). See CHANGELOG.
+
+Owner actions after deploy: (1) run `php artisan migrate`; (2) open Storefront -> Payments, filter "Paid, no order" -- the stuck payment is there with the customer's name and phone; press "Check payment and place order", or wait for the 5-minute job; (3) ask PayStation to set `https://<your domain>/webhooks/paystation` as the IPN address (if the gateway is PayStation); (4) decide whether reseller stores should ask for the advance (Reseller Settings, default off now).
+
+Known limits: the invoice-only PayStation lookup and the IPN field names come from third-party SDK documentation, not a live call; a payment older than 48 hours is not looked at by the job (the Payments action still works); a customer who paid more than the checkout asked for is not handled.
+
+Needs Bangla review: 9 new keys (the two switch texts, "Paid, no order", "Check payment and place order", the three notices, "Order could not be saved", "Main store").
+
+Verification: `StorefrontPaidCheckoutRecoveryTest` (5), `ResellerStoreAdvanceSwitchTest` (5), `PayStationClientTest` (invoice-only lookup). Full suite: 4845 passed, 2 skipped, 5 failed -- the 5 were this work's own `StorefrontPaidCheckoutRecoveryTest` (its store setup assumed the advance, which is now off by default in reseller stores); the setup was fixed and that file passes (5/5). Nothing else failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10), together with the entry above.
+
 ## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
 
 - Reason: the owner approved putting the two app branches on `main` for the final APK (Bangla, 2026-12-10).

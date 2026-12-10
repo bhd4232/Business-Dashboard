@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Services\CompanyStorageService;
@@ -21,6 +22,7 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -43,6 +45,7 @@ class MyStore extends Page
 {
     use ForApprovedResellers;
     use OptimizesUploadedImages;
+    use WarnsWhenStoreNotSetUp;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
@@ -72,6 +75,11 @@ class MyStore extends Page
             'reseller_subdomain' => $reseller->reseller_subdomain,
             'reseller_custom_domain' => $reseller->reseller_custom_domain,
             'reseller_store_name' => $reseller->reseller_store_name,
+            'reseller_advance_enabled' => (bool) ($reseller->reseller_advance_enabled ?? true),
+            'reseller_company_name' => $reseller->reseller_company_name,
+            'reseller_company_address' => $reseller->reseller_company_address,
+            'reseller_company_email' => $reseller->reseller_company_email,
+            'reseller_company_license' => $reseller->reseller_company_license,
             'reseller_logo' => $reseller->reseller_logo,
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
             'reseller_banner_image' => $reseller->reseller_banner_image,
@@ -96,6 +104,23 @@ class MyStore extends Page
 
         if ($storeUrl === null) {
             return [];
+        }
+
+        // Before the minimum setup is done both buttons only warn (owner request 2026-12-10).
+        if (! $this->storeIsSetUp()) {
+            return [
+                Action::make('visitStore')
+                    ->label(__('Visit store'))
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->action(fn () => $this->warnStoreNotSetUp()),
+                Action::make('shareStore')
+                    ->label(__('Share'))
+                    ->icon(Heroicon::OutlinedShare)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->action(fn () => $this->warnStoreNotSetUp()),
+            ];
         }
 
         return [
@@ -181,6 +206,12 @@ class MyStore extends Page
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
                             ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+
+                        // Only while the company asks for an advance in reseller stores at all.
+                        Toggle::make('reseller_advance_enabled')
+                            ->label(__('Ask new customers for an advance'))
+                            ->visible(fn (): bool => (bool) $this->company()?->storefrontSetting?->reseller_store_advance_enabled)
+                            ->infoTip(__('On: your customers pay the advance the company asks for before their order is placed (for example the delivery charge of a new customer). Off: your customers place the order without paying anything first. They can still choose to pay the whole order online.')),
                     ]),
 
                 Section::make(__('Store look'))
@@ -230,6 +261,30 @@ class MyStore extends Page
                             ->placeholder('https://facebook.com/yourpage'),
                     ]),
 
+                Section::make(__('Company details'))
+                    ->infoTip(__('Shown on your store\'s About us, Privacy policy and Contact us pages (the phone number comes from the Footer section above). Leave a box empty to leave that line out.'))
+                    ->schema([
+                        TextInput::make('reseller_company_name')
+                            ->label(__('Company name'))
+                            ->maxLength(255)
+                            ->placeholder($reseller->business_name ?: $reseller->name)
+                            ->infoTip(__('The name of the business behind your store. Leave it empty to use your business name.')),
+
+                        Textarea::make('reseller_company_address')
+                            ->label(__('Address'))
+                            ->rows(2)
+                            ->maxLength(500),
+
+                        TextInput::make('reseller_company_email')
+                            ->label(__('Email'))
+                            ->email()
+                            ->maxLength(255),
+
+                        TextInput::make('reseller_company_license')
+                            ->label(__('Trade licence no.'))
+                            ->maxLength(120),
+                    ]),
+
                 Section::make(__('Logo'))
                     ->schema([
                         $this->logoUpload('reseller_logo')
@@ -269,6 +324,7 @@ class MyStore extends Page
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
             'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
             'reseller_brand_color' => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
@@ -276,6 +332,10 @@ class MyStore extends Page
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
             'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
             'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
+            'reseller_company_name' => $this->clean($data['reseller_company_name'] ?? null),
+            'reseller_company_address' => $this->clean($data['reseller_company_address'] ?? null),
+            'reseller_company_email' => $this->clean($data['reseller_company_email'] ?? null),
+            'reseller_company_license' => $this->clean($data['reseller_company_license'] ?? null),
         ]);
 
         Notification::make()
