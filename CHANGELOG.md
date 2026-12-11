@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **IMS Android app — official app logo set as launcher icon (owner 2026-12-11).** Replaced the placeholder charcoal/lime crown-and-Z icon with the owner's official ZamZam International logo (sky-blue glass squircle with globe, navy "ZM", rising arrow, cargo ship, boxes, and truck): high-resolution adaptive foreground (`drawable-nodpi/ic_launcher_foreground.png`), matching sky-blue diagonal gradient background (`drawable/ic_launcher_background.xml`), updated monochrome ZM-and-arrow icon (`drawable/ic_launcher_monochrome.xml` for Android 13+ themed icons and push notifications), legacy density mipmap PNGs (`mipmap-mdpi` through `mipmap-xxxhdpi`), original reference (`docs/mobile-app/references/app-logo-final.png`), and a 512×512 Play Store icon (`docs/mobile-app/play-store-icon-512.png`).
 - **IMS Android app — no fixed "Investment Center" title bar (owner 2026-12-11).** The Investment Center page no longer keeps the "Investment Center / Investors & capital" title, profile picture and settings icon frozen at the top; the page starts with the back row ("Money" · Documents), the same clean top as the CEO home. Profile and Settings stay in the More tab.
 
 ### Added

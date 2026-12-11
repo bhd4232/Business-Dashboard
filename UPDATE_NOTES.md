@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-11 (latest) — IMS app: Investment Center without the fixed title bar; app testing reports
+## 2026-12-11 (latest) — IMS app: official ZamZam International app logo & launcher icons
+
+- **Reason:** Owner (Bangla, with logo image): set the supplied ZamZam International "ZM" trade/logistics logo as the official Android app icon.
+- **Changed:**
+  - `ims-app/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png` (432×432 adaptive icon foreground centered inside the 66 dp safe zone with full-bleed blue rim; replaced old `drawable/ic_launcher_foreground.xml`).
+  - `ims-app/app/src/main/res/drawable/ic_launcher_background.xml` (matching sky-blue diagonal gradient `#D6E6FE` → `#B4D0FC` → `#76ABFC`).
+  - `ims-app/app/src/main/res/drawable/ic_launcher_monochrome.xml` (clean white ZM + rising arrow vector for Android 13+ themed icons and Firebase push notification small icon).
+  - `ims-app/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` (legacy density PNGs).
+  - `docs/mobile-app/references/app-logo-final.png` (owner's original file) and `docs/mobile-app/play-store-icon-512.png` (ready-to-upload 512×512 Play Store icon).
+  - `docs/mobile-app/CONTEXT.md` (logged owner decision), `CHANGELOG.md` (Unreleased -> Changed).
+- **Verification:** `cd ims-app; .\gradlew.bat assembleDebug testDebugUnitTest` passes. Visually inspected rendered Circle, Rounded Square, and 512×512 Play Store previews.
+
+Commit status: committed and pushed on `feature/ims-app-logo`.
+
+## 2026-12-11 — IMS app: Investment Center without the fixed title bar; app testing reports
 
 - **Reason:** Owner (Bangla, with a screenshot of the Investment Center): the "Investment Center" title at the top stays frozen and must go.
 - **Changed:** `ims-app/.../ui/home/HomeScreens.kt` — `InvestmentCenterScreen` uses `PageColumn(showHeader = false)`, like the clean CEO home; the page now opens on the back row ("Money" · Documents). Profile and Settings stay in the More tab. No server change, no new string.
