@@ -671,6 +671,199 @@ data class TradeSerialList(
     @SerialName("has_more") val hasMore: Boolean = false,
 )
 
+// ---- Manager portal M4: Cash and bank accounts, Cash book, Balance sheet, Reports.
+
+/** A kind of account (Account::MANUAL_TYPES) in the portal's words. */
+@Serializable
+data class TradeKind(val key: String, val label: String)
+
+/** One cash box / bank account (MoneyAccountResource::table()), with the money in it now. */
+@Serializable
+data class TradeMoneyAccount(
+    val id: Long,
+    val name: String,
+    val type: String = "cash",
+    @SerialName("type_label") val typeLabel: String = "",
+    @SerialName("opening_balance") val openingBalance: String = "0.00",
+    val balance: String = "0.00",
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("can_edit") val canEdit: Boolean = true,
+)
+
+@Serializable
+data class TradeMoneyAccountList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val types: List<TradeKind> = emptyList(),
+    val rows: List<TradeMoneyAccount> = emptyList(),
+    @SerialName("can_cash_book") val canCashBook: Boolean = false,
+)
+
+/** New account / edit account (MoneyAccountResource::form()); [type] only for a new one. */
+@Serializable
+data class TradeMoneyAccountBody(
+    val name: String,
+    val type: String?,
+    @SerialName("opening_balance") val openingBalance: String,
+    @SerialName("is_active") val isActive: Boolean,
+)
+
+@Serializable
+data class TradeMoneyAccountSaved(val message: String? = null, val account: TradeMoneyAccount)
+
+/** A line of the day's book: what it was, for whom / from which account, in or out. */
+@Serializable
+data class TradeBookLine(val kind: String = "other", val label: String = "", val detail: String = "", val direction: String = "in", val amount: String = "0.00")
+
+@Serializable
+data class TradeBookAccount(val name: String, val type: String = "cash", val balance: String = "0.00")
+
+@Serializable
+data class TradeBookDay(
+    val opening: String = "0.00",
+    val lines: List<TradeBookLine> = emptyList(),
+    @SerialName("in") val moneyIn: String = "0.00",
+    @SerialName("out") val moneyOut: String = "0.00",
+    val closing: String = "0.00",
+    val accounts: List<TradeBookAccount> = emptyList(),
+)
+
+@Serializable
+data class TradeBookKind(val key: String, val label: String, @SerialName("in") val moneyIn: String = "0.00", @SerialName("out") val moneyOut: String = "0.00")
+
+@Serializable
+data class TradeBookCost(val name: String, val amount: String = "0.00")
+
+@Serializable
+data class TradeBookDayRow(val date: String, @SerialName("date_text") val dateText: String = "", @SerialName("in") val moneyIn: String = "0.00", @SerialName("out") val moneyOut: String = "0.00")
+
+@Serializable
+data class TradeBookMonth(
+    val opening: String = "0.00",
+    @SerialName("in") val moneyIn: String = "0.00",
+    @SerialName("out") val moneyOut: String = "0.00",
+    val closing: String = "0.00",
+    val kinds: List<TradeBookKind> = emptyList(),
+    val costs: List<TradeBookCost> = emptyList(),
+    val days: List<TradeBookDayRow> = emptyList(),
+)
+
+@Serializable
+data class TradeSupplierPick(val id: Long, val label: String)
+
+@Serializable
+data class TradeCostKind(val id: Long, val name: String)
+
+/** GET office/trade/cash-book: the web cash book (a day or a month) and its windows' lists. */
+@Serializable
+data class TradeCashBook(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("has_accounts") val hasAccounts: Boolean = false,
+    val mode: String = "day",
+    val date: String = "",
+    @SerialName("date_text") val dateText: String = "",
+    @SerialName("at_today") val atToday: Boolean = true,
+    val prev: String? = null,
+    val next: String? = null,
+    @SerialName("can_receive_money") val canReceiveMoney: Boolean = false,
+    @SerialName("can_accounts") val canAccounts: Boolean = false,
+    val day: TradeBookDay? = null,
+    val month: TradeBookMonth? = null,
+    val accounts: List<TradeAccount> = emptyList(),
+    val suppliers: List<TradeSupplierPick> = emptyList(),
+    val categories: List<TradeCostKind> = emptyList(),
+)
+
+@Serializable
+data class TradeMoveMoneyBody(
+    @SerialName("from_account_id") val fromAccountId: Long?,
+    @SerialName("to_account_id") val toAccountId: Long?,
+    val amount: String,
+    val date: String,
+    val note: String?,
+)
+
+@Serializable
+data class TradePaySupplierBody(
+    @SerialName("supplier_id") val supplierId: Long?,
+    val amount: String,
+    val date: String,
+    @SerialName("account_id") val accountId: Long?,
+    val note: String?,
+)
+
+@Serializable
+data class TradeCostBody(
+    @SerialName("expense_category_id") val categoryId: Long?,
+    @SerialName("new_category") val newCategory: String?,
+    val amount: String,
+    val date: String,
+    @SerialName("account_id") val accountId: Long?,
+    val note: String?,
+)
+
+/** A write that answers with the web's notice only ("Money moved", "Cost recorded"…). */
+@Serializable
+data class TradeDone(val message: String? = null)
+
+/** GET office/trade/balance-sheet: today's has / owes / left, as the web page. */
+@Serializable
+data class TradeBalanceSheet(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("date_text") val dateText: String = "",
+    val cash: String = "0.00",
+    val bank: String = "0.00",
+    val stock: String = "0.00",
+    val receivable: String = "0.00",
+    val assets: String = "0.00",
+    val payable: String = "0.00",
+    val net: String = "0.00",
+    val note: String = "",
+)
+
+/** One of the 9 reports (TradeReportService::REPORTS); kind = day, month, range or none. */
+@Serializable
+data class TradeReportRef(val key: String, val title: String, val kind: String = "none")
+
+@Serializable
+data class TradeReportList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val reports: List<TradeReportRef> = emptyList(),
+)
+
+@Serializable
+data class TradeReportColumn(val key: String, val label: String, val type: String = "text", val numeric: Boolean = false)
+
+/** GET office/trade/reports/{report}: one report, every cell already written as the web writes it. */
+@Serializable
+data class TradeReport(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val key: String,
+    val title: String = "",
+    val kind: String = "none",
+    val from: String = "",
+    val to: String = "",
+    val period: String = "",
+    val columns: List<TradeReportColumn> = emptyList(),
+    val rows: List<List<String>> = emptyList(),
+    val totals: List<String>? = null,
+    val notes: List<String> = emptyList(),
+)
+
 @Serializable
 data class ApiErrorBody(val error: String? = null, val message: String? = null, @SerialName("retry_after") val retryAfter: Int? = null)
 
@@ -2194,6 +2387,47 @@ interface ImsApi {
 
     @GET("api/v1/app/office/trade/serials")
     suspend fun tradeSerials(@Query("company") companyId: Long?, @Query("sold") sold: String?, @Query("q") q: String?, @Query("page") page: Int): TradeSerialList
+
+    // Manager portal M4: Cash and bank accounts, Cash book, Balance sheet, Reports.
+    @GET("api/v1/app/office/trade/accounts")
+    suspend fun tradeAccounts(@Query("company") companyId: Long?): TradeMoneyAccountList
+
+    @POST("api/v1/app/office/trade/accounts/{company}")
+    suspend fun tradeAccountStore(@Path("company") company: Long, @Body body: TradeMoneyAccountBody): TradeMoneyAccountSaved
+
+    @POST("api/v1/app/office/trade/accounts/{company}/{id}/update")
+    suspend fun tradeAccountUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeMoneyAccountBody): TradeMoneyAccountSaved
+
+    @GET("api/v1/app/office/trade/cash-book")
+    suspend fun tradeCashBook(@Query("company") companyId: Long?, @Query("mode") mode: String, @Query("date") date: String?): TradeCashBook
+
+    @POST("api/v1/app/office/trade/cash-book/{company}/move-money")
+    suspend fun tradeMoveMoney(@Path("company") company: Long, @Body body: TradeMoveMoneyBody): TradeDone
+
+    @POST("api/v1/app/office/trade/cash-book/{company}/pay-supplier")
+    suspend fun tradePaySupplier(@Path("company") company: Long, @Body body: TradePaySupplierBody): TradeDone
+
+    @POST("api/v1/app/office/trade/cash-book/{company}/cost")
+    suspend fun tradeRecordCost(@Path("company") company: Long, @Body body: TradeCostBody): TradeDone
+
+    @GET("api/v1/app/office/trade/balance-sheet")
+    suspend fun tradeBalanceSheet(@Query("company") companyId: Long?): TradeBalanceSheet
+
+    @GET("api/v1/app/office/trade/reports")
+    suspend fun tradeReports(@Query("company") companyId: Long?): TradeReportList
+
+    @GET("api/v1/app/office/trade/reports/{report}")
+    suspend fun tradeReport(@Path("report") report: String, @Query("company") companyId: Long?, @Query("from") from: String?, @Query("to") to: String?): TradeReport
+
+    @Streaming
+    @GET("api/v1/app/office/trade/reports/{company}/{report}/{format}")
+    suspend fun tradeReportFile(
+        @Path("company") company: Long,
+        @Path("report") report: String,
+        @Path("format") format: String,
+        @Query("from") from: String?,
+        @Query("to") to: String?,
+    ): Response<ResponseBody>
 
     // Warehouse (W1–W6)
     @GET("api/v1/app/office/warehouse/home")

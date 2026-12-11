@@ -71,7 +71,7 @@ Bottom bar (Staff `StaffPillNav`), the same daily pages as the web's phone tab b
 | **M1** ✅ 2026-12-11 | Sign-in change (§2) + `portal` field; app routing; Manager shell (bottom bar, Menu with only the tiles whose pages exist); Home (API + screen); company tabs when the user has more than one Trade company; sample mode. | A Trade-only user signs in and lands on Manager Home; other staff/CEO/investor unchanged; the tests in §4 pass. |
 | **M2** ✅ 2026-12-11 | Sales (challans incl. print/share, receive money, serials, cancel), Dues, Stock. | Every action of the three web pages works from the app. |
 | **M3** ✅ 2026-12-11 | Imports: Goods in + the journey (CEO Warehouse layout, Staff look), LC files + 5 papers + scans, Landed cost incl. bank rate, Serial numbers. | Same. |
-| **M4** | Cash and bank accounts, Cash book (+4 actions), Balance sheet, Reports (9, PDF/Excel). | Same. |
+| **M4** ✅ 2026-12-11 | Cash and bank accounts, Cash book (+4 actions), Balance sheet, Reports (9, PDF/Excel). | Same. |
 | **M5** | Bring in old data, Business profile (incl. letterhead image). Final pass: every Menu tile live, Gemini test kit note in `ims-app-testing/`. | Same; the whole portal checked against §3. |
 
 Branch for all phases: `feature/ims-app-manager-portal` (from `origin/feature/ims-app-manager-plan`). Each phase commits and pushes there; the next phase starts only after the previous one is pushed. Never `main` without the owner.

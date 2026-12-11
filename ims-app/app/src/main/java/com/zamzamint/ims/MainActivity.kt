@@ -121,6 +121,11 @@ import com.zamzamint.ims.ui.manager.ManagerLcFilesScreen
 import com.zamzamint.ims.ui.manager.ManagerLcFormScreen
 import com.zamzamint.ims.ui.manager.ManagerLcScreen
 import com.zamzamint.ims.ui.manager.ManagerSerialsScreen
+import com.zamzamint.ims.ui.manager.ManagerAccountsScreen
+import com.zamzamint.ims.ui.manager.ManagerBalanceSheetScreen
+import com.zamzamint.ims.ui.manager.ManagerCashBookScreen
+import com.zamzamint.ims.ui.manager.ManagerReportScreen
+import com.zamzamint.ims.ui.manager.ManagerReportsScreen
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -262,6 +267,12 @@ private object Routes {
     const val ManagerLcEdit = "manager/lc/{company}/{id}/edit"
     const val ManagerLanded = "manager/lc/{company}/{id}/landed"
     const val ManagerSerials = "manager/serials"
+    // Manager portal M4: Cash and bank accounts, Cash book, Balance sheet, Reports.
+    const val ManagerAccounts = "manager/accounts"
+    const val ManagerCashBook = "manager/cash-book"
+    const val ManagerBalanceSheet = "manager/balance-sheet"
+    const val ManagerReports = "manager/reports"
+    const val ManagerReport = "manager/report/{key}"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -483,6 +494,10 @@ fun ImsApp() {
             ManagerDest.GoodsIn -> nav.navigate(Routes.ManagerGoodsIn)
             ManagerDest.LcFiles -> nav.navigate(Routes.ManagerLcFiles)
             ManagerDest.Serials -> nav.navigate(Routes.ManagerSerials)
+            ManagerDest.MoneyAccounts -> nav.navigate(Routes.ManagerAccounts)
+            ManagerDest.CashBook -> nav.navigate(Routes.ManagerCashBook)
+            ManagerDest.BalanceSheet -> nav.navigate(Routes.ManagerBalanceSheet)
+            ManagerDest.Reports -> nav.navigate(Routes.ManagerReports)
             else -> nav.navigate("manager/soon/${dest.name}")
         }
     }
@@ -813,6 +828,26 @@ fun ImsApp() {
             composable(Routes.ManagerSerials) {
                 val s = session ?: return@composable
                 ManagerSerialsScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerAccounts) {
+                val s = session ?: return@composable
+                ManagerAccountsScreen(s, repo, onBack = back, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerCashBook) {
+                val s = session ?: return@composable
+                ManagerCashBookScreen(s, repo, onBack = back, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerBalanceSheet) {
+                val s = session ?: return@composable
+                ManagerBalanceSheetScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerReports) {
+                val s = session ?: return@composable
+                ManagerReportsScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { key -> nav.navigate("manager/report/$key") }
+            }
+            composable(Routes.ManagerReport, arguments = listOf(navArgument("key") { type = NavType.StringType })) { e ->
+                val s = session ?: return@composable
+                ManagerReportScreen(s, repo, e.arguments?.getString("key").orEmpty(), onBack = back, onSignedOut = ::signedOut)
             }
             composable(Routes.ManagerSoon) { e ->
                 val s = session ?: return@composable

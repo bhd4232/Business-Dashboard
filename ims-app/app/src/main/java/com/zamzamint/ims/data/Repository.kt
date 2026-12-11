@@ -941,6 +941,43 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.tradeSerials(companyId, sold, q)
         else call { it.tradeSerials(companyId, sold.takeIf { s -> s != "all" }, q.trim().ifBlank { null }, page) }
 
+    // ---- Manager portal M4: Cash and bank accounts, Cash book, Balance sheet, Reports. Sample mode
+    // reads sample figures and changes nothing; the report files are made only by the server.
+
+    suspend fun tradeAccounts(session: Session, companyId: Long?): TradeMoneyAccountList =
+        if (session.sample) SampleData.tradeAccounts(companyId) else call { it.tradeAccounts(companyId) }
+
+    suspend fun saveTradeAccount(session: Session, companyId: Long, id: Long?, body: TradeMoneyAccountBody): TradeMoneyAccountSaved =
+        if (session.sample) sampleRefused()
+        else call { if (id == null) it.tradeAccountStore(companyId, body) else it.tradeAccountUpdate(companyId, id, body) }
+
+    suspend fun tradeCashBook(session: Session, companyId: Long?, mode: String, date: String?): TradeCashBook =
+        if (session.sample) SampleData.tradeCashBook(companyId, mode)
+        else call { it.tradeCashBook(companyId, mode, date?.ifBlank { null }) }
+
+    suspend fun tradeMoveMoney(session: Session, companyId: Long, body: TradeMoveMoneyBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.tradeMoveMoney(companyId, body) }
+
+    suspend fun tradePaySupplier(session: Session, companyId: Long, body: TradePaySupplierBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.tradePaySupplier(companyId, body) }
+
+    suspend fun tradeRecordCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.tradeRecordCost(companyId, body) }
+
+    suspend fun tradeBalanceSheet(session: Session, companyId: Long?): TradeBalanceSheet =
+        if (session.sample) SampleData.tradeBalanceSheet(companyId) else call { it.tradeBalanceSheet(companyId) }
+
+    suspend fun tradeReports(session: Session, companyId: Long?): TradeReportList =
+        if (session.sample) SampleData.tradeReports(companyId) else call { it.tradeReports(companyId) }
+
+    suspend fun tradeReport(session: Session, key: String, companyId: Long?, from: String?, to: String?): TradeReport =
+        if (session.sample) SampleData.tradeReport(key, companyId)
+        else call { it.tradeReport(key, companyId, from?.ifBlank { null }, to?.ifBlank { null }) }
+
+    /** The report's PDF (English, as the web's) or Excel file, saved in the app's cache to open or share. */
+    suspend fun downloadTradeReport(session: Session, companyId: Long, key: String, format: String, from: String?, to: String?): File =
+        savePdfResponse(session, "$key.$format") { it.tradeReportFile(companyId, key, format, from?.ifBlank { null }, to?.ifBlank { null }) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -2169,6 +2206,115 @@ object SampleData {
     fun tradeSerials(companyId: Long?, sold: String, q: String): TradeSerialList {
         val company = tradeCompany(companyId)
         return TradeSerialList(company.id, company.name, companies = managerUser.companies)
+    }
+
+    // ---- Manager portal M4 samples (clearly sample names; the second company has no account yet).
+
+    fun tradeAccounts(companyId: Long?): TradeMoneyAccountList {
+        val company = tradeCompany(companyId)
+        val rows = if (company.id == 2L) emptyList() else listOf(
+            TradeMoneyAccount(1, "Cash box", "cash", "Cash", "50000.00", "85000.00"),
+            TradeMoneyAccount(3, "Sample bKash", "mobile_banking", "Mobile Banking", "0.00", "15000.00"),
+            TradeMoneyAccount(2, "Sample Bank A/C", "bank", "Bank", "1500000.00", "1900000.00"),
+        )
+        return TradeMoneyAccountList(
+            company.id, company.name, "BDT", managerUser.companies,
+            listOf(TradeKind("cash", "Cash"), TradeKind("bank", "Bank"), TradeKind("mobile_banking", "Mobile Banking")),
+            rows, canCashBook = true,
+        )
+    }
+
+    fun tradeCashBook(companyId: Long?, mode: String): TradeCashBook {
+        val company = tradeCompany(companyId)
+        val today = java.time.LocalDate.now()
+        val has = company.id != 2L
+        val month = mode == "month"
+        return TradeCashBook(
+            company.id, company.name, "BDT", managerUser.companies,
+            hasAccounts = has,
+            mode = if (month) "month" else "day",
+            date = today.toString(),
+            dateText = if (month) today.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")) else today.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+            atToday = true,
+            prev = (if (month) today.minusMonths(1) else today.minusDays(1)).toString(),
+            next = null,
+            canReceiveMoney = true,
+            canAccounts = true,
+            day = if (!has || month) null else TradeBookDay(
+                opening = "1950000.00",
+                lines = listOf(
+                    TradeBookLine("sale", "Sale — challan 028", "Sample Knit Ltd. · Cash box", "in", "60000.00"),
+                    TradeBookLine("move", "Moved to Sample Bank A/C", "Slip 12 · Cash box", "out", "25000.00"),
+                    TradeBookLine("move", "Moved from Cash box", "Slip 12 · Sample Bank A/C", "in", "25000.00"),
+                    TradeBookLine("cost", "Truck fare", "Cash box", "out", "10000.00"),
+                ),
+                moneyIn = "60000.00", moneyOut = "10000.00", closing = "2000000.00",
+                accounts = listOf(TradeBookAccount("Cash box", "cash", "85000.00"), TradeBookAccount("Sample bKash", "mobile_banking", "15000.00"), TradeBookAccount("Sample Bank A/C", "bank", "1900000.00")),
+            ),
+            month = if (!has || !month) null else TradeBookMonth(
+                opening = "1700000.00", moneyIn = "485000.00", moneyOut = "185000.00", closing = "2000000.00",
+                kinds = listOf(TradeBookKind("sale", "Sales received", "485000.00", "0.00"), TradeBookKind("supplier", "Paid to suppliers", "0.00", "150000.00"), TradeBookKind("cost", "Costs", "0.00", "35000.00")),
+                costs = listOf(TradeBookCost("Shop rent", "25000.00"), TradeBookCost("Truck fare", "10000.00")),
+                days = listOf(TradeBookDayRow(today.toString(), "Today", "60000.00", "10000.00")),
+            ),
+            accounts = if (has) sampleAccounts else emptyList(),
+            suppliers = if (has) listOf(TradeSupplierPick(1, "Sample Machinery Co. — owed ৳ 3,00,000")) else emptyList(),
+            categories = listOf(TradeCostKind(1, "Shop rent"), TradeCostKind(2, "Truck fare")),
+        )
+    }
+
+    fun tradeBalanceSheet(companyId: Long?): TradeBalanceSheet {
+        val company = tradeCompany(companyId)
+        if (company.id == 2L) return TradeBalanceSheet(company.id, company.name, "BDT", managerUser.companies, "Today")
+        return TradeBalanceSheet(
+            company.id, company.name, "BDT", managerUser.companies, "Today",
+            cash = "85000.00", bank = "1915000.00", stock = "3600000.00", receivable = "1250000.00", assets = "6850000.00",
+            payable = "300000.00", net = "6550000.00",
+            note = "What the business has, less what it owes. Bank loans and the LC margin are not in the system yet.",
+        )
+    }
+
+    private val sampleReports = listOf(
+        TradeReportRef("daily_sales", "Daily sales", "day"),
+        TradeReportRef("monthly_sales", "Monthly sales", "month"),
+        TradeReportRef("receivables_aging", "Dues by age", "none"),
+        TradeReportRef("stock_ledger", "Stock ledger", "range"),
+        TradeReportRef("supplier_payable", "Owed to suppliers", "none"),
+        TradeReportRef("cash_bank", "Cash and bank", "range"),
+        TradeReportRef("lc_status", "LC status", "none"),
+        TradeReportRef("landed_cost", "Landed cost per shipment", "none"),
+        TradeReportRef("shipment_advice_register", "Shipment advice and insurance register", "range"),
+    )
+
+    fun tradeReports(companyId: Long?): TradeReportList {
+        val company = tradeCompany(companyId)
+        return TradeReportList(company.id, company.name, "BDT", managerUser.companies, sampleReports)
+    }
+
+    /** Every sample report shows the same small example table (sample data, never a real report). */
+    fun tradeReport(key: String, companyId: Long?): TradeReport {
+        val company = tradeCompany(companyId)
+        val ref = sampleReports.firstOrNull { it.key == key } ?: sampleReports.first()
+        val today = java.time.LocalDate.now()
+        val empty = company.id == 2L
+        return TradeReport(
+            company.id, company.name, "BDT", managerUser.companies,
+            key = ref.key, title = ref.title, kind = ref.kind,
+            from = if (ref.kind == "range") today.withDayOfMonth(1).toString() else today.toString(),
+            to = today.toString(),
+            period = "Sample period",
+            columns = listOf(
+                TradeReportColumn("name", "Name"),
+                TradeReportColumn("date", "Date", "date"),
+                TradeReportColumn("amount", "Amount", "money", numeric = true),
+            ),
+            rows = if (empty) emptyList() else listOf(
+                listOf("Sample Knit Ltd.", "10/12/2026", "৳ 15,00,000"),
+                listOf("Example Textile", "04/12/2026", "৳ 4,50,000"),
+            ),
+            totals = if (empty) null else listOf("Total", "", "৳ 19,50,000"),
+            notes = listOf("Sample figures only."),
+        )
     }
 
     fun warehouseImports(filter: String, q: String, companyId: Long? = null): WarehouseImportList {

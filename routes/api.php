@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOff
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeImportController as MobileAppOfficeTradeImportController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeMoneyController as MobileAppOfficeTradeMoneyController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeSalesController as MobileAppOfficeTradeSalesController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
@@ -326,6 +327,19 @@ Route::prefix('v1/app')
                 Route::post('lc-files/{company}/{lcFile}/landed-cost/rate', [MobileAppOfficeTradeImportController::class, 'landedCostRate'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
                 Route::post('lc-files/{company}/{lcFile}/landed-cost/apply', [MobileAppOfficeTradeImportController::class, 'landedCostApply'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
                 Route::get('serials', [MobileAppOfficeTradeImportController::class, 'serialList']);
+                // M4: Cash and bank accounts, Cash book (+ its windows), Balance sheet, Reports (screen, PDF, Excel) —
+                // through the web's TradeMoneyAccountService / TradeCashBookService / TradeReportService / TradeReportFileService.
+                Route::get('accounts', [MobileAppOfficeTradeMoneyController::class, 'accounts']);
+                Route::post('accounts/{company}', [MobileAppOfficeTradeMoneyController::class, 'accountStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('accounts/{company}/{account}/update', [MobileAppOfficeTradeMoneyController::class, 'accountUpdate'])->whereNumber(['company', 'account'])->middleware('throttle:60,1');
+                Route::get('cash-book', [MobileAppOfficeTradeMoneyController::class, 'cashBook']);
+                Route::post('cash-book/{company}/move-money', [MobileAppOfficeTradeMoneyController::class, 'moveMoney'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('cash-book/{company}/pay-supplier', [MobileAppOfficeTradeMoneyController::class, 'paySupplier'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('cash-book/{company}/cost', [MobileAppOfficeTradeMoneyController::class, 'recordCost'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('balance-sheet', [MobileAppOfficeTradeMoneyController::class, 'balanceSheet']);
+                Route::get('reports', [MobileAppOfficeTradeMoneyController::class, 'reportList']);
+                Route::get('reports/{report}', [MobileAppOfficeTradeMoneyController::class, 'report'])->where('report', '[a-z_]+');
+                Route::get('reports/{company}/{report}/{format}', [MobileAppOfficeTradeMoneyController::class, 'reportFile'])->whereNumber('company')->where('report', '[a-z_]+')->whereIn('format', ['pdf', 'xlsx'])->middleware('throttle:60,1');
             });
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
