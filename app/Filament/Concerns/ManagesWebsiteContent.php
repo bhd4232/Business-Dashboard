@@ -140,6 +140,32 @@ trait ManagesWebsiteContent
         return $tip === null ? $field : $field->infoTip($tip);
     }
 
+    /** The largest video file a website content item takes, in kilobytes (200 MB, the Tasneem Knit website's own limit). */
+    public const MAX_VIDEO_KB = 204800;
+
+    /**
+     * A video file (MP4 or WebM) on the company's public disk, kept as uploaded (Tasneem move, step 2a: gallery
+     * installations and case studies). The server's own upload limit (PHP `upload_max_filesize`) can be lower.
+     */
+    protected static function videoUpload(string $name, string $label, string $area, ?string $tip = null): FileUpload
+    {
+        $field = FileUpload::make($name)
+            ->label($label)
+            ->acceptedFileTypes(['video/mp4', 'video/webm'])
+            ->maxSize(self::MAX_VIDEO_KB)
+            ->disk(fn (): string => CompanyMedia::publicDiskName())
+            ->directory(fn (Get $get, ?Model $record): string => CompanyMedia::publicDirectory($area, $record, $get('company_id')))
+            ->fetchFileInformation(false)
+            ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+            ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+            ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+            ->disabled(fn (Get $get, ?Model $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
+            ->downloadable()
+            ->openable();
+
+        return $tip === null ? $field : $field->infoTip($tip);
+    }
+
     protected static function activeColumn(): IconColumn
     {
         return IconColumn::make('is_active')

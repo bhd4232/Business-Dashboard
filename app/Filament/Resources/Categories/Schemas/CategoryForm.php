@@ -6,10 +6,12 @@ use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\CategoryIconPicker;
+use App\Models\Category;
 use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
 use App\Support\StorefrontCategoryIcons;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -52,7 +54,36 @@ class CategoryForm
                     Toggle::make('is_active')
                         ->label(__('Active'))
                         ->required(),
+                    self::parentField(),
                 ])->columns(['default' => 1, 'md' => 2]),
+
+            // Tasneem move, step 2a: the short fact and the labels a machine category's card shows on the website.
+            Section::make(__('Website card details'))
+                ->icon('heroicon-o-rectangle-stack')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->infoTip(__('Optional. A short fact and a few labels the Next.js website can print on the category card. Leave them empty when the website does not use them.'))
+                ->schema([
+                    ...BanglaCompanion::pair(
+                        TextInput::make('key_fact')
+                            ->label(__('Key fact'))
+                            ->maxLength(120)
+                            ->infoTip(__('One short fact about the category, for example the usual gauge range "18G – 32G".'))
+                            ->columnSpanFull(),
+                        'key_fact',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('tags')
+                            ->label(__('Labels'))
+                            ->rows(2)
+                            ->maxLength(1000)
+                            ->infoTip(__('Short labels separated by commas, for example what the machines are used for: "T-shirts, Polo shirts, Sportswear".'))
+                            ->columnSpanFull(),
+                        'tags',
+                    ),
+                ])
+                ->collapsible()
+                ->collapsed(),
 
             Section::make(__('Description'))
                 ->icon('heroicon-o-document-text')
@@ -74,6 +105,42 @@ class CategoryForm
                 ->columnSpanFull()
                 ->schema(self::mediaFields()),
         ]);
+    }
+
+    /**
+     * The category this one sits under. Only a top-level category can be a parent (one level, like the website's
+     * menu), and never the category itself.
+     */
+    public static function parentField(): Select
+    {
+        return Select::make('parent_id')
+            ->label(__('Parent category'))
+            ->options(fn (?Category $record): array => Category::query()
+                ->whereNull('parent_id')
+                ->when($record?->getKey(), fn ($query, $id) => $query->whereKeyNot($id))
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all())
+            ->rule(fn (?Category $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                if (blank($value)) {
+                    return;
+                }
+
+                $parent = Category::query()->find($value);
+
+                if ($parent === null || $parent->parent_id !== null || ($record !== null && (int) $value === (int) $record->getKey())) {
+                    $fail(__('Choose a top-level category.'));
+
+                    return;
+                }
+
+                if ($record !== null && $record->children()->exists()) {
+                    $fail(__('This category has categories under it, so it cannot be put under another one.'));
+                }
+            })
+            ->searchable()
+            ->placeholder(__('None (top level)'))
+            ->infoTip(__('Put this category under a main category, for example "Single jersey" under "Circular knitting". Leave it empty for a main category.'));
     }
 
     public static function mediaFields(): array
