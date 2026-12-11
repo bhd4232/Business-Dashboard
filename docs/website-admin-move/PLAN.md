@@ -34,13 +34,19 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 | 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | done 2026-12-11 (merge `ac78296`; Next.js 16.4.3 → 16.4.5 security fix `af692c9`) |
 | 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | part 1 done: form leads, lead outreach (contact log, follow-ups), blog engagement (comments, likes, views, subscribers); part 2 done 2026-12-11: stock desk (Inventory → Stock desk on the ERP stock ledger, low-stock alert, Dhaka ledger, summary), staff sheets (CRM → Staff sheets, 409 on a stale save), roles *Website sales* / *Blog writer*, e-mail inbox mapping (`Q-` reference → lead → unfinished form, link / unlink, quotation PDF on a reply), blog cards with counters, view throttle — branch `claude/trusting-ptolemy-xyfoy5`, tests not yet run (PHP 8.4 needed); still to do: the import of these pieces (stock movements, sheets, e-mail threads, form leads, comments, subscribers) in `noorsolar:import` |
 | 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
-| 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard | to do |
+| 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | done 2026-12-11: mapping `tasneem-mapping.md` (machine fields = specification rows with fixed labels, `out_of_stock` label, category parent / key fact / tags, project video gallery, redirects, verified reviews, guest-post portal, management team, company details, quote `details`, quote tracking, visitor testimonials); tests written but not run (PHP 8.4 needed); not built: affiliates, e-mail-only customer accounts with approval (owner questions in the mapping file) |
 | 2b | ERP: `tasneem:import` (like `noorsolar:import`) | Business-Dashboard | to do |
 | 2c | Tasneem website: export script + read/write the ERP API instead of its own DB | tasneemknittingweb / `feature/erp-backend` | part 1 done 2026-12-11 (`6c96fb9`: `scripts/export-for-erp.ts`, ERP contract fixed); part 2 (read/write the ERP API) waits for 2a |
 | 3 | ERP: app API for the website-admin work (`/api/v1/app/websites/...`) | Business-Dashboard | to do |
 | 4 | IMS app: "Websites" section (pick company → products, quotes/leads, projects, blog, reviews, content, settings) | Business-Dashboard `ims-app/` | to do |
 | 5 | Cutover: old `/admin` off, branches to `main` — **owner's yes needed** | all three | waiting |
 | 6 | VPS-agent prompt, only if needed | – | at the end |
+
+## Open points (step 2a)
+
+The owner questions at the end of [`tasneem-mapping.md`](tasneem-mapping.md) (customer accounts, affiliates, the quote
+status `closed`, machine prices, Trustpilot, picture alt texts, blog Bangla slug / category, portal e-mail recipients).
+Step 2b (`tasneem:import`) follows that file.
 
 ## Open points (step 1b)
 
