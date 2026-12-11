@@ -6,6 +6,7 @@ use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\CustomerRiskProfile;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -14,7 +15,6 @@ use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use App\Support\Lang;
 
 class CustomerRiskAlerts extends TableWidget
 {
@@ -42,13 +42,18 @@ class CustomerRiskAlerts extends TableWidget
                 ->orderByDesc('evaluated_at'))
             ->columns([
                 TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
-                TextColumn::make('phone')->searchable(),
-                TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+                TextColumn::make('phone')->searchable()
+                    ->extraCellAttributes(['data-label' => __('Phone')]),
+                TextColumn::make('risk_score')->label(__('Score'))->sortable()
+                    ->extraCellAttributes(['data-label' => __('Score')]),
                 TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state)
                     ->color('danger'),
-                TextColumn::make('return_ratio')->suffix('%')->sortable(),
-                TextColumn::make('cancel_ratio')->suffix('%')->sortable(),
-                TextColumn::make('evaluated_at')->dateTime()->sortable(),
+                TextColumn::make('return_ratio')->suffix('%')->sortable()
+                    ->extraCellAttributes(['data-label' => __('Return')]),
+                TextColumn::make('cancel_ratio')->suffix('%')->sortable()
+                    ->extraCellAttributes(['data-label' => __('Cancel')]),
+                TextColumn::make('evaluated_at')->dateTime()->sortable()
+                    ->extraCellAttributes(['data-label' => __('Checked')]),
             ])
             ->recordActions([
                 Action::make('viewCustomer')

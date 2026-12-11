@@ -293,6 +293,12 @@
 
         @media (max-width: 1280px) {
             .zz-performers__grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .zz-performers__grid {
                 grid-template-columns: 1fr;
             }
         }

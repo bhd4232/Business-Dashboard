@@ -687,6 +687,17 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-11 — Dashboard density pass.** A tighter rhythm across the admin
+  dashboard: ~11px page gap, 12px desktop / ~6px phone grid gaps, compact
+  headers, toolbars, search and pagination, and no floating table-card shadow.
+  Business Overview takes six columns at 1280px+ so its 12 stats fit two rows;
+  the six-month chart is 17rem; the Top performers rows are smaller and its
+  tablet grid is two columns. Below 1280px the Low Stock, Customer Due and
+  Customer Risk tables become compact record rows — name, a single alert
+  figure, icon actions and a translated meta strip — removing the risk-table
+  clip at 1024px and the phone sideways scroll. No figure, query, permission,
+  drilldown, route or action changed. Screenshots at 1440/1024/390, dark and
+  Bangla are in `docs/design/dashboard-density/`.
 - **2026-12-10 — Company, General and Documentation close the small pages.**
   Companies uses status tabs, the ink rail, a building identity tile and phone
   cards; its record page is a dossier and Company settings opens on the same

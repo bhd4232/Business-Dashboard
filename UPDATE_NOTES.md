@@ -1,5 +1,71 @@
 # Update Notes
 
+## 2026-12-11 — Dashboard density pass
+
+The dashboard's cards, gaps and alert lists are smaller. The figures and their
+definitions did not change; this is a density pass over the 2026-12-10
+dashboard, not a new dashboard.
+
+What changed:
+- **Page rhythm**: the page gap is ~11px, the grid gap 12px on desktop and
+  ~6px on phones. Table cards lose their floating shadow; every card radius
+  settles at 0.85rem. Section headers, table toolbars, search fields and
+  pagination use a smaller, shared padding scale.
+- **Business Overview**: six columns at 1280px and wider, so the 12 stats take
+  two rows instead of three. Five columns stay at 1024px; phones keep two.
+  Stat cards are 59px tall on desktop and 55px on a phone.
+- **The last six months**: the chart canvas is 17rem instead of 20rem and the
+  card padding is tighter.
+- **Top performers**: smaller row padding, rank/icon tiles and type; two
+  columns at tablet width instead of one tall column; the card's own heading
+  is hidden on phones because the group heading already says Top performers.
+- **Needs attention lists**: below 1280px — phones and the 1024px
+  expanded-sidebar width where the risk table clipped — Low Stock
+  Notifications, Customer Due Notifications and Customer Risk Alerts become
+  compact record rows. Each row shows the name, one alert figure at the top
+  right (stock, due amount or risk level), the row actions as quiet icon
+  buttons, and a small translated meta strip with the remaining values. Search,
+  sorting, pagination and both actions still work. Placeholder dashes are
+  skipped on the compact rows.
+- **Phones**: the group notes and the repeating card descriptions are hidden;
+  live alert lines such as "12 products are at or below their reorder levels"
+  stay.
+
+Important files:
+- `app/Filament/Widgets/BusinessOverview.php`
+- `app/Filament/Widgets/LowStockProducts.php`,
+  `CustomerDueNotifications.php`, `CustomerRiskAlerts.php`
+- `app/Filament/Widgets/SalesPurchaseTrend.php`
+- `resources/views/filament/widgets/top-business-performers.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/BusinessOverviewLayoutTest.php`
+- `docs/design/dashboard-density/`
+
+Verification:
+- `php artisan test tests/Feature/BusinessOverviewLayoutTest.php` — 4 passed,
+  76 assertions.
+- Dashboard-adjacent tests (layout, colour, drilldown, summary cards, customer
+  due, low stock, customer risk, translation parity) — 40 passed, 40,150
+  assertions.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Playwright at 1440, 1024 and 390px, light, dark and Bangla; search and
+  sorting still re-render the compact rows; no horizontal overflow.
+
+Known limits:
+- The compact row layout starts below 1280px, not only on phones, because the
+  risk table would otherwise clip beside the expanded sidebar at 1024px.
+- The phone table search stays a full-width input; it was not collapsed into
+  an icon.
+- A category with a real value still prints in the compact row; a placeholder
+  dash is hidden.
+- The performer cards keep equal heights in their row at 1440px, so a short
+  list such as Top Suppliers has breathing room under its rows.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this
+  checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-12-10 — Company, General and Documentation batch
 
 The last small admin group before Settings/System is on the shared design

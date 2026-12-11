@@ -18,7 +18,7 @@ class LowStockProducts extends TableWidget
 {
     use GuardsWidgetRendering;
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected static bool $isLazy = false;
 
@@ -47,24 +47,28 @@ class LowStockProducts extends TableWidget
 
                 TextColumn::make('sku')
                     ->label(__('SKU'))
-                    ->searchable(),
+                    ->searchable()
+                    ->extraCellAttributes(['data-label' => __('SKU')]),
 
                 TextColumn::make('category.name')
                     ->label(__('Category'))
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->extraCellAttributes(['data-label' => __('Category')]),
 
                 TextColumn::make('stock')
                     ->label(__('Stock'))
                     ->badge()
                     ->color('danger')
-                    ->sortable(),
+                    ->sortable()
+                    ->extraCellAttributes(['data-label' => __('Stock')]),
 
                 TextColumn::make('reorder_level')
                     ->label(__('Reorder Level'))
                     ->badge()
                     ->color('warning')
-                    ->sortable(),
+                    ->sortable()
+                    ->extraCellAttributes(['data-label' => __('Reorder')]),
             ])
             ->recordActions([
                 Action::make('viewProduct')

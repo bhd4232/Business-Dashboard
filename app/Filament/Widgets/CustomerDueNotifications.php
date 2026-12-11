@@ -48,14 +48,16 @@ class CustomerDueNotifications extends TableWidget
                 TextColumn::make('phone')
                     ->label(__('Phone'))
                     ->placeholder('-')
-                    ->searchable(),
+                    ->searchable()
+                    ->extraCellAttributes(['data-label' => __('Phone')]),
 
                 TextColumn::make('customer_type')
                     ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): ?string => Customer::typeLabel($state))
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->extraCellAttributes(['data-label' => __('Type')]),
 
                 TextColumn::make('current_balance')
                     ->label(__('Due Amount'))

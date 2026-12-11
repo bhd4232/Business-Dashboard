@@ -69,6 +69,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
         return [
             'default' => 2,
             'lg' => 5,
+            'xl' => 6,
         ];
     }
 

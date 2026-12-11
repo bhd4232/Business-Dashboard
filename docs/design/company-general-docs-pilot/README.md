@@ -65,6 +65,10 @@ definitions.
   layer, so the Bangla dashboard reads in Bangla (the chart's month labels
   remain the report service's short English month names).
 
+> The dashboard screenshots in this folder record the 2026-12-10 state. The
+> 2026-12-11 density pass in `../dashboard-density/` replaces the current
+> dashboard look; the widget definitions and numbers are the same.
+
 ### Investments
 
 `/investments` is the cluster root and redirects to Investor groups. The

@@ -47,6 +47,7 @@ class BusinessOverviewLayoutTest extends TestCase
         $this->assertSame([
             'default' => 2,
             'lg' => 5,
+            'xl' => 6,
         ], $widget->layoutColumns());
 
         foreach ($widget->overviewStats() as $stat) {
@@ -73,7 +74,29 @@ class BusinessOverviewLayoutTest extends TestCase
         Livewire::test(BusinessOverview::class)
             ->assertSeeHtml('zz-business-overview-stat')
             ->assertSeeHtml('--cols-default: repeat(2, minmax(0, 1fr))')
-            ->assertSeeHtml('--cols-lg: repeat(5, minmax(0, 1fr))');
+            ->assertSeeHtml('--cols-lg: repeat(5, minmax(0, 1fr))')
+            ->assertSeeHtml('--cols-xl: repeat(6, minmax(0, 1fr))');
+    }
+
+    public function test_dashboard_alert_tables_carry_the_phone_record_labels(): void
+    {
+        foreach ([
+            'app/Filament/Widgets/LowStockProducts.php',
+            'app/Filament/Widgets/CustomerDueNotifications.php',
+            'app/Filament/Widgets/CustomerRiskAlerts.php',
+        ] as $widget) {
+            $source = file_get_contents(base_path($widget));
+
+            $this->assertIsString($source);
+            $this->assertStringContainsString("extraCellAttributes(['data-label'", $source, $widget);
+        }
+
+        $theme = file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertIsString($theme);
+        $this->assertStringContainsString('@media (max-width: 1279.98px)', $theme);
+        $this->assertStringContainsString('.zz-desk-page .fi-ta-row > td[data-label]::before', $theme);
+        $this->assertStringContainsString('content: attr(data-label);', $theme);
     }
 
     public function test_dashboard_stat_cards_do_not_render_secondary_descriptions(): void

@@ -239,6 +239,19 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-11 — Dashboard density pass.** The admin dashboard is shorter:
+  page gap ~11px, grid gap 12px desktop and ~6px phone, compact card headers,
+  table toolbars, search and pagination, and no table-card shadow. Business
+  Overview uses six columns at 1280px+ (two rows for 12 stats), the six-month
+  chart is 17rem, and the Top performers rows are smaller with a two-column
+  tablet layout. Below 1280px the three Needs-attention tables — Low Stock
+  Notifications, Customer Due Notifications and Customer Risk Alerts — are
+  compact record rows (name, one alert figure, icon actions, translated meta
+  strip) instead of a sideways-scrolling grid, which also fixes the risk
+  table clip at the 1024px expanded sidebar. Figures, queries, permissions,
+  drilldowns, search, sort, pagination and actions are unchanged. Full-page
+  screenshots are ~15% shorter at 1440px and ~24% shorter at 390px. Notes and
+  screenshots: `docs/design/dashboard-density/`.
 - **2026-12-10 — Company, General and Documentation batch.** The Companies
   list joined the list language with All/Active/Inactive tabs, an ink rail, a
   building identity tile, status chips and one card per company below 1280px;

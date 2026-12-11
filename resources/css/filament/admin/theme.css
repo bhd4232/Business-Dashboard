@@ -30542,6 +30542,620 @@ a.zz-ai-tool-card:hover {
     }
 }
 
+/* Dashboard density (2026-12-11, owner feedback). The dashboard read as a
+   stack of full-size report cards: 24px gaps inside and between cards, 53px
+   table rows, and on phones the three alert tables still opened as a
+   sideways-scrolling five-column grid. The rules below tighten the page
+   rhythm on every screen and turn those tables into compact record rows on
+   phones: the record name, one alert figure on the right, the row actions as
+   quiet icons, then a small meta strip. Every number keeps its definition;
+   nothing is hidden on desktop. */
+.zz-desk-page .fi-page-content {
+    gap: 0.7rem;
+}
+
+.zz-desk-page .fi-page-content .fi-grid {
+    gap: 0.75rem;
+}
+
+.zz-desk-page .fi-page-content > .fi-grid {
+    row-gap: 0.5rem;
+}
+
+.zz-desk-page .zz-desk-group {
+    margin-top: 0.45rem;
+}
+
+.zz-desk-page .zz-desk-group + .fi-grid-col {
+    margin-top: -0.35rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview,
+.zz-desk-page .fi-wi-widget > .fi-section,
+.zz-desk-page .fi-ta-ctn {
+    border-radius: 0.85rem;
+}
+
+.zz-desk-page .fi-ta-ctn {
+    overflow: hidden;
+    box-shadow: none;
+}
+
+.zz-desk-page .fi-wi-stats-overview {
+    padding: 0.8rem 0.9rem 0.85rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview .fi-section-header {
+    padding: 0 0 0.45rem;
+}
+
+.zz-desk-page .fi-wi-widget > .fi-section > .fi-section-header {
+    padding: 0.7rem 0.9rem 0.4rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview .fi-section-header-heading,
+.zz-desk-page .fi-wi-widget .fi-section-header-heading {
+    font-size: 0.82rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview .fi-section-header-description,
+.zz-desk-page .fi-wi-widget .fi-section-header-description {
+    margin-top: 0.1rem;
+    font-size: 0.71rem;
+    line-height: 1.35;
+}
+
+.zz-desk-page .fi-wi-stats-overview-stat {
+    padding: 0.45rem 0.55rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label-ctn {
+    gap: 0.3rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label-ctn .fi-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-value {
+    font-size: 1.05rem;
+    line-height: 1.3;
+}
+
+.zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label {
+    font-size: 0.72rem;
+    line-height: 1.2;
+}
+
+.zz-desk-page .fi-wi-chart .fi-section-header {
+    padding: 0.7rem 0.9rem 0.35rem;
+}
+
+.zz-desk-page .fi-wi-chart .fi-section-content {
+    padding: 0.5rem 0.9rem 0.8rem;
+}
+
+/* The performers widget still carries its own three-column card styles. Pull
+   its padding and row heights down so it sits at the same density as the
+   sections around it. */
+.zz-desk-page .zz-performers-section > .fi-section-content-ctn > .fi-section-content {
+    padding: 0.8rem 0.9rem 0.9rem !important;
+}
+
+.zz-desk-page .zz-performers {
+    gap: 0.65rem;
+}
+
+.zz-desk-page .zz-performers__grid {
+    gap: 0.65rem;
+}
+
+.zz-desk-page .zz-performer-card__head {
+    gap: 0.55rem;
+    padding: 0.6rem 0.7rem;
+}
+
+.zz-desk-page .zz-performer-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+}
+
+.zz-desk-page .zz-performer-icon svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.zz-desk-page .zz-performer-title {
+    font-size: 0.8rem;
+}
+
+.zz-desk-page .zz-performer-subtitle {
+    margin-top: 0.1rem;
+    font-size: 0.68rem;
+}
+
+.zz-desk-page .zz-performer-list {
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem 0.55rem;
+}
+
+.zz-desk-page .zz-performer-row {
+    grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    min-height: 3.4rem;
+    padding: 0.45rem 0.5rem;
+}
+
+.zz-desk-page .zz-performer-rank {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 0.4rem;
+    font-size: 0.63rem;
+}
+
+.zz-desk-page .zz-performer-name {
+    font-size: 0.76rem;
+}
+
+.zz-desk-page .zz-performer-meta {
+    margin-top: 0.1rem;
+    font-size: 0.66rem;
+}
+
+.zz-desk-page .zz-performer-bar {
+    height: 3px;
+    margin-top: 0.3rem;
+}
+
+.zz-desk-page .zz-performer-value {
+    min-width: 5.2rem;
+}
+
+.zz-desk-page .zz-performer-value strong {
+    font-size: 0.78rem;
+}
+
+.zz-desk-page .zz-performer-value span {
+    margin-top: 0.1rem;
+    font-size: 0.58rem;
+}
+
+.zz-desk-page .fi-ta-header {
+    padding: 0.75rem 0.9rem 0.3rem;
+}
+
+.zz-desk-page .fi-ta-header-heading {
+    font-size: 0.84rem;
+}
+
+.zz-desk-page .fi-ta-header-description {
+    margin-top: 0.15rem;
+    font-size: 0.71rem;
+    line-height: 1.35;
+}
+
+.zz-desk-page .fi-ta-header-toolbar {
+    padding: 0.2rem 0.9rem 0.55rem;
+}
+
+.zz-desk-page .fi-ta-search-field {
+    max-width: 18rem;
+}
+
+.zz-desk-page .fi-ta-search-field .fi-input {
+    padding-block: 0.3rem;
+    font-size: 0.75rem;
+}
+
+.zz-desk-page .fi-ta-search-field .fi-input-wrp {
+    border-radius: 0.55rem;
+}
+
+.zz-desk-page .fi-ta-header-cell {
+    padding-block: 0.45rem;
+}
+
+.zz-desk-page .fi-ta-row .fi-ta-text {
+    padding-block: 0.55rem;
+}
+
+/* The row-action cell is what kept the rows 53px tall: its 16px vertical
+   padding set the height even after the text cells were tightened. */
+.zz-desk-page .fi-ta-row > td:last-child {
+    padding: 0.35rem 0.9rem 0.35rem 0.5rem;
+}
+
+.zz-desk-page .fi-ta .fi-pagination {
+    padding: 0.5rem 0.9rem;
+}
+
+/* From tablet width down (the expanded sidebar leaves ~830px of content at
+   1024px), the three alert tables use the same record rows: the risk table
+   needed ~800px for its seven columns and would otherwise clip beside the
+   sidebar. */
+@media (max-width: 1279.98px) {
+    /* Each alert table becomes a record list: the old grid widened to ~790px
+       inside a 358px phone card and clipped at 1024px, so its columns were
+       read by scrolling sideways. */
+    .zz-desk-page .fi-ta-content-ctn {
+        overflow: visible;
+    }
+
+    .zz-desk-page .fi-ta-table,
+    .zz-desk-page .fi-ta-table > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .zz-desk-page .fi-ta-table > thead {
+        display: none;
+    }
+
+    .zz-desk-page .fi-ta-row {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.1rem 0.5rem;
+        padding: 0.45rem 0.7rem 0.5rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .zz-desk-page .fi-ta-row:hover {
+        background: var(--ol-hover);
+        box-shadow: inset 2px 0 0 var(--ol-accent);
+    }
+
+    .zz-desk-page .fi-ta-row > td {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.24rem;
+        padding: 0;
+        border: 0;
+    }
+
+    .zz-desk-page .fi-ta-row > td .fi-ta-col {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .zz-desk-page .fi-ta-row > td .fi-ta-text {
+        display: block;
+        padding: 0;
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+
+    .zz-desk-page .fi-ta-row > td:first-child {
+        flex: 1 0 100%;
+        padding-right: 2.9rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td:first-child .fi-ta-col {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .zz-desk-page .fi-ta-row > td:first-child .fi-ta-text {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--ol-ink);
+        font-size: 0.8rem;
+        font-weight: 700;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child {
+        position: absolute;
+        top: 0.35rem;
+        right: 0.4rem;
+        margin: 0;
+        padding: 0;
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child .fi-ta-actions {
+        gap: 0.1rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child .fi-link {
+        padding: 0.3rem;
+        border-radius: 0.4rem;
+        color: var(--ol-muted);
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child .fi-link:hover {
+        background: var(--ol-chip);
+        color: var(--ol-ink);
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child .fi-link:focus-visible {
+        outline: 2px solid var(--ol-accent);
+        outline-offset: 1px;
+    }
+
+    /* The action label stays in the DOM for screen readers and keyboard
+       users; the icon alone carries the row on a phone. */
+    .zz-desk-page .fi-ta-row > td:last-child .fi-link-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .zz-desk-page .fi-ta-row > td:last-child .fi-icon {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    /* One alert figure sits at the top right of each row, beside the action
+       icons: stock for products, the due amount for customers, the risk level
+       for risk profiles. */
+    .zz-desk-page .fi-wi-table:has(.fi-ta-cell-stock) .fi-ta-row > td:first-child {
+        padding-right: 6.6rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-stock {
+        position: absolute;
+        top: 0.5rem;
+        right: 3.2rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-stock::before {
+        content: attr(data-label);
+        color: var(--ol-muted);
+        font-size: 0.53rem;
+        font-weight: 750;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+    }
+
+    .zz-desk-page .fi-wi-table:has(.fi-ta-cell-current-balance) .fi-ta-row > td:first-child {
+        padding-right: 7.7rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-current-balance {
+        position: absolute;
+        top: 0.4rem;
+        right: 3.2rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-current-balance .fi-badge {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ol-ink);
+        font-size: 0.8rem;
+        font-weight: 800;
+    }
+
+    .zz-desk-page .fi-wi-table:has(.fi-ta-cell-risk-level) .fi-ta-row > td:first-child {
+        padding-right: 7.3rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-risk-level {
+        position: absolute;
+        top: 0.4rem;
+        right: 3.2rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td.fi-ta-cell-risk-level .fi-badge {
+        padding: 0.12rem 0.35rem;
+        font-size: 0.58rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td[data-label] {
+        color: var(--ol-muted);
+        font-size: 0.62rem;
+        white-space: nowrap;
+    }
+
+    .zz-desk-page .fi-ta-row > td[data-label]::before {
+        content: attr(data-label);
+        color: var(--ol-muted);
+        font-size: 0.5rem;
+        font-weight: 750;
+        letter-spacing: 0.07em;
+        opacity: 0.72;
+        text-transform: uppercase;
+    }
+
+    .zz-desk-page .fi-ta-row > td[data-label] .fi-ta-text {
+        color: var(--ol-ink2);
+        font-size: 0.66rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td[data-label] .fi-badge {
+        padding: 0.1rem 0.35rem;
+        font-size: 0.58rem;
+    }
+
+    .zz-desk-page .fi-ta-row > td[data-label]:has(.fi-ta-placeholder) {
+        display: none;
+    }
+
+    .zz-desk-page .fi-ta .fi-pagination {
+        gap: 0.4rem;
+        padding: 0.35rem 0.7rem;
+    }
+
+    .zz-desk-page .fi-ta .fi-pagination .fi-select-input {
+        height: 1.8rem;
+        font-size: 0.68rem;
+    }
+
+    .zz-desk-page .fi-ta .fi-pagination .fi-btn {
+        height: 1.8rem;
+        padding-inline: 0.6rem;
+        font-size: 0.68rem;
+    }
+
+    /* The group heading already says Top performers; the card's own title and
+       description are the same sentence again on a phone. */
+    .zz-desk-page .zz-performers-section > .fi-section-header {
+        display: none;
+    }
+
+}
+
+@media (max-width: 47.999rem) {
+    .zz-desk-page .fi-page-content {
+        gap: 0.55rem;
+    }
+
+    .zz-desk-page .fi-page-content .fi-grid {
+        gap: 0.4rem;
+    }
+
+    .zz-desk-page .zz-desk-group {
+        margin-top: 0.3rem;
+    }
+
+    .zz-desk-page .zz-desk-group-note {
+        display: none;
+    }
+
+    .zz-desk-page .zz-desk-group-title {
+        font-size: 0.62rem;
+    }
+
+    .zz-desk-page .zz-desk-group + .fi-grid-col {
+        margin-top: -0.3rem;
+    }
+
+    .zz-desk-page .fi-wi-stats-overview {
+        padding: 0.6rem 0.65rem 0.7rem;
+    }
+
+    .zz-desk-page .fi-wi-stats-overview .fi-section-header-description,
+    .zz-desk-page .fi-wi-widget > .fi-section .fi-section-header-description {
+        display: none;
+    }
+
+    .zz-desk-page .fi-wi-widget > .fi-section > .fi-section-header {
+        padding: 0.55rem 0.7rem 0.3rem;
+    }
+
+    .zz-desk-page .fi-wi-stats-overview-stat {
+        padding: 0.38rem 0.45rem;
+    }
+
+    .zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-value {
+        font-size: 0.95rem;
+    }
+
+    .zz-desk-page .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label {
+        font-size: 0.68rem;
+    }
+
+    .zz-desk-page .fi-wi-chart .fi-section-header {
+        padding: 0.55rem 0.7rem 0.25rem;
+    }
+
+    .zz-desk-page .fi-wi-chart .fi-section-content {
+        padding: 0.3rem 0.6rem 0.55rem;
+    }
+
+    .zz-desk-page .fi-ta-header {
+        padding: 0.6rem 0.7rem 0.25rem;
+    }
+
+    .zz-desk-page .fi-ta-header-toolbar {
+        padding: 0.15rem 0.7rem 0.4rem;
+    }
+
+    .zz-desk-page .fi-ta-search-field {
+        max-width: none;
+    }
+
+    .zz-desk-page .zz-performers-section > .fi-section-content-ctn > .fi-section-content {
+        padding: 0.45rem 0.55rem 0.55rem !important;
+    }
+
+    .zz-desk-page .zz-performers,
+    .zz-desk-page .zz-performers__grid {
+        gap: 0.45rem;
+    }
+
+    .zz-desk-page .zz-performer-card__head {
+        gap: 0.45rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .zz-desk-page .zz-performer-icon {
+        width: 1.6rem;
+        height: 1.6rem;
+        border-radius: 0.4rem;
+    }
+
+    .zz-desk-page .zz-performer-icon svg {
+        width: 0.85rem;
+        height: 0.85rem;
+    }
+
+    .zz-desk-page .zz-performer-title {
+        font-size: 0.76rem;
+    }
+
+    .zz-desk-page .zz-performer-subtitle {
+        display: none;
+    }
+
+    .zz-desk-page .zz-performer-list {
+        padding: 0 0.55rem;
+    }
+
+    .zz-desk-page .zz-performer-row {
+        grid-template-columns: 1.35rem minmax(0, 1fr) auto;
+        gap: 0.45rem;
+        min-height: 0;
+        padding: 0.45rem 0;
+        border-radius: 0;
+    }
+
+    .zz-desk-page .zz-performer-rank {
+        width: 1.25rem;
+        height: 1.25rem;
+        font-size: 0.6rem;
+    }
+
+    .zz-desk-page .zz-performer-name {
+        font-size: 0.76rem;
+        line-height: 1.25;
+    }
+
+    .zz-desk-page .zz-performer-meta {
+        margin-top: 0.05rem;
+        font-size: 0.64rem;
+    }
+
+    .zz-desk-page .zz-performer-bar {
+        height: 3px;
+        margin-top: 0.25rem;
+    }
+
+    .zz-desk-page .zz-performer-value {
+        min-width: 4.8rem;
+    }
+
+    .zz-desk-page .zz-performer-value strong {
+        font-size: 0.76rem;
+    }
+
+    .zz-desk-page .zz-performer-value span {
+        margin-top: 0.05rem;
+        font-size: 0.56rem;
+    }
+}
+
 /* the documentation reader keeps the rich editor's lists: the shared
    storefront prose reset draws them flat, which reads as one paragraph. */
 .zz-doc-prose ul,

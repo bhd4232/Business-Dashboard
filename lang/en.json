@@ -9968,5 +9968,6 @@
     "Stale Bookings": "Stale Bookings",
     "Failed Webhooks (24h)": "Failed Webhooks (24h)",
     "Providers With Sync Errors": "Providers With Sync Errors",
-    "New company": "New company"
+    "New company": "New company",
+    "Checked": "Checked"
 }

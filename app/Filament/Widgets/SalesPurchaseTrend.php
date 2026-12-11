@@ -24,7 +24,7 @@ class SalesPurchaseTrend extends ChartWidget
         return __('Last six months confirmed sales and received purchases');
     }
 
-    protected ?string $maxHeight = '20rem';
+    protected ?string $maxHeight = '17rem';
 
     protected function getData(): array
     {
