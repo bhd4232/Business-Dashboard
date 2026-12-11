@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — new sign-in look and a cleaner "More" page (owner 2026-12-11).** Every sign-in page (Log in, sign in with an SMS code, forgot password, joining with an invite link) is now built like the owner's image: a soft blurred picture behind, a frosted glass card with a big light "Log in" title and an "Authorized" chip, round pill fields with a white icon circle ("I forgot" sits inside the password field), and one black round arrow as the sign-in button. Under the card sit a black "ZamZam International" card and a white date card with a pink circle and a black "বাংলা / English" button that switches the app's language. The Executive Command Center's More tab is now a grouped settings page: a profile card on top (with the person's photo), then **Account** (Manage profile, Password & security, Notifications), **Preferences** (Language switch, Companies, View) and **Other** (App version, Sign out), each a soft white card with pastel icons. The quiet "Switch to Staff view" button stays in the corner. Staff and investor pages are unchanged.
+
 ## [2.163.1] - 2026-12-10
 
 **Release type:** Patch/Fix Update

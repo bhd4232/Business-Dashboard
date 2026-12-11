@@ -95,7 +95,12 @@ import kotlinx.coroutines.launch
  * the server, its reason shown as it is).
  */
 
-/** C9: the "More" tab — profile, language, sign out, and a quiet corner switch between Owner 3D & Staff ERP. */
+/**
+ * C9: the "More" tab of the Executive Command Center (owner 2026-12-11: grouped like a clean
+ * settings page — "something like" the owner's Profile Settings image, in the Soft Bento look).
+ * A profile card on top, then Account · Preferences · Other as soft white group cards with
+ * pastel badges, and the quiet corner switch between Owner 3D & Staff ERP at the very end.
+ */
 @Composable
 fun MoreScreen(
     session: Session,
@@ -106,49 +111,64 @@ fun MoreScreen(
     onBack: (() -> Unit)?,
     onNotifications: (() -> Unit)? = null,
     onCompanies: (() -> Unit)? = null,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) {
     val user = session.user
     PageFrame(stringResource(R.string.more_title), session, onBack) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Bento: who is signed in (left), and two small facts (right).
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoCard(Modifier.weight(1.1f).fillMaxHeight(), onClick = onProfile, padding = PaddingValues(14.dp)) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        LimeAvatar(user.name, 68.dp)
-                        Spacer(Modifier.height(10.dp))
-                        Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(6.dp))
-                        StatusPill(sideLabel(user.role, user.erpRole, user.isOwner), PillTone.Lime, compact = true)
+            // Who is signed in: avatar, name and side, opens Profile.
+            BentoCard(Modifier.fillMaxWidth(), onClick = onProfile, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LimeAvatar(user.name, 56.dp, photo = photo)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(2.dp))
+                        Text(sideLabel(user.role, user.erpRole, user.isOwner), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // "1 Company" / "2 Companies"; opens the company boards (CEO-016).
-                    val companyCount = user.companies.size.coerceAtLeast(1)
-                    MetricTile(
-                        companyCount.toString(),
-                        stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title), Icons.Rounded.Apartment, Pastel.Mint, Modifier.fillMaxWidth(),
-                        onClick = onCompanies,
-                    )
-                    MetricTile(
-                        stringResource(if (user.role == AppRole.Investor) R.string.view_portal else if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
-                        stringResource(R.string.view_label), Icons.Rounded.Dashboard, Pastel.Sky, Modifier.fillMaxWidth(),
-                    )
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
                 }
             }
-            // Three small soft tiles: profile, notifications, sign out.
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SmallTile(Icons.Rounded.Person, Pastel.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), Modifier.weight(1f), onProfile)
-                SmallTile(Icons.Rounded.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), Modifier.weight(1f), onNotifications)
-                SmallTile(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), Modifier.weight(1f), onSignOut)
+
+            GroupLabel(stringResource(R.string.settings_group_account))
+            GroupCard {
+                SettingsRow(Icons.Rounded.Person, Pastel.Lavender, stringResource(R.string.settings_manage_profile), onClick = onProfile)
+                GroupDivider()
+                SettingsRow(Icons.Rounded.Lock, Pastel.Mint, stringResource(R.string.settings_password_security), onClick = onProfile)
+                GroupDivider()
+                SettingsRow(Icons.Rounded.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), onClick = onNotifications)
             }
-            // Language as the soft lime highlight card with white pill buttons.
-            LanguageCard()
+
+            GroupLabel(stringResource(R.string.settings_group_preferences))
+            GroupCard {
+                LanguageRow()
+                GroupDivider()
+                // "1 Company" / "2 Companies"; opens the company boards (CEO-016).
+                val companyCount = user.companies.size.coerceAtLeast(1)
+                SettingsRow(
+                    Icons.Rounded.Apartment, Pastel.Sky, stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title),
+                    value = companyCount.toString(), onClick = onCompanies,
+                )
+                GroupDivider()
+                SettingsRow(
+                    Icons.Rounded.Dashboard, Pastel.Lime, stringResource(R.string.view_label),
+                    value = stringResource(if (user.role == AppRole.Investor) R.string.view_portal else if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
+                )
+            }
+
+            GroupLabel(stringResource(R.string.settings_group_other))
+            GroupCard {
+                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = com.zamzamint.ims.BuildConfig.VERSION_NAME)
+                GroupDivider()
+                SettingsRow(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
+            }
+
             if (onSwitchOfficeMode != null) {
                 // Quiet, unhighlighted corner switch (owner, 2026-12-08).
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                     Row(
                         Modifier
                             .clip(CircleShape)
@@ -172,71 +192,109 @@ fun MoreScreen(
     }
 }
 
+/** Small grey heading above a group ("Account", "Preferences", "Other"). */
 @Composable
-private fun SmallTile(icon: ImageVector, tone: Pastel, title: String, note: String, modifier: Modifier, onClick: (() -> Unit)?) {
-    BentoCard(modifier, onClick, padding = PaddingValues(horizontal = 8.dp, vertical = 14.dp)) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PastelBadge(icon, tone, 40.dp)
-            Spacer(Modifier.height(8.dp))
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            Text(note, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+private fun GroupLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted, modifier = Modifier.padding(start = 6.dp, top = 10.dp, bottom = 0.dp))
+}
+
+/** One soft white card holding a group of rows. */
+@Composable
+private fun GroupCard(content: @Composable () -> Unit) {
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 4.dp)) { content() }
+}
+
+@Composable
+private fun GroupDivider() {
+    Box(Modifier.fillMaxWidth().padding(start = 62.dp, end = 14.dp).height(1.dp).background(Ims.Outline.copy(alpha = 0.6f)))
+}
+
+/** A settings row: pastel badge, name, an optional value on the right, a chevron when it opens something. */
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    tone: Pastel,
+    title: String,
+    value: String? = null,
+    onClick: (() -> Unit)? = null,
+    danger: Boolean = false,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .then(if (onClick != null) Modifier.pressable(onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PastelBadge(icon, tone, 36.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (danger) Pastel.Rose.fg else Ims.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (value != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
         }
+        if (onClick != null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/**
+ * Bangla / English for this app only (Android 13+ per-app language, no extra library), as a
+ * row with a small two-way switch on the right. Older phones follow the phone's language.
+ */
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PastelBadge(Icons.Rounded.Language, Pastel.Lime, 36.dp)
+        Spacer(Modifier.width(12.dp))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, modifier = Modifier.weight(1f))
+            val manager = context.getSystemService(LocaleManager::class.java)
+            val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
+                ?: context.resources.configuration.locales.get(0).language
+            Row(Modifier.clip(CircleShape).background(Pastel.Neutral.bg).padding(3.dp)) {
+                LanguageChip(stringResource(R.string.language_bangla), current == "bn") { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
+                LanguageChip(stringResource(R.string.language_english), current != "bn") { manager.applicationLocales = LocaleList.forLanguageTags("en") }
+            }
+        } else {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1)
+                Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (selected) Color.White else Color.Transparent)
+            .pressable(onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontSize = 13.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium, color = if (selected) Ims.Ink else Ims.TextMuted, maxLines = 1)
     }
 }
 
 @Composable
 private fun sideLabel(role: AppRole, erpRole: String?, isOwner: Boolean): String =
     if (role == AppRole.Office) erpRoleLabel(erpRole, isOwner) else stringResource(R.string.side_investor)
-
-/**
- * Bangla / English for this app only (Android 13+ per-app language, no extra library),
- * as the soft pastel-lime highlight card with white pill buttons. Older phones follow the phone.
- */
-@Composable
-private fun LanguageCard() {
-    val context = LocalContext.current
-    LimeHighlightCard(Modifier.fillMaxWidth()) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PastelBadge(Icons.Rounded.Language, Pastel.Lime, 42.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-            }
-            Spacer(Modifier.height(12.dp))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val manager = context.getSystemService(LocaleManager::class.java)
-                val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-                    ?: context.resources.configuration.locales.get(0).language
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LanguageChip(stringResource(R.string.language_bangla), current == "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
-                    LanguageChip(stringResource(R.string.language_english), current != "bn", Modifier.weight(1f)) { manager.applicationLocales = LocaleList.forLanguageTags("en") }
-                }
-            } else {
-                Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageChip(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier
-            .heightIn(min = 44.dp)
-            .clip(CircleShape)
-            .background(if (selected) Color.White else Color.White.copy(alpha = 0.45f))
-            .pressable(onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selected) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
-    }
-}
 
 /** C10: name, phone / e-mail (read-only) and a password change (current + new + again). */
 @Composable

@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
+## 2026-12-11 (latest) — IMS app: glass sign-in pages and grouped More page
+
+- **Reason:** Owner (Bangla, two images): all sign-in / authorization pages must look like the first image (glass log-in card on a photo, black card, white date card); the Executive Command Center's More tab should be "something like" the second image (a grouped Profile Settings page), not a copy.
+- **Sign-in:** new `ui/auth/AuthLook.kt` (`LocalAuthLook`, glass card, pill fields, black pill + round arrow, footer cards). `AuthFrame` turns the look on, so `ImsField` / `ErrorLine` / `SubmitButton` draw the glass version only on sign-in pages; Profile and other pages keep theirs. The background is our own blurred picture (`res/drawable-nodpi/auth_backdrop.webp`, 8 KB, generated), not the reference photo. The image's "Click Here" pill became the Bangla / English switch (Android 13+; hidden on older phones, which follow the phone). The image's "Sign up" has no place: the app has no public sign-up (owner 2026-12-09), so the card's corner shows "IMS".
+- **More (CEO):** `MoreScreen` in `ui/pages/AccountScreens.kt` rebuilt as profile card + Account / Preferences / Other groups; `MainActivity` passes the profile photo. Staff and investor More pages are not touched.
+- **Important files:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/auth/{AuthLook,AuthScreens,CodeScreens,JoinScreens}.kt`, `ui/pages/AccountScreens.kt`, `MainActivity.kt`, `res/values{,-bn}/strings.xml`, `docs/mobile-app/DESIGN.md` §11, `docs/mobile-app/CONTEXT.md`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` passes (Android SDK installed in the cloud session). Login, Forgot password and More were rendered with a temporary Robolectric screenshot test (not committed) and checked by eye. String parity checked with a script (every key in both `values` and `values-bn`); `php artisan test` could not run here (the cloud PHP does not match `composer.lock`). Not yet checked on a real phone.
+- **Needs Bangla review:** `login_title` (লগ ইন), `action_forgot_short` (ভুলে গেছি), `settings_group_preferences` (পছন্দ), `settings_manage_profile` (প্রোফাইল দেখুন).
+- Commit status: committed and pushed to `claude/laughing-keller-n019w6`; not on `main`.
+
+## 2026-12-10 — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.
 
@@ -15,7 +25,7 @@ Known limits: the success answer's field names come from PayStation's third-part
 Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (52 passed). Full suite (after merging `main` up to v2.162.0 with the IMS app work and Scan returns): 5763 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10).
 
-## 2026-12-10 (latest) — IMS app: white pages, tile shape and hub light like the image
+## 2026-12-10 — IMS app: white pages, tile shape and hub light like the image
 
 - **Reason:** Owner (Bangla): white background on every page; the plate shape under the tiles must match the reference image exactly; the green light round Business Command must join the neighbouring tiles as in the image.
 - **Compared (zoomed reference vs render):** in the image the plates curve into the ring through rounded corners, the outer bottom corner has a bigger cut, both channels are equally narrow and the ring hugs the dome; the lime light hugs the dome's lower half and curves a short way into the channels along the lower plates. All of these now match.
@@ -24,7 +34,7 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; p
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
+## 2026-12-10 — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
 
 - **Reason:** Owner (Bangla), comparing the image again: the plate under the vault is fully 3D in the image but not in the app; Business Command is pure white in the image; the image is all white while the app is white + green; on Warehouse the In-Stock pill went outside its plate.
 - **Changed:** `ui/components/Components.kt`: new `Slab3D` (thick white side drawn by pushing the face down, bevel, wide soft shadow) used by `CommandTile`; `CommandHub` dome pure white with a thin lime glow line and a lime light spill under it (no solid ring; also seen on the sign-in and "coming soon" screens); `ImsBackground(plain = true)` neutral white; top-row pills 50 dp above the plate's edge. `ui/home/HomeScreens.kt`: the CEO home uses the plain background, smaller dot pills (10 sp), recess 0.40 of the tile width, top row height = width / 0.72.
@@ -32,7 +42,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: the four CEO tiles like the owner's image
+## 2026-12-10 — IMS app: the four CEO tiles like the owner's image
 
 - **Reason:** Owner (Bangla) gave the four-tiles image: compare it with the current home and, where it differs, rebuild it to match (3D art, every label in its exact place).
 - **Compared (render at 360 dp next to the image):** different before: straight deep hub cut (image: round recess), title inside the plate (image: top row title above the plate, art standing half out of it), pills pushed to the outer side (image: centred), bright In-Stock pill (image: pale dot pills), lime ONLINE pill (image: black pill with a lime switch), plain Material title icons (image: black + lime two-colour icons), smaller art and hub. All of these were changed. **Still different:** the 3D art is dark in the app and silver / light in the image. New image files are needed (prompts in `docs/mobile-app/IMAGE-PROMPTS.md`, same file names, no code change).
@@ -41,7 +51,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: clean CEO home, Approvals company tabs, All / New notifications (task D)
+## 2026-12-10 — IMS app: clean CEO home, Approvals company tabs, All / New notifications (task D)
 
 - **Reason:** Owner (Bangla, voice) via `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`: remove clutter from the CEO side, keep the Soft Bento look.
 - **Server:** `app/Http/Controllers/Api/MobileApp/OfficeController.php` — new `todoByCompany()`; `office/todo` returns `by_company`, `office/home` returns `todo_by_company` (per company, only companies and lines with a count; same `AllCompaniesFigures` rows and `openCompanies()`; `items` / `todo` / `office_pending` unchanged). Test: `tests/Feature/Api/MobileAppOfficeTodoByCompanyTest.php` (403 without IMS office access, no company the person may not open, two companies → two tabs of rows that add up to "All").
@@ -53,7 +63,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app + web: import journey with its papers, sea or air (Task F)
+## 2026-12-10 — IMS app + web: import journey with its papers, sea or air (Task F)
 
 - **Reason:** Owner (Bangla): "এখানেই করো" — build Task F (`docs/mobile-app/agent-prompts/F-warehouse-fab-suppliers-journey.md`) in this session: highlighted company tabs, "+" at the bottom-right, new supplier / item inside the new-purchase form, and the import journey with its papers (LC and TT both, separate air steps, steps by hand but one tap updates all trackers).
 - **Choices made (also in `CONTEXT.md`):** sea / air is a column on the purchase (`transport_mode`, default sea, changeable up to factory pickup) because the steps depend on it before any shipment exists; the TT payment itself stays a website money form (Supplier Payments) — the app uploads only the TT / swift copy; the bank's LC copy is a journey paper and marks the LC file "LC opened"; journey papers have no delete button yet (so no Trash page is needed).
@@ -65,7 +75,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: prompts for the Command Center design finalisation
+## 2026-12-10 — IMS app: prompts for the Command Center design finalisation
 
 - **Reason:** Owner (Bangla, voice): note the design-finalisation points and write prompts so other agents do the work — D for the other agent in this repo (CEO home clean-up, Approvals, Notifications), E for Gemini (simple Bangla + language button), F for a new Claude session (Warehouse).
 - **Files:** `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`, `E-gemini-bangla.md`, `F-warehouse-fab-suppliers-journey.md`; decision line in `docs/mobile-app/CONTEXT.md`; `CHANGELOG.md`.
@@ -75,7 +85,7 @@ Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `ma
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: investor test findings INV-001…013
+## 2026-12-10 — IMS app: investor test findings INV-001…013
 
 - **Reason:** Owner: "হ্যাঁ, শুরু করো" — fix Gemini's 13 investor findings the same way as the CEO ones.
 - **Cause of the big ones:** INV-001/002 were mostly Sample mode: every sample project answered with P-001's page and the sample figures contradicted each other (and Gemini ran an older build where P-001 was "Sample project"). The sample investor now tells one consistent story; real accounts read everything from `InvestorPortfolio` as before.
@@ -87,7 +97,7 @@ Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: Business health, late imports, approval ages (ERP rules)
+## 2026-12-10 — IMS app: Business health, late imports, approval ages (ERP rules)
 
 - **Reason:** Owner (Bangla): for the points that needed a decision, follow how industrial ERPs do it (e.g. when a shipment counts as late, how health is measured), and report only what is still left.
 - **Rules chosen (recorded in `docs/mobile-app/CONTEXT.md`):** late = ETA passed and not yet at the port; stuck at the port = more than 4 free days (Chattogram); approvals overdue after 2 days (48-hour target); stock red when a product with a re-order level is out, amber at/below the level; capital amber when due within 7 days; overall = worst area. Constants in `App\Ims\Warehouse\ImportAlerts`.
@@ -99,7 +109,7 @@ Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: fixes from Gemini's CEO test run
+## 2026-12-10 — IMS app: fixes from Gemini's CEO test run
 
 - **Reason:** Owner (Bangla): fix what Gemini's CEO test found in `ims-app-testing/fixes/open/`, then give the owner a table of what needs a decision.
 - **Outcome:** 15 files moved to `fixes/done/`, CEO-020 (black pill buttons) to `fixes/wont-fix/` (one black main button per screen is the design rule), 11 stay in `fixes/open/` with notes (6 wait for an owner decision, 5 partly done). Each file has a dated "Claude" note saying what changed.
@@ -133,7 +143,7 @@ Needs Bangla review: the 26 new keys, especially "Stage", "Qty", "Price", "Scan 
 Verification: `ScanReturnsTest` (11), plus `OrderReturnedStockTest`, `ScanParcelsTest`, `Courier*` tests, `TranslationParityTest`, `InfoTip*`, `ModuleGuardTest`, `CustomerRiskTest` (209 tests passed together). Full suite: see the commit status line.
 Commit status: committed and pushed to `ccr-257bf3da-5cegpn`; merged with `origin/main` 2026-12-10 for the push to `main`. The modified Filament assets under `public/` are not part of it.
 
-## 2026-12-10 (latest) — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
+## 2026-12-10 — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
 
 Owner request: the footer of a reseller's website must be the reseller's own; ZamZam's footer permalinks were taking the reseller's customers straight to ZamZam's website; About / Privacy policy pages must carry only the reseller's company details.
 
@@ -176,7 +186,7 @@ Needs Bangla review: 9 new keys (the two switch texts, "Paid, no order", "Check 
 Verification: `StorefrontPaidCheckoutRecoveryTest` (5), `ResellerStoreAdvanceSwitchTest` (5), `PayStationClientTest` (invoice-only lookup). Full suite: 4845 passed, 2 skipped, 5 failed -- the 5 were this work's own `StorefrontPaidCheckoutRecoveryTest` (its store setup assumed the advance, which is now off by default in reseller stores); the setup was fixed and that file passes (5/5). Nothing else failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10), together with the entry above.
 
-## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
+## 2026-12-10 — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
 
 - Reason: the owner approved putting the two app branches on `main` for the final APK (Bangla, 2026-12-10).
 - Merged (normal merges) into `feature/ims-mobile-app`: `origin/feature/ims-app-warehouse` (fast-forward; it already held the Mailbox and Investment work) and `origin/claude/lucid-mendel-4vrp10`. Conflicts were only in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/investments-ims.md` and the two `strings.xml`; both sides kept. The lucid branch's copies of release notes already in 2.159.0 were not added twice; its 4 new notes went to `## [Unreleased]`.
@@ -185,7 +195,7 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; p
 
 Commit status: committed on `feature/ims-mobile-app`; pushed to `main` with the owner's approval.
 
-## 2026-12-10 (latest) — IMS app: user-testing kit (`ims-app-testing/`)
+## 2026-12-10 — IMS app: user-testing kit (`ims-app-testing/`)
 
 - **Reason:** Owner (Bangla): the app is tested by another agent (Gemini), not by Claude — first the CEO Command Center with a busy, non-technical CEO's mind-set, then the investor portal, then the staff portal. Gemini writes a report and one fix file per problem; Claude fixes them later from those files.
 - **Files:** `ims-app-testing/README.md` (the flow), `00-TESTER-GUIDE.md`, `01-CEO-COMMAND-CENTER.md`, `02-INVESTOR-PORTAL.md`, `03-STAFF-PORTAL.md`, `PROMPTS.md`, `reports/REPORT-TEMPLATE.md`, `fixes/FIX-TEMPLATE.md`, empty `reports/shots/`, `fixes/open/`, `fixes/done/`, `fixes/wont-fix/`.
@@ -214,7 +224,7 @@ Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: the real mailbox + Investment polish
+## 2026-12-10 — IMS app: the real mailbox + Investment polish
 
 - Reason: the owner's Command Center list (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §2 and §4). The owner gave both jobs to the main agent; only Warehouse goes to the strong agent.
 - Server: `OfficeEmailSmsController` (folders, `body_html`, attachments list + download, rich text + files on reply/compose, mailbox alert switch), `OfficeController::investment()` (`running_groups`, `running_projects`), `routes/api.php` (2 new routes), `lang/en.json` + `lang/bn.json` (2 keys).
@@ -360,7 +370,7 @@ Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, S
 - **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
 
 Commit status: committed and pushed to `feature/ims-app-staff-design`.
-## 2026-12-10 (latest) — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
+## 2026-12-10 — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
 
 Verified `claude/lucid-mendel-4vrp10` (`eab39c81`) on the connected **Nokia G10** (EN & BN, `411dp` / `360dp` / `320dp`) across all 5 bottom tabs (`Home · Analytics · Projects · Activity · Settings`), Analytics chart taps, Projects stacked back-card taps, Home `+` → New request, and Bell → Notifications + Back, then fixed the small-screen and stack legibility issues found:
 

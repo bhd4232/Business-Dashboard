@@ -1356,4 +1356,19 @@
     <string name="mail_no_open_imports">এই কোম্পানিতে চলমান কোনো ইমপোর্ট নেই।</string>
     <string name="mail_imports_loading">ইমপোর্ট আনা হচ্ছে…</string>
     <string name="mail_saved_to_import">%1$s-এ রাখা হয়েছে।</string>
+    <!-- Sign-in look (owner 2026-12-11) and the grouped More page -->
+    <string name="auth_brand">ZamZam_</string>
+    <string name="auth_corner">IMS</string>
+    <string name="login_title">লগ ইন</string>
+    <string name="auth_chip_authorized">অনুমোদিত</string>
+    <string name="action_forgot_short">ভুলে গেছি</string>
+    <string name="auth_black_title">জমজম</string>
+    <string name="auth_black_subtitle">ইন্টারন্যাশনাল</string>
+    <string name="auth_black_footer">ইনভেস্টমেন্ট অফিস</string>
+    <string name="settings_group_account">অ্যাকাউন্ট</string>
+    <string name="settings_group_preferences">পছন্দ</string>
+    <string name="settings_group_other">অন্যান্য</string>
+    <string name="settings_manage_profile">প্রোফাইল দেখুন</string>
+    <string name="settings_password_security">পাসওয়ার্ড ও নিরাপত্তা</string>
+    <string name="settings_app_version">অ্যাপের সংস্করণ</string>
 </resources>
