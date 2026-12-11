@@ -3,7 +3,7 @@
 ## 2026-12-11 (latest) — Plan: the two websites' admin panels move into the ERP and the IMS app
 
 - **Reason:** Owner (Bangla): everything that can be done in the own admin of noorsolaren.com and tasneemknitindustry.com must be doable from this ERP and, in the end, from the IMS Android app; work step by step.
-- **Files:** `docs/website-admin-move/PLAN.md` (new): how the pieces fit, rules, steps with status, open owner decisions (Affiliates, the Noor staff app).
+- **Files:** `docs/website-admin-move/PLAN.md` (new): how the pieces fit, rules, steps with status, open owner decisions (Affiliates, the Noor staff app). `noor-inventory.md`, `tasneem-inventory.md` (new): every admin feature of each website that the ERP still lacks.
 - **Verification:** documentation only; no code changed.
 
 Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).

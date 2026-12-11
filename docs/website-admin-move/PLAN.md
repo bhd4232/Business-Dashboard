@@ -30,7 +30,7 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 
 | # | Step | Repository / branch | Status |
 | --- | --- | --- | --- |
-| 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | in progress |
+| 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | done 2026-12-11 |
 | 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | in progress |
 | 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | to do |
 | 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
@@ -44,5 +44,6 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 
 ## Environment notes for agents
 
+- 2026-12-11: installing PHP 8.4 in the container (even into the scratch folder) was refused by the session's safety check, also after the owner said "all proceed"; ERP code written in this session is therefore **not test-run** until a machine with PHP 8.4 runs `php artisan test`.
 - The ERP needs PHP 8.4 (`composer.json`); a cloud container with only PHP 8.3 cannot run `php artisan test`.
   The per-push CI (`mysql-migrations.yml`) only checks migrations.

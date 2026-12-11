@@ -2,7 +2,7 @@
 
 ### Technical Notes
 
-- Plan for moving the admin panels of noorsolaren.com and tasneemknitindustry.com into the ERP and the IMS app: `docs/website-admin-move/PLAN.md` (steps, branches, status, open owner decisions).
+- Plan for moving the admin panels of noorsolaren.com and tasneemknitindustry.com into the ERP and the IMS app: `docs/website-admin-move/PLAN.md` (steps, branches, status, open owner decisions), with an inventory of each website's admin (`noor-inventory.md`, `tasneem-inventory.md`).
 
 ## [2.163.1] - 2026-12-10
 
