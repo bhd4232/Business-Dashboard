@@ -10,8 +10,8 @@ What changed: `PayStationClient` reads `SUCCESS` and `SUCCESSFUL` (case and surr
 
 Owner actions after deploy: press **Check payment and place order** on Sumon Islam (Tk 70) and Rini Begum (Tk 170); the five-minute job also tries payments up to 48 hours old. Older ones (6 and 5 December, 10 November): `php artisan storefront:recover-paid-checkouts --hours=1000`. Before pressing the button on the older ones, look at each in the PayStation panel: the order is placed only when PayStation reports that exact invoice as paid for the same amount.
 
-Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (63 passed). Full suite: run before the push to `main`.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (63 passed). Full suite on the tree merged with `origin/main` (v2.163.2 release cut): see the result below.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; the owner approved the push to `main` ("মেইনে পাঠাও", 2026-12-11), done after the full suite.
 
 ## 2026-12-10 (latest) — A PayStation timeout is retried and no longer called a confirmed payment
 
