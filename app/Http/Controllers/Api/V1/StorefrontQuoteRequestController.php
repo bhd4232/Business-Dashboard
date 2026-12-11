@@ -14,6 +14,7 @@ use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
+use App\Services\Crm\FormLeadService;
 use App\Services\QuoteRequestEmailService;
 use App\Services\StorefrontCustomerSession;
 use App\Services\StorefrontOrderTrackingService;
@@ -63,6 +64,8 @@ class StorefrontQuoteRequestController extends Controller
     {
         $data = $request->validate([
             'external_reference' => ['nullable', 'string', 'max:190'],
+            // The browser tab's key of the unfinished-form capture (POST /form-captures): its rows are converted.
+            'capture_key' => ['nullable', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -136,6 +139,9 @@ class StorefrontQuoteRequestController extends Controller
         if ($file instanceof UploadedFile) {
             $this->storeAttachment($lead, $file);
         }
+
+        // The visitor sent the form after all: their unfinished-form rows are no longer someone to chase.
+        app(FormLeadService::class)->markConverted($data['capture_key'] ?? null, $lead->phone, $lead->email, $lead);
 
         // A website lead is a person to answer, so it goes on the Needs attention list. A failure
         // here never loses the request.

@@ -515,6 +515,7 @@ Body (only `name` and `phone` are required):
 | `message?` | Free text (max 4000). Becomes the lead's note. |
 | `items?` | Up to 50 lines: `{ "product_slug"?, "name"?, "model"?, "quantity"?, "unit_note"? }`. A line needs a `product_slug` or a `name`. |
 | `source_page?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where on the site it was sent from and the campaign that brought the buyer. |
+| `capture_key?` | The browser tab's key of the unfinished-form capture (`POST /form-captures`): its rows are marked converted. |
 | `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead, and its file is not stored again). |
 | `attachment?` | One file (a BOQ, datasheet or photo), sent as `multipart/form-data` instead of JSON. PDF, `xlsx`, `xls`, `csv`, `jpg`, `jpeg`, `png` or `webp`, up to 10 MB, and the first bytes must match the type. |
 | `client_ip` | The visitor's address. The limiter (`storefront-lead`, 10 a minute) counts per visitor, not per website server. |
@@ -584,6 +585,38 @@ of `GET /products/{slug}`, now with `title`, `author_role` and `company`) and co
 the owner approves it under Reviews. Limit: 5 in 10 minutes per visitor (`client_ip`), wrong input counts too.
 Answers `201 {data:{status:"pending", rating}}`. A spam-trap field is the website's job. Reviews from customers
 with an order stay on `POST /account/orders/{order_number}/reviews`.
+
+### `POST /form-captures` (unfinished forms)
+What a visitor typed into a form **before sending it** (the website's `<FormCapture>` sends it with
+`navigator.sendBeacon`; the Next.js server forwards it here with the company key). Only contact fields and the
+page context, never a password or the message text. Staff see the rows under **CRM → Unfinished forms**.
+
+Body (JSON, every field optional except the first two and a phone or an e-mail):
+
+| Field | Meaning |
+|---|---|
+| `capture_key` | A random key per browser tab, 8–64 characters of `A–Z a–z 0–9 -`. |
+| `form_id` | `quote`, `contact`, `closing-cta`, `advisor`, `affiliate`, `register` or `footer`. |
+| `phone?`, `email?` | At least one. The phone is stored as `01XXXXXXXXX`, the e-mail in lower case. |
+| `name?`, `location?` | As typed (max 120 / 150). |
+| `product_slug?`, `product_name?` | The product the form was opened from. A slug of one of the company's products links it (and gives its name when `product_name` is empty). |
+| `page_path?`, `locale?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where it was typed and the campaign that brought the visitor. |
+| `user_agent?` | The visitor's browser (the Next.js server's own is no use). |
+| `client_ip` | The visitor's address: the limit (`storefront-capture`, 30 in 10 minutes) counts per visitor. Only a hash of it is kept. |
+| `website` | The honeypot: a real browser leaves it empty; anything in it and nothing is stored. |
+
+The answer is always **`204 No Content`** (also when the call is ignored: honeypot, bad `capture_key`, unknown
+`form_id`, neither phone nor e-mail), except `401`/`403` for the key and `429` for the limit. One row is kept per
+`capture_key` + `form_id`: a later call updates it while it is still being typed or "not sent", and never reopens
+a row staff already handled or put in Trash. A call that comes after the visitor already sent a quotation request
+(same phone or e-mail, last 30 minutes) is stored as converted.
+
+**Send `capture_key` with the real form too:** `POST /quote-requests` and `POST /account/register` accept an optional
+`capture_key` (the same tab's key). The rows of that tab, and the rows with the same phone or e-mail touched in the
+last 7 days, are then marked converted, so nobody chases a visitor who did send the form. A form untouched for 15
+minutes becomes "not sent" and the CRM staff get an alert (bell, ERP app and IMS app), unless the phone or e-mail is
+already a customer or a lead; forms never converted are removed after 90 days (`crm:process-form-leads`, every 5
+minutes).
 
 ## 6.1 Support chat (the website chat button)
 

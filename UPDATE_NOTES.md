@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-11 (latest) — Website admin move, step 1b part 1: unfinished forms, lead outreach, blog engagement
+
+- **Reason:** Owner request (2026-12-11): everything the Noor Solar website's own admin does must be done in the ERP (`docs/website-admin-move/PLAN.md`, step 1b; what is missing: `noor-inventory.md`).
+- **Unfinished forms (commit 1):** `form_leads` (migration `2026_12_11_100000`), `App\Models\FormLead`, `App\Services\Crm\FormLeadService`, `Api\V1\StorefrontFormCaptureController` (`POST /api/v1/storefront/form-captures`, limiter `storefront-capture`), `capture_key` on `POST /quote-requests` and `POST /account/register`, command `crm:process-form-leads` (every 5 min, per company), `Filament\Resources\FormLeads` (CRM → Unfinished forms + Trash), `FormLead` added to the CRM rules in `Gate::before` and to `MultiCompanyIsolationTest`, contract in `docs/api/storefront-api.md`, tests `tests/Feature/FormLeadsTest.php`. Reused: `Lead` / `LeadItem` / `LeadActivity`, `Lead::nextReference()`, `BusinessNotificationService::notifyCompany()` (bell + ERP app + IMS app push), `PhoneLinks`, `Phone::normalize()`.
+- **Verification:** `php -l` on every new and changed PHP file; `lang/en.json` and `lang/bn.json` parsed with Python and every new `__()` key checked in both files with the same placeholders (script); `php scripts/info-tip-audit.php` shows nothing on the new screens. **The test suite was NOT run:** this container has PHP 8.3 and the project needs PHP 8.4 (installing it is not allowed here). Run `php artisan test --filter='FormLeadsTest|MultiCompanyIsolationTest|StorefrontApiQuoteRequestTest|StorefrontApiAccountTest|ResourceAccessGuardTest|InfoTip|TranslationParity'` and then the full suite on a machine with PHP 8.4 before merging.
+- **Needs Bangla review:** the new CRM keys (Unfinished forms, Not sent, Convert to lead, the page's ⓘ text).
+
+Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).
+
 ## 2026-12-11 (latest) — Plan: the two websites' admin panels move into the ERP and the IMS app
 
 - **Reason:** Owner (Bangla): everything that can be done in the own admin of noorsolaren.com and tasneemknitindustry.com must be doable from this ERP and, in the end, from the IMS Android app; work step by step.

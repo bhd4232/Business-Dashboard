@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- **CRM → Unfinished forms: visitors who typed their phone or e-mail into a website form but did not send it (Noor Solar move, step 1b).** The Next.js website forwards what is typed to the new `POST /api/v1/storefront/form-captures` (always `204`; honeypot, 30 calls in 10 minutes per visitor, one row per browser tab and form). When the visitor sends the quotation request or registers after all (same tab, or the same phone / e-mail within 7 days), the row is marked converted. A form untouched for 15 minutes becomes **Not sent** and the CRM staff get an alert in the bell and the apps, unless the phone or e-mail is already a customer or a lead; forms never converted are removed after 90 days (`crm:process-form-leads`, every 5 minutes, company by company). On the new page staff call or WhatsApp the visitor, set a status and a note, or **Convert to lead** (a website lead with the page and campaign; once only). Delete goes to Trash and needs the CRM delete permission. The same rules as the Noor Solar website's own admin.
+
 ### Technical Notes
 
 - Plan for moving the admin panels of noorsolaren.com and tasneemknitindustry.com into the ERP and the IMS app: `docs/website-admin-move/PLAN.md` (steps, branches, status, open owner decisions), with an inventory of each website's admin (`noor-inventory.md`, `tasneem-inventory.md`).

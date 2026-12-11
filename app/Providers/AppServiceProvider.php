@@ -23,6 +23,7 @@ use App\Models\CustomerPayment;
 use App\Models\DocumentationArticle;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\FormLead;
 use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
@@ -212,6 +213,12 @@ class AppServiceProvider extends ServiceProvider
             'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
+        // Unfinished website forms (Noor Solar move, step 1b): 30 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website's own /api/lead-capture had.
+        RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
+            'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
         InfoTip::register();
@@ -378,10 +385,10 @@ class AppServiceProvider extends ServiceProvider
             $subject = $arguments[0] ?? null;
             $modelClass = is_object($subject) ? $subject::class : $subject;
 
-            // Leads, quotations and a lead's follow-up activities have no module of their own
+            // Leads, quotations, a lead's follow-up activities and unfinished website forms have no module of their own
             // (opening and editing them is open to whoever sees the CRM), but deleting them,
             // and using their Trash, needs the CRM delete permission (owner decision 2026-11-03).
-            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
+            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
             }
@@ -406,7 +413,7 @@ class AppServiceProvider extends ServiceProvider
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
             // replies: CRM manage. Media Hub sits in Settings: Settings manage.
             $openModelPermission = match (true) {
-                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === Media::class => 'settings.manage',
                 default => null,
