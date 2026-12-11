@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — no fixed "Investment Center" title bar (owner 2026-12-11).** The Investment Center page no longer keeps the "Investment Center / Investors & capital" title, profile picture and settings icon frozen at the top; the page starts with the back row ("Money" · Documents), the same clean top as the CEO home. Profile and Settings stay in the More tab.
+
 ### Added
 
 - **IMS Android app — settle a finished project from the phone, and a phone push when a cycle ends (owner 2026-12-11).** When a project's two months are over, the people who decide profit proposals now also get the news as a **phone push** (the same title and text as the bell notification); tapping it opens Profit proposals. A new page **Finished projects to settle** (Profit distribution, Proposals and Settlements link to it) lists every project whose period is over and that is not settled yet, and brings the website's three settlement steps to the phone: **write or change the profit share report** (machine / goods name, purchase lines, selling amount, local costs — the profit, net profit, investors' share, rate per lakh and each investor's line are worked out by the server while typing), **Share profit** (closes the project, settles it from the report and confirms it, on the chosen day) and **Settle several at once** (the ready ones, each dated on the day its period ended; confirm at once or keep as drafts). Same services and permission (`investments.settle`) as the website; nothing new is added up in the app. Server: `OfficeSettleController`, six routes under `/api/v1/app/office/settle`; `ProposalService` sends the push through `MobileAppPushService`. App: `SettleScreens.kt`, and a tapped push now opens the page it names.

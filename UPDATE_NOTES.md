@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-11 (latest) — IMS app: settle finished projects from the phone + cycle-end push
+## 2026-12-11 (latest) — IMS app: Investment Center without the fixed title bar; app testing reports
+
+- **Reason:** Owner (Bangla, with a screenshot of the Investment Center): the "Investment Center" title at the top stays frozen and must go.
+- **Changed:** `ims-app/.../ui/home/HomeScreens.kt` — `InvestmentCenterScreen` uses `PageColumn(showHeader = false)`, like the clean CEO home; the page now opens on the back row ("Money" · Documents). Profile and Settings stay in the More tab. No server change, no new string.
+- **Also in this commit:** the 2026-12-10 investor and staff app testing reports with their screenshots and the open fix notes `STF-001` … `STF-015` (`ims-app-testing/`), so they are on `main` with the rest of the app work.
+- **Verification:** `./gradlew.bat assembleDebug` passes. No phone or emulator connected here, so no screenshot.
+
+Commit status: committed and pushed on `feature/ims-app-settle-from-phone`.
+
+## 2026-12-11 — IMS app: settle finished projects from the phone + cycle-end push
 
 - **Reason:** Owner (Bangla) asked how a project's 2-month cycle ends and whether settling exists on the website and the phone; then: "what the website / the system has, with push notification, add it nicely to the phone".
 - **Found first:** the web has the cycle end (`investments:advance-groups`), a daily profit proposal with a bell notification (`ims:profit-proposals`), and three settlement steps (profit share report, "Share profit with investors", "Settle finished projects" / "Prepare pending settlements"). The app had proposals and confirming / paying settlements, but no push for the cycle end and none of the three settlement steps.

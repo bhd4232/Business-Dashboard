@@ -358,7 +358,9 @@ enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Sett
 
 @Composable
 fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo) {
+    // No fixed "Investment Center" title bar on top (owner 2026-12-11): the page starts with the back row,
+    // like the clean CEO home; profile and settings stay in the More tab.
+    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo, showHeader = false) {
         Loadable(load, onSignedOut) { data ->
             Column {
                 InvestmentBody(data, onBack, onOpen)
