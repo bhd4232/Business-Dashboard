@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-11 (latest) — Website admin move, step 2b: `tasneem:import`
+
+- **Reason:** PLAN.md step 2b: bring the Tasneem Knit website's data (its export, `scripts/export-for-erp.ts` on the website's `feature/erp-backend`) into the ERP, like `noorsolar:import`, following `docs/website-admin-move/tasneem-mapping.md`.
+- **What:** `php artisan tasneem:import {path} --company= [--apply] [--confirm=] [--review=] [--only=*] [--with-accounts]`. Dry run by default (rolled-back transaction, no file, no webhook); `import_records` source `tasneem-knit`; files copied into the company's public storage; webhook muted and told once. Parts: category, product, blog, project, testimonial, case_study, team, faq, redirect, portal (+ portal_request), company, quote, account, affiliate (counted only). Waiting for the owner in `tasneem-import-review.json`: the gallery seed, the built-in verified reviews, `faq.items` (never public) and every **closed** quote request (`"confirm": true` + `"status": "won"|"lost"`; owner question 3). Accounts: only with `--with-accounts`, only approved + e-mail-verified accounts with a phone (owner question 1 decides the rest).
+- **Decisions taken here (say if wrong):** a product already in the ERP with the old `erpItemCode` as SKU is kept, but gets the machine's specification rows when it has none; a quote the website had already sent (`external_reference`) is kept, only its empty company / details / items filled; a quote still `new` goes on Needs attention with its real age (as Noor); the old admin's RedirectRule rows (never applied by the website) come in switched off; rejected visitor reviews are not imported; registration labels written as "BIN", "e-TIN", "Trade licence", "Import registration (IRC)", "DCCI membership", "BKOA membership"; phone lines and the second e-mail come without a label.
+- **Shared pieces (Noor unchanged):** `NoorImport\ExportSource` interface; `ImportContext` gets the source name (default `noor-solar`) and `choice()`; `ImportReport::review()` takes extra fields (default none).
+- **Important files:** `app/Console/Commands/ImportTasneem.php`, `app/Services/TasneemImport/**`, `app/Services/NoorImport/{ExportSource,ExportFile,ImportContext,ImportReport}.php`, `tests/Feature/TasneemImportTest.php`, `tests/fixtures/tasneem-export/`, `docs/tasneem-import.md`, `docs/codebase-map/api-integrations.md`, `docs/website-admin-move/PLAN.md`, `lang/en.json`, `lang/bn.json`.
+- **Verification:** `php -l` on every new and changed PHP file; `lang/en.json` / `lang/bn.json` parsed with Python, same keys, same placeholders for every new key. **The tests were NOT run:** this container has PHP 8.3 and the project needs PHP 8.4 (installing it is not allowed here). Run `php artisan test --filter='TasneemImportTest|NoorImport|TranslationParity'` and then the full suite on a machine with PHP 8.4 before merging.
+- **Needs Bangla review:** the 26 new import notes (`lang/bn.json`, keys starting "Verified review", "Guest-post request", "Accounts the old site had not approved", etc.).
+
+Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).
+
 ## 2026-12-11 (latest) — Website admin move, step 2a: what the Tasneem Knit website needs in the ERP
 
 - **Reason:** Owner request (2026-12-11), `docs/website-admin-move/PLAN.md` step 2a: tasneemknitindustry.com's own admin moves into the ERP; build what the ERP lacks, reuse what fits. Field-by-field mapping and owner questions: `docs/website-admin-move/tasneem-mapping.md` (new).
