@@ -1,0 +1,785 @@
+{
+ "format": "tasneem-knit-export",
+ "version": 1,
+ "exportedAt": "2026-12-11T12:00:00.000Z",
+ "site": "tasneemknitindustry.com",
+ "withAccounts": true,
+ "staticOnly": false,
+ "counts": {},
+ "tables": {
+  "Category": [
+   {
+    "id": "c1",
+    "slug": "single-jersey",
+    "name": "Single Jersey",
+    "name_bn": "সিঙ্গেল জার্সি",
+    "description": "Single jersey machines",
+    "description_bn": null,
+    "icon": "shirt"
+   }
+  ],
+  "Machine": [
+   {
+    "id": "jl-sj-30",
+    "name": "Jiunn Long SJ 30",
+    "name_bn": "জিউন লং এসজে ৩০",
+    "brand": "Jiunn Long",
+    "manufacturer": "Jiunn Long Co",
+    "machineType": "Circular Knitting Machine",
+    "category": "single-jersey",
+    "mainCategory": "circular-knitting",
+    "subCategory": "single-jersey",
+    "cylinderDiameter": "30\"",
+    "gauge": "24G",
+    "feeders": 90,
+    "numberOfSystems": null,
+    "machineSpeed": null,
+    "fabricType": "Single jersey",
+    "fabricType_bn": "সিঙ্গেল জার্সি",
+    "productionCapacity": null,
+    "application": [
+     "T-shirts",
+     "Polo"
+    ],
+    "application_bn": [
+     "টি-শার্ট",
+     "পোলো"
+    ],
+    "powerRequirement": null,
+    "dimensions": null,
+    "weight": null,
+    "origin": "Taiwan",
+    "warranty": "1 year",
+    "availability": "in-stock",
+    "price": 1500000,
+    "description": "Good machine.",
+    "description_bn": "ভালো মেশিন।",
+    "features": [
+     "Fast",
+     "Quiet"
+    ],
+    "features_bn": [
+     "দ্রুত"
+    ],
+    "images": [
+     "/uploads/jl-2.webp",
+     "/uploads/jl-1.webp"
+    ],
+    "galleryImages": [
+     {
+      "id": "g1",
+      "url": "https://tasneemknitindustry.com/uploads/jl-1.webp",
+      "alt_en": "front",
+      "isPrimary": true
+     }
+    ],
+    "status": "published",
+    "seoTitle_en": "Jiunn Long SJ 30 price",
+    "seoDesc_en": null,
+    "seoTitle_bn": "জিউন লং দাম",
+    "ogImage": null,
+    "erpItemCode": "JL-SJ-30",
+    "stockQuantity": 2,
+    "erpLastSyncedAt": null,
+    "createdAt": "2026-10-01T00:00:00.000Z"
+   },
+   {
+    "id": "draft-dyeing",
+    "name": "Draft Dyeing Machine",
+    "brand": "Fong",
+    "manufacturer": "Fong Co",
+    "machineType": "Dyeing Machine",
+    "category": "dyeing",
+    "mainCategory": null,
+    "subCategory": null,
+    "application": [],
+    "origin": "China",
+    "availability": "contact-for-availability",
+    "price": null,
+    "description": "Draft.",
+    "features": [],
+    "images": [],
+    "galleryImages": [],
+    "status": "draft",
+    "erpItemCode": null,
+    "stockQuantity": 0,
+    "createdAt": "2026-10-02T00:00:00.000Z"
+   }
+  ],
+  "BlogPost": [
+   {
+    "id": "b1",
+    "title_en": "Knitting basics",
+    "title_bn": "নিটিং বেসিক",
+    "slug_en": "knitting-basics",
+    "slug_bn": "nitting-basic",
+    "cover_image": null,
+    "excerpt_en": "The basics.",
+    "excerpt_bn": null,
+    "body_en": "Body with ![x](/uploads/inline.webp)",
+    "body_bn": "বাংলা লেখা",
+    "category": "Guide",
+    "tags": [
+     "knit",
+     "basics"
+    ],
+    "seo_title_en": "Knitting basics guide",
+    "seo_desc_en": null,
+    "status": "published",
+    "published_at": "2026-10-05",
+    "author": "Admin Staff"
+   },
+   {
+    "id": "b2",
+    "title_en": "Draft post",
+    "slug_en": "draft-post",
+    "cover_image": null,
+    "body_en": "Not yet.",
+    "category": "Guide",
+    "tags": [],
+    "status": "draft",
+    "published_at": null,
+    "author": "Admin Staff"
+   }
+  ],
+  "Quote": [
+   {
+    "id": "TK-QUOTE-AAAAAAAAAAAA",
+    "name": "Buyer One",
+    "company": "Mill One",
+    "phoneOrWhatsApp": "+8801712345678",
+    "email": "buyer@example.test",
+    "machineType": "Circular Knitting Machine",
+    "machineId": "jl-sj-30",
+    "machineName": "Jiunn Long SJ 30",
+    "gauge": "24G",
+    "cylinderDiameter": "30\"",
+    "feederCount": "90",
+    "productionTarget": "Cotton rib",
+    "quantity": "2",
+    "preferredBrand": null,
+    "deliveryRequirement": "CFR Chattogram",
+    "message": "Please quote.",
+    "status": "new",
+    "adminNotes": "Called once.",
+    "whatsappUrl": "https://wa.me/x",
+    "erpReferenceId": null,
+    "erpSyncStatus": "FAILED",
+    "submittedAt": "2026-11-01T10:00:00.000Z",
+    "createdAt": "2026-11-01T10:00:00.000Z"
+   },
+   {
+    "id": "TK-QUOTE-BBBBBBBBBBBB",
+    "name": "Buyer Two",
+    "company": "Mill Two",
+    "phoneOrWhatsApp": "01812345678",
+    "email": null,
+    "machineType": "Dyeing Machine",
+    "machineId": null,
+    "machineName": null,
+    "quantity": "1",
+    "message": null,
+    "status": "quoted",
+    "adminNotes": null,
+    "submittedAt": "2026-11-02T10:00:00.000Z",
+    "createdAt": "2026-11-02T10:00:00.000Z"
+   },
+   {
+    "id": "TK-QUOTE-CCCCCCCCCCCC",
+    "name": "Buyer Three",
+    "company": "Mill Three",
+    "phoneOrWhatsApp": "01912345678",
+    "email": null,
+    "machineType": "Finishing Machine",
+    "machineId": null,
+    "machineName": null,
+    "quantity": "1",
+    "message": "Done.",
+    "status": "closed",
+    "adminNotes": null,
+    "submittedAt": "2026-11-03T10:00:00.000Z",
+    "createdAt": "2026-11-03T10:00:00.000Z"
+   }
+  ],
+  "Customer": [
+   {
+    "id": "cu1",
+    "name": "Approved Buyer",
+    "company": "AB Mill",
+    "email": "approved@example.test",
+    "phone": "+880 1755-555555",
+    "status": "approved",
+    "isApproved": true,
+    "email_verified": true,
+    "address": "Road 1",
+    "district": "Dhaka",
+    "notes": "Good buyer",
+    "createdAt": "2026-09-01T00:00:00.000Z",
+    "passwordHash": "$2b$04$INcYdr3ReYBU8ifSAFCAd.WUvYCYQgGNMHEtEzIItg5pACRZrL8JW"
+   },
+   {
+    "id": "cu2",
+    "name": "Pending Buyer",
+    "company": "PB Mill",
+    "email": "pending@example.test",
+    "phone": "01766666666",
+    "status": "pending",
+    "isApproved": false,
+    "email_verified": true,
+    "address": null,
+    "district": null,
+    "notes": null,
+    "createdAt": "2026-09-02T00:00:00.000Z",
+    "passwordHash": "$2b$04$INcYdr3ReYBU8ifSAFCAd.WUvYCYQgGNMHEtEzIItg5pACRZrL8JW"
+   },
+   {
+    "id": "cu3",
+    "name": "Email Only",
+    "company": "EO Mill",
+    "email": "emailonly@example.test",
+    "phone": null,
+    "status": "approved",
+    "isApproved": true,
+    "email_verified": true,
+    "address": null,
+    "district": null,
+    "notes": null,
+    "createdAt": "2026-09-03T00:00:00.000Z",
+    "passwordHash": "$2b$04$INcYdr3ReYBU8ifSAFCAd.WUvYCYQgGNMHEtEzIItg5pACRZrL8JW"
+   }
+  ],
+  "GalleryItem": [
+   {
+    "id": "gallery-1",
+    "type": "image",
+    "file": "/images/gallery/seed.jpg",
+    "thumbnail": "/images/gallery/seed.jpg",
+    "title_en": "Seed installation",
+    "title_bn": null,
+    "description_en": "Seed.",
+    "location": "Narayanganj",
+    "installedDate": "February 2026",
+    "relatedCategory": "circular-knitting",
+    "published": true,
+    "sortOrder": 1
+   },
+   {
+    "id": "g-real",
+    "type": "video",
+    "file": "https://www.youtube.com/watch?v=abc",
+    "thumbnail": "/uploads/thumb.webp",
+    "title_en": "Real video installation",
+    "title_bn": "আসল ভিডিও ইনস্টলেশন",
+    "description_en": "Video of the line.",
+    "description_bn": "লাইনের ভিডিও।",
+    "location": "Gazipur",
+    "installedDate": "March 2026",
+    "relatedCategory": "single-jersey",
+    "published": true,
+    "sortOrder": 2
+   }
+  ],
+  "VerifiedReview": [
+   {
+    "id": "vr1",
+    "slug": "own-review",
+    "name": "Own Customer",
+    "role": "Owner",
+    "company": "Own Mill",
+    "location": "Savar",
+    "district": "Dhaka",
+    "machineModel": "SJ 30",
+    "rating": 4,
+    "headline": "Own headline",
+    "summary": "Own summary",
+    "story": "Own story",
+    "excerpt": null,
+    "personImage": null,
+    "gallery": [
+     {
+      "url": "/uploads/vr.webp",
+      "caption": "On the floor",
+      "tag": "Setup"
+     }
+    ],
+    "videoType": "youtube",
+    "videoUrl": "https://youtu.be/xyz",
+    "videoTitle": "Visit",
+    "videoThumbnail": null,
+    "nameBn": "নিজ গ্রাহক",
+    "status": "pending"
+   },
+   {
+    "id": "vr2",
+    "slug": "rahman-fashions",
+    "name": "Al-Haj Rahman",
+    "headline": "Overlay headline",
+    "headlineBn": "ওভারলে শিরোনাম",
+    "gallery": null,
+    "status": "approved"
+   }
+  ],
+  "Review": [
+   {
+    "id": "r1",
+    "name": "Karim",
+    "company": "Karim Knit",
+    "rating": 5,
+    "message": "Great service from Tasneem.",
+    "status": "approved",
+    "createdAt": "2026-08-01T00:00:00.000Z"
+   },
+   {
+    "id": "r2",
+    "name": "Pending Person",
+    "company": null,
+    "rating": 4,
+    "message": "Waiting for approval here.",
+    "status": "pending",
+    "createdAt": "2026-08-02T00:00:00.000Z"
+   },
+   {
+    "id": "r3",
+    "name": "Spammer",
+    "company": null,
+    "rating": 1,
+    "message": "Buy cheap things now.",
+    "status": "rejected",
+    "createdAt": "2026-08-03T00:00:00.000Z"
+   }
+  ],
+  "PortalSettings": [
+   {
+    "id": "main",
+    "dr": 9,
+    "drCheckedAt": "2026-11-01T00:00:00.000Z",
+    "contactPhone": "01700000000",
+    "contactWhatsapp": "8801700000000",
+    "contactEmail": "portal@example.test",
+    "isOpen": true
+   }
+  ],
+  "PortalRequest": [
+   {
+    "id": "pr1",
+    "service": "guest_post",
+    "name": "Blogger",
+    "email": "blogger@example.test",
+    "phone": "01711111111",
+    "siteUrl": "https://blog.example.test",
+    "siteDr": 20,
+    "niche": "Textile",
+    "targetUrl": null,
+    "anchorText": null,
+    "message": "May I write a post?",
+    "status": "reviewing",
+    "adminNotes": "Checking the site.",
+    "createdAt": "2026-11-02T00:00:00.000Z"
+   }
+  ],
+  "Affiliate": [
+   {
+    "id": "af1",
+    "brand": "tasneem",
+    "name": "Affiliate One",
+    "email": "aff@example.test",
+    "status": "approved"
+   }
+  ],
+  "RedirectRule": [
+   {
+    "id": "rr1",
+    "source": "/old-admin-page",
+    "destination": "/machines",
+    "permanent": true,
+    "reason": "Typed in the old admin"
+   }
+  ]
+ },
+ "staticMachines": [
+  {
+   "id": "yu-yuan-34",
+   "name": "YU-YUAN 34 Interlock",
+   "brand": "YU - YUAN",
+   "manufacturer": "YU - YUAN Machinery",
+   "machineType": "Circular Knitting Machine",
+   "category": "interlock",
+   "mainCategory": "circular-knitting",
+   "subCategory": "interlock",
+   "gauge": "18G – 36G",
+   "feeders": 72,
+   "origin": "Taiwan",
+   "availability": "out-of-stock",
+   "price": 800000,
+   "description": "Static machine.",
+   "features": [],
+   "images": [
+    "/product-image/final/yu.jpeg"
+   ],
+   "galleryImages": [],
+   "status": "published",
+   "createdAt": "2026-09-15",
+   "updatedAt": "2026-09-15"
+  }
+ ],
+ "staticCategories": [
+  {
+   "slug": "circular-knitting",
+   "name": "Circular Knitting Machines",
+   "name_bn": "সার্কুলার নিটিং মেশিন",
+   "tagline": "Circular machinery",
+   "tagline_bn": "সার্কুলার মেশিনারি",
+   "description": "Circular knitting.",
+   "description_bn": "সার্কুলার নিটিং।",
+   "typicalGauge": "14G – 44G",
+   "commonApplications": [
+    "T-Shirts",
+    "Fleece"
+   ],
+   "isTopLevel": true
+  },
+  {
+   "slug": "interlock",
+   "name": "Interlock",
+   "name_bn": "ইন্টারলক",
+   "tagline": "Interlock machines",
+   "description": "Interlock.",
+   "typicalGauge": "18G – 32G",
+   "commonApplications": [
+    "Polo"
+   ],
+   "isTopLevel": false,
+   "parentCategory": "circular-knitting"
+  },
+  {
+   "slug": "dyeing",
+   "name": "Dyeing Machines",
+   "name_bn": "ডাইং মেশিন",
+   "description": "Dyeing.",
+   "typicalGauge": "Universal",
+   "commonApplications": [],
+   "isTopLevel": true
+  }
+ ],
+ "staticBlogPosts": [
+  {
+   "id": "art-01",
+   "title_en": "Static article",
+   "title_bn": "স্ট্যাটিক লেখা",
+   "slug_en": "static-article",
+   "slug_bn": null,
+   "cover_image": "/images/blog/static.jpg",
+   "excerpt_en": "Static excerpt.",
+   "body_en": "Static body.",
+   "body_bn": "স্ট্যাটিক বডি।",
+   "category": "Technical Guide",
+   "tags": [
+    "a"
+   ],
+   "status": "published",
+   "published_at": "2026-10-21",
+   "updated_at": "2026-10-21",
+   "author": "Tasneem Technical Team"
+  }
+ ],
+ "staticVerifiedReviews": [
+  {
+   "id": "rev-003",
+   "slug": "rahman-fashions",
+   "name": "Al-Haj Rahman",
+   "role": "Managing Director",
+   "company": "Rahman Fashions",
+   "phone": "+880 1912-000000",
+   "location": "Narayanganj",
+   "district": "Narayanganj",
+   "personImage": "https://images.unsplash.com/photo-1.jpg",
+   "rating": 5,
+   "machineModel": "Open-width SJ",
+   "shortExcerpt": "Static excerpt.",
+   "headline": "Static headline",
+   "summary": "Static summary.",
+   "video": {
+    "type": "drive",
+    "url": "https://drive.google.com/file/d/1/preview",
+    "title": "Drive video",
+    "thumbnail": "/images/machines/cat.jpg"
+   },
+   "gallery": [
+    {
+     "url": "/images/gallery/seed.jpg",
+     "caption": "Machine on the floor",
+     "tag": "Setup"
+    }
+   ],
+   "fullStory": {
+    "background": "Background.",
+    "sourcingSolution": "Solution."
+   },
+   "metrics": [
+    {
+     "label": "Waste",
+     "value": "6.5%"
+    }
+   ],
+   "hasDatabaseOverlay": true
+  }
+ ],
+ "gallerySeed": [
+  {
+   "id": "gallery-1",
+   "type": "image",
+   "file": "/images/gallery/seed.jpg",
+   "title_en": "Seed installation",
+   "published": true,
+   "sortOrder": 1,
+   "inDatabase": true
+  },
+  {
+   "id": "gallery-2",
+   "type": "image",
+   "file": "/images/gallery/seed.jpg",
+   "title_en": "Seed two",
+   "published": true,
+   "sortOrder": 2,
+   "inDatabase": false
+  }
+ ],
+ "blogCovers": {
+  "knitting-basics": "/images/blog/pool.jpg",
+  "draft-post": "/blog-cover/draft-post",
+  "static-article": "/images/blog/static.jpg"
+ },
+ "companyInfo": {
+  "name": "Tasneem Knitting Industry",
+  "legalName": "TASNEEM KNITTING INDUSTRY",
+  "owner": "Md. Founder",
+  "tagline": "Knitting machinery importer",
+  "headOffice": {
+   "name": "Dhaka Head Office",
+   "nameBn": "ঢাকা হেড অফিস",
+   "title": "Head Office",
+   "titleBn": "হেড অফিস",
+   "address": "Uttara, Dhaka",
+   "addressBn": "উত্তরা, ঢাকা"
+  },
+  "chinaOffice": {
+   "name": "China Sourcing Office",
+   "nameBn": "চীন সোর্সিং অফিস",
+   "company": "Shaoxing Nawar Co.",
+   "address": "Shaoxing, China"
+  },
+  "showroomOffice": {
+   "name": "Showroom",
+   "nameBn": "শোরুম",
+   "address": "BSCIC, Narayanganj",
+   "addressShort": "BSCIC Narayanganj",
+   "addressShortBn": "বিসিক নারায়ণগঞ্জ"
+  },
+  "address": "BSCIC, Narayanganj",
+  "addressBn": "বিসিক, নারায়ণগঞ্জ",
+  "registeredAddress": "Ashulia, Savar",
+  "hotline": "01887683333",
+  "phone": "01887683333",
+  "directContact": "+880 1884-611888",
+  "whatsapp": "+8801884611888",
+  "email": "info@tasneem.example.test",
+  "businessEmail": "hello@tasneem.example.test",
+  "facebookUrl": "https://www.facebook.com/tasneemknitind",
+  "linkedinUrl": "https://www.linkedin.com/company/tasneem/",
+  "trustpilotUrl": "https://www.trustpilot.com/review/tasneemknitindustry.com",
+  "businessHours": "Saturday – Thursday: 9:00 AM – 7:00 PM",
+  "maps": {
+   "shortUrl": "https://maps.app.goo.gl/abc",
+   "embedUrl": "https://www.google.com/maps/embed?pb=abc",
+   "lat": 23.6290744,
+   "lng": 90.4781418,
+   "cid": "1"
+  },
+  "registration": {
+   "bin": "006673859-0112",
+   "binCertificateUrl": "https://drive.google.com/file/d/bin/view",
+   "etin": "626339507948",
+   "tradeLicense": "20252617218016419",
+   "validity": "Through 30.06.2026",
+   "ircNumber": "260326112298025",
+   "ircValidity": "Through 11.02.2027",
+   "ircCertificateUrl": "/images/certificates/irc.jpg",
+   "ownershipType": "Proprietorship"
+  },
+  "developer": {
+   "name": "Dev"
+  }
+ },
+ "managementTeam": [
+  {
+   "id": "founder",
+   "nameEn": "Md. Founder",
+   "nameBn": "মোঃ প্রতিষ্ঠাতা",
+   "roleEn": "Managing Director",
+   "roleBn": "ব্যবস্থাপনা পরিচালক",
+   "image": "/images/founder/founder.jfif",
+   "bioEn": "Leads the company.",
+   "bioBn": "প্রতিষ্ঠান পরিচালনা করেন।",
+   "profileHref": "/founder"
+  },
+  {
+   "id": "ceo",
+   "nameEn": "",
+   "nameBn": "",
+   "roleEn": "Chief Executive Officer",
+   "roleBn": "প্রধান নির্বাহী",
+   "image": null,
+   "bioEn": null,
+   "bioBn": null,
+   "profileHref": null
+  }
+ ],
+ "navLinks": [
+  {
+   "name": "Home",
+   "href": "/"
+  }
+ ],
+ "faq": {
+  "items": [
+   {
+    "question": "Only in the admin list?",
+    "answer": "Yes.",
+    "category": "Misc"
+   },
+   {
+    "question": "Spare parts after commissioning?",
+    "answer": "Yes, always.",
+    "category": "After-Sales"
+   }
+  ],
+  "page": {
+   "dictionary": {
+    "en": {
+     "badge": "FAQ",
+     "title": "FAQs",
+     "subtitle": "Questions",
+     "q1": "How do you import machines?",
+     "a1": "Directly from the makers."
+    },
+    "bn": {
+     "badge": "প্রশ্ন",
+     "q1": "আপনারা কীভাবে মেশিন আমদানি করেন?",
+     "a1": "সরাসরি প্রস্তুতকারকের কাছ থেকে।"
+    }
+   },
+   "extraItems": [
+    {
+     "question": {
+      "en": "Spare parts after commissioning?",
+      "bn": "স্পেয়ার পার্টস পাওয়া যাবে?"
+     },
+     "answer": {
+      "en": "Yes, always.",
+      "bn": "হ্যাঁ, সবসময়।"
+     }
+    }
+   ]
+  }
+ },
+ "portalContent": {
+  "path": "/guest-post"
+ },
+ "hardcodedRedirects": [
+  {
+   "source": "/circular-knitting-machine-bd",
+   "destination": "/circular-knitting-machine",
+   "status": 301,
+   "locales": [
+    "",
+    "/en",
+    "/bn"
+   ]
+  },
+  {
+   "source": "/broken-redirect",
+   "destination": "not a path",
+   "status": 301,
+   "locales": [
+    "",
+    "/en",
+    "/bn"
+   ]
+  }
+ ],
+ "files": {
+  "/uploads/jl-1.webp": {
+   "file": "files/b18d352848dd77845d58f98c1b2630d6c7c35ad6.webp",
+   "contentType": "image/webp",
+   "size": 6,
+   "sha256": "852ea0a1c6c26eeebab424d9e078dc396008937e9f38f8e0da3c59a005fb738d",
+   "source": "public"
+  },
+  "/uploads/jl-2.webp": {
+   "file": "files/a108a90c9df5994ef08b414270f3215d3bfc6b88.webp",
+   "contentType": "image/webp",
+   "size": 6,
+   "sha256": "346a1022c559194b4a2a6e235f74bd7641eb745a19d43ab8fc81a41604f8d552",
+   "source": "public"
+  },
+  "/product-image/final/yu.jpeg": {
+   "file": "files/ae8a587f1e0d211cae218e292a34af58e8dbecff.jpeg",
+   "contentType": "image/jpeg",
+   "size": 6,
+   "sha256": "7243db9decaeb91875ee636eff41574869cc65c9f7cc47758f4274a3d29ea3c4",
+   "source": "public"
+  },
+  "/images/blog/pool.jpg": {
+   "file": "files/8cb25aef3202275db34b28399985f0e5a3236982.jpg",
+   "contentType": "image/jpeg",
+   "size": 10,
+   "sha256": "aa8c607e2d7ea18fa745aeb99e6a58c4e7ed54c2fd31a871586acb7a131e4d5e",
+   "source": "public"
+  },
+  "/images/blog/static.jpg": {
+   "file": "files/3088b8f35fbf3a7b3f93d8bde2ea4625b4f1c8fa.jpg",
+   "contentType": "image/jpeg",
+   "size": 12,
+   "sha256": "39816e9f8a33975dd0dd7ec9eda66eaf0030cdc0f63f1d6a658eee90137306ad",
+   "source": "public"
+  },
+  "/images/gallery/seed.jpg": {
+   "file": "files/6fa2c6ffe3de220446726a0ea68321a575b87098.jpg",
+   "contentType": "image/jpeg",
+   "size": 8,
+   "sha256": "d449bd46e639290ecc3acb8c28ff1dc0ecedf86c18271181564bb6e9bcb1e04c",
+   "source": "public"
+  },
+  "/uploads/thumb.webp": {
+   "file": "files/e5991a3cd23b472043b159decf06c1e9ac4d345f.webp",
+   "contentType": "image/webp",
+   "size": 11,
+   "sha256": "c3bd68b2594280dd5d984e7cf6621b953bdbe17068f2b5c708a43127a031ee3a",
+   "source": "public"
+  },
+  "/uploads/vr.webp": {
+   "file": "files/d30b3c12326878d24990dc2373b8ba351cb0bb3c.webp",
+   "contentType": "image/webp",
+   "size": 8,
+   "sha256": "34e8fa3088d2db51744762abe6b249f7afccd833376be72d9e5a8aeab91e7af4",
+   "source": "public"
+  },
+  "/images/founder/founder.jfif": {
+   "file": "files/b87e94853757901d4fd2ae5b22a7e7c9121367ae.jfif",
+   "contentType": "image/jpeg",
+   "size": 7,
+   "sha256": "fcc299b988611901a71294615723cc46ed8f1530c77f86e9b7405dc83481fad5",
+   "source": "public"
+  },
+  "/images/machines/cat.jpg": {
+   "file": "files/af8a3b410634154d84cd1dc74ef17c5f40371ff3.jpg",
+   "contentType": "image/jpeg",
+   "size": 7,
+   "sha256": "c9146bd21484bdf3b37d8d2732f5b640a7b2d48faac8d7cd5e52a32bfa6cfbdd",
+   "source": "public"
+  }
+ },
+ "missingFiles": [
+  "/uploads/inline.webp"
+ ]
+}
