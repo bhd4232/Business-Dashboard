@@ -43,11 +43,18 @@ class Product extends Model
 
     public const AVAILABILITY_ON_REQUEST = 'on_request';
 
+    /**
+     * Tasneem move, step 2a: the website keeps listing a machine it has none of, labelled "Out of stock", so a buyer can
+     * still ask for a quotation (with `auto` a product with no stock is not listed at all).
+     */
+    public const AVAILABILITY_OUT_OF_STOCK = 'out_of_stock';
+
     public const AVAILABILITY_MODES = [
         self::AVAILABILITY_AUTO => 'Follow the stock',
         self::AVAILABILITY_IN_STOCK => 'In stock',
         self::AVAILABILITY_INCOMING => 'Incoming',
         self::AVAILABILITY_ON_REQUEST => 'On request',
+        self::AVAILABILITY_OUT_OF_STOCK => 'Out of stock',
     ];
 
     /** Columns that change what a visitor sees on the website's product page; a change to one tells the website to refresh. */
@@ -222,13 +229,14 @@ class Product extends Model
         return $this->hasMany(ProductDocument::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /** The owner labelled the availability by hand (in stock / incoming / on request) instead of following the stock. */
+    /** The owner labelled the availability by hand (in stock / incoming / on request / out of stock) instead of following the stock. */
     public function hasManualAvailability(): bool
     {
         return in_array($this->availability_mode, [
             self::AVAILABILITY_IN_STOCK,
             self::AVAILABILITY_INCOMING,
             self::AVAILABILITY_ON_REQUEST,
+            self::AVAILABILITY_OUT_OF_STOCK,
         ], true);
     }
 

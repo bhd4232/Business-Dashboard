@@ -54,6 +54,9 @@ class StorefrontQuoteRequestController extends Controller
 
     public const PER_PAGE = 10;
 
+    /** The most extra answers (`details`) one request may carry. */
+    public const MAX_DETAILS = 20;
+
     public function __construct(
         protected CompanyContext $context,
         protected CompanyStorageService $storage,
@@ -83,6 +86,11 @@ class StorefrontQuoteRequestController extends Controller
             'items.*.model' => ['nullable', 'string', 'max:255'],
             'items.*.quantity' => ['nullable', 'string', 'max:60'],
             'items.*.unit_note' => ['nullable', 'string', 'max:60'],
+            // Tasneem move, step 2a: the form's other answers that have no field of their own (machine type, gauge,
+            // cylinder diameter, feeders, production target, preferred brand, delivery …), as labelled pairs.
+            'details' => ['nullable', 'array', 'max:'.self::MAX_DETAILS],
+            'details.*.label' => ['required', 'string', 'max:60'],
+            'details.*.value' => ['nullable', 'string', 'max:500'],
             // The reason is the message: a short code the website words in Bangla or English itself.
             'attachment' => ['nullable', 'file', function (string $attribute, mixed $value, \Closure $fail): void {
                 if ($value instanceof UploadedFile && ($problem = QuoteDocument::problem($value)) !== null) {
@@ -124,6 +132,7 @@ class StorefrontQuoteRequestController extends Controller
                 'utm_medium' => $this->clean($data['utm_medium'] ?? null),
                 'utm_campaign' => $this->clean($data['utm_campaign'] ?? null),
                 'submitted_by_customer_id' => $customer?->getKey(),
+                'request_details' => $this->details($data['details'] ?? []),
             ]);
 
             foreach ($items as $index => $item) {
@@ -160,6 +169,50 @@ class StorefrontQuoteRequestController extends Controller
         }
 
         return response()->json(['data' => $this->transform($lead)], 201);
+    }
+
+    /**
+     * Where a request stands, for a visitor who is not signed in (Tasneem move, step 2a; the Tasneem Knit website's
+     * "track my quote"): the reference (ours, `Q-…`, or the website's own `external_reference`) and the phone the
+     * request was sent with must both match. Only the status and what was asked for come back: no quotation prices,
+     * notes or staff names. Counted per visitor (`client_ip`), 30 in 15 minutes.
+     */
+    public function track(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'reference' => ['required', 'string', 'max:190'],
+            'phone' => ['required', 'string', 'max:40'],
+        ]);
+
+        $reference = trim($data['reference']);
+        $phone = Phone::normalize($data['phone']);
+
+        $lead = Lead::query()
+            ->where('source', 'website')
+            ->where(fn ($query) => $query->where('reference', $reference)->orWhere('external_reference', $reference))
+            ->with('items')
+            ->get()
+            ->first(fn (Lead $lead): bool => $phone !== '' && Phone::normalize((string) $lead->phone) === $phone);
+
+        if (! $lead) {
+            return response()->json(['ok' => false, 'error' => 'request_not_found'], 404);
+        }
+
+        return response()->json(['data' => [
+            'reference' => $lead->reference,
+            'external_reference' => $lead->external_reference,
+            'status' => $lead->status,
+            'company' => $lead->company_name,
+            'quantity' => $lead->quantity_note,
+            'items' => $lead->items->map(fn ($item): array => [
+                'name' => $item->name,
+                'model' => $item->model,
+                'quantity' => $item->quantity,
+            ])->all(),
+            'details' => $lead->request_details ?? [],
+            'created_at' => $lead->created_at?->toIso8601String(),
+            'updated_at' => $lead->updated_at?->toIso8601String(),
+        ]]);
     }
 
     /** The signed-in customer's own requests, newest first (their account's "my quotation requests"). */
@@ -434,6 +487,24 @@ class StorefrontQuoteRequestController extends Controller
         return $value === '' ? null : $value;
     }
 
+    /**
+     * The extra answers as stored: trimmed, a pair without a label or a value dropped.
+     *
+     * @param  array<int, mixed>  $details
+     * @return list<array{label: string, value: string}>|null
+     */
+    protected function details(array $details): ?array
+    {
+        $rows = collect($details)
+            ->filter(fn ($row): bool => is_array($row))
+            ->map(fn (array $row): array => ['label' => trim((string) ($row['label'] ?? '')), 'value' => trim((string) ($row['value'] ?? ''))])
+            ->filter(fn (array $row): bool => $row['label'] !== '' && $row['value'] !== '')
+            ->values()
+            ->all();
+
+        return $rows === [] ? null : $rows;
+    }
+
     protected function transform(Lead $lead): array
     {
         return [
@@ -456,6 +527,7 @@ class StorefrontQuoteRequestController extends Controller
             'location' => $lead->location,
             'quantity' => $lead->quantity_note,
             'message' => $lead->note,
+            'details' => $lead->request_details ?? [],
             'items' => $lead->items->map(fn ($item): array => [
                 'name' => $item->name,
                 'model' => $item->model,

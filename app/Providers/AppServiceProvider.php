@@ -62,6 +62,10 @@ use App\Models\StaffSheet;
 use App\Models\StockMovement;
 use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogSubscriber;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\Supplier;
@@ -214,6 +218,15 @@ class AppServiceProvider extends ServiceProvider
         // Noor Solar website had before it moved onto the ERP.
         RateLimiter::for('storefront-review', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
             'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // The guest-post / backlink portal (Tasneem move, step 2a): 5 requests in 15 minutes per VISITOR (client_ip), the
+        // Tasneem Knit website's own limit. Public quote tracking: 30 in 15 minutes per visitor, also the website's own.
+        RateLimiter::for('storefront-portal', fn (Request $request): Limit => Limit::perMinutes(15, 5)->by(
+            'storefront-portal:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+        RateLimiter::for('storefront-quote-track', fn (Request $request): Limit => Limit::perMinutes(15, 30)->by(
+            'storefront-quote-track:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
         // Unfinished website forms (Noor Solar move, step 1b): 30 in 10 minutes per VISITOR (client_ip), the limit the
@@ -427,7 +440,12 @@ class AppServiceProvider extends ServiceProvider
             // Blog comments and newsletter subscribers sit with the website content (Site → Website content): whoever
             // manages settings opens and moderates them; only a Super Admin deletes them and uses their Trash, as for
             // the blog posts themselves (Noor Solar move, step 1b).
-            if (in_array($modelClass, [StorefrontBlogComment::class, StorefrontBlogSubscriber::class], true)) {
+            // The Tasneem Knit move (step 2a) adds verified reviews, the management team, redirects and guest-post requests
+            // to the same rule.
+            if (in_array($modelClass, [
+                StorefrontBlogComment::class, StorefrontBlogSubscriber::class,
+                StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class,
+            ], true)) {
                 return in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)
                     ? $user->isSuperAdmin()
                     : $user->canManageSettings();

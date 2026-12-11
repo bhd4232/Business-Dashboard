@@ -38,7 +38,7 @@ class Lead extends Model
     protected $fillable = [
         'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
         'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',
-        'submitted_by_customer_id',
+        'submitted_by_customer_id', 'request_details',
         'interest', 'estimated_value', 'assigned_to', 'next_follow_up_at',
         'follow_up_reminded_at', 'opted_out_at', 'converted_customer_id', 'converted_order_id',
         'note', 'created_by',
@@ -53,6 +53,8 @@ class Lead extends Model
         'opted_out_at' => 'datetime',
         'estimated_value' => 'decimal:2',
         'qualification' => 'array',
+        // Tasneem move, step 2a: the website form's extra answers, [{label, value}].
+        'request_details' => 'array',
         'qualification_score' => 'integer',
         'temperature_locked' => 'boolean',
         'contact_attempts' => 'integer',

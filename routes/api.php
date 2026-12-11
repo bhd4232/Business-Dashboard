@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\StorefrontContentController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontFormCaptureController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\Api\V1\StorefrontPortalController;
 use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
 use App\Http\Controllers\Api\V1\StorefrontReviewController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
@@ -416,6 +417,16 @@ Route::prefix('v1/storefront')
         Route::get('projects', [StorefrontContentController::class, 'projects']);
         Route::get('projects/{slug}', [StorefrontContentController::class, 'project']);
 
+        // Tasneem Knit move (step 2a): management team, address redirects, verified reviews (case studies), the
+        // guest-post portal and a visitor's review of the company.
+        Route::get('team', [StorefrontContentController::class, 'team']);
+        Route::get('redirects', [StorefrontContentController::class, 'redirects']);
+        Route::get('case-studies', [StorefrontContentController::class, 'caseStudies']);
+        Route::get('case-studies/{slug}', [StorefrontContentController::class, 'caseStudy']);
+        Route::get('portal', [StorefrontPortalController::class, 'show']);
+        Route::post('portal/requests', [StorefrontPortalController::class, 'store'])->middleware('throttle:storefront-portal');
+        Route::post('testimonials', [StorefrontReviewController::class, 'storeTestimonial'])->middleware('throttle:storefront-review');
+
         // The blog (Noor Solar move, step 5c).
         Route::get('blog', [StorefrontBlogController::class, 'index']);
         Route::get('blog/{slug}', [StorefrontBlogController::class, 'show']);
@@ -440,6 +451,8 @@ Route::prefix('v1/storefront')
 
         // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
         Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
+        // Where a request stands, for a visitor who is not signed in (reference + phone; Tasneem move, step 2a).
+        Route::post('quote-requests/track', [StorefrontQuoteRequestController::class, 'track'])->middleware('throttle:storefront-quote-track');
 
         // Unfinished website forms (Noor Solar move, step 1b): what a visitor typed before sending a form. Always 204.
         Route::post('form-captures', [StorefrontFormCaptureController::class, 'store'])->middleware('throttle:storefront-capture');

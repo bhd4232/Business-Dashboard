@@ -190,10 +190,7 @@ class StorefrontCatalogService
                     'created_at' => $review->created_at?->toIso8601String(),
                 ])->all(),
             'related' => $related->map(fn (Product $item): array => $this->card($item))->all(),
-            'specs' => $product->specs->map(fn (ProductSpec $spec): array => [
-                'label' => $spec->translated('label'),
-                'value' => $spec->translated('value'),
-            ])->values()->all(),
+            'specs' => $this->specRows($product),
             'documents' => $product->documents->map(fn (ProductDocument $document): array => [
                 'kind' => $document->kind,
                 'title' => $document->displayTitle(),
@@ -210,6 +207,30 @@ class StorefrontCatalogService
         ];
     }
 
+    /**
+     * Every row of the product's specification table in the visitor's language. A listing that filters on the rows
+     * itself (the Tasneem Knit machine list filters on gauge and cylinder diameter) asks for them with
+     * `GET /products?include=specs`.
+     *
+     * @return list<array{label: ?string, value: ?string}>
+     */
+    public function specRows(Product $product): array
+    {
+        $product->loadMissing('specs');
+
+        return $product->specs->map(fn (ProductSpec $spec): array => [
+            'label' => $spec->translated('label'),
+            'value' => $spec->translated('value'),
+        ])->values()->all();
+    }
+
+    private function blankToNull(?string $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
+    }
+
     private function filledOr(?string $value, ?string $fallback): ?string
     {
         return filled($value) ? $value : $fallback;
@@ -220,6 +241,7 @@ class StorefrontCatalogService
     {
         return Category::query()
             ->where('is_active', true)
+            ->with('parent')
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
@@ -235,6 +257,14 @@ class StorefrontCatalogService
                 'image_url' => Media::url($category->image, $this->company),
                 'icon' => $category->icon,
                 'products_count' => (int) $category->visible_products_count,
+                // Tasneem move, step 2a: the main category this one sits under (null = a main category), one short
+                // fact and the labels for the category card. An inactive parent is sent as null, like a missing one.
+                'parent' => $category->parent && $category->parent->is_active ? [
+                    'id' => $category->parent->getKey(),
+                    'slug' => $category->parent->slug,
+                ] : null,
+                'key_fact' => $this->blankToNull($category->translated('key_fact')),
+                'tags' => $category->tagList(),
                 // The website keeps its bundled design picture until the category is saved after that design's release.
                 'updated_at' => $category->updated_at?->toIso8601String(),
             ])->values()->all();

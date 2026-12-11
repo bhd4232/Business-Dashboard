@@ -18,6 +18,12 @@ final class StorefrontWebsiteContent
 
     public const MAX_PROCESS_STEPS = 8;
 
+    public const MAX_OFFICES = 8;
+
+    public const MAX_REGISTRATION_DETAILS = 20;
+
+    public const MAX_CONTACT_EMAILS = 5;
+
     public function __construct(private readonly StorefrontSetting $setting, private readonly Company $company) {}
 
     /** @return array<string, mixed> */
@@ -47,6 +53,8 @@ final class StorefrontWebsiteContent
                 'maps_url' => $this->text($setting->google_maps_url),
                 'place_id' => $this->text($setting->google_place_id),
             ],
+            // Tasneem move, step 2a: the company facts (Website Content → Company profile).
+            'company' => $this->companyProfile(),
             // What the product page says about the warranty and who supports it (the same wording on every product).
             'warranty' => [
                 'manufacturer' => $this->text($setting->translated('warranty_manufacturer_text')),
@@ -96,6 +104,79 @@ final class StorefrontWebsiteContent
             ->take(self::MAX_CONTACT_LINES)
             ->values()
             ->all();
+    }
+
+    /**
+     * The registered name, offices, registration numbers, more e-mail addresses and the map (Tasneem move, step 2a).
+     * A list item without its required text is dropped; empty lists come back as [].
+     *
+     * @return array<string, mixed>
+     */
+    public function companyProfile(): array
+    {
+        $setting = $this->setting;
+
+        return [
+            'legal_name' => $this->text($setting->legal_name),
+            'offices' => $this->items($setting->offices, self::MAX_OFFICES, fn (array $item): ?array => ($name = TranslatedText::of($item, 'name')) === null ? null : [
+                'key' => $this->key($item['key'] ?? null),
+                'name' => $name,
+                'title' => TranslatedText::of($item, 'title'),
+                'address' => TranslatedText::of($item, 'address'),
+                'short_address' => TranslatedText::of($item, 'short_address'),
+                'map_url' => $this->link($item['map_url'] ?? null),
+            ]),
+            'registrations' => $this->items($setting->registration_details, self::MAX_REGISTRATION_DETAILS, fn (array $item): ?array => ($label = TranslatedText::of($item, 'label')) === null || ($value = $this->text(is_string($item['value'] ?? null) ? $item['value'] : null)) === null ? null : [
+                'key' => $this->key($item['key'] ?? null),
+                'label' => $label,
+                'value' => $value,
+                'valid_until' => TranslatedText::of($item, 'valid_until'),
+                'document_url' => $this->link($item['document_url'] ?? null, allowPath: true),
+            ]),
+            'emails' => $this->items($setting->contact_emails, self::MAX_CONTACT_EMAILS, fn (array $item): ?array => ! filter_var(trim((string) ($item['email'] ?? '')), FILTER_VALIDATE_EMAIL) ? null : [
+                'label' => TranslatedText::of($item, 'label'),
+                'email' => trim((string) $item['email']),
+            ]),
+            'map' => [
+                'embed_url' => $this->link($setting->google_maps_embed_url),
+                'latitude' => $setting->geo_latitude !== null ? (float) $setting->geo_latitude : null,
+                'longitude' => $setting->geo_longitude !== null ? (float) $setting->geo_longitude : null,
+            ],
+        ];
+    }
+
+    /**
+     * @param  callable(array<string, mixed>): ?array<string, mixed>  $map
+     * @return list<array<string, mixed>>
+     */
+    private function items(mixed $items, int $max, callable $map): array
+    {
+        return collect(is_array($items) ? $items : [])
+            ->filter(fn ($item): bool => is_array($item))
+            ->map($map)
+            ->filter()
+            ->take($max)
+            ->values()
+            ->all();
+    }
+
+    private function key(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return preg_match('/^[a-z0-9_]{1,40}$/', $value) === 1 ? $value : null;
+    }
+
+    /** An http(s) link, or with $allowPath also a path on the website ("/images/x.jpg"); anything else is dropped. */
+    private function link(mixed $value, bool $allowPath = false): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        if ($allowPath && str_starts_with($value, '/') && ! str_starts_with($value, '//')) {
+            return $value;
+        }
+
+        return preg_match('#^https?://\S+$#i', $value) === 1 ? $value : null;
     }
 
     /** @return list<array{title: string, description: ?string}> */

@@ -31,6 +31,8 @@ class StorefrontTestimonial extends Model
         'author_role',
         'author_company',
         'photo',
+        'rating',
+        'source',
         'translations',
         'sort_order',
         'is_active',
@@ -38,5 +40,26 @@ class StorefrontTestimonial extends Model
 
     protected $casts = [
         'translations' => 'json:unicode',
+        'rating' => 'integer',
     ];
+
+    /**
+     * Who wrote it (Tasneem move, step 2a): staff, or a visitor through the website's review form
+     * (`POST /api/v1/storefront/testimonials`). A visitor's one starts switched off; turning it on is the approval.
+     */
+    public const SOURCE_STAFF = 'staff';
+
+    public const SOURCE_VISITOR = 'visitor';
+
+    public const SOURCES = [
+        self::SOURCE_STAFF => 'Staff',
+        self::SOURCE_VISITOR => 'Website visitor',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (StorefrontTestimonial $testimonial): void {
+            $testimonial->source ??= self::SOURCE_STAFF;
+        });
+    }
 }
