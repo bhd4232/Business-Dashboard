@@ -99,6 +99,10 @@ import com.zamzamint.ims.ui.staff.StaffEmailSmsScreen
 import com.zamzamint.ims.ui.staff.StaffResellersScreen
 import com.zamzamint.ims.ui.staff.StaffOrdersScreen
 import com.zamzamint.ims.ui.staff.StaffPillNav
+import com.zamzamint.ims.ui.manager.ManagerDest
+import com.zamzamint.ims.ui.manager.ManagerHomeScreen
+import com.zamzamint.ims.ui.manager.ManagerMenuScreen
+import com.zamzamint.ims.ui.manager.ManagerSoonScreen
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -221,6 +225,10 @@ private object Routes {
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
     const val Staff = "staff"
+    // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
+    const val Manager = "manager"
+    const val ManagerMenu = "manager/menu"
+    const val ManagerSoon = "manager/soon/{dest}"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -340,6 +348,14 @@ private val staffImsTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
+// Manager portal bar (plan §3): Home · Sales · Stock · Dues · Menu, as the web's phone tab bar
+// (TradeNavigation::layout()). Only pages built in this app show (ManagerPages.built): M1 has Home
+// and Menu; M2 adds Sales, Stock and Dues between them, each only with its trade.* permission.
+private val managerTabs = listOf(
+    Tab(Routes.Manager, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.ManagerMenu, R.string.mgr_nav_menu, Icons.Outlined.GridView),
+)
+
 private val staffErpTabs = listOf(
     Tab(Routes.Staff, R.string.nav_home, Icons.Outlined.Home),
     Tab(Routes.Notifications, R.string.nav_notifications, Icons.Outlined.Notifications),
@@ -391,6 +407,8 @@ fun ImsApp() {
         officeMode = if (s.user.isOwner) OfficeMode.Owner else OfficeMode.Staff
         val home = when {
             s.user.role == AppRole.Investor -> Routes.Investor
+            // A Trade-only role: the Manager portal (never the executive / staff switch).
+            s.user.isManager -> Routes.Manager
             officeMode == OfficeMode.Owner -> Routes.Ceo
             else -> Routes.Staff
         }
@@ -404,6 +422,17 @@ fun ImsApp() {
         officeMode = if (officeMode == OfficeMode.Owner) OfficeMode.Staff else OfficeMode.Owner
         val home = if (officeMode == OfficeMode.Owner) Routes.Ceo else Routes.Staff
         nav.navigate(home) { popUpTo(0) { inclusive = true } }
+    }
+
+    // Where a Manager-portal button leads: bar pages as tabs, the rest on top; a page of a
+    // later phase opens the "being built" page (ManagerPages.built says what exists).
+    fun openManager(dest: ManagerDest) {
+        when (dest) {
+            ManagerDest.Home -> nav.goTab(Routes.Manager, Routes.Manager)
+            ManagerDest.Menu -> nav.goTab(Routes.ManagerMenu, Routes.Manager)
+            ManagerDest.Profile -> nav.navigate(Routes.Profile)
+            else -> nav.navigate("manager/soon/${dest.name}")
+        }
     }
 
     fun signOut() {
@@ -435,6 +464,7 @@ fun ImsApp() {
         null -> emptyList()
         else -> when {
             u.role == AppRole.Investor -> investorTabs
+            u.isManager -> managerTabs
             officeMode == OfficeMode.Owner && u.canOpenExecutive -> ownerTabs
             u.hasImsAccess -> staffImsTabs
             else -> staffErpTabs
@@ -531,6 +561,7 @@ fun ImsApp() {
                             SampleSide.Ceo -> SampleData.ceoUser
                             SampleSide.Staff -> SampleData.staffUser
                             SampleSide.Investor -> SampleData.investorUser
+                            SampleSide.Manager -> SampleData.managerUser
                         }
                         open(Session("", user, sample = true))
                     },
@@ -629,6 +660,19 @@ fun ImsApp() {
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                     }
                 }
+            }
+            composable(Routes.Manager) {
+                val s = session ?: return@composable
+                ManagerHomeScreen(s, load = { companyId -> repo.tradeHome(s, companyId) }, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerMenu) {
+                val s = session ?: return@composable
+                ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::signOut)
+            }
+            composable(Routes.ManagerSoon) { e ->
+                val s = session ?: return@composable
+                val dest = ManagerDest.entries.firstOrNull { it.name == e.arguments?.getString("dest") } ?: ManagerDest.Home
+                ManagerSoonScreen(s, dest, onBack = back)
             }
             composable(Routes.Investment) {
                 val s = session ?: return@composable

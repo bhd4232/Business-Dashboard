@@ -24,7 +24,7 @@
 
 | Method | Path | কাজ | ফেজ |
 |---|---|---|---|
-| POST | `auth/login` | {login, password, device_name} → {token, user{id,name,role}} | ১ |
+| POST | `auth/login` | {login, password, device_name} → {token, user{id,name,role,portal,…}}; `portal` = `manager` (শুধু `trade.*` রোল, Trade Portal company আছে — Manager portal), `owner` (Super Admin) বা `staff` (2026-12-11; `is_owner` আগের মতোই থাকে)। Manager শুধু `office/trade/*` খুলতে পারেন, অন্য সব office route-এ 403 `manager_portal_only` | ১ |
 | GET | `auth/code-options` | {sms, email}: ERP এখন কোন পথে কোড পাঠাতে পারে ✅ | ১ |
 | POST | `auth/code/send` | {phone} → SMS-এ sign-in কোড (ফোন মিলুক বা না মিলুক, উত্তর একই) ✅ | ১ |
 | POST | `auth/code/verify` | {phone, code, device_name} → token ✅ | ১ |
@@ -35,6 +35,7 @@
 | GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা; `todo` (যোগফল) আর `todo_by_company` (company ধরে, `office/todo`-র `by_company`-র মতো, 2026-12-10) | ১ |
+| GET | `office/trade/home?company=` | Manager portal Home (M1, 2026-12-11): the web Trade Home (`TradePortalHome`) for one Trade Portal company — `greeting`, `quick`, `can`, `sales`, `dues`, `low_stock`, `open_lcs`, `money` (only with `trade.cashbook`), `companies` for the tabs. `trade.access`; company outside `TradePortalCompanies::for()` → 404. Every `office/trade/*` endpoint uses the guard `Concerns\OpensTradeCompany` | ✅ M1 |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | POST | `join/info`, `join/code/send`, `join/code/verify`, `join/complete` | C6 invite-link join (no sign-in; token in the body) | — |
 | GET / POST / DELETE | `profile/photo` | the person's own picture (C10); POST is multipart `photo` | ১ |

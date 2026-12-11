@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
@@ -266,6 +267,13 @@ Route::prefix('v1/app')
             Route::post('warehouse/shipments/{company}/{shipment}/status', [MobileAppOfficeWarehouseController::class, 'shipmentStatus'])->whereNumber(['company', 'shipment'])->middleware('throttle:30,1');
             Route::post('warehouse/containers/{company}/{container}/status', [MobileAppOfficeWarehouseController::class, 'containerStatus'])->whereNumber(['company', 'container'])->middleware('throttle:30,1');
             Route::get('warehouse/suppliers', [MobileAppOfficeWarehouseController::class, 'suppliers']);
+
+            // Manager portal (owner 2026-12-11, docs/mobile-app/MANAGER-PORTAL-PLAN.md): the web Trade Portal
+            // in the app. Same trade.* permission as each web page, a Trade Portal company only. A Trade-only
+            // user reaches nothing else under office/* (AuthenticateMobileApp).
+            Route::prefix('trade')->group(function (): void {
+                Route::get('home', [MobileAppOfficeTradeController::class, 'home']);
+            });
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);

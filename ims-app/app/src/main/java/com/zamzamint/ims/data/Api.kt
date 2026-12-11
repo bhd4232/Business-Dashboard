@@ -50,13 +50,77 @@ data class AppUser(
     @SerialName("has_ims_access") val hasImsAccess: Boolean = true,
     val permissions: List<String> = emptyList(),
     val companies: List<CompanyRef> = emptyList(),
+    /** Which side opens: "manager" (Trade-only role), "owner" or "staff"; null from servers before 2026-12-11. */
+    val portal: String? = null,
 ) {
+    /** The Manager portal (MANAGER-PORTAL-PLAN.md): a Trade-only role; [companies] are its Trade Portal companies. */
+    val isManager: Boolean get() = role == AppRole.Office && portal == "manager"
+
     /** Whether this account may open the 3D Executive Command Center and IMS office screens. */
-    val canOpenExecutive: Boolean get() = role == AppRole.Office && (isOwner || hasImsAccess)
+    val canOpenExecutive: Boolean get() = role == AppRole.Office && !isManager && (isOwner || hasImsAccess)
 
     fun hasPermission(permission: String): Boolean =
         isOwner || permissions.contains("*") || permissions.contains(permission)
 }
+
+// ---------------------------------------------------------------- Manager portal (Trade Home)
+
+/** What the person may open, the same "trade.*" checks as the web Trade pages. */
+@Serializable
+data class TradeCan(
+    val sales: Boolean = false,
+    val dues: Boolean = false,
+    val stock: Boolean = false,
+    val purchases: Boolean = false,
+    val lc: Boolean = false,
+    val cashbook: Boolean = false,
+)
+
+@Serializable
+data class TradeSalesCard(val total: String = "0.00", val count: Int = 0)
+
+@Serializable
+data class TradeDueRow(val name: String, val due: String)
+
+@Serializable
+data class TradeDuesCard(val total: String = "0.00", val count: Int = 0, val customers: List<TradeDueRow> = emptyList())
+
+@Serializable
+data class TradeLowRow(val name: String, val stock: String, val reorder: String)
+
+@Serializable
+data class TradeLowStockCard(val count: Int = 0, val products: List<TradeLowRow> = emptyList())
+
+@Serializable
+data class TradeLcRow(val lc: String, val supplier: String? = null, val date: String? = null, val stage: String = "")
+
+@Serializable
+data class TradeLcCard(val count: Int = 0, val files: List<TradeLcRow> = emptyList())
+
+@Serializable
+data class TradeMoneyCard(val cash: String = "0.00", val bank: String = "0.00", val total: String = "0.00", val accounts: Int = 0)
+
+/**
+ * GET office/trade/home: the web Trade Home (TradePortalHome) for one company. A card that
+ * could not be built is null; [money] only when [moneyShown] (trade.cashbook).
+ */
+@Serializable
+data class TradeHome(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String,
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val greeting: String = "",
+    val name: String = "",
+    val can: TradeCan = TradeCan(),
+    val quick: List<String> = emptyList(),
+    val sales: TradeSalesCard? = null,
+    val dues: TradeDuesCard? = null,
+    @SerialName("low_stock") val lowStock: TradeLowStockCard? = null,
+    @SerialName("open_lcs") val openLcs: TradeLcCard? = null,
+    @SerialName("money_shown") val moneyShown: Boolean = false,
+    val money: TradeMoneyCard? = null,
+)
 
 @Serializable
 data class LoginRequest(
@@ -1532,6 +1596,10 @@ interface ImsApi {
 
     @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/reject")
     suspend fun rejectResellerPayout(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    // Manager portal (MANAGER-PORTAL-PLAN.md): the web Trade Portal under office/trade/....
+    @GET("api/v1/app/office/trade/home")
+    suspend fun tradeHome(@Query("company") companyId: Long? = null): TradeHome
 
     // Warehouse (W1–W6)
     @GET("api/v1/app/office/warehouse/home")

@@ -27,7 +27,7 @@ private val Context.sessionStore by preferencesDataStore(name = "session")
 enum class OfficeMode { Owner, Staff }
 
 /** Sample preview roles for debug builds only. */
-enum class SampleSide { Ceo, Staff, Investor }
+enum class SampleSide { Ceo, Staff, Investor, Manager }
 
 /** Who is signed in. `sample` is true only for the debug-build sample preview. */
 data class Session(val token: String, val user: AppUser, val sample: Boolean = false)
@@ -771,6 +771,10 @@ class Repository(private val context: Context) {
     suspend fun downloadOfficeDocument(session: Session, doc: DocumentRow): File = downloadDocument(session, doc, office = true)
 
     // ---- Warehouse (W1–W6) ----
+    // ---- Manager portal (MANAGER-PORTAL-PLAN.md) ----
+    suspend fun tradeHome(session: Session, companyId: Long? = null): TradeHome =
+        if (session.sample) SampleData.tradeHome(companyId) else call { it.tradeHome(companyId) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1061,6 +1065,50 @@ object SampleData {
         companies = listOf(CompanyRef(1, "Sample Company")),
     )
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
+
+    /** Manager portal sample: a Trade-only role in two Trade Portal companies. */
+    val managerUser = AppUser(
+        id = 0,
+        name = "Sample Manager",
+        role = AppRole.Office,
+        isOwner = false,
+        erpRole = "trade_owner",
+        hasImsAccess = false,
+        permissions = listOf(
+            "trade.access", "trade.profile.manage", "trade.sales", "trade.purchases", "trade.stock", "trade.dues",
+            "trade.import", "trade.cashbook", "trade.lc", "trade.reports", "trade.landed_cost", "trade.money_accounts",
+        ),
+        companies = listOf(CompanyRef(1, "Sample Trade Co"), CompanyRef(2, "Second Trade Co")),
+        portal = "manager",
+    )
+
+    /** Example Trade Home figures (clearly sample names); the second company is quieter. */
+    fun tradeHome(companyId: Long?): TradeHome {
+        val second = companyId == 2L
+        return TradeHome(
+            companyId = if (second) 2 else 1,
+            companyName = if (second) "Second Trade Co" else "Sample Trade Co",
+            companies = managerUser.companies,
+            greeting = "Good morning",
+            name = managerUser.name,
+            can = TradeCan(sales = true, dues = true, stock = true, purchases = true, lc = true, cashbook = true),
+            quick = listOf("new_challan", "receive_money", "goods_in", "new_item"),
+            sales = if (second) TradeSalesCard("0.00", 0) else TradeSalesCard("485000.00", 3),
+            dues = if (second) TradeDuesCard("0.00", 0) else TradeDuesCard(
+                "1250000.00", 3,
+                listOf(TradeDueRow("Sample Knit Ltd.", "600000.00"), TradeDueRow("Example Textile", "450000.00"), TradeDueRow("Demo Garments", "200000.00")),
+            ),
+            lowStock = if (second) TradeLowStockCard(0) else TradeLowStockCard(
+                2, listOf(TradeLowRow("Sample circular knitting machine", "1.00", "2.00"), TradeLowRow("Example needle set", "4.00", "10.00")),
+            ),
+            openLcs = if (second) TradeLcCard(0) else TradeLcCard(
+                2,
+                listOf(TradeLcRow("LC-SAMPLE-167", "Sample Machinery Co.", "02/12/2026", "Shipped (invoice received)"), TradeLcRow("LC-SAMPLE-163", "Example Parts Ltd.", "20/11/2026", "LC opened")),
+            ),
+            moneyShown = true,
+            money = if (second) TradeMoneyCard(accounts = 0) else TradeMoneyCard("85000.00", "1915000.00", "2000000.00", 3),
+        )
+    }
     // The to-do lines match the sample lists they open (1 money, 1 KYC, 2 proposals, 2 payouts,
     // 1 capital return, 2 support, 2 requests); the pending count is their sum, as on the server.
     private fun daysAgo(days: Long) = java.time.LocalDate.now().minusDays(days).toString() + "T10:00:00+06:00"

@@ -68,7 +68,7 @@ Bottom bar (Staff `StaffPillNav`), the same daily pages as the web's phone tab b
 
 | Phase | Contents | Done when |
 |---|---|---|
-| **M1** | Sign-in change (§2) + `portal` field; app routing; Manager shell (bottom bar, Menu with only the tiles whose pages exist); Home (API + screen); company tabs when the user has more than one Trade company; sample mode. | A Trade-only user signs in and lands on Manager Home; other staff/CEO/investor unchanged; the tests in §4 pass. |
+| **M1** ✅ 2026-12-11 | Sign-in change (§2) + `portal` field; app routing; Manager shell (bottom bar, Menu with only the tiles whose pages exist); Home (API + screen); company tabs when the user has more than one Trade company; sample mode. | A Trade-only user signs in and lands on Manager Home; other staff/CEO/investor unchanged; the tests in §4 pass. |
 | **M2** | Sales (challans incl. print/share, receive money, serials, cancel), Dues, Stock. | Every action of the three web pages works from the app. |
 | **M3** | Imports: Goods in + the journey (CEO Warehouse layout, Staff look), LC files + 5 papers + scans, Landed cost incl. bank rate, Serial numbers. | Same. |
 | **M4** | Cash and bank accounts, Cash book (+4 actions), Balance sheet, Reports (9, PDF/Excel). | Same. |
