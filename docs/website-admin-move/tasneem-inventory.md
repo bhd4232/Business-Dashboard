@@ -62,8 +62,8 @@ models, no foreign keys. Language twins are Bangla only (`_bn` / `Bn`); Chinese 
 
 ## 3. Where the public pages read
 
-Machines: DB + 52 static (`lib/machines-data.ts`). Categories: static + DB. Blog: static flagships + DB + 47 static
-(`lib/blog-data.ts`). Reviews: DB approved, static fallback. Verified reviews: 3 static + DB. Gallery: DB. Portal: DB
+Machines: DB + static (`lib/machines-data.ts`; 21 not in the DB per the export's static-only run). Categories: static + DB. Blog: static flagships + DB + static
+(`lib/blog-data.ts`; 88 not in the DB per the export). Reviews: DB approved, static fallback. Verified reviews: static (1 per the export) + DB. Gallery: DB. Portal: DB
 settings + `lib/portal-content.ts`. Everything else hardcoded.
 
 ## 4. Customer accounts
@@ -84,3 +84,7 @@ BIN/ETIN/trade licence, hours), `lib/management.ts` (team), `lib/faq-data.ts`, `
 
 `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`/`APP_URL`, `ADMIN_*`, `SETUP_SECRET`, `SMTP_*`, `ERP_BASE_URL`,
 `ERP_API_KEY`, `ERP_WEBHOOK_SECRET`, `DEEPSEEK_*`, `BLOG_PUBLISH_API_KEY`, `BLOG_AUTOMATION_SECRET`, `UPLOADS_DIR`.
+
+## 7. Export (step 2c part 1, 2026-12-11)
+
+`scripts/export-for-erp.ts` on `feature/erp-backend` (format: `docs/erp-export-format.md` in the website repo) writes `tasneem-export.json` with `tables` (every Prisma table except Admin; tokens never, password hashes only with `--with-accounts`) plus the hardcoded content: `staticMachines`, `staticCategories`, `staticBlogPosts`, `staticVerifiedReviews`, `gallerySeed`, `blogCovers`, `companyInfo`, `managementTeam`, `navLinks`, `faq`, `portalContent`, `hardcodedRedirects`, `files`, `missingFiles`. Not exported yet: Chinese content, district pages, ~60 SEO landing pages, files on other hosts.
