@@ -7,6 +7,7 @@ use App\Filament\Trade\Resources\StockItems\Pages\EditStockItem;
 use App\Filament\Trade\Resources\StockItems\Pages\ListStockItems;
 use App\Filament\Trade\TradeErrors;
 use App\Models\Product;
+use App\Services\TradeStockService;
 use App\Support\ImsNumbers;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -22,7 +23,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 
 /**
  * Stock in the Trade Portal: every item (machine or part) with how many are
@@ -129,7 +129,7 @@ class StockItemResource extends Resource
                 TextInput::make('reason')->label(__('Why'))->placeholder(__('e.g. counted the shelf'))->required()->maxLength(255),
             ])
             ->action(function (Product $record, array $data, Action $action): void {
-                TradeErrors::attempt(fn () => $record->setStockFromProductForm((int) $data['stock'], reason: (string) $data['reason'], note: __('Stock count corrected in the Trade Portal')))
+                TradeErrors::attempt(fn () => app(TradeStockService::class)->correctCount($record, (int) $data['stock'], (string) $data['reason']))
                     ? Notification::make()->title(__('Stock corrected'))->success()->send()
                     : $action->halt();
             });
@@ -138,16 +138,7 @@ class StockItemResource extends Resource
     /** A SKU for an item added in the portal: from its name, made unique. */
     public static function skuFor(string $name): string
     {
-        $base = 'TRD-'.(Str::upper(Str::limit(Str::slug($name), 40, '')) ?: 'ITEM');
-        $sku = $base;
-        $suffix = 2;
-
-        while (Product::query()->withoutGlobalScopes()->where('sku', $sku)->exists()) {
-            $sku = "{$base}-{$suffix}";
-            $suffix++;
-        }
-
-        return $sku;
+        return app(TradeStockService::class)->skuFor($name);
     }
 
     public static function getPages(): array

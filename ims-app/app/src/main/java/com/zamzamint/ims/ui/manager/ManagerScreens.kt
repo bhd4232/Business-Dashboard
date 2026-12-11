@@ -112,10 +112,13 @@ enum class ManagerDest {
 /**
  * Which Manager pages exist in this build (plan §6). A bottom-bar tab, a Menu tile and a
  * card's "see all" appear only for these; each later phase adds its pages here.
- * M1: Home and Menu only.
+ * M1: Home and Menu. M2: Sales (+ New challan), Stock (+ New item), Dues (+ Receive money).
  */
 object ManagerPages {
-    val built: Set<ManagerDest> = setOf(ManagerDest.Home, ManagerDest.Menu, ManagerDest.Profile)
+    val built: Set<ManagerDest> = setOf(
+        ManagerDest.Home, ManagerDest.Menu, ManagerDest.Profile,
+        ManagerDest.Sales, ManagerDest.NewChallan, ManagerDest.Stock, ManagerDest.NewItem, ManagerDest.Dues, ManagerDest.ReceiveMoney,
+    )
 
     fun isBuilt(dest: ManagerDest): Boolean = dest in built
 
@@ -203,12 +206,13 @@ fun ManagerHomeScreen(
     onSignedOut: () -> Unit,
     onOpen: (ManagerDest) -> Unit,
 ) {
-    var companyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The company tab is shared with the Sales, Stock and Dues pages (ManagerCompany).
+    val companyId = ManagerCompany.selected
     StaffBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             ManagerTopBar(session) { onOpen(ManagerDest.Profile) }
             Loadable(load = { load(companyId) }, onSignedOut = onSignedOut, reloadKey = companyId ?: 0L) { home ->
-                ManagerHomeBody(session, home, onCompany = { companyId = it }, onOpen = onOpen)
+                ManagerHomeBody(session, home, onCompany = { ManagerCompany.selected = it }, onOpen = onOpen)
             }
         }
     }

@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Trade;
 
-use App\Filament\Trade\Pages\BusinessProfile;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryChallan;
-use App\Support\CompanyMedia;
+use App\Services\DeliveryChallanService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -23,16 +22,10 @@ class TradeChallanPrintController extends Controller
     {
         abort_unless($request->user()?->hasPermission('trade.sales'), 403);
 
-        $challan = DeliveryChallan::query()->with(['items', 'customer', 'serials'])->findOrFail($challan);
-        $company = $challan->company;
+        $challan = DeliveryChallan::query()->findOrFail($challan);
 
         app()->setLocale('en');
 
-        return view('trade.challan-print', [
-            'challan' => $challan,
-            'company' => $company,
-            'letterhead' => filled($company?->letterhead_path) ? CompanyMedia::publicUrl($company->letterhead_path, $company) : null,
-            'terms' => trim((string) data_get($company?->settings, BusinessProfile::CHALLAN_TERMS_SETTING, '')),
-        ]);
+        return view('trade.challan-print', app(DeliveryChallanService::class)->printData($challan));
     }
 }

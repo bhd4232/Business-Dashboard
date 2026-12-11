@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeSalesController as MobileAppOfficeTradeSalesController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
@@ -273,6 +274,25 @@ Route::prefix('v1/app')
             // user reaches nothing else under office/* (AuthenticateMobileApp).
             Route::prefix('trade')->group(function (): void {
                 Route::get('home', [MobileAppOfficeTradeController::class, 'home']);
+                // M2: Sales (challans), Dues, Stock — the web Trade pages' actions, through the same services.
+                // The group's throttle counts on the same key, so the limits here are loose; the live total
+                // (preview) has only the group's.
+                Route::get('challans', [MobileAppOfficeTradeSalesController::class, 'challans']);
+                Route::get('challans/new', [MobileAppOfficeTradeSalesController::class, 'challanForm']);
+                Route::post('challans/preview', [MobileAppOfficeTradeSalesController::class, 'challanPreview']);
+                Route::post('challans/{company}', [MobileAppOfficeTradeSalesController::class, 'challanStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('challans/{company}/{challan}', [MobileAppOfficeTradeSalesController::class, 'challan'])->whereNumber(['company', 'challan']);
+                Route::post('challans/{company}/{challan}/receive', [MobileAppOfficeTradeSalesController::class, 'challanReceive'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::post('challans/{company}/{challan}/serials', [MobileAppOfficeTradeSalesController::class, 'challanSerials'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::post('challans/{company}/{challan}/cancel', [MobileAppOfficeTradeSalesController::class, 'challanCancel'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::get('challans/{company}/{challan}/pdf', [MobileAppOfficeTradeSalesController::class, 'challanPdf'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::get('dues', [MobileAppOfficeTradeSalesController::class, 'dues']);
+                Route::get('dues/{company}/{customer}', [MobileAppOfficeTradeSalesController::class, 'dueOptions'])->whereNumber(['company', 'customer']);
+                Route::post('dues/{company}/{customer}/receive', [MobileAppOfficeTradeSalesController::class, 'dueReceive'])->whereNumber(['company', 'customer'])->middleware('throttle:60,1');
+                Route::get('stock', [MobileAppOfficeTradeSalesController::class, 'stock']);
+                Route::post('stock/{company}', [MobileAppOfficeTradeSalesController::class, 'stockStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('stock/{company}/{product}/update', [MobileAppOfficeTradeSalesController::class, 'stockUpdate'])->whereNumber(['company', 'product'])->middleware('throttle:60,1');
+                Route::post('stock/{company}/{product}/correct', [MobileAppOfficeTradeSalesController::class, 'stockCorrect'])->whereNumber(['company', 'product'])->middleware('throttle:60,1');
             });
 
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {

@@ -55,6 +55,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.AppUser
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.SampleData
@@ -99,7 +100,16 @@ import com.zamzamint.ims.ui.staff.StaffEmailSmsScreen
 import com.zamzamint.ims.ui.staff.StaffResellersScreen
 import com.zamzamint.ims.ui.staff.StaffOrdersScreen
 import com.zamzamint.ims.ui.staff.StaffPillNav
+import com.zamzamint.ims.ui.manager.ManagerChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerCompany
 import com.zamzamint.ims.ui.manager.ManagerDest
+import com.zamzamint.ims.ui.manager.ManagerDuesScreen
+import com.zamzamint.ims.ui.manager.ManagerIcons
+import com.zamzamint.ims.ui.manager.ManagerIntent
+import com.zamzamint.ims.ui.manager.ManagerNewChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerPages
+import com.zamzamint.ims.ui.manager.ManagerSalesScreen
+import com.zamzamint.ims.ui.manager.ManagerStockScreen
 import com.zamzamint.ims.ui.manager.ManagerHomeScreen
 import com.zamzamint.ims.ui.manager.ManagerMenuScreen
 import com.zamzamint.ims.ui.manager.ManagerSoonScreen
@@ -229,6 +239,11 @@ private object Routes {
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
     const val ManagerSoon = "manager/soon/{dest}"
+    const val ManagerSales = "manager/sales"
+    const val ManagerStock = "manager/stock"
+    const val ManagerDues = "manager/dues"
+    const val ManagerNewChallan = "manager/challan/new"
+    const val ManagerChallan = "manager/challan/{company}/{id}"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -349,10 +364,13 @@ private val staffImsTabs = listOf(
 )
 
 // Manager portal bar (plan §3): Home · Sales · Stock · Dues · Menu, as the web's phone tab bar
-// (TradeNavigation::layout()). Only pages built in this app show (ManagerPages.built): M1 has Home
-// and Menu; M2 adds Sales, Stock and Dues between them, each only with its trade.* permission.
-private val managerTabs = listOf(
+// (TradeNavigation::layout()). Only pages built in this app show (ManagerPages.built), each only
+// with its trade.* permission (the web page's canAccess()).
+private fun managerTabs(user: AppUser): List<Tab> = listOfNotNull(
     Tab(Routes.Manager, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.ManagerSales, R.string.mgr_nav_sales, ManagerIcons.Sales).takeIf { ManagerPages.canOpen(user, ManagerDest.Sales) },
+    Tab(Routes.ManagerStock, R.string.mgr_nav_stock, ManagerIcons.Stock).takeIf { ManagerPages.canOpen(user, ManagerDest.Stock) },
+    Tab(Routes.ManagerDues, R.string.mgr_nav_dues, ManagerIcons.Dues).takeIf { ManagerPages.canOpen(user, ManagerDest.Dues) },
     Tab(Routes.ManagerMenu, R.string.mgr_nav_menu, Icons.Outlined.GridView),
 )
 
@@ -404,6 +422,8 @@ fun ImsApp() {
         session = s
         pending = 0
         unread = 0
+        // The Manager pages open on the new person's default Trade company.
+        ManagerCompany.selected = null
         officeMode = if (s.user.isOwner) OfficeMode.Owner else OfficeMode.Staff
         val home = when {
             s.user.role == AppRole.Investor -> Routes.Investor
@@ -431,6 +451,16 @@ fun ImsApp() {
             ManagerDest.Home -> nav.goTab(Routes.Manager, Routes.Manager)
             ManagerDest.Menu -> nav.goTab(Routes.ManagerMenu, Routes.Manager)
             ManagerDest.Profile -> nav.navigate(Routes.Profile)
+            ManagerDest.Sales -> nav.goTab(Routes.ManagerSales, Routes.Manager)
+            ManagerDest.Stock -> nav.goTab(Routes.ManagerStock, Routes.Manager)
+            ManagerDest.Dues -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewChallan -> nav.navigate(Routes.ManagerNewChallan)
+            // Home's "Receive money" opens the Dues page, as on the web (Home::quickActions()).
+            ManagerDest.ReceiveMoney -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewItem -> {
+                ManagerIntent.newItem = true
+                nav.goTab(Routes.ManagerStock, Routes.Manager)
+            }
             else -> nav.navigate("manager/soon/${dest.name}")
         }
     }
@@ -464,7 +494,7 @@ fun ImsApp() {
         null -> emptyList()
         else -> when {
             u.role == AppRole.Investor -> investorTabs
-            u.isManager -> managerTabs
+            u.isManager -> managerTabs(u)
             officeMode == OfficeMode.Owner && u.canOpenExecutive -> ownerTabs
             u.hasImsAccess -> staffImsTabs
             else -> staffErpTabs
@@ -668,6 +698,34 @@ fun ImsApp() {
             composable(Routes.ManagerMenu) {
                 val s = session ?: return@composable
                 ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::signOut)
+            }
+            composable(Routes.ManagerSales) {
+                val s = session ?: return@composable
+                ManagerSalesScreen(
+                    s, repo, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/challan/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerNewChallan) },
+                )
+            }
+            composable(Routes.ManagerNewChallan) {
+                val s = session ?: return@composable
+                ManagerNewChallanScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved challan opens in place of the form (as the web's redirect to its page).
+                    nav.navigate("manager/challan/$company/$id") { popUpTo(Routes.ManagerNewChallan) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerChallan, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerChallanScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerStock) {
+                val s = session ?: return@composable
+                ManagerStockScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerDues) {
+                val s = session ?: return@composable
+                ManagerDuesScreen(s, repo, onSignedOut = ::signedOut)
             }
             composable(Routes.ManagerSoon) { e ->
                 val s = session ?: return@composable

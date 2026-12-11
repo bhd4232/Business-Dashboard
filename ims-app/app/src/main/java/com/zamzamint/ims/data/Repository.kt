@@ -775,6 +775,55 @@ class Repository(private val context: Context) {
     suspend fun tradeHome(session: Session, companyId: Long? = null): TradeHome =
         if (session.sample) SampleData.tradeHome(companyId) else call { it.tradeHome(companyId) }
 
+    // ---- Manager portal M2: Sales (challans), Dues, Stock. Sample mode reads sample lists and changes nothing.
+
+    suspend fun tradeChallans(session: Session, companyId: Long?, status: String, withDue: Boolean, q: String, page: Int): TradeChallanList =
+        if (session.sample) SampleData.tradeChallans(companyId, status, withDue, q)
+        else call { it.tradeChallans(companyId, status.takeIf { s -> s != "all" }, if (withDue) 1 else null, q.trim().ifBlank { null }, page) }
+
+    suspend fun tradeChallanForm(session: Session, companyId: Long?): TradeChallanForm =
+        if (session.sample) SampleData.tradeChallanForm(companyId) else call { it.tradeChallanForm(companyId) }
+
+    suspend fun tradeChallanPreview(session: Session, companyId: Long, body: TradeChallanBody): TradeChallanPreview =
+        if (session.sample) TradeChallanPreview() else call { it.tradeChallanPreview(companyId, body) }
+
+    suspend fun saveTradeChallan(session: Session, companyId: Long, body: TradeChallanBody): TradeChallanResponse =
+        if (session.sample) sampleRefused() else call { it.tradeChallanStore(companyId, body) }
+
+    suspend fun tradeChallan(session: Session, companyId: Long, id: Long): TradeChallan =
+        if (session.sample) SampleData.tradeChallan(companyId, id) else call { it.tradeChallan(companyId, id) }.challan
+
+    suspend fun receiveOnTradeChallan(session: Session, companyId: Long, id: Long, body: TradeReceiveBody): TradeChallanResponse =
+        if (session.sample) sampleRefused() else call { it.tradeChallanReceive(companyId, id, body) }
+
+    suspend fun setTradeChallanSerials(session: Session, companyId: Long, id: Long, serials: List<Long>): TradeChallanResponse =
+        if (session.sample) sampleRefused() else call { it.tradeChallanSerials(companyId, id, TradeSerialsBody(serials)) }
+
+    suspend fun cancelTradeChallan(session: Session, companyId: Long, id: Long, reason: String): TradeChallanResponse =
+        if (session.sample) sampleRefused() else call { it.tradeChallanCancel(companyId, id, TradeCancelBody(reason.trim())) }
+
+    suspend fun downloadTradeChallanPdf(session: Session, companyId: Long, id: Long, number: String): File =
+        savePdfResponse(session, "delivery-challan-${number.ifBlank { id.toString() }}.pdf") { it.tradeChallanPdf(companyId, id) }
+
+    suspend fun tradeDues(session: Session, companyId: Long?, q: String, page: Int): TradeDueList =
+        if (session.sample) SampleData.tradeDues(companyId, q) else call { it.tradeDues(companyId, q.trim().ifBlank { null }, page) }
+
+    suspend fun tradeDueOptions(session: Session, companyId: Long, customerId: Long): TradeDueOptions =
+        if (session.sample) SampleData.tradeDueOptions(customerId) else call { it.tradeDueOptions(companyId, customerId) }
+
+    suspend fun receiveTradeDue(session: Session, companyId: Long, customerId: Long, body: TradeReceiveBody): TradeDueReceived =
+        if (session.sample) sampleRefused() else call { it.tradeDueReceive(companyId, customerId, body) }
+
+    suspend fun tradeStock(session: Session, companyId: Long?, low: Boolean, q: String, page: Int): TradeStockList =
+        if (session.sample) SampleData.tradeStock(companyId, low, q) else call { it.tradeStock(companyId, if (low) 1 else null, q.trim().ifBlank { null }, page) }
+
+    suspend fun saveTradeItem(session: Session, companyId: Long, id: Long?, body: TradeItemBody): TradeStockSaved =
+        if (session.sample) sampleRefused()
+        else call { if (id == null) it.tradeStockStore(companyId, body) else it.tradeStockUpdate(companyId, id, body) }
+
+    suspend fun correctTradeStock(session: Session, companyId: Long, id: Long, body: TradeCorrectBody): TradeStockSaved =
+        if (session.sample) sampleRefused() else call { it.tradeStockCorrect(companyId, id, body) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1108,6 +1157,93 @@ object SampleData {
             moneyShown = true,
             money = if (second) TradeMoneyCard(accounts = 0) else TradeMoneyCard("85000.00", "1915000.00", "2000000.00", 3),
         )
+    }
+
+    // ---- Manager portal M2 samples (clearly sample names; the second company has none).
+
+    private fun tradeHead(companyId: Long?) = if (companyId == 2L) 2L to "Second Trade Co" else 1L to "Sample Trade Co"
+
+    private val sampleAccounts = listOf(TradeAccount(1, "Cash box"), TradeAccount(2, "Sample Bank A/C"))
+
+    private val sampleChallans = listOf(
+        TradeChallanRow(3, "028", "Sample Knit Ltd.", "2026-12-10", "10 Dec 2026", "1500000.00", "600000.00", "given"),
+        TradeChallanRow(2, "027", "Example Textile", "2026-12-04", "4 Dec 2026", "450000.00", "0.00", "given"),
+        TradeChallanRow(1, "026", "Demo Garments", "2026-11-28", "28 Nov 2026", "200000.00", "0.00", "cancelled"),
+    )
+
+    fun tradeChallans(companyId: Long?, status: String, withDue: Boolean, q: String): TradeChallanList {
+        val (id, name) = tradeHead(companyId)
+        val rows = if (id == 2L) emptyList() else sampleChallans
+            .filter { status == "all" || it.status == status }
+            .filter { !withDue || (it.status == "given" && (it.due.toBigDecimalOrNull()?.signum() ?: 0) > 0) }
+            .filter { q.isBlank() || it.buyerName.contains(q, true) || it.number.contains(q, true) }
+        return TradeChallanList(id, name, "BDT", managerUser.companies, rows)
+    }
+
+    fun tradeChallanForm(companyId: Long?): TradeChallanForm {
+        val (id, name) = tradeHead(companyId)
+        return TradeChallanForm(
+            id, name, "BDT", managerUser.companies, "029", java.time.LocalDate.now().toString(),
+            "Sample Manager", "Manager", "01700000000",
+            customers = listOf(TradeCustomerOption(1, "Sample Knit Ltd.", "01800000001", "Sample Road, Narayanganj"), TradeCustomerOption(2, "Example Textile")),
+            products = listOf(
+                TradeProductOption(1, "Sample circular knitting machine", "set", 3, "Sample circular knitting machine (3 set left)"),
+                TradeProductOption(2, "Example needle set", "pcs", 400, "Example needle set (400 pcs left)"),
+            ),
+            accounts = sampleAccounts,
+        )
+    }
+
+    fun tradeChallan(companyId: Long, id: Long): TradeChallan {
+        val row = sampleChallans.firstOrNull { it.id == id } ?: sampleChallans.first()
+        val cancelled = row.status == "cancelled"
+        return TradeChallan(
+            id = row.id, companyId = companyId, number = row.number, date = row.date, dateText = row.dateText, status = row.status,
+            cancelledText = if (cancelled) "Cancelled on 29 Nov 2026: Sample reason" else null,
+            buyerName = row.buyerName, buyerPhone = "01800000001", buyerAddress = "Sample Road, Narayanganj",
+            items = listOf(
+                TradeChallanItem("Sample circular knitting machine 34x72F", null, 2, "set", "750000.00", "1500000.00", "SN-SAMPLE-1, SN-SAMPLE-2"),
+                TradeChallanItem("Example side stand", "Given with the machine", 2, "set"),
+            ),
+            total = row.total,
+            payments = listOf(
+                TradeChallanPayment("advance", "2026-12-08", "8 Dec 2026", "Cash box · Sample note", "100000.00"),
+                TradeChallanPayment("received", "2026-12-10", "10 Dec 2026", "Cash box", "800000.00"),
+            ),
+            paidSoFar = "900000.00", dueNow = row.due, chequeNumber = "0000000", chequeBank = "Sample Bank", dueTerms = "Within the next 2 months.",
+            authorisedName = "Sample Manager", authorisedDesignation = "Manager", authorisedPhone = "01700000000",
+            can = TradeChallanCan(receive = !cancelled && row.due != "0.00", serials = !cancelled, cancel = !cancelled),
+            cancelWarning = if (cancelled) null else "The goods go back to stock and the due is removed. Money already received (৳ 9,00,000) stays recorded; give it back by hand if needed.",
+            serialOptions = if (cancelled) emptyList() else listOf(TradeSerialOption(1, "SN-SAMPLE-1 — Sample machine", true), TradeSerialOption(2, "SN-SAMPLE-2 — Sample machine", true), TradeSerialOption(3, "SN-SAMPLE-3 — Sample machine")),
+            accounts = sampleAccounts,
+        )
+    }
+
+    fun tradeDues(companyId: Long?, q: String): TradeDueList {
+        val (id, name) = tradeHead(companyId)
+        val rows = if (id == 2L) emptyList() else listOf(
+            TradeDueLine(1, "Sample Knit Ltd.", "01800000001", "600000.00"),
+            TradeDueLine(2, "Example Textile", null, "450000.00"),
+            TradeDueLine(3, "Demo Garments", "01800000003", "200000.00"),
+        ).filter { q.isBlank() || it.name.contains(q, true) || (it.phone ?: "").contains(q) }
+        return TradeDueList(id, name, "BDT", managerUser.companies, if (id == 2L) "0.00" else "1250000.00", rows, accounts = sampleAccounts)
+    }
+
+    fun tradeDueOptions(customerId: Long): TradeDueOptions = TradeDueOptions(
+        customerId, "Sample Knit Ltd.", "600000.00",
+        listOf(TradeAgainst("3", "Challan 028 (10 Dec 2026) — due ৳ 5,00,000"), TradeAgainst("old", "Old due — ৳ 1,00,000")),
+        sampleAccounts,
+    )
+
+    fun tradeStock(companyId: Long?, low: Boolean, q: String): TradeStockList {
+        val (id, name) = tradeHead(companyId)
+        val all = if (id == 2L) emptyList() else listOf(
+            TradeStockRow(2, "Example needle set", 4, "pcs", "12.00", "8.00", 10, null, isLow = true),
+            TradeStockRow(1, "Sample circular knitting machine", 1, "set", "750000.00", "600000.00", 2, "Sample details", isLow = true),
+            TradeStockRow(3, "Sample side stand", 12, "set", "0.00", "0.00", 2),
+        )
+        val rows = all.filter { !low || it.isLow }.filter { q.isBlank() || it.name.contains(q, true) }.sortedBy { it.name }
+        return TradeStockList(id, name, "BDT", managerUser.companies, all.count { it.isLow }, rows)
     }
     // The to-do lines match the sample lists they open (1 money, 1 KYC, 2 proposals, 2 payouts,
     // 1 capital return, 2 support, 2 requests); the pending count is their sum, as on the server.
