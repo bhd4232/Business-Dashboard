@@ -1371,4 +1371,15 @@
     <string name="settings_manage_profile">প্রোফাইল দেখুন</string>
     <string name="settings_password_security">পাসওয়ার্ড ও নিরাপত্তা</string>
     <string name="settings_app_version">অ্যাপের সংস্করণ</string>
+    <!-- Warehouse Center doors (owner 2026-12-11) -->
+    <string name="wh_door_stock">স্টক</string>
+    <string name="wh_door_stock_sub">গুদামে এখন কী কী আছে</string>
+    <string name="wh_door_purchasing">পারচেজ</string>
+    <string name="wh_door_purchasing_sub">কেনা, ইমপোর্ট, LC আর শিপিং</string>
+    <string name="wh_door_items">স্টকে %1$dটি পণ্য</string>
+    <string name="wh_door_low">%1$dটি কমে এসেছে</string>
+    <string name="wh_door_on_way">%1$dটি পথে আছে</string>
+    <string name="wh_door_at_port">%1$dটি বন্দরে</string>
+    <string name="wh_door_late">%1$dটি দেরিতে</string>
+    <string name="wh_door_open">খুলুন</string>
 </resources>
