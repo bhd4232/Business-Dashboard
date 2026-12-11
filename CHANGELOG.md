@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- **IMS app: plan for a Manager portal (the web Trade Portal inside the app).** Owner decisions 2026-12-11: a person with only Trade Portal permissions signs in on the same page and lands on their own Manager portal; every Trade Portal page comes in, drawn in the Staff look, with the import journey laid out like the CEO Warehouse. Plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md`, build prompt `docs/mobile-app/agent-prompts/G-manager-portal.md` (five phases). Documentation only; no code changed.
+
 ## [2.163.1] - 2026-12-10
 
 **Release type:** Patch/Fix Update

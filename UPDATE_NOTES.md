@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-11 (latest) — IMS app: Manager portal plan (Trade Portal inside the app)
+
+- **Reason:** Owner (Bangla): a portal in the app for the manager who runs the machine business; the whole web Trade Portal comes in, merged with the app's Warehouse journey; Staff look; Trade-only users land there from the one sign-in page. The planning session writes prompts only; coding goes to separate sessions.
+- **Files:** `docs/mobile-app/MANAGER-PORTAL-PLAN.md` (decisions, sign-in change, every Trade page with its web source, server and app rules, phases M1–M5), `docs/mobile-app/agent-prompts/G-manager-portal.md` (prompt for each phase session), `docs/mobile-app/CONTEXT.md` (decision line).
+- **Verification:** documentation only; checked against the code (`MobileAppStaffAccess`, `AuthController`, `TradeNavigation`, the Trade pages and resources, `OfficeWarehouseController`, `WarehouseScreens.kt`, `ui/staff/`).
+
+Commit status: committed and pushed on `feature/ims-app-manager-plan` (not on `main`).
+
 ## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.
