@@ -11,7 +11,7 @@ Owner actions after deploy: (1) press **Check payment and place order** again on
 Needs Bangla review: 1 new key ("The payment gateway could not be asked about this payment. Try again in a minute.").
 
 Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest`, `TranslationParityTest`, `InfoTip` (166 passed). Full suite: run before the push to `main`.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; the owner approved the push to `main` ("মেইনে পাঠাও", 2026-12-11) and it follows once the full suite passes on the tree merged with `origin/main` (v2.163.1 release cut).
 
 ## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
