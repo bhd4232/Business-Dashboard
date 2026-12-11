@@ -5,9 +5,9 @@ namespace App\Filament\Trade\Resources\StockItems\Pages;
 use App\Filament\Trade\Resources\StockItems\StockItemResource;
 use App\Filament\Trade\TradeErrors;
 use App\Models\Product;
+use App\Services\TradeStockService;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 class CreateStockItem extends CreateRecord
 {
@@ -32,21 +32,7 @@ class CreateStockItem extends CreateRecord
     /** @param  array<string, mixed>  $data */
     protected function createItem(array $data, int $opening): Product
     {
-        return DB::transaction(function () use ($data, $opening): Product {
-            $product = Product::query()->create([
-                ...$data,
-                'sku' => StockItemResource::skuFor((string) $data['name']),
-                'price' => $data['sale_price'] ?? 0,
-                'is_active' => true,
-                'status' => Product::STATUS_AVAILABLE,
-            ]);
-
-            if ($opening > 0) {
-                $product->setStockFromProductForm($opening, reason: 'Opening stock', note: __('Opening stock entered in the Trade Portal'));
-            }
-
-            return $product->refresh();
-        });
+        return app(TradeStockService::class)->createItem($data, $opening);
     }
 
     protected function getRedirectUrl(): string

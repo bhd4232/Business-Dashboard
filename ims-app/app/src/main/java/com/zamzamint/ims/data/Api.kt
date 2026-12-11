@@ -3,6 +3,7 @@ package com.zamzamint.ims.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -50,13 +51,77 @@ data class AppUser(
     @SerialName("has_ims_access") val hasImsAccess: Boolean = true,
     val permissions: List<String> = emptyList(),
     val companies: List<CompanyRef> = emptyList(),
+    /** Which side opens: "manager" (Trade-only role), "owner" or "staff"; null from servers before 2026-12-11. */
+    val portal: String? = null,
 ) {
+    /** The Manager portal (MANAGER-PORTAL-PLAN.md): a Trade-only role; [companies] are its Trade Portal companies. */
+    val isManager: Boolean get() = role == AppRole.Office && portal == "manager"
+
     /** Whether this account may open the 3D Executive Command Center and IMS office screens. */
-    val canOpenExecutive: Boolean get() = role == AppRole.Office && (isOwner || hasImsAccess)
+    val canOpenExecutive: Boolean get() = role == AppRole.Office && !isManager && (isOwner || hasImsAccess)
 
     fun hasPermission(permission: String): Boolean =
         isOwner || permissions.contains("*") || permissions.contains(permission)
 }
+
+// ---------------------------------------------------------------- Manager portal (Trade Home)
+
+/** What the person may open, the same "trade.*" checks as the web Trade pages. */
+@Serializable
+data class TradeCan(
+    val sales: Boolean = false,
+    val dues: Boolean = false,
+    val stock: Boolean = false,
+    val purchases: Boolean = false,
+    val lc: Boolean = false,
+    val cashbook: Boolean = false,
+)
+
+@Serializable
+data class TradeSalesCard(val total: String = "0.00", val count: Int = 0)
+
+@Serializable
+data class TradeDueRow(val name: String, val due: String)
+
+@Serializable
+data class TradeDuesCard(val total: String = "0.00", val count: Int = 0, val customers: List<TradeDueRow> = emptyList())
+
+@Serializable
+data class TradeLowRow(val name: String, val stock: String, val reorder: String)
+
+@Serializable
+data class TradeLowStockCard(val count: Int = 0, val products: List<TradeLowRow> = emptyList())
+
+@Serializable
+data class TradeLcRow(val lc: String, val supplier: String? = null, val date: String? = null, val stage: String = "")
+
+@Serializable
+data class TradeLcCard(val count: Int = 0, val files: List<TradeLcRow> = emptyList())
+
+@Serializable
+data class TradeMoneyCard(val cash: String = "0.00", val bank: String = "0.00", val total: String = "0.00", val accounts: Int = 0)
+
+/**
+ * GET office/trade/home: the web Trade Home (TradePortalHome) for one company. A card that
+ * could not be built is null; [money] only when [moneyShown] (trade.cashbook).
+ */
+@Serializable
+data class TradeHome(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String,
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val greeting: String = "",
+    val name: String = "",
+    val can: TradeCan = TradeCan(),
+    val quick: List<String> = emptyList(),
+    val sales: TradeSalesCard? = null,
+    val dues: TradeDuesCard? = null,
+    @SerialName("low_stock") val lowStock: TradeLowStockCard? = null,
+    @SerialName("open_lcs") val openLcs: TradeLcCard? = null,
+    @SerialName("money_shown") val moneyShown: Boolean = false,
+    val money: TradeMoneyCard? = null,
+)
 
 @Serializable
 data class LoginRequest(
@@ -178,6 +243,433 @@ data class ChangePasswordRequest(
 /** A new password signs every phone out; the answer carries this phone's new token. */
 @Serializable
 data class TokenResponse(val token: String, val message: String? = null)
+
+// ---------------------------------------------------------------- Manager portal M2: Sales, Dues, Stock
+
+/** "Where the money went": a cash box or bank account (OrderPayment::accountOptions()). */
+@Serializable
+data class TradeAccount(val id: Long, val name: String)
+
+/** One row of the web challan list (DeliveryChallanResource::table()); status "given" / "cancelled". */
+@Serializable
+data class TradeChallanRow(
+    val id: Long,
+    @SerialName("challan_number") val number: String,
+    @SerialName("buyer_name") val buyerName: String,
+    val date: String? = null,
+    @SerialName("date_text") val dateText: String = "",
+    val total: String = "0.00",
+    val due: String = "0.00",
+    val status: String = "given",
+)
+
+@Serializable
+data class TradeChallanList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val rows: List<TradeChallanRow> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
+
+@Serializable
+data class TradeCustomerOption(val id: Long, val name: String, val phone: String? = null, val address: String? = null)
+
+/** An item a challan line may take from stock, with how many are left. */
+@Serializable
+data class TradeProductOption(val id: Long, val name: String, val unit: String? = null, val stock: Int = 0, val label: String = "")
+
+/** GET office/trade/challans/new: the new-challan form's defaults and lists. */
+@Serializable
+data class TradeChallanForm(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("challan_number") val challanNumber: String = "",
+    @SerialName("challan_date") val challanDate: String = "",
+    @SerialName("authorised_name") val authorisedName: String? = null,
+    @SerialName("authorised_designation") val authorisedDesignation: String? = null,
+    @SerialName("authorised_phone") val authorisedPhone: String? = null,
+    val customers: List<TradeCustomerOption> = emptyList(),
+    val products: List<TradeProductOption> = emptyList(),
+    val accounts: List<TradeAccount> = emptyList(),
+)
+
+@Serializable
+data class TradeChallanLineBody(
+    @SerialName("product_id") val productId: Long? = null,
+    val description: String? = null,
+    val quantity: Int? = null,
+    val unit: String? = null,
+    @SerialName("unit_price") val unitPrice: String? = null,
+    val remarks: String? = null,
+)
+
+/** The challan form as the web sends it to DeliveryChallanService::create(). */
+@Serializable
+data class TradeChallanBody(
+    @SerialName("challan_number") val challanNumber: String? = null,
+    @SerialName("challan_date") val challanDate: String? = null,
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("buyer_name") val buyerName: String? = null,
+    @SerialName("buyer_phone") val buyerPhone: String? = null,
+    @SerialName("buyer_address") val buyerAddress: String? = null,
+    val items: List<TradeChallanLineBody> = emptyList(),
+    @SerialName("advance_amount") val advanceAmount: String? = null,
+    @SerialName("advance_date") val advanceDate: String? = null,
+    @SerialName("advance_note") val advanceNote: String? = null,
+    @SerialName("cash_amount") val cashAmount: String? = null,
+    @SerialName("cash_date") val cashDate: String? = null,
+    @SerialName("payment_account_id") val paymentAccountId: Long? = null,
+    @SerialName("cheque_number") val chequeNumber: String? = null,
+    @SerialName("cheque_bank") val chequeBank: String? = null,
+    @SerialName("due_terms") val dueTerms: String? = null,
+    @SerialName("authorised_name") val authorisedName: String? = null,
+    @SerialName("authorised_designation") val authorisedDesignation: String? = null,
+    @SerialName("authorised_phone") val authorisedPhone: String? = null,
+    val note: String? = null,
+)
+
+/** The form's "Total price" and "Due" lines, worked out by the server. */
+@Serializable
+data class TradeChallanPreview(val total: String = "0.00", val due: String = "0.00")
+
+@Serializable
+data class TradeChallanItem(
+    val description: String = "",
+    val remarks: String? = null,
+    val quantity: Int = 0,
+    val unit: String? = null,
+    @SerialName("unit_price") val unitPrice: String? = null,
+    @SerialName("line_total") val lineTotal: String? = null,
+    /** Serial numbers, only under the first line of their item. */
+    val serials: String? = null,
+)
+
+/** A payment on the challan; kind "advance" or "received". */
+@Serializable
+data class TradeChallanPayment(val kind: String = "received", val date: String? = null, @SerialName("date_text") val dateText: String = "", val note: String? = null, val amount: String = "0.00")
+
+@Serializable
+data class TradeChallanCan(val receive: Boolean = false, val serials: Boolean = false, val cancel: Boolean = false)
+
+@Serializable
+data class TradeSerialOption(val id: Long, val label: String, val chosen: Boolean = false)
+
+/** One challan as the web's ViewDeliveryChallan shows it, with its buttons' conditions. */
+@Serializable
+data class TradeChallan(
+    val id: Long,
+    @SerialName("company_id") val companyId: Long,
+    val currency: String = "BDT",
+    @SerialName("challan_number") val number: String = "",
+    val date: String? = null,
+    @SerialName("date_text") val dateText: String = "",
+    val status: String = "given",
+    @SerialName("cancelled_text") val cancelledText: String? = null,
+    @SerialName("buyer_name") val buyerName: String = "",
+    @SerialName("buyer_phone") val buyerPhone: String? = null,
+    @SerialName("buyer_address") val buyerAddress: String? = null,
+    val items: List<TradeChallanItem> = emptyList(),
+    val total: String = "0.00",
+    val payments: List<TradeChallanPayment> = emptyList(),
+    @SerialName("paid_so_far") val paidSoFar: String = "0.00",
+    @SerialName("due_now") val dueNow: String = "0.00",
+    @SerialName("cheque_number") val chequeNumber: String? = null,
+    @SerialName("cheque_bank") val chequeBank: String? = null,
+    @SerialName("due_terms") val dueTerms: String? = null,
+    @SerialName("authorised_name") val authorisedName: String? = null,
+    @SerialName("authorised_designation") val authorisedDesignation: String? = null,
+    @SerialName("authorised_phone") val authorisedPhone: String? = null,
+    val note: String? = null,
+    val can: TradeChallanCan = TradeChallanCan(),
+    @SerialName("cancel_warning") val cancelWarning: String? = null,
+    @SerialName("serial_options") val serialOptions: List<TradeSerialOption> = emptyList(),
+    val accounts: List<TradeAccount> = emptyList(),
+)
+
+@Serializable
+data class TradeChallanResponse(val message: String? = null, val challan: TradeChallan)
+
+/** "Receive money": on a challan, or on the Dues page with [against] (a challan id or "old"). */
+@Serializable
+data class TradeReceiveBody(
+    val amount: String,
+    val date: String,
+    @SerialName("account_id") val accountId: Long?,
+    val note: String? = null,
+    val against: String? = null,
+)
+
+@Serializable
+data class TradeSerialsBody(val serials: List<Long>)
+
+@Serializable
+data class TradeCancelBody(val reason: String)
+
+/** One buyer who owes money (DueResource). */
+@Serializable
+data class TradeDueLine(val id: Long, val name: String, val phone: String? = null, val due: String = "0.00")
+
+@Serializable
+data class TradeDueList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val total: String = "0.00",
+    val rows: List<TradeDueLine> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+    val accounts: List<TradeAccount> = emptyList(),
+)
+
+@Serializable
+data class TradeAgainst(val key: String, val label: String)
+
+/** What money from one buyer can be put against (DueResource::againstOptions()). */
+@Serializable
+data class TradeDueOptions(val id: Long, val name: String, val due: String = "0.00", val against: List<TradeAgainst> = emptyList(), val accounts: List<TradeAccount> = emptyList())
+
+@Serializable
+data class TradeDueReceived(val message: String? = null, val due: String = "0.00")
+
+/** One stock item (StockItemResource). */
+@Serializable
+data class TradeStockRow(
+    val id: Long,
+    val name: String,
+    val stock: Int = 0,
+    val unit: String = "pcs",
+    @SerialName("sale_price") val salePrice: String = "0.00",
+    @SerialName("cost_price") val costPrice: String = "0.00",
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    val description: String? = null,
+    @SerialName("is_low") val isLow: Boolean = false,
+    @SerialName("can_correct") val canCorrect: Boolean = true,
+)
+
+@Serializable
+data class TradeStockList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("low_count") val lowCount: Int = 0,
+    val rows: List<TradeStockRow> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
+
+/** New item / edit item (StockItemResource::form()); [openingStock] only for a new item. */
+@Serializable
+data class TradeItemBody(
+    val name: String,
+    val unit: String,
+    @SerialName("sale_price") val salePrice: String?,
+    @SerialName("cost_price") val costPrice: String? = null,
+    @SerialName("reorder_level") val reorderLevel: Int? = null,
+    val description: String? = null,
+    @SerialName("opening_stock") val openingStock: Int? = null,
+)
+
+@Serializable
+data class TradeCorrectBody(val stock: Int?, val reason: String)
+
+@Serializable
+data class TradeStockSaved(val message: String? = null, val item: TradeStockRow)
+
+// ---- Manager portal M3: Imports (Goods in + journey), LC files, Landed cost, Serial numbers.
+// The detail answers are the CEO Warehouse's payloads (WarehouseImportDetail, WarehouseLcDetail,
+// WarehouseLandedCost) plus the web Trade page's extras; Repository reads both from one answer.
+
+@Serializable
+data class TradeImportCounts(val waiting: Int = 0, @SerialName("on_the_way") val onTheWay: Int = 0, @SerialName("at_port") val atPort: Int = 0, val arrived: Int = 0)
+
+/** One purchase in GET office/trade/imports (the web Goods in list, with its place on the journey). */
+@Serializable
+data class TradeImportRow(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    @SerialName("purchase_number") val purchaseNumber: String = "",
+    @SerialName("supplier_name") val supplierName: String = "",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("step_index") val stepIndex: Int = 0,
+    @SerialName("total_steps") val totalSteps: Int = 8,
+    @SerialName("progress_percent") val progressPercent: Int = 0,
+    @SerialName("lc_number") val lcNumber: String? = null,
+    @SerialName("total_amount") val totalAmount: String = "0.00",
+    val goods: String = "",
+    @SerialName("date_text") val dateText: String = "",
+    val late: Boolean = false,
+    @SerialName("days_late") val daysLate: Int = 0,
+    @SerialName("port_overdue") val portOverdue: Boolean = false,
+    @SerialName("days_at_port") val daysAtPort: Int = 0,
+)
+
+@Serializable
+data class TradeImportList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val counts: TradeImportCounts = TradeImportCounts(),
+    val rows: List<TradeImportRow> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
+
+/** What the Trade journey answer adds to WarehouseImportDetail. */
+@Serializable
+data class TradeImportExtra(
+    val message: String? = null,
+    val goods: String = "",
+    @SerialName("date_text") val dateText: String = "",
+    @SerialName("can_arrive") val canArrive: Boolean = false,
+    @SerialName("arrive_text") val arriveText: String = "",
+    @SerialName("paper_kinds") val paperKinds: List<Choice> = emptyList(),
+)
+
+data class TradeImport(val detail: WarehouseImportDetail, val extra: TradeImportExtra)
+
+@Serializable
+data class TradeSupplierOption(val id: Long, val name: String)
+
+/** GET office/trade/imports/new: the Goods in form's lists. */
+@Serializable
+data class TradeGoodsInForm(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("purchase_date") val purchaseDate: String = "",
+    val suppliers: List<TradeSupplierOption> = emptyList(),
+    val products: List<TradeProductOption> = emptyList(),
+)
+
+@Serializable
+data class TradeGoodsInLine(@SerialName("product_id") val productId: Long, val quantity: Int, @SerialName("unit_cost") val unitCost: String)
+
+@Serializable
+data class TradeGoodsInBody(
+    @SerialName("supplier_id") val supplierId: Long?,
+    @SerialName("purchase_date") val purchaseDate: String,
+    @SerialName("lc_number") val lcNumber: String? = null,
+    val arrived: Boolean = false,
+    val note: String? = null,
+    val items: List<TradeGoodsInLine>,
+)
+
+@Serializable
+data class TradeNameBody(val name: String)
+
+@Serializable
+data class TradeSupplierAdded(val message: String? = null, val supplier: TradeSupplierOption)
+
+@Serializable
+data class TradeLcCounts(val open: Int = 0, val cleared: Int = 0, val discrepancy: Int = 0)
+
+@Serializable
+data class TradeLcList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val counts: TradeLcCounts = TradeLcCounts(),
+    val stages: List<Choice> = emptyList(),
+    val rows: List<WarehouseLcRow> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
+
+/** A Business profile bank account: "Fill the account from your Business profile". */
+@Serializable
+data class TradeBankAccount(val label: String = "", @SerialName("account_name") val accountName: String? = null, @SerialName("account_number") val accountNumber: String? = null)
+
+/** A purchase without an LC file, with its supplier's saved details (they fill the form). */
+@Serializable
+data class TradeLcPurchase(val id: Long, val label: String = "", val supplier: Map<String, String?> = emptyMap())
+
+/** GET office/trade/lc-files/new: the web LC form's lists and its empty values. */
+@Serializable
+data class TradeLcForm(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val purchases: List<TradeLcPurchase> = emptyList(),
+    val form: JsonObject = JsonObject(emptyMap()),
+    @SerialName("stage_options") val stageOptions: List<Choice> = emptyList(),
+    @SerialName("doc_status_options") val docStatusOptions: List<Choice> = emptyList(),
+    @SerialName("bank_accounts") val bankAccounts: List<TradeBankAccount> = emptyList(),
+)
+
+@Serializable
+data class TradeFact(val label: String = "", val value: String = "")
+
+@Serializable
+data class TradeSerialRow(
+    val id: Long,
+    @SerialName("serial_number") val serialNumber: String = "",
+    val product: String = "",
+    @SerialName("lc_number") val lcNumber: String? = null,
+    val sold: Boolean = false,
+    val where: String = "",
+)
+
+@Serializable
+data class TradeSerialItem(@SerialName("product_id") val productId: Long, val label: String = "")
+
+@Serializable
+data class TradePurchasePaper(
+    val id: Long,
+    val label: String? = null,
+    val filename: String = "",
+    @SerialName("kind_label") val kindLabel: String = "",
+    @SerialName("uploaded_by") val uploadedBy: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+/** What the Trade LC answer adds to WarehouseLcDetail (ViewLcFile's extras and the edit form). */
+@Serializable
+data class TradeLcExtra(
+    val message: String? = null,
+    val title: String = "",
+    val facts: List<TradeFact> = emptyList(),
+    val serials: List<TradeSerialRow> = emptyList(),
+    @SerialName("serial_items") val serialItems: List<TradeSerialItem> = emptyList(),
+    @SerialName("purchase_papers") val purchasePapers: List<TradePurchasePaper> = emptyList(),
+    val form: JsonObject = JsonObject(emptyMap()),
+    @SerialName("bank_accounts") val bankAccounts: List<TradeBankAccount> = emptyList(),
+)
+
+data class TradeLc(val detail: WarehouseLcDetail, val extra: TradeLcExtra)
+
+@Serializable
+data class TradeSerialsAddBody(@SerialName("product_id") val productId: Long, val serials: String)
+
+@Serializable
+data class TradeLandedExtra(val title: String = "", @SerialName("apply_text") val applyText: String = "")
+
+data class TradeLandedCost(val sheet: WarehouseLandedCost, val extra: TradeLandedExtra)
+
+@Serializable
+data class TradeRateBody(@SerialName("exchange_rate") val exchangeRate: String?)
+
+@Serializable
+data class TradeSerialList(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val companies: List<CompanyRef> = emptyList(),
+    val rows: List<TradeSerialRow> = emptyList(),
+    val page: Int = 1,
+    @SerialName("has_more") val hasMore: Boolean = false,
+)
 
 @Serializable
 data class ApiErrorBody(val error: String? = null, val message: String? = null, @SerialName("retry_after") val retryAfter: Int? = null)
@@ -1658,6 +2150,176 @@ interface ImsApi {
 
     @POST("api/v1/app/office/resellers/payout-requests/{company}/{id}/reject")
     suspend fun rejectResellerPayout(@Path("company") company: Long, @Path("id") id: Long, @Body body: NoteRequest): OkMessage
+
+    // Manager portal (MANAGER-PORTAL-PLAN.md): the web Trade Portal under office/trade/....
+    @GET("api/v1/app/office/trade/home")
+    suspend fun tradeHome(@Query("company") companyId: Long? = null): TradeHome
+
+    // Manager portal M2: Sales (challans), Dues, Stock.
+    @GET("api/v1/app/office/trade/challans")
+    suspend fun tradeChallans(
+        @Query("company") companyId: Long?,
+        @Query("status") status: String?,
+        @Query("with_due") withDue: Int?,
+        @Query("q") q: String?,
+        @Query("page") page: Int,
+    ): TradeChallanList
+
+    @GET("api/v1/app/office/trade/challans/new")
+    suspend fun tradeChallanForm(@Query("company") companyId: Long?): TradeChallanForm
+
+    @POST("api/v1/app/office/trade/challans/preview")
+    suspend fun tradeChallanPreview(@Query("company") companyId: Long, @Body body: TradeChallanBody): TradeChallanPreview
+
+    @POST("api/v1/app/office/trade/challans/{company}")
+    suspend fun tradeChallanStore(@Path("company") company: Long, @Body body: TradeChallanBody): TradeChallanResponse
+
+    @GET("api/v1/app/office/trade/challans/{company}/{id}")
+    suspend fun tradeChallan(@Path("company") company: Long, @Path("id") id: Long): TradeChallanResponse
+
+    @POST("api/v1/app/office/trade/challans/{company}/{id}/receive")
+    suspend fun tradeChallanReceive(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeReceiveBody): TradeChallanResponse
+
+    @POST("api/v1/app/office/trade/challans/{company}/{id}/serials")
+    suspend fun tradeChallanSerials(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeSerialsBody): TradeChallanResponse
+
+    @POST("api/v1/app/office/trade/challans/{company}/{id}/cancel")
+    suspend fun tradeChallanCancel(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeCancelBody): TradeChallanResponse
+
+    @Streaming
+    @GET("api/v1/app/office/trade/challans/{company}/{id}/pdf")
+    suspend fun tradeChallanPdf(@Path("company") company: Long, @Path("id") id: Long): Response<ResponseBody>
+
+    @GET("api/v1/app/office/trade/dues")
+    suspend fun tradeDues(@Query("company") companyId: Long?, @Query("q") q: String?, @Query("page") page: Int): TradeDueList
+
+    @GET("api/v1/app/office/trade/dues/{company}/{customer}")
+    suspend fun tradeDueOptions(@Path("company") company: Long, @Path("customer") customer: Long): TradeDueOptions
+
+    @POST("api/v1/app/office/trade/dues/{company}/{customer}/receive")
+    suspend fun tradeDueReceive(@Path("company") company: Long, @Path("customer") customer: Long, @Body body: TradeReceiveBody): TradeDueReceived
+
+    @GET("api/v1/app/office/trade/stock")
+    suspend fun tradeStock(@Query("company") companyId: Long?, @Query("low") low: Int?, @Query("q") q: String?, @Query("page") page: Int): TradeStockList
+
+    @POST("api/v1/app/office/trade/stock/{company}")
+    suspend fun tradeStockStore(@Path("company") company: Long, @Body body: TradeItemBody): TradeStockSaved
+
+    @POST("api/v1/app/office/trade/stock/{company}/{id}/update")
+    suspend fun tradeStockUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeItemBody): TradeStockSaved
+
+    @POST("api/v1/app/office/trade/stock/{company}/{id}/correct")
+    suspend fun tradeStockCorrect(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeCorrectBody): TradeStockSaved
+
+    // Manager portal M3: Imports (Goods in + journey), LC files, Landed cost, Serial numbers.
+    // The detail answers come as JSON objects: Repository reads the shared Warehouse payload and the Trade extras from each.
+    @GET("api/v1/app/office/trade/imports")
+    suspend fun tradeImports(@Query("company") companyId: Long?, @Query("filter") filter: String?, @Query("q") q: String?, @Query("page") page: Int): TradeImportList
+
+    @GET("api/v1/app/office/trade/imports/new")
+    suspend fun tradeGoodsInForm(@Query("company") companyId: Long?): TradeGoodsInForm
+
+    @POST("api/v1/app/office/trade/imports/{company}")
+    suspend fun tradeGoodsInStore(@Path("company") company: Long, @Body body: TradeGoodsInBody): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/suppliers")
+    suspend fun tradeSupplierStore(@Path("company") company: Long, @Body body: TradeNameBody): TradeSupplierAdded
+
+    @GET("api/v1/app/office/trade/imports/{company}/{id}")
+    suspend fun tradeImport(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/advance")
+    suspend fun tradeImportAdvance(@Path("company") company: Long, @Path("id") id: Long, @Body body: AdvancePurchaseRequest): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/arrived")
+    suspend fun tradeImportArrived(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/logistics")
+    suspend fun tradeImportLogistics(@Path("company") company: Long, @Path("id") id: Long, @Body body: UpdateImportLogisticsRequest): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/transport-mode")
+    suspend fun tradeImportTransportMode(@Path("company") company: Long, @Path("id") id: Long, @Body body: TransportModeRequest): JsonObject
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/payment-terms")
+    suspend fun tradeImportPaymentTerms(@Path("company") company: Long, @Path("id") id: Long, @Body body: PaymentTermsRequest): JsonObject
+
+    @Multipart
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/attachments")
+    suspend fun tradeImportPaperUpload(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("kind") kind: RequestBody,
+        @Part("label") label: RequestBody? = null,
+    ): JsonObject
+
+    @Streaming
+    @GET("api/v1/app/office/trade/imports/{company}/{id}/attachments/{attachment}")
+    suspend fun tradeImportPaper(@Path("company") company: Long, @Path("id") id: Long, @Path("attachment") attachment: Long): Response<ResponseBody>
+
+    @Streaming
+    @GET("api/v1/app/office/trade/imports/{company}/{id}/documents/{type}")
+    suspend fun tradeImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
+
+    @GET("api/v1/app/office/trade/lc-files")
+    suspend fun tradeLcFiles(@Query("company") companyId: Long?, @Query("stage") stage: String?, @Query("q") q: String?, @Query("page") page: Int): TradeLcList
+
+    @GET("api/v1/app/office/trade/lc-files/new")
+    suspend fun tradeLcForm(@Query("company") companyId: Long?): TradeLcForm
+
+    @POST("api/v1/app/office/trade/lc-files/{company}")
+    suspend fun tradeLcStore(@Path("company") company: Long, @Body body: JsonObject): JsonObject
+
+    @GET("api/v1/app/office/trade/lc-files/{company}/{id}")
+    suspend fun tradeLc(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/update")
+    suspend fun tradeLcUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: JsonObject): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/next-stage")
+    suspend fun tradeLcNextStage(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/serials")
+    suspend fun tradeLcSerials(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeSerialsAddBody): JsonObject
+
+    @Multipart
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/scans")
+    suspend fun tradeLcScanUpload(
+        @Path("company") company: Long,
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("label") label: RequestBody? = null,
+    ): JsonObject
+
+    @Streaming
+    @GET("api/v1/app/office/trade/lc-files/{company}/{id}/scans/{attachment}")
+    suspend fun tradeLcScan(@Path("company") company: Long, @Path("id") id: Long, @Path("attachment") attachment: Long): Response<ResponseBody>
+
+    @Streaming
+    @GET("api/v1/app/office/trade/lc-files/{company}/{id}/purchase-papers/{attachment}")
+    suspend fun tradeLcPurchasePaper(@Path("company") company: Long, @Path("id") id: Long, @Path("attachment") attachment: Long): Response<ResponseBody>
+
+    @Streaming
+    @GET("api/v1/app/office/trade/lc-files/{company}/{id}/papers/{document}")
+    suspend fun tradeLcPaper(@Path("company") company: Long, @Path("id") id: Long, @Path("document") document: String): Response<ResponseBody>
+
+    @GET("api/v1/app/office/trade/lc-files/{company}/{id}/landed-cost")
+    suspend fun tradeLandedCost(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/landed-cost/lines")
+    suspend fun tradeLandedCostAdd(@Path("company") company: Long, @Path("id") id: Long, @Body body: AddLandedCostLineRequest): JsonObject
+
+    @DELETE("api/v1/app/office/trade/lc-files/{company}/{id}/landed-cost/lines/{line}")
+    suspend fun tradeLandedCostRemove(@Path("company") company: Long, @Path("id") id: Long, @Path("line") line: Long): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/landed-cost/rate")
+    suspend fun tradeLandedCostRate(@Path("company") company: Long, @Path("id") id: Long, @Body body: TradeRateBody): JsonObject
+
+    @POST("api/v1/app/office/trade/lc-files/{company}/{id}/landed-cost/apply")
+    suspend fun tradeLandedCostApply(@Path("company") company: Long, @Path("id") id: Long): JsonObject
+
+    @GET("api/v1/app/office/trade/serials")
+    suspend fun tradeSerials(@Query("company") companyId: Long?, @Query("sold") sold: String?, @Query("q") q: String?, @Query("page") page: Int): TradeSerialList
 
     // Warehouse (W1–W6)
     @GET("api/v1/app/office/warehouse/home")

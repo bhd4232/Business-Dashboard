@@ -347,7 +347,7 @@ private fun Initials(name: String, size: androidx.compose.ui.unit.Dp) {
 
 /** Bangla / English for this app only (Android 13+ per-app language), same as the shared More page. */
 @Composable
-private fun StaffLanguageCard() {
+internal fun StaffLanguageCard() {
     val context = LocalContext.current
     StaffCard {
         CardHeader(Icons.Outlined.Language, stringResource(R.string.language), null)

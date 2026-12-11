@@ -5,7 +5,6 @@ namespace App\Filament\Trade\Resources\Dues;
 use App\Filament\Trade\Resources\Dues\Pages\ListDues;
 use App\Filament\Trade\TradeErrors;
 use App\Models\Customer;
-use App\Models\DeliveryChallan;
 use App\Models\OrderPayment;
 use App\Services\DeliveryChallanService;
 use App\Support\ImsNumbers;
@@ -37,7 +36,7 @@ class DueResource extends Resource
     protected static bool $shouldRegisterNavigation = false;
 
     /** The "against what" choice for money that pays the old due. */
-    public const OLD_DUE = 'old';
+    public const OLD_DUE = DeliveryChallanService::OLD_DUE;
 
     public static function getModelLabel(): string
     {
@@ -77,31 +76,7 @@ class DueResource extends Resource
      */
     public static function againstOptions(Customer $customer): array
     {
-        $options = [];
-        $challans = DeliveryChallan::query()
-            ->with('order')
-            ->where('customer_id', $customer->getKey())
-            ->where('status', DeliveryChallan::STATUS_CONFIRMED)
-            ->orderBy('challan_date')
-            ->get()
-            ->filter(fn (DeliveryChallan $challan): bool => $challan->dueNow() > 0);
-
-        foreach ($challans as $challan) {
-            $options[(string) $challan->getKey()] = __('Challan :number (:date) — due :due', [
-                'number' => $challan->challan_number,
-                'date' => ImsNumbers::date($challan->challan_date),
-                'due' => ImsNumbers::money($challan->dueNow()),
-            ]);
-        }
-
-        // Whatever the buyer owes beyond their challans: the opening due from the old books (and any ERP order).
-        $oldDue = round((float) $customer->current_balance - $challans->sum(fn (DeliveryChallan $challan): float => $challan->dueNow()), 2);
-
-        if ($oldDue > 0) {
-            $options[self::OLD_DUE] = __('Old due — :due', ['due' => ImsNumbers::money($oldDue)]);
-        }
-
-        return $options;
+        return app(DeliveryChallanService::class)->againstOptions($customer);
     }
 
     public static function table(Table $table): Table
@@ -132,19 +107,14 @@ class DueResource extends Resource
                         TextInput::make('note')->label(__('Note'))->placeholder(__('e.g. cheque no. and bank'))->maxLength(255),
                     ])
                     ->action(function (Customer $record, array $data, Action $action): void {
-                        $service = app(DeliveryChallanService::class);
-                        $account = filled($data['account_id'] ?? null) ? (int) $data['account_id'] : null;
-
-                        $saved = TradeErrors::attempt(function () use ($service, $record, $data, $account): void {
-                            if (($data['against'] ?? null) === self::OLD_DUE) {
-                                $service->receiveOldDue($record, (float) $data['amount'], $data['date'] ?? null, $account, $data['note'] ?? null);
-
-                                return;
-                            }
-
-                            $challan = DeliveryChallan::query()->where('customer_id', $record->getKey())->findOrFail((int) $data['against']);
-                            $service->receivePayment($challan, (float) $data['amount'], $data['date'] ?? null, $account, $data['note'] ?? null);
-                        });
+                        $saved = TradeErrors::attempt(fn () => app(DeliveryChallanService::class)->receiveFromBuyer(
+                            $record,
+                            (string) ($data['against'] ?? ''),
+                            (float) $data['amount'],
+                            $data['date'] ?? null,
+                            filled($data['account_id'] ?? null) ? (int) $data['account_id'] : null,
+                            $data['note'] ?? null,
+                        ));
 
                         $saved ? Notification::make()->title(__('Money received'))->success()->send() : $action->halt();
                     }),

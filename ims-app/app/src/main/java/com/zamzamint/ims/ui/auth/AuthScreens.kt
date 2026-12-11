@@ -230,6 +230,8 @@ fun LoginScreen(
                 SampleChip(stringResource(R.string.sample_as_staff), Modifier.weight(1f)) { onSample(SampleSide.Staff) }
                 SampleChip(stringResource(R.string.sample_as_investor), Modifier.weight(1f)) { onSample(SampleSide.Investor) }
             }
+            // Manager portal sample (MANAGER-PORTAL-PLAN.md §5), on its own row so the chips stay readable.
+            SampleChip(stringResource(R.string.mgr_sample_open), Modifier.fillMaxWidth()) { onSample(SampleSide.Manager) }
         }
     }
 }

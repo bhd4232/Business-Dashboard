@@ -55,6 +55,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.AppUser
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.SampleData
@@ -99,6 +100,27 @@ import com.zamzamint.ims.ui.staff.StaffEmailSmsScreen
 import com.zamzamint.ims.ui.staff.StaffResellersScreen
 import com.zamzamint.ims.ui.staff.StaffOrdersScreen
 import com.zamzamint.ims.ui.staff.StaffPillNav
+import com.zamzamint.ims.ui.manager.ManagerChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerCompany
+import com.zamzamint.ims.ui.manager.ManagerDest
+import com.zamzamint.ims.ui.manager.ManagerDuesScreen
+import com.zamzamint.ims.ui.manager.ManagerIcons
+import com.zamzamint.ims.ui.manager.ManagerIntent
+import com.zamzamint.ims.ui.manager.ManagerNewChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerPages
+import com.zamzamint.ims.ui.manager.ManagerSalesScreen
+import com.zamzamint.ims.ui.manager.ManagerStockScreen
+import com.zamzamint.ims.ui.manager.ManagerHomeScreen
+import com.zamzamint.ims.ui.manager.ManagerMenuScreen
+import com.zamzamint.ims.ui.manager.ManagerSoonScreen
+import com.zamzamint.ims.ui.manager.ManagerGoodsInScreen
+import com.zamzamint.ims.ui.manager.ManagerImportScreen
+import com.zamzamint.ims.ui.manager.ManagerImportsScreen
+import com.zamzamint.ims.ui.manager.ManagerLandedCostScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFilesScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFormScreen
+import com.zamzamint.ims.ui.manager.ManagerLcScreen
+import com.zamzamint.ims.ui.manager.ManagerSerialsScreen
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -229,6 +251,25 @@ private object Routes {
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
     const val Staff = "staff"
+    // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
+    const val Manager = "manager"
+    const val ManagerMenu = "manager/menu"
+    const val ManagerSoon = "manager/soon/{dest}"
+    const val ManagerSales = "manager/sales"
+    const val ManagerStock = "manager/stock"
+    const val ManagerDues = "manager/dues"
+    const val ManagerNewChallan = "manager/challan/new"
+    const val ManagerChallan = "manager/challan/{company}/{id}"
+    // Manager portal M3: Imports (+ Goods in), LC files (+ Landed cost), Serial numbers.
+    const val ManagerImports = "manager/imports"
+    const val ManagerGoodsIn = "manager/imports/new"
+    const val ManagerImport = "manager/import/{company}/{id}"
+    const val ManagerLcFiles = "manager/lc"
+    const val ManagerLcNew = "manager/lc/new?purchase={purchase}"
+    const val ManagerLc = "manager/lc/{company}/{id}"
+    const val ManagerLcEdit = "manager/lc/{company}/{id}/edit"
+    const val ManagerLanded = "manager/lc/{company}/{id}/landed"
+    const val ManagerSerials = "manager/serials"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -366,6 +407,17 @@ private val staffImsTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
+// Manager portal bar (plan §3): Home · Sales · Stock · Dues · Menu, as the web's phone tab bar
+// (TradeNavigation::layout()). Only pages built in this app show (ManagerPages.built), each only
+// with its trade.* permission (the web page's canAccess()).
+private fun managerTabs(user: AppUser): List<Tab> = listOfNotNull(
+    Tab(Routes.Manager, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.ManagerSales, R.string.mgr_nav_sales, ManagerIcons.Sales).takeIf { ManagerPages.canOpen(user, ManagerDest.Sales) },
+    Tab(Routes.ManagerStock, R.string.mgr_nav_stock, ManagerIcons.Stock).takeIf { ManagerPages.canOpen(user, ManagerDest.Stock) },
+    Tab(Routes.ManagerDues, R.string.mgr_nav_dues, ManagerIcons.Dues).takeIf { ManagerPages.canOpen(user, ManagerDest.Dues) },
+    Tab(Routes.ManagerMenu, R.string.mgr_nav_menu, Icons.Outlined.GridView),
+)
+
 private val staffErpTabs = listOf(
     Tab(Routes.Staff, R.string.nav_home, Icons.Outlined.Home),
     Tab(Routes.Notifications, R.string.nav_notifications, Icons.Outlined.Notifications),
@@ -414,9 +466,13 @@ fun ImsApp() {
         session = s
         pending = 0
         unread = 0
+        // The Manager pages open on the new person's default Trade company.
+        ManagerCompany.selected = null
         officeMode = if (s.user.isOwner) OfficeMode.Owner else OfficeMode.Staff
         val home = when {
             s.user.role == AppRole.Investor -> Routes.Investor
+            // A Trade-only role: the Manager portal (never the executive / staff switch).
+            s.user.isManager -> Routes.Manager
             officeMode == OfficeMode.Owner -> Routes.Ceo
             else -> Routes.Staff
         }
@@ -430,6 +486,31 @@ fun ImsApp() {
         officeMode = if (officeMode == OfficeMode.Owner) OfficeMode.Staff else OfficeMode.Owner
         val home = if (officeMode == OfficeMode.Owner) Routes.Ceo else Routes.Staff
         nav.navigate(home) { popUpTo(0) { inclusive = true } }
+    }
+
+    // Where a Manager-portal button leads: bar pages as tabs, the rest on top; a page of a
+    // later phase opens the "being built" page (ManagerPages.built says what exists).
+    fun openManager(dest: ManagerDest) {
+        when (dest) {
+            ManagerDest.Home -> nav.goTab(Routes.Manager, Routes.Manager)
+            ManagerDest.Menu -> nav.goTab(Routes.ManagerMenu, Routes.Manager)
+            ManagerDest.Profile -> nav.navigate(Routes.Profile)
+            ManagerDest.Sales -> nav.goTab(Routes.ManagerSales, Routes.Manager)
+            ManagerDest.Stock -> nav.goTab(Routes.ManagerStock, Routes.Manager)
+            ManagerDest.Dues -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewChallan -> nav.navigate(Routes.ManagerNewChallan)
+            // Home's "Receive money" opens the Dues page, as on the web (Home::quickActions()).
+            ManagerDest.ReceiveMoney -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewItem -> {
+                ManagerIntent.newItem = true
+                nav.goTab(Routes.ManagerStock, Routes.Manager)
+            }
+            ManagerDest.Imports -> nav.navigate(Routes.ManagerImports)
+            ManagerDest.GoodsIn -> nav.navigate(Routes.ManagerGoodsIn)
+            ManagerDest.LcFiles -> nav.navigate(Routes.ManagerLcFiles)
+            ManagerDest.Serials -> nav.navigate(Routes.ManagerSerials)
+            else -> nav.navigate("manager/soon/${dest.name}")
+        }
     }
 
     fun signOut() {
@@ -475,6 +556,7 @@ fun ImsApp() {
         null -> emptyList()
         else -> when {
             u.role == AppRole.Investor -> investorTabs
+            u.isManager -> managerTabs(u)
             officeMode == OfficeMode.Owner && u.canOpenExecutive -> ownerTabs
             u.hasImsAccess -> staffImsTabs
             else -> staffErpTabs
@@ -571,6 +653,7 @@ fun ImsApp() {
                             SampleSide.Ceo -> SampleData.ceoUser
                             SampleSide.Staff -> SampleData.staffUser
                             SampleSide.Investor -> SampleData.investorUser
+                            SampleSide.Manager -> SampleData.managerUser
                         }
                         open(Session("", user, sample = true))
                     },
@@ -669,6 +752,112 @@ fun ImsApp() {
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                     }
                 }
+            }
+            composable(Routes.Manager) {
+                val s = session ?: return@composable
+                ManagerHomeScreen(s, load = { companyId -> repo.tradeHome(s, companyId) }, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerMenu) {
+                val s = session ?: return@composable
+                ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::signOut)
+            }
+            composable(Routes.ManagerSales) {
+                val s = session ?: return@composable
+                ManagerSalesScreen(
+                    s, repo, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/challan/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerNewChallan) },
+                )
+            }
+            composable(Routes.ManagerNewChallan) {
+                val s = session ?: return@composable
+                ManagerNewChallanScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved challan opens in place of the form (as the web's redirect to its page).
+                    nav.navigate("manager/challan/$company/$id") { popUpTo(Routes.ManagerNewChallan) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerChallan, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerChallanScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerStock) {
+                val s = session ?: return@composable
+                ManagerStockScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerDues) {
+                val s = session ?: return@composable
+                ManagerDuesScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerImports) {
+                val s = session ?: return@composable
+                ManagerImportsScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/import/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerGoodsIn) },
+                )
+            }
+            composable(Routes.ManagerGoodsIn) {
+                val s = session ?: return@composable
+                ManagerGoodsInScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved purchase opens in place of the form.
+                    nav.navigate("manager/import/$company/$id") { popUpTo(Routes.ManagerGoodsIn) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerImport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerImportScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onOpenLc = { c, lc -> nav.navigate("manager/lc/$c/$lc") },
+                    onNewLc = { purchase -> nav.navigate("manager/lc/new?purchase=$purchase") },
+                )
+            }
+            composable(Routes.ManagerLcFiles) {
+                val s = session ?: return@composable
+                ManagerLcFilesScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/lc/$company/$id") },
+                    onNew = { nav.navigate("manager/lc/new?purchase=-1") },
+                )
+            }
+            composable(Routes.ManagerLcNew, arguments = listOf(navArgument("purchase") { type = NavType.LongType; defaultValue = -1L })) { e ->
+                val s = session ?: return@composable
+                val purchase = e.arguments?.getLong("purchase")?.takeIf { it > 0 }
+                ManagerLcFormScreen(s, repo, companyId = null, lcId = null, startPurchase = purchase, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    nav.navigate("manager/lc/$company/$id") { popUpTo(Routes.ManagerLcNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLc, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onEdit = { nav.navigate("manager/lc/$company/$id/edit") },
+                    onLandedCost = { nav.navigate("manager/lc/$company/$id/landed") },
+                )
+            }
+            composable(Routes.ManagerLcEdit, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcFormScreen(s, repo, companyId = company, lcId = id, startPurchase = null, onBack = back, onSignedOut = ::signedOut) { c, lc ->
+                    // Back to the LC page, which loads the saved file again.
+                    nav.navigate("manager/lc/$c/$lc") { popUpTo(Routes.ManagerLc) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLanded, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLandedCostScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerSerials) {
+                val s = session ?: return@composable
+                ManagerSerialsScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerSoon) { e ->
+                val s = session ?: return@composable
+                val dest = ManagerDest.entries.firstOrNull { it.name == e.arguments?.getString("dest") } ?: ManagerDest.Home
+                ManagerSoonScreen(s, dest, onBack = back)
             }
             composable(Routes.Investment) {
                 val s = session ?: return@composable
