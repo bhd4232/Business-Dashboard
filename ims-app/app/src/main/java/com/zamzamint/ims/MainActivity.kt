@@ -115,6 +115,8 @@ import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
 import com.zamzamint.ims.ui.pages.ProposalsScreen
 import com.zamzamint.ims.ui.pages.SettlementsScreen
+import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
+import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
@@ -200,7 +202,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ImsPushService.createChannel(this)
         askNotificationPermission()
+        PushRoute.take(intent)
         setContent { ImsTheme { ImsApp() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        PushRoute.take(intent)
     }
 
     private val notificationPermission =
@@ -243,6 +251,9 @@ private object Routes {
     const val SupportOne = "support/{company}/{id}"
     const val Settlements = "settlements"
     const val SettlementOne = "settlements/{company}/{id}"
+    // Settling a finished project from the phone (owner 2026-12-11).
+    const val Settle = "settle"
+    const val SettleReport = "settle/{company}/{id}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
     const val BatchOne = "payout-batches/{company}/{id}"
@@ -311,6 +322,21 @@ private object Routes {
     fun warehouseShipments(companyId: Long? = null) = "warehouse/shipments?company=${companyId ?: 0L}"
     fun warehouseSuppliers(companyId: Long? = null) = "warehouse/suppliers?company=${companyId ?: 0L}"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
+}
+
+/**
+ * The page a tapped push asks for (its "route" data). An app that was closed gets it in the
+ * launch intent (Android puts a push's data there); an open app gets it from ImsPushService.
+ */
+object PushRoute {
+    const val EXTRA = "route"
+    var pending by mutableStateOf<String?>(null)
+
+    fun take(intent: android.content.Intent?) {
+        val route = intent?.getStringExtra(EXTRA) ?: return
+        intent.removeExtra(EXTRA)
+        pending = route
+    }
 }
 
 /** Pages that need no signed-in person. */
@@ -425,6 +451,20 @@ fun ImsApp() {
     }
 
     val back: () -> Unit = { nav.popBackStack() }
+
+    // A tapped push opens its page once someone is signed in (office pages only; an investor's push opens their home).
+    val pushRoute = PushRoute.pending
+    LaunchedEffect(session, pushRoute) {
+        val s = session ?: return@LaunchedEffect
+        val route = pushRoute ?: return@LaunchedEffect
+        PushRoute.pending = null
+        if (s.user.role == AppRole.Investor) return@LaunchedEffect
+        when (route) {
+            "proposals" -> nav.navigate(Routes.Proposals)
+            "settle" -> nav.navigate(Routes.Settle)
+            "notifications" -> nav.navigate(Routes.Notifications)
+        }
+    }
     // Optional "?status=running" on Groups and Projects (the Investment Center's Running tiles).
     val statusArg = listOf(navArgument("status") { type = NavType.StringType; nullable = true; defaultValue = null })
     val idArgs = listOf(navArgument("company") { type = NavType.LongType }, navArgument("id") { type = NavType.LongType })
@@ -751,7 +791,39 @@ fun ImsApp() {
             }
             composable(Routes.Settlements) {
                 val s = session ?: return@composable
-                SettlementsScreen(s, load = { repo.settlements(s) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("settlements/${r.companyId}/${r.id}") }
+                SettlementsScreen(s, load = { repo.settlements(s) }, onSignedOut = ::signedOut, onBack = back, onSettle = { nav.navigate(Routes.Settle) }) { r -> nav.navigate("settlements/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.Settle) {
+                val s = session ?: return@composable
+                FinishedProjectsScreen(
+                    s,
+                    load = { repo.finishedProjects(s) },
+                    share = { row, day -> repo.shareProfit(s, row.companyId, row.id, day) },
+                    // One call per company: the web settles one company's projects at a time.
+                    settleMany = { rows, confirm ->
+                        rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
+                            .filterNotNull().joinToString("\n").ifBlank { null }
+                    },
+                    onOpenReport = { r -> nav.navigate("settle/${r.companyId}/${r.id}") },
+                    onOpenSettlement = { company, id -> nav.navigate("settlements/$company/$id") },
+                    onProposals = { nav.navigate(Routes.Proposals) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.SettleReport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ProfitReportScreen(
+                    s,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReport(s, company, id, input) },
+                    save = { input -> repo.saveProfitReport(s, company, id, input) },
+                    share = { day -> repo.shareProfit(s, company, id, day) },
+                    onOpenSettlement = { settlement -> nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.SettleReport) { inclusive = true } } },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.SettlementOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
@@ -1167,6 +1239,7 @@ fun ImsApp() {
                     dismiss = { row, reason -> repo.dismissProposal(s, row, reason) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onSettle = { nav.navigate(Routes.Settle) },
                 )
             }
             composable(Routes.Support) {
@@ -1298,6 +1371,7 @@ fun ImsApp() {
                     loadSettlements = { repo.settlements(s) },
                     onOpenSettlement = { r -> nav.navigate("settlements/${r.companyId}/${r.id}") },
                     onSignedOut = ::signedOut,
+                    onSettle = { nav.navigate(Routes.Settle) },
                 )
             }
             composable(Routes.OfficeDocuments) {

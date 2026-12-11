@@ -10409,5 +10409,13 @@
     "Upload scan": "Upload scan",
     "Uploaded papers": "Uploaded papers",
     "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.": "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.",
-    "LC scan": "LC scan"
+    "LC scan": "LC scan",
+    "Write a shorter name.": "Write a shorter name.",
+    "Write shorter details.": "Write shorter details.",
+    "Choose at least one project.": "Choose at least one project.",
+    "Each amount must be a number, 0 or more.": "Each amount must be a number, 0 or more.",
+    "Enter the selling amount (0 or more).": "Enter the selling amount (0 or more).",
+    "Choose the settlement day (today or earlier).": "Choose the settlement day (today or earlier).",
+    "This project is already settled, so its report cannot change.": "This project is already settled, so its report cannot change.",
+    "A report can have at most :count lines in each list.": "A report can have at most :count lines in each list."
 }

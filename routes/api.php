@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOffice
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
+use App\Http\Controllers\Api\MobileApp\OfficeSettleController as MobileAppOfficeSettleController;
 use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOfficeOutreachController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\Api\MobileApp\PushController as MobileAppPushController;
@@ -312,6 +313,13 @@ Route::prefix('v1/app')
             Route::get('settlements/{company}/{id}', [MobileAppOfficeMoneyOutController::class, 'settlementShow'])->whereNumber(['company', 'id']);
             Route::post('settlements/{company}/{id}/confirm', [MobileAppOfficeMoneyOutController::class, 'settlementConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settlements/{company}/{id}/payouts/{payout}/paid', [MobileAppOfficeMoneyOutController::class, 'payoutPaid'])->whereNumber(['company', 'id', 'payout'])->middleware('throttle:30,1');
+            // Settling a finished project from the phone (owner 2026-12-11): report, share profit, settle many.
+            Route::get('settle', [MobileAppOfficeSettleController::class, 'finished']);
+            Route::get('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'report'])->whereNumber(['company', 'id']);
+            Route::post('settle/{company}/{id}/report/preview', [MobileAppOfficeSettleController::class, 'preview'])->whereNumber(['company', 'id'])->middleware('throttle:120,1');
+            Route::post('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'saveReport'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/{id}/share', [MobileAppOfficeSettleController::class, 'share'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/many', [MobileAppOfficeSettleController::class, 'settleMany'])->whereNumber('company')->middleware('throttle:30,1');
             Route::get('capital-returns', [MobileAppOfficeMoneyOutController::class, 'capitalReturns']);
             Route::post('capital-returns/{company}/pay', [MobileAppOfficeMoneyOutController::class, 'capitalPay'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('capital-returns/{company}/{id}/void', [MobileAppOfficeMoneyOutController::class, 'capitalVoid'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');

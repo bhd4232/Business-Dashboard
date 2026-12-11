@@ -511,6 +511,28 @@ class Repository(private val context: Context) {
     suspend fun payoutPaid(session: Session, company: Long, id: Long, payout: Long): String? =
         sampleGuard(session) { call { it.payoutPaid(company, id, payout) }.message }
 
+    // Settling a finished project from the phone (owner 2026-12-11): the web's report, share and settle-many steps.
+    suspend fun finishedProjects(session: Session): FinishedProjects =
+        if (session.sample) SampleData.finishedProjects else call { it.finishedProjects() }
+
+    suspend fun profitReport(session: Session, company: Long, id: Long): ProfitReportDetail =
+        if (session.sample) SampleData.profitReport(id) else call { it.profitReport(company, id) }
+
+    /** The server's figures for a report still being typed; nothing is saved. */
+    suspend fun previewProfitReport(session: Session, company: Long, id: Long, input: ProfitReportInput): ReportFigures =
+        if (session.sample) SampleData.reportFigures else call { it.previewProfitReport(company, id, input) }.figures
+
+    suspend fun saveProfitReport(session: Session, company: Long, id: Long, input: ProfitReportInput): String? =
+        sampleGuard(session) { call { it.saveProfitReport(company, id, input) }.message }
+
+    suspend fun shareProfit(session: Session, company: Long, id: Long, settledOn: String): ShareReply {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        return call { it.shareProfit(company, id, ShareRequest(settledOn)) }
+    }
+
+    suspend fun settleMany(session: Session, company: Long, ids: List<Long>, confirm: Boolean): String? =
+        sampleGuard(session) { call { it.settleMany(company, SettleManyRequest(ids, confirm)) }.message }
+
     // O12 Capital returns: pay back what is due and void a wrong entry.
     suspend fun capitalReturns(session: Session): CapitalReturns =
         if (session.sample) SampleData.capitalReturns else call { it.capitalReturns() }
@@ -1332,6 +1354,38 @@ object SampleData {
             SettlementPayoutRow(3, "Nasima Akter", "750000.00", "90000.00", "0.00", "840000.00", "paid", "2026-12-03T12:00:00+06:00", null, false),
         ),
     )
+    // Settling from the phone: one project waiting for its report, one ready to share, one in a group ready to settle.
+    val finishedProjects = FinishedProjects(
+        canSettle = true,
+        items = listOf(
+            FinishedProjectRow(1, "Sample Company", "BDT", 4, "G1-P02", "Solar fan import — cycle 2", "closed", "G1 — Solar group", 1, 2, "1500000.00", 40.0, "2026-10-01", "2026-11-30", canReport = true),
+            FinishedProjectRow(1, "Sample Company", "BDT", 5, "G2-P01", "Power bank batch", "running", "G2 — Gadget group", 2, 1, "1000000.00", 40.0, "2026-10-10", "2026-12-09", true, "300000.00", 12000, canReport = true, canShare = true, canSettleMany = true),
+        ),
+    )
+    val reportFigures = ReportFigures(
+        purchaseTotal = "1000000.00", selling = "1350000.00", gross = "350000.00", grossPercent = 35.0, localTotal = "50000.00",
+        net = "300000.00", netPercent = 30.0, investorPercent = 40.0, pool = "120000.00", poolPercent = 12.0, cycleDays = 60,
+        yearlyPercent = 72.0, ratePerLac = 12000,
+    )
+    fun profitReport(id: Long): ProfitReportDetail {
+        val row = finishedProjects.items.firstOrNull { it.id == id } ?: finishedProjects.items.last()
+        return ProfitReportDetail(
+            row.companyId, row.company, row.currency, row.id, row.code, row.name, row.group, row.invested, row.investorSharePercent,
+            row.startDate, row.endDate, settled = false, canEdit = true, canShare = row.canShare,
+            report = if (!row.hasReport) null else ProfitReportInput(
+                "Power bank 20000 mAh",
+                listOf(ReportItem("Goods from the factory", "900000.00"), ReportItem("Shipping and duty", "100000.00")),
+                "1350000.00",
+                listOf(ReportItem("Local transport", "30000.00"), ReportItem("Warehouse rent", "20000.00")),
+            ),
+            figures = if (row.hasReport) reportFigures else null,
+            lines = if (!row.hasReport) emptyList() else listOf(
+                ReportLine(1, "Rahim Uddin", "500000.00", 5.0, "60000.00"),
+                ReportLine(2, "Karima Begum", "300000.00", 3.0, "36000.00"),
+                ReportLine(3, "Nasima Akter", "200000.00", 2.0, "24000.00"),
+            ),
+        )
+    }
     val capitalReturns = CapitalReturns(
         canPay = true,
         due = listOf(

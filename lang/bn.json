@@ -10409,5 +10409,13 @@
     "Upload scan": "স্ক্যান আপলোড",
     "Uploaded papers": "আপলোড করা কাগজ",
     "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.": "এই এলসির স্ক্যান, আর অ্যাপ বা পারচেজ পেজ থেকে এর পারচেজে দেওয়া এলসি / টিটি কপি ও ফ্যাক্টরির কাগজ।",
-    "LC scan": "এলসি স্ক্যান"
+    "LC scan": "এলসি স্ক্যান",
+    "Write a shorter name.": "নামটা আরও ছোট করে লিখুন।",
+    "Write shorter details.": "বিবরণ আরও ছোট করে লিখুন।",
+    "Choose at least one project.": "অন্তত একটা প্রজেক্ট বেছে নিন।",
+    "Each amount must be a number, 0 or more.": "প্রতিটা টাকার অঙ্ক ০ বা তার বেশি একটা সংখ্যা হতে হবে।",
+    "Enter the selling amount (0 or more).": "বিক্রির টাকা লিখুন (০ বা তার বেশি)।",
+    "Choose the settlement day (today or earlier).": "সেটেলমেন্টের দিন বেছে নিন (আজ বা আগের কোনো দিন)।",
+    "This project is already settled, so its report cannot change.": "এই প্রজেক্ট আগেই সেটেল হয়ে গেছে, তাই এর রিপোর্ট আর বদলানো যাবে না।",
+    "A report can have at most :count lines in each list.": "একটা রিপোর্টের প্রতিটা তালিকায় সর্বোচ্চ :count টা লাইন রাখা যায়।"
 }

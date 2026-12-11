@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-11 (latest) — IMS app: settle finished projects from the phone + cycle-end push
+
+- **Reason:** Owner (Bangla) asked how a project's 2-month cycle ends and whether settling exists on the website and the phone; then: "what the website / the system has, with push notification, add it nicely to the phone".
+- **Found first:** the web has the cycle end (`investments:advance-groups`), a daily profit proposal with a bell notification (`ims:profit-proposals`), and three settlement steps (profit share report, "Share profit with investors", "Settle finished projects" / "Prepare pending settlements"). The app had proposals and confirming / paying settlements, but no push for the cycle end and none of the three settlement steps.
+- **Server:** `app/Ims/Profit/ProposalService.php` (`tellStaff()` also pushes to the phone, route `proposals`); new `app/Http/Controllers/Api/MobileApp/OfficeSettleController.php` (list `GET office/settle`, report `GET/POST office/settle/{company}/{id}/report`, live figures `POST …/report/preview` (nothing saved), `POST …/share`, `POST office/settle/{company}/many`) on `ProfitShareReportService`, `ProjectProfitShareService`, `GroupPendingSettlementService`; `routes/api.php`; 8 new strings in `lang/en.json` + `lang/bn.json`.
+- **App:** new `ui/pages/SettleScreens.kt` (Finished projects to settle, Profit share report); `data/Api.kt`, `data/Repository.kt` (+ sample data); `MainActivity.kt` (routes `settle`, `settle/{company}/{id}`; `PushRoute`: a tapped push opens its page after sign-in); `ImsPushService.kt` (the push's route goes into the tap); links from Profit distribution, Proposals and Settlements; 62 new strings in English and Bangla.
+- **Not changed:** voiding a settlement (Super Admin), payout batches and their CSV stay on the website. A project whose group has Automatic cycles off is not closed by itself, so no proposal or push comes for it (as before) — it still shows on the new page once its end date has passed.
+- **Verification:** `php artisan test --filter=MobileAppSettleApiTest` (5 new tests: list, report, live figures, share, settle many, permission, other company, wrong input, push). Related: `MobileAppMoneyOut`, `MobileAppProposalSupport`, `MobileAppPush`, `Proposal`, `TranslationParity`, `ImsAppStringsParity`, `InfoTip`, `ModuleGuard` — 164 passed. `./gradlew.bat assembleDebug` passes. Full `php artisan test`: 5747 passed, 7 skipped, 16 failed — all machine-caused on this PC (no Imagick, no MySQL client tools, OpenSSL config: `BackupDrillTest`, `BackupEncryptionTest`, `BackupRestoreTest`, `BackupRunsTest`, `R2BackupTest`, `SesTrackingTest`, `OrderSummaryCardPdfTest`), none touching this change. No phone or emulator here, so no screenshots; the push needs `google-services.json` in the app build (still missing) to reach a real phone.
+- **Needs Bangla review:** `settle_*` and `pshare_*` in `ims-app/.../values-bn/strings.xml`; the 8 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed on `feature/ims-app-settle-from-phone` (not on `main`).
+
 ## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.

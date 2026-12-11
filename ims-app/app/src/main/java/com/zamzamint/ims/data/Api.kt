@@ -801,6 +801,114 @@ data class SettlementDetail(
     val payouts: List<SettlementPayoutRow> = emptyList(),
 )
 
+// ---- Settling a finished project from the phone (owner 2026-12-11) --------
+// The web's three steps: profit share report, share profit, settle many. Every figure is the server's.
+
+@Serializable
+data class FinishedProjectRow(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val status: String = "",
+    val group: String? = null,
+    @SerialName("group_id") val groupId: Long? = null,
+    val sequence: Int? = null,
+    val invested: String = "0",
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    @SerialName("has_report") val hasReport: Boolean = false,
+    @SerialName("report_net") val reportNet: String? = null,
+    @SerialName("rate_per_lac") val ratePerLac: Int? = null,
+    @SerialName("can_report") val canReport: Boolean = false,
+    @SerialName("can_share") val canShare: Boolean = false,
+    @SerialName("can_settle_many") val canSettleMany: Boolean = false,
+)
+
+@Serializable
+data class FinishedProjects(
+    @SerialName("can_settle") val canSettle: Boolean = false,
+    val items: List<FinishedProjectRow> = emptyList(),
+)
+
+/** One line of a report list: what it was and its amount (a decimal string). */
+@Serializable
+data class ReportItem(val label: String = "", val amount: String = "")
+
+@Serializable
+data class ProfitReportInput(
+    @SerialName("machine_name") val machineName: String? = null,
+    @SerialName("purchase_items") val purchaseItems: List<ReportItem> = emptyList(),
+    @SerialName("selling_amount") val sellingAmount: String = "",
+    @SerialName("local_items") val localItems: List<ReportItem> = emptyList(),
+)
+
+@Serializable
+data class ReportFigures(
+    @SerialName("purchase_total") val purchaseTotal: String = "0",
+    val selling: String = "0",
+    val gross: String = "0",
+    @SerialName("gross_percent") val grossPercent: Double = 0.0,
+    @SerialName("local_total") val localTotal: String = "0",
+    val net: String = "0",
+    @SerialName("net_percent") val netPercent: Double = 0.0,
+    val loss: String = "0",
+    @SerialName("investor_percent") val investorPercent: Double = 0.0,
+    val pool: String = "0",
+    @SerialName("pool_percent") val poolPercent: Double = 0.0,
+    @SerialName("cycle_days") val cycleDays: Int = 60,
+    @SerialName("yearly_percent") val yearlyPercent: Double = 0.0,
+    @SerialName("rate_per_lac") val ratePerLac: Int = 0,
+)
+
+@Serializable
+data class ReportLine(
+    @SerialName("investor_id") val investorId: Long = 0,
+    val name: String = "",
+    val amount: String = "0",
+    val lakhs: Double = 0.0,
+    val profit: String = "0",
+)
+
+@Serializable
+data class ProfitReportDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val currency: String = "BDT",
+    val id: Long,
+    val code: String = "",
+    val name: String = "",
+    val group: String? = null,
+    val invested: String = "0",
+    @SerialName("investor_share_percent") val investorSharePercent: Double = 0.0,
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    val settled: Boolean = false,
+    @SerialName("can_edit") val canEdit: Boolean = false,
+    @SerialName("can_share") val canShare: Boolean = false,
+    val report: ProfitReportInput? = null,
+    val figures: ReportFigures? = null,
+    val lines: List<ReportLine> = emptyList(),
+)
+
+@Serializable
+data class FiguresReply(val ok: Boolean = true, val figures: ReportFigures = ReportFigures())
+
+@Serializable
+data class ShareRequest(@SerialName("settled_on") val settledOn: String)
+
+@Serializable
+data class ShareReply(val ok: Boolean = true, val message: String? = null, @SerialName("settlement_id") val settlementId: Long? = null)
+
+@Serializable
+data class SettleManyRequest(@SerialName("project_ids") val projectIds: List<Long>, val confirm: Boolean)
+
+@Serializable
+data class SettleManyReply(val ok: Boolean = true, val message: String? = null, @SerialName("settlement_ids") val settlementIds: List<Long> = emptyList())
+
 @Serializable
 data class CapitalDueRow(
     @SerialName("company_id") val companyId: Long,
@@ -1316,6 +1424,24 @@ interface ImsApi {
 
     @POST("api/v1/app/office/settlements/{company}/{id}/confirm")
     suspend fun confirmSettlement(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/settle")
+    suspend fun finishedProjects(): FinishedProjects
+
+    @GET("api/v1/app/office/settle/{company}/{id}/report")
+    suspend fun profitReport(@Path("company") company: Long, @Path("id") id: Long): ProfitReportDetail
+
+    @POST("api/v1/app/office/settle/{company}/{id}/report/preview")
+    suspend fun previewProfitReport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ProfitReportInput): FiguresReply
+
+    @POST("api/v1/app/office/settle/{company}/{id}/report")
+    suspend fun saveProfitReport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ProfitReportInput): OkMessage
+
+    @POST("api/v1/app/office/settle/{company}/{id}/share")
+    suspend fun shareProfit(@Path("company") company: Long, @Path("id") id: Long, @Body body: ShareRequest): ShareReply
+
+    @POST("api/v1/app/office/settle/{company}/many")
+    suspend fun settleMany(@Path("company") company: Long, @Body body: SettleManyRequest): SettleManyReply
 
     @POST("api/v1/app/office/settlements/{company}/{id}/payouts/{payout}/paid")
     suspend fun payoutPaid(@Path("company") company: Long, @Path("id") id: Long, @Path("payout") payout: Long): OkMessage

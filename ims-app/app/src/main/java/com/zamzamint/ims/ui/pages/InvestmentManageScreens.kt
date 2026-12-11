@@ -453,6 +453,7 @@ fun ProfitHubScreen(
     loadSettlements: (suspend () -> List<SettlementRow>)? = null,
     onOpenSettlement: (SettlementRow) -> Unit = {},
     onSignedOut: () -> Unit = {},
+    onSettle: (() -> Unit)? = null,
 ) {
     var group by rememberSaveable { mutableStateOf<Long?>(null) }
     PageFrame(stringResource(R.string.tile_profit_distribution), session, onBack, art = "ill_profit_coins") {
@@ -498,6 +499,9 @@ fun ProfitHubScreen(
                     }
                 }
                 SoftSection(stringResource(R.string.profit_steps))
+            }
+            if (onSettle != null) {
+                SoftListRow(Icons.Rounded.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onSettle)
             }
             SoftListRow(Icons.Rounded.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
             SoftListRow(Icons.Rounded.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
