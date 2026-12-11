@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-11 (latest) — IMS app: official ZamZam International app logo & launcher icons
+## 2026-12-11 (latest) — IMS app: E-mail inbox redesigned like Gmail (light style)
+
+- **Reason:** Owner (Bangla, with a Gmail screenshot): the Executive Command Center's e-mail box should look like regular Gmail, but a little lighter, in the app's aesthetic.
+- **Changed:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt` — inbox (Gmail search bar with menu and initial, company chips, folder line with unread count, Gmail-style conversation cards, floating Compose button, side menu with folders / mailboxes / alerts), conversation page (subject and tags, sender lines, older e-mails folded, attachment cards, outlined Reply), full-page Compose (From / To / Subject lines). The save-to-import dialog is unchanged. `res/values/strings.xml` and `res/values-bn/strings.xml`: 9 new `inbox_*` strings. `docs/mobile-app/CONTEXT.md`: owner decision logged.
+- **Not changed:** the server, the data the page reads, who may read or send, the staff Email & SMS page.
+- **Design note:** the page keeps the white background and lime accents of DESIGN.md §9, but follows Gmail's layout instead of a Bento summary at the top, because the owner asked for the Gmail look on this page.
+- **Verification:** `./gradlew.bat assembleDebug` passes; `php artisan test --filter=ImsAppStringsParity` 4 passed. Checked on the Nokia G10 in sample mode: inbox, side menu. Found there and fixed: the phone's back button with the side menu open left the page; the fix (back closes only the menu) is built and installed but was not re-checked on the phone (the phone was in use). The conversation and Compose pages were not opened on the phone.
+- **Needs Bangla review:** `inbox_compose`, `inbox_menu`, `inbox_folders`, `inbox_mailboxes`, `inbox_alerts`, `inbox_unread_count`, `inbox_to_me`, `inbox_reply`, `inbox_to_short` in `values-bn/strings.xml`.
+
+Commit status: committed and pushed on `feature/ims-app-email-gmail` (not on `main`).
+
+## 2026-12-11 — IMS app: official ZamZam International app logo & launcher icons
 
 - **Reason:** Owner (Bangla, with logo image): set the supplied ZamZam International "ZM" trade/logistics logo as the official Android app icon.
 - **Changed:**

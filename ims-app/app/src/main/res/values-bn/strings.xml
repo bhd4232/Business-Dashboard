@@ -1139,6 +1139,15 @@
     <string name="inbox_pick_company">কোন কোম্পানির হয়ে লিখবেন?</string>
     <string name="inbox_all_companies">সব কোম্পানি</string>
     <string name="inbox_notify">নতুন মেইলে নোটিফিকেশন</string>
+    <string name="inbox_compose">মেইল লিখুন</string>
+    <string name="inbox_menu">ফোল্ডার ও মেইলবক্স</string>
+    <string name="inbox_folders">ফোল্ডার</string>
+    <string name="inbox_mailboxes">মেইলবক্স</string>
+    <string name="inbox_alerts">নোটিফিকেশন</string>
+    <string name="inbox_unread_count">%1$d টা না-পড়া</string>
+    <string name="inbox_to_me">আমাকে</string>
+    <string name="inbox_reply">উত্তর দিন</string>
+    <string name="inbox_to_short">প্রাপক</string>
     <string name="email_attach">ফাইল যোগ করুন</string>
     <string name="email_attachments">ফাইল খুলুন</string>
     <string name="email_files_too_big">ফাইলগুলো একসাথে অনেক বড়। একটি ইমেইলের সব ফাইল মিলিয়ে সর্বোচ্চ ১২ MB।</string>
