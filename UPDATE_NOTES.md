@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-11 (latest) — Website admin move, step 1b part 2: stock desk, staff sheets, website roles, e-mail mapping
+
+- **Reason:** Owner request (2026-12-11), `docs/website-admin-move/PLAN.md` step 1b part 2: what the Noor Solar staff did in their own admin (stock, sheets, SALES / WRITER roles, e-mail inbox) must be done in the ERP, reusing what the ERP already has.
+- **Reused, not rebuilt:** the stock ledger (`StockMovement` + `StockMovementService`: stock, shared pools, the website webhook, the never-below-0 check), `Product::availability_mode` (`auto` already follows the stock on the website), `reorder_level` as the low-stock level and `cost_price` as the buying price, `LowStockAlertService`, `BusinessNotificationService` (bell + ERP app + IMS app push), the role / permission system (`UserRole`, `User::CUSTOM_PERMISSION_OPTIONS`, `Gate::before`), `TrashedRecords` / `TrashFollowsDelete`.
+- **Staff tools (commit 1):** stock desk (`StockDeskService`, Inventory → Stock desk, new `stock_movements` columns, low-stock alert on a downward crossing), staff sheets (`staff_sheets`, `StaffSheetService`, CRM → Staff sheets, 409 on a stale save), roles *Website sales* / *Blog writer* and permissions `inventory.sell`, `website.blog`, `sheets.use`. Tests `StockDeskTest`, `StaffSheetsTest`, `WebsiteStaffRolesTest`.
+- **Verification:** `php -l` on every new and changed PHP file; `lang/en.json` / `lang/bn.json` parsed with Python, every new `__()` key present in both with the same placeholders (script); `php scripts/info-tip-audit.php --file=…` shows nothing on the new screens. **The test suite was NOT run:** this container has PHP 8.3 (and no `vendor/`), the project needs PHP 8.4. Run `php artisan test --filter='StockDeskTest|StaffSheetsTest|WebsiteStaffRolesTest|LowStockNotificationTest|StockMovementTest|MultiCompanyIsolationTest|ResourceAccessGuardTest|PhaseSixPermissionsTest|InfoTip|TranslationParity|ModuleGuard'` and then the full suite on a machine with PHP 8.4 before merging.
+- **Needs Bangla review:** the stock desk, staff sheet and role keys added on 2026-12-11 (Stock desk, Count correction, Staff sheets, Website sales, Blog writer and the pages' ⓘ texts).
+
+Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).
+
 ## 2026-12-11 (latest) — Website admin move, step 1b part 1: unfinished forms, lead outreach, blog engagement
 
 - **Reason:** Owner request (2026-12-11): everything the Noor Solar website's own admin does must be done in the ERP (`docs/website-admin-move/PLAN.md`, step 1b; what is missing: `noor-inventory.md`).

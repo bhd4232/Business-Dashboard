@@ -58,6 +58,7 @@ use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
+use App\Models\StaffSheet;
 use App\Models\StockMovement;
 use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogSubscriber;
@@ -425,6 +426,23 @@ class AppServiceProvider extends ServiceProvider
                 return in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)
                     ? $user->isSuperAdmin()
                     : $user->canManageSettings();
+            }
+
+            // Staff sheets (Noor Solar move, step 1b part 2): whoever uses sheets opens, adds and edits them (a private
+            // sheet only its owner); a sheet is deleted, restored or deleted permanently by its owner, or by someone who
+            // manages users when it is a team sheet.
+            if ($modelClass === StaffSheet::class) {
+                if (! $user->hasPermission('sheets.use')) {
+                    return false;
+                }
+
+                if (! $subject instanceof StaffSheet) {
+                    return true;
+                }
+
+                return in_array($ability, ['delete', 'restore', 'forceDelete'], true)
+                    ? $subject->canBeDeletedBy($user)
+                    : $subject->isOpenTo($user);
             }
 
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
