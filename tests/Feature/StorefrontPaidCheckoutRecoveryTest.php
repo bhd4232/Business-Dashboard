@@ -117,6 +117,28 @@ class StorefrontPaidCheckoutRecoveryTest extends TestCase
         $this->assertSame(1, Order::withoutGlobalScopes()->count());
     }
 
+    public function test_a_payment_paystation_calls_successful_is_placed_as_an_order(): void
+    {
+        $payment = StorefrontPayment::withoutGlobalScopes()->sole();
+        // The wording and the nesting of the owner's real payment (2026-12-11: "SUCCESSFUL", "Transaction found").
+        Http::fake([
+            'api.paystation.com.bd/transaction-status' => fn ($request) => $request->hasHeader('merchantId')
+                ? Http::response(['status_code' => '200', 'status' => 'success', 'message' => 'Transaction found', 'data' => [
+                    'invoice_number' => $payment->invoice_id, 'trx_status' => 'SUCCESSFUL', 'trx_id' => 'TRX-9',
+                    'payment_amount' => (string) $payment->amount, 'payment_method' => 'Nagad',
+                ]])
+                : Http::response(['status_code' => '2001', 'status' => 'failed', 'message' => 'Invalid Merchant ID']),
+        ]);
+
+        $this->travel(10)->minutes();
+        $this->artisan('storefront:recover-paid-checkouts')->assertSuccessful();
+
+        $order = Order::withoutGlobalScopes()->sole();
+        $this->assertSame($order->getKey(), $payment->fresh()->order_id);
+        $this->assertSame(StorefrontPayment::STATUS_COMPLETED, $payment->fresh()->status);
+        $this->assertSame('TRX-9', $payment->fresh()->transaction_id);
+    }
+
     public function test_a_payment_the_customer_did_not_make_stays_without_an_order_and_says_why(): void
     {
         $payment = StorefrontPayment::withoutGlobalScopes()->sole();

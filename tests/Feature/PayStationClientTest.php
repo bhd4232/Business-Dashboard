@@ -131,6 +131,36 @@ class PayStationClientTest extends TestCase
         Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/grant-token'));
     }
 
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function transactionStatusSpellings(): array
+    {
+        return [
+            'sample spelling' => ['Success', 'COMPLETED'],
+            'live spelling (owner payment 2026-12-11)' => ['SUCCESSFUL', 'COMPLETED'],
+            'lower case' => ['successful', 'COMPLETED'],
+            'with spaces' => [' Successful ', 'COMPLETED'],
+            'failed' => ['Failed', 'FAILED'],
+            'pending' => ['Pending', 'PENDING'],
+            // "Unsuccessful" must never be read as a paid payment.
+            'unsuccessful' => ['Unsuccessful', 'UNSUCCESSFUL'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('transactionStatusSpellings')]
+    public function test_paystations_transaction_status_wording_is_read_the_way_the_live_site_spells_it(string $trxStatus, string $expected): void
+    {
+        Http::fake([
+            'api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint([
+                'status_code' => '200',
+                'status' => 'success',
+                'message' => 'Transaction found',
+                'data' => ['invoice_number' => '13-MA9Mrf', 'trx_status' => $trxStatus, 'trx_id' => '76CKIMOP', 'payment_amount' => '70', 'payment_method' => 'Nagad'],
+            ]),
+        ]);
+
+        $this->assertSame($expected, (new PayStationClient)->verifyPayment($this->setting(), '13-MA9Mrf', null)['status']);
+    }
+
     public function test_a_payment_paystation_does_not_know_comes_back_without_a_status_and_with_its_message(): void
     {
         Http::fake(['api.paystation.com.bd/transaction-status' => $this->transactionStatusEndpoint(null)]);

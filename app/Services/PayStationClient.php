@@ -128,10 +128,13 @@ class PayStationClient implements PaymentGatewayClient
         // COMPLETED/FAILED 'status', 'amount', 'transaction_id') — it reads
         // these keys gateway-agnostically, so all three must be mapped here,
         // not just status.
-        $raw['status'] = match (strtoupper((string) ($raw['trx_status'] ?? ''))) {
-            'SUCCESS' => 'COMPLETED',
+        $trxStatus = strtoupper(trim((string) ($raw['trx_status'] ?? '')));
+        $raw['status'] = match ($trxStatus) {
+            // A paid transaction is "Success" in PayStation's SDK samples but "SUCCESSFUL" on the live site
+            // (owner's screenshot, 2026-12-11: SUCCESSFUL on a Tk 70 payment that stayed pending here).
+            'SUCCESS', 'SUCCESSFUL' => 'COMPLETED',
             'FAILED' => 'FAILED',
-            default => strtoupper((string) ($raw['trx_status'] ?? '')),
+            default => $trxStatus,
         };
         $raw['amount'] = $raw['payment_amount'] ?? null;
         $raw['transaction_id'] = $raw['trx_id'] ?? null;

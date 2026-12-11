@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-11 (latest) — PayStation's "SUCCESSFUL" is read as a paid payment
+
+Owner report (screenshot after the previous deploy): on Sumon Islam's Tk 70 payment, **Check payment and place order** now reached PayStation but answered "The gateway does not confirm this payment. The gateway reports the status "SUCCESSFUL" (Transaction found)." Rini Begum's row still shows the old "Invalid Merchant ID" text from before the header fix; it is rechecked the next time the job or the button runs.
+
+Cause: `PayStationClient::verifyPayment()` turned only the word `Success` (the spelling in PayStation's third-party SDK samples) into COMPLETED. The live site says `SUCCESSFUL`, so every real payment was refused even though the gateway had found it and the amount matched.
+
+What changed: `PayStationClient` reads `SUCCESS` and `SUCCESSFUL` (case and surrounding spaces ignored) as COMPLETED; `FAILED` stays FAILED; any other wording (PENDING, UNSUCCESSFUL, ...) stays as it is and is not paid. Tests: `PayStationClientTest` (a data set of seven spellings, "Unsuccessful" must not count as paid) and `StorefrontPaidCheckoutRecoveryTest` (an order is placed from the real nested answer with `SUCCESSFUL`).
+
+Owner actions after deploy: press **Check payment and place order** on Sumon Islam (Tk 70) and Rini Begum (Tk 170); the five-minute job also tries payments up to 48 hours old. Older ones (6 and 5 December, 10 November): `php artisan storefront:recover-paid-checkouts --hours=1000`. Before pressing the button on the older ones, look at each in the PayStation panel: the order is placed only when PayStation reports that exact invoice as paid for the same amount.
+
+Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (63 passed). Full suite: run before the push to `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+
 ## 2026-12-10 (latest) — A PayStation timeout is retried and no longer called a confirmed payment
 
 Owner report (screenshot after the previous fix was deployed): "Check payment and place order" answered "The payment is confirmed but the order could not be placed" with `cURL error 28: Connection timed out after 10013 milliseconds ... https://api.paystation.com.bd/grant-token`. Two things were wrong: (1) the server's connection to PayStation timed out (one `grant-token` call; the new invoice lookup does not call `grant-token` at all, so the screenshot may come from the old version still running while the deploy finished); (2) the button worded **every** failure as "payment confirmed", also when the gateway had not even been asked.
