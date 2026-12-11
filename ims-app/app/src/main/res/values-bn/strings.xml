@@ -1428,4 +1428,19 @@
     <string name="pshare_line_details">বিবরণ</string>
     <string name="pshare_remove_line">লাইন মুছুন</string>
     <string name="pshare_add_line">লাইন যোগ করুন</string>
+    <!-- Sign-in look (owner 2026-12-11) and the grouped More page -->
+    <string name="auth_brand">ZamZam_</string>
+    <string name="auth_corner">IMS</string>
+    <string name="login_title">লগ ইন</string>
+    <string name="auth_chip_authorized">অনুমোদিত</string>
+    <string name="action_forgot_short">ভুলে গেছি</string>
+    <string name="auth_black_title">জমজম</string>
+    <string name="auth_black_subtitle">ইন্টারন্যাশনাল</string>
+    <string name="auth_black_footer">ইনভেস্টমেন্ট অফিস</string>
+    <string name="settings_group_account">অ্যাকাউন্ট</string>
+    <string name="settings_group_preferences">পছন্দ</string>
+    <string name="settings_group_other">অন্যান্য</string>
+    <string name="settings_manage_profile">প্রোফাইল দেখুন</string>
+    <string name="settings_password_security">পাসওয়ার্ড ও নিরাপত্তা</string>
+    <string name="settings_app_version">অ্যাপের সংস্করণ</string>
 </resources>

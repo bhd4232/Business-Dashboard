@@ -714,6 +714,7 @@ fun ImsApp() {
                     onBack = null,
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
                     onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
+                    photo = myPhoto,
                 )
             }
             composable(Routes.Profile) {
