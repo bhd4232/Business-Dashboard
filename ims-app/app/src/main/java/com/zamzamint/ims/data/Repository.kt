@@ -824,6 +824,123 @@ class Repository(private val context: Context) {
     suspend fun correctTradeStock(session: Session, companyId: Long, id: Long, body: TradeCorrectBody): TradeStockSaved =
         if (session.sample) sampleRefused() else call { it.tradeStockCorrect(companyId, id, body) }
 
+    // ---- Manager portal M3: Imports, LC files, Landed cost, Serial numbers. Sample mode reads the
+    // Warehouse sample lists and changes nothing. A detail answer is the shared Warehouse payload plus
+    // the Trade page's extras, both read from the same JSON.
+
+    private fun tradeImportOf(obj: kotlinx.serialization.json.JsonObject) =
+        TradeImport(ApiFactory.json.decodeFromJsonElement(WarehouseImportDetail.serializer(), obj), ApiFactory.json.decodeFromJsonElement(TradeImportExtra.serializer(), obj))
+
+    private fun tradeLcOf(obj: kotlinx.serialization.json.JsonObject) =
+        TradeLc(ApiFactory.json.decodeFromJsonElement(WarehouseLcDetail.serializer(), obj), ApiFactory.json.decodeFromJsonElement(TradeLcExtra.serializer(), obj))
+
+    private fun tradeLandedOf(obj: kotlinx.serialization.json.JsonObject) =
+        TradeLandedCost(ApiFactory.json.decodeFromJsonElement(WarehouseLandedCost.serializer(), obj), ApiFactory.json.decodeFromJsonElement(TradeLandedExtra.serializer(), obj))
+
+    private fun filePart(filename: String, mime: String, bytes: ByteArray, fallback: String) =
+        MultipartBody.Part.createFormData("file", filename.ifBlank { fallback }, bytes.toRequestBody(mime.ifBlank { "application/pdf" }.toMediaType()))
+
+    private fun optionalTextPart(text: String?) = text?.trim()?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
+
+    suspend fun tradeImports(session: Session, companyId: Long?, filter: String, q: String, page: Int): TradeImportList =
+        if (session.sample) SampleData.tradeImports(companyId, filter, q)
+        else call { it.tradeImports(companyId, filter.takeIf { f -> f != "all" }, q.trim().ifBlank { null }, page) }
+
+    suspend fun tradeGoodsInForm(session: Session, companyId: Long?): TradeGoodsInForm =
+        if (session.sample) SampleData.tradeGoodsInForm(companyId) else call { it.tradeGoodsInForm(companyId) }
+
+    suspend fun saveTradeGoodsIn(session: Session, companyId: Long, body: TradeGoodsInBody): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeGoodsInStore(companyId, body) })
+
+    suspend fun addTradeSupplier(session: Session, companyId: Long, name: String): TradeSupplierAdded =
+        if (session.sample) sampleRefused() else call { it.tradeSupplierStore(companyId, TradeNameBody(name.trim())) }
+
+    suspend fun tradeImport(session: Session, companyId: Long, id: Long): TradeImport =
+        if (session.sample) TradeImport(SampleData.warehouseImportDetail(id), TradeImportExtra())
+        else tradeImportOf(call { it.tradeImport(companyId, id) })
+
+    suspend fun advanceTradeImport(session: Session, companyId: Long, id: Long, status: String, note: String?): TradeImport =
+        if (session.sample) sampleRefused()
+        else tradeImportOf(call { it.tradeImportAdvance(companyId, id, AdvancePurchaseRequest(status, note?.trim()?.takeIf { n -> n.isNotBlank() })) })
+
+    suspend fun tradeImportArrived(session: Session, companyId: Long, id: Long): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportArrived(companyId, id) })
+
+    suspend fun tradeImportLogistics(session: Session, companyId: Long, id: Long, body: UpdateImportLogisticsRequest): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportLogistics(companyId, id, body) })
+
+    suspend fun tradeImportTransportMode(session: Session, companyId: Long, id: Long, mode: String): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportTransportMode(companyId, id, TransportModeRequest(mode)) })
+
+    suspend fun tradeImportPaymentTerms(session: Session, companyId: Long, id: Long, route: String): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportPaymentTerms(companyId, id, PaymentTermsRequest(route)) })
+
+    suspend fun uploadTradeImportPaper(session: Session, companyId: Long, id: Long, kind: String, filename: String, mime: String, bytes: ByteArray, label: String?): TradeImport {
+        if (session.sample) sampleRefused()
+        return tradeImportOf(call { it.tradeImportPaperUpload(companyId, id, filePart(filename, mime, bytes, "paper.pdf"), kind.toRequestBody("text/plain".toMediaType()), optionalTextPart(label)) })
+    }
+
+    suspend fun downloadTradeImportPaper(session: Session, companyId: Long, id: Long, paper: WarehouseImportPaper): File =
+        savePdfResponse(session, paper.filename.ifBlank { "purchase-$id-paper-${paper.id}.pdf" }) { it.tradeImportPaper(companyId, id, paper.id) }
+
+    suspend fun downloadTradeImportDocument(session: Session, companyId: Long, id: Long, type: String): File =
+        savePdfResponse(session, "purchase-$id-$type.pdf") { it.tradeImportDocument(companyId, id, type) }
+
+    suspend fun tradeLcFiles(session: Session, companyId: Long?, stage: String, q: String, page: Int): TradeLcList =
+        if (session.sample) SampleData.tradeLcFiles(companyId, stage, q)
+        else call { it.tradeLcFiles(companyId, stage.ifBlank { null }, q.trim().ifBlank { null }, page) }
+
+    suspend fun tradeLcForm(session: Session, companyId: Long?): TradeLcForm =
+        if (session.sample) SampleData.tradeLcForm(companyId) else call { it.tradeLcForm(companyId) }
+
+    suspend fun saveTradeLc(session: Session, companyId: Long, id: Long?, body: kotlinx.serialization.json.JsonObject): TradeLc =
+        if (session.sample) sampleRefused()
+        else tradeLcOf(call { if (id == null) it.tradeLcStore(companyId, body) else it.tradeLcUpdate(companyId, id, body) })
+
+    suspend fun tradeLc(session: Session, companyId: Long, id: Long): TradeLc =
+        if (session.sample) TradeLc(SampleData.warehouseLcDetail(id), TradeLcExtra(title = SampleData.warehouseLcDetail(id).lcNumber.orEmpty()))
+        else tradeLcOf(call { it.tradeLc(companyId, id) })
+
+    suspend fun tradeLcNextStage(session: Session, companyId: Long, id: Long): TradeLc =
+        if (session.sample) sampleRefused() else tradeLcOf(call { it.tradeLcNextStage(companyId, id) })
+
+    suspend fun addTradeLcSerials(session: Session, companyId: Long, id: Long, productId: Long, serials: String): TradeLc =
+        if (session.sample) sampleRefused() else tradeLcOf(call { it.tradeLcSerials(companyId, id, TradeSerialsAddBody(productId, serials)) })
+
+    suspend fun uploadTradeLcScan(session: Session, companyId: Long, id: Long, filename: String, mime: String, bytes: ByteArray, label: String?): TradeLc {
+        if (session.sample) sampleRefused()
+        return tradeLcOf(call { it.tradeLcScanUpload(companyId, id, filePart(filename, mime, bytes, "lc-paper.pdf"), optionalTextPart(label)) })
+    }
+
+    suspend fun downloadTradeLcScan(session: Session, companyId: Long, id: Long, scan: WarehouseLcAttachment): File =
+        savePdfResponse(session, scan.filename.ifBlank { "lc-$id-scan-${scan.id}.pdf" }) { it.tradeLcScan(companyId, id, scan.id) }
+
+    suspend fun downloadTradeLcPurchasePaper(session: Session, companyId: Long, id: Long, paper: TradePurchasePaper): File =
+        savePdfResponse(session, paper.filename.ifBlank { "lc-$id-paper-${paper.id}.pdf" }) { it.tradeLcPurchasePaper(companyId, id, paper.id) }
+
+    suspend fun downloadTradeLcPaper(session: Session, companyId: Long, id: Long, document: String): File =
+        savePdfResponse(session, "lc-$id-$document.pdf") { it.tradeLcPaper(companyId, id, document) }
+
+    suspend fun tradeLandedCost(session: Session, companyId: Long, lcId: Long): TradeLandedCost =
+        if (session.sample) TradeLandedCost(SampleData.warehouseLandedCost, TradeLandedExtra(title = SampleData.warehouseLandedCost.lcNumber.orEmpty()))
+        else tradeLandedOf(call { it.tradeLandedCost(companyId, lcId) })
+
+    suspend fun addTradeLandedCost(session: Session, companyId: Long, lcId: Long, body: AddLandedCostLineRequest): TradeLandedCost =
+        if (session.sample) sampleRefused() else tradeLandedOf(call { it.tradeLandedCostAdd(companyId, lcId, body) })
+
+    suspend fun removeTradeLandedCost(session: Session, companyId: Long, lcId: Long, lineId: Long): TradeLandedCost =
+        if (session.sample) sampleRefused() else tradeLandedOf(call { it.tradeLandedCostRemove(companyId, lcId, lineId) })
+
+    suspend fun setTradeBankRate(session: Session, companyId: Long, lcId: Long, rate: String?): TradeLandedCost =
+        if (session.sample) sampleRefused() else tradeLandedOf(call { it.tradeLandedCostRate(companyId, lcId, TradeRateBody(rate?.trim()?.ifBlank { null })) })
+
+    suspend fun applyTradeLandedCost(session: Session, companyId: Long, lcId: Long): TradeLandedCost =
+        if (session.sample) sampleRefused() else tradeLandedOf(call { it.tradeLandedCostApply(companyId, lcId) })
+
+    suspend fun tradeSerials(session: Session, companyId: Long?, sold: String, q: String, page: Int): TradeSerialList =
+        if (session.sample) SampleData.tradeSerials(companyId, sold, q)
+        else call { it.tradeSerials(companyId, sold.takeIf { s -> s != "all" }, q.trim().ifBlank { null }, page) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1999,6 +2116,59 @@ object SampleData {
             // Problems first, as on the server: stuck at the port, then late, then at the port.
             activeImports = scoped.filter { it.inTransit }.sortedWith(compareByDescending<WarehouseImportRow> { it.portOverdue }.thenByDescending { it.daysLate }.thenByDescending { it.atPort }),
         )
+    }
+
+    // ---- Manager portal M3 sample pages: the Warehouse sample imports and LC files, read only.
+    private fun tradeCompany(companyId: Long?): CompanyRef = managerUser.companies.firstOrNull { it.id == companyId } ?: managerUser.companies.first()
+
+    fun tradeImports(companyId: Long?, filter: String, q: String): TradeImportList {
+        val company = tradeCompany(companyId)
+        val all = warehouseImports("all", q).items
+        val rows = all.filter { r ->
+            when (filter) {
+                "waiting" -> r.status == "draft"
+                "on_the_way" -> r.inTransit
+                "at_port" -> r.atPort
+                "arrived" -> r.status == "received"
+                else -> r.status != "cancelled"
+            }
+        }.map { r ->
+            TradeImportRow(
+                companyId = company.id, id = r.id, purchaseNumber = r.purchaseNumber, supplierName = r.supplierName, status = r.status,
+                statusLabel = r.statusLabel, stepIndex = r.stepIndex, totalSteps = r.totalSteps, progressPercent = r.progressPercent,
+                lcNumber = r.lcNumber, totalAmount = r.totalAmount, goods = "", dateText = r.purchaseDate.orEmpty(), late = r.late, daysLate = r.daysLate,
+                portOverdue = r.portOverdue, daysAtPort = r.daysAtPort,
+            )
+        }
+        return TradeImportList(
+            companyId = company.id, companyName = company.name, companies = managerUser.companies, rows = rows,
+            counts = TradeImportCounts(all.count { it.status == "draft" }, all.count { it.inTransit }, all.count { it.atPort }, all.count { it.status == "received" }),
+        )
+    }
+
+    fun tradeGoodsInForm(companyId: Long?): TradeGoodsInForm {
+        val company = tradeCompany(companyId)
+        return TradeGoodsInForm(company.id, company.name, companies = managerUser.companies, purchaseDate = java.time.LocalDate.now().toString())
+    }
+
+    fun tradeLcFiles(companyId: Long?, stage: String, q: String): TradeLcList {
+        val company = tradeCompany(companyId)
+        val list = warehouseLcList(stage, q)
+        return TradeLcList(
+            companyId = company.id, companyName = company.name, companies = managerUser.companies,
+            counts = TradeLcCounts(list.openCount, list.clearedCount, list.discrepancyCount),
+            rows = list.items.map { it.copy(companyId = company.id) },
+        )
+    }
+
+    fun tradeLcForm(companyId: Long?): TradeLcForm {
+        val company = tradeCompany(companyId)
+        return TradeLcForm(company.id, company.name, companies = managerUser.companies)
+    }
+
+    fun tradeSerials(companyId: Long?, sold: String, q: String): TradeSerialList {
+        val company = tradeCompany(companyId)
+        return TradeSerialList(company.id, company.name, companies = managerUser.companies)
     }
 
     fun warehouseImports(filter: String, q: String, companyId: Long? = null): WarehouseImportList {

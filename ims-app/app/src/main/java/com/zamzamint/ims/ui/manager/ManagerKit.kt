@@ -235,9 +235,12 @@ internal fun mgrFieldColors() = OutlinedTextFieldDefaults.colors(
 internal fun shownDate(iso: String): String =
     runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())) }.getOrDefault(iso)
 
-/** A day from the calendar, not after today (the web's maxDate(now())); [optional] fields can be cleared. */
+/**
+ * A day from the calendar, not after today (the web's maxDate(now())) unless [allowFuture]
+ * (an ETA, an ETD); [optional] fields can be cleared.
+ */
 @Composable
-internal fun MgrDateField(value: String, onChange: (String) -> Unit, label: String, optional: Boolean = false, required: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
+internal fun MgrDateField(value: String, onChange: (String) -> Unit, label: String, optional: Boolean = false, required: Boolean = false, allowFuture: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
     val context = LocalContext.current
     val day = runCatching { LocalDate.parse(value) }.getOrNull()
     Column(modifier) {
@@ -258,7 +261,7 @@ internal fun MgrDateField(value: String, onChange: (String) -> Unit, label: Stri
                 Modifier.matchParentSize().clickable {
                     val start = day ?: LocalDate.now()
                     android.app.DatePickerDialog(context, { _, y, m, d -> onChange(LocalDate.of(y, m + 1, d).toString()) }, start.year, start.monthValue - 1, start.dayOfMonth)
-                        .apply { datePicker.maxDate = System.currentTimeMillis() }
+                        .apply { if (!allowFuture) datePicker.maxDate = System.currentTimeMillis() }
                         .show()
                 },
             )

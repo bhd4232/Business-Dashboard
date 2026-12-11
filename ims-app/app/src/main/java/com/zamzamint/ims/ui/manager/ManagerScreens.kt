@@ -113,11 +113,13 @@ enum class ManagerDest {
  * Which Manager pages exist in this build (plan §6). A bottom-bar tab, a Menu tile and a
  * card's "see all" appear only for these; each later phase adds its pages here.
  * M1: Home and Menu. M2: Sales (+ New challan), Stock (+ New item), Dues (+ Receive money).
+ * M3: Imports (+ Goods in), LC files (with Landed cost), Serial numbers.
  */
 object ManagerPages {
     val built: Set<ManagerDest> = setOf(
         ManagerDest.Home, ManagerDest.Menu, ManagerDest.Profile,
         ManagerDest.Sales, ManagerDest.NewChallan, ManagerDest.Stock, ManagerDest.NewItem, ManagerDest.Dues, ManagerDest.ReceiveMoney,
+        ManagerDest.Imports, ManagerDest.GoodsIn, ManagerDest.LcFiles, ManagerDest.Serials,
     )
 
     fun isBuilt(dest: ManagerDest): Boolean = dest in built

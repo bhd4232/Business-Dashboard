@@ -10411,5 +10411,16 @@
     "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.": "এই এলসির স্ক্যান, আর অ্যাপ বা পারচেজ পেজ থেকে এর পারচেজে দেওয়া এলসি / টিটি কপি ও ফ্যাক্টরির কাগজ।",
     "LC scan": "এলসি স্ক্যান",
     "Items with variations cannot be corrected here.": "ভ্যারিয়েশন আছে এমন আইটেম এখানে ঠিক করা যায় না।",
-    "Choose what the money is for.": "টাকাটা কোন বাবদ, তা বেছে নিন।"
+    "Choose what the money is for.": "টাকাটা কোন বাবদ, তা বেছে নিন।",
+    "Note may not be greater than 300 characters.": "নোট ৩০০ অক্ষরের বেশি হতে পারবে না।",
+    "Proforma Invoice (PI)": "প্রোফর্মা ইনভয়েস (PI)",
+    "Commercial Invoice (CI)": "কমার্শিয়াল ইনভয়েস (CI)",
+    "Packing List (PL)": "প্যাকিং লিস্ট (PL)",
+    "Fill in Delivery Terms, Port of Loading, and Port of Discharge first.": "আগে ডেলিভারির শর্ত, লোডিং বন্দর ও খালাস বন্দর পূরণ করুন।",
+    "Not found.": "পাওয়া যায়নি।",
+    "This LC file is already at its final stage.": "এই এলসি ফাইল আগেই শেষ ধাপে আছে।",
+    "Missing required fields: :fields": "যে ঘরগুলো পূরণ করতে হবে: :fields",
+    "Could not add cost line.": "খরচের লাইন যোগ করা যায়নি।",
+    "Please select a valid shipment status.": "সঠিক শিপমেন্ট অবস্থা বেছে নিন।",
+    "Please select a valid container status.": "সঠিক কন্টেইনার অবস্থা বেছে নিন।"
 }

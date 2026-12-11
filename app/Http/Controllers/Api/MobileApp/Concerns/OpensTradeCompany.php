@@ -19,17 +19,20 @@ use Symfony\Component\HttpFoundation\Response;
 trait OpensTradeCompany
 {
     /**
-     * Runs $read for the company with id $companyId; 403 without $permission,
-     * 404 when the company is not one of the person's Trade Portal companies.
+     * Runs $read for the company with id $companyId; 403 without $permission (a list:
+     * any one of them, as a web page that opens for either), 404 when the company is not
+     * one of the person's Trade Portal companies.
      *
+     * @param  string|list<string>  $permission
      * @param  callable(Company, User): Response  $read
      */
-    protected function inTradeCompany(Request $request, int $companyId, string $permission, callable $read): Response
+    protected function inTradeCompany(Request $request, int $companyId, string|array $permission, callable $read): Response
     {
         /** @var User $user */
         $user = $request->attributes->get('mobile_app_user');
+        $allowed = collect((array) $permission)->contains(fn (string $one): bool => $user->hasPermission($one));
 
-        if (! $user->hasPermission('trade.access') || ! $user->hasPermission($permission)) {
+        if (! $user->hasPermission('trade.access') || ! $allowed) {
             return $this->tradeForbidden();
         }
 

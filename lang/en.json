@@ -10411,5 +10411,16 @@
     "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.": "Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.",
     "LC scan": "LC scan",
     "Items with variations cannot be corrected here.": "Items with variations cannot be corrected here.",
-    "Choose what the money is for.": "Choose what the money is for."
+    "Choose what the money is for.": "Choose what the money is for.",
+    "Note may not be greater than 300 characters.": "Note may not be greater than 300 characters.",
+    "Proforma Invoice (PI)": "Proforma Invoice (PI)",
+    "Commercial Invoice (CI)": "Commercial Invoice (CI)",
+    "Packing List (PL)": "Packing List (PL)",
+    "Fill in Delivery Terms, Port of Loading, and Port of Discharge first.": "Fill in Delivery Terms, Port of Loading, and Port of Discharge first.",
+    "Not found.": "Not found.",
+    "This LC file is already at its final stage.": "This LC file is already at its final stage.",
+    "Missing required fields: :fields": "Missing required fields: :fields",
+    "Could not add cost line.": "Could not add cost line.",
+    "Please select a valid shipment status.": "Please select a valid shipment status.",
+    "Please select a valid container status.": "Please select a valid container status."
 }

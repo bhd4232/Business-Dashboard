@@ -113,6 +113,14 @@ import com.zamzamint.ims.ui.manager.ManagerStockScreen
 import com.zamzamint.ims.ui.manager.ManagerHomeScreen
 import com.zamzamint.ims.ui.manager.ManagerMenuScreen
 import com.zamzamint.ims.ui.manager.ManagerSoonScreen
+import com.zamzamint.ims.ui.manager.ManagerGoodsInScreen
+import com.zamzamint.ims.ui.manager.ManagerImportScreen
+import com.zamzamint.ims.ui.manager.ManagerImportsScreen
+import com.zamzamint.ims.ui.manager.ManagerLandedCostScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFilesScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFormScreen
+import com.zamzamint.ims.ui.manager.ManagerLcScreen
+import com.zamzamint.ims.ui.manager.ManagerSerialsScreen
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -244,6 +252,16 @@ private object Routes {
     const val ManagerDues = "manager/dues"
     const val ManagerNewChallan = "manager/challan/new"
     const val ManagerChallan = "manager/challan/{company}/{id}"
+    // Manager portal M3: Imports (+ Goods in), LC files (+ Landed cost), Serial numbers.
+    const val ManagerImports = "manager/imports"
+    const val ManagerGoodsIn = "manager/imports/new"
+    const val ManagerImport = "manager/import/{company}/{id}"
+    const val ManagerLcFiles = "manager/lc"
+    const val ManagerLcNew = "manager/lc/new?purchase={purchase}"
+    const val ManagerLc = "manager/lc/{company}/{id}"
+    const val ManagerLcEdit = "manager/lc/{company}/{id}/edit"
+    const val ManagerLanded = "manager/lc/{company}/{id}/landed"
+    const val ManagerSerials = "manager/serials"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -461,6 +479,10 @@ fun ImsApp() {
                 ManagerIntent.newItem = true
                 nav.goTab(Routes.ManagerStock, Routes.Manager)
             }
+            ManagerDest.Imports -> nav.navigate(Routes.ManagerImports)
+            ManagerDest.GoodsIn -> nav.navigate(Routes.ManagerGoodsIn)
+            ManagerDest.LcFiles -> nav.navigate(Routes.ManagerLcFiles)
+            ManagerDest.Serials -> nav.navigate(Routes.ManagerSerials)
             else -> nav.navigate("manager/soon/${dest.name}")
         }
     }
@@ -726,6 +748,71 @@ fun ImsApp() {
             composable(Routes.ManagerDues) {
                 val s = session ?: return@composable
                 ManagerDuesScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerImports) {
+                val s = session ?: return@composable
+                ManagerImportsScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/import/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerGoodsIn) },
+                )
+            }
+            composable(Routes.ManagerGoodsIn) {
+                val s = session ?: return@composable
+                ManagerGoodsInScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved purchase opens in place of the form.
+                    nav.navigate("manager/import/$company/$id") { popUpTo(Routes.ManagerGoodsIn) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerImport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerImportScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onOpenLc = { c, lc -> nav.navigate("manager/lc/$c/$lc") },
+                    onNewLc = { purchase -> nav.navigate("manager/lc/new?purchase=$purchase") },
+                )
+            }
+            composable(Routes.ManagerLcFiles) {
+                val s = session ?: return@composable
+                ManagerLcFilesScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/lc/$company/$id") },
+                    onNew = { nav.navigate("manager/lc/new?purchase=-1") },
+                )
+            }
+            composable(Routes.ManagerLcNew, arguments = listOf(navArgument("purchase") { type = NavType.LongType; defaultValue = -1L })) { e ->
+                val s = session ?: return@composable
+                val purchase = e.arguments?.getLong("purchase")?.takeIf { it > 0 }
+                ManagerLcFormScreen(s, repo, companyId = null, lcId = null, startPurchase = purchase, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    nav.navigate("manager/lc/$company/$id") { popUpTo(Routes.ManagerLcNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLc, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onEdit = { nav.navigate("manager/lc/$company/$id/edit") },
+                    onLandedCost = { nav.navigate("manager/lc/$company/$id/landed") },
+                )
+            }
+            composable(Routes.ManagerLcEdit, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcFormScreen(s, repo, companyId = company, lcId = id, startPurchase = null, onBack = back, onSignedOut = ::signedOut) { c, lc ->
+                    // Back to the LC page, which loads the saved file again.
+                    nav.navigate("manager/lc/$c/$lc") { popUpTo(Routes.ManagerLc) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLanded, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLandedCostScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerSerials) {
+                val s = session ?: return@composable
+                ManagerSerialsScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
             }
             composable(Routes.ManagerSoon) { e ->
                 val s = session ?: return@composable
