@@ -1,0 +1,48 @@
+# Moving the two websites' admin panels into the ERP and the IMS app
+
+Owner request (2026-12-11): everything that can be done in the own admin panel of **noorsolaren.com** (Noor Solar,
+repo `bhd4232/noorsolarweb`) and **tasneemknitindustry.com** (Tasneem Knit Industry, repo
+`bhd4232/tasneemknittingweb`) must be doable from this ERP, and in the end from the **IMS Android app**
+(`ims-app/`). "From projects to leads, everything." The work is done step by step; any agent that continues it starts
+by reading this file and updates the status table at the end of each step.
+
+## How it fits together
+
+```
+IMS app (Android)  →  ERP API (/api/v1/app/...)  →  ERP database  ←  both websites (read/write the ERP API)
+```
+
+The app never talks to a website. Each website stops having its own database and `/admin`; the ERP is its only
+backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
+`docs/noor-solar-website-settings-map.md`). Both websites keep their Next.js frontend and design.
+
+## Rules for this work
+
+- Each repository gets its own feature branch; nothing goes to `main` of any repository without the owner's yes
+  (Coolify / the website hosts deploy `main`).
+- The old `/admin` of a website is switched off only in the last step (cutover), with the owner's yes.
+- Owner decisions still open (do not build until answered): **Affiliates** (both sites; dropped for Noor on
+  2026-11-22, Tasneem has its own), and the **Noor staff Android app** (`/api/mobile/v1` of the website; assumed to be
+  replaced by the IMS app).
+- A VPS-agent prompt is written only at the very end, and only if something must be done on the server.
+
+## Steps and status
+
+| # | Step | Repository / branch | Status |
+| --- | --- | --- | --- |
+| 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | in progress |
+| 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | in progress |
+| 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | to do |
+| 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
+| 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard | to do |
+| 2b | ERP: `tasneem:import` (like `noorsolar:import`) | Business-Dashboard | to do |
+| 2c | Tasneem website: export script + read/write the ERP API instead of its own DB | tasneemknittingweb / `feature/erp-backend` | to do |
+| 3 | ERP: app API for the website-admin work (`/api/v1/app/websites/...`) | Business-Dashboard | to do |
+| 4 | IMS app: "Websites" section (pick company → products, quotes/leads, projects, blog, reviews, content, settings) | Business-Dashboard `ims-app/` | to do |
+| 5 | Cutover: old `/admin` off, branches to `main` — **owner's yes needed** | all three | waiting |
+| 6 | VPS-agent prompt, only if needed | – | at the end |
+
+## Environment notes for agents
+
+- The ERP needs PHP 8.4 (`composer.json`); a cloud container with only PHP 8.3 cannot run `php artisan test`.
+  The per-push CI (`mysql-migrations.yml`) only checks migrations.

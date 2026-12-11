@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-11 (latest) — Plan: the two websites' admin panels move into the ERP and the IMS app
+
+- **Reason:** Owner (Bangla): everything that can be done in the own admin of noorsolaren.com and tasneemknitindustry.com must be doable from this ERP and, in the end, from the IMS Android app; work step by step.
+- **Files:** `docs/website-admin-move/PLAN.md` (new): how the pieces fit, rules, steps with status, open owner decisions (Affiliates, the Noor staff app).
+- **Verification:** documentation only; no code changed.
+
+Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).
+
 ## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.
