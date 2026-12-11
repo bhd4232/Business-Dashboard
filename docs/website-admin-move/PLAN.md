@@ -32,7 +32,7 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 | --- | --- | --- | --- |
 | 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | done 2026-12-11 |
 | 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | in progress |
-| 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | to do |
+| 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | part 1 done: form leads, lead outreach (contact log, follow-ups), blog engagement (comments, likes, views, subscribers) — branch `claude/trusting-ptolemy-xyfoy5`, tests not yet run (PHP 8.4 needed); part 2 to do: stock, sheets, writers/sales roles, e-mail inbox mapping |
 | 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
 | 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard | to do |
 | 2b | ERP: `tasneem:import` (like `noorsolar:import`) | Business-Dashboard | to do |
