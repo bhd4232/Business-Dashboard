@@ -31,12 +31,12 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 | # | Step | Repository / branch | Status |
 | --- | --- | --- | --- |
 | 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | done 2026-12-11 |
-| 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | in progress |
+| 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | done 2026-12-11 (merge `ac78296`; Next.js 16.4.3 → 16.4.5 security fix `af692c9`) |
 | 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | part 1 done: form leads, lead outreach (contact log, follow-ups), blog engagement (comments, likes, views, subscribers) — branch `claude/trusting-ptolemy-xyfoy5`, tests not yet run (PHP 8.4 needed); part 2 to do: stock, sheets, writers/sales roles, e-mail inbox mapping |
 | 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
 | 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard | to do |
 | 2b | ERP: `tasneem:import` (like `noorsolar:import`) | Business-Dashboard | to do |
-| 2c | Tasneem website: export script + read/write the ERP API instead of its own DB | tasneemknittingweb / `feature/erp-backend` | to do |
+| 2c | Tasneem website: export script + read/write the ERP API instead of its own DB | tasneemknittingweb / `feature/erp-backend` | part 1 done 2026-12-11 (`6c96fb9`: `scripts/export-for-erp.ts`, ERP contract fixed); part 2 (read/write the ERP API) waits for 2a |
 | 3 | ERP: app API for the website-admin work (`/api/v1/app/websites/...`) | Business-Dashboard | to do |
 | 4 | IMS app: "Websites" section (pick company → products, quotes/leads, projects, blog, reviews, content, settings) | Business-Dashboard `ims-app/` | to do |
 | 5 | Cutover: old `/admin` off, branches to `main` — **owner's yes needed** | all three | waiting |
