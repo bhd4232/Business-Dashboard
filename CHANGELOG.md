@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.163.2] - 2026-12-11
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **A PayStation lookup that times out is tried again, and is no longer reported as a confirmed payment.** Owner report 2026-12-10 (screenshot): pressing **Check payment and place order** showed "The payment is confirmed but the order could not be placed" with "cURL error 28: Connection timed out after 10013 milliseconds ... api.paystation.com.bd/grant-token". The server's connection to PayStation had timed out, so nothing was known about the payment, yet every failure of that button was worded as a confirmed payment. A lookup (token, invoice lookup, transaction lookup) that cannot connect is now tried up to three times (15 s to connect); if it still fails the button says **"The payment gateway could not be asked about this payment. Try again in a minute."**, the Payments **Problem** column shows "The gateway could not be asked: ..." instead of an old answer, and `storefront:recover-paid-checkouts` counts it apart ("could not be checked (gateway not reached)") and tries again at the next run. "Confirmed but the order could not be saved" is kept for that case only. Creating a payment is never retried. `PayStationClientTest` (2 new), `StorefrontPaidCheckoutRecoveryTest` (1 new).
@@ -7,7 +11,6 @@
 ### Technical Notes
 
 - `CompanyEmailSetupTest` no longer fails now and then: it gave each test company a random three-digit invoice prefix, and two of them could be the same (a unique-constraint error). Each company now gets the next prefix in turn. Test-only change.
-
 ## [2.163.1] - 2026-12-10
 
 **Release type:** Patch/Fix Update
