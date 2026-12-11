@@ -34,6 +34,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import com.zamzamint.ims.ui.components.pressable
+import com.zamzamint.ims.ui.theme.Urbanist
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
@@ -71,11 +77,11 @@ fun OtpBoxes(code: String, onChange: (String) -> Unit) {
                     val current = i == code.length
                     Box(
                         Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (digit.isNotEmpty()) Ims.LimeSoft else Ims.SurfaceDim)
-                            .border(if (current) 2.dp else 1.dp, if (current) Ims.Ink else Ims.Outline, RoundedCornerShape(14.dp)),
+                            .background(if (digit.isNotEmpty()) Color.White else Auth.Field)
+                            .border(if (current) 2.dp else 1.dp, if (current) Auth.Ink else Color.White.copy(alpha = 0.8f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(digit, style = MaterialTheme.typography.headlineMedium, color = Ims.Ink, textAlign = TextAlign.Center)
+                        Text(digit, fontFamily = Urbanist, fontSize = 26.sp, color = Auth.Ink, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -91,20 +97,18 @@ private fun ResendRow(restartKey: Int, busy: Boolean, onResend: () -> Unit, onSt
         while (left > 0) { delay(1000); left-- }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onStartOver) { Text(stringResource(R.string.action_start_over), color = Ims.TextMuted, style = MaterialTheme.typography.labelLarge) }
+        TextButton(onClick = onStartOver) { Text(stringResource(R.string.action_start_over), color = Auth.Muted, fontFamily = Urbanist, fontSize = 14.sp) }
         if (left > 0 || busy) {
-            Text(stringResource(R.string.otp_resend_in, left), color = Ims.TextMuted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
+            Text(stringResource(R.string.otp_resend_in, left), color = Auth.Muted, fontFamily = Urbanist, fontSize = 13.sp, modifier = Modifier.padding(end = 8.dp))
         } else {
-            TextButton(onClick = onResend) { Text(stringResource(R.string.otp_resend), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+            AuthWhitePill(stringResource(R.string.otp_resend), onResend)
         }
     }
 }
 
 @Composable
 private fun SentNote(sent: CodeSent, to: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.LimeSoft).padding(12.dp)) {
-        Text(stringResource(R.string.otp_sent_to, to, sent.validMinutes), color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
-    }
+    AuthNote(stringResource(R.string.otp_sent_to, to, sent.validMinutes))
 }
 
 /** C4 for investors: phone → SMS code → signed in. */
@@ -222,7 +226,7 @@ fun ForgotPasswordScreen(
                 OtpBoxes(code) { code = it }
                 ImsField(password, { password = it }, stringResource(R.string.field_new_password), password = true)
                 ImsField(confirm, { confirm = it }, stringResource(R.string.field_confirm_new_password), password = true)
-                Text(stringResource(R.string.password_rule), color = Ims.TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.password_rule), color = Auth.Muted, fontFamily = Urbanist, fontSize = 12.sp)
                 ErrorLine(problem?.let { stringResource(it) } ?: error?.let { errorText(it) })
                 SubmitButton(stringResource(R.string.action_reset_password), busy) {
                     error = null
@@ -242,30 +246,25 @@ fun ForgotPasswordScreen(
                 ResendRow(sends, busy, onResend = ::send, onStartOver = { sent = null; code = ""; error = null; problem = null })
             }
         }
-        Text(stringResource(R.string.reset_staff_note), color = Ims.TextMuted, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.reset_staff_note), color = Auth.Muted, fontFamily = Urbanist, fontSize = 12.sp)
         BackLink(onBack)
     }
 }
 
 @Composable
 private fun InfoBox(text: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ims.AmberSoft).padding(16.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
-    }
+    AuthNote(text)
 }
 
 @Composable
 private fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        modifier = modifier.clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Ims.Ink else Ims.SurfaceDim),
-    ) { Text(text, color = if (selected) Ims.Lime else Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+    Box(
+        modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (selected) Auth.Ink else Auth.Field).pressable(onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (selected) Color.White else Auth.Ink, fontFamily = Urbanist, fontSize = 15.sp, maxLines = 1) }
 }
 
 @Composable
 private fun BackLink(onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
-    }
+    AuthLink(stringResource(R.string.back_to_sign_in), onBack)
 }
