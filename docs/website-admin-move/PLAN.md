@@ -32,7 +32,7 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 | --- | --- | --- | --- |
 | 0 | Inventory of both admin panels (`docs/website-admin-move/noor-inventory.md`, `tasneem-inventory.md`) | Business-Dashboard / `claude/trusting-ptolemy-xyfoy5` | done 2026-12-11 |
 | 1a | Noor website: merge `main` (65 newer commits) into the ERP-wiring branch `claude/funny-lamport-a3a61v` | noorsolarweb / `feature/erp-backend-v2` | done 2026-12-11 (merge `ac78296`; Next.js 16.4.3 → 16.4.5 security fix `af692c9`) |
-| 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | part 1 done: form leads, lead outreach (contact log, follow-ups), blog engagement (comments, likes, views, subscribers) — branch `claude/trusting-ptolemy-xyfoy5`, tests not yet run (PHP 8.4 needed); part 2 to do: stock, sheets, writers/sales roles, e-mail inbox mapping |
+| 1b | ERP: Noor features still missing (form leads, blog comments / likes / subscribers, writers, stock movements, staff sheets, contact log, email inbox) + their import | Business-Dashboard | part 1 done: form leads, lead outreach (contact log, follow-ups), blog engagement (comments, likes, views, subscribers); part 2 done 2026-12-11: stock desk (Inventory → Stock desk on the ERP stock ledger, low-stock alert, Dhaka ledger, summary), staff sheets (CRM → Staff sheets, 409 on a stale save), roles *Website sales* / *Blog writer*, e-mail inbox mapping (`Q-` reference → lead → unfinished form, link / unlink, quotation PDF on a reply), blog cards with counters, view throttle — branch `claude/trusting-ptolemy-xyfoy5`, tests not yet run (PHP 8.4 needed); still to do: the import of these pieces (stock movements, sheets, e-mail threads, form leads, comments, subscribers) in `noorsolar:import` |
 | 1c | Noor website: wire the new pieces to the ERP API; extend `scripts/export-for-erp.ts` | noorsolarweb / `feature/erp-backend-v2` | to do |
 | 2a | ERP: Tasneem company data model (machines' extra fields, gallery, redirects, verified reviews, guest portal …) | Business-Dashboard | to do |
 | 2b | ERP: `tasneem:import` (like `noorsolar:import`) | Business-Dashboard | to do |
@@ -41,6 +41,20 @@ backend (the same decision the owner took for Noor Solar on 2026-11-17..19, see
 | 4 | IMS app: "Websites" section (pick company → products, quotes/leads, projects, blog, reviews, content, settings) | Business-Dashboard `ims-app/` | to do |
 | 5 | Cutover: old `/admin` off, branches to `main` — **owner's yes needed** | all three | waiting |
 | 6 | VPS-agent prompt, only if needed | – | at the end |
+
+## Open points (step 1b)
+
+- **Affiliate form captures:** the website sends unfinished forms of its affiliate application (`form_id` `affiliate`) to
+  the ERP, but affiliates stay on the website until the owner decides (see above). The ERP can therefore never convert
+  such a capture (no affiliate application arrives in the ERP), so every one of them becomes "Not sent" after 15 minutes
+  and raises an alert to the CRM staff. Decide with the affiliates question: stop sending them, or let the ERP skip them.
+- **Stock desk vs. orders:** a sale made through an ERP order is in the same ledger but carries no price on the movement,
+  so the desk's money totals count only desk sales with a price; profit shows only when every sale this month has one.
+- **Website sales and customers:** the role gets `sales.view` to open customers, which also opens orders (read only);
+  a customers-only permission would need a new module.
+- **Website stock label:** the website's AUTO / PINNED / MANUAL map to `availability_mode` (`auto` = follow the stock,
+  the three labels = pinned). With no stock, `auto` hides the product (the website showed "On request"); a product sold
+  by quotation keeps a pinned label.
 
 ## Environment notes for agents
 

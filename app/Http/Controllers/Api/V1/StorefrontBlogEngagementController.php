@@ -10,7 +10,6 @@ use App\Services\CompanyContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Blog engagement for the Next.js website (Noor Solar move, step 1b), the same calls the Noor Solar website had under
@@ -120,14 +119,7 @@ class StorefrontBlogEngagementController extends Controller
             return $this->postNotFound();
         }
 
-        $key = 'storefront-blog-view:'.$this->context->id().':'.$this->visitor($request).':'.$post->getKey();
-
-        if (RateLimiter::tooManyAttempts($key, self::VIEWS_PER_MINUTE)) {
-            return response()->json(['data' => ['views_count' => null]]);
-        }
-
-        RateLimiter::hit($key, 60);
-
+        // The limit (10 a minute per visitor and article) is the route's throttle `storefront-blog-view`.
         return response()->json(['data' => [
             'views_count' => $this->count(StorefrontBlogPost::class, $post->getKey(), 'views_count', false),
         ]]);

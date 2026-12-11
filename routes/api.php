@@ -425,7 +425,7 @@ Route::prefix('v1/storefront')
         Route::get('blog/{slug}/comments', [StorefrontBlogEngagementController::class, 'listComments']);
         Route::post('blog/{slug}/comments', [StorefrontBlogEngagementController::class, 'storeComment'])->middleware('throttle:storefront-blog-comment');
         Route::post('blog/{slug}/like', [StorefrontBlogEngagementController::class, 'like'])->middleware('throttle:storefront-blog-like');
-        Route::post('blog/{slug}/view', [StorefrontBlogEngagementController::class, 'view']);
+        Route::post('blog/{slug}/view', [StorefrontBlogEngagementController::class, 'view'])->middleware('throttle:storefront-blog-view');
         Route::post('blog/comments/{comment}/like', [StorefrontBlogEngagementController::class, 'likeComment'])->whereNumber('comment')->middleware('throttle:storefront-blog-comment-like');
         Route::post('blog/subscribe', [StorefrontBlogEngagementController::class, 'subscribe'])->middleware('throttle:storefront-blog-subscribe');
 

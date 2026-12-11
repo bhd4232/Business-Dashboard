@@ -132,6 +132,19 @@ class StorefrontApiBlogEngagementTest extends TestCase
         $this->assertSame([4, 120, 2], [$article['likes_count'], $article['views_count'], $article['comments_count']]);
     }
 
+    public function test_the_list_cards_carry_the_counters_with_approved_comments_only(): void
+    {
+        $this->comment($this->post, 'Shown');
+        $this->comment($this->post, 'Shown too');
+        $this->comment($this->post, 'Waiting', StorefrontBlogComment::STATUS_PENDING);
+        $this->comment($this->post, 'Hidden', StorefrontBlogComment::STATUS_HIDDEN);
+        $this->post->forceFill(['likes_count' => 7, 'views_count' => 33])->save();
+
+        $card = collect($this->api('GET', 'blog')->assertOk()->json('data'))->firstWhere('slug', 'dc-cable-sizing');
+
+        $this->assertSame([7, 33, 2], [$card['likes_count'], $card['views_count'], $card['comments_count']]);
+    }
+
     public function test_like_and_unlike_never_go_below_zero_and_do_not_touch_the_post(): void
     {
         $updatedAt = $this->post->fresh()->updated_at;
@@ -155,6 +168,26 @@ class StorefrontApiBlogEngagementTest extends TestCase
         $this->api('POST', 'blog/dc-cable-sizing/view', ['client_ip' => '203.0.113.20'])->assertOk()->assertJsonPath('data.views_count', null);
         $this->api('POST', 'blog/dc-cable-sizing/view', ['client_ip' => '198.51.100.7'])->assertJsonPath('data.views_count', 11);
         $this->assertSame(11, $this->post->fresh()->views_count);
+    }
+
+    public function test_the_view_limit_is_a_route_throttle_per_visitor_and_article(): void
+    {
+        $other = $this->article('inverter-sizing');
+
+        foreach (range(1, 10) as $count) {
+            $this->api('POST', 'blog/dc-cable-sizing/view', ['client_ip' => '203.0.113.30'])->assertOk();
+        }
+
+        // The eleventh view of the same article answers like the website: 200 with no count, and the limit headers.
+        $this->api('POST', 'blog/dc-cable-sizing/view', ['client_ip' => '203.0.113.30'])
+            ->assertOk()
+            ->assertJsonPath('data.views_count', null)
+            ->assertHeader('X-RateLimit-Limit', '10');
+
+        // Another article of the same visitor has its own ten.
+        $this->api('POST', 'blog/inverter-sizing/view', ['client_ip' => '203.0.113.30'])->assertOk()->assertJsonPath('data.views_count', 1);
+        $this->assertSame(1, $other->fresh()->views_count);
+        $this->assertSame(10, $this->post->fresh()->views_count);
     }
 
     public function test_a_comment_like_works_only_on_an_approved_comment_of_a_published_post(): void

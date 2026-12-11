@@ -35,7 +35,7 @@ class StorefrontBlogController extends Controller
         $company = $this->context->company();
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::DEFAULT_PER_PAGE)));
 
-        $query = StorefrontBlogPost::query()->live();
+        $query = StorefrontBlogPost::query()->live()->withCount(self::approvedComments());
 
         if (($tag = $this->term($request->query('tag'))) !== null) {
             $this->matching($query, ['tags'], $tag);
@@ -67,7 +67,7 @@ class StorefrontBlogController extends Controller
             return response()->json(['ok' => false, 'error' => 'post_not_found'], 404);
         }
 
-        $related = StorefrontBlogPost::query()->live()->whereKeyNot($post->getKey())->limit(self::RELATED)->get();
+        $related = StorefrontBlogPost::query()->live()->withCount(self::approvedComments())->whereKeyNot($post->getKey())->limit(self::RELATED)->get();
 
         return response()->json([
             'data' => $this->card($post, $company) + [
@@ -75,10 +75,6 @@ class StorefrontBlogController extends Controller
                 'meta_title' => $this->filled($post->translated('meta_title')) ?? $post->translated('title'),
                 'meta_description' => $this->filled($post->translated('meta_description')) ?? $this->filled($post->translated('excerpt')),
                 'updated_at' => $post->updated_at?->toIso8601String(),
-                // Engagement (step 1b): the counters the article page shows; the comments come from /blog/{slug}/comments.
-                'likes_count' => (int) $post->likes_count,
-                'views_count' => (int) $post->views_count,
-                'comments_count' => $post->comments()->approved()->count(),
             ],
             'related' => $related->map(fn (StorefrontBlogPost $other): array => $this->card($other, $company))->values()->all(),
         ]);
@@ -100,7 +96,18 @@ class StorefrontBlogController extends Controller
             'reading_minutes' => $post->readingMinutes(),
             // The website lists a post's Bangla page only when there is a Bangla version (its sitemap and language switch).
             'has_bangla' => $post->translationFor('title', 'bn') !== null || $post->translationFor('content', 'bn') !== null,
+            // Engagement (step 1b): the counters of the article, on the list cards too (step 1b part 2) so the website's
+            // list pages show them; the comments themselves come from /blog/{slug}/comments. Approved comments only.
+            'likes_count' => (int) $post->likes_count,
+            'views_count' => (int) $post->views_count,
+            'comments_count' => (int) ($post->approved_comments_count ?? $post->comments()->approved()->count()),
         ];
+    }
+
+    /** `withCount()` of the approved comments, as `approved_comments_count`. @return array<string, \Closure> */
+    protected static function approvedComments(): array
+    {
+        return ['comments as approved_comments_count' => fn (Builder $query) => $query->approved()];
     }
 
     /** A visitor's tag or search word, trimmed and cut to a sane length; null when there is none. */

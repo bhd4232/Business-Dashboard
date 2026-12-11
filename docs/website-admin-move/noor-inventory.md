@@ -25,7 +25,7 @@ ADMIN + SALES; stock.receive, stock.adjust, products.edit, affiliates, reviews, 
 | **StockMovement** | productId, type (IN/SALE/RETURN/ADJUST), quantity (signed), balanceAfter, unitPriceBdt?, customerName?, customerPhone?, quoteId?, note?, actor | the ERP has a stock ledger (`StockMovement`) — map onto it |
 | **StaffSheet** | title, data (Jspreadsheet JSON ≤ 2 MB), rowCount, colCount, visibility (TEAM/PRIVATE), ownerId, createdBy, updatedBy | optimistic lock via `baseUpdatedAt` (409) |
 | **BlogComment** | postSlug, postId?, authorName, authorEmail?, company?, content, likesCount, status (APPROVED/PENDING/HIDDEN), parentId? | stored APPROVED straight away; no moderation screen |
-| **BlogSubscriber** | email unique, locale | no admin list, no mail |
+| **BlogSubscriber** | email unique, locale | no admin list, no mail (ERP since step 1b: Site → Website content → Blog subscribers, CSV download; still no mail) |
 | **AdminUser / MobileSession / MobileDevice** | staff accounts, app sessions, FCM tokens | replaced by ERP users + IMS app sessions/push |
 
 Extra columns on models the ERP already has:

@@ -229,6 +229,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('storefront-blog-like', fn (Request $request): Limit => Limit::perMinute(30)->by('storefront-blog-like:'.$visitor($request).':'.$request->route('slug')));
         RateLimiter::for('storefront-blog-comment-like', fn (Request $request): Limit => Limit::perMinute(20)->by('storefront-blog-comment-like:'.$visitor($request).':'.$request->route('comment')));
         RateLimiter::for('storefront-blog-subscribe', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by('storefront-blog-subscribe:'.$visitor($request)));
+        // A view counts at most 10 times a minute per visitor and article (the website's own limit, step 1b part 2). Past
+        // it the call still answers 200 like the website did, only with no count, so a reader never sees an error.
+        RateLimiter::for('storefront-blog-view', fn (Request $request): Limit => Limit::perMinute(\App\Http\Controllers\Api\V1\StorefrontBlogEngagementController::VIEWS_PER_MINUTE)
+            ->by('storefront-blog-view:'.$visitor($request).':'.$request->route('slug'))
+            ->response(fn (Request $request, array $headers) => response()->json(['data' => ['views_count' => null]], 200, $headers)));
 
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
