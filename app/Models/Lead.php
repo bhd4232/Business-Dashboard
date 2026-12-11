@@ -44,6 +44,7 @@ class Lead extends Model
         'note', 'created_by',
         'qualification', 'temperature', 'qualification_score', 'qualification_summary',
         'temperature_locked',
+        'contact_attempts', 'last_contacted_at', 'last_contacted_by',
     ];
 
     protected $casts = [
@@ -54,6 +55,8 @@ class Lead extends Model
         'qualification' => 'array',
         'qualification_score' => 'integer',
         'temperature_locked' => 'boolean',
+        'contact_attempts' => 'integer',
+        'last_contacted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -143,6 +146,12 @@ class Lead extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** Who last reached the buyer (a call, WhatsApp, e-mail or visit logged as "Reached"). */
+    public function lastContactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_contacted_by');
     }
 
     public function creator(): BelongsTo

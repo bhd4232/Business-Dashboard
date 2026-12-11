@@ -48,6 +48,14 @@ class LeadInfolist
                             ->dateTime()
                             ->placeholder('-')
                             ->color(fn ($state) => $state?->isPast() ? 'danger' : null),
+                        // Outreach (Log contact): when someone last reached the buyer, and the calls not answered since.
+                        TextEntry::make('last_contacted_at')
+                            ->label(__('Last reached'))
+                            ->dateTime()
+                            ->placeholder(__('Not yet')),
+                        TextEntry::make('contact_attempts')
+                            ->label(__('Unanswered attempts'))
+                            ->placeholder('0'),
                     ])
                     ->columns(2),
 
