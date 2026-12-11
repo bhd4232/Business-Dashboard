@@ -10532,5 +10532,17 @@
     "New sheet": "নতুন শিট",
     "Only me": "শুধু আমি",
     "Blank sheet": "খালি শিট",
-    "Price list": "দামের তালিকা"
+    "Price list": "দামের তালিকা",
+    "No lead has the reference or phone :input.": ":input রেফারেন্স বা ফোনের কোনো লিড নেই।",
+    "Linked to the lead :name.": "লিড :name-এর সাথে যুক্ত করা হয়েছে।",
+    "This lead has no quotation yet.": "এই লিডের এখনো কোনো কোটেশন নেই।",
+    "Quotation attached: :file": "কোটেশন যুক্ত হয়েছে: :file",
+    "Unlink lead": "লিড আলাদা করুন",
+    "Latest quotation: :number": "সর্বশেষ কোটেশন: :number",
+    "Unlink unfinished form": "অসম্পূর্ণ ফর্ম আলাদা করুন",
+    "Link to a lead": "লিডের সাথে যুক্ত করুন",
+    "Quotation reference or phone": "কোটেশন রেফারেন্স বা ফোন",
+    "Attach quotation PDF": "কোটেশন PDF যুক্ত করুন",
+    "Prepared for": "যার জন্য তৈরি",
+    "Unit Price": "একক দাম"
 }

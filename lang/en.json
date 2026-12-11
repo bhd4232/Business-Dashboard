@@ -10532,5 +10532,17 @@
     "New sheet": "New sheet",
     "Only me": "Only me",
     "Blank sheet": "Blank sheet",
-    "Price list": "Price list"
+    "Price list": "Price list",
+    "No lead has the reference or phone :input.": "No lead has the reference or phone :input.",
+    "Linked to the lead :name.": "Linked to the lead :name.",
+    "This lead has no quotation yet.": "This lead has no quotation yet.",
+    "Quotation attached: :file": "Quotation attached: :file",
+    "Unlink lead": "Unlink lead",
+    "Latest quotation: :number": "Latest quotation: :number",
+    "Unlink unfinished form": "Unlink unfinished form",
+    "Link to a lead": "Link to a lead",
+    "Quotation reference or phone": "Quotation reference or phone",
+    "Attach quotation PDF": "Attach quotation PDF",
+    "Prepared for": "Prepared for",
+    "Unit Price": "Unit Price"
 }

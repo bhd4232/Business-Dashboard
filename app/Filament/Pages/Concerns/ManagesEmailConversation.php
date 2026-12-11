@@ -5,14 +5,17 @@ namespace App\Filament\Pages\Concerns;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Pages\Inbox;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\FormLeads\FormLeadResource;
 use App\Filament\Resources\Leads\LeadResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\EmailThread;
+use App\Models\FormLead;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Crm\QuotationPdfService;
 use App\Services\Email\Inbox\EmailThreadActions;
 use App\Support\MailApp;
 use App\Support\MoneyFormatter;
@@ -38,6 +41,11 @@ trait ManagesEmailConversation
     public string $leadName = '';
 
     public string $leadPhone = '';
+
+    /** The "Link to a lead" box: a quotation reference (Q-2026-000123) or the lead's phone. */
+    public string $leadLinkInput = '';
+
+    public bool $showLeadLink = false;
 
     // --- Assignee and status ----------------------------------------------------------------------------
 
@@ -102,6 +110,8 @@ trait ManagesEmailConversation
         $customer = $thread->customer_id ? Customer::query()->find($thread->customer_id) : null;
         $lead = $thread->lead_id ? Lead::query()->find($thread->lead_id) : null;
         $order = $thread->order_id ? Order::query()->find($thread->order_id) : null;
+        $formLead = $thread->form_lead_id ? FormLead::query()->find($thread->form_lead_id) : null;
+        $quotation = $lead === null ? null : app(QuotationPdfService::class)->latestFor($lead);
         $phone = $customer?->phone ?: $lead?->phone;
         $orders = $customer === null ? collect() : Order::query()->where('customer_id', $customer->getKey())->orderByDesc('order_date')->orderByDesc('id')->limit(3)->get();
         $accounted = $customer === null ? null : Order::query()->where('customer_id', $customer->getKey())->whereIn('status', Order::ACCOUNTED_STATUSES);
@@ -128,6 +138,9 @@ trait ManagesEmailConversation
             'customerUrl' => $customer === null || ! $erpLinks ? null : CustomerResource::getUrl('view', ['record' => $customer]),
             'leadUrl' => $lead === null || ! $erpLinks ? null : LeadResource::getUrl('view', ['record' => $lead]),
             'orderUrl' => $order === null || ! $erpLinks ? null : OrderResource::getUrl('view', ['record' => $order]),
+            'formLead' => $formLead,
+            'formLeadUrl' => $formLead === null || ! $erpLinks ? null : FormLeadResource::getUrl('index'),
+            'quotation' => $quotation,
         ];
     }
 
@@ -203,6 +216,58 @@ trait ManagesEmailConversation
         $this->orderNumberInput = '';
         $this->showOrderLink = false;
         $this->forgetData();
+    }
+
+    /**
+     * Ties the conversation to a lead by its quotation reference ("Q-2026-000123") or its phone (Noor Solar move, step
+     * 1b part 2). The newest lead with that phone wins.
+     */
+    public function linkLeadByInput(): void
+    {
+        $this->authorizeManage();
+        $thread = $this->thread;
+        $input = trim($this->leadLinkInput);
+
+        if ($thread === null || $input === '') {
+            return;
+        }
+
+        $digits = preg_replace('/\D+/', '', $input);
+        $lead = Lead::query()->where('reference', $input)->first()
+            ?? ($digits !== '' && strlen($digits) >= 6 ? Lead::query()->where('phone', 'like', '%'.substr($digits, -10))->latest('id')->first() : null);
+
+        if ($lead === null) {
+            Notification::make()->title(__('No lead has the reference or phone :input.', ['input' => $input]))->danger()->send();
+
+            return;
+        }
+
+        app(EmailThreadActions::class)->linkLead($thread, $lead);
+        $this->leadLinkInput = '';
+        $this->showLeadLink = false;
+        $this->forgetData();
+
+        Notification::make()->title(__('Linked to the lead :name.', ['name' => $lead->name]))->success()->send();
+    }
+
+    public function unlinkLead(): void
+    {
+        $this->authorizeManage();
+
+        if ($this->thread !== null) {
+            app(EmailThreadActions::class)->linkLead($this->thread, null);
+            $this->forgetData();
+        }
+    }
+
+    public function unlinkFormLead(): void
+    {
+        $this->authorizeManage();
+
+        if ($this->thread !== null) {
+            app(EmailThreadActions::class)->linkFormLead($this->thread, null);
+            $this->forgetData();
+        }
     }
 
     public function unlinkOrder(): void
