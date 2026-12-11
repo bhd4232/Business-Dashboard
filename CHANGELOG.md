@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.163.3] - 2026-12-11
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **A PayStation payment that the gateway calls "SUCCESSFUL" is now accepted as paid and its order is placed.** Owner report 2026-12-11 (screenshot): after the invoice lookup was fixed, **Check payment and place order** on Sumon Islam's Tk 70 payment answered "The gateway does not confirm this payment. The gateway reports the status \"SUCCESSFUL\" (Transaction found)." PayStation's live answer spells a paid transaction `SUCCESSFUL`, while the code only knew the `Success` of its SDK samples, so a paid payment was refused. `PayStationClient` now reads `Success` and `SUCCESSFUL` (any case, spaces ignored) as paid; `Failed` stays failed and any other word (Pending, Unsuccessful, …) stays unpaid. This is the last step that kept the stuck payments from becoming orders: the browser return, PayStation's own notice, the five-minute job and the button all go through it.
-
 ## [2.163.2] - 2026-12-11
 
 **Release type:** Patch/Fix Update
