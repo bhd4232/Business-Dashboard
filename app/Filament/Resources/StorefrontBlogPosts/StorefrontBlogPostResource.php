@@ -186,6 +186,20 @@ class StorefrontBlogPostResource extends Resource
                     ->label(__('Publish date'))
                     ->date()
                     ->sortable(),
+                // Engagement from the website (step 1b): approved comments, likes and views.
+                TextColumn::make('comments_count')
+                    ->label(__('Comments'))
+                    ->counts(['comments' => fn ($query) => $query->where('status', 'approved')])
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('likes_count')
+                    ->label(__('Likes'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('views_count')
+                    ->label(__('Views'))
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('tags')
                     ->label(__('Tags'))
                     ->limit(40)

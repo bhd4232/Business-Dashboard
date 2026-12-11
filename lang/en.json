@@ -10448,5 +10448,20 @@
     "Clear follow-up": "Clear follow-up",
     "Follow-up cleared": "Follow-up cleared",
     "Visit": "Visit",
-    "Reached": "Reached"
+    "Reached": "Reached",
+    "blog post": "blog post",
+    "Views": "Views",
+    "Blog comments": "Blog comments",
+    "Blog comment": "Blog comment",
+    "Reply to :name": "Reply to :name",
+    "Wait for approval": "Wait for approval",
+    "Hide selected": "Hide selected",
+    "No blog comments yet": "No blog comments yet",
+    "Comments and replies visitors wrote under the blog posts of the website. A comment shows on the website at once; hide it, or set it to wait for approval, to take it off. The author's e-mail is never shown on the website.": "Comments and replies visitors wrote under the blog posts of the website. A comment shows on the website at once; hide it, or set it to wait for approval, to take it off. The author's e-mail is never shown on the website.",
+    "Blog subscribers": "Blog subscribers",
+    "Blog subscriber": "Blog subscriber",
+    "Subscribed": "Subscribed",
+    "No blog subscribers yet": "No blog subscribers yet",
+    "E-mail addresses that subscribed to the blog on the website. Download them as CSV to use in a mailing tool; the ERP does not mail them yet.": "E-mail addresses that subscribed to the blog on the website. Download them as CSV to use in a mailing tool; the ERP does not mail them yet.",
+    "Download CSV": "Download CSV"
 }

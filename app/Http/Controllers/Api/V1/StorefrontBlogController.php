@@ -75,6 +75,10 @@ class StorefrontBlogController extends Controller
                 'meta_title' => $this->filled($post->translated('meta_title')) ?? $post->translated('title'),
                 'meta_description' => $this->filled($post->translated('meta_description')) ?? $this->filled($post->translated('excerpt')),
                 'updated_at' => $post->updated_at?->toIso8601String(),
+                // Engagement (step 1b): the counters the article page shows; the comments come from /blog/{slug}/comments.
+                'likes_count' => (int) $post->likes_count,
+                'views_count' => (int) $post->views_count,
+                'comments_count' => $post->comments()->approved()->count(),
             ],
             'related' => $related->map(fn (StorefrontBlogPost $other): array => $this->card($other, $company))->values()->all(),
         ]);

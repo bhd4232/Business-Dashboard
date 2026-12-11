@@ -59,6 +59,8 @@ use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
 use App\Models\StockMovement;
+use App\Models\StorefrontBlogComment;
+use App\Models\StorefrontBlogSubscriber;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\Supplier;
@@ -218,6 +220,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
             'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
+
+        // Blog engagement from the Next.js site (Noor Solar move, step 1b): per VISITOR (client_ip), the limits the Noor
+        // Solar website's own /api/blog routes had. A like counts per visitor and post, a comment like per visitor and comment.
+        $visitor = fn (Request $request): string => sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip());
+        RateLimiter::for('storefront-blog-comment', fn (Request $request): Limit => Limit::perMinutes(10, 8)->by('storefront-blog-comment:'.$visitor($request)));
+        RateLimiter::for('storefront-blog-like', fn (Request $request): Limit => Limit::perMinute(30)->by('storefront-blog-like:'.$visitor($request).':'.$request->route('slug')));
+        RateLimiter::for('storefront-blog-comment-like', fn (Request $request): Limit => Limit::perMinute(20)->by('storefront-blog-comment-like:'.$visitor($request).':'.$request->route('comment')));
+        RateLimiter::for('storefront-blog-subscribe', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by('storefront-blog-subscribe:'.$visitor($request)));
 
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
@@ -406,6 +416,15 @@ class AppServiceProvider extends ServiceProvider
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->isSuperAdmin()
                     || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
+            }
+
+            // Blog comments and newsletter subscribers sit with the website content (Site → Website content): whoever
+            // manages settings opens and moderates them; only a Super Admin deletes them and uses their Trash, as for
+            // the blog posts themselves (Noor Solar move, step 1b).
+            if (in_array($modelClass, [StorefrontBlogComment::class, StorefrontBlogSubscriber::class], true)) {
+                return in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)
+                    ? $user->isSuperAdmin()
+                    : $user->canManageSettings();
             }
 
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a

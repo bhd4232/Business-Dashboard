@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-12-11, branch `claude/trusting-ptolemy-xyfoy5` (`StorefrontFormCaptureController`, `POST /api/v1/storefront/form-captures`, limiter `storefront-capture`; `capture_key` on quote requests and registration)
+> Last checked: 2026-12-11 (b), branch `claude/trusting-ptolemy-xyfoy5` (blog engagement: `StorefrontBlogEngagementController`, seven `blog/...` calls, limiters `storefront-blog-comment`, `storefront-blog-like`, `storefront-blog-comment-like`, `storefront-blog-subscribe`); before it: 2026-12-11, branch `claude/trusting-ptolemy-xyfoy5` (`StorefrontFormCaptureController`, `POST /api/v1/storefront/form-captures`, limiter `storefront-capture`; `capture_key` on quote requests and registration)
 > Last checked: 2026-11-25 (b), branch `claude/funny-lamport-a3a61v` (the Noor Solar import, step 6c part 2: `SiteSettingImporter`); before it: 2026-11-25, branch `claude/funny-lamport-a3a61v` (the Noor Solar import, step 6c part 1: `AccountImporter`, `QuoteRequestImporter`, `ImportContext::copyPrivateFile`); before it: 2026-11-24 (b), branch `claude/funny-lamport-a3a61v` (the Noor Solar import, step 6b: `CategoryImporter`, `ProductImporter`, `ProductReviewImporter`, `MoqText`); before it: 2026-11-24, branch `claude/funny-lamport-a3a61v` (the Noor Solar import, step 6a: `noorsolar:import`, `App\Services\NoorImport\*`, `import_records`); before it: 2026-11-23 (c), branch `claude/funny-lamport-a3a61v` (customer side of quotation requests: `StorefrontQuoteRequestController@accept`, `quotation` and `tracking` in the account list); before it: 2026-11-23 (b), branch `claude/funny-lamport-a3a61v` (blog: `StorefrontBlogController`, `StorefrontBlogArticleController`, key type `CompanyApiKey::SCOPE_BLOG_PUBLISH`); before it: 2026-11-23, branch `claude/funny-lamport-a3a61v` (`GET /projects` and `GET /projects/{slug}` added to `StorefrontContentController`); before it: 2026-11-22 (c), branch `claude/funny-lamport-a3a61v` (five content-list calls: `StorefrontContentController`); before it: 2026-11-22 (b), branch `claude/funny-lamport-a3a61v` (`GET /site` gained `content`, `contact.address` / `phone_display` / `whatsapp_display` / `lines` and `hero.secondary_cta_label`: `StorefrontWebsiteContent`)
 > Last checked: 2026-11-26, branch `claude/funny-lamport-a3a61v` (product card/detail: `model`, `short_description`, `price_visible`, `availability`, `lead_time`, `moq_text`, `key_specs`, `specs`, `documents`, own `seo`; cart issue `quote_only`; listing rule `Product::scopeListedOnWebsite()`)
 > Last checked: 2026-11-21, branch `claude/funny-lamport-a3a61v` (quote-request file + customer list, `StorefrontReviewController`, limiter `storefront-review`); before it: 2026-11-19 (`POST v1/storefront/quote-requests`, `StorefrontQuoteRequestController`, limiter `storefront-lead`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
@@ -44,6 +44,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Http/Controllers/Api/V1/LeadController.php` | External website API: ingests inquiries and leads from contact forms. |
 | `app/Http/Controllers/Api/V1/StorefrontContentController.php` | Next.js API: the website's short content lists, `GET /api/v1/storefront/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`, `/projects` and `/projects/{slug}` (active items in the owner's order, text in the request's language). |
 | `app/Http/Controllers/Api/V1/StorefrontBlogController.php` | Next.js API: the blog, `GET /api/v1/storefront/blog` (page, `per_page`, `tag`, `q`) and `/blog/{slug}` (Markdown text, three related posts). |
+| `app/Http/Controllers/Api/V1/StorefrontBlogEngagementController.php` | Next.js API: blog engagement. `GET blog/{slug}/engagement` and `/comments`, `POST blog/{slug}/comments`, `/like`, `/view`, `POST blog/comments/{comment}/like`, `POST blog/subscribe`. Comments go live at once (status `approved`), counters on `storefront_blog_posts.likes_count` / `views_count` and `storefront_blog_comments.likes_count`. |
 | `app/Http/Controllers/Api/V1/StorefrontBlogArticleController.php` | `POST /api/v1/blog/articles`: the daily article automation publishes one article (old article-file shape, 201 / 409 `slug_taken` / 422); key type "Blog publishing" only. |
 | `app/Http/Controllers/Api/V1/StorefrontController.php` | Next.js API: serves site metadata, categories, products, slides, collections, and pages. |
 | `app/Http/Controllers/Api/V1/StorefrontCheckoutController.php` | Next.js API: calculates checkout price quotes, places orders, and finalizes payments. |
@@ -124,6 +125,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 ### Tests
 | Path | What it does |
 | --- | --- |
+| `tests/Feature/StorefrontApiBlogEngagementTest.php` | Tests the blog engagement calls: comments and replies, likes, views, comment likes, newsletter sign-up, throttles, company isolation. |
 | `tests/Feature/StorefrontApiTest.php` | Tests `/api/v1/storefront/` catalog, category, and page endpoints. |
 | `tests/Feature/StorefrontApiCheckoutTest.php` | Tests `/api/v1/storefront/checkout` quote calculation and order placement. |
 | `tests/Feature/StorefrontApiQuoteAcceptTest.php` | Tests the customer side of a quotation request: the shared quotation and its validity rule, accepting (once, expired, closed, other customer, trash, other company), the staff bell, the timeline line, the signed view link and the order `tracking`. |
@@ -165,6 +167,13 @@ The API & Integrations module manages machine-to-machine integrations, headless 
   - `GET|HEAD api/v1/storefront/projects/{slug}` -> `App\Http\Controllers\Api\V1\StorefrontContentController@project`
   - `GET|HEAD api/v1/storefront/blog` -> `App\Http\Controllers\Api\V1\StorefrontBlogController@index`
   - `GET|HEAD api/v1/storefront/blog/{slug}` -> `App\Http\Controllers\Api\V1\StorefrontBlogController@show`
+  - `GET|HEAD api/v1/storefront/blog/{slug}/engagement` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@engagement`
+  - `GET|HEAD api/v1/storefront/blog/{slug}/comments` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@listComments`
+  - `POST api/v1/storefront/blog/{slug}/comments` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@storeComment`
+  - `POST api/v1/storefront/blog/{slug}/like` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@like`
+  - `POST api/v1/storefront/blog/{slug}/view` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@view`
+  - `POST api/v1/storefront/blog/comments/{comment}/like` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@likeComment`
+  - `POST api/v1/storefront/blog/subscribe` -> `App\Http\Controllers\Api\V1\StorefrontBlogEngagementController@subscribe`
   - `POST api/v1/blog/articles` -> `App\Http\Controllers\Api\V1\StorefrontBlogArticleController@store`
   - `POST api/v1/storefront/checkout/quote` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@quote`
   - `POST api/v1/storefront/checkout` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@place`

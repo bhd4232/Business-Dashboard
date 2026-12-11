@@ -218,6 +218,27 @@ the text in the shown language at 200 words a minute (at least 1), and `excerpt`
 `related` is the three newest other published posts. A draft, a post in Trash, an unknown slug or another company's slug is
 `404 {"ok":false,"error":"post_not_found"}`.
 
+### Blog engagement: comments, likes, views, the newsletter
+The calls the Noor Solar website had under its own `/api/blog/...` (website-admin move step 1b). Only **published**
+posts of the key's company; anything else is `404 {"ok":false,"error":"post_not_found"}`. Send the visitor's address
+as `client_ip` on every call: each limit counts per visitor. `GET /blog/{slug}` now also carries `likes_count`,
+`views_count` and `comments_count` (approved comments).
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /blog/{slug}/engagement` | – | `{data: {likes_count, views_count, comments_count, comments: [comment, ...]}}` |
+| `GET /blog/{slug}/comments` | – | `{data: [comment, ...]}`: the approved comments and replies, newest first, at most 500. |
+| `POST /blog/{slug}/comments` | `author_name` (2–80), `author_email?` (e-mail, never shown), `company?` (max 100), `content` (3–2000), `parent_id?` | `201 {data: comment}`. A reply's `parent_id` must be an approved comment of the same post (`422 {"ok":false,"error":"parent_not_found"}`). Field mistakes: `422` with `errors`. Limit 8 in 10 minutes per visitor (`429`). |
+| `POST /blog/{slug}/like` | `action?`: `like` (default) or `unlike` | `{data: {likes_count}}`; never below 0. Limit 30 a minute per visitor and post. |
+| `POST /blog/{slug}/view` | – | `{data: {views_count}}`. More than 10 a minute from one visitor for one post are not counted and answer `{data: {views_count: null}}` (200). |
+| `POST /blog/comments/{id}/like` | `action?`: `like` or `unlike` | `{data: {likes_count}}`; `404 {"ok":false,"error":"comment_not_found"}` unless the comment is approved and its post published. Limit 20 a minute per visitor and comment. |
+| `POST /blog/subscribe` | `email`, `locale?` (`en` default, or `bn`) | `{data: {subscribed: true, already_subscribed}}`; the address is kept in lower case, one per company. Limit 5 in 10 minutes per visitor. |
+
+A `comment` is `{id, parent_id, author_name, company, content, likes_count, created_at}`; render `content` as plain text.
+A new comment is shown at once (as on the old website); staff hide it, set it to wait, or approve it again under
+**Site → Website content → Blog comments**, and see the subscribers (with a CSV download) under **Blog subscribers**.
+The website keeps "already liked" in the visitor's browser; the ERP only keeps the counters.
+
 ### `POST /api/v1/blog/articles` (the daily article automation)
 Publishes one article, for the GitHub workflow that posts the files of `articles/queue/`. It needs a key of the type
 **Blog publishing** (*Settings → Integrations → Website API → Generate API key → Key type*), sent as `Authorization: Bearer <key>`.

@@ -10448,5 +10448,20 @@
     "Clear follow-up": "ফলো-আপ মুছুন",
     "Follow-up cleared": "ফলো-আপ মুছে ফেলা হয়েছে",
     "Visit": "সরাসরি সাক্ষাৎ",
-    "Reached": "কথা হয়েছে"
+    "Reached": "কথা হয়েছে",
+    "blog post": "ব্লগ পোস্ট",
+    "Views": "ভিউ",
+    "Blog comments": "ব্লগ মন্তব্য",
+    "Blog comment": "ব্লগ মন্তব্য",
+    "Reply to :name": ":name-এর উত্তরে",
+    "Wait for approval": "অনুমোদনের অপেক্ষায় রাখুন",
+    "Hide selected": "নির্বাচিতগুলো লুকান",
+    "No blog comments yet": "এখনো কোনো ব্লগ মন্তব্য নেই",
+    "Comments and replies visitors wrote under the blog posts of the website. A comment shows on the website at once; hide it, or set it to wait for approval, to take it off. The author's e-mail is never shown on the website.": "ওয়েবসাইটের ব্লগ পোস্টের নিচে ভিজিটরদের লেখা মন্তব্য ও উত্তর। মন্তব্য সঙ্গে সঙ্গে ওয়েবসাইটে দেখায়; সরাতে চাইলে লুকান, অথবা অনুমোদনের অপেক্ষায় রাখুন। লেখকের ই-মেইল কখনো ওয়েবসাইটে দেখানো হয় না।",
+    "Blog subscribers": "ব্লগ সাবস্ক্রাইবার",
+    "Blog subscriber": "ব্লগ সাবস্ক্রাইবার",
+    "Subscribed": "সাবস্ক্রাইব করেছেন",
+    "No blog subscribers yet": "এখনো কোনো ব্লগ সাবস্ক্রাইবার নেই",
+    "E-mail addresses that subscribed to the blog on the website. Download them as CSV to use in a mailing tool; the ERP does not mail them yet.": "যে ই-মেইল ঠিকানাগুলো ওয়েবসাইটে ব্লগে সাবস্ক্রাইব করেছে। মেইল পাঠানোর টুলে ব্যবহার করতে CSV হিসেবে ডাউনলোড করুন; ERP এখনো এদের মেইল পাঠায় না।",
+    "Download CSV": "CSV ডাউনলোড করুন"
 }
