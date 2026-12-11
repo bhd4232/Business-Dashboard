@@ -1206,6 +1206,18 @@
     <string name="wh_search_products">Search by product name or SKU</string>
     <string name="timeline_no_project">No project yet</string>
     <string name="timeline_last_ended">Last project ended %1$s</string>
+    <string name="overview_title">Overview</string>
+    <string name="overview_all_groups">All groups</string>
+    <string name="overview_none">No groups here.</string>
+    <string name="overview_tap_bar">Tap a bar to see that project.</string>
+    <string name="overview_earlier">Earlier months</string>
+    <string name="overview_later">Later months</string>
+    <string name="overview_today">Today</string>
+    <string name="overview_taking_money">Taking money · %1$s in</string>
+    <string name="overview_target">Target %1$s</string>
+    <string name="overview_open_project">Open project</string>
+    <string name="overview_open_group">Open group</string>
+    <string name="capital_share_at_work">%1$d%% of all money invested is at work now</string>
     <string name="documents_search">Search by person, project or paper</string>
     <!-- Business health, import alerts, approval ages, payout accounts, term tips (2026-12-10) -->
     <string name="health_title">Business health</string>

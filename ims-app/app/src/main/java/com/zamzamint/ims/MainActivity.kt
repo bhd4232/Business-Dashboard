@@ -861,7 +861,12 @@ fun ImsApp() {
             }
             composable(Routes.Investment) {
                 val s = session ?: return@composable
-                InvestmentCenterScreen(s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back, photo = myPhoto) { area ->
+                InvestmentCenterScreen(
+                    s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back, photo = myPhoto,
+                    loadGroups = { repo.groups(s) },
+                    onOpenGroup = { g -> nav.navigate("groups/${g.companyId}/${g.id}") },
+                    onOpenProject = { g, p -> nav.navigate("projects/${g.companyId}/${p.id}") },
+                ) { area ->
                     when (area) {
                         InvestmentArea.Settings -> nav.goTab(Routes.More, officeHomeRoute)
                         InvestmentArea.Profile -> nav.navigate(Routes.Profile)

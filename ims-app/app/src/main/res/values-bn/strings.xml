@@ -1201,6 +1201,18 @@
     <string name="wh_search_products">পণ্যের নাম বা SKU দিয়ে খুঁজুন</string>
     <string name="timeline_no_project">এখনো কোনো প্রজেক্ট নেই</string>
     <string name="timeline_last_ended">শেষ প্রজেক্ট শেষ হয়েছে %1$s</string>
+    <string name="overview_title">ওভারভিউ</string>
+    <string name="overview_all_groups">সব গ্রুপ</string>
+    <string name="overview_none">এখানে কোনো গ্রুপ নেই।</string>
+    <string name="overview_tap_bar">কোনো বার-এ চাপ দিন, সেই প্রজেক্টের হিসাব নিচে দেখাবে।</string>
+    <string name="overview_earlier">আগের মাস</string>
+    <string name="overview_later">পরের মাস</string>
+    <string name="overview_today">আজ</string>
+    <string name="overview_taking_money">টাকা নেওয়া চলছে · %1$s জমা</string>
+    <string name="overview_target">লক্ষ্য %1$s</string>
+    <string name="overview_open_project">প্রজেক্ট খুলুন</string>
+    <string name="overview_open_group">গ্রুপ খুলুন</string>
+    <string name="capital_share_at_work">মোট বিনিয়োগের %1$d%% এখন কাজে আছে</string>
     <string name="documents_search">ব্যক্তি, প্রজেক্ট বা কাগজের নাম দিয়ে খুঁজুন</string>
     <!-- Business health, import alerts, approval ages, payout accounts, term tips (2026-12-10) -->
     <string name="health_title">ব্যবসার অবস্থা</string>

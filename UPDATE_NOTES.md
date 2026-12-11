@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-11 (latest) — IMS app: glass sign-in pages and grouped More page
+## 2026-12-11 (latest) — IMS app: Investment Center Overview timeline + one taka money card
+
+- **Reason:** Owner (Bangla, two screenshots): the Groups timeline is good — make it more complete and detailed, show it first on the Investment Center with no heading, call it "Overview", and make it fully clickable. The two "Capital at work" cards (৳ and $) show the same thing twice: keep one, delete the dollar one completely, taka only, and make it look nice.
+- **Changed:** `ims-app/.../ui/pages/GroupScreens.kt` — new `InvestmentOverview` (Overview / List switch, filters with counts, month arrows + Today, today line, members under each group, tap group → group page, tap bar → project panel with Open project / Open group, "All groups" → Groups). `ui/home/HomeScreens.kt` — `InvestmentCenterScreen` loads the groups on its own (if that fails, the rest of the page still shows), puts the Overview first, and draws one `CapitalCard` (the BDT totals; first totals only if there is no BDT) with a share bar and four tiles; the Companies list shows only taka figures; the unused `FigureRow` removed. `MainActivity.kt` — passes `repo.groups()` and the group / project routes. `res/values{,-bn}/strings.xml` — 12 new strings.
+- **Not changed:** the server, the Groups page and its own timeline, who can see what.
+- **Verification:** `./gradlew :app:assembleDebug` passes; `php artisan test --filter=ImsAppStringsParity` 4 passed. Checked on the Nokia G10 in sample mode (CEO): Overview at the top, tapping G2 P2 shows that project, Open project opens P-003, List view, month arrows (Sep–Feb → Jun–Nov), single taka card, no dollar figure in Companies. Bangla screen not opened on the phone.
+- **Needs Bangla review:** `overview_title` (ওভারভিউ), `overview_tap_bar`, `overview_taking_money`, `capital_share_at_work`.
+- Commit status: committed and pushed to `feature/ims-app-combined-preview`; not on `main`.
+
+## 2026-12-11 — IMS app: glass sign-in pages and grouped More page
 
 - **Reason:** Owner (Bangla, two images): all sign-in / authorization pages must look like the first image (glass log-in card on a photo, black card, white date card); the Executive Command Center's More tab should be "something like" the second image (a grouped Profile Settings page), not a copy.
 - **Sign-in:** new `ui/auth/AuthLook.kt` (`LocalAuthLook`, glass card, pill fields, black pill + round arrow, footer cards). `AuthFrame` turns the look on, so `ImsField` / `ErrorLine` / `SubmitButton` draw the glass version only on sign-in pages; Profile and other pages keep theirs. The background is our own blurred picture (`res/drawable-nodpi/auth_backdrop.webp`, 8 KB, generated), not the reference photo. The image's "Click Here" pill became the Bangla / English switch (Android 13+; hidden on older phones, which follow the phone). The image's "Sign up" has no place: the app has no public sign-up (owner 2026-12-09), so the card's corner shows "IMS".
