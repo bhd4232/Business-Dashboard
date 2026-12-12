@@ -115,6 +115,7 @@ enum class ManagerDest {
  * M1: Home and Menu. M2: Sales (+ New challan), Stock (+ New item), Dues (+ Receive money).
  * M3: Imports (+ Goods in), LC files (with Landed cost), Serial numbers.
  * M4: Cash and bank accounts, Cash book, Balance sheet, Reports.
+ * M5: Bring in old data, Business profile — every Menu tile of plan §3 is live.
  */
 object ManagerPages {
     val built: Set<ManagerDest> = setOf(
@@ -122,6 +123,7 @@ object ManagerPages {
         ManagerDest.Sales, ManagerDest.NewChallan, ManagerDest.Stock, ManagerDest.NewItem, ManagerDest.Dues, ManagerDest.ReceiveMoney,
         ManagerDest.Imports, ManagerDest.GoodsIn, ManagerDest.LcFiles, ManagerDest.Serials,
         ManagerDest.MoneyAccounts, ManagerDest.CashBook, ManagerDest.BalanceSheet, ManagerDest.Reports,
+        ManagerDest.OldData, ManagerDest.BusinessProfile,
     )
 
     fun isBuilt(dest: ManagerDest): Boolean = dest in built

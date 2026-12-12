@@ -829,6 +829,101 @@ data class TradeBalanceSheet(
     val note: String = "",
 )
 
+// ---- Manager portal M5: Bring in old data, Business profile (the web Trade Setup pages).
+
+/** One card of "Bring in old data": buyers with old dues, or items with stock (the web's words). */
+@Serializable
+data class TradeImportKind(
+    val key: String,
+    val title: String,
+    val note: String = "",
+    val button: String = "",
+    val columns: List<String> = emptyList(),
+)
+
+/** GET office/trade/import: the two cards and the file rules (types, the web's size limit). */
+@Serializable
+data class TradeImportPage(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val companies: List<CompanyRef> = emptyList(),
+    val extensions: List<String> = emptyList(),
+    @SerialName("max_kb") val maxKb: Int = 12288,
+    val kinds: List<TradeImportKind> = emptyList(),
+)
+
+/** A file brought in: the web's "Done: 3 new, 1 updated." */
+@Serializable
+data class TradeImportDone(val message: String? = null, val created: Int = 0, val updated: Int = 0)
+
+/** One bank account of the business profile (the web page's repeater). */
+@Serializable
+data class TradeProfileBank(
+    @SerialName("bank_name") val bankName: String = "",
+    val branch: String = "",
+    @SerialName("account_name") val accountName: String = "",
+    @SerialName("account_number") val accountNumber: String = "",
+    @SerialName("routing_number") val routingNumber: String = "",
+    @SerialName("swift_code") val swiftCode: String = "",
+)
+
+/** The business profile's fields, as the web page has them (the letterhead is its own upload). */
+@Serializable
+data class TradeProfileFields(
+    @SerialName("registered_address") val registeredAddress: String = "",
+    @SerialName("factory_address") val factoryAddress: String = "",
+    val phone: String = "",
+    val email: String = "",
+    @SerialName("tin_number") val tinNumber: String = "",
+    @SerialName("irc_number") val ircNumber: String = "",
+    @SerialName("bin_number") val binNumber: String = "",
+    @SerialName("challan_bin_number") val challanBinNumber: String = "",
+    @SerialName("signatory_name") val signatoryName: String = "",
+    @SerialName("signatory_title") val signatoryTitle: String = "",
+    @SerialName("challan_terms") val challanTerms: String = "",
+    @SerialName("bank_accounts") val bankAccounts: List<TradeProfileBank> = emptyList(),
+)
+
+/** GET office/trade/profile (and every profile write's answer). */
+@Serializable
+data class TradeProfile(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val companies: List<CompanyRef> = emptyList(),
+    val profile: TradeProfileFields = TradeProfileFields(),
+    @SerialName("has_letterhead") val hasLetterhead: Boolean = false,
+    @SerialName("can_upload_letterhead") val canUploadLetterhead: Boolean = true,
+    @SerialName("letterhead_max_kb") val letterheadMaxKb: Int = 12288,
+    val message: String? = null,
+)
+
+/** POST office/trade/profile/{company}: every field sent, so a cleared field is cleared (no defaults to skip). */
+@Serializable
+data class TradeProfileBankBody(
+    @SerialName("bank_name") val bankName: String,
+    val branch: String,
+    @SerialName("account_name") val accountName: String,
+    @SerialName("account_number") val accountNumber: String,
+    @SerialName("routing_number") val routingNumber: String,
+    @SerialName("swift_code") val swiftCode: String,
+)
+
+@Serializable
+data class TradeProfileBody(
+    @SerialName("registered_address") val registeredAddress: String,
+    @SerialName("factory_address") val factoryAddress: String,
+    val phone: String,
+    val email: String,
+    @SerialName("tin_number") val tinNumber: String,
+    @SerialName("irc_number") val ircNumber: String,
+    @SerialName("bin_number") val binNumber: String,
+    @SerialName("challan_bin_number") val challanBinNumber: String,
+    @SerialName("signatory_name") val signatoryName: String,
+    @SerialName("signatory_title") val signatoryTitle: String,
+    @SerialName("challan_terms") val challanTerms: String,
+    @SerialName("bank_accounts") val bankAccounts: List<TradeProfileBankBody>,
+)
+
 /** One of the 9 reports (TradeReportService::REPORTS); kind = day, month, range or none. */
 @Serializable
 data class TradeReportRef(val key: String, val title: String, val kind: String = "none")
@@ -2428,6 +2523,35 @@ interface ImsApi {
         @Query("from") from: String?,
         @Query("to") to: String?,
     ): Response<ResponseBody>
+
+    // Manager portal M5: Bring in old data, Business profile.
+    @GET("api/v1/app/office/trade/import")
+    suspend fun tradeImportPage(@Query("company") companyId: Long?): TradeImportPage
+
+    @Streaming
+    @GET("api/v1/app/office/trade/import/{company}/sample/{kind}")
+    suspend fun tradeImportSample(@Path("company") company: Long, @Path("kind") kind: String): Response<ResponseBody>
+
+    @Multipart
+    @POST("api/v1/app/office/trade/import/{company}/{kind}")
+    suspend fun tradeImportUpload(@Path("company") company: Long, @Path("kind") kind: String, @Part file: MultipartBody.Part): TradeImportDone
+
+    @GET("api/v1/app/office/trade/profile")
+    suspend fun tradeProfile(@Query("company") companyId: Long?): TradeProfile
+
+    @POST("api/v1/app/office/trade/profile/{company}")
+    suspend fun tradeProfileSave(@Path("company") company: Long, @Body body: TradeProfileBody): TradeProfile
+
+    @Streaming
+    @GET("api/v1/app/office/trade/profile/{company}/letterhead")
+    suspend fun tradeLetterhead(@Path("company") company: Long): ResponseBody
+
+    @Multipart
+    @POST("api/v1/app/office/trade/profile/{company}/letterhead")
+    suspend fun tradeLetterheadUpload(@Path("company") company: Long, @Part letterhead: MultipartBody.Part): TradeProfile
+
+    @DELETE("api/v1/app/office/trade/profile/{company}/letterhead")
+    suspend fun tradeLetterheadRemove(@Path("company") company: Long): TradeProfile
 
     // Warehouse (W1–W6)
     @GET("api/v1/app/office/warehouse/home")

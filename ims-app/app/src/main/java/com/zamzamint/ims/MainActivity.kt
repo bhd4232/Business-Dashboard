@@ -123,6 +123,8 @@ import com.zamzamint.ims.ui.manager.ManagerLcScreen
 import com.zamzamint.ims.ui.manager.ManagerSerialsScreen
 import com.zamzamint.ims.ui.manager.ManagerAccountsScreen
 import com.zamzamint.ims.ui.manager.ManagerBalanceSheetScreen
+import com.zamzamint.ims.ui.manager.ManagerBusinessProfileScreen
+import com.zamzamint.ims.ui.manager.ManagerOldDataScreen
 import com.zamzamint.ims.ui.manager.ManagerCashBookScreen
 import com.zamzamint.ims.ui.manager.ManagerReportScreen
 import com.zamzamint.ims.ui.manager.ManagerReportsScreen
@@ -273,6 +275,9 @@ private object Routes {
     const val ManagerBalanceSheet = "manager/balance-sheet"
     const val ManagerReports = "manager/reports"
     const val ManagerReport = "manager/report/{key}"
+    // Manager portal M5: Setup — Bring in old data, Business profile.
+    const val ManagerOldData = "manager/old-data"
+    const val ManagerBusinessProfile = "manager/business-profile"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -498,6 +503,8 @@ fun ImsApp() {
             ManagerDest.CashBook -> nav.navigate(Routes.ManagerCashBook)
             ManagerDest.BalanceSheet -> nav.navigate(Routes.ManagerBalanceSheet)
             ManagerDest.Reports -> nav.navigate(Routes.ManagerReports)
+            ManagerDest.OldData -> nav.navigate(Routes.ManagerOldData)
+            ManagerDest.BusinessProfile -> nav.navigate(Routes.ManagerBusinessProfile)
             else -> nav.navigate("manager/soon/${dest.name}")
         }
     }
@@ -848,6 +855,14 @@ fun ImsApp() {
             composable(Routes.ManagerReport, arguments = listOf(navArgument("key") { type = NavType.StringType })) { e ->
                 val s = session ?: return@composable
                 ManagerReportScreen(s, repo, e.arguments?.getString("key").orEmpty(), onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerOldData) {
+                val s = session ?: return@composable
+                ManagerOldDataScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerBusinessProfile) {
+                val s = session ?: return@composable
+                ManagerBusinessProfileScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
             }
             composable(Routes.ManagerSoon) { e ->
                 val s = session ?: return@composable

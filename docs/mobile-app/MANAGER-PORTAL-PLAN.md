@@ -72,7 +72,7 @@ Bottom bar (Staff `StaffPillNav`), the same daily pages as the web's phone tab b
 | **M2** ✅ 2026-12-11 | Sales (challans incl. print/share, receive money, serials, cancel), Dues, Stock. | Every action of the three web pages works from the app. |
 | **M3** ✅ 2026-12-11 | Imports: Goods in + the journey (CEO Warehouse layout, Staff look), LC files + 5 papers + scans, Landed cost incl. bank rate, Serial numbers. | Same. |
 | **M4** ✅ 2026-12-11 | Cash and bank accounts, Cash book (+4 actions), Balance sheet, Reports (9, PDF/Excel). | Same. |
-| **M5** | Bring in old data, Business profile (incl. letterhead image). Final pass: every Menu tile live, Gemini test kit note in `ims-app-testing/`. | Same; the whole portal checked against §3. |
+| **M5** ✅ 2026-12-12 | Bring in old data, Business profile (incl. letterhead image). Final pass: every Menu tile live, Gemini test kit note in `ims-app-testing/`. | Same; the whole portal checked against §3. |
 
 Branch for all phases: `feature/ims-app-manager-portal` (from `origin/feature/ims-app-manager-plan`). Each phase commits and pushes there; the next phase starts only after the previous one is pushed. Never `main` without the owner.
 
@@ -80,3 +80,32 @@ Branch for all phases: `feature/ims-app-manager-portal` (from `origin/feature/im
 
 - Whether the CEO (Super Admin) should also be able to open the Manager portal from More: not asked; not built.
 - The web Trade "Goods arrived" button skips the tracker sync (`GoodsInResource` updates `status` directly). Fixing the web side was offered to the owner on 2026-12-11 and not taken up; the app side avoids it (§3).
+
+## 8. Final check (M5, 2026-12-12)
+
+Every Menu tile and page against §3: the web page's actions, filters and `canAccess()` permission, the app endpoint and the app page. ✅ = the same as the web.
+
+- ✅ **Home** — greeting; New challan · Receive money (→ Dues) · Goods in · New item; today's sales, dues, low stock, open LCs, cash and bank, each with its permission and its own guard (M1).
+- ✅ **Sales** (`trade.sales`) — list with Given / Cancelled and "only with due", search by buyer or SL no.; new challan with the web's rules; challan page with print / PDF share, receive money, serial numbers, cancel with reason (M2).
+- ✅ **Dues** (`trade.dues`) — who owes how much, search by name or phone; receive money with an account (M2).
+- ✅ **Stock** (`trade.stock`) — list, "only low stock", search; new item with opening stock; edit; correct count with reason (M2).
+- ✅ **Imports / Goods in** (`trade.purchases`) — Goods in form, status filters, the step journey (sea / air) with each step's papers, next step and Goods arrived through `PurchaseWorkflowService` (M3).
+- ✅ **LC files** (`trade.lc`) — list with stage filter and search; new / edit with the full web form; next stage; the 5 papers as PDF + share; scans up / down; serial numbers on the file (M3).
+- ✅ **Landed cost** (`trade.landed_cost`) — cost lines add / remove, bank rate, apply to the stock buying price (M3).
+- ✅ **Serial numbers** (`trade.lc` or `trade.sales`) — in the shop / sold, on which challan, search by serial, item or LC no. (M3).
+- ✅ **Cash and bank accounts** (`trade.money_accounts`) — money in each now; add / edit with opening money (M4).
+- ✅ **Cash book** (`trade.cashbook`) — day / month; bank deposit / move money, pay a supplier, other cost, receive money (→ Dues) (M4).
+- ✅ **Balance sheet** (`trade.cashbook`) — has / owes / left, the web's note in an ⓘ (M4).
+- ✅ **Reports** (`trade.reports`) — all 9 on screen, PDF and Excel to open or share (M4).
+- ✅ **Bring in old data** (`trade.import`) — both cards (buyers and old dues, items and stock); the web's sample CSVs; CSV / Excel (.xlsx, also .ods / .txt as the web) up to the web's 12 MB with the web's type check; the web's answers word for word ("Use a .csv or .xlsx file.", the rows to fix — first 8, then "…" — or "Done: … new, … updated."); one shared `TradeImportService::bringIn()` (M5).
+- ✅ **Business profile** (`trade.profile.manage`) — every web field (addresses, phone, e-mail, TIN, IRC, both BINs, signatory, bank accounts, text under the challan) with the web form's rules; the letterhead picture uploaded, shown and removed, stored as the web stores it (WebP, company folder, Media Hub); the same audit entry; one shared `TradeBusinessProfileService` (M5).
+- ✅ **Menu** — the web's three groups in its order; a tile only with its page's permission (`ManagerPages.permitted()` = each web `canAccess()`); Profile, language, sign out. Since M5 every tile is live, so the "being built" page is no longer reached.
+- ✅ **Nothing else open to a manager** — `MobileAppManagerSetupTest` calls every registered `api/v1/app/office/*` route outside `office/trade/*` with a Trade-only token: each answers 403 `manager_portal_only`.
+
+Small gaps closed in M5: the tester kit `ims-app-testing/04-MANAGER-PORTAL.md` (Gemini test 4) and the missing M4 line in `PROJECT_GUIDE.md`.
+
+Open points for the owner (not built, not blocking):
+
+1. The web Trade "Goods arrived" button still sets Received directly and skips the tracker sync (§7). The app goes through `PurchaseWorkflowService`. Changing the web side is the owner's call.
+2. The Manager portal has not been tried on a real phone by a person yet: run Gemini test 4 (`ims-app-testing/PROMPTS.md`) in sample mode, then with a real Trade-only account.
+3. Whether the CEO (Super Admin) should also open the Manager portal from More (§7): still not asked.

@@ -978,6 +978,40 @@ class Repository(private val context: Context) {
     suspend fun downloadTradeReport(session: Session, companyId: Long, key: String, format: String, from: String?, to: String?): File =
         savePdfResponse(session, "$key.$format") { it.tradeReportFile(companyId, key, format, from?.ifBlank { null }, to?.ifBlank { null }) }
 
+    // ---- Manager portal M5: Bring in old data, Business profile. Sample mode shows sample
+    // cards and a sample profile and changes nothing; the files are read only by the server.
+
+    suspend fun tradeImportPage(session: Session, companyId: Long?): TradeImportPage =
+        if (session.sample) SampleData.tradeImportPage(companyId) else call { it.tradeImportPage(companyId) }
+
+    /** The web's sample file of one kind (CSV), saved in the app's cache to open or share. */
+    suspend fun downloadTradeImportSample(session: Session, companyId: Long, kind: String): File =
+        savePdfResponse(session, "$kind-sample.csv") { it.tradeImportSample(companyId, kind) }
+
+    suspend fun uploadTradeImport(session: Session, companyId: Long, kind: String, filename: String, mime: String, bytes: ByteArray): TradeImportDone =
+        if (session.sample) sampleRefused()
+        else call { it.tradeImportUpload(companyId, kind, MultipartBody.Part.createFormData("file", filename.ifBlank { "old-data.csv" }, bytes.toRequestBody(mime.ifBlank { "text/csv" }.toMediaType()))) }
+
+    suspend fun tradeProfile(session: Session, companyId: Long?): TradeProfile =
+        if (session.sample) SampleData.tradeProfile(companyId) else call { it.tradeProfile(companyId) }
+
+    suspend fun saveTradeProfile(session: Session, companyId: Long, body: TradeProfileBody): TradeProfile =
+        if (session.sample) sampleRefused() else call { it.tradeProfileSave(companyId, body) }
+
+    /** The letterhead picture, or null when there is none (or it cannot be read). */
+    suspend fun tradeLetterhead(session: Session, companyId: Long): android.graphics.Bitmap? {
+        if (session.sample) return null
+        val bytes = runCatching { withContext(Dispatchers.IO) { call { it.tradeLetterhead(companyId) }.use { it.bytes() } } }.getOrNull() ?: return null
+        return withContext(Dispatchers.IO) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+    }
+
+    suspend fun uploadTradeLetterhead(session: Session, companyId: Long, filename: String, mime: String, bytes: ByteArray): TradeProfile =
+        if (session.sample) sampleRefused()
+        else call { it.tradeLetterheadUpload(companyId, MultipartBody.Part.createFormData("letterhead", filename.ifBlank { "letterhead.jpg" }, bytes.toRequestBody(mime.ifBlank { "image/jpeg" }.toMediaType()))) }
+
+    suspend fun removeTradeLetterhead(session: Session, companyId: Long): TradeProfile =
+        if (session.sample) sampleRefused() else call { it.tradeLetterheadRemove(companyId) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -2285,6 +2319,33 @@ object SampleData {
         TradeReportRef("landed_cost", "Landed cost per shipment", "none"),
         TradeReportRef("shipment_advice_register", "Shipment advice and insurance register", "range"),
     )
+
+    /** Manager M5 sample: the two "Bring in old data" cards (the web's words). */
+    fun tradeImportPage(companyId: Long?): TradeImportPage {
+        val company = tradeCompany(companyId)
+        return TradeImportPage(
+            company.id, company.name, managerUser.companies, listOf("csv", "txt", "xlsx", "ods"), 12288,
+            listOf(
+                TradeImportKind("buyers", "Buyers and old dues", "Columns: name, phone, address, opening_balance (the money they still owe from the old books). A buyer with the same phone is updated, not added twice.", "Bring in buyers and old dues", listOf("name", "phone", "address", "opening_balance")),
+                TradeImportKind("items", "Items and stock", "Columns: name, unit, sale_price, cost_price, stock (how many are on the shelf now), reorder_level. The same item name brought in again is updated.", "Bring in items and stock", listOf("name", "unit", "sale_price", "cost_price", "stock", "reorder_level")),
+            ),
+        )
+    }
+
+    /** Manager M5 sample: a business profile with clearly sample details. */
+    fun tradeProfile(companyId: Long?): TradeProfile {
+        val company = tradeCompany(companyId)
+        if (company.id == 2L) return TradeProfile(company.id, company.name, managerUser.companies)
+        return TradeProfile(
+            company.id, company.name, managerUser.companies,
+            TradeProfileFields(
+                registeredAddress = "Sample Road 1, Narayanganj", factoryAddress = "Sample Factory, Gazipur", phone = "01700000000", email = "sample@example.com",
+                tinNumber = "000000000000", ircNumber = "IRC-SAMPLE", binNumber = "000000000-0000", challanBinNumber = "",
+                signatoryName = "Sample Owner", signatoryTitle = "Proprietor", challanTerms = "Sample: goods once sold are not taken back.",
+                bankAccounts = listOf(TradeProfileBank("Sample Bank", "Sample Branch", "Sample Trade Co", "0000000000")),
+            ),
+        )
+    }
 
     fun tradeReports(companyId: Long?): TradeReportList {
         val company = tradeCompany(companyId)
