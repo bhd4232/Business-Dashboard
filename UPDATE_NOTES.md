@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-12 (latest) — VPS phase 0 report taken into the prompt
+## 2026-12-12 (latest) — Website-admin move work goes to `main` (owner approved)
+
+- **Reason:** owner: "হ্যাঁ, main-এ নাও" — the live ERP needs `tasneem:import`, the 2026-12-12 migration and the app's website API before the VPS agent's phase 1.
+- **How:** `origin/main` (`4390ea4d`, 5 new commits: order variations, purchase fixes, cost-price permission) merged into `claude/happy-goldberg-iowny6` with a normal merge; conflicts kept both sides (`User::CUSTOM_PERMISSION_OPTIONS` has both `inventory.sell` and `inventory.view_cost_price`; both map files' "Last checked" lines; both sides' UPDATE_NOTES entries). Then a fast-forward push to `main`.
+- **Verification:** full `php artisan test` after the merge: 5979 passed, 2 skipped, 0 failed; `npm run build` passes.
+- **After deploy:** the VPS agent runs phase 0 step 2 again; the owner creates the Next.js rows for companies 2 (Tasneem) and 3 (Noor).
+
+Commit status: committed on `claude/happy-goldberg-iowny6` and pushed to `main` (fast-forward).
+
+## 2026-12-12 — VPS phase 0 report taken into the prompt
 
 - **Reason:** the VPS agent's phase 0 report (read-only).
 - **Found:** the live ERP (Coolify app `clone-of-Business Dashboard`) has neither `tasneem:import` nor the 2026-12-12 migration: the Tasneem import work is only on `claude/happy-goldberg-iowny6`, not on `main` (`origin/main` = `5923a166`). Tasneem Knit = company id 2, Noor Solar = id 3, both slugs end in a space; neither company has a Next.js Storefront Settings row (only companies 1 and 4 do). Tasneem runs on Coolify with the volume `tasneem-uploads` at `/app/public/uploads`. Domains in Coolify: `www.noorsolarenergy.com`, `tasneemknit.com` (+2).
