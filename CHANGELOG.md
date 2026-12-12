@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **MySQL deploy: migrations stopped at `2026_12_11_200400_create_storefront_portal_tables` with "Row size too large" (SQLSTATE 1118).** `storefront_settings` had hit MySQL's 65535-byte row limit. New migration `2026_12_11_200350_free_row_space_on_storefront_settings` turns twelve nullable varchar texts (hero heading, trust strip, meta title …) into `text` on MySQL / MariaDB, keeping their values. The portal migration now adds each column only when it is missing, so a run that stopped half-way finishes cleanly. The new company-profile columns are `text` as well.
+
 ## [2.164.0] - 2026-12-12
 
 **Release type:** Minor Feature Update
@@ -35,7 +39,6 @@
 - **Blog list cards show likes, views and comments (website-admin move, step 1b part 2).** Every blog card the website API sends (`GET /api/v1/storefront/blog`, the related posts, the article) now carries `likes_count`, `views_count` and `comments_count` (approved comments only), so the website's list pages stop showing 0.
 
 ### Fixed
-- **MySQL deploy: migrations stopped at `2026_12_11_200400_create_storefront_portal_tables` with "Row size too large" (SQLSTATE 1118).** `storefront_settings` had hit MySQL's 65535-byte row limit. New migration `2026_12_11_200350_free_row_space_on_storefront_settings` turns twelve nullable varchar texts (hero heading, trust strip, meta title …) into `text` on MySQL / MariaDB, keeping their values. The portal migration now adds each column only when it is missing, so a run that stopped half-way finishes cleanly. The new company-profile columns are `text` as well.
 
 - **Storefront Settings → Website Content (Next.js site) shows every section again.** The *Warranty and support statements* and the new *Guest-post portal* sections were hidden, because the tab's list of sections was not extended when *Company details* (offices, registration numbers) was added in the Tasneem step 2a. Each section now has its tab.
 - **A staff member who contacted unfinished forms or leads, keeps staff sheets or wrote stock-desk entries counts as "has records" when their user is moved to Trash** (`form_leads.contacted_by`, `leads.last_contacted_by`, `staff_sheets.owner_id` / `created_by` / `updated_by`, `stock_movements.created_by` added to `UserTrashService::RECORD_COLUMNS`), as for every other "who did it" column.
