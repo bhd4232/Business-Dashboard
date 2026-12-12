@@ -419,8 +419,130 @@ private fun BoxScope.WhAddFab(description: String, onClick: () -> Unit) {
 
 // ================================================================ W1: Warehouse Center
 
+/**
+ * Warehouse Center (owner 2026-12-11): two big doors — Stock (what is in the warehouse now)
+ * and Purchasing (imports, LC, shipments, suppliers, new purchase). Kept simple for people who
+ * are not used to apps: a big picture, a big name, one short line, two numbers and "Open".
+ */
 @Composable
 fun WarehouseCenterScreen(
+    session: Session,
+    load: suspend (companyId: Long?) -> WarehouseHome,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+    onOpenStock: () -> Unit,
+    onOpenPurchasing: (companyId: Long?) -> Unit,
+) {
+    var selectedCompanyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    PageFrame(title = stringResource(R.string.wh_center_title), session = session, onBack = onBack) {
+        Loadable(load = { load(selectedCompanyId) }, onSignedOut = onSignedOut, reloadKey = selectedCompanyId ?: 0L) { home ->
+            val canPurchasing = home.canImports || home.canLc || home.canShipments || home.canSuppliers || home.canCreatePurchase
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (home.companies.isNotEmpty()) {
+                    WarehouseCompanyStrip(companies = home.companies, selectedCompanyId = selectedCompanyId, onSelect = { selectedCompanyId = it })
+                }
+                if (home.canStock) {
+                    WarehouseDoorCard(
+                        title = stringResource(R.string.wh_door_stock),
+                        line = stringResource(R.string.wh_door_stock_sub),
+                        art = listOf("ill_stock", "ill_warehouse"),
+                        icon = Icons.Rounded.Inventory2,
+                        glow = listOf(Color(0xFFEAF9F0), Color(0xFFF7FCF9)),
+                        pills = {
+                            StatusPill(stringResource(R.string.wh_door_items, home.stockItemsCount), PillTone.Lime, compact = true)
+                            if (home.lowStockCount > 0) StatusPill(stringResource(R.string.wh_door_low, home.lowStockCount), PillTone.Red, dot = true, compact = true)
+                        },
+                        onOpen = onOpenStock,
+                    )
+                }
+                if (canPurchasing) {
+                    WarehouseDoorCard(
+                        title = stringResource(R.string.wh_door_purchasing),
+                        line = stringResource(R.string.wh_door_purchasing_sub),
+                        art = listOf("ill_purchasing", "ill_documents"),
+                        icon = Icons.Rounded.DirectionsBoat,
+                        glow = listOf(Color(0xFFEAF2FF), Color(0xFFF8FBFF)),
+                        pills = {
+                            StatusPill(stringResource(R.string.wh_door_on_way, home.inTransitCount), PillTone.Lime, compact = true)
+                            val late = home.lateCount + home.portOverdueCount
+                            if (late > 0) StatusPill(stringResource(R.string.wh_door_late, late), PillTone.Amber, dot = true, compact = true)
+                            else if (home.atPortCount > 0) StatusPill(stringResource(R.string.wh_door_at_port, home.atPortCount), PillTone.Neutral, compact = true)
+                        },
+                        onOpen = { onOpenPurchasing(selectedCompanyId) },
+                    )
+                }
+                if (!home.canStock && !canPurchasing) {
+                    com.zamzamint.ims.ui.components.EmptyBento(stringResource(R.string.error_no_permission))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One big door: the 3D picture on the right (the dedicated one once its file is in the app,
+ * else the nearest existing picture, else a soft icon), the name, one short line, the numbers
+ * and a white "Open" pill. The whole card opens it.
+ */
+@Composable
+private fun WarehouseDoorCard(
+    title: String,
+    line: String,
+    art: List<String>,
+    icon: ImageVector,
+    glow: List<Color>,
+    pills: @Composable () -> Unit,
+    onOpen: () -> Unit,
+) {
+    val shape = RoundedCornerShape(30.dp)
+    val artId = art.map { com.zamzamint.ims.ui.components.illustrationId(it) }.firstOrNull { it != 0 } ?: 0
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 208.dp)
+            .shadow(14.dp, shape, ambientColor = Color(0x2E3B5200), spotColor = Color(0x223B5200))
+            .clip(shape)
+            .background(Brush.linearGradient(glow))
+            .border(1.dp, Color.White, shape)
+            .pressable(onOpen)
+            .semantics { contentDescription = title },
+    ) {
+        // Soft lime light behind the picture.
+        Box(
+            Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(170.dp)
+                .drawBehind { drawCircle(Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.34f), Color.Transparent))) },
+        )
+        if (artId != 0) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(artId), contentDescription = null,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(150.dp),
+            )
+        } else {
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 30.dp)) { PastelBadge(icon, Pastel.Lime, 96.dp) }
+        }
+        Column(Modifier.fillMaxWidth(0.58f).padding(start = 20.dp, top = 20.dp, bottom = 18.dp)) {
+            Text(title, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { pills() }
+            Spacer(Modifier.height(14.dp))
+            WhitePillButton(stringResource(R.string.wh_door_open), onOpen)
+        }
+    }
+}
+
+// ================================================================ W1b: Purchasing (owner 2026-12-11)
+
+/**
+ * Everything about buying that used to sit on the Warehouse Center: imports in transit,
+ * money in imports, active journeys, LC files, shipments, suppliers and the "+" for a new
+ * purchase. Opened from the Purchasing door of the Warehouse Center.
+ */
+
+@Composable
+fun WarehousePurchasingScreen(
     session: Session,
     load: suspend (companyId: Long?) -> WarehouseHome,
     onSignedOut: () -> Unit,
@@ -430,14 +552,14 @@ fun WarehouseCenterScreen(
     onOpenImport: (companyId: Long, purchaseId: Long) -> Unit,
     onOpenLcFiles: (companyId: Long?) -> Unit,
     onOpenShipments: (companyId: Long?) -> Unit,
-    onOpenStock: () -> Unit,
     onOpenSuppliers: (companyId: Long?) -> Unit,
+    initialCompanyId: Long? = null,
 ) {
-    var selectedCompanyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedCompanyId by rememberSaveable { mutableStateOf(initialCompanyId) }
     var canCreatePurchase by remember { mutableStateOf(false) }
 
     PageFrame(
-        title = stringResource(R.string.wh_center_title),
+        title = stringResource(R.string.wh_door_purchasing),
         session = session,
         onBack = onBack,
     ) {
@@ -469,7 +591,7 @@ fun WarehouseCenterScreen(
                         stats = listOf(
                             BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), Icons.Rounded.Anchor, Pastel.Amber, onClick = if (home.canImports) { { onOpenImports(selectedCompanyId) } } else null),
                             BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), Icons.Rounded.AccountBalance, Pastel.Sky, onClick = if (home.canLc) { { onOpenLcFiles(selectedCompanyId) } } else null),
-                            BentoStat(home.stockItemsCount.toString(), stringResource(R.string.wh_stock_items), Icons.Rounded.Warehouse, Pastel.Mint, onClick = if (home.canStock) onOpenStock else null),
+                            BentoStat(home.activeShipmentsCount.toString(), stringResource(R.string.wh_tile_shipments), Icons.Rounded.LocalShipping, Pastel.Lavender, onClick = if (home.canShipments) { { onOpenShipments(selectedCompanyId) } } else null),
                         ),
                     )
                 }
@@ -521,18 +643,6 @@ fun WarehouseCenterScreen(
                             subtitle = stringResource(R.string.wh_tile_shipments_sub),
                             onClick = { onOpenShipments(selectedCompanyId) },
                             trailing = { StatusPill(home.activeShipmentsCount.toString(), PillTone.Neutral, compact = true) },
-                        )
-                    }
-                }
-                if (home.canStock) {
-                    item {
-                        SoftListRow(
-                            icon = Icons.Rounded.Inventory2,
-                            tone = Pastel.Mint,
-                            title = stringResource(R.string.wh_tile_stock),
-                            subtitle = stringResource(R.string.wh_tile_stock_sub),
-                            onClick = onOpenStock,
-                            trailing = { StatusPill(home.stockItemsCount.toString(), if (home.lowStockCount > 0) PillTone.Amber else PillTone.Lime, compact = true) },
                         )
                     }
                 }

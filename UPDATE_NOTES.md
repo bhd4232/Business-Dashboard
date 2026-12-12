@@ -87,6 +87,16 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; p
 - **Needs Bangla review:** `overview_title` (ওভারভিউ), `overview_tap_bar`, `overview_taking_money`, `capital_share_at_work`.
 - Commit status: committed and pushed to `feature/ims-app-combined-preview`; not on `main`.
 
+## 2026-12-11 (latest) — IMS app: Warehouse Center with Stock and Purchasing doors
+
+- **Reason:** Owner (Bangla): the Warehouse Center should first show two big, beautiful (3D) icons, Stock and Purchasing. Stock opens stock information; Purchasing holds everything the Warehouse Center shows today (shipments etc.). Modern but easy for people who are not used to apps.
+- **What changed:** `WarehouseCenterScreen` is now the two-door landing (`WarehouseDoorCard`); the old body moved unchanged into the new `WarehousePurchasingScreen` (route `warehouse/purchasing?company=`). The stock tile and stock stat left Purchasing, since Stock is its own door; the third stat there is now Shipments. The Stock door opens the existing stock page (`Routes.Inventory`). No API change: both pages read `GET warehouse/home`.
+- **Pictures:** the doors use `ill_stock` / `ill_purchasing` once those files are in the app; until then the existing 3D pictures `ill_warehouse` (Stock) and `ill_documents` (Purchasing). Prompts for the two new pictures are in `docs/mobile-app/IMAGE-PROMPTS.md`.
+- **Important files:** `ims-app/.../ui/pages/WarehouseScreens.kt`, `MainActivity.kt`, `res/values{,-bn}/strings.xml`, `docs/mobile-app/CONTEXT.md`, `docs/mobile-app/IMAGE-PROMPTS.md`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` passes. Both pages were rendered with sample data through a temporary Robolectric screenshot test (not committed) and checked by eye. String parity was checked with a script. Not yet checked on a real phone.
+- **Needs Bangla review:** `wh_door_purchasing` (পারচেজ), `wh_door_stock_sub` (গুদামে এখন কী কী আছে).
+- Commit status: committed and pushed to `claude/laughing-keller-n019w6`; not on `main`.
+
 ## 2026-12-11 — IMS app: glass sign-in pages and grouped More page
 
 - **Reason:** Owner (Bangla, two images): all sign-in / authorization pages must look like the first image (glass log-in card on a photo, black card, white date card); the Executive Command Center's More tab should be "something like" the second image (a grouped Profile Settings page), not a copy.

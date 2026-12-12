@@ -1897,4 +1897,15 @@
     <string name="mgr_challan_terms">Text printed under the challan</string>
     <string name="mgr_tip_challan_terms">For example your disclaimer and assurance lines, in Bangla and English, as on your pad.</string>
     <string name="mgr_unsaved_changes">You have changes that are not saved yet.</string>
+    <!-- Warehouse Center doors (owner 2026-12-11) -->
+    <string name="wh_door_stock">Stock</string>
+    <string name="wh_door_stock_sub">What is in the warehouse now</string>
+    <string name="wh_door_purchasing">Purchasing</string>
+    <string name="wh_door_purchasing_sub">Buying, imports, LC and shipping</string>
+    <string name="wh_door_items">%1$d items in stock</string>
+    <string name="wh_door_low">%1$d running low</string>
+    <string name="wh_door_on_way">%1$d on the way</string>
+    <string name="wh_door_at_port">%1$d at the port</string>
+    <string name="wh_door_late">%1$d late</string>
+    <string name="wh_door_open">Open</string>
 </resources>

@@ -1892,4 +1892,15 @@
     <string name="mgr_challan_terms">চালানের নিচে যে লেখা ছাপা হবে</string>
     <string name="mgr_tip_challan_terms">যেমন আপনার প্যাডের সতর্কতা ও নিশ্চয়তার লাইনগুলো, বাংলা ও ইংরেজিতে।</string>
     <string name="mgr_unsaved_changes">কিছু বদল এখনও সেভ হয়নি।</string>
+    <!-- Warehouse Center doors (owner 2026-12-11) -->
+    <string name="wh_door_stock">স্টক</string>
+    <string name="wh_door_stock_sub">গুদামে এখন কী কী আছে</string>
+    <string name="wh_door_purchasing">পারচেজ</string>
+    <string name="wh_door_purchasing_sub">কেনা, ইমপোর্ট, LC আর শিপিং</string>
+    <string name="wh_door_items">স্টকে %1$dটি পণ্য</string>
+    <string name="wh_door_low">%1$dটি কমে এসেছে</string>
+    <string name="wh_door_on_way">%1$dটি পথে আছে</string>
+    <string name="wh_door_at_port">%1$dটি বন্দরে</string>
+    <string name="wh_door_late">%1$dটি দেরিতে</string>
+    <string name="wh_door_open">খুলুন</string>
 </resources>
