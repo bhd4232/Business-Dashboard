@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-12 (latest) — IMS app branches merged into `main` (Manager portal M1–M5 and four app branches)
+
+- **Reason:** Owner (Bangla, 2026-12-12): merge everything into `main` — the Manager portal work plus `feature/ims-app-combined-preview`, `feature/ims-app-email-gmail`, `feature/ims-app-settle-from-phone` and `claude/laughing-keller-n019w6`.
+- **How:** new branch `feature/ims-app-release-merge` from `origin/main` (`4390ea4d`); plain `--no-ff` merges of `feature/ims-app-combined-preview` (local, `0740d60f`), `origin/feature/ims-app-manager-portal` (`03e70549`) and `origin/claude/laughing-keller-n019w6` (`6b9efc45`). `email-gmail` and `settle-from-phone` were already inside `combined-preview`; all five are ancestors of the result.
+- **Conflicts (all kept both sides):** `CHANGELOG.md` (branch entries under `[Unreleased]`, main's releases below), `UPDATE_NOTES.md`, `lang/en.json` / `lang/bn.json` (keys from both, no duplicates, 10440 each), `docs/codebase-map/{catalog-inventory,core-platform,sales-orders-couriers}.md` (both "Last checked" lines), `docs/mobile-app/CONTEXT.md` (all decision lines), `ims-app/.../values{,-bn}/strings.xml` (Manager and Warehouse-door strings, no duplicates, 1852 each). No code file conflicted.
+- **Verification:** full `php artisan test`: 5799 passed, 7 skipped, 17 failed — the 16 known Windows machine failures (Backup*, R2Backup, BackupEncryption, SesTracking, OrderSummaryCardPdf) plus `OrderVariationsTest` "the pdf and the picture of the card draw…", which came from `main` and fails for the same reason (`Imagick` is not installed on this PC); no merged branch touches those files. `npm run build` passes; `ims-app` `assembleDebug` passes.
+- **Not checked:** the Manager portal pages on a phone beyond the sample-mode Home, Menu and Imports screens (2026-12-12, Nokia G10).
+
+Commit status: committed on `feature/ims-app-release-merge` and pushed to `main` on the owner's instruction (2026-12-12).
+
 ## 2026-12-12 (latest) — IMS app: Manager portal phase M5 (Bring in old data, Business profile, final check)
 
 - **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M5 (approved 2026-12-12), the last phase of the Manager portal.
