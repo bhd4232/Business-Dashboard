@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Live deploy stuck on "Update in progress": `deploy:migrate` failed with "Duplicate column `portal_is_open`" and left `2026_12_11_200400`, `200500`, `200600` pending (2026-12-12).** A first run died on PHP's 128 MB memory limit half-way through the portal migration; the next run tried to add the same column again. All four storefront migrations of 2026-12-11 (`200350`–`200600`) now finish from any half-done state: every column is added only when missing, every table only when missing, and a table that already exists gets its missing foreign key and index; `down()` drops only what is there. `deploy:migrate` raises PHP's memory limit to 1 GB for its own run (a higher server limit is kept). The MySQL CI check now rebuilds the production half-done state and checks that one more migrate finishes it.
+
 ## [2.165.1] - 2026-12-12
 
 **Release type:** Patch/Fix Update
@@ -7,7 +11,6 @@
 ### Fixed
 
 - **MySQL deploy: migrations stopped at `2026_12_11_200400_create_storefront_portal_tables` with "Row size too large" (SQLSTATE 1118).** `storefront_settings` had hit MySQL's 65535-byte row limit. New migration `2026_12_11_200350_free_row_space_on_storefront_settings` turns twelve nullable varchar texts (hero heading, trust strip, meta title …) into `text` on MySQL / MariaDB, keeping their values. The portal migration now adds each column only when it is missing, so a run that stopped half-way finishes cleanly. The new company-profile columns are `text` as well.
-- **Live deploy stuck on "Update in progress": `deploy:migrate` failed with "Duplicate column `portal_is_open`" and left `2026_12_11_200400`, `200500`, `200600` pending (2026-12-12).** A first run died on PHP's 128 MB memory limit half-way through the portal migration; the next run tried to add the same column again. All four storefront migrations of 2026-12-11 (`200350`–`200600`) now finish from any half-done state: every column is added only when missing, every table only when missing, and a table that already exists gets its missing foreign key and index; `down()` drops only what is there. `deploy:migrate` raises PHP's memory limit to 1 GB for its own run (a higher server limit is kept). The MySQL CI check now rebuilds the production half-done state and checks that one more migrate finishes it.
 
 ### Technical Notes
 
