@@ -9,6 +9,8 @@ it puts three branches on `main`, and Coolify deploys `main` on push.
 | noorsolarweb | `feature/erp-backend-v2` | the site reads and writes **only** the ERP (no switch: the branch itself is the change) |
 | tasneemknittingweb | `feature/erp-backend` | the site reads and writes the ERP when `ERP_CONTENT_SOURCE=erp` (off = the old database, unchanged) |
 
+The server work is written as a prompt for an agent with a shell on the server: [`VPS-AGENT-PROMPT.md`](VPS-AGENT-PROMPT.md).
+
 ## Order
 
 1. **ERP first** (`claude/happy-goldberg-iowny6` → `main`). The websites keep working as today: nothing reads the new parts

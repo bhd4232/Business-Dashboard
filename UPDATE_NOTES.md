@@ -1,6 +1,14 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Both websites rehearsed against the ERP; cutover runbook
+## 2026-12-12 (latest) — VPS agent prompt for the cutover of both websites
+
+- **Reason:** owner: write the instructions for the VPS.
+- **What:** `docs/website-admin-move/VPS-AGENT-PROMPT.md` (linked from `CUTOVER.md` and `PLAN.md` step 6). Three phases, each ending in a report and a stop: 0 = find where the ERP, Noor and Tasneem run and check the ERP has the needed version (migration `2026_12_12_100000_…` ran); 1 = ERP backup, website database dumps, exports from the websites' feature branches in throwaway containers, dry runs and review files; 2 = after the owner's yes, apply, website settings, deploy, checks, clean-up. Rules: nothing that deletes data, no git writes, no secrets in output, exports kept private and deleted afterwards.
+- **Depends on the owner:** putting the ERP branch on `main` before phase 0 step 2 can pass; the review files; the ERP's API key / webhook settings; the websites' branches on `main`. Tasneem's hosting (Hostinger in its old `deploy.sh`) is checked in phase 0.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — Both websites rehearsed against the ERP; cutover runbook
 
 - **Reason:** owner: the move onto the ERP is for both sites, Noor Solar and Tasneem; do it for both.
 - **What:** `docs/website-admin-move/CUTOVER.md` (order, per-site steps, settings, checks, going back). Noor's branch `feature/erp-backend-v2` already reads and writes only the ERP (it contains Noor's `main`); Tasneem's `feature/erp-backend` does with `ERP_CONTENT_SOURCE=erp`. Tasneem `ddb6c76`: `ERP_ALLOW_LOCAL_IMAGES` (local testing only), rehearsal notes.
