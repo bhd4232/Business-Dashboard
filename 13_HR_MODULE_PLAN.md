@@ -4,6 +4,8 @@
 > Owner ১৫টা প্রশ্নের উত্তর দিয়েছেন (নিচে **"Owner-এর সিদ্ধান্ত"**)। মূল কথা: বেতন, ছুটি, late, ওভারটাইম, বোনাস,
 > অগ্রিম, TDS/PF আর কমিশনের সব নিয়ম Admin panel-এর কোম্পানিভিত্তিক **HR Settings** থেকে আসবে। কোডে কোনো মান
 > hardcode থাকবে না, কোনো ডিফল্ট মানও বসানো হবে না। ঐচ্ছিক ফিচারগুলোর নিজস্ব চালু/বন্ধ টগল থাকবে।
+> ২০২৬-১২-১২ তারিখে সিদ্ধান্ত ১৬–২২ যোগ হয়েছে (লাঞ্চ নিজ খরচে, আগে বের হওয়া, কর্মীর নিজের লগইনে ছুটির আবেদন,
+> ছুটির কর্পোরেট নিয়ম, অনুমোদনহীন অনুপস্থিতি অমীমাংসিত)।
 
 ---
 
@@ -58,6 +60,13 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 | ১৩ | TDS / PF | **সেটিং + টগল** | দুটোর আলাদা টগল আর হার সেটিংয়ে |
 | ১৪ | বিক্রয় কমিশন | **সেটিং + টগল** | Order ডেটা থেকে কমিশন, নিয়ম সেটিংয়ে (Phase 3) |
 | ১৫ | অনুমোদন/প্রদান | **Role থেকে ঠিক হবে** | `hr.payroll.prepare/approve/pay` permission যেকোনো role-এ দেওয়া যাবে। কোনো role-এ আগে থেকে দেওয়া থাকবে না (Super Admin ছাড়া) |
+| ১৬ | দুপুরের লাঞ্চ (২০২৬-১২-১২) | **কর্মী নিজের খরচে করবে** | লাঞ্চ ভাতা বা লাঞ্চ বাবদ কাটার কোনো লাইন বা সেটিং থাকবে না। লাঞ্চ বিরতিও আলাদাভাবে ট্র্যাক হবে না |
+| ১৭ | অতিরিক্ত অগ্রিম (২০২৬-১২-১২) | **প্রয়োজনে নিতে পারবে, বেতন থেকে কাটা যাবে** | সিদ্ধান্ত ১০-এর অগ্রিম ফিচারই। সীমা আর অনুমোদন কীভাবে হবে, সেটা **Phase 2-তে** ঠিক হবে (owner) |
+| ১৮ | অফিসে ঢোকা (২০২৬-১২-১২) | **নির্দিষ্ট সময়ের মধ্যে ঢুকতে হবে** | সিদ্ধান্ত ৫-এর late নিয়মই (grace মিনিট আর কাটার নিয়ম সেটিংয়ে) |
+| ১৯ | অফিস ছাড়া (২০২৬-১২-১২) | **নির্দিষ্ট সময়ের আগে ছাড়া যাবে না। আগে বের হলে late-এর মতো আলাদা টার্ম ("আগে বের হওয়া", early leave) থাকবে** | late-এর মতোই আলাদা সেটিং, আলাদা গণনা আর আলাদা কাটার লাইন। নিচে "আগে বের হওয়া" অংশ দেখুন |
+| ২০ | ছুটির আবেদন (২০২৬-১২-১২) | **কর্মী নিজে নিজের লগইন থেকে আবেদন করবেন। ম্যানেজমেন্ট অনুমোদন দিলেই ছুটি পাবেন** | কর্মীর নিজের লগইন আর একটা ছোট self-service অংশ লাগবে (আগের স্কোপ বদলেছে)। নিচে "ছুটির আবেদন (কর্মীর লগইন)" অংশ দেখুন |
+| ২১ | ছুটির নিয়ম (২০২৬-১২-১২) | **কর্পোরেট লেভেলের ছুটির নিয়ম প্রযোজ্য হবে** | নিয়মের সংখ্যা (কত দিন, কত আগে আবেদন ইত্যাদি) আমরা বসাব না। ম্যানেজমেন্ট দেবেন, admin ছুটির ধরনের সেটিংয়ে বসাবেন। সেই সেটিংয়ের ঘর নিচে আছে |
+| ২২ | আবেদন ছাড়া বা অনুমোদনের আগে অনুপস্থিতি (২০২৬-১২-১২) | **আলাদা করে রাখা হয়েছে। পরে ম্যানেজমেন্টের সাথে বসে ঠিক হবে** | অমীমাংসিত। নিচের "খোলা বিষয়" দেখুন। সিদ্ধান্ত না হওয়া পর্যন্ত এর জন্য সিস্টেম নিজে থেকে কিছু কাটবে না |
 
 > **নিয়ম:** যে ফিচারের টগল বন্ধ বা সেটিং খালি, সেটা payroll হিসাবে কোনো প্রভাব ফেলবে না। টগল চালু থাকলেও কোনো
 > প্রয়োজনীয় মান খালি থাকলে payroll run তৈরির সময় সতর্কবার্তা দেখাবে, আর ওই নিয়ম প্রয়োগ হবে না।
@@ -76,6 +85,10 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 আনুপাতিক বেতন        prorate_joiners_leavers (bool) — মাসের মাঝে যোগ দিলে বা চলে গেলে
 Late                late_enabled, late_grace_minutes, late_deduction_enabled,
                     late_count_per_day_deduction (যেমন "N-টা late = ১ দিনের বেতন")
+আগে বের হওয়া         early_leave_enabled, early_leave_grace_minutes, early_leave_deduction_enabled,
+                    early_leave_count_per_day_deduction (late-এর মতোই আলাদা সেটিং, আলাদা গণনা)
+অনুপস্থিতি            absent_deduction_enabled — আবেদন ছাড়া/অনুমোদনের আগে অনুপস্থিতির কাটা (সিদ্ধান্ত ২২: বন্ধ থাকবে,
+                    ম্যানেজমেন্ট ঠিক করলে চালু হবে)
 ওভারটাইম             overtime_enabled, overtime_rate_type: per_hour_fixed | gross_multiplier,
                     overtime_rate_value, overtime_hour_divisor (gross ÷ ? = এক ঘণ্টার বেতন)
 উৎসব বোনাস           bonus_enabled, bonus_percent_of_gross, bonus_min_service_months
@@ -102,15 +115,16 @@ PF                  pf_enabled, pf_employee_percent, pf_employer_percent
 | বিভাগ, পদবি, Employee প্রোফাইল, ডকুমেন্ট | ✅ | | |
 | হাজিরা — admin/manager-এর হাতে এন্ট্রি, মাসিক গ্রিড | ✅ | | |
 | ছুটির ধরন, ব্যালান্স, আবেদন/অনুমোদন, সরকারি ছুটি CSV import + সম্পাদনা | ✅ | | |
+| কর্মীর নিজের লগইনে ছুটির আবেদন, আবেদনের অবস্থা আর ব্যালান্স দেখা, অপেক্ষমাণ আবেদন বাতিল | ✅ | | |
 | Payroll Run (draft → অনুমোদন → প্রদান), Payslip | ✅ | | |
 | বেতন প্রদান → Voucher/Expense লিংক (নগদ/ব্যাংক/মোবাইল আলাদা) | ✅ | | |
-| Late নিয়ম (টগল) | ✅ | | |
+| Late নিয়ম (টগল) আর "আগে বের হওয়া" নিয়ম (টগল) | ✅ | | |
 | অগ্রিম/লোন (টগল; এককালীন বা কিস্তি) | | ✅ | |
 | ওভারটাইম (টগল), উৎসব বোনাস (টগল) | | ✅ | |
 | TDS / PF (টগল) | | ✅ | |
 | HR রিপোর্ট (হাজিরা সারাংশ, বেতন রেজিস্টার, বিভাগভিত্তিক খরচ) | | ✅ | |
 | বিক্রয় কমিশন (টগল, Order ডেটা থেকে) | | | ✅ |
-| কর্মী self-service / মোবাইল check-in / biometric মেশিন | এখন স্কোপে নেই (owner: হাজিরা শুধু হাতে এন্ট্রি) | | |
+| কর্মীর self-service-এ ছুটির আবেদন ছাড়া আর কিছু (মোবাইল check-in, payslip দেখা), biometric মেশিন | এখন স্কোপে নেই (owner: হাজিরা শুধু হাতে এন্ট্রি) | | |
 
 ---
 
@@ -175,7 +189,8 @@ created_by, note
 
 **`attendance_records`**
 ```txt
-id, company_id, employee_id, date, status enum: present, absent, late, half_day, leave, holiday, weekly_off
+id, company_id, employee_id, date, status enum: present, absent, half_day, leave, holiday, weekly_off
+is_late (bool), late_minutes, is_early_leave (bool), early_leave_minutes   (late আর আগে বের হওয়া একই দিনে দুটোই হতে পারে, তাই আলাদা চিহ্ন, status-এ নয়)
 check_in_at, check_out_at (nullable), worked_minutes, overtime_minutes (Phase 2)
 source enum: manual              (owner: শুধু হাতে এন্ট্রি; পরে দরকার হলে নতুন মান যোগ হবে)
 recorded_by, note
@@ -183,7 +198,11 @@ unique(employee_id, date)
 ```
 
 **`leave_types`** — `id, company_id, name, annual_quota_days, is_paid, carry_forward (bool), max_carry_forward_days (nullable), is_active`
-> কোনো ছুটির ধরন আগে থেকে seed করা হবে না। admin panel থেকে ধরন আর বছরে কত দিন এন্ট্রি হবে (owner-এর সিদ্ধান্ত ৭)।
+কর্পোরেট নিয়মের জন্য ঐচ্ছিক ঘর (সব nullable, কোনো ডিফল্ট নেই; খালি মানে ওই নিয়ম নেই): `min_notice_days` (কত দিন আগে আবেদন),
+`max_consecutive_days` (একটানা সর্বোচ্চ), `allow_half_day`, `document_required_after_days` (কত দিনের বেশি হলে কাগজ/সনদ লাগবে),
+`eligible_after_months` (চাকরির কত মাস পর থেকে পাবে)।
+> কোনো ছুটির ধরন আগে থেকে seed করা হবে না। ধরন, বছরে কত দিন আর উপরের নিয়মগুলোর মান ম্যানেজমেন্ট দেবেন, admin panel থেকে এন্ট্রি হবে (সিদ্ধান্ত ৭ আর ২১)।
+> Bangladesh Labour Act 2006 শুধু রেফারেন্স। এর কোনো সংখ্যা কোডে বা শুরুর মান হিসেবে বসানো হবে না।
 
 **`leave_balances`** — `id, company_id, employee_id, leave_type_id, year, entitled_days, used_days, carried_forward_days` · unique(employee_id, leave_type_id, year)
 
@@ -191,8 +210,10 @@ unique(employee_id, date)
 ```txt
 id, company_id, employee_id, leave_type_id, from_date, to_date, days (decimal 4,1 — অর্ধদিন সাপোর্ট)
 reason, status enum: pending, approved, rejected, cancelled
-requested_by, reviewed_by, reviewed_at, review_note
+requested_by (কর্মীর নিজের User), reviewed_by, reviewed_at, review_note, attachment_path (nullable — কাগজ/সনদ লাগলে)
 ```
+**নিয়ম:** `pending` অবস্থায় কিছুই বদলায় না, অর্থাৎ হাজিরা আর ব্যালান্স আগের মতো থাকে। শুধু `approved` হলেই ছুটি কার্যকর হয় (সিদ্ধান্ত ২০)।
+কর্মী নিজের `pending` আবেদন বাতিল করতে পারবেন। কেউ নিজের আবেদন নিজে অনুমোদন করতে পারবেন না (এটা `allow_self_approval` টগলের আওতায় নেই, সবসময় নিষেধ)।
 অনুমোদন হলে ওই দিনগুলোর `attendance_records` `leave` স্ট্যাটাসে বসবে, আর `leave_balances.used_days` বাড়বে। দুটো কাজ একই transaction-এ হবে।
 
 **`employee_advances`** (Phase 2)
@@ -216,7 +237,7 @@ unique(company_id, period_year, period_month) — বাতিল run বাদ�
 **`payroll_items`** — প্রতি run-এ প্রতি কর্মীর একটা row
 ```txt
 id, company_id, payroll_run_id, employee_id, salary_structure_id (যে কাঠামো থেকে হিসাব হয়েছে)
-working_days, present_days, absent_days, leave_days_paid, leave_days_unpaid, late_count, overtime_minutes
+working_days, present_days, absent_days, leave_days_paid, leave_days_unpaid, late_count, early_leave_count, overtime_minutes
 gross_amount, total_earnings, total_deductions, net_amount
 payment_method, paid_at (nullable), note
 ```
@@ -224,9 +245,35 @@ payment_method, paid_at (nullable), note
 **`payroll_item_lines`** — প্রতিটা আয় বা কাটা আলাদা লাইনে থাকে, তাই payslip-এ পুরো হিসাব দেখা যায়
 ```txt
 id, company_id, payroll_item_id, type enum: earning, deduction
-code (salary, overtime, bonus, commission, unpaid_absence, unpaid_leave, late, advance_recovery, tds, pf, adjustment)
+code (salary, overtime, bonus, commission, unpaid_absence, unpaid_leave, late, early_leave, advance_recovery, tds, pf, adjustment)
 label, amount, source_type/source_id (nullable morph — যেমন EmployeeAdvance)
 ```
+
+---
+
+## আগে বের হওয়া (early leave) — late-এর মতো আলাদা টার্ম
+
+- অফিসের শেষ সময় (`office_end_time`) আর `early_leave_grace_minutes`-এর আগে `check_out_at` হলে ওই দিনের হাজিরায় `is_early_leave` চিহ্ন বসে। কত মিনিট আগে, সেটা `early_leave_minutes`-এ থাকে।
+- late আর আগে বের হওয়া সম্পূর্ণ আলাদা: আলাদা টগল (`early_leave_enabled`), আলাদা grace, আলাদা কাটার নিয়ম, payroll-এ আলাদা গণনা (`early_leave_count`) আর আলাদা লাইন (`early_leave`)।
+- টগল বন্ধ থাকলে চিহ্নও বসে না, কাটাও হয় না।
+- হাজিরা হাতে এন্ট্রি হয়, তাই Admin/Manager বের হওয়ার সময় দিলে চিহ্ন আপনা থেকে বসবে। সময় না দিলে বসবে না।
+- আগে বের হলে কত কাটা হবে, সেই সংখ্যা ম্যানেজমেন্ট দেবেন। আমরা কোনো মান বসাব না।
+
+## ছুটির আবেদন (কর্মীর লগইন)
+
+- কর্মী নিজের লগইন থেকে ছুটির ধরন, তারিখ (অর্ধদিন, ধরনে অনুমতি থাকলে) আর কারণ দিয়ে আবেদন করেন, আর নিজের আবেদনের অবস্থা ও ছুটির ব্যালান্স দেখেন।
+- ম্যানেজমেন্ট (`hr.leave.approve` আছে এমন ব্যবহারকারী) Approve বা Reject করেন, Reject-এ কারণ বাধ্যতামূলক। অনুমোদন পেলেই ছুটি কার্যকর হয়।
+- আবেদনের সময় ছুটির ধরনের নিয়ম যাচাই হয়: `min_notice_days`, `max_consecutive_days`, `eligible_after_months`, কাগজ লাগলে সংযুক্তি, আর ব্যালান্স (`allow_leave_beyond_balance` অনুযায়ী)। যে নিয়মের মান খালি, সেটা যাচাই হয় না।
+- **কর্মীর লগইন লাগবে:** `employees.user_id` ছাড়া কেউ আবেদন করতে পারবেন না। লগইনহীন কর্মীর ছুটির ব্যবস্থা কী হবে, সেটা "খোলা বিষয়" ৩।
+- **কোন panel-এ:** কর্মীর জন্য কোন panel ব্যবহার হবে (বিদ্যমান IMS Office `/office`, নাকি ছোট নতুন "Employee" panel), সেটা ধাপ ৩-এর শুরুতে ঠিক হবে। কর্মী শুধু নিজের আবেদন আর নিজের ব্যালান্স দেখবেন, অন্য কর্মীর কিছু নয়। বেতন বা payslip এই panel-এ থাকবে না।
+
+## খোলা বিষয় (owner/ম্যানেজমেন্টের সিদ্ধান্ত বাকি)
+
+1. **আবেদন ছাড়া বা অনুমোদনের আগে অনুপস্থিতি** (সিদ্ধান্ত ২২): বেতন কাটা হবে কি না, কতটা, পরে অনুমোদন হলে ছুটিতে বদলাবে কি না। সিদ্ধান্ত না হওয়া পর্যন্ত হাজিরায় `absent` লেখা থাকবে, কিন্তু `absent_deduction_enabled` বন্ধ থাকায় payroll কিছু কাটবে না।
+2. **ছুটির কর্পোরেট নিয়মের সংখ্যা** (সিদ্ধান্ত ২১): ধরনগুলো, বছরে কত দিন, কত দিন আগে আবেদন, কাগজ কখন লাগবে ইত্যাদি। ম্যানেজমেন্ট দিলে admin সেটিংয়ে বসাবেন।
+3. **লগইনহীন কর্মীর ছুটি:** কর্মীর নিজের আবেদনের সিদ্ধান্ত অনুযায়ী লগইনহীন কর্মী আবেদন করতে পারবেন না। তাঁদের জন্য লগইন খোলা হবে, নাকি অন্য ব্যবস্থা, সেটা বলতে হবে।
+4. **অতিরিক্ত অগ্রিমের সীমা আর অনুমোদন** (সিদ্ধান্ত ১৭): Phase 2-তে ঠিক হবে।
+5. **আগে বের হলে বা late হলে কাটার সংখ্যা** (সিদ্ধান্ত ১৮, ১৯): ম্যানেজমেন্ট দেবেন।
 
 ---
 
@@ -241,8 +288,9 @@ label, amount, source_type/source_id (nullable morph — যেমন EmployeeAd
 ২. মাসের মাঝে যোগ দিলে বা চলে গেলে: prorate_joiners_leavers চালু থাকলে আনুপাতিক
 ৩. হাজিরা থেকে দিনের হিসাব: উপস্থিত / অনুপস্থিত / বেতনসহ ছুটি / বিনা বেতনে ছুটি / ছুটির দিন / সাপ্তাহিক ছুটি
 ৪. আয়ের লাইন: salary (gross) [+ overtime, bonus, commission — টগল চালু থাকলে]
-৫. কাটার লাইন: বিনা বেতনে অনুপস্থিতি/ছুটি (gross ÷ salary_day_basis × দিন)
-   [+ late, অগ্রিমের কিস্তি, TDS, PF — প্রতিটা টগল চালু থাকলে]
+৫. কাটার লাইন: অনুমোদিত বিনা বেতনের ছুটি (gross ÷ salary_day_basis × দিন)
+   [+ অনুপস্থিতি — শুধু `absent_deduction_enabled` চালু থাকলে; এখন বন্ধ, সিদ্ধান্ত ২২]
+   [+ late, আগে বের হওয়া, অগ্রিমের কিস্তি, TDS, PF — প্রতিটা টগল চালু থাকলে]
 ৬. হাতে হাতে adjustment লাইন (কারণ লেখা বাধ্যতামূলক) — draft অবস্থায় শুধু hr.payroll.prepare থাকা ব্যবহারকারী দিতে পারবেন
 ৭. net = earnings − deductions (কখনো ঋণাত্মক হবে না; হলে সতর্কবার্তা, আর অগ্রিম কাটা পরের মাসে যাবে)
 ```
@@ -286,7 +334,7 @@ hr.employees.manage        — কর্মী যোগ/সম্পাদন�
 hr.salary.view             — বেতনের অঙ্ক, salary structure, payslip দেখা
 hr.salary.manage           — salary structure পরিবর্তন
 hr.attendance.manage       — হাজিরা এন্ট্রি/সংশোধন
-hr.leave.approve           — ছুটি অনুমোদন/বাতিল
+hr.leave.approve           — ছুটি অনুমোদন/বাতিল (কর্মী নিজে নিজের আবেদন করতে বা দেখতে কোনো permission লাগে না, শুধু লগইন)
 hr.payroll.prepare         — payroll run তৈরি, recalculate, adjustment
 hr.payroll.approve         — run অনুমোদন / reopen
 hr.payroll.pay             — প্রদান (Voucher তৈরি)
@@ -358,9 +406,9 @@ Queued job থাকলে (যেমন বাল্ক payslip PDF) job নি
 ধাপ ১  Migrations + Models (HrSetting, Department, Designation, Employee, EmployeeDocument,
        EmployeeSalaryStructure) + companies.hr_module_enabled + MultiCompanyIsolationTest + permission keys
 ধাপ ২  Hr cluster + Employees resource + সেটআপ resources + HR Settings পেজ (টগলসহ)
-ধাপ ৩  Holidays (CSV import + সম্পাদনা), LeaveType, LeaveBalance, LeaveRequest + অনুমোদনের flow
-ধাপ ৪  AttendanceRecord + মাসিক গ্রিড পেজ + late চিহ্ন + ছুটির সাথে sync
-ধাপ ৫  PayrollCalculator (pure service + unit tests) — gross, অনুপস্থিতি/বিনা বেতনে ছুটি, late
+ধাপ ৩  Holidays (CSV import + সম্পাদনা), LeaveType (কর্পোরেট নিয়মের ঘরসহ), LeaveBalance, LeaveRequest + অনুমোদনের flow + কর্মীর self-service (আবেদন, অবস্থা, ব্যালান্স) — আগে panel বাছাই
+ধাপ ৪  AttendanceRecord + মাসিক গ্রিড পেজ + late ও আগে বের হওয়ার চিহ্ন + ছুটির সাথে sync
+ধাপ ৫  PayrollCalculator (pure service + unit tests) — gross, বিনা বেতনের ছুটি, late, আগে বের হওয়া
 ধাপ ৬  PayrollRun/Item/Line + state machine + Filament Payroll resource + Payslip ভিউ
 ধাপ ৭  PayrollPaymentService → payment method অনুযায়ী Voucher/Expense + ড্যাশবোর্ড উইজেট  ← Phase 1 শেষ
 ধাপ ৮  Phase 2: অগ্রিম, ওভারটাইম, বোনাস, TDS/PF (প্রতিটা টগলসহ), HR রিপোর্ট
@@ -380,6 +428,9 @@ Queued job থাকলে (যেমন বাল্ক payslip PDF) job নি
 - `PayrollRunWorkflowTest` — draft → approve → pay। approved অবস্থায় হাজিরা বদলালে item বদলায় না। paid run cancel করা যায় না।
 - `PayrollPaymentVoucherTest` — pay করলে প্রতিটা payment method-এর জন্য আলাদা Voucher, সঠিক অঙ্ক, Fund Source আর transaction_type দিয়ে তৈরি হয়। approve হলে
   Expense-এ বেতনের category বসে। Fund Source-এর balance মেলে।
+- `EarlyLeaveTest` — টগল বন্ধ থাকলে চিহ্ন বা কাটা নেই; চালু থাকলে grace-এর পরে চিহ্ন; late আর আগে বের হওয়া একই দিনে আলাদা গণনা।
+- `EmployeeLeaveSelfServiceTest` — কর্মী শুধু নিজের আবেদন/ব্যালান্স দেখেন; pending অবস্থায় হাজিরা-ব্যালান্স বদলায় না; নিয়ম ভাঙলে (notice, একটানা সীমা, কাগজ) আটকায়; কেউ নিজের আবেদন নিজে অনুমোদন করতে পারে না।
+- `AbsentNotDeductedByDefaultTest` — `absent_deduction_enabled` বন্ধ থাকলে absent দিনে payroll কিছু কাটে না।
 - `LeaveRequestTest` — approve করলে হাজিরা আর ব্যালান্স একসাথে আপডেট হয়। ব্যালান্সের বেশি ছুটি চাইলে সতর্কবার্তা বা আটকানো
   (কোনটা হবে, সেটা সেটিং অনুযায়ী)।
 - `HrPermissionTest` — `hr.salary.view` ছাড়া বেতনের কলাম/পেজ দেখা যায় না।
