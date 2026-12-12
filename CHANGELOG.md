@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.164.0] - 2026-12-12
+
+**Release type:** Minor Feature Update
+
 ### Added
 - **The IMS app controls the websites' products, blog posts, leads and gallery (owner request 2026-12-12).** The app's Website page now starts with **Products**, **Blog posts**, **Leads** and **Gallery** (Tasneem's gallery of installations, kept as Projects: add an item, then upload its picture, or give a video link); the other website tools are folded under *More website tools*. A product page in the app has a new **Website** button: the availability label, show the price or not, pre-order, brand, model number, short description, lead time and minimum-order text (each with its Bangla), the specification table (add, change, move, remove rows) and the gallery pictures (up to 10, add or remove), plus the search-engine texts. The blog article box has a small toolbar (heading, bold, list, link) and a **Picture** button that uploads a photo and writes it into the article. New app calls: `office/websites/products/{company}/{product}` (GET, PATCH, `/gallery`) and `office/websites/content/blog_posts/{company}/{id}/inline-picture`.
 - **A website can keep sold-out products, labelled "On request".** Storefront Settings (Next.js site) has a new switch, *Show sold-out products as "On request"*. Off (the default, as before): a product that follows the stock is hidden from the website when its stock runs out. On: it stays listed, its card and page say "On request", and a visitor can still ask for a quote; it still cannot go into the cart without stock. The Noor Solar import turns it on once, because the old Noor Solar website worked that way; staff who turn it off later are not overruled.
@@ -52,7 +56,6 @@
 
 - Blog engagement: migration `2026_12_11_120000_add_blog_engagement_tables` (`storefront_blog_posts.likes_count` / `views_count`; new `storefront_blog_comments`, `storefront_blog_subscribers`, both company-owned and soft-deleting). Models `StorefrontBlogComment`, `StorefrontBlogSubscriber`; `Api\V1\StorefrontBlogEngagementController`; limiters `storefront-blog-comment` (8 in 10 min), `storefront-blog-like` (30 a minute per article), `storefront-blog-comment-like` (20 a minute per comment), `storefront-blog-subscribe` (5 in 10 min), views counted at most 10 a minute per visitor and article; `GET /blog/{slug}` gains `likes_count`, `views_count`, `comments_count`. Resources `StorefrontBlogCommentResource`, `StorefrontBlogSubscriberResource` with Trash pages; CSV route `storefront-blog-subscribers.export` (`Admin\StorefrontBlogSubscriberCsvController`). Access in `Gate::before`: whoever may manage the website settings; delete, restore and permanent delete for Super Admin only. Tests `StorefrontApiBlogEngagementTest`, `WebsiteBlogEngagementAdminTest`.
 - Plan for moving the admin panels of noorsolaren.com and tasneemknitindustry.com into the ERP and the IMS app: `docs/website-admin-move/PLAN.md` (steps, branches, status, open owner decisions), with an inventory of each website's admin (`noor-inventory.md`, `tasneem-inventory.md`).
-
 ## [2.163.3] - 2026-12-11
 
 **Release type:** Patch/Fix Update
