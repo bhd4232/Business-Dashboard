@@ -6,6 +6,7 @@ use App\Models\CourierBooking;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Support\MoneyFormatter;
+use App\Support\OrderItemGroups;
 use App\Support\PhoneLinks;
 
 /**
@@ -40,7 +41,7 @@ class OrderSummaryCardService
      *     order_rows: list<array{key: string, label: string, value: string}>,
      *     customer_rows: list<array{key: string, label: string, value: string}>,
      *     payment: array{key: string, label: string},
-     *     items: list<array{name: string, quantity: int, price: string, amount: string, image: ?string}>,
+     *     items: list<array{kind: string, name: string, quantity: int|string, price: string, amount: string, image: ?string}>,
      *     totals: list<array{key: string, label: string, value: string, strong: bool}>,
      *     note: ?string,
      *     labels: array<string, string>,
@@ -81,16 +82,40 @@ class OrderSummaryCardService
             ['key' => 'address', 'label' => __('Address'), 'value' => (string) $order->customer?->address],
         ]);
 
-        $items = $order->items
-            ->map(fn (OrderItem $item): array => [
-                'name' => trim(($item->product?->name ?? __('Item')).($item->variant_label ? ' ('.$item->variant_label.')' : '')),
-                'quantity' => (int) $item->quantity,
-                'image' => $this->itemImage($item, $order),
-                'price' => $money($order->lineUnitPrice($item)),
-                'amount' => $money($order->lineSubtotal($item)),
-            ])
-            ->values()
-            ->all();
+        // A variable product ordered in several variations is one header row (its name and picture) followed by a row
+        // per variation that shows only the variation's name (App\Support\OrderItemGroups); `kind` tells the renderers.
+        $items = [];
+
+        foreach (OrderItemGroups::for($order->items) as $entry) {
+            $first = $entry['item'];
+            $name = trim($first->product?->name ?? __('Item'));
+
+            if ($entry['kind'] === 'group') {
+                $items[] = ['kind' => 'group', 'name' => $name, 'quantity' => '', 'image' => $this->itemImage($first, $order, productOnly: true), 'price' => '', 'amount' => ''];
+
+                foreach ($entry['items'] as $variation) {
+                    $items[] = [
+                        'kind' => 'variation',
+                        'name' => (string) $variation->variant_label,
+                        'quantity' => (int) $variation->quantity,
+                        'image' => null,
+                        'price' => $money($order->lineUnitPrice($variation)),
+                        'amount' => $money($order->lineSubtotal($variation)),
+                    ];
+                }
+
+                continue;
+            }
+
+            $items[] = [
+                'kind' => 'item',
+                'name' => trim($name.($first->variant_label ? ' ('.$first->variant_label.')' : '')),
+                'quantity' => (int) $first->quantity,
+                'image' => $this->itemImage($first, $order),
+                'price' => $money($order->lineUnitPrice($first)),
+                'amount' => $money($order->lineSubtotal($first)),
+            ];
+        }
 
         // Zero condition: the buyer already paid the reseller, so nothing is due on delivery.
         $buyerDue = $order->reseller_zero_condition ? 0.0 : $order->buyerTotal();
@@ -278,9 +303,10 @@ class OrderSummaryCardService
      * which would block exporting the card as an image. Null when the product
      * has no picture or it cannot be read: the card then shows a plain box.
      */
-    protected function itemImage(OrderItem $item, Order $order): ?string
+    protected function itemImage(OrderItem $item, Order $order, bool $productOnly = false): ?string
     {
-        $path = collect($item->productVariant?->images ?? [])->first(fn ($image): bool => is_string($image) && $image !== '')
+        // The header of a group of variations shows the product's own picture, not one variation's.
+        $path = ($productOnly ? null : collect($item->productVariant?->images ?? [])->first(fn ($image): bool => is_string($image) && $image !== ''))
             ?: $item->product?->image;
 
         return $this->imageDataUri($path, $order, self::IMAGE_SIZE, self::IMAGE_SIZE, square: true);
@@ -362,8 +388,16 @@ class OrderSummaryCardService
             $lines[] = '';
             $lines[] = '*'.__('Items').'*';
 
-            foreach ($items as $index => $item) {
-                $lines[] = ($index + 1).". {$item['name']} × {$item['quantity']} = {$item['amount']}";
+            $number = 0;
+
+            foreach ($items as $item) {
+                if (($item['kind'] ?? 'item') === 'group') {
+                    $lines[] = (++$number).'. '.$item['name'];
+                } elseif (($item['kind'] ?? 'item') === 'variation') {
+                    $lines[] = "   - {$item['name']} × {$item['quantity']} = {$item['amount']}";
+                } else {
+                    $lines[] = (++$number).". {$item['name']} × {$item['quantity']} = {$item['amount']}";
+                }
             }
         }
 

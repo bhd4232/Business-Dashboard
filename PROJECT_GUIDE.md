@@ -2086,3 +2086,5 @@ Do not leave business-critical behavior only in code or conversation history.
 - **Phone Save bar and popups.** The floating Save bar now also notices selects, toggles and pickers (Livewire `data`). On a phone every popup keeps its buttons in view above the bottom bar (`theme.css`, "Popups on a phone").
 
 - **Product cost price permission (2026-12-07).** `inventory.view_cost_price` ("Inventory: See product cost price", ticked per role in User Roles; a Super Admin always has it). Without it a product's cost price, the stock value and the total purchase cost figures, the stock report's cost column and the CSV export's cost column are hidden, and saving or importing products keeps the stored cost. Check with `User::currentCanSeeCostPrice()`.
+
+- **Order lines for variable products (2026-12-12).** The order form's Items section has **Add several variations** (pick a variable product, a quantity per variation). The invoice and the order summary card (PDF, picture, WhatsApp text) show a variable product ordered in 2+ variations as the product once with a row per variation (`App\Support\OrderItemGroups`).

@@ -10162,5 +10162,11 @@
     "needed :ordered, in stock :available": "needed :ordered, in stock :available",
     "Add what was given.": "Add what was given.",
     "The sample could not be saved": "The sample could not be saved",
-    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently."
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.",
+    "Add several variations": "Add several variations",
+    "Add variations of one product": "Add variations of one product",
+    "Add to the order": "Add to the order",
+    "Variable product": "Variable product",
+    "stock": "stock",
+    "Type a quantity for at least one variation.": "Type a quantity for at least one variation."
 }

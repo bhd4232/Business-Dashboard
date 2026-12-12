@@ -10162,5 +10162,11 @@
     "needed :ordered, in stock :available": "দরকার :ordered, স্টকে আছে :available",
     "Add what was given.": "কী দেওয়া হয়েছে তা যোগ করুন।",
     "The sample could not be saved": "স্যাম্পল সেভ করা যায়নি",
-    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে, এর প্রোডাক্ট স্টকে ফিরে যাবে এবং খরচগুলো অর্ডার থেকে বাদ যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।"
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে, এর প্রোডাক্ট স্টকে ফিরে যাবে এবং খরচগুলো অর্ডার থেকে বাদ যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।",
+    "Add several variations": "একসাথে একাধিক ভ্যারিয়েশন যোগ করুন",
+    "Add variations of one product": "একটা প্রোডাক্টের ভ্যারিয়েশন যোগ করুন",
+    "Add to the order": "অর্ডারে যোগ করুন",
+    "Variable product": "ভ্যারিয়েবল প্রোডাক্ট",
+    "stock": "স্টক",
+    "Type a quantity for at least one variation.": "অন্তত একটা ভ্যারিয়েশনে পরিমাণ লিখুন।"
 }

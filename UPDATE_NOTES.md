@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-12 — Several variations at once; invoice and card grouped by product
+
+Owner (Bangla): adding many variations of a variable product to an order one by one is not workable; add a way to pick several at once, and show the invoice and the order summary card with the product name once and the variation names beside / under it.
+- `OrderForm::addVariationsAction()` (Items section, key `addVariations`): product select + a quantity per variation, adds ordinary order lines (merges into an existing line of the same variation). Hidden on an own-courier reseller order like the repeater.
+- `App\Support\OrderItemGroups` groups lines of one product when it has 2+ variation lines; used by `invoice.blade.php`, `OrderSummaryCardService` (`kind` = item / group / variation), the card's PDF blade, picture renderer and WhatsApp text.
+- Tests: `OrderVariationsTest` (7). Looked at the rendered summary card picture.
+- Not covered (say if wanted): the reseller portal's order form, the quotation form, the courier handover sheet and the storefront order view keep their one-line-per-variation layout.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-07 — Purchase wizard Review glitch; product create and draft-purchase stock reports
 
 Owner report (3 items). (3) Fixed: Review step showed "No supplier chosen yet": the supplier / date / number fields are now live. Test: `PurchaseCreateWizardTest::test_the_supplier_date_and_number_are_live_so_the_review_step_sees_them`.
