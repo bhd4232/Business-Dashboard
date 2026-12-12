@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
 use App\Services\CompanyContext;
 use App\Services\VideoGeneration\VideoDriveExporter;
@@ -39,6 +40,13 @@ use App\Support\Lang;
  */
 class VideoProviderSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     use OpenedFromIntegrations;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
@@ -89,15 +97,19 @@ class VideoProviderSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Repeater::make('video_provider_profiles')
-                    ->label(__('Video providers'))
-                    ->addActionLabel(__('Add video provider'))
-                    ->reorderable(false)
-                    ->collapsible()
-                    ->collapsed()
-                    ->defaultItems(0)
-                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                    ->schema($this->providerFields())
+                Section::make(__('Video providers'))
+                    ->schema([
+                        Repeater::make('video_provider_profiles')
+                            ->hiddenLabel()
+                            ->addActionLabel(__('Add video provider'))
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->collapsed()
+                            ->defaultItems(0)
+                            ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
+                            ->schema($this->providerFields())
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
                 Section::make(__('Save to Google Drive'))
                     ->infoTip(__('Lets staff send a copy of a finished video to a Google Drive folder. The storefront keeps playing the video from this app’s own storage.'))

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Services\AppReleaseStateService;
 use App\Support\AppRelease;
 use BackedEnum;
@@ -12,6 +13,13 @@ use Illuminate\Support\Facades\Auth;
 
 class ReleaseNotes extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $cluster = Settings::class;

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Services\CoolifyDeploymentService;
 use App\Support\CoolifySettings;
 use BackedEnum;
@@ -24,6 +25,13 @@ use Throwable;
  */
 class AppVersions extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUturnLeft;
 
     protected static ?string $cluster = Settings::class;

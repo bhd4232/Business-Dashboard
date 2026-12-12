@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Support\FirebaseSettings;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -13,6 +14,13 @@ use JsonException;
 
 class PushNotificationSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
     protected static ?string $cluster = Settings::class;

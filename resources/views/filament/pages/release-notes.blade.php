@@ -3,12 +3,24 @@
     @php($release = $releaseState['installed'])
     @php($availableRelease = $releaseState['available'])
 
-    <div class="space-y-6">
+    <x-settings.shell>
+        <x-settings.hero
+            icon="heroicon-o-document-text"
+            :eyebrow="__('Settings · Versions')"
+            :title="__('Release Notes')"
+            :description="__('What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.')"
+            :chips="[
+                ['label' => 'v'.($release['version'] ?? '—'), 'tone' => 'info'],
+                ['label' => ($release['type_label'] ?? __('Release')), 'tone' => 'neutral'],
+                ['label' => ($releaseState['update_available'] && $availableRelease) ? __('Update awaiting approval') : __('Up to date'), 'tone' => ($releaseState['update_available'] && $availableRelease) ? 'warn' : 'ok'],
+            ]"
+        />
+
         @if ($releaseState['update_available'] && $availableRelease)
             <x-filament::section
                 icon="heroicon-o-arrow-up-circle"
                 icon-color="warning"
-                :heading="\App\Support\InfoTip::heading('Update available: v'.$availableRelease['version'], __('The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client.'))"
+                :heading="\App\Support\InfoTip::heading(__('Update available: v').$availableRelease['version'], __('The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client.'))"
             >
                 <x-slot name="afterHeader">
                     <x-filament::badge color="warning" icon="heroicon-m-bell-alert">
@@ -17,7 +29,7 @@
                 </x-slot>
 
                 {{-- info-tip:keep (warning before upgrading) --}}
-                <p class="text-sm text-gray-600 dark:text-gray-400">
+                <p style="font-size: .875rem; color: var(--ol-muted);">
                     {{ __('Your installed release remains identified separately below. Save unfinished work before upgrading.') }}
                 </p>
 
@@ -38,8 +50,8 @@
         <x-filament::section
             icon="heroicon-o-rocket-launch"
             icon-color="primary"
-            :heading="\App\Support\InfoTip::heading('Installed version: v'.$release['version'], __('Release History below is limited to the version this user has acknowledged.'))"
-            :description="'Released '.($release['date'] ?? 'date not available').($release['short_commit'] ? ' - Commit '.$release['short_commit'] : '')"
+            :heading="\App\Support\InfoTip::heading(__('Installed version: v').$release['version'], __('Release History below is limited to the version this user has acknowledged.'))"
+            :description="__('Released').' '.($release['date'] ?? __('date not available')).($release['short_commit'] ? ' - '.__('Commit').' '.$release['short_commit'] : '')"
         >
             <x-slot name="afterHeader">
                 <x-filament::badge color="primary" icon="heroicon-m-tag">
@@ -63,7 +75,7 @@
 
         <x-filament::section
             icon="heroicon-o-clock"
-            :heading="\App\Support\InfoTip::heading('Release History', __('User-facing improvements, fixes, and operational changes by version.'))"
+            :heading="\App\Support\InfoTip::heading(__('Release History'), __('User-facing improvements, fixes, and operational changes by version.'))"
         >
             <div class="divide-y divide-gray-200 dark:divide-white/10">
                 @forelse ($this->changelogEntries() as $entry)
@@ -108,7 +120,7 @@
             <x-filament::section
                 icon="heroicon-o-circle-stack"
                 icon-color="warning"
-                :heading="\App\Support\InfoTip::heading('Super Admin Database & Deployment Notes', __('Technical release details intended only for super administrators.'))"
+                :heading="\App\Support\InfoTip::heading(__('Super Admin Database & Deployment Notes'), __('Technical release details intended only for super administrators.'))"
             >
                 <div class="divide-y divide-gray-200 dark:divide-white/10">
                     @forelse ($this->technicalChangelogEntries() as $entry)
@@ -150,7 +162,7 @@
             <x-filament::section
                 icon="heroicon-o-shield-exclamation"
                 icon-color="danger"
-                :heading="\App\Support\InfoTip::heading('Production Update Rules', __('Follow these safeguards for every live deployment.'))"
+                :heading="\App\Support\InfoTip::heading(__('Production Update Rules'), __('Follow these safeguards for every live deployment.'))"
             >
                 <ul class="list-disc space-y-2 ps-5 text-sm text-gray-700 dark:text-gray-300">
                     <li>{{ __('Create a database backup before every live update.') }}</li>
@@ -160,5 +172,5 @@
                 </ul>
             </x-filament::section>
         @endif
-    </div>
+    </x-settings.shell>
 </x-filament-panels::page>

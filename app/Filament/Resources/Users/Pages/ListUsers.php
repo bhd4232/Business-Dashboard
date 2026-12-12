@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\UserRoles\UserRoleResource;
 use App\Filament\Resources\Users\UserResource;
@@ -12,6 +13,8 @@ use Filament\Support\Icons\Heroicon;
 
 class ListUsers extends ListRecords
 {
+    use HasSettingsPageDesign;
+
     protected static string $resource = UserResource::class;
 
     protected function getHeaderActions(): array

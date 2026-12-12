@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Models\Company;
 use App\Models\ConversationChannel;
 use App\Services\AuditLogService;
@@ -33,6 +34,13 @@ use Throwable;
  */
 class OrderWhatsAppCard extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     /** The template must have exactly these body variables: name, order number, status, total, due. */
     public const BODY_VARIABLES = 5;
 

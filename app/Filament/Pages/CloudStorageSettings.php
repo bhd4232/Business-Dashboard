@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Services\StorageSettingsService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,6 +25,13 @@ use Illuminate\Validation\Rule;
 
 class CloudStorageSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected const R2_DASHBOARD_URL = 'https://dash.cloudflare.com/?to=%2F%3Aaccount%2Fr2%2Foverview';
 
     protected const R2_AUTH_DOCS_URL = 'https://developers.cloudflare.com/r2/api/tokens/';
@@ -68,6 +76,7 @@ class CloudStorageSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Global R2 connection'))
+                    ->extraAttributes(['id' => 'zz-cs-connection', 'class' => 'zz-set-section'])
                     ->infoTip(__('Credentials are infrastructure-wide. Company isolation is enforced by immutable object prefixes, not by duplicating credentials per company.'))
                     ->headerActions([
                         $this->r2SetupGuideAction(),
@@ -150,6 +159,7 @@ class CloudStorageSettings extends Page
                     ->columns(2),
 
                 Section::make(__('Public storefront media'))
+                    ->extraAttributes(['id' => 'zz-cs-public', 'class' => 'zz-set-section'])
                     ->infoTip(__('Product photos, category images, company/storefront logos, slides, and page covers. Use a production custom domain, not an r2.dev development URL.'))
                     ->schema([
                         TextInput::make('public_bucket')
@@ -197,6 +207,7 @@ class CloudStorageSettings extends Page
                     ->columns(2),
 
                 Section::make(__('Private business files'))
+                    ->extraAttributes(['id' => 'zz-cs-private', 'class' => 'zz-set-section'])
                     ->infoTip(__('Chat media and voucher attachments stay private and are served only after an authenticated company-access check.'))
                     ->schema([
                         TextInput::make('private_bucket')
@@ -243,6 +254,7 @@ class CloudStorageSettings extends Page
                     ->columns(2),
 
                 Section::make(__('Company isolation'))
+                    ->extraAttributes(['id' => 'zz-cs-isolation', 'class' => 'zz-set-section'])
                     ->schema([
                         Placeholder::make('path_layout')
                             ->hiddenLabel()

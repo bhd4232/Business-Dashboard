@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
 use App\Models\Company;
 use App\Models\GeneratedImage;
@@ -43,6 +44,13 @@ use App\Support\Lang;
  */
 class PromptEnhancerSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     use OpenedFromIntegrations;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;

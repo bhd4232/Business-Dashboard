@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Support\LoginCaptchaSettings;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -17,6 +18,13 @@ use Illuminate\Support\Facades\Auth;
  */
 class LoginSecuritySettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?string $cluster = Settings::class;

@@ -17,43 +17,29 @@
         $healthColor = ['ok' => 'success', 'warning' => 'warning', 'danger' => 'danger', 'unknown' => 'gray'];
     @endphp
 
-    <div class="space-y-6">
-        {{-- Status --}}
-        <x-filament::section>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-500 dark:text-gray-400">{{ __('Status') }}</span>
-                    <x-filament::badge :color="$stateBadge[1]">{{ $stateBadge[0] }}</x-filament::badge>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-500 dark:text-gray-400">{{ __('Auto upload') }}</span>
-                    <x-filament::badge :color="$d['auto_upload'] ? 'success' : 'gray'">{{ $d['auto_upload'] ? __('On') : __('Off') }}</x-filament::badge>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-500 dark:text-gray-400">{{ __('Encryption') }}</span>
-                    <x-filament::badge :color="$d['encrypted'] ? 'success' : ($d['encryption_required'] ? 'warning' : 'danger')">
-                        {{ $d['encrypted'] ? __('On') : ($d['encryption_required'] ? __('Key missing: nothing is uploaded') : __('Off')) }}
-                    </x-filament::badge>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-500 dark:text-gray-400">{{ __('Last upload') }}</span>
-                    <span class="font-medium">{{ $this->ago($d['last_upload']) }}</span>
-                </div>
-                @if ($d['bucket'])
-                    <div class="flex items-center gap-2">
-                        <span class="text-gray-500 dark:text-gray-400">{{ __('Bucket') }}</span>
-                        <span class="font-mono text-xs">{{ $d['bucket'] }}{{ $d['folder'] !== '' ? '/'.$d['folder'] : '' }}</span>
-                    </div>
-                @endif
-                @if ($d['fetched_at'])
-                    <div class="ms-auto text-xs text-gray-500 dark:text-gray-400">{{ __('Read from R2 :ago', ['ago' => $this->ago($d['fetched_at'])]) }}</div>
-                @endif
-            </div>
+    <div class="zz-set-shell">
+        <x-settings.hero
+            icon="heroicon-o-cloud-arrow-up"
+            :eyebrow="__('Settings · Cloud backup')"
+            :title="__('R2 Backups')"
+            :description="__('The encrypted copy of every backup, kept in a private Cloudflare R2 bucket away from this server. The figures below read the bucket as it is now; Cloudflare’s own bill is the final word.')"
+            :chips="[
+                ['label' => $stateBadge[0], 'tone' => $d['state'] === 'ready' ? 'ok' : ($d['state'] === 'error' ? 'bad' : ($d['state'] === 'off' ? 'warn' : 'neutral'))],
+                ['label' => $d['auto_upload'] ? __('Auto upload on') : __('Auto upload off'), 'tone' => $d['auto_upload'] ? 'ok' : 'neutral'],
+                ['label' => $d['encrypted'] ? __('Encrypted') : ($d['encryption_required'] ? __('Encryption key missing') : __('Encryption off')), 'tone' => $d['encrypted'] ? 'ok' : 'warn'],
+                ['label' => __('Last upload').': '.$this->ago($d['last_upload']), 'tone' => 'neutral'],
+            ]"
+        />
 
-            @if ($d['state'] === 'error')
-                <p class="mt-3 text-sm text-rose-600 dark:text-rose-400">{{ $d['error'] }}</p>
-            @endif
-        </x-filament::section>
+        @if ($d['state'] === 'error')
+            <x-filament::section class="zz-set-section">
+                <p style="font-size: .875rem; color: rgb(225 29 72);">{{ $d['error'] }}</p>
+            </x-filament::section>
+        @endif
+
+        @if ($d['bucket'])
+            <p class="zz-set-note">{{ __('Bucket') }}: <code>{{ $d['bucket'] }}{{ $d['folder'] !== '' ? '/'.$d['folder'] : '' }}</code>@if ($d['fetched_at']) · {{ __('Read from R2 :ago', ['ago' => $this->ago($d['fetched_at'])]) }}@endif</p>
+        @endif
 
         @if ($d['state'] === 'not_set_up')
             <x-filament::section :heading="\App\Support\InfoTip::heading(__('Set up Cloudflare R2'), __('A private bucket in your Cloudflare account keeps the encrypted copy of every backup, away from this server. It needs no Google Workspace.'))">

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\ImageProviderSettingsService;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -37,6 +39,13 @@ use App\Support\Lang;
  */
 class ImageProviderSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     use OpenedFromIntegrations;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
@@ -85,15 +94,19 @@ class ImageProviderSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Repeater::make('image_provider_profiles')
-                    ->label(__('Image providers'))
-                    ->addActionLabel(__('Add image provider'))
-                    ->reorderable(false)
-                    ->collapsible()
-                    ->collapsed()
-                    ->defaultItems(0)
-                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                    ->schema($this->providerFields())
+                Section::make(__('Image providers'))
+                    ->schema([
+                        Repeater::make('image_provider_profiles')
+                            ->hiddenLabel()
+                            ->addActionLabel(__('Add image provider'))
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->collapsed()
+                            ->defaultItems(0)
+                            ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
+                            ->schema($this->providerFields())
+                            ->columnSpanFull(),
+                    ])
                     ->columnSpanFull(),
             ]);
     }

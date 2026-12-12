@@ -687,6 +687,19 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-12 — Settings/System batch.** The last admin block (25 pages)
+  adopted the shared settings layer: one identity band with status chips, warm
+  section cards, tracked labels and a save bar where the page had no header
+  save action. R2 Backups, SMS Dashboard, App Versions, Release Notes, Backups,
+  Integrations, the three AI provider pages, Smart Scan, Prompt Enhancer, Login
+  Security, Deployment Settings, Push Notifications and Order WhatsApp Card keep
+  their fields, actions, counts, forecasts and permissions. Logs, Email/SMS/Audit
+  logs, Deployment Errors, Mobile Crash Reports and Documentation Articles keep
+  their filter-first read-only tables on a compact surface, with one card per
+  record on a phone; Users and User Roles carry the email/slug as a description
+  and show Active as a translated badge. 80 interface strings were added in
+  English and Bangla. Build, targeted tests and 1440/390/dark/Bangla screenshots
+  are recorded in `docs/design/settings-system-pilot/`.
 - **2026-12-11 — Dashboard density pass.** A tighter rhythm across the admin
   dashboard: ~11px page gap, 12px desktop / ~6px phone grid gaps, compact
   headers, toolbars, search and pagination, and no floating table-card shadow.

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Users\UserResource;
 
@@ -11,5 +12,7 @@ use App\Filament\Resources\Users\UserResource;
  */
 class TrashedUsers extends TrashedRecords
 {
+    use HasSettingsPageDesign;
+
     protected static string $resource = UserResource::class;
 }

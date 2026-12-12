@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Models\BackupRun;
 use App\Services\BackupEncryptor;
 use App\Services\BackupHealth;
@@ -37,6 +38,13 @@ use Throwable;
  */
 class R2Backups extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloud;
 
     protected static ?string $cluster = Settings::class;

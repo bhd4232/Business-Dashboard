@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
 use App\Services\CompanyContext;
 use App\Services\ExpenseScan\ExpenseScanConfigService;
@@ -31,6 +32,13 @@ use Illuminate\Support\Facades\Auth;
  */
 class ExpenseScanSettings extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     use OpenedFromIntegrations;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentMagnifyingGlass;

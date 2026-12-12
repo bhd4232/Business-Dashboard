@@ -20,10 +20,12 @@ class UserRolesTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->description(fn ($record): string => (string) ($record->slug ?? ''))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('slug')
+                    ->visibleFrom('md')
                     ->searchable()
                     ->sortable(),
 

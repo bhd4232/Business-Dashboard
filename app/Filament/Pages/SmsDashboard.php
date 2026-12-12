@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Filament\Resources\SmsLogs\SmsLogResource;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
@@ -27,6 +28,13 @@ use Livewire\Attributes\Url;
  */
 class SmsDashboard extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     public const PERIODS = ['today', '7d', '30d', 'month'];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;

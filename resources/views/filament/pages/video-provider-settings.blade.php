@@ -1,19 +1,25 @@
 <x-filament-panels::page>
-    @if (! $this->hasSelectedCompany())
-        <x-filament::section>
-            {{-- info-tip:keep (prompt: the only content of this section) --}}
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-                {{ __('Select a single company from the switcher above to configure its video providers.') }}
-            </p>
-        </x-filament::section>
-    @else
-        <x-filament::section
+    @php($setCompany = app(\App\Services\CompanyContext::class)->company())
+
+    <div class="zz-set-shell">
+        <x-settings.hero
             icon="heroicon-o-key"
-            :heading="\App\Support\InfoTip::heading('Video providers', __('Add one or more providers, each with its own API key. Staff pick which one to use in the Video Generation tool. Keys are stored encrypted per company.'))"
-        >
-            <form wire:submit="save" class="space-y-6">
+            :title="__('Video Providers')"
+            :description="__('Add the providers that may render videos for this company, each with its own model and API key. A finished video can also be copied to a Google Drive folder.')"
+            :chips="[[
+                'label' => $setCompany?->name ?? __('No company selected'),
+                'tone' => $setCompany ? 'info' : 'warn',
+            ]]"
+        />
+
+        @if (! $this->hasSelectedCompany())
+            <div class="zz-set-empty">
+                {{ __('Select a single company from the switcher above to configure its video providers.') }}
+            </div>
+        @else
+            <form wire:submit="save" id="video-provider-settings-form" class="zz-set-form">
                 {{ $this->form }}
             </form>
-        </x-filament::section>
-    @endif
+        @endif
+    </div>
 </x-filament-panels::page>

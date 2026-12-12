@@ -171,12 +171,14 @@ class DocumentationArticleResource extends Resource
                 TextColumn::make('title')
                     ->label(__('Title'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (DocumentationArticle $record): ?string => $record->category?->name),
                 TextColumn::make('category.name')
                     ->label(__('Category'))
                     ->badge()
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 IconColumn::make('is_published')
                     ->label(__('Published'))
                     ->boolean()
@@ -187,7 +189,8 @@ class DocumentationArticleResource extends Resource
                     ->sortable(),
                 TextColumn::make('sort_order')
                     ->label(__('Sort order'))
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('updated_at')
                     ->label(__('Updated at'))
                     ->dateTime()

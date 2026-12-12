@@ -1,19 +1,25 @@
 <x-filament-panels::page>
-    @if (! $this->hasSelectedCompany())
-        <x-filament::section>
-            {{-- info-tip:keep (prompt: the only content of this section) --}}
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-                {{ __('Select a single company from the switcher above to configure its image providers.') }}
-            </p>
-        </x-filament::section>
-    @else
-        <x-filament::section
+    @php($setCompany = app(\App\Services\CompanyContext::class)->company())
+
+    <div class="zz-set-shell">
+        <x-settings.hero
             icon="heroicon-o-key"
-            :heading="\App\Support\InfoTip::heading('Image providers', __('Add one or more providers, each with its own model and API key. Staff pick which one to use in the Image Generation tool. Keys are stored encrypted per company.'))"
-        >
-            <form wire:submit="save" class="space-y-6">
+            :title="__('Image Providers')"
+            :description="__('Add one or more providers, each with its own model and API key. Staff pick which one to use in the Image Generation tool. Keys are stored encrypted per company.')"
+            :chips="[[
+                'label' => $setCompany?->name ?? __('No company selected'),
+                'tone' => $setCompany ? 'info' : 'warn',
+            ]]"
+        />
+
+        @if (! $this->hasSelectedCompany())
+            <div class="zz-set-empty">
+                {{ __('Select a single company from the switcher above to configure its image providers.') }}
+            </div>
+        @else
+            <form wire:submit="save" id="image-provider-settings-form" class="zz-set-form">
                 {{ $this->form }}
             </form>
-        </x-filament::section>
-    @endif
+        @endif
+    </div>
 </x-filament-panels::page>

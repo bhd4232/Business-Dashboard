@@ -239,6 +239,21 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-12 — Settings/System batch.** The last 25 admin pages joined the
+  quiet surface. Every Settings page opens on an identity band (icon, eyebrow,
+  title, one-line description, live status chips); sections are warm cards and
+  forms keep their exact fields, validation and save rules. Logs, Email/SMS/Audit
+  logs, Deployment Errors, Mobile Crash Reports and Documentation Articles keep
+  their filter-first read-only tables and gain one record card per row on a
+  phone; Users and User Roles show the email/slug under the name and a translated
+  Active badge. R2 Backups, SMS Dashboard, App Versions, Release Notes,
+  Integrations and Backups keep every figure, forecast, action, tab and
+  permission; no KPI or count was added. 80 new strings are in English and
+  Bangla. Targeted suites (Cloud storage, Coolify, providers, prompt, push,
+  integrations, logs, R2, backups, users/roles, docs, crashes, info-tip and
+  Bangla) pass; one pre-existing integrations test crashes the sandbox natively
+  on the untouched tree too. Notes and screenshots:
+  `docs/design/settings-system-pilot/`.
 - **2026-12-11 — Dashboard density pass.** The admin dashboard is shorter:
   page gap ~11px, grid gap 12px desktop and ~6px phone, compact card headers,
   table toolbars, search and pagination, and no table-card shadow. Business

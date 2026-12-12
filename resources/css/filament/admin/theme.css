@@ -4409,6 +4409,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-cart-page,
 .zz-co-dossier,
 .zz-co-settings-page,
+.zz-set-page,
 .zz-doc-page {
     --ol-surface: #fff;
     --ol-ink: #1c1917;
@@ -4441,6 +4442,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .dark .zz-cart-page,
 .dark .zz-co-dossier,
 .dark .zz-co-settings-page,
+.dark .zz-set-page,
 .dark .zz-doc-page {
     --ol-surface: var(--gray-900);
     --ol-ink: var(--gray-50);
@@ -31254,5 +31256,748 @@ a.zz-ai-tool-card:hover {
         justify-content: flex-start;
         flex-wrap: wrap;
         gap: 0.375rem;
+    }
+}
+
+/* Settings and System (2026-12-11): the last admin block. Tier C pages get a
+   quiet warm surface, one identity band, labelled fields and a save bar; the
+   log pages get a compact filter-first table and no decorative KPI. The
+   --ol-* tokens are shared with the list pages and Company Settings. */
+.zz-set-page .fi-page-content {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.zz-set-hero-page .fi-header {
+    padding-bottom: 0.1rem;
+}
+
+.zz-set-hero-page .fi-header .fi-header-heading,
+.zz-set-hero-page .fi-header .fi-header-subheading {
+    display: none;
+}
+
+.zz-set-hero-page .fi-header-actions-ctn {
+    margin-inline-start: auto;
+}
+
+.zz-set-shell {
+    display: grid;
+    gap: 0.85rem;
+    min-width: 0;
+    color: var(--ol-ink);
+}
+
+.zz-set-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.85rem 1.25rem;
+    align-items: center;
+    overflow: hidden;
+    padding: 1.05rem 1.3rem 1.05rem 1.55rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 1.05rem;
+    background: var(--ol-surface);
+}
+
+.zz-set-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--ol-accent);
+}
+
+.zz-set-hero-id {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.zz-set-hero-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid color-mix(in oklab, var(--ol-accent) 25%, var(--ol-line));
+    border-radius: 0.85rem;
+    background: color-mix(in oklab, var(--ol-accent) 10%, var(--ol-surface));
+    color: var(--ol-accent);
+}
+
+.zz-set-hero-icon svg {
+    width: 1.45rem;
+    height: 1.45rem;
+}
+
+.zz-set-hero-copy {
+    display: grid;
+    gap: 0.12rem;
+    min-width: 0;
+}
+
+.zz-set-kicker {
+    color: var(--ol-muted);
+    font-size: 0.58rem;
+    font-weight: 720;
+    letter-spacing: 0.15em;
+    line-height: 1rem;
+    text-transform: uppercase;
+}
+
+.zz-set-hero h2 {
+    margin: 0;
+    color: var(--ol-ink);
+    font-size: 1.22rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.zz-set-hero p {
+    margin: 0.1rem 0 0;
+    max-width: 74ch;
+    color: var(--ol-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.zz-set-hero-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.zz-set-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+}
+
+.zz-set-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.65rem;
+    font-weight: 650;
+    line-height: 1rem;
+    white-space: nowrap;
+}
+
+.zz-set-chip::before {
+    content: "";
+    width: 0.27rem;
+    height: 0.27rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.zz-set-chip.is-ok {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+.zz-set-chip.is-warn {
+    background: var(--ol-warnbg);
+    color: var(--ol-warnink);
+}
+
+.zz-set-chip.is-bad {
+    background: var(--ol-badbg);
+    color: var(--ol-badink);
+}
+
+.zz-set-chip.is-info {
+    background: var(--ol-infobg);
+    color: var(--ol-infoink);
+}
+
+.zz-set-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: start;
+    min-width: 0;
+}
+
+.zz-set-body.has-rail {
+    grid-template-columns: 13rem minmax(0, 1fr);
+}
+
+.zz-set-rail {
+    position: sticky;
+    top: 5.75rem;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.85rem 0.7rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.9rem;
+    background: var(--ol-surface);
+}
+
+.zz-set-rail-title {
+    margin: 0 0 0.3rem 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.58rem;
+    font-weight: 720;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.zz-set-rail-link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.5rem;
+    color: var(--ol-ink2);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+}
+
+.zz-set-rail-link:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-set-rail-link:focus-visible {
+    outline: 2px solid var(--ol-accent);
+    outline-offset: 1px;
+}
+
+.zz-set-rail-link em {
+    flex: none;
+    color: var(--ol-muted);
+    font-size: 0.58rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.zz-set-main {
+    display: grid;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.zz-set-page .fi-section:not(.fi-section-not-contained) {
+    border: 1px solid var(--ol-line);
+    border-radius: 0.95rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-set-page .fi-section:not(.fi-section-not-contained) > .fi-section-header {
+    padding: 0.8rem 1rem 0.65rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-set-page .fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-content {
+    padding: 0.9rem 1rem 0.95rem;
+}
+
+.zz-set-page .fi-section-header-heading {
+    color: var(--ol-muted);
+    font-size: 0.67rem;
+    font-weight: 720;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.zz-set-page .fi-section-header-description {
+    color: var(--ol-muted);
+    font-size: 0.76rem;
+}
+
+.zz-set-page .fi-fo-field-wrp-label span,
+.zz-set-page label {
+    color: var(--ol-muted);
+    font-size: 0.69rem;
+    font-weight: 650;
+}
+
+.zz-set-page .fi-input-wrp,
+.zz-set-page .fi-select-input,
+.zz-set-page .fi-fo-textarea {
+    border-color: var(--ol-line);
+}
+
+.zz-set-form {
+    display: grid;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.zz-set-form .zz-set-section {
+    scroll-margin-top: 5.5rem;
+}
+
+.zz-set-savebar {
+    position: sticky;
+    bottom: 0.5rem;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.2rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.8rem;
+    background: color-mix(in oklab, var(--ol-surface) 92%, transparent);
+    box-shadow: 0 0.5rem 1.4rem rgb(28 25 23 / 0.08);
+    backdrop-filter: blur(10px);
+}
+
+.dark .zz-set-savebar {
+    box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 0.35);
+}
+
+.zz-set-savebar-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ol-muted);
+    font-size: 0.7rem;
+}
+
+.zz-set-savebar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.zz-set-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.6rem;
+}
+
+.zz-set-stat {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.8rem;
+    background: var(--ol-surface);
+}
+
+.zz-set-stat-label {
+    color: var(--ol-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.zz-set-stat-value {
+    color: var(--ol-ink);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+}
+
+.zz-set-stat-note {
+    color: var(--ol-muted);
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.zz-set-page .fi-tabs {
+    display: flex;
+    gap: 0.2rem;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.25rem;
+    overflow-x: auto;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.8rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+    scrollbar-width: none;
+}
+
+.zz-set-page .fi-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.zz-set-page .fi-tabs-item {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.2rem;
+    padding: 0 0.75rem;
+    border-radius: 0.55rem;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+    box-shadow: none;
+}
+
+.zz-set-page .fi-tabs-item:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-set-page .fi-tabs-item.fi-active {
+    background: var(--ol-tab-on);
+    color: var(--ol-tab-onink);
+}
+
+.zz-set-page .fi-tabs-item.fi-active .fi-tabs-item-label {
+    color: inherit;
+}
+
+.zz-set-page .fi-header-actions-ctn .fi-btn {
+    border-radius: 0.6rem;
+}
+
+.zz-set-note {
+    color: var(--ol-muted);
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.zz-set-note a {
+    color: var(--ol-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.zz-set-empty {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1.1rem 1rem;
+    border: 1px dashed var(--ol-line);
+    border-radius: 0.8rem;
+    color: var(--ol-muted);
+    font-size: 0.8rem;
+}
+
+/* Tables on the log and people pages: dense, filter-first rows with a real
+   identity cell, copyable IDs and status chips. */
+.zz-set-page .fi-ta-ctn {
+    border: 1px solid var(--ol-line);
+    border-radius: 0.95rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-set-page .fi-ta-header-ctn {
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-set-page .fi-ta-table th {
+    color: var(--ol-muted);
+    font-size: 0.6rem;
+    font-weight: 720;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.zz-set-page .fi-ta-row > td {
+    padding-block: 0.55rem;
+}
+
+.zz-set-page .fi-ta-row {
+    transition: background-color 120ms ease;
+}
+
+.zz-set-page .fi-ta-row:hover {
+    background: var(--ol-hover);
+}
+
+.zz-set-page .zz-identity-cell .fi-ta-col {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.zz-set-page .fi-ta-text-description {
+    color: var(--ol-muted);
+    font-size: 0.71rem;
+}
+
+.zz-set-page .zz-mono,
+.zz-set-page code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.73rem;
+}
+
+.zz-set-page .fi-ta-actions {
+    gap: 0.25rem;
+}
+
+@media (max-width: 1279.98px) {
+    .zz-set-body.has-rail {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-set-rail {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        padding: 0.5rem;
+    }
+
+    .zz-set-rail-title {
+        flex: 1 0 100%;
+        margin-bottom: 0;
+    }
+
+    .zz-set-rail-link {
+        padding: 0.3rem 0.55rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 999px;
+        font-size: 0.7rem;
+    }
+
+    .zz-set-rail-link em {
+        display: none;
+    }
+}
+
+@media (max-width: 639.98px) {
+    .zz-set-hero {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0.9rem 0.85rem 0.95rem 1.1rem;
+    }
+
+    .zz-set-hero-icon {
+        width: 2.6rem;
+        height: 2.6rem;
+    }
+
+    .zz-set-hero h2 {
+        font-size: 1.1rem;
+    }
+
+    .zz-set-hero-side {
+        justify-content: flex-start;
+    }
+
+    .zz-set-savebar {
+        bottom: 0.3rem;
+        padding: 0.6rem;
+    }
+
+    .zz-set-page .fi-section:not(.fi-section-not-contained) > .fi-section-header,
+    .zz-set-page .fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-content {
+        padding-inline: 0.8rem;
+    }
+}
+
+.zz-set-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+    max-width: 900px;
+}
+
+.zz-set-rows {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.zz-set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.7rem;
+    background: var(--ol-surface);
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.zz-set-row:hover {
+    border-color: color-mix(in oklab, var(--ol-accent) 30%, var(--ol-line));
+    background: var(--ol-hover);
+}
+
+.zz-set-row-main {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.zz-set-row-id {
+    color: var(--ol-muted);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.zz-set-row-title {
+    overflow: hidden;
+    color: var(--ol-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-set-row-meta {
+    color: var(--ol-muted);
+    font-size: 0.7rem;
+}
+
+@media (max-width: 639.98px) {
+    .zz-set-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+}
+
+.zz-set-link-card {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.8rem;
+    background: var(--ol-surface);
+    color: var(--ol-ink);
+    text-decoration: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.zz-set-link-card:hover {
+    border-color: color-mix(in oklab, var(--ol-accent) 35%, var(--ol-line));
+    background: var(--ol-hover);
+}
+
+.zz-set-link-card:focus-visible {
+    outline: 2px solid var(--ol-accent);
+    outline-offset: 2px;
+}
+
+.zz-set-link-card .zz-set-hero-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.zz-set-link-chevron {
+    flex: none;
+    margin-inline-start: auto;
+    width: 1rem;
+    height: 1rem;
+    color: var(--ol-muted);
+}
+
+.zz-set-link-card:hover .zz-set-link-chevron {
+    color: var(--ol-accent);
+}
+
+/* List tables inside Settings/System keep the quiet surface but still read as
+   records, not a generic grid: a brand edge on hover, soft row actions, and on
+   a phone one card per record instead of a sideways-scrolling table. */
+.zz-set-page .fi-ta-row > .fi-ta-cell:first-child {
+    box-shadow: inset 0 0 0 transparent;
+    transition: box-shadow 120ms ease;
+}
+
+.zz-set-page .fi-ta-row:hover > .fi-ta-cell:first-child {
+    box-shadow: inset 3px 0 0 var(--ol-accent);
+}
+
+.zz-set-page .fi-ta-actions .fi-btn {
+    border-radius: 0.55rem;
+}
+
+@media (max-width: 767.98px) {
+    .zz-set-page .fi-ta-table,
+    .zz-set-page .fi-ta-table > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .zz-set-page .fi-ta-table > thead {
+        display: none;
+    }
+
+    .zz-set-page .fi-ta-table > tbody {
+        display: grid;
+        gap: 0.6rem;
+        padding: 0.6rem;
+        background: transparent;
+    }
+
+    .zz-set-page .fi-ta-row {
+        display: block;
+        padding: 0.8rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 0.8rem;
+        background: var(--ol-surface);
+    }
+
+    .zz-set-page .fi-ta-row > td:not(.hidden) {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+
+    .zz-set-page .fi-ta-row > td:not(.hidden) + td:not(.hidden) {
+        margin-top: 0.3rem;
+    }
+
+    .zz-set-page .fi-ta-row > td.hidden,
+    .zz-set-page .fi-ta-row > td[class*="fi-visible"] {
+        display: none !important;
+    }
+
+    .zz-set-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        margin-top: 0.6rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .zz-set-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .zz-set-page .fi-ta-row > .fi-ta-selection-cell {
+        padding-bottom: 0.25rem;
+    }
+
+    .zz-set-page .fi-ta-cell .fi-ta-text {
+        padding: 0;
+    }
+}
+
+.zz-set-grid-2 > * {
+    min-width: 0;
+}
+
+@media (max-width: 639.98px) {
+    .zz-set-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

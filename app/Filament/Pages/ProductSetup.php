@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Services\CompanySettingsService;
 use App\Services\LicenseActivationService;
 use App\Services\ProductSetupService;
@@ -24,6 +25,13 @@ use Illuminate\Support\Facades\Auth;
 
 class ProductSetup extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
     protected static ?string $cluster = Settings::class;

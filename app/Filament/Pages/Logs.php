@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\HasSettingsPageDesign;
 use App\Livewire\LogTable;
 use App\Support\LogCatalog;
 use BackedEnum;
@@ -23,6 +24,13 @@ use Illuminate\Support\Facades\Auth;
  */
 class Logs extends Page
 {
+    use HasSettingsPageDesign;
+
+    protected function settingsPageHasHero(): bool
+    {
+        return true;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static ?string $cluster = Settings::class;
