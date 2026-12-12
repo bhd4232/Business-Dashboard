@@ -22,7 +22,9 @@ The server work is written as a prompt for an agent with a shell on the server: 
 
 ### A. In the ERP (production)
 
-1. The company exists (*Noor Solar* / *Tasneem Knit Industry*) and has its **Next.js** row in Storefront Settings.
+1. The company exists (live: Tasneem Knit = id 2, Noor Solar = id 3; their slugs end in a space, so the import is
+   given the id) and has its **Next.js** row in Storefront Settings (published, "Enable Next.js site API" on). On
+   2026-12-12 neither had one yet: the owner creates them before the dry runs.
 2. Settings → Integrations → Website API: generate the company's **Website** API key; set the **Webhook delivery URL**
    (Noor `https://<noor domain>/api/erp/webhook`, Tasneem `https://<tasneem domain>/api/webhooks/erp`) and note the secret.
 

@@ -10,7 +10,12 @@ You are working on the production server of ZamZam International. Three applicat
 
 - **ZamZam ERP** (Laravel, repository `bhd4232/business-dashboard`), deployed by Coolify from `main`.
 - **Noor Solar website** (Next.js, repository `bhd4232/noorsolarweb`), deployed by Coolify (Dockerfile).
-- **Tasneem Knit website** (Next.js, repository `bhd4232/tasneemknittingweb`). Its old `deploy.sh` was written for Hostinger; where it runs now is to be found out in phase 0.
+- **Tasneem Knit website** (Next.js, repository `bhd4232/tasneemknittingweb`), deployed by Coolify (Docker); its uploaded
+  files are in the volume `tasneem-uploads`, mounted at `/app/public/uploads`.
+
+Found in phase 0 (2026-12-12): the live ERP is the Coolify app `clone-of-Business Dashboard` (not the older
+`Business Dashboard` app: never touch that one). Tasneem Knit is **company id 2** and Noor Solar **company id 3**; their
+slugs end in a space, so always pass the **id** (`--company=2`, `--company=3`).
 
 The goal: the ERP becomes the only backend of both websites. Each website's data is exported from its own database,
 imported into the ERP, and the website is then switched to read and write the ERP.
@@ -48,6 +53,10 @@ imported into the ERP, and the website is then switched to read and write the ER
 
 ## Phase 1: backups, exports and dry runs (writes nothing to the ERP's data)
 
+0. **Before you start:** run phase 0 step 2 again (the ERP's `main` must have the needed version), and check that
+   companies 2 and 3 now each have a Next.js row (phase 0 step 4). The owner creates them in the ERP (Storefront
+   Settings → New → Site type: Next.js, published, "Enable Next.js site API" on). Without the row the import skips every
+   site setting with a note and the website API answers `nextjs_site_disabled`: stop and report if either is missing.
 1. **Backups.** ERP: `php artisan backup:database --kind=predeploy`, then `php artisan backup:verify`. Each website's
    database: a `mysqldump --single-transaction --routines` to `/root/cutover/backups/<site>-YYYYMMDD.sql.gz`
    (run it from a container on the database's network; read credentials from the app's environment).
@@ -63,13 +72,14 @@ imported into the ERP, and the website is then switched to read and write the ER
 4. **Export Tasneem** the same way from `/root/cutover/src/tasneem` (`corepack enable && pnpm install --frozen-lockfile`,
    then `npx prisma generate` and `npx tsx scripts/export-for-erp.ts --out=/root/cutover/export/tasneem`). Its uploaded
    files are read from `UPLOADS_DIR` (default `~/.tasneem_uploads` of the user the site runs as) and `public/uploads`:
-   mount the live site's uploads folder and set `UPLOADS_DIR` to it, or files will be missing from the export.
+   mount the volume `tasneem-uploads` (read-only) at `/root/cutover/src/tasneem/public/uploads` in the throwaway
+   container, so the export finds the uploaded files where the live site has them; otherwise files are missing.
    Leave out `--with-accounts` (the owner has not decided about Tasneem's accounts yet).
 5. **Copy both folders into the ERP's persistent storage**: `/app/storage/app/private/website-exports/noor` and
    `.../tasneem` (for example with `docker cp`), owned by the user the ERP runs as.
 6. **Dry runs** in the ERP container:
-   `php artisan noorsolar:import /app/storage/app/private/website-exports/noor --company=<noor slug>`
-   `php artisan tasneem:import /app/storage/app/private/website-exports/tasneem --company=<tasneem slug>`
+   `php artisan noorsolar:import /app/storage/app/private/website-exports/noor --company=3`
+   `php artisan tasneem:import /app/storage/app/private/website-exports/tasneem --company=2`
    Each prints a table (created / already here / waiting for confirmation / skipped / failed) and writes a review file
    next to its export (`noor-import-review.json`, `tasneem-import-review.json`).
 
@@ -85,7 +95,9 @@ Do the sites one at a time: **Tasneem first** (it has an off switch), then Noor.
    if not, report and stop before switching that site.
 2. **ERP settings** (the owner does these in the ERP, in the website's company: Settings → Integrations → Website API):
    a **Website** API key, the **Webhook delivery URL** (`https://<noor domain>/api/erp/webhook`,
-   `https://<tasneem domain>/api/webhooks/erp`) and the **Webhook signing secret**. Ask the owner to put the key and the
+   `https://<tasneem domain>/api/webhooks/erp`) and the **Webhook signing secret**. The domain is the one the site
+   really answers on (Coolify lists `www.noorsolarenergy.com` for Noor and `tasneemknit.com` plus two more for
+   Tasneem): the owner confirms which one; check it with `curl -sI https://<domain>/` (200, no redirect). Ask the owner to put the key and the
    secret straight into the website's environment in Coolify, or to give them to you through a file only root can
    read; never through chat.
 3. **Website environment** (runtime; the picture ones also at build time):

@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-12 (latest) — VPS agent prompt for the cutover of both websites
+## 2026-12-12 (latest) — VPS phase 0 report taken into the prompt
+
+- **Reason:** the VPS agent's phase 0 report (read-only).
+- **Found:** the live ERP (Coolify app `clone-of-Business Dashboard`) has neither `tasneem:import` nor the 2026-12-12 migration: the Tasneem import work is only on `claude/happy-goldberg-iowny6`, not on `main` (`origin/main` = `5923a166`). Tasneem Knit = company id 2, Noor Solar = id 3, both slugs end in a space; neither company has a Next.js Storefront Settings row (only companies 1 and 4 do). Tasneem runs on Coolify with the volume `tasneem-uploads` at `/app/public/uploads`. Domains in Coolify: `www.noorsolarenergy.com`, `tasneemknit.com` (+2).
+- **Changed:** `VPS-AGENT-PROMPT.md` (company ids instead of slugs, a phase 1 pre-check for the ERP version and the Next.js rows, the Tasneem uploads volume mounted for the export, confirm the real domain before setting webhook URLs), `CUTOVER.md` (ids, Next.js rows).
+- **Waiting for the owner:** the ERP branch on `main`; the two Next.js rows; which domain each site uses.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — VPS agent prompt for the cutover of both websites
 
 - **Reason:** owner: write the instructions for the VPS.
 - **What:** `docs/website-admin-move/VPS-AGENT-PROMPT.md` (linked from `CUTOVER.md` and `PLAN.md` step 6). Three phases, each ending in a report and a stop: 0 = find where the ERP, Noor and Tasneem run and check the ERP has the needed version (migration `2026_12_12_100000_…` ran); 1 = ERP backup, website database dumps, exports from the websites' feature branches in throwaway containers, dry runs and review files; 2 = after the owner's yes, apply, website settings, deploy, checks, clean-up. Rules: nothing that deletes data, no git writes, no secrets in output, exports kept private and deleted afterwards.
