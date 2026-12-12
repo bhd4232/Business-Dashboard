@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — The app's website controls: products, blog posts, leads, gallery
+## 2026-12-12 (latest) — Tasneem website reads from the ERP (step 2c part 2, part A)
+
+- **Reason:** owner: start connecting the Tasneem website to the ERP, so what the app and the ERP change shows on the site.
+- **What (website repository, `feature/erp-backend`, `bea282e`):** `lib/erp/client.ts` (storefront client), `lib/erp/catalog.ts` (machines with specs mapped back to the machine fields, categories, blog, gallery = ERP projects, each read in en + bn), `lib/erp/quote.ts` (quote form → `POST storefront/quote-requests`, website quote id as `external_reference`, old `/api/v1/leads` push skipped), `lib/db/{machines,categories,blog,gallery}.ts` switched, webhook refresh in `lib/erp-webhook.ts`, `docs/erp-content-source.md`.
+- **Switch:** `ERP_CONTENT_SOURCE=erp` on the website server. Empty (default) = the website's own database, nothing changes. Turning it on is the cutover and needs the owner's yes.
+- **Known differences once on:** old `/projects/<id>` links change to the ERP slug; every blog post shows category "General"; a machine's price shows only when the ERP marks it visible.
+- **Open (part B):** quote tracking through the ERP, customer portal, reviews / testimonials, verified reviews, team, FAQ, redirects, company info.
+- **Verification:** website `tsc --noEmit` clean; ESLint clean on the new files (the 6 old `any` errors in `lib/db` / the quote route were there before). ERP field names checked against `StorefrontCatalogService` and the storefront controllers. Not run against a live ERP.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`); website commit pushed to `feature/erp-backend` (not on `main`).
+
+## 2026-12-12 — The app's website controls: products, blog posts, leads, gallery
 
 - **Reason:** owner: the app must control product upload / product control, blog posts, and leads or contact-page messages; nothing else of the websites is needed for now.
 - **What:** server `Api\MobileApp\OfficeWebsiteProductController` (website part of a product: GET / PATCH, gallery add / remove, specs replaced as a whole) and `OfficeWebsiteContentController@inlinePicture` (a picture inside a blog article); 4 routes in `routes/api.php`. App: `ui/pages/WebsiteProductScreen.kt` (new), the *Website* button on the product page, `ArticleField` (Markdown toolbar + picture) in `WebsiteWorkScreens.kt`, `WebTool` with *Products* / *Blog posts* / *Leads* first and the rest under *More website tools*, DTOs in `data/WebsiteWork.kt`, 4 calls in `Api.kt` / `Repository.kt`, 39 strings (EN + BN).
