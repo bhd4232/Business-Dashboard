@@ -15,7 +15,7 @@
 - **After deploy (owner):** nothing to clean by hand: the next `deploy:migrate` skips `portal_is_open` and whatever else is already there and records the three migrations. If "UPDATE IN PROGRESS" stays after that, it is not from these migrations.
 - **Verification:** `php artisan test --filter='StorefrontMigrationsRerunTest|DeployMigrateCommandTest|MigrationIdentifierLengthTest'`: 9 passed (40 assertions). Full suite (9 shards, 6231 tests): every failure is a test that needs the GD or Imagick extension (not installed in this container: PayoutPaymentProof, OrderSummaryCardPdf, OrderVariations PDF, image/video generation, backups that write pictures); the non-GD failures of the parallel run were shared-storage races and pass when re-run alone (338 tests). `npm run build` passes; Pint passes. MySQL: by the "MySQL migrations" CI check on the branch push (no working MySQL driver for PHP 8.4+ in this container).
 
-Commit status: committed and pushed on `claude/nice-edison-hg3ic1` (not on `main`).
+Commit status: committed on `claude/nice-edison-hg3ic1` and pushed to `main` (`89622c4f`) on the owner's approval (2026-12-12).
 
 ## 2026-12-12 — MySQL migration fix after the `main` push
 
