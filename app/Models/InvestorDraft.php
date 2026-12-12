@@ -29,9 +29,9 @@ class InvestorDraft extends Model
     /** Columns copied onto the Investor when the draft is confirmed. */
     public const INVESTOR_FIELDS = ['name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address'];
 
-    protected $fillable = ['company_id', 'batch_id', 'source', 'source_name', 'source_row', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'existing_investor_id', 'project_id', 'group_id', 'investment_amount', 'payment_method', 'invested_at', 'import_notes', 'created_by', 'portal_account_id'];
+    protected $fillable = ['company_id', 'batch_id', 'source', 'source_name', 'source_row', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'bank_account_name', 'bank_name', 'bank_branch', 'bank_account_number', 'bank_routing_number', 'existing_investor_id', 'project_id', 'group_id', 'investment_amount', 'payment_method', 'invested_at', 'import_notes', 'created_by', 'portal_account_id'];
 
-    protected $casts = ['date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'import_notes' => 'array', 'investment_amount' => 'decimal:2', 'invested_at' => 'date'];
+    protected $casts = ['date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'bank_account_number' => 'encrypted', 'import_notes' => 'array', 'investment_amount' => 'decimal:2', 'invested_at' => 'date'];
 
     /** Project statuses that still accept new investments. */
     public const OPEN_PROJECT_STATUSES = ['open', 'running'];
@@ -119,7 +119,50 @@ class InvestorDraft extends Model
             $issues = [...$issues, ...$this->newInvestorIssues()];
         }
 
-        return [...$issues, ...$this->investmentIssues()];
+        return [...$issues, ...$this->bankIssues(), ...$this->investmentIssues()];
+    }
+
+    /** The five bank columns of the owner's INV sheets, as a form field => label map. */
+    public const BANK_FIELDS = [
+        'bank_account_name' => 'Account name',
+        'bank_name' => 'Bank name',
+        'bank_branch' => 'Branch name',
+        'bank_account_number' => 'Account number',
+        'bank_routing_number' => 'Routing number',
+    ];
+
+    /** Whether any bank detail was given (then confirming makes a payment account). */
+    public function hasBankDetails(): bool
+    {
+        return collect(array_keys(self::BANK_FIELDS))->contains(fn (string $field): bool => filled($this->getAttribute($field)));
+    }
+
+    /**
+     * Bank details are all or nothing, because an investor's payment account needs every one of them and a
+     * 9-digit routing number (InvestorBankAccountService::add()).
+     *
+     * @return list<string>
+     */
+    public function bankIssues(): array
+    {
+        if (! $this->hasBankDetails()) {
+            return [];
+        }
+
+        $missing = collect(self::BANK_FIELDS)
+            ->filter(fn (string $label, string $field): bool => blank($this->getAttribute($field)))
+            ->map(fn (string $label): string => __($label))
+            ->values();
+
+        if ($missing->isNotEmpty()) {
+            return [__('The bank account is incomplete. Missing: :items. Fill them in, or clear the bank details.', ['items' => $missing->implode(', ')])];
+        }
+
+        if (! preg_match('/^\d{9}$/', (string) $this->bank_routing_number)) {
+            return [__('The routing number :routing must have 9 digits.', ['routing' => (string) $this->bank_routing_number])];
+        }
+
+        return [];
     }
 
     /** @return list<string> */

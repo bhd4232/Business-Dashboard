@@ -303,6 +303,9 @@ class CheckoutController extends Controller
                 : route('storefront.cart.show'))->with('storefront_status', __('Add products before checkout.'));
         }
 
+        // A reseller's store may leave the mandatory advance out (owner request 2026-12-10): then neither the
+        // amount nor the advance notices are drawn.
+        $advanceApplies = $this->checkout->advanceApplies($setting, $this->cart->orderResellerId($company, $items));
         $insideQuote = $this->delivery->quote($items, 'inside', $setting);
         $outsideQuote = $this->delivery->quote($items, 'outside', $setting);
         $loggedInCustomer = auth('customer')->user();
@@ -324,7 +327,8 @@ class CheckoutController extends Controller
             'subtotal' => $this->cart->subtotal($company),
             'vatAmount' => $setting->vatAmountForItems($items),
             'vatIncluded' => $setting->vatIncludedInItems($items),
-            'advanceDue' => StorefrontCheckoutService::advanceDue($items),
+            'advanceApplies' => $advanceApplies,
+            'advanceDue' => $advanceApplies ? StorefrontCheckoutService::advanceDue($items) : 0.0,
             'onlinePaymentAvailable' => $this->checkout->onlinePaymentAvailable($setting),
             'paymentMethods' => $this->checkout->activePaymentMethods($setting),
             'insideQuote' => $insideQuote,

@@ -160,6 +160,8 @@ class StorefrontSiteConfigService
             'design' => $this->design(),
             // The Home Page Builder: the sections to show, in order, ids already resolved to slugs / URLs.
             'home_sections' => $this->homeSections(),
+            // When the Home Page Builder last changed: newer than the website's design release = the ERP's banners win.
+            'home_sections_updated_at' => $setting->home_sections_updated_at?->toIso8601String(),
             'seo' => [
                 'meta_title' => $setting->translated('meta_title'),
                 'meta_description' => $setting->translated('meta_description'),

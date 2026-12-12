@@ -170,6 +170,8 @@ class StorefrontController extends Controller
             'product' => ($product = $products->get($slide->product_id))
                 ? ['slug' => $product->slug, 'name' => $product->translated('name')]
                 : null,
+            // The website keeps its bundled design slides until a slide is saved after that design's release.
+            'updated_at' => $slide->updated_at?->toIso8601String(),
         ])->values()->all()]);
     }
 

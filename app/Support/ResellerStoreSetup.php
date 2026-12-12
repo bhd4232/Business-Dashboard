@@ -52,6 +52,36 @@ class ResellerStoreSetup
         return $count === count($filled) ? self::DONE : self::PARTIAL;
     }
 
+    /**
+     * The minimum a store must have before its link is opened or shared (owner request 2026-12-10): the name, a few
+     * lines about the store, a way to reach the reseller, and the company address the About us / Privacy policy pages
+     * show. The logo, banner, welcome text, colour, company e-mail and trade licence stay optional. It decides only
+     * whether the portal lets the reseller open or share the link; visitors of a store that is already shared are
+     * not stopped.
+     *
+     * @return array<string, array{label: string, done: bool}>
+     */
+    public static function mandatory(Customer $reseller): array
+    {
+        return [
+            'name' => ['label' => __('Store name'), 'done' => filled($reseller->reseller_store_name)],
+            'about' => ['label' => __('A few lines about your store'), 'done' => filled($reseller->reseller_about)],
+            'contact' => ['label' => __('A phone or WhatsApp number'), 'done' => filled($reseller->reseller_phone) || filled($reseller->reseller_whatsapp)],
+            'address' => ['label' => __('Company address'), 'done' => filled($reseller->reseller_company_address)],
+        ];
+    }
+
+    /** @return list<string> The labels of the mandatory parts that are still empty. */
+    public static function missing(Customer $reseller): array
+    {
+        return collect(self::mandatory($reseller))->reject(fn (array $part): bool => $part['done'])->pluck('label')->values()->all();
+    }
+
+    public static function ready(Customer $reseller): bool
+    {
+        return self::missing($reseller) === [];
+    }
+
     public static function allDone(Customer $reseller): bool
     {
         return collect(self::states($reseller))->every(fn (string $state): bool => $state === self::DONE);

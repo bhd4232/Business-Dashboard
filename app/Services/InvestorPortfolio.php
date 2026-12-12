@@ -100,8 +100,12 @@ class InvestorPortfolio
                 ->whereIn('id', Investment::query()->where('investor_id', $entry['account']->investor_id)->select('project_id'))
                 ->with('group')->get());
 
+            // What the person put into each project (INV-008), read in the same company.
+            $capital = $this->read($entry, fn (): array => Investment::query()->where('investor_id', $entry['account']->investor_id)
+                ->selectRaw('project_id, SUM(amount) as total')->groupBy('project_id')->pluck('total', 'project_id')->all()) ?? [];
+
             foreach ($projects ?? [] as $project) {
-                $rows[] = $this->projectRow($entry['company'], $project, $current);
+                $rows[] = [...$this->projectRow($entry['company'], $project, $current), 'my_capital' => (float) ($capital[$project->getKey()] ?? 0)];
             }
         }
 

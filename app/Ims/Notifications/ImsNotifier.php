@@ -9,6 +9,7 @@ use App\Models\Investor;
 use App\Models\InvestorPortalAccount;
 use App\Notifications\ImsPortalNotification;
 use App\Services\EmailTemplateService;
+use App\Services\MobileAppPushService;
 use App\Services\SmsTemplateService;
 use App\Support\ImsNumbers;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,22 @@ class ImsNotifier
         'kyc_decided' => ['Your KYC check is done', ':title'],
         'support_reply' => ['We answered your question', ':title'],
         'feed_post' => ['New post', ':title'],
+    ];
+
+    /** The IMS app page a tapped push opens (the app's own route names). */
+    public const APP_ROUTES = [
+        'investment_confirmed' => 'investor',
+        'profit_shared' => 'investor',
+        'loss_shared' => 'investor',
+        'payout_paid' => 'investor',
+        'capital_returned' => 'investor',
+        'maturity_near' => 'investor',
+        'monthly_statement' => 'investor',
+        'project_report' => 'investor',
+        'project_update' => 'investor',
+        'kyc_decided' => 'notifications',
+        'support_reply' => 'notifications',
+        'feed_post' => 'notifications',
     ];
 
     /**
@@ -106,6 +123,7 @@ class ImsNotifier
 
         if ($account !== null) {
             $account->notify(new ImsPortalNotification($event, $title, $body, $data['url'] ?? null));
+            app(MobileAppPushService::class)->toAccount($account, $title, $body, ['route' => self::APP_ROUTES[$event] ?? 'notifications', 'event' => $event]);
         }
 
         $sms = null;

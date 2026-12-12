@@ -6,12 +6,12 @@ on:
       - main
   workflow_dispatch:
 
-# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up. build-android runs
-# there too since 2026-11-15 (the GitHub-hosted minutes ran out and the job failed before it started): the runner has no Android
-# SDK, so that job installs it once into ~/android-sdk (the runner keeps it for the next builds).
+# Runs on GitHub-hosted runners (ubuntu-latest) since 2026-12-09 (owner decision: the self-hosted runner was killed by the
+# out-of-memory killer and left runs queued). Every job starts on a clean machine, so nothing is kept between runs: build-android
+# installs the Android SDK each time, and the APK is kept only as the run's artifact and in the ERP (not on the runner).
 jobs:
   tests:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -68,7 +68,7 @@ jobs:
 
   cut-release:
     name: Cut release from CHANGELOG.md
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
     needs: tests
     if: github.ref == 'refs/heads/main'
     permissions:
@@ -124,7 +124,7 @@ jobs:
           git push origin HEAD:main
 
   build-android:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
     needs: tests
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -148,7 +148,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      # Google's own command-line tools, downloaded once and kept in ~/android-sdk. Licences are accepted so Gradle can fetch any
+      # Google's own command-line tools, downloaded into ~/android-sdk on every run (a hosted runner is new each time). Licences are accepted so Gradle can fetch any
       # other part it asks for. (A pipe from `yes` ends with SIGPIPE, hence the `|| true`.)
       - name: Install Android SDK
         run: |
@@ -184,7 +184,7 @@ jobs:
       # One fixed key signs every debug APK, so a new APK installs over the one on the phone (android/app/build.gradle). Android
       # refuses an update signed with another key ("App not installed as package conflicts with an existing package"), and a fresh
       # machine makes a new random debug key. The key is the ERP_KEYSTORE_BASE64 secret (docs/deployment.md, "Android app signing
-      # key"); without it Gradle signs with this runner's own ~/.android/debug.keystore, which lasts only as long as this runner.
+      # key"); without it Gradle signs with a debug key made new on every hosted run, so each APK would have another signature.
       - name: Prepare the app signing key
         env:
           ERP_KEYSTORE_BASE64: ${{ secrets.ERP_KEYSTORE_BASE64 }}
@@ -244,17 +244,6 @@ jobs:
             fi
             echo "- Version code: ${{ github.run_number }}"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      # GitHub's artifact storage can be full (it is, while the account is suspended: "Artifact storage quota has been hit"),
-      # and then the upload below fails. So the APK is also kept on the runner, in ~/zamzam-erp-apk, named with the run number
-      # (the newest 10 are kept).
-      - name: Keep a copy of the APK on the runner
-        run: |
-          DIR="$HOME/zamzam-erp-apk"
-          mkdir -p "$DIR"
-          cp android/app/build/outputs/apk/erp/debug/app-erp-debug.apk "$DIR/zamzam-erp-debug-${{ github.run_number }}.apk"
-          ls -1t "$DIR"/zamzam-erp-debug-*.apk | tail -n +11 | xargs -r rm -f --
-          echo "- APK kept on the runner: \`$DIR/zamzam-erp-debug-${{ github.run_number }}.apk\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         continue-on-error: true

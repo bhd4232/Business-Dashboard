@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Investors\RelationManagers;
 
 use App\Ims\Onboarding\NomineeService;
+use App\Models\Investor;
 use App\Models\InvestorNominee;
 use App\Support\ImsNumbers;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -15,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 /**
  * An investor's nominees (IMS-V2/PRD.md FR-06): one to five, shares adding
@@ -28,6 +31,12 @@ class NomineesRelationManager extends RelationManager
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('Nominees');
+    }
+
+    /** A company investor has no nominees (owner 2026-11-28). */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return ! ($ownerRecord instanceof Investor && $ownerRecord->isCompany());
     }
 
     public function isReadOnly(): bool
@@ -72,11 +81,15 @@ class NomineesRelationManager extends RelationManager
             ->emptyStateDescription(__('Add one to five nominees. With more than one, their shares must add up to 100%.'));
     }
 
-    /** The same nominee form in the office and in the portal. */
-    public static function nomineesRepeater(): Repeater
+    /**
+     * The same nominee form in the office and in the portal. With `$optional` (the office investor form) no
+     * nominee is needed; otherwise at least one is.
+     */
+    public static function nomineesRepeater(bool $optional = false): Repeater
     {
         return Repeater::make('nominees')
             ->label(__('Nominees'))
+            ->infoTip(__('Add one to five nominees. With more than one, their shares must add up to 100%.'))
             ->schema([
                 TextInput::make('name')->label(__('Name'))->required()->maxLength(255),
                 TextInput::make('relation')->label(__('Relation'))->maxLength(100),
@@ -85,10 +98,18 @@ class NomineesRelationManager extends RelationManager
                 TextInput::make('address')->label(__('Address'))->maxLength(500),
                 TextInput::make('share_percent')->label(__('Share (%)'))->numeric()->minValue(0)->maxValue(100)->default(100),
             ])
-            ->minItems(1)
+            ->minItems($optional ? 0 : 1)
             ->maxItems(InvestorNominee::MAX)
-            ->defaultItems(1)
+            ->defaultItems($optional ? 0 : 1)
             ->addActionLabel(__('Add another nominee'))
-            ->columns(['default' => 1, 'md' => 2]);
+            ->columns(['default' => 1, 'md' => 2])
+            // The shares of several nominees must add up to 100%: say so on the form, before saving.
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                try {
+                    app(NomineeService::class)->validate(array_values(array_filter((array) $value, fn ($row): bool => is_array($row) && filled($row['name'] ?? null))));
+                } catch (ValidationException $exception) {
+                    $fail((string) collect($exception->errors())->flatten()->first());
+                }
+            });
     }
 }

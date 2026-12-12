@@ -177,6 +177,17 @@ class InvestorDraftResource extends Resource
                     TextInput::make('nominee_relation')->label(__('Relation to Investor'))->maxLength(255),
                     Textarea::make('nominee_address')->label(__('Nominee Address'))->columnSpanFull(),
                 ])->columns(['default' => 1, 'md' => 2])->collapsible(),
+            Section::make(__('Bank account'))
+                ->icon('heroicon-o-building-library')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->infoTip(__('Read from the file\'s A/C Name, Bank, Branch, A/C Number and Routing columns. Confirming makes an approved payment account for the investor. Fill in all five or clear them all; the routing number has 9 digits.'))
+                ->schema([
+                    TextInput::make('bank_account_name')->label(__('Account name'))->maxLength(255),
+                    TextInput::make('bank_name')->label(__('Bank name'))->maxLength(255),
+                    TextInput::make('bank_branch')->label(__('Branch name'))->maxLength(255),
+                    TextInput::make('bank_account_number')->label(__('Account number')),
+                    TextInput::make('bank_routing_number')->label(__('Routing number'))->maxLength(20),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
             Section::make(__('Security Documents'))
                 ->icon('heroicon-o-shield-check')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -249,6 +260,11 @@ class InvestorDraftResource extends Resource
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('nominee_phone')->label(__('Nominee Phone'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('bank_name')->label(__('Bank name'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)
+                    ->description(fn (InvestorDraft $record): ?string => $record->bank_branch),
+                TextColumn::make('bank_account_number')->label(__('Account number'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)
+                    // Only the last four digits in the list; the review form has the whole number.
+                    ->formatStateUsing(fn (?string $state): ?string => filled($state) ? '••••'.substr((string) preg_replace('/\D+/', '', $state), -4) : null),
                 TextColumn::make('stamp_number')->label(__('Stamp No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('cheque_number')->label(__('Cheque No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')

@@ -14,6 +14,7 @@ use App\Services\ResellerCommissionService;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -37,6 +38,8 @@ use Illuminate\Support\Js;
  */
 class Dashboard extends Page
 {
+    use WarnsWhenStoreNotSetUp;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
 
     protected string $view = 'filament.reseller.pages.dashboard';
@@ -85,19 +88,35 @@ class Dashboard extends Page
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('gray')
                 ->url(Withdrawals::getUrl()),
-            $storeUrl
-                ? Action::make('shareStore')
-                    ->label(__('Share store'))
-                    ->icon(Heroicon::OutlinedShare)
-                    ->color('gray')
-                    ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
-                : Action::make('myStore')
-                    ->label(MyStore::getNavigationLabel())
-                    ->icon(Heroicon::OutlinedBuildingStorefront)
-                    ->color('gray')
-                    ->extraAttributes(['data-header-pinned' => true])
-                    ->url(MyStore::getUrl()),
+            $this->storeShortcut($storeUrl),
         ];
+    }
+
+    /**
+     * The fourth shortcut. Share store copies / shares the link; before the minimum store setup is done it only
+     * warns (owner request 2026-12-10); with no link yet it opens My Store instead.
+     */
+    protected function storeShortcut(?string $storeUrl): Action
+    {
+        if ($storeUrl === null) {
+            return Action::make('myStore')
+                ->label(MyStore::getNavigationLabel())
+                ->icon(Heroicon::OutlinedBuildingStorefront)
+                ->color('gray')
+                ->extraAttributes(['data-header-pinned' => true])
+                ->url(MyStore::getUrl());
+        }
+
+        $share = Action::make('shareStore')
+            ->label(__('Share store'))
+            ->icon(Heroicon::OutlinedShare)
+            ->color('gray');
+
+        if (! $this->storeIsSetUp()) {
+            return $share->extraAttributes(['data-header-pinned' => true])->action(fn () => $this->warnStoreNotSetUp());
+        }
+
+        return $share->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }']);
     }
 
     public function reseller(): Customer

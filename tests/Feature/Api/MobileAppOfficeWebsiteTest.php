@@ -1,0 +1,128 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\MobileAppToken;
+use App\Models\Order;
+use App\Models\StorefrontSetting;
+use App\Models\User;
+use App\Models\UserRole;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** O21 Website page and the CEO home's Website tile (docs/mobile-app/WEBSITE-TILE-PLAN.md). */
+class MobileAppOfficeWebsiteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::fake();
+    }
+
+    public function test_owner_sees_each_site_and_todays_website_orders(): void
+    {
+        $company = $this->company('Gadget', ['domain' => 'gadget-shop.test']);
+        $owner = $this->staffOf($company, 'super_admin');
+
+        app(CompanyContext::class)->within($company, function () use ($company): void {
+            StorefrontSetting::query()->create([
+                'company_id' => $company->id, 'site_type' => StorefrontSetting::SITE_NEXTJS,
+                'nextjs_site_enabled' => false, 'nextjs_site_domain' => 'gadget-next.test',
+            ]);
+            $customer = Customer::query()->create(['company_id' => $company->id, 'name' => 'Rahim', 'phone' => '01711000111', 'is_active' => true]);
+            foreach ([[Order::SOURCE_STOREFRONT, Order::STATUS_DRAFT, 1200], [Order::SOURCE_OFFER, Order::STATUS_CONFIRMED, 800], [Order::SOURCE_ADMIN, Order::STATUS_CONFIRMED, 5000]] as [$source, $status, $total]) {
+                $order = Order::query()->create([
+                    'company_id' => $company->id, 'customer_id' => $customer->id, 'customer_name' => 'Rahim',
+                    'status' => $status, 'order_date' => now()->toDateString(), 'source' => $source,
+                ]);
+                $order->forceFill(['total_amount' => $total])->saveQuietly();
+            }
+        });
+
+        $this->getJson('/api/v1/app/office/website', $this->bearer($this->tokenFor($owner)))
+            ->assertOk()
+            ->assertJsonPath('companies.0.company_id', $company->id)
+            ->assertJsonPath('companies.0.sites.0.type', 'store')
+            ->assertJsonPath('companies.0.sites.0.domain', 'gadget-shop.test')
+            ->assertJsonPath('companies.0.sites.0.online', true)
+            ->assertJsonPath('companies.0.sites.1.type', 'nextjs')
+            ->assertJsonPath('companies.0.sites.1.online', false)
+            ->assertJsonPath('companies.0.orders_today', 2)
+            ->assertJsonPath('companies.0.orders_today_amount', '2000.00')
+            ->assertJsonPath('companies.0.pending_orders', 1)
+            ->assertJsonPath('companies.0.pending_amount', '1200.00');
+    }
+
+    public function test_staff_without_settings_manage_is_refused(): void
+    {
+        $company = $this->company('Gadget', ['domain' => 'gadget-shop.test']);
+
+        $this->getJson('/api/v1/app/office/website', $this->bearer($this->tokenFor($this->staffOf($company, 'sales_staff'))))
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'no_permission');
+    }
+
+    public function test_staff_only_see_their_own_companies(): void
+    {
+        $mine = $this->company('Mine', ['domain' => 'mine-shop.test']);
+        $this->company('Other', ['domain' => 'other-shop.test']);
+        UserRole::query()->create(['name' => 'Site Admin', 'slug' => 'site_admin', 'permissions' => ['dashboard.view', 'settings.manage'], 'is_active' => true]);
+        $siteAdmin = $this->staffOf($mine, 'site_admin');
+
+        $this->getJson('/api/v1/app/office/website', $this->bearer($this->tokenFor($siteAdmin)))
+            ->assertOk()
+            ->assertJsonCount(1, 'companies')
+            ->assertJsonPath('companies.0.company_id', $mine->id);
+    }
+
+    public function test_home_tile_follows_the_sites(): void
+    {
+        $company = $this->company('Alpha', ['ims_enabled' => true, 'ims_domain' => 'ims-alpha.test']);
+        $token = $this->tokenFor($this->staffOf($company, 'super_admin'));
+
+        // No domain and no Next.js site: no website, the tile says "soon".
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertOk()->assertJsonPath('website_online', null);
+
+        // A Next.js site that is switched off: offline.
+        $setting = app(CompanyContext::class)->within($company, fn () => StorefrontSetting::query()->create([
+            'company_id' => $company->id, 'site_type' => StorefrontSetting::SITE_NEXTJS, 'nextjs_site_enabled' => false,
+        ]));
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertOk()->assertJsonPath('website_online', false);
+
+        // Switched on: online.
+        $setting->forceFill(['nextjs_site_enabled' => true])->saveQuietly();
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertOk()->assertJsonPath('website_online', true);
+    }
+
+    private function company(string $name, array $extra = []): Company
+    {
+        return Company::query()->create(['name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'currency' => 'BDT', 'is_active' => true] + $extra);
+    }
+
+    private function staffOf(Company $company, string $role): User
+    {
+        $user = User::factory()->create(['role' => $role, 'is_active' => true]);
+        $user->companies()->sync([$company->id => ['role' => $role, 'is_default' => true]]);
+
+        return $user;
+    }
+
+    private function tokenFor(User $user): string
+    {
+        [, $plain] = MobileAppToken::issue($user, 'Test', '127.0.0.1');
+
+        return $plain;
+    }
+
+    /** @return array<string, string> */
+    private function bearer(string $token): array
+    {
+        return ['Authorization' => 'Bearer '.$token];
+    }
+}

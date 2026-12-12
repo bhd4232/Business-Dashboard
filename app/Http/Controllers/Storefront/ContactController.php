@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanyFaq;
+use App\Models\Customer;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Support\ResellerStorePages;
 use App\Support\StorefrontSeo;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\Request;
@@ -32,6 +34,13 @@ class ContactController extends Controller
 
     protected function pageView(Company $company, StorefrontSetting $setting, ?string $previewSlug = null): View
     {
+        // In a reseller's store the contact page carries the reseller's details, not the company's.
+        $reseller = request()->attributes->get('storefront_reseller');
+
+        if ($reseller instanceof Customer && $previewSlug === null) {
+            return ResellerStorePages::view($company, $setting, $reseller, ResellerStorePages::CONTACT);
+        }
+
         $faqs = CompanyFaq::query()
             ->where('is_active', true)
             ->orderBy('question')

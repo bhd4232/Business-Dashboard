@@ -2325,6 +2325,20 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     text-decoration: none;
 }
 
+.zz-mail-fileitem {
+    display: flex;
+    max-width: 100%;
+    gap: 4px;
+}
+
+.zz-mail-fileitem .zz-mail-file {
+    min-width: 0;
+}
+
+.zz-mail-filesave {
+    flex: none;
+}
+
 .zz-mail-file:hover {
     background: var(--m-hover);
 }

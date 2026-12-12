@@ -4,15 +4,19 @@ namespace App\Filament\Trade\Resources\LcFiles\Pages;
 
 use App\Filament\Trade\Resources\LcFiles\LcFileResource;
 use App\Filament\Trade\TradeErrors;
+use App\Ims\Warehouse\ImportPapers;
 use App\Models\LcFile;
 use App\Services\LcFileService;
 use App\Services\MachineSerialService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Http\UploadedFile;
 
 /**
  * One LC file: the stages with the current one marked, the main numbers, and
@@ -82,6 +86,38 @@ class ViewLcFile extends ViewRecord
                         $added = app(MachineSerialService::class)->addToPurchase($this->getRecord()->purchase, (int) $data['product_id'], (string) $data['serials']);
                     })
                         ? Notification::make()->title(__(':count serial numbers saved', ['count' => $added]))->success()->send()
+                        : $action->halt();
+                }),
+            Action::make('uploadScan')
+                ->label(__('Upload scan'))
+                ->icon('heroicon-o-arrow-up-tray')
+                ->color('gray')
+                ->schema([
+                    FileUpload::make('file')
+                        ->label(__('File'))
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+                        ->maxSize(10240)
+                        ->storeFiles(false)
+                        ->required(),
+                    TextInput::make('label')
+                        ->label(__('Name (optional)'))
+                        ->maxLength(150),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $file = $this->getRecord();
+                    $upload = $data['file'] ?? null;
+                    $company = $file->purchase?->company;
+
+                    if (! $upload instanceof UploadedFile || $company === null) {
+                        $action->halt();
+
+                        return;
+                    }
+
+                    [$name, $mime, $bytes] = ImportPapers::read($upload);
+
+                    TradeErrors::attempt(fn () => app(ImportPapers::class)->storeLcScan($company, auth()->id(), $file, $name, $mime, $bytes, $data['label'] ?? null))
+                        ? Notification::make()->title(__('LC paper uploaded.'))->success()->send()
                         : $action->halt();
                 }),
             EditAction::make()->label(__('Edit details'))->icon('heroicon-o-pencil-square')->color('gray'),

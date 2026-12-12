@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
-use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
@@ -16,11 +15,13 @@ use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
+use App\Http\Controllers\Admin\NuportStockListController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\PurchaseCsvController;
 use App\Http\Controllers\Admin\PurchaseDocumentController;
+use App\Http\Controllers\Admin\PurchasePaperController;
 use App\Http\Controllers\Admin\PushDeviceController;
 use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
 use App\Http\Controllers\Admin\VoucherShareController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -496,6 +498,13 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
+
+        // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
+        Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
+            ->name('storefront.reseller_store.pages.show');
+
+        Route::get('/contact', [StorefrontContactController::class, 'show'])
+            ->name('storefront.reseller_store.contact');
     });
 
 // The reseller portal's own product-photos download (Phase 4 of
@@ -540,6 +549,25 @@ Route::view('/docs', 'marketing.docs')->name('marketing.docs');
 // an external developer team), without exposing anything else in the app.
 Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
+
+// Android app links (IMS app): lets the phone open invite links in the app. Needs IMS_ANDROID_CERT_SHA256, otherwise 404.
+Route::get('/.well-known/assetlinks.json', function () {
+    $fingerprints = collect(explode(',', (string) config('ims.android_cert_sha256')))
+        ->map(fn ($f) => strtoupper(trim($f)))
+        ->filter(fn ($f) => preg_match('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $f) === 1)
+        ->values();
+
+    abort_if($fingerprints->isEmpty(), 404);
+
+    return response()->json([[
+        'relation' => ['delegate_permission/common.handle_all_urls'],
+        'target' => [
+            'namespace' => 'android_app',
+            'package_name' => (string) config('ims.android_package'),
+            'sha256_cert_fingerprints' => $fingerprints->all(),
+        ],
+    ]]);
+})->name('well-known.assetlinks');
 
 Route::get('/health/version', function () {
     $release = AppRelease::current();
@@ -587,6 +615,10 @@ Route::post('/webhooks/couriers/{provider}', CourierWebhookController::class)
 Route::post('/webhooks/zinipay/{payment}', ZiniPayWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('zinipay.webhook');
+
+Route::post('/webhooks/paystation', [PayStationWebhookController::class, 'ipn'])
+    ->middleware('throttle:120,1')
+    ->name('paystation.ipn');
 
 Route::post('/webhooks/paystation/{payment}', PayStationWebhookController::class)
     ->middleware('throttle:120,1')
@@ -709,6 +741,12 @@ Route::middleware('auth')
     ->get('/admin/purchases/{purchase}/documents/{type}', PurchaseDocumentController::class)
     ->name('purchases.documents');
 
+// Papers of an import's journey (LC / TT copy, factory documents), owner 2026-12-10.
+Route::middleware('auth')
+    ->get('/admin/purchases/{purchase}/papers/{attachment}', PurchasePaperController::class)
+    ->whereNumber('attachment')
+    ->name('purchases.papers');
+
 Route::middleware('auth')
     ->get('/admin/reports/export/{type}', ReportExportController::class)
     ->name('reports.export');
@@ -773,6 +811,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/products/export/csv', [ProductCsvController::class, 'export'])
         ->name('products.export.csv');
+
+    Route::get('/admin/orders/nuport-stock-list.csv', NuportStockListController::class)
+        ->name('orders.nuport-stock-list');
 
     Route::get('/admin/products/import/sample', [ProductCsvController::class, 'sample'])
         ->name('products.import.sample');

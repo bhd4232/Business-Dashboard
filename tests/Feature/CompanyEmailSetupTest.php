@@ -21,6 +21,9 @@ class CompanyEmailSetupTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Gives every company a different invoice prefix (a random one sometimes collided within one test). */
+    private static int $companies = 0;
+
     public function test_the_sender_is_the_from_address_else_an_email_shaped_username_and_never_an_ses_access_key(): void
     {
         $service = app(StorefrontNotificationService::class);
@@ -88,7 +91,7 @@ class CompanyEmailSetupTest extends TestCase
     protected function site(array $credentials): StorefrontSetting
     {
         $company = Company::query()->create([
-            'name' => 'Mail Co', 'slug' => 'mail-co-'.uniqid(), 'invoice_prefix' => 'ML'.random_int(100, 999),
+            'name' => 'Mail Co', 'slug' => 'mail-co-'.uniqid(), 'invoice_prefix' => 'ML'.(100 + ++self::$companies),
             'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
         ]);
 

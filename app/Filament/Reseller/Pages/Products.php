@@ -2,6 +2,7 @@
 
 namespace App\Filament\Reseller\Pages;
 
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
@@ -45,6 +46,8 @@ use Livewire\Attributes\Computed;
  */
 class Products extends Page
 {
+    use WarnsWhenStoreNotSetUp;
+
     /** How much the - / + buttons move the price. */
     public const PRICE_STEP = 10;
 
@@ -558,6 +561,7 @@ class Products extends Page
             'yourPrice' => $yourPrice,
             'commission' => $base !== null && $yourPrice !== null ? max(0, $yourPrice - $base) : null,
             'storeUrl' => $this->storeProductUrl($record),
+            'storeSetUp' => $this->storeIsSetUp(),
         ];
     }
 

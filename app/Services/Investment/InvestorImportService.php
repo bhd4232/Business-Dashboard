@@ -8,7 +8,9 @@ use App\Models\Investor;
 use App\Models\InvestorDraft;
 use App\Models\InvestorGroup;
 use App\Models\InvestorSecurityInstrument;
+use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\InvestorBankAccountService;
 use App\Services\InvestorOnboardingService;
 use App\Support\InvestorIdentity;
 use DateTimeImmutable;
@@ -36,9 +38,9 @@ use Throwable;
  */
 class InvestorImportService
 {
-    public const SAMPLE_HEADINGS = ['name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'nid_number', 'address', 'stamp_number', 'cheque_number', 'channel_partner_phone', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address'];
+    public const SAMPLE_HEADINGS = ['name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'nid_number', 'address', 'stamp_number', 'cheque_number', 'channel_partner_phone', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'bank_account_name', 'bank_name', 'bank_branch', 'bank_account_number', 'bank_routing_number'];
 
-    private const STRING_FIELDS = ['name', 'display_name', 'guardian_name', 'email', 'nominee_name', 'nominee_relation'];
+    private const STRING_FIELDS = ['name', 'display_name', 'guardian_name', 'email', 'nominee_name', 'nominee_relation', 'bank_account_name', 'bank_name', 'bank_branch'];
 
     private const TEXT_FIELDS = ['address', 'nominee_address'];
 
@@ -174,6 +176,11 @@ class InvestorImportService
             ])->validate();
         }
 
+        // The bank details are all or nothing: a payment account needs every one of them.
+        if (($bankIssues = $draft->bankIssues()) !== []) {
+            throw ValidationException::withMessages(['bank_account_number' => $bankIssues[0]]);
+        }
+
         if ($draft->existing_investor_id) {
             $existing = Investor::query()->where('company_id', $companyId)->find($draft->existing_investor_id);
 
@@ -228,6 +235,17 @@ class InvestorImportService
                         'cheque_number' => $draft->cheque_number,
                     ]);
                 }
+            }
+
+            // The bank columns of the sheet become the investor's payment account, approved at once (owner 2026-11-28).
+            if ($draft->hasBankDetails()) {
+                app(InvestorBankAccountService::class)->addImported($investor, [
+                    'account_name' => (string) $draft->bank_account_name,
+                    'bank_name' => (string) $draft->bank_name,
+                    'branch_name' => (string) $draft->bank_branch,
+                    'account_number' => (string) $draft->bank_account_number,
+                    'routing_number' => (string) $draft->bank_routing_number,
+                ], Auth::user() instanceof User ? Auth::user() : null);
             }
 
             // A portal sign-up: its sign-in and KYC files move to the new investor.
@@ -568,6 +586,24 @@ class InvestorImportService
                 if ((is_float($raw) && abs($raw) >= 1e15) || preg_match('/^\d(\.\d+)?e\+?\d+$/i', $nid)) {
                     $attributes['import_notes'][] = ['message' => 'The NID :nid looks rounded by Excel. Check it against the NID card.', 'params' => ['nid' => $nid]];
                 }
+            } elseif ($field === 'bank_account_number') {
+                $number = (string) preg_replace('/\s+/u', '', $this->latinDigits($text));
+                $attributes[$field] = Str::limit($number, 255, '');
+
+                if ((is_float($raw) && abs($raw) >= 1e15) || preg_match('/^\d(\.\d+)?e\+?\d+$/i', $number)) {
+                    $attributes['import_notes'][] = ['message' => 'The account number :number looks rounded by Excel. Check it against the bank record.', 'params' => ['number' => $number]];
+                }
+            } elseif ($field === 'bank_routing_number') {
+                // Excel drops the leading zero of a routing number ("095261733" becomes 95261733): it is put back.
+                $digits = (string) preg_replace('/\D+/', '', $this->latinDigits($text));
+
+                if ($digits !== '' && strlen($digits) < 9) {
+                    $padded = str_pad($digits, 9, '0', STR_PAD_LEFT);
+                    $attributes['import_notes'][] = ['message' => 'The routing number :old has fewer than 9 digits (Excel drops leading zeros). :new is used. Check it.', 'params' => ['old' => $digits, 'new' => $padded]];
+                    $digits = $padded;
+                }
+
+                $attributes[$field] = $digits !== '' ? $digits : Str::limit($text, 20, '');
             } elseif ($field === 'date_of_birth') {
                 $date = $raw instanceof DateTimeInterface ? DateTimeImmutable::createFromInterface($raw) : $this->parseDate($text);
 
@@ -611,6 +647,17 @@ class InvestorImportService
             if ($existing) {
                 $attributes['existing_investor_id'] = $existing->getKey();
                 $attributes['import_notes'][] = ['message' => 'NID matches existing investor :name. Confirming adds the investment to them; their details are not changed.', 'params' => ['name' => $existing->name]];
+
+                // An imported account is added for them too (approved), unless they already have that number.
+                if (filled($attributes['bank_account_number'] ?? null)) {
+                    $bank = app(InvestorBankAccountService::class);
+
+                    if ($bank->hasAccountNumber($existing, (string) $attributes['bank_account_number'])) {
+                        $attributes['import_notes'][] = ['message' => 'The bank account is already saved for :name. It is not added again.', 'params' => ['name' => $existing->name]];
+                    } elseif ($bank->defaultAccount($existing) !== null) {
+                        $attributes['import_notes'][] = ['message' => 'The bank account in the file differs from the payment account saved for :name. It is added as approved, but payments keep going to the saved account until you change it on their Payment accounts tab.', 'params' => ['name' => $existing->name]];
+                    }
+                }
 
                 if (filled($attributes['phone'] ?? null) && $attributes['phone'] !== $existing->phone) {
                     $attributes['import_notes'][] = ['message' => 'The phone in the file (:new) differs from the saved phone (:old). Update it on the investor if it has changed.', 'params' => ['new' => $attributes['phone'], 'old' => (string) $existing->phone]];

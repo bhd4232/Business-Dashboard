@@ -8,7 +8,7 @@
     <div class="zz-pr-card-top">
         <div class="zz-pr-card-identity">
             <b>{{ $record->investor?->name ?: __('Member') }}</b>
-            <span>{{ $record->invested_at?->format('d M Y') ?: '—' }}</span>
+            <span>{{ $record->invested_at?->format('d M Y') ?: '—' }}@if ($record->co_investor_id) · {{ __('Joint with :name', ['name' => $record->coInvestor?->name]) }}@endif</span>
         </div>
         <span class="zz-pr-card-chip">{{ __(InvestorGroupMember::STATUSES[$record->status] ?? $record->status) }}</span>
     </div>

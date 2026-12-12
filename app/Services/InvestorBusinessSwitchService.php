@@ -371,6 +371,16 @@ class InvestorBusinessSwitchService
             && ! InvestorPortalStaffPreview::isFor($account);
     }
 
+    /**
+     * The company an app sign-in of this account may still open (docs/mobile-app/TRD.md §2):
+     * the same check as a portal sign-in, re-run on every app request. Null once the
+     * account is disabled, loses its password, or its business's portal is switched off.
+     */
+    public function usableCompanyFor(InvestorPortalAccount $account): ?Company
+    {
+        return $this->isUsable($account) ? $this->openableCompany($account) : null;
+    }
+
     /** @return Collection<int, InvestorPortalAccount> */
     protected function activeAccountsFor(string $phone): Collection
     {

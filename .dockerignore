@@ -5,6 +5,7 @@
 node_modules
 vendor
 android
+ims-app
 tests
 .env
 .env.*

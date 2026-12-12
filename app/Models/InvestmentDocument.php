@@ -24,6 +24,13 @@ class InvestmentDocument extends Model
 
     public const CATEGORY_INVESTOR_PHOTO = 'investor_photo';
 
+    /** A company investor's papers (owner 2026-11-28). */
+    public const CATEGORY_TRADE_LICENCE = 'trade_licence';
+
+    public const CATEGORY_TIN_CERTIFICATE = 'tin_certificate';
+
+    public const CATEGORY_REPRESENTATIVE_NID = 'representative_nid';
+
     public const CATEGORY_PROJECT_CONTRACT = 'project_contract';
 
     public const CATEGORY_PARTNER_NID = 'partner_nid';
@@ -37,6 +44,9 @@ class InvestmentDocument extends Model
         self::CATEGORY_INVESTOR_NID => 'Investor NID / Passport copy',
         self::CATEGORY_NOMINEE_NID => 'Nominee NID / Passport copy',
         self::CATEGORY_INVESTOR_PHOTO => 'Investor photo',
+        self::CATEGORY_TRADE_LICENCE => 'Trade licence copy',
+        self::CATEGORY_TIN_CERTIFICATE => 'TIN certificate',
+        self::CATEGORY_REPRESENTATIVE_NID => 'Representative NID / passport copy',
         self::CATEGORY_PROJECT_CONTRACT => 'Project contract (same for all investors)',
         self::CATEGORY_PARTNER_NID => 'Channel partner NID / Passport copy',
         self::CATEGORY_PARTNER_AGREEMENT => 'Channel partner agreement',
@@ -56,7 +66,7 @@ class InvestmentDocument extends Model
      * Identity papers and contracts: only users with `investments.manage`
      * may list or download them (owner's rule).
      */
-    public const SENSITIVE_CATEGORIES = [self::CATEGORY_INVESTOR_NID, self::CATEGORY_NOMINEE_NID, self::CATEGORY_INVESTOR_PHOTO, self::CATEGORY_PROJECT_CONTRACT, self::CATEGORY_PARTNER_NID, self::CATEGORY_PARTNER_AGREEMENT, 'signed_contract', 'cheque_copy', 'stamp_copy'];
+    public const SENSITIVE_CATEGORIES = [self::CATEGORY_INVESTOR_NID, self::CATEGORY_NOMINEE_NID, self::CATEGORY_INVESTOR_PHOTO, self::CATEGORY_TRADE_LICENCE, self::CATEGORY_TIN_CERTIFICATE, self::CATEGORY_REPRESENTATIVE_NID, self::CATEGORY_PROJECT_CONTRACT, self::CATEGORY_PARTNER_NID, self::CATEGORY_PARTNER_AGREEMENT, 'signed_contract', 'cheque_copy', 'stamp_copy'];
 
     protected $fillable = ['company_id', 'documentable_type', 'documentable_id', 'file_path', 'file_type', 'category', 'label', 'uploaded_by'];
 

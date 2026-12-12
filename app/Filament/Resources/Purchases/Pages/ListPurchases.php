@@ -148,7 +148,7 @@ class ListPurchases extends ListRecords
     public function getTabs(): array
     {
         $all = Purchase::query();
-        $transit = array_values(array_diff(Purchase::FLOW, [Purchase::STATUS_RECEIVED]));
+        $transit = Purchase::ALL_OPEN_FLOW_STATUSES;
 
         return [
             'all' => Tab::make(__('All'))->badge((clone $all)->count()),

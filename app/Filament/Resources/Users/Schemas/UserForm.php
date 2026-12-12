@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Support\AdminPassword;
+use App\Support\AppUsername;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
@@ -66,6 +67,24 @@ class UserForm
                         TextInput::make('name')
                             ->required()
                             ->maxLength(255),
+
+                        TextInput::make('username')
+                            ->label(__('Username'))
+                            ->maxLength(30)
+                            ->dehydrateStateUsing(fn ($state) => filled($state) ? AppUsername::normalize((string) $state) : null)
+                            ->disabled(fn (?User $record): bool => $record !== null && ! (auth()->user()?->canChangeCredentialsOf($record) ?? false))
+                            ->rule(fn (?User $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                                if (blank($value)) {
+                                    return;
+                                }
+
+                                if (! AppUsername::isValid((string) $value)) {
+                                    $fail(__('Use 3 to 30 letters, digits, dots, dashes or underscores, with at least one letter.'));
+                                } elseif (! AppUsername::isFree((string) $value, $record)) {
+                                    $fail(__('This username is already taken.'));
+                                }
+                            })
+                            ->infoTip(__('Optional. A second way to sign in, in the web admin and the IMS app, besides the e-mail address.')),
 
                         TextInput::make('email')
                             ->email()

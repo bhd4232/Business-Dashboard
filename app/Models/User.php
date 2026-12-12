@@ -42,6 +42,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             if ($user->wasChanged('password')) {
                 app(AuditLogService::class)->record('password_changed', $user);
             }
+
+            // A new password or a switched-off account signs the IMS app out on every phone.
+            if ($user->wasChanged('password') || ($user->wasChanged('is_active') && $user->is_active === false)) {
+                MobileAppToken::revokeAllFor($user);
+            }
         });
 
         static::creating(function (User $user): void {
@@ -109,6 +114,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $fillable = [
         'name',
         'email',
+        'username',
         'password',
         'role',
         'is_active',

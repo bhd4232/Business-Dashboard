@@ -235,6 +235,8 @@ class StorefrontCatalogService
                 'image_url' => Media::url($category->image, $this->company),
                 'icon' => $category->icon,
                 'products_count' => (int) $category->visible_products_count,
+                // The website keeps its bundled design picture until the category is saved after that design's release.
+                'updated_at' => $category->updated_at?->toIso8601String(),
             ])->values()->all();
     }
 

@@ -22,12 +22,15 @@ public class MainActivity extends BridgeActivity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         // ZamZam Mail only (BuildConfig.MAIL_APP): the inbox opens behind the
-        // phone's unlock, and an email attachment tap saves the file. The ERP
-        // app is left exactly as it was. See AppLock and AttachmentDownloader.
+        // phone's unlock. See AppLock.
         if (BuildConfig.MAIL_APP) {
             appLock = new AppLock(this, webView);
-            webView.setDownloadListener(new AttachmentDownloader(this, targetUrl));
         }
+
+        // Both apps: an email attachment (or any file the server sends as a
+        // download) is saved and offered to the phone's apps. Without a
+        // listener the WebView drops the tap. See AttachmentDownloader.
+        webView.setDownloadListener(new AttachmentDownloader(this, targetUrl));
 
         resilientWebViewClient = new ResilientBridgeWebViewClient(
             getBridge(),
