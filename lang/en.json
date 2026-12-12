@@ -10727,5 +10727,11 @@
     "Follow-up cleared.": "Follow-up cleared.",
     "Follow-up set.": "Follow-up set.",
     "This form is already converted.": "This form is already converted.",
-    "Not found.": "Not found."
+    "Not found.": "Not found.",
+    "Created.": "Created.",
+    "Saved.": "Saved.",
+    "Moved to Trash.": "Moved to Trash.",
+    "Picture saved.": "Picture saved.",
+    "Picture removed.": "Picture removed.",
+    "The picture could not be saved. Please try again.": "The picture could not be saved. Please try again."
 }

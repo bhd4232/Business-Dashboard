@@ -38,6 +38,8 @@ use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteStaffController as MobileAppOfficeWebsiteStaffController;
+use App\Http\Controllers\Api\MobileApp\OfficeWebsiteContentController as MobileAppOfficeWebsiteContentController;
+use App\Http\Controllers\Api\MobileApp\OfficeStaffSheetController as MobileAppOfficeStaffSheetController;
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
@@ -229,6 +231,21 @@ Route::prefix('v1/app')
                 Route::post('stock/{company}', [MobileAppOfficeWebsiteStaffController::class, 'stockRecord'])->whereNumber('company')->middleware('throttle:30,1');
                 Route::get('comments', [MobileAppOfficeWebsiteStaffController::class, 'comments']);
                 Route::post('comments/{company}/{comment}/status', [MobileAppOfficeWebsiteStaffController::class, 'commentStatus'])->whereNumber(['company', 'comment'])->middleware('throttle:30,1');
+                // Step 3 part 2: website content, the Next.js site's plain settings, staff sheets.
+                Route::get('content', [MobileAppOfficeWebsiteContentController::class, 'types']);
+                Route::get('content/{type}', [MobileAppOfficeWebsiteContentController::class, 'index'])->where('type', '[a-z_]+');
+                Route::get('content/{type}/{company}/{id}', [MobileAppOfficeWebsiteContentController::class, 'show'])->where('type', '[a-z_]+')->whereNumber(['company', 'id']);
+                Route::post('content/{type}/{company}', [MobileAppOfficeWebsiteContentController::class, 'store'])->where('type', '[a-z_]+')->whereNumber('company')->middleware('throttle:30,1');
+                Route::patch('content/{type}/{company}/{id}', [MobileAppOfficeWebsiteContentController::class, 'update'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+                Route::post('content/{type}/{company}/{id}/picture', [MobileAppOfficeWebsiteContentController::class, 'picture'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:20,1');
+                Route::delete('content/{type}/{company}/{id}', [MobileAppOfficeWebsiteContentController::class, 'destroy'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:20,1');
+                Route::get('settings/{company}', [MobileAppOfficeWebsiteContentController::class, 'settings'])->whereNumber('company');
+                Route::patch('settings/{company}', [MobileAppOfficeWebsiteContentController::class, 'updateSettings'])->whereNumber('company')->middleware('throttle:20,1');
+                Route::get('sheets', [MobileAppOfficeStaffSheetController::class, 'index']);
+                Route::get('sheets/{company}/{sheet}', [MobileAppOfficeStaffSheetController::class, 'show'])->whereNumber(['company', 'sheet']);
+                Route::post('sheets/{company}', [MobileAppOfficeStaffSheetController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+                Route::patch('sheets/{company}/{sheet}', [MobileAppOfficeStaffSheetController::class, 'update'])->whereNumber(['company', 'sheet'])->middleware('throttle:60,1');
+                Route::delete('sheets/{company}/{sheet}', [MobileAppOfficeStaffSheetController::class, 'destroy'])->whereNumber(['company', 'sheet'])->middleware('throttle:20,1');
             });
             Route::get('courier/bookings', [MobileAppOfficeCourierController::class, 'bookings']);
             Route::post('courier/{company}/bookings/{booking}/sync', [MobileAppOfficeCourierController::class, 'syncBooking'])->whereNumber(['company', 'booking'])->middleware('throttle:30,1');

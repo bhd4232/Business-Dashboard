@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Website admin move, step 3 part 1: the app API for the website staff
+## 2026-12-12 (latest) — Website admin move, step 3 part 2: the app API for website content, settings and sheets
+
+- **Reason:** owner ("ধাপ 3-এর দ্বিতীয় ভাগ শুরু করো"); PLAN.md step 3 part 2.
+- **What:** `Api\MobileApp\OfficeWebsiteContentController` (`content`, `content/{type}`, `content/{type}/{company}[/{id}]`, `.../picture`, DELETE with `confirm`; `settings/{company}` GET / PATCH) and `Api\MobileApp\OfficeStaffSheetController` (`sheets`, `sheets/{company}[/{sheet}]`), 14 routes under `api/v1/app/office/websites/`. The kinds live in `App\Support\WebsiteContent\WebsiteContentTypes` (model, web resource, name field, writable fields with limits from the migrations, picture fields and their storage area); `GET content` sends them to the app, so forms are drawn from the server. Permissions are the web resources' `canViewAny()` / `canCreate()` / `canEdit()` / `canDelete()`; sheets use `sheets.use`, `StaffSheet::isOpenTo()` and the Gate.
+- **Choices the owner may want to change:** the app cannot touch products' website fields (the app's product screens already edit products), the settings' lists (offices, process steps, contact lines, registration details), videos, or Trash (restore stays on the web). A picture removed from an item is only unlinked; the file stays (as on the web).
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeWebsiteContentController.php`, `app/Http/Controllers/Api/MobileApp/OfficeStaffSheetController.php`, `app/Support/WebsiteContent/WebsiteContentTypes.php`, `routes/api.php`, `tests/Feature/Api/MobileAppOfficeWebsiteContentTest.php`, `docs/mobile-app/TRD.md`, `docs/website-admin-move/PLAN.md`, `docs/codebase-map/api-integrations.md`.
+- **Verification:** `MobileAppOfficeWebsiteContentTest` 11 passed (who sees which kinds, project with Bangla, slug taken in Trash, delete only by a Super Admin after typing the name, another company's item, blog writer's post and cover picture, redirect rules, guest-post request fields, Next.js settings, sheet conflict / private sheet / delete). Full suite: see the commit status.
+- **Needs Bangla review:** "Created.", "Saved.", "Moved to Trash.", "Picture saved.", "Picture removed.", "The picture could not be saved. Please try again." (`lang/bn.json`).
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — Website admin move, step 3 part 1: the app API for the website staff
 
 - **Reason:** owner ("এরপর ধাপ 3, app API শুরু করো"); PLAN.md step 3. Split in two parts: part 1 is the staff's daily work (what the Noor Solar website's own staff app did), part 2 the website content and settings.
 - **What:** `Api\MobileApp\OfficeWebsiteStaffController` and 12 routes under `api/v1/app/office/websites/` (beside the app's other office calls, so the existing sign-in, company list and `{company}` addressing apply): `leads`, `leads/{company}/{lead}`, `.../contact`, `.../follow-up`, `.../status`, `forms`, `forms/{company}/{form}/status`, `.../convert`, `stock`, `stock/{company}`, `comments`, `comments/{company}/{comment}/status`. Permissions and rules come from the web (`crm.view` / `crm.manage`, `inventory.view`, `StockDeskService::canRecord()`, `canManageSettings()` for comments); writes go through `LeadOutreachService`, `FormLeadService`, `StockDeskService`, `FormLeadResource::setStatus()`, `StorefrontBlogCommentResource::moderate()`.

@@ -10727,5 +10727,11 @@
     "Follow-up cleared.": "ফলো-আপ মুছে ফেলা হয়েছে।",
     "Follow-up set.": "ফলো-আপ ঠিক করা হয়েছে।",
     "This form is already converted.": "এই ফর্ম থেকে আগেই লিড বানানো হয়েছে।",
-    "Not found.": "পাওয়া যায়নি।"
+    "Not found.": "পাওয়া যায়নি।",
+    "Created.": "তৈরি হয়েছে।",
+    "Saved.": "সংরক্ষণ হয়েছে।",
+    "Moved to Trash.": "ট্র্যাশে সরানো হয়েছে।",
+    "Picture saved.": "ছবি সংরক্ষণ হয়েছে।",
+    "Picture removed.": "ছবি সরানো হয়েছে।",
+    "The picture could not be saved. Please try again.": "ছবিটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
 }
