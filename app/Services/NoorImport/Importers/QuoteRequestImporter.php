@@ -11,6 +11,7 @@ use App\Services\Crm\AttentionQueueService;
 use App\Services\NoorImport\ImportContext;
 use App\Services\NoorImport\Importer;
 use App\Services\NoorImport\ImportReport;
+use App\Services\NoorImport\StaffMap;
 use App\Support\StorefrontApi\Phone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -54,7 +55,17 @@ class QuoteRequestImporter extends Importer
         'FILE_ATTACHED' => 'note',
         'ASSIGNED' => 'note',
         'CUSTOMER_ACCEPTED' => 'note',
+        // The staff app's lines (step 1b).
+        'CALLED' => 'call',
+        'WHATSAPP_OPENED' => 'whatsapp',
+        'CONTACT_REACHED' => 'note',
+        'CONTACT_NO_ANSWER' => 'note',
+        'FOLLOW_UP_SET' => 'follow_up',
+        'FOLLOW_UP_CLEARED' => 'follow_up',
+        'EMAIL_RECEIVED' => 'email',
     ];
+
+    private ?StaffMap $staff = null;
 
     private const NOT_IMPORTED_ACTIVITIES = ['SUBMITTED', 'ERP_SYNC', 'ERP_TRACKING'];
 
@@ -73,6 +84,7 @@ class QuoteRequestImporter extends Importer
         $products = collect($context->export->rows('Product'))->keyBy(fn (array $row): string => (string) ($row['id'] ?? ''));
         $target = app(AttentionQueueService::class)->responseTargetMinutes($context->company);
         $tracked = [];
+        $this->staff = new StaffMap($context);
         $assigned = 0;
         $waiting = 0;
 
@@ -140,6 +152,8 @@ class QuoteRequestImporter extends Importer
             $shown = array_slice($tracked, 0, self::LIST_LIMIT);
             $context->report->note($this->entity(), __('Requests that carried an ERP tracking status or number on the old site (the ERP sync fields are not imported) (:count): :list', ['count' => count($tracked), 'list' => implode('; ', $shown)]));
         }
+
+        $this->staff->noteMissing($this->entity());
     }
 
     /**
@@ -180,6 +194,7 @@ class QuoteRequestImporter extends Importer
             'utm_campaign' => $this->text($row['utmCampaign'] ?? null, 120),
             'submitted_by_customer_id' => $customer?->record_id,
         ]);
+        $this->outreach($lead, $row);
         $lead->created_at = $createdAt;
         $lead->save();
 
@@ -215,6 +230,23 @@ class QuoteRequestImporter extends Importer
         }
 
         return $lead;
+    }
+
+    /**
+     * The staff app's contact fields (step 1b): how often staff tried, when they last reached the buyer and who, and the
+     * follow-up date. A follow-up the old site already reminded about is marked as reminded, so no old reminder goes out.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function outreach(Lead $lead, array $row): void
+    {
+        $followUp = $this->date($row['followUpAt'] ?? null);
+
+        $lead->contact_attempts = max(0, (int) ($row['contactAttempts'] ?? 0));
+        $lead->last_contacted_at = $this->date($row['lastContactAt'] ?? null);
+        $lead->last_contacted_by = $this->staff?->userId($row['lastContactBy'] ?? null);
+        $lead->next_follow_up_at = $followUp;
+        $lead->follow_up_reminded_at = $followUp !== null && (bool) ($row['followUpNotified'] ?? false) ? $followUp : null;
     }
 
     /**

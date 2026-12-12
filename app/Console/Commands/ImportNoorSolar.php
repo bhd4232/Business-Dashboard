@@ -26,7 +26,8 @@ class ImportNoorSolar extends Command
         {--apply : Write to the database. Without it nothing is written (a dry run)}
         {--confirm= : A review file in which you set "confirm": true on the rows you accept}
         {--review= : Where to write the review file (default: next to the export)}
-        {--only=* : Run only these parts, for example --only=blog --only=project}';
+        {--only=* : Run only these parts, for example --only=blog --only=project}
+        {--mailbox= : The id or address of the mailbox that receives the old staff inbox (default: the company\'s only mailbox)}';
 
     protected $description = 'Import the Noor Solar website export into one company (dry run unless --apply is given)';
 
@@ -44,7 +45,7 @@ class ImportNoorSolar extends Command
             $export = ExportFile::open((string) $this->argument('path'));
             $confirmations = $this->confirmations();
             $apply = (bool) $this->option('apply');
-            $report = $imports->run($company, $export, ! $apply, $confirmations, (array) $this->option('only'));
+            $report = $imports->run($company, $export, ! $apply, $confirmations, (array) $this->option('only'), ['mailbox' => $this->option('mailbox')]);
         } catch (InvalidArgumentException $exception) {
             $this->error($exception->getMessage());
 

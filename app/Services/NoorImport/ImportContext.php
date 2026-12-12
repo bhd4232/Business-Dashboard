@@ -30,6 +30,8 @@ final class ImportContext
         private readonly array $confirmations,
         private readonly CompanyStorageService $storage,
         public readonly string $source = self::SOURCE,
+        /** Run options of one import, for example `mailbox` (Noor Solar `--mailbox=`). @var array<string, mixed> */
+        public readonly array $options = [],
     ) {}
 
     /** Whether the owner confirmed this row (or the whole kind of row with "*"). */

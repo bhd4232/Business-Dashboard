@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-11 (latest) — Website admin move, step 2b: `tasneem:import`
+## 2026-12-12 (latest) — Website admin move, step 1b: the staff app's pieces in `noorsolar:import`
+
+- **Reason:** owner ("বাকি কাজ শুরু করো, noorsolar:import শেষ করো"); PLAN.md step 1b still had the import of its new pieces open. This session first merged the previous agent's branch `claude/trusting-ptolemy-xyfoy5` (steps 0–2b) into `claude/happy-goldberg-iowny6` (conflicts only in CHANGELOG, UPDATE_NOTES, `storefront-blade.md` and the lang files, both sides kept).
+- **What:** new importers `FormLeadImporter`, `ContactLogImporter`, `BlogCommentImporter`, `BlogSubscriberImporter`, `StockMovementImporter`, `StaffSheetImporter`, `EmailThreadImporter` (parts of the same names, run after the existing ones), `NoorImport\StaffMap` (old staff e-mail / `AdminUser` id → ERP user of the company, never created), `QuoteRequestImporter` carries `contactAttempts`, `lastContactAt` / `By`, `followUpAt` (+ already reminded) and the staff app's history types; `noorsolar:import --mailbox=`; `ImportContext::$options`. Export format as written by the website's `scripts/export-for-erp.ts` on `feature/erp-backend-v2` (`d54c3e7`).
+- **Choices the owner may want to change:** unfinished forms never sent and older than 90 days are not imported (the ERP purges them anyway); a product that already has ERP stock rows keeps its ERP stock (old ledger not replayed, listed); a private sheet of someone without an ERP user is left out until that user exists; contact-log lines about affiliates / accounts / e-mail threads are not imported.
+- **Important files:** `app/Services/NoorImport/Importers/*` (7 new), `app/Services/NoorImport/StaffMap.php`, `app/Services/NoorImport/Concerns/ReadsOldRows.php`, `app/Console/Commands/ImportNoorSolar.php`, `docs/noor-solar-import.md`, `docs/website-admin-move/PLAN.md`, `docs/codebase-map/api-integrations.md`, `tests/Feature/NoorImportStaffToolsTest.php`.
+- **Verification:** this container has PHP 8.4.28, so the previous agent's tests ran for the first time: 467 tests of steps 1b–2b passed before this change. New `NoorImportStaffToolsTest` (11) and all `NoorImport*` / `TasneemImport*` tests pass (197). Full suite: see below.
+- **Needs Bangla review:** the 15 new import notes in `lang/bn.json` (written by the agent).
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-11 — Website admin move, step 2b: `tasneem:import`
 
 - **Reason:** PLAN.md step 2b: bring the Tasneem Knit website's data (its export, `scripts/export-for-erp.ts` on the website's `feature/erp-backend`) into the ERP, like `noorsolar:import`, following `docs/website-admin-move/tasneem-mapping.md`.
 - **What:** `php artisan tasneem:import {path} --company= [--apply] [--confirm=] [--review=] [--only=*] [--with-accounts]`. Dry run by default (rolled-back transaction, no file, no webhook); `import_records` source `tasneem-knit`; files copied into the company's public storage; webhook muted and told once. Parts: category, product, blog, project, testimonial, case_study, team, faq, redirect, portal (+ portal_request), company, quote, account, affiliate (counted only). Waiting for the owner in `tasneem-import-review.json`: the gallery seed, the built-in verified reviews, `faq.items` (never public) and every **closed** quote request (`"confirm": true` + `"status": "won"|"lost"`; owner question 3). Accounts: only with `--with-accounts`, only approved + e-mail-verified accounts with a phone (owner question 1 decides the rest).

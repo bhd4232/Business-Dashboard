@@ -10707,5 +10707,20 @@
     ":count imported accounts had staff notes on the old site; the ERP customer has no such field, so they were not copied.": "ইমপোর্ট হওয়া :countটি অ্যাকাউন্টে পুরনো সাইটে স্টাফের নোট ছিল; ERP কাস্টমারে এমন কোনো ঘর নেই, তাই সেগুলো কপি করা হয়নি।",
     "Category \":slug\" belongs under \":parent\", which is not here as a top-level category: left at the top level.": "\":slug\" ক্যাটাগরি \":parent\"-এর অধীনে, কিন্তু সেটি এখানে শীর্ষ স্তরের ক্যাটাগরি হিসেবে নেই: শীর্ষ স্তরেই রাখা হয়েছে।",
     ":count posts had a Bangla address or a blog category; the ERP keeps neither (owner question 7).": ":countটি পোস্টে বাংলা ঠিকানা বা ব্লগ ক্যাটাগরি ছিল; ERP এর কোনোটিই রাখে না (মালিকের প্রশ্ন ৭)।",
-    "These posts show pictures from the old website's /uploads/ inside their text; those addresses work only while the old website serves them: :list": "এই পোস্টগুলোর লেখার ভেতরে পুরনো ওয়েবসাইটের /uploads/ থেকে ছবি দেখানো হয়; পুরনো ওয়েবসাইট যতদিন ফাইলগুলো দেয় ততদিনই ঠিকানাগুলো কাজ করবে: :list"
+    "These posts show pictures from the old website's /uploads/ inside their text; those addresses work only while the old website serves them: :list": "এই পোস্টগুলোর লেখার ভেতরে পুরনো ওয়েবসাইটের /uploads/ থেকে ছবি দেখানো হয়; পুরনো ওয়েবসাইট যতদিন ফাইলগুলো দেয় ততদিনই ঠিকানাগুলো কাজ করবে: :list",
+    "These staff of the old website have no ERP user in this company, so their name is kept in the text instead: :list": "পুরনো ওয়েবসাইটের এই স্টাফদের এই কোম্পানিতে কোনো ERP ইউজার নেই, তাই তাদের নাম লেখার মধ্যেই রাখা হয়েছে: :list",
+    "No mailbox \":mailbox\" in this company: the e-mails were left out.": "এই কোম্পানিতে \":mailbox\" নামে কোনো মেইলবক্স নেই: ইমেইলগুলো আনা হয়নি।",
+    "This company has no e-mail mailbox yet: the e-mails were left out. Add the mailbox, then run again with --only=email_thread.": "এই কোম্পানির এখনো কোনো ইমেইল মেইলবক্স নেই: ইমেইলগুলো আনা হয়নি। মেইলবক্স যোগ করে --only=email_thread দিয়ে আবার চালান।",
+    "This company has several mailboxes: the e-mails were left out. Choose one with --mailbox=<id or address> (:list).": "এই কোম্পানির একাধিক মেইলবক্স আছে: ইমেইলগুলো আনা হয়নি। --mailbox=<id বা ঠিকানা> দিয়ে একটি বেছে নিন (:list)।",
+    ":count unfinished forms older than 90 days and never sent were left out (the ERP removes such forms after 90 days).": "৯০ দিনের বেশি পুরনো এবং কখনো পাঠানো হয়নি এমন :countটি অসম্পূর্ণ ফর্ম আনা হয়নি (ERP এমন ফর্ম ৯০ দিন পর মুছে ফেলে)।",
+    "Unfinished form :id has the status \":status\", which is not known: imported as \"not sent\".": "অসম্পূর্ণ ফর্ম :id-এর স্ট্যাটাস \":status\" অজানা: \"পাঠানো হয়নি\" হিসেবে আনা হয়েছে।",
+    "The stock of \":name\" was left out: the product is not in the ERP.": "\":name\"-এর স্টক আনা হয়নি: প্রোডাক্টটি ERP-তে নেই।",
+    "The stock of \":name\" was not imported: :reason": "\":name\"-এর স্টক আনা যায়নি: :reason",
+    "These products already have stock entries in the ERP, so their old stock ledger was not brought in (the old stock in brackets; check it on the Stock desk): :list": "এই প্রোডাক্টগুলোর ERP-তে আগে থেকেই স্টক এন্ট্রি আছে, তাই পুরনো স্টকের হিসাব আনা হয়নি (বন্ধনীতে পুরনো স্টক; Stock desk-এ মিলিয়ে দেখুন): :list",
+    "After the import these products have a stock that differs from the old website (ERP / old): :list": "import-এর পর এই প্রোডাক্টগুলোর স্টক পুরনো ওয়েবসাইটের সাথে মেলে না (ERP / পুরনো): :list",
+    "The old ledger of \":name\" starts below 0 (:count); it is brought in as it is.": "\":name\"-এর পুরনো হিসাব ০-এর নিচে থেকে শুরু (:count); যেমন আছে তেমনই আনা হয়েছে।",
+    ":count contact log lines were about an e-mail conversation, a customer account, an affiliate or a request that is not here, and were left out.": "যোগাযোগ-লগের :countটি লাইন ইমেইল কথোপকথন, গ্রাহক অ্যাকাউন্ট, affiliate বা এখানে না থাকা কোনো অনুরোধ নিয়ে ছিল, তাই আনা হয়নি।",
+    "Reply :id was left out: the comment it answers was not imported.": "উত্তর :id আনা হয়নি: যে কমেন্টের উত্তর, সেটি আনা হয়নি।",
+    "Comments on these articles were left out, because the article is not in the ERP: :list": "এই লেখাগুলোর কমেন্ট আনা হয়নি, কারণ লেখাটি ERP-তে নেই: :list",
+    "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list": "এই \"শুধু আমি\" শিটগুলো আনা হয়নি, কারণ এদের মালিকের এই কোম্পানিতে এখনো কোনো ERP ইউজার নেই (বন্ধনীতে মালিক): :list"
 }
