@@ -464,6 +464,7 @@ fun ProposalsScreen(
     dismiss: suspend (ProposalRow, String) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    onSettle: (() -> Unit)? = null,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
@@ -476,7 +477,7 @@ fun ProposalsScreen(
     PageFrame(stringResource(R.string.proposals_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_proposal)) {
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             outcomes = list.outcomes
-            CardList(list.items, emptyArt = "ill_approvals") { p ->
+            CardList(list.items, header = onSettle?.let { open -> { SettleLinkRow(open) } }, emptyArt = "ill_approvals") { p ->
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {

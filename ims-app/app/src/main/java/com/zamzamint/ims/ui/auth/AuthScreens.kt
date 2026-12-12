@@ -1,6 +1,5 @@
 package com.zamzamint.ims.ui.auth
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,8 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,14 +41,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import com.zamzamint.ims.ui.components.pressable
+import com.zamzamint.ims.ui.theme.FinTheme
+import com.zamzamint.ims.ui.theme.Urbanist
 import com.zamzamint.ims.BuildConfig
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
@@ -55,11 +59,7 @@ import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CodeOptions
 import com.zamzamint.ims.data.SampleSide
 import com.zamzamint.ims.data.Session
-import com.zamzamint.ims.ui.components.CommandHub
-import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.InkButton
-import com.zamzamint.ims.ui.components.SoftCard
-import com.zamzamint.ims.ui.components.illustrationId
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
@@ -80,30 +80,31 @@ fun errorText(e: Throwable): String = when (val err = (e as? AppException)?.erro
     else -> stringResource(R.string.error_network)
 }
 
+/**
+ * Every sign-in page (owner 2026-12-11, AuthLook.kt): the blurred picture, the frosted glass
+ * card with [title] (a lock [chip] beside it when given) and the form, then the black card and
+ * the white date card below. Urbanist type inside, as on the investor side.
+ */
 @Composable
-internal fun AuthFrame(title: String, subtitle: String, content: @Composable () -> Unit) {
-    ImsBackground {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(28.dp))
-            // The login hero illustration once its file is in the app; the command hub until then.
-            val hero = illustrationId("ill_login_hero")
-            if (hero != 0) {
-                Image(painterResource(hero), contentDescription = null, modifier = Modifier.size(140.dp))
-            } else {
-                CommandHub(stringResource(R.string.hub_line1), stringResource(R.string.hub_line2))
+internal fun AuthFrame(title: String, subtitle: String, chip: String? = null, content: @Composable () -> Unit) {
+    FinTheme(enabled = true) {
+        CompositionLocalProvider(LocalAuthLook provides true) {
+            AuthBackdrop {
+                Column(
+                    Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+                ) {
+                    Spacer(Modifier.height(56.dp))
+                    GlassAuthCard(title, chip) {
+                        if (subtitle.isNotBlank()) {
+                            Text(subtitle, color = Auth.Muted, fontFamily = Urbanist, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 2.dp))
+                        }
+                        content()
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    AuthFooterCards()
+                    Spacer(Modifier.height(24.dp))
+                }
             }
-            Spacer(Modifier.height(18.dp))
-            Text(title, style = MaterialTheme.typography.headlineLarge, color = Ims.Ink, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(22.dp))
-            SoftCard(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -115,7 +116,9 @@ internal fun ImsField(
     label: String,
     keyboard: KeyboardType = KeyboardType.Text,
     password: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
+    if (LocalAuthLook.current) return AuthField(value, onChange, label, keyboard, password, trailing)
     var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
@@ -150,6 +153,7 @@ internal fun ImsField(
 @Composable
 internal fun ErrorLine(text: String?) {
     if (text != null) {
+        if (LocalAuthLook.current) return AuthNote(text, problem = true)
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.RedSoft).padding(12.dp)) {
             Text(text, color = Ims.Ink, style = MaterialTheme.typography.bodyMedium)
         }
@@ -158,6 +162,7 @@ internal fun ErrorLine(text: String?) {
 
 @Composable
 internal fun SubmitButton(text: String, busy: Boolean, onClick: () -> Unit) {
+    if (LocalAuthLook.current) return AuthSubmit(text, busy, onClick)
     if (busy) {
         Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Ims.Ink, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
@@ -189,62 +194,53 @@ fun LoginScreen(
     var fillAll by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    AuthFrame(stringResource(R.string.welcome_title), stringResource(R.string.welcome_subtitle)) {
+    fun submit() {
+        fillAll = login.isBlank() || password.isBlank()
+        error = null
+        if (!fillAll) scope.launch {
+            busy = true
+            runCatching { onLogin(login, password, if (askCode) code else null) }
+                .onSuccess(onSignedIn)
+                .onFailure {
+                    error = it
+                    val e = (it as? AppException)?.error
+                    if (e == AppError.TwoFactorRequired || e == AppError.TwoFactorInvalid) askCode = true
+                }
+            busy = false
+        }
+    }
+
+    // Owner decision 2026-12-09: single login page only (no public registration in the app);
+    // the "authorized only" words sit in the chip beside the title and under the fields.
+    AuthFrame(stringResource(R.string.login_title), "", chip = stringResource(R.string.auth_chip_authorized)) {
         ImsField(login, { login = it; askCode = false }, stringResource(R.string.field_phone_or_email), KeyboardType.Email)
-        ImsField(password, { password = it }, stringResource(R.string.field_password), password = true)
+        ImsField(password, { password = it }, stringResource(R.string.field_password), password = true, trailing = {
+            AuthWhitePill(stringResource(R.string.action_forgot_short), onForgot)
+        })
         if (askCode) {
             ImsField(code, { v -> code = v.filter { it.isDigit() }.take(8) }, stringResource(R.string.field_two_factor_code), KeyboardType.NumberPassword)
         }
         ErrorLine(if (fillAll) stringResource(R.string.error_fill_all) else error?.let { errorText(it) })
-        SubmitButton(stringResource(R.string.action_sign_in), busy) {
-            fillAll = login.isBlank() || password.isBlank()
-            error = null
-            if (!fillAll) scope.launch {
-                busy = true
-                runCatching { onLogin(login, password, if (askCode) code else null) }
-                    .onSuccess(onSignedIn)
-                    .onFailure {
-                        error = it
-                        val e = (it as? AppException)?.error
-                        if (e == AppError.TwoFactorRequired || e == AppError.TwoFactorInvalid) askCode = true
-                    }
-                busy = false
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onForgot) { Text(stringResource(R.string.action_forgot_password), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
-            if (smsCodes) {
-                TextButton(onClick = onCodeSignIn) { Text(stringResource(R.string.action_sign_in_with_code), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
-            }
-        }
-        // Owner decision 2026-12-09: single login page only (no public registration in the app).
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ims.SurfaceDim).padding(horizontal = 14.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.login_authorized_note),
-                color = Ims.TextMuted,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-            )
-        }
+        AuthSubmit("", busy, ::submit, note = stringResource(R.string.login_authorized_note))
+        if (smsCodes) AuthLink(stringResource(R.string.action_sign_in_with_code), onCodeSignIn)
         if (BuildConfig.SAMPLE_MODE) {
-            Text(stringResource(R.string.sample_mode_title), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
+            Text(stringResource(R.string.sample_mode_title), fontFamily = Urbanist, fontSize = 12.sp, color = Auth.Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SampleChip(stringResource(R.string.sample_as_ceo), Modifier.weight(1f)) { onSample(SampleSide.Ceo) }
                 SampleChip(stringResource(R.string.sample_as_staff), Modifier.weight(1f)) { onSample(SampleSide.Staff) }
                 SampleChip(stringResource(R.string.sample_as_investor), Modifier.weight(1f)) { onSample(SampleSide.Investor) }
             }
+            // Manager portal sample (MANAGER-PORTAL-PLAN.md §5), on its own row so the chips stay readable.
+            SampleChip(stringResource(R.string.mgr_sample_open), Modifier.fillMaxWidth()) { onSample(SampleSide.Manager) }
         }
     }
 }
 
+/** Debug builds only: open the screens with example numbers (frosted pill, as in the glass card). */
 @Composable
 private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        modifier = modifier.shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = Ims.Lime, spotColor = Ims.Lime)
-            .clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft),
-    ) { Text(text, color = Ims.Ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }
+    Box(
+        modifier.heightIn(min = 40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)).pressable(onClick).padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Auth.Ink, fontFamily = Urbanist, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2) }
 }

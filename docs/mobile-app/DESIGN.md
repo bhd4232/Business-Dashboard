@@ -165,3 +165,9 @@
 - **Animation:** কার্ড পাশে সরে, sheet নিচ থেকে fade করে ওঠে, chart-এর দাগ বড় হয় / রেখা আঁকা হয়, স্তূপের কার্ড spring-এ জায়গা বদলায়।
 - **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
 - **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।
+
+## ১১. Sign-in পেজের লুক — মালিকের দেওয়া ছবির মতো (মালিক, 2026-12-11)
+
+সব sign-in পেজ (Log in, SMS code দিয়ে ঢোকা, পাসওয়ার্ড ভুলে গেলে, invite link দিয়ে join) একই লুকে: নরম ঝাপসা ছবির পটভূমি (`auth_backdrop.webp`, আমাদের নিজের বানানো), তার ওপর frosted glass কার্ড — বাঁয়ে হালকা "ZamZam_", ডানে "IMS", বড় হালকা শিরোনাম আর পাশে "Authorized" chip, গোল pill field (বাঁয়ে সাদা বৃত্তে icon; পাসওয়ার্ডের ভেতরে সাদা "I forgot" pill), আর একটাই কাজের বোতাম: কালো pill + গোল কালো তীর। কার্ডের নিচে দুটো কার্ড: কালো "ZamZam International" কার্ড আর সাদা তারিখ কার্ড (ধূসর panel-এ মাস ও বছর, গোলাপি বৃত্ত, কালো "বাংলা / English" বোতাম)। Urbanist font। এই পেজগুলো CEO / Staff / Investor সবার জন্য একই, তাই "কালো slab নয়" নিয়ম এখানে খাটে না — মালিক নিজে ছবিটা দিয়েছেন। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`)।
+
+**CEO More (2026-12-11):** উপরে profile কার্ড (ছবি, নাম, পদ), তারপর ধূসর ছোট শিরোনামসহ তিনটা সাদা group কার্ড — Account (Manage profile, Password & security, Notifications), Preferences (Language switch, Companies, View), Other (App version, Sign out) — প্রতিটা সারিতে pastel icon, ডানে মান আর তীর। কোণে চুপচাপ "Switch to Staff view" আগের মতোই।

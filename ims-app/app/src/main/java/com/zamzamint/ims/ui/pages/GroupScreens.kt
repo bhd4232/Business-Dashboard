@@ -3,6 +3,7 @@ package com.zamzamint.ims.ui.pages
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -577,5 +579,266 @@ internal fun GroupChips(groups: List<Pair<Long, String>>, selected: Long?, onPic
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SoftChip(stringResource(R.string.groups_all), selected == null, onClick = { onPick(null) })
         groups.forEach { (id, label) -> SoftChip(label, selected == id, onClick = { onPick(id) }) }
+    }
+}
+
+// ================================================================ Investment Center Overview
+
+private fun ovDay(value: String?): LocalDate? = value?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+/** A project's start and end; a project without an end date runs one cycle of its group. */
+private fun projectSpan(g: GroupRow, p: GroupProjectLine): Pair<LocalDate, LocalDate>? {
+    val s = ovDay(p.startDate) ?: return null
+    return s to (ovDay(p.endDate) ?: s.plusMonths(g.cycleMonths.toLong()).minusDays(1))
+}
+
+/**
+ * Overview (owner 2026-12-11): the first thing on the Investment Center, with no heading above it.
+ * Overview = every group's projects on the months; List = the same groups as short rows.
+ * Filters count the groups; the arrows move the six months; tapping a bar shows that project
+ * underneath (open the project or its group from there); tapping a group's name opens the group.
+ * Every figure is the ERP's own (the Groups list); nothing is added up across currencies.
+ */
+@Composable
+internal fun InvestmentOverview(
+    groups: List<GroupRow>,
+    onOpenGroup: (GroupRow) -> Unit,
+    onOpenProject: (GroupRow, GroupProjectLine) -> Unit,
+    onOpenAll: () -> Unit,
+) {
+    var asList by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var shift by rememberSaveable { mutableStateOf(0) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val rows = groups.filter { status == null || it.status == status }
+
+    val today = LocalDate.now()
+    val last = YearMonth.now().plusMonths(2L + shift)
+    val first = last.minusMonths(5)
+    val months = (0..5).map { first.plusMonths(it.toLong()) }
+    val start = first.atDay(1)
+    val end = last.atEndOfMonth()
+    val span = ChronoUnit.DAYS.between(start, end).toFloat() + 1f
+
+    // Without a tap, the first running project in view is shown underneath.
+    val shown: Pair<GroupRow, GroupProjectLine>? = rows.flatMap { g -> g.timeline.map { g to it } }.let { all ->
+        all.firstOrNull { (g, p) -> "${g.companyId}-${p.id}" == picked }
+            ?: all.firstOrNull { (g, p) -> p.status == "running" && projectSpan(g, p)?.let { (s, e) -> !(e.isBefore(start) || s.isAfter(end)) } == true }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SoftChip(stringResource(R.string.overview_title), !asList, onClick = { asList = false })
+            SoftChip(stringResource(R.string.groups_view_list), asList, onClick = { asList = true })
+            Spacer(Modifier.weight(1f))
+            Text(
+                stringResource(R.string.overview_all_groups), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(CircleShape).pressable(onOpenAll).padding(horizontal = 6.dp, vertical = 6.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftChip("${stringResource(R.string.filter_all)} · ${groups.size}", status == null, onClick = { status = null })
+            listOf("running" to R.string.group_running, "open" to R.string.group_open, "closed" to R.string.group_closed).forEach { (s, label) ->
+                SoftChip("${stringResource(label)} · ${groups.count { it.status == s }}", status == s, onClick = { status = if (status == s) null else s })
+            }
+        }
+        BentoCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+            if (rows.isEmpty()) {
+                Muted(stringResource(R.string.overview_none))
+            } else if (asList) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    rows.forEach { g -> OverviewListRow(g) { onOpenGroup(g) } }
+                }
+            } else {
+                OverviewTimeline(rows, months, start, end, span, today, shown, shift,
+                    onShift = { shift += it; picked = null }, onToday = { shift = 0; picked = null },
+                    onPick = { g, p -> picked = "${g.companyId}-${p.id}" }, onOpenGroup = onOpenGroup)
+            }
+        }
+        if (!asList && shown != null) OverviewProjectPanel(shown.first, shown.second, today, onOpenGroup, onOpenProject)
+        else if (!asList && rows.any { it.timeline.isNotEmpty() }) Muted(stringResource(R.string.overview_tap_bar))
+    }
+}
+
+@Composable
+private fun OverviewTimeline(
+    rows: List<GroupRow>,
+    months: List<YearMonth>,
+    start: LocalDate,
+    end: LocalDate,
+    span: Float,
+    today: LocalDate,
+    shown: Pair<GroupRow, GroupProjectLine>?,
+    shift: Int,
+    onShift: (Int) -> Unit,
+    onToday: () -> Unit,
+    onPick: (GroupRow, GroupProjectLine) -> Unit,
+    onOpenGroup: (GroupRow) -> Unit,
+) {
+    val labelWidth = 64.dp
+    val monthName = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.getDefault())
+    // The months shown, with arrows to go back or ahead and a "Today" button once moved.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(Pastel.Neutral.bg.copy(alpha = 0.6f)).pressable { onShift(-3) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.overview_earlier), tint = Ims.Ink, modifier = Modifier.size(20.dp))
+        }
+        Text(
+            "${months.first().format(monthName)} – ${months.last().format(monthName)}",
+            style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (shift != 0) {
+            Text(
+                stringResource(R.string.overview_today), style = MaterialTheme.typography.labelMedium, color = Ims.Ink, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(CircleShape).background(Ims.LimeSoft).pressable(onToday).padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Box(Modifier.size(32.dp).clip(CircleShape).background(Pastel.Neutral.bg.copy(alpha = 0.6f)).pressable { onShift(3) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.ChevronRight, stringResource(R.string.overview_later), tint = Ims.Ink, modifier = Modifier.size(20.dp))
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    val thisMonth = YearMonth.from(today)
+    Row {
+        Spacer(Modifier.width(labelWidth))
+        months.forEach { m ->
+            Text(
+                m.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+                style = MaterialTheme.typography.labelSmall, color = if (m == thisMonth) Ims.Ink else Ims.TextMuted,
+                fontWeight = if (m == thisMonth) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1,
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    val todayAt = if (today.isBefore(start) || today.isAfter(end)) null else ChronoUnit.DAYS.between(start, today).toFloat() / span
+    rows.forEach { g ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The group's name opens the group.
+            Column(Modifier.width(labelWidth).clip(RoundedCornerShape(8.dp)).pressable { onOpenGroup(g) }.padding(end = 4.dp)) {
+                Text(g.code.ifBlank { g.name }, style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.group_members_count, g.activeMembers), fontSize = 10.sp, color = Ims.TextMuted, maxLines = 1)
+            }
+            Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(9.dp)).background(Pastel.Neutral.bg.copy(alpha = 0.5f))) {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val w = maxWidth
+                    val inWindow = g.timeline.mapNotNull { projectSpan(g, it) }.any { (s, e) -> !(e.isBefore(start) || s.isAfter(end)) }
+                    if (!inWindow) {
+                        // A row with nothing in these months says why; tapping it opens the group.
+                        val lastEnd = g.timeline.mapNotNull { it.endDate?.take(10) }.maxOrNull()
+                        val why = when {
+                            g.status == "open" -> stringResource(R.string.overview_taking_money, Money.short(g.activeDeposits, g.currency))
+                            lastEnd == null -> stringResource(R.string.timeline_no_project)
+                            else -> stringResource(R.string.timeline_last_ended, lastEnd)
+                        }
+                        Text(
+                            why, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxSize().pressable { onOpenGroup(g) }.padding(horizontal = 8.dp).wrapContentHeight(Alignment.CenterVertically),
+                        )
+                    }
+                    g.timeline.forEach { p ->
+                        val (s, e) = projectSpan(g, p) ?: return@forEach
+                        if (e.isBefore(start) || s.isAfter(end)) return@forEach
+                        val from = ChronoUnit.DAYS.between(start, maxOf(s, start)).toFloat() / span
+                        val to = (ChronoUnit.DAYS.between(start, minOf(e, end)).toFloat() + 1f) / span
+                        val isShown = shown != null && shown.first.companyId == g.companyId && shown.second.id == p.id
+                        Box(
+                            Modifier.padding(start = w * from).width((w * (to - from) - 2.dp).coerceAtLeast(10.dp)).fillMaxHeight()
+                                .clip(RoundedCornerShape(8.dp)).background(projectTone(p.status))
+                                .then(if (isShown) Modifier.border(2.dp, Ims.Ink, RoundedCornerShape(8.dp)) else Modifier)
+                                .pressable { onPick(g, p) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("P${p.sequence ?: ""}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+                        }
+                    }
+                    // Today, as a thin line through every row.
+                    if (todayAt != null && inWindow) Box(Modifier.padding(start = w * todayAt).width(2.dp).fillMaxHeight().background(Ims.Ink.copy(alpha = 0.55f)))
+                }
+            }
+        }
+    }
+    if (rows.none { g -> g.timeline.any { ovDay(it.startDate) != null } }) Muted(stringResource(R.string.groups_timeline_empty))
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        LegendDot(Ims.Lime, stringResource(R.string.proj_running))
+        LegendDot(Pastel.Amber.bg, stringResource(R.string.proj_open))
+        LegendDot(Color(0xFFE3E8DA), stringResource(R.string.proj_finished))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(2.dp).height(12.dp).background(Ims.Ink.copy(alpha = 0.55f)))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.overview_today), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
+        }
+    }
+}
+
+/** The tapped project: dates, days left, the money in it, and buttons to the project and its group. */
+@Composable
+private fun OverviewProjectPanel(g: GroupRow, p: GroupProjectLine, today: LocalDate, onOpenGroup: (GroupRow) -> Unit, onOpenProject: (GroupRow, GroupProjectLine) -> Unit) {
+    val dateText = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault())
+    val (s, e) = projectSpan(g, p) ?: (null to null)
+    BentoCard(Modifier.fillMaxWidth(), onClick = { onOpenProject(g, p) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOf("${g.code.ifBlank { g.name }} · P${p.sequence ?: ""}", p.code).filter { it.isNotBlank() }.distinct().joinToString(" — "),
+                    style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (g.name.isNotBlank() && g.name != g.code) Muted(g.name, maxLines = 1)
+            }
+            projectPill(p.status)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (s != null && e != null) {
+            val left = if (p.status == "running" || p.status == "open") maxOf(0L, ChronoUnit.DAYS.between(today, e)) else null
+            Muted(listOfNotNull("${s.format(dateText)} → ${e.format(dateText)}", left?.let { stringResource(R.string.days_left, it.toInt()) }).joinToString(" · "), maxLines = 1)
+            Spacer(Modifier.height(8.dp))
+        }
+        Text(Money.full((amount(p.invested) + amount(p.companyContribution)).toPlainString(), g.currency), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+        Spacer(Modifier.height(6.dp))
+        SplitBar(amount(p.invested), amount(p.companyContribution))
+        Spacer(Modifier.height(6.dp))
+        RingLegend(p.invested, p.companyContribution, g.currency)
+        p.target?.takeIf { amount(it).signum() > 0 }?.let { Muted(stringResource(R.string.overview_target, Money.full(it, g.currency)), maxLines = 1) }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OverviewButton(stringResource(R.string.overview_open_project), true, Modifier.weight(1f)) { onOpenProject(g, p) }
+            OverviewButton(stringResource(R.string.overview_open_group), false, Modifier.weight(1f)) { onOpenGroup(g) }
+        }
+    }
+}
+
+@Composable
+private fun OverviewButton(text: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(40.dp).clip(CircleShape).background(if (main) Ims.Lime else Color.White)
+            .border(1.dp, if (main) Ims.Lime else Pastel.Neutral.bg, CircleShape).pressable(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** One group in the Overview's List view. */
+@Composable
+private fun OverviewListRow(g: GroupRow, onOpen: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressable(onOpen).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(projectTone(g.status).copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            Text(g.code.ifBlank { g.name }.take(3), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(g.name.ifBlank { g.code }, style = MaterialTheme.typography.titleSmall, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val facts = buildList {
+                g.currentProject?.sequence?.let { add(stringResource(R.string.group_project_now, it)) }
+                daysLeft(g.currentProject?.endDate)?.let { add(stringResource(R.string.days_left, it.toInt())) }
+                add(stringResource(R.string.group_members_count, g.activeMembers))
+            }
+            Text(facts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Money.short(g.activeDeposits, g.currency), style = MaterialTheme.typography.titleSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            groupPill(g.status)
+        }
     }
 }

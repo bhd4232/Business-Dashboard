@@ -6,6 +6,7 @@ use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Models\Company;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
+use App\Services\DeliveryChallanService;
 use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -67,7 +68,7 @@ class BusinessProfile extends Page
     }
 
     /** companies.settings key of the text printed under a Delivery Challan (TradeChallanPrintController). */
-    public const CHALLAN_TERMS_SETTING = 'trade_challan_terms';
+    public const CHALLAN_TERMS_SETTING = DeliveryChallanService::CHALLAN_TERMS_SETTING;
 
     public function mount(): void
     {

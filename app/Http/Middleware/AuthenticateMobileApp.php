@@ -26,6 +26,11 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Route parameter: the side the route belongs to ("office" or "investor");
  * a token of the other side gets 403.
+ *
+ * A Manager-portal user (a Trade-only role, MobileAppStaffAccess::isManager(),
+ * docs/mobile-app/MANAGER-PORTAL-PLAN.md §2) gets 403 on every office route
+ * outside office/trade/*: the other office endpoints are not for them, even
+ * where an endpoint's own check would let a "trade.*" permission through.
  */
 class AuthenticateMobileApp
 {
@@ -81,6 +86,12 @@ class AuthenticateMobileApp
 
         if ($side !== null && $side !== $token->side) {
             return response()->json(['ok' => false, 'error' => 'wrong_side', 'message' => __('This part of the app is not for your account.')], 403);
+        }
+
+        if ($side === MobileAppToken::SIDE_OFFICE
+            && ! $request->is('api/v1/app/office/trade', 'api/v1/app/office/trade/*')
+            && $this->staffAccess->isManager($request->attributes->get('mobile_app_user'))) {
+            return response()->json(['ok' => false, 'error' => 'manager_portal_only', 'message' => __('This part of the app is not for your account.')], 403);
         }
 
         $token->touchUse($request->ip());
