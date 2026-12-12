@@ -10,6 +10,8 @@ What changed in `13_HR_MODULE_PLAN.md`:
 - Attendance now has `is_late` / `is_early_leave` flags instead of a `late` status. `leave_types` gets optional corporate-rule fields (notice days, max consecutive days, half day, document after N days, eligible after N months), all empty by default. No leave numbers were invented.
 - New "খোলা বিষয়" list: the five things management still has to decide.
 
+Follow-up the same day — decision 23: employees without a login will get one (owner: "লগইনহীন কর্মীদের জন্যও লগইন খোলা হবে"). The plan now has a "কর্মীর লগইন" section: a "open login" action on the employee, username login for people without email, an employee-only account kept out of the admin / office / trade panels (today `User::canAccessPanel()` lets any active staff account into `/admin` unless its role is Trade-only), deactivation on exit, and `EmployeeLoginTest`. New open item: how the first password reaches the employee.
+
 Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
 
 Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
