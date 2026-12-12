@@ -223,6 +223,12 @@
         font-weight: 400;
     }
 
+    /* A variable product ordered in several variations: a row per variation under the product's name. */
+    .variation-name {
+        color: #374151;
+        padding-left: 18px;
+    }
+
     .totals-wrap {
         display: flex;
         justify-content: space-between;

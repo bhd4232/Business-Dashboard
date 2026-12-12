@@ -11,6 +11,7 @@ use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
 use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
 use App\Support\Lang;
@@ -147,7 +148,8 @@ class ProductForm
                             ->label(__('Cost Price'))
                             ->numeric()
                             ->prefix('৳')
-                            ->minValue(0),
+                            ->minValue(0)
+                            ->visible(fn (): bool => User::currentCanSeeCostPrice()),
 
                         TextInput::make('sale_price')
                             ->label(__('Sale Price'))
@@ -351,7 +353,8 @@ class ProductForm
                                     ->label(__('Cost Price'))
                                     ->numeric()
                                     ->prefix('৳')
-                                    ->minValue(0),
+                                    ->minValue(0)
+                                    ->visible(fn (): bool => User::currentCanSeeCostPrice()),
                                 TextInput::make('stock')
                                     ->label(__('Stock'))
                                     ->integer()

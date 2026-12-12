@@ -78,6 +78,7 @@ class ProductsTable
                 TextColumn::make('cost_price')
                     ->label(__('Cost Price'))
                     ->moneyWithoutTrailingZeroes('BDT')
+                    ->visible(fn (): bool => \App\Models\User::currentCanSeeCostPrice())
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('stock')

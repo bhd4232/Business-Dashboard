@@ -16,10 +16,11 @@
                     <td style="width: 92pt; text-align: right; padding-right: 12pt; vertical-align: middle; color: #ffffff; font-weight: bold; font-size: 10.5pt; {{ $spaced($head('amount'), 0.8) }}">{{ $head('amount') }}</td>
                 </tr>
                 @foreach ($card['items'] as $i => $item)
-                    @php($rowStyle = ($i % 2 === 1 ? 'background-color: #f8fafc; ' : '').'border-bottom: 1pt solid #e2e8f0; padding-top: 8pt; padding-bottom: 8pt; vertical-align: middle;')
+                    @php($kind = $item['kind'] ?? 'item')
+                    @php($rowStyle = ($i % 2 === 1 ? 'background-color: #f8fafc; ' : '').'border-bottom: 1pt solid #e2e8f0; padding-top: '.($kind === 'variation' ? '5' : '8').'pt; padding-bottom: '.($kind === 'variation' ? '5' : '8').'pt; vertical-align: middle;')
                     <tr>
-                        <td style="{{ $rowStyle }} padding-left: 12pt;">
-                            @if ($hasThumbs)
+                        <td style="{{ $rowStyle }} padding-left: {{ $kind === 'variation' ? ($hasThumbs ? 70 : 30) : 12 }}pt;">
+                            @if ($hasThumbs && $kind !== 'variation')
                                 <table>
                                     <tr>
                                         <td style="width: 58pt; vertical-align: middle;">
@@ -30,13 +31,19 @@
                                         <td class="item-name" style="vertical-align: middle;">{{ $item['name'] }}</td>
                                     </tr>
                                 </table>
+                            @elseif ($kind === 'variation')
+                                <span style="font-size: 13pt;">{{ $item['name'] }}</span>
                             @else
                                 <span class="item-name">{{ $item['name'] }}</span>
                             @endif
                         </td>
-                        <td class="muted" style="{{ $rowStyle }} text-align: right; font-size: 13pt;">{{ $item['price'] }}</td>
-                        <td style="{{ $rowStyle }} text-align: center; font-weight: bold; font-size: 14pt;">{{ $item['quantity'] }}</td>
-                        <td style="{{ $rowStyle }} text-align: right; padding-right: 12pt; font-weight: bold; font-size: 14pt;">{{ $item['amount'] }}</td>
+                        @if ($kind === 'group')
+                            <td colspan="3" style="{{ $rowStyle }}"></td>
+                        @else
+                            <td class="muted" style="{{ $rowStyle }} text-align: right; font-size: 13pt;">{{ $item['price'] }}</td>
+                            <td style="{{ $rowStyle }} text-align: center; font-weight: bold; font-size: 14pt;">{{ $item['quantity'] }}</td>
+                            <td style="{{ $rowStyle }} text-align: right; padding-right: 12pt; font-weight: bold; font-size: 14pt;">{{ $item['amount'] }}</td>
+                        @endif
                     </tr>
                 @endforeach
             </table>

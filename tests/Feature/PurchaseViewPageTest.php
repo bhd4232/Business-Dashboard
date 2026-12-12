@@ -182,4 +182,16 @@ class PurchaseViewPageTest extends TestCase
             ->assertDontSeeHtml('zz-pv-lock')
             ->assertSee('Chattogram');
     }
+
+    public function test_the_status_history_shows_the_time_in_the_company_timezone(): void
+    {
+        $this->purchase->statusTransitions()->create([
+            'company_id' => $this->purchase->company_id, 'from_status' => 'draft', 'to_status' => 'china_purchased', 'source' => 'workflow',
+        ]);
+        $this->purchase->statusTransitions()->update(['created_at' => '2026-12-07 12:28:00']);
+
+        $when = \App\Filament\Resources\Purchases\Support\PurchaseViewData::for($this->purchase->fresh())['history'][0]['when'];
+
+        $this->assertStringContainsString('18:28', $when, 'the company is on Asia/Dhaka (UTC+6)');
+    }
 }

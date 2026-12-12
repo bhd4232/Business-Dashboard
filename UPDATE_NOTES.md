@@ -174,6 +174,36 @@ Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on 
 
 Commit status: committed and pushed to `claude/trusting-ptolemy-xyfoy5` (not on `main`).
 
+## 2026-12-12 — Several variations at once; invoice and card grouped by product
+
+Owner (Bangla): adding many variations of a variable product to an order one by one is not workable; add a way to pick several at once, and show the invoice and the order summary card with the product name once and the variation names beside / under it.
+- `OrderForm::addVariationsAction()` (Items section, key `addVariations`): product select + a quantity per variation, adds ordinary order lines (merges into an existing line of the same variation). Hidden on an own-courier reseller order like the repeater.
+- `App\Support\OrderItemGroups` groups lines of one product when it has 2+ variation lines; used by `invoice.blade.php`, `OrderSummaryCardService` (`kind` = item / group / variation), the card's PDF blade, picture renderer and WhatsApp text.
+- Tests: `OrderVariationsTest` (7). Looked at the rendered summary card picture.
+- Not covered (say if wanted): the reseller portal's order form, the quotation form, the courier handover sheet and the storefront order view keep their one-line-per-variation layout.
+- Commit status: on the feature branch, not on `main` yet.
+
+## 2026-12-07 — Purchase wizard Review glitch; product create and draft-purchase stock reports
+
+Owner report (3 items). (3) Fixed: Review step showed "No supplier chosen yet": the supplier / date / number fields are now live. Test: `PurchaseCreateWizardTest::test_the_supplier_date_and_number_are_live_so_the_review_step_sees_them`.
+(2) Not reproduced: `PurchaseEditPageTest::test_saving_the_edit_page_of_an_unreceived_purchase_puts_nothing_in_stock` (new, passes) shows that saving a Draft or "Chittagong arrived" purchase adds no stock; stock movements of a purchase exist only while its status is Received, and any save in another status removes them (`PurchaseWorkflowService::sync()`). The screenshot of that purchase shows status "Chittagong arrived", so the "In transit" list tab is correct for it. Needs the purchase's real status history and `stock_movements` rows from production.
+(1) Not reproduced locally (Create Product with every field of the screenshot, with and without images, passes). The server's `storage/logs/laravel.log` is needed; this environment cannot read it.
+- Commit status: on the feature branch, not on `main` yet.
+
+## 2026-12-07 — Purchase status history time
+
+Owner (Bangla): the time in the purchase's history is not right. Cause: `PurchaseViewData` printed `created_at` in the app timezone (UTC). It now converts to the company's timezone (`Asia/Dhaka` fallback). Test: `PurchaseViewPageTest::test_the_status_history_shows_the_time_in_the_company_timezone`. Other screens that print a time by hand may have the same offset; none were changed here.
+- Commit status: on the feature branch, not on `main` yet.
+
+## 2026-12-07 — Product cost price permission
+
+Owner (Bangla): add a permission so that only people given it see a product's cost price; everyone is unticked by default and a Super Admin always sees it.
+
+- New permission `inventory.view_cost_price` ("Inventory: See product cost price", `User::CUSTOM_PERMISSION_OPTIONS`; Bangla in `lang/bn.json`). `User::canSeeCostPrice()` is true for a Super Admin or a role holding it; `User::currentCanSeeCostPrice()` is the signed-in check. No built-in role lists it.
+- Hidden without it: cost fields on `ProductForm` (saving never overwrites the stored cost), the `ProductsTable` cost column, `ProductViewData` / `view-facts.blade.php` cost and stock-value facts, the Products list Stock value card (`ProductListData`), Total Stock Value and Total Purchase Cost in `ProductStatsOverview`, the stock report's cost column and the CSV export's cost column; a CSV import by such a user keeps existing costs.
+- Not covered (asked, not changed): purchase unit costs, order item costs and profit screens. Say if those should follow the same permission.
+- Tests: `ProductCostPricePermissionTest` (6); `ProductStatsOverviewTest` now signs in as a Super Admin.
+- Commit status: on the feature branch, not on `main` yet.
 ## 2026-12-11 — PayStation's "SUCCESSFUL" is read as a paid payment
 
 Owner report (screenshot after the previous deploy): on Sumon Islam's Tk 70 payment, **Check payment and place order** now reached PayStation but answered "The gateway does not confirm this payment. The gateway reports the status "SUCCESSFUL" (Transaction found)." Rini Begum's row still shows the old "Invalid Merchant ID" text from before the header fix; it is rechecked the next time the job or the button runs.

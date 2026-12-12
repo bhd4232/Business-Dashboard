@@ -30,12 +30,15 @@ class ProductListData
             $stockValue = $simple->sum(fn (Product $product): float => (int) $product->stock * (float) $product->cost_price)
                 + $variants->sum(fn (ProductVariant $variant): float => (int) $variant->stock * $variant->effectiveCostPrice());
 
-            return [
+            $cards = [
                 ['label' => __('Total SKU'), 'value' => \App\Support\BanglaDigits::numberFormat($totalSkus), 'note' => __('Products and variants'), 'tone' => 'plain'],
                 ['label' => __('Active SKU'), 'value' => \App\Support\BanglaDigits::numberFormat($activeSkus), 'note' => __('Selling now'), 'tone' => 'ok'],
                 ['label' => __('Low stock'), 'value' => \App\Support\BanglaDigits::numberFormat($lowStock), 'note' => __('At or below reorder'), 'tone' => $lowStock > 0 ? 'bad' : 'plain'],
                 ['label' => __('Stock value'), 'value' => MoneyFormatter::screenCurrency($stockValue, 'BDT'), 'note' => __('At cost'), 'tone' => 'info'],
             ];
+
+            // The stock value is worked out from cost prices: only who may see those sees it.
+            return \App\Models\User::currentCanSeeCostPrice() ? $cards : array_slice($cards, 0, 3);
         }, []);
     }
 }

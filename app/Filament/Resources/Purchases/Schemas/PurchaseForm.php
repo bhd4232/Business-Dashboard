@@ -251,6 +251,8 @@ class PurchaseForm
             ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
             ->searchable(['name', 'phone', 'company_name'])
             ->preload()
+            // Live, so the Review step (which reads the server's copy of the form) shows the chosen supplier.
+            ->live()
             ->getOptionLabelFromRecordUsing(fn (Supplier $record): string => collect([
                 $record->name,
                 $record->phone ? "Phone: {$record->phone}" : null,

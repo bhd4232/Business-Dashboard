@@ -58,7 +58,7 @@ class StockReport extends ReportDefinition
             ReportColumn::text('category', __('Category')),
             ReportColumn::number('stock', __('Stock'))->sum(),
             ReportColumn::number('reorder', __('Reorder Level')),
-            ReportColumn::money('cost', __('Cost Price')),
+            ...(\App\Models\User::currentCanSeeCostPrice() ? [ReportColumn::money('cost', __('Cost Price'))] : []),
             ReportColumn::money('sale_price', __('Sale Price')),
         ];
     }
