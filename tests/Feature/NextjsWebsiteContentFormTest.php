@@ -54,7 +54,9 @@ class NextjsWebsiteContentFormTest extends TestCase
             ->assertSee(__('Company details'))
             ->assertSee(__('How it works'))
             ->assertSee(__('Business photos'))
-            ->assertSee(__('Warranty and support statements'));
+            ->assertSee(__('Warranty and support statements'))
+            // The last section of the tab: every section has its tab key (StorefrontSettingResource: $sectionKeys).
+            ->assertSee(__('Guest-post portal'));
 
         $blade = StorefrontSetting::query()->create(['company_id' => $this->company->getKey(), 'site_type' => StorefrontSetting::SITE_BLADE]);
 

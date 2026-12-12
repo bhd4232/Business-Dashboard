@@ -69,8 +69,10 @@ class UserTrashService
         'investor_requests' => ['decided_by'],
         'investors' => ['kyc_reviewed_by'],
         'lc_file_attachments' => ['uploaded_by'],
+        // Who contacted an unfinished form or a lead, and who keeps a staff sheet or wrote a stock-desk entry (website-admin move, step 1b).
+        'form_leads' => ['contacted_by'],
         'lead_activities' => ['user_id'],
-        'leads' => ['created_by', 'assigned_to'],
+        'leads' => ['created_by', 'assigned_to', 'last_contacted_by'],
         'media' => ['uploaded_by'],
         'meta_ad_campaigns' => ['created_by_user_id'],
         'meta_audiences' => ['created_by_user_id'],
@@ -91,6 +93,8 @@ class UserTrashService
         'reseller_balance_vouchers' => ['created_by'],
         'reseller_deposit_entries' => ['created_by'],
         'reseller_payout_requests' => ['processed_by'],
+        'staff_sheets' => ['owner_id', 'created_by', 'updated_by'],
+        'stock_movements' => ['created_by'],
         'support_messages' => ['user_id'],
         'vouchers' => ['deleted_by', 'approved_by', 'verified_by', 'submitted_by'],
     ];

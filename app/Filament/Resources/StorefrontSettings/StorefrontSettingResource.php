@@ -1587,7 +1587,11 @@ class StorefrontSettingResource extends Resource
             'nextjs_design',
             'nextjs_design',
             'nextjs_design',
-            // NextjsContentSections::sections(): company, process, closing CTA, about, photos, google, warranty.
+            // NextjsContentSections::sections(): company, company profile, process, closing CTA, about, photos, google,
+            // warranty, guest-post portal. One key per section: a section without its key falls back to "publishing" and
+            // is hidden on the Website Content tab.
+            'nextjs_content',
+            'nextjs_content',
             'nextjs_content',
             'nextjs_content',
             'nextjs_content',
