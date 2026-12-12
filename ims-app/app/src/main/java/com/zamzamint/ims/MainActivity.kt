@@ -79,6 +79,7 @@ import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WebCommentsScreen
 import com.zamzamint.ims.ui.pages.WebContentEditScreen
 import com.zamzamint.ims.ui.pages.WebContentListScreen
+import com.zamzamint.ims.ui.pages.WebProductScreen
 import com.zamzamint.ims.ui.pages.WebContentTypesScreen
 import com.zamzamint.ims.ui.pages.WebFormsScreen
 import com.zamzamint.ims.ui.pages.WebLeadScreen
@@ -284,6 +285,7 @@ private object Routes {
     const val WebStock = "web/stock"
     const val WebComments = "web/comments"
     const val WebContent = "web/content"
+    const val WebProduct = "web/products/{company}/{id}"
     const val WebContentList = "web/content/{type}"
     const val WebContentOne = "web/content/{type}/{company}/{id}"
     const val WebSettings = "web/settings"
@@ -1052,6 +1054,19 @@ fun ImsApp() {
                     onUploadPhoto = { photo -> repo.uploadProductImage(s, company, id, photo) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onOpenWebsite = if (s.sample) null else ({ nav.navigate("web/products/$company/$id") }),
+                )
+            }
+            composable(Routes.WebProduct, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                WebProductScreen(
+                    s,
+                    load = { repo.webProduct(s, company, id) },
+                    save = { body -> repo.webProductSave(s, company, id, body) },
+                    gallery = { photo, remove -> repo.webProductGallery(s, company, id, photo, remove) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.Website) {
@@ -1150,6 +1165,7 @@ fun ImsApp() {
                     onSaved = { cid, newId ->
                         if (id <= 0 && newId > 0) nav.navigate("web/content/$type/$cid/$newId") { popUpTo(Routes.WebContentOne) { inclusive = true } }
                     },
+                    inlinePicture = { cid, photo -> repo.webInlinePicture(s, type, cid, id, photo).url },
                 )
             }
             composable(Routes.WebSettings) {

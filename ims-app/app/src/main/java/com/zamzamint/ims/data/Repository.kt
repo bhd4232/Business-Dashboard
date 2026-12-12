@@ -394,6 +394,29 @@ class Repository(private val context: Context) {
         return call { it.webContentPicture(type, company, id, fields, part) }
     }
 
+    suspend fun webInlinePicture(session: Session, type: String, company: Long, id: Long, photo: Photo): WebInlinePicture {
+        noSample(session)
+        val part = MultipartBody.Part.createFormData("picture", "picture.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        return call { it.webInlinePicture(type, company, id, part) }
+    }
+
+    suspend fun webProduct(session: Session, company: Long, id: Long): WebProduct {
+        noSample(session); return call { it.webProduct(company, id) }
+    }
+
+    suspend fun webProductSave(session: Session, company: Long, id: Long, body: JsonObject): WebProduct {
+        noSample(session); return call { it.webProductUpdate(company, id, body) }
+    }
+
+    /** Adds a gallery picture, or removes the one at [remove] (its stored path). */
+    suspend fun webProductGallery(session: Session, company: Long, id: Long, photo: Photo?, remove: String? = null): WebProduct {
+        noSample(session)
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> { if (remove != null) put("remove", remove.toRequestBody(text)) }
+        val part = photo?.let { p -> MultipartBody.Part.createFormData("picture", "picture.jpg", p.bytes.toRequestBody(p.type.toMediaType())) }
+        return call { it.webProductGallery(company, id, fields, part) }
+    }
+
     suspend fun webContentDelete(session: Session, type: String, company: Long, id: Long, confirm: String): OkMessage {
         noSample(session); return call { it.webContentDelete(type, company, id, WebConfirmRequest(confirm)) }
     }

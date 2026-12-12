@@ -10736,5 +10736,6 @@
     "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.": "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.",
     ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.": ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.",
     "Bangla address of the old blog post": "Bangla address of the old blog post",
-    "Trustpilot": "Trustpilot"
+    "Trustpilot": "Trustpilot",
+    "A product can have at most :count gallery pictures. Remove one first.": "A product can have at most :count gallery pictures. Remove one first."
 }

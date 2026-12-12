@@ -320,3 +320,54 @@ fun JsonElement?.plain(): String = when (this) {
     is JsonPrimitive -> contentOrNull.orEmpty()
     else -> toString()
 }
+
+// ================================================================ a product's website part (websites/products/…)
+
+@Serializable
+data class WebSpec(
+    val label: String = "",
+    @SerialName("label_bn") val labelBn: String? = null,
+    val value: String = "",
+    @SerialName("value_bn") val valueBn: String? = null,
+)
+
+@Serializable
+data class WebGalleryPicture(val path: String = "", val url: String? = null)
+
+@Serializable
+data class WebProductDocument(val title: String = "", val kind: String = "")
+
+@Serializable
+data class WebProduct(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val id: Long = 0,
+    val name: String = "",
+    val slug: String? = null,
+    val brand: String? = null,
+    @SerialName("model_number") val modelNumber: String? = null,
+    @SerialName("availability_mode") val availabilityMode: String = "auto",
+    @SerialName("availability_options") val availabilityOptions: List<WebOption> = emptyList(),
+    @SerialName("show_price") val showPrice: Boolean = true,
+    @SerialName("is_preorder") val isPreorder: Boolean = false,
+    @SerialName("short_description") val shortDescription: String? = null,
+    @SerialName("short_description_bn") val shortDescriptionBn: String? = null,
+    @SerialName("lead_time") val leadTime: String? = null,
+    @SerialName("lead_time_bn") val leadTimeBn: String? = null,
+    @SerialName("moq_text") val moqText: String? = null,
+    @SerialName("moq_text_bn") val moqTextBn: String? = null,
+    @SerialName("meta_title") val metaTitle: String? = null,
+    @SerialName("meta_title_bn") val metaTitleBn: String? = null,
+    @SerialName("meta_description") val metaDescription: String? = null,
+    @SerialName("meta_description_bn") val metaDescriptionBn: String? = null,
+    val specs: List<WebSpec> = emptyList(),
+    val gallery: List<WebGalleryPicture> = emptyList(),
+    @SerialName("max_gallery") val maxGallery: Int = 10,
+    val documents: List<WebProductDocument> = emptyList(),
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    val message: String? = null,
+)
+
+/** The address of a picture put inside a blog article (websites/content/blog_posts/…/inline-picture). */
+@Serializable
+data class WebInlinePicture(val url: String = "", val message: String? = null)

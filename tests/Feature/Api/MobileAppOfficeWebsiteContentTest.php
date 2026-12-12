@@ -167,6 +167,16 @@ class MobileAppOfficeWebsiteContentTest extends TestCase
         $this->postJson(self::BASE.'content/blog_posts/'.$this->company->id.'/'.$post['id'].'/picture', ['field' => 'cover_image', 'remove' => true], $writer)
             ->assertOk();
         $this->assertNull($this->inCompany(fn () => StorefrontBlogPost::query()->find($post['id']))->cover_image);
+
+        // A picture inside the article: stored, and its address sent back for the Markdown text.
+        $url = $this->post(self::BASE.'content/blog_posts/'.$this->company->id.'/'.$post['id'].'/inline-picture', [
+            'picture' => UploadedFile::fake()->image('inside.jpg', 600, 400),
+        ], $writer + ['Accept' => 'application/json'])
+            ->assertOk()
+            ->json('url');
+        $this->assertStringContainsString('storefront/blog/inline', (string) $url);
+        $this->post(self::BASE.'content/faqs/'.$this->company->id.'/'.$post['id'].'/inline-picture', ['picture' => UploadedFile::fake()->image('x.jpg')], $writer + ['Accept' => 'application/json'])
+            ->assertNotFound();
     }
 
     public function test_a_redirect_follows_the_webs_address_rules(): void

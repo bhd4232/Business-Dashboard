@@ -1527,6 +1527,25 @@ interface ImsApi {
         @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part picture: MultipartBody.Part?,
     ): WebContentItemResponse
 
+    @Multipart
+    @POST("api/v1/app/office/websites/content/{type}/{company}/{id}/inline-picture")
+    suspend fun webInlinePicture(
+        @Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long, @Part picture: MultipartBody.Part,
+    ): WebInlinePicture
+
+    @GET("api/v1/app/office/websites/products/{company}/{id}")
+    suspend fun webProduct(@Path("company") company: Long, @Path("id") id: Long): WebProduct
+
+    @PATCH("api/v1/app/office/websites/products/{company}/{id}")
+    suspend fun webProductUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: JsonObject): WebProduct
+
+    @Multipart
+    @POST("api/v1/app/office/websites/products/{company}/{id}/gallery")
+    suspend fun webProductGallery(
+        @Path("company") company: Long, @Path("id") id: Long,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part picture: MultipartBody.Part?,
+    ): WebProduct
+
     @HTTP(method = "DELETE", path = "api/v1/app/office/websites/content/{type}/{company}/{id}", hasBody = true)
     suspend fun webContentDelete(@Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long, @Body body: WebConfirmRequest): OkMessage
 

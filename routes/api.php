@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteStaffController as MobileAppOfficeWebsiteStaffController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteContentController as MobileAppOfficeWebsiteContentController;
+use App\Http\Controllers\Api\MobileApp\OfficeWebsiteProductController as MobileAppOfficeWebsiteProductController;
 use App\Http\Controllers\Api\MobileApp\OfficeStaffSheetController as MobileAppOfficeStaffSheetController;
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
@@ -238,6 +239,10 @@ Route::prefix('v1/app')
                 Route::post('content/{type}/{company}', [MobileAppOfficeWebsiteContentController::class, 'store'])->where('type', '[a-z_]+')->whereNumber('company')->middleware('throttle:30,1');
                 Route::patch('content/{type}/{company}/{id}', [MobileAppOfficeWebsiteContentController::class, 'update'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:30,1');
                 Route::post('content/{type}/{company}/{id}/picture', [MobileAppOfficeWebsiteContentController::class, 'picture'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:20,1');
+                Route::post('content/{type}/{company}/{id}/inline-picture', [MobileAppOfficeWebsiteContentController::class, 'inlinePicture'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:20,1');
+                Route::get('products/{company}/{product}', [MobileAppOfficeWebsiteProductController::class, 'show'])->whereNumber(['company', 'product']);
+                Route::patch('products/{company}/{product}', [MobileAppOfficeWebsiteProductController::class, 'update'])->whereNumber(['company', 'product'])->middleware('throttle:30,1');
+                Route::post('products/{company}/{product}/gallery', [MobileAppOfficeWebsiteProductController::class, 'gallery'])->whereNumber(['company', 'product'])->middleware('throttle:20,1');
                 Route::delete('content/{type}/{company}/{id}', [MobileAppOfficeWebsiteContentController::class, 'destroy'])->where('type', '[a-z_]+')->whereNumber(['company', 'id'])->middleware('throttle:20,1');
                 Route::get('settings/{company}', [MobileAppOfficeWebsiteContentController::class, 'settings'])->whereNumber('company');
                 Route::patch('settings/{company}', [MobileAppOfficeWebsiteContentController::class, 'updateSettings'])->whereNumber('company')->middleware('throttle:20,1');

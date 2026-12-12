@@ -1,12 +1,24 @@
 # Update Notes
 
-## 2026-12-12 (latest) — The open owner questions answered from the two website repositories
+## 2026-12-12 (latest) — The app's three website controls: products, blog posts, leads
+
+- **Reason:** owner: the app must control product upload / product control, blog posts, and leads or contact-page messages; nothing else of the websites is needed for now.
+- **What:** server `Api\MobileApp\OfficeWebsiteProductController` (website part of a product: GET / PATCH, gallery add / remove, specs replaced as a whole) and `OfficeWebsiteContentController@inlinePicture` (a picture inside a blog article); 4 routes in `routes/api.php`. App: `ui/pages/WebsiteProductScreen.kt` (new), the *Website* button on the product page, `ArticleField` (Markdown toolbar + picture) in `WebsiteWorkScreens.kt`, `WebTool` with *Products* / *Blog posts* / *Leads* first and the rest under *More website tools*, DTOs in `data/WebsiteWork.kt`, 4 calls in `Api.kt` / `Repository.kt`, 39 strings (EN + BN).
+- **Already there, not changed:** contact-page and quote messages of both sites arrive as website leads (`POST /api/v1/storefront/quote-requests`, Noor's contact form and Tasneem's `/api/quote`), with the CRM bell and a phone notification; the app's Leads tool lists them. Tasneem's site writes to the ERP only after step 2c part 2.
+- **Choices the owner may want to change:** gallery pictures are listed by number with a *View* link (the app has no picture loader yet); download files (datasheets) are shown but added on the web; the product's name, prices, stock, main picture and description stay on the product page.
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeWebsiteProductController.php`, `app/Http/Controllers/Api/MobileApp/OfficeWebsiteContentController.php`, `routes/api.php`, `tests/Feature/Api/MobileAppOfficeWebsiteProductTest.php`, `tests/Feature/Api/MobileAppOfficeWebsiteContentTest.php`, `ims-app/.../ui/pages/WebsiteProductScreen.kt`, `.../ui/pages/WebsiteWorkScreens.kt`, `.../ui/pages/ProductsScreens.kt`, `.../MainActivity.kt`, `.../data/{WebsiteWork,Api,Repository}.kt`, `res/values*/strings.xml`, `docs/mobile-app/{CONTEXT,TRD}.md`, `docs/codebase-map/api-integrations.md`.
+- **Verification:** `MobileAppOfficeWebsite*` 25 passed; `./gradlew :app:compileDebugKotlin` and `:app:assembleDebug` pass. **Not checked on a phone.**
+- **Needs Bangla review:** the 39 new `web_*` / `webp_*` strings in `values-bn/strings.xml`; "A product can have at most :count gallery pictures. Remove one first." (`lang/bn.json`).
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — The open owner questions answered from the two website repositories
 
 - **Reason:** owner: answer the open questions by reading the two website repositories instead of asking. Answers with file references: `docs/website-admin-move/tasneem-mapping.md` → "Owner questions — answered from the website code".
 - **What changed:** new `storefront_settings.stock_out_on_request` (migration `2026_12_12_100000`), the switch in Storefront Settings (Next.js), `Product::scopeListedOnWebsite($keepSoldOut)`, `StorefrontCatalogService::soldOutOnRequest()` / `availabilityFor()` (a sold-out product that follows the stock is sent as `availability: on_request`); the Noor import turns the switch on once (`SiteSettingImporter::fillSoldOut`); `trustpilot` in `StorefrontSetting::SOCIAL_PLATFORMS` (the Blade footer shows the default globe icon for it) and the Tasneem `CompanyImporter` imports the link; the Tasneem `RedirectImporter` makes `/blog/<slug_bn>` → `/blog/<slug>` redirects; the blog note now speaks of categories only.
 - **Still for the owner:** affiliates for Tasneem (dropped for Noor on 2026-11-22; the Tasneem program is hand-kept, no click tracking), building the e-mail customer accounts with approval (the website's way, kept), a blog category in the ERP, and the push of the Noor Solar Next.js fix to `main`.
 - **Important files:** `app/Services/StorefrontCatalogService.php`, `app/Models/Product.php`, `app/Models/StorefrontSetting.php`, `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, `app/Services/NoorImport/Importers/SiteSettingImporter.php`, `app/Services/TasneemImport/Importers/{CompanyImporter,RedirectImporter,BlogImporter}.php`, the migration, `docs/website-admin-move/{tasneem-mapping,PLAN}.md`.
-- **Verification:** `StorefrontApiProductWebsiteFieldsTest`, `NoorImport*`, `TasneemImportTest`, `TranslationParity`, `InfoTip*`, `StorefrontSetting*`: 329 passed after the fixes (one expected count in `TasneemImportTest` updated: the redirect part now also makes the Bangla blog redirect).
+- **Verification:** `StorefrontApiProductWebsiteFieldsTest`, `NoorImport*`, `TasneemImportTest`, `TranslationParity`, `InfoTip*`, `StorefrontSetting*`: 329 passed after the fixes (one expected count in `TasneemImportTest` updated: the redirect part now also makes the Bangla blog redirect). Full suite: 5960 passed, 2 skipped, 0 failed (1425 s).
 - **Needs Bangla review:** "Show sold-out products as \"On request\"" and its ⓘ text, ":count posts had a blog category; …", "Bangla address of the old blog post".
 
 Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).

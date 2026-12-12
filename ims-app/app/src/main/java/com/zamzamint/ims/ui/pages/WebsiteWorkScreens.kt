@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Comment
 import androidx.compose.material.icons.rounded.ContactPhone
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Warning
@@ -60,7 +61,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
@@ -137,9 +140,14 @@ import kotlinx.serialization.json.put
 
 // ================================================================ the tools on the Website page
 
-/** The website tools, each shown only to someone with the web's permission for it. */
-enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel) {
-    Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Lime),
+/**
+ * The website tools, each shown only to someone with the web's permission for it. The owner's three main ones
+ * (2026-12-12: products, blog posts, and the leads / contact messages) come first; the rest sit under "More".
+ */
+enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel, val main: Boolean = false) {
+    Products("products", R.string.web_products, Icons.Rounded.Inventory2, Pastel.Mint, main = true),
+    Blog("web/content/blog_posts", R.string.web_blog, Icons.Rounded.Article, Pastel.Lavender, main = true),
+    Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Lime, main = true),
     Forms("web/forms", R.string.web_forms, Icons.Rounded.EditNote, Pastel.Peach),
     Stock("web/stock", R.string.web_stock, Icons.Rounded.Inventory2, Pastel.Mint),
     Comments("web/comments", R.string.web_comments, Icons.Rounded.Comment, Pastel.Sky),
@@ -149,9 +157,9 @@ enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val
 
     fun allowed(user: AppUser): Boolean = when (this) {
         Leads, Forms -> user.hasPermission("crm.view")
-        Stock -> user.hasPermission("inventory.view")
+        Products, Stock -> user.hasPermission("inventory.view")
         Comments, Settings -> user.hasPermission("settings.manage")
-        Content -> user.hasPermission("settings.manage") || user.hasPermission("website.blog")
+        Blog, Content -> user.hasPermission("settings.manage") || user.hasPermission("website.blog")
         Sheets -> user.hasPermission("sheets.use")
     }
 
@@ -163,14 +171,21 @@ enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val
 @Composable
 internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit) {
     if (tools.isEmpty()) return
-    SoftSection(stringResource(R.string.web_work))
-    tools.forEach { tool ->
+    val main = tools.filter { it.main }
+    val more = tools.filterNot { it.main }
+    var showMore by remember { mutableStateOf(false) }
+    if (main.isNotEmpty()) {
+        SoftSection(stringResource(R.string.web_work))
+        main.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
+    }
+    if (more.isNotEmpty()) {
         SoftListRow(
-            icon = tool.icon,
-            tone = tool.tone,
-            title = stringResource(tool.title),
-            onClick = { onOpen(tool) },
+            icon = Icons.Rounded.MoreHoriz,
+            tone = Pastel.Neutral,
+            title = stringResource(if (showMore) R.string.web_more_hide else R.string.web_more),
+            onClick = { showMore = !showMore },
         )
+        if (showMore) more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
     }
 }
 
@@ -848,6 +863,7 @@ fun WebContentEditScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onSaved: (Long, Long) -> Unit,
+    inlinePicture: (suspend (Long, Photo) -> String)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
     val actor = rememberActor(onSignedOut) { reload++ }
@@ -861,7 +877,7 @@ fun WebContentEditScreen(
                 EmptyBento(stringResource(R.string.empty_list), "ill_empty_box")
                 return@Loadable
             }
-            ContentForm(session, kind, company, id, loaded, actor, save, picture, delete, onBack, onSaved)
+            ContentForm(session, kind, company, id, loaded, actor, save, picture, delete, onBack, onSaved, inlinePicture)
         }
     }
     ActorError(actor)
@@ -880,6 +896,7 @@ private fun ContentForm(
     delete: suspend (Long, String) -> OkMessage,
     onBack: () -> Unit,
     onSaved: (Long, Long) -> Unit,
+    inlinePicture: (suspend (Long, Photo) -> String)?,
 ) {
     val item = loaded?.item
     val values = remember(item) { mutableStateMapOf<String, String>().apply { kind.fields.forEach { f -> put(f.name, item?.text(f.name).orEmpty()); if (f.bangla) put(f.name + "_bn", item?.text(f.name + "_bn").orEmpty()) } } }
@@ -911,7 +928,15 @@ private fun ContentForm(
             }
         }
         kind.fields.forEach { f ->
-            FieldInput(f, values, flags, editable)
+            if (kind.type == "blog_posts" && f.name == "content") {
+                // The article text is Markdown, as on the web: a small toolbar, and pictures once the post exists.
+                val up = inlinePicture
+                val upload: (suspend (Photo) -> String)? = if (up != null && item != null) { photo -> up(item.long("company_id"), photo) } else null
+                ArticleField(fieldLabel(f.name) + " *", "content", values, editable, upload)
+                ArticleField(stringResource(R.string.web_in_bangla, fieldLabel(f.name)), "content_bn", values, editable, upload)
+            } else {
+                FieldInput(f, values, flags, editable)
+            }
         }
         if (editable && kind.fields.isNotEmpty()) {
             LimeActionButton(stringResource(R.string.save), {
@@ -977,6 +1002,94 @@ private fun ContentForm(
         TypeNameDialog(item.text("title"), actor, onClose = { deleting = false }) { typed ->
             delete(item.long("company_id"), typed).message.also { deleting = false; onBack() }
         }
+    }
+}
+
+/**
+ * The blog article's text (Markdown, as the web editor writes it) with a small toolbar: heading, bold, list, link and
+ * a picture. Each button puts its mark where the cursor is. A picture is uploaded first and its address written in.
+ */
+@Composable
+private fun ArticleField(
+    label: String,
+    key: String,
+    values: MutableMap<String, String>,
+    editable: Boolean,
+    upload: (suspend (Photo) -> String)?,
+) {
+    var field by remember { mutableStateOf(TextFieldValue(values[key].orEmpty())) }
+    var picking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val unreadable = stringResource(R.string.photo_unreadable)
+    var uploadError by remember { mutableStateOf<Throwable?>(null) }
+
+    fun insert(before: String, after: String = "", lineStart: Boolean = false) {
+        val text = field.text
+        val start = field.selection.min
+        val end = field.selection.max
+        val prefix = if (lineStart && start > 0 && text[start - 1] != '\n') "\n" else ""
+        val chosen = text.substring(start, end)
+        val piece = prefix + before + chosen + after
+        val next = text.substring(0, start) + piece + text.substring(end)
+        val cursor = start + prefix.length + before.length + chosen.length
+        field = TextFieldValue(next, TextRange(cursor))
+        values[key] = next
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (editable) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SoftChip(stringResource(R.string.web_md_heading), false, { insert("## ", lineStart = true) })
+                SoftChip(stringResource(R.string.web_md_bold), false, { insert("**", "**") })
+                SoftChip(stringResource(R.string.web_md_list), false, { insert("- ", lineStart = true) })
+                SoftChip(stringResource(R.string.web_md_link), false, { insert("[", "](https://)") })
+                if (upload != null) SoftChip(stringResource(R.string.web_md_picture), false, { picking = true })
+            }
+        }
+        OutlinedTextField(
+            value = field,
+            onValueChange = { field = it; values[key] = it.text },
+            label = { Text(label) },
+            enabled = editable,
+            minLines = 8,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    if (picking && upload != null) {
+        val photos = remember { mutableStateListOf<Uri>() }
+        AlertDialog(
+            onDismissRequest = { if (!busy) picking = false },
+            title = { Text(stringResource(R.string.web_md_picture)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PhotoPicker(photos = photos, max = 1, enabled = !busy)
+                    uploadError?.let { Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = Ims.Red) }
+                }
+            },
+            confirmButton = {
+                DialogButtons(busy, stringResource(R.string.web_md_insert), okEnabled = photos.isNotEmpty()) {
+                    scope.launch {
+                        busy = true
+                        uploadError = null
+                        val read = readPhotos(context, photos.toList())?.firstOrNull()
+                        if (read == null) {
+                            Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                        } else {
+                            runCatching { upload(read) }
+                                .onSuccess { url -> insert("![]($url)", lineStart = true); picking = false }
+                                .onFailure { e -> uploadError = e }
+                        }
+                        busy = false
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            containerColor = Ims.Surface,
+        )
     }
 }
 

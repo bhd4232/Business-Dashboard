@@ -10736,5 +10736,6 @@
     "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.": "ডিফল্টে বন্ধ: যে পণ্য স্টক অনুসরণ করে, স্টক শেষ হলে সেটি ওয়েবসাইট থেকে লুকিয়ে যায়। কোটেশনে বিক্রি করা সাইটের জন্য চালু করুন: পণ্যটি \"অনুরোধে পাওয়া যায়\" লেবেল নিয়ে ওয়েবসাইটে থাকবে এবং ভিজিটর তখনও কোটেশন চাইতে পারবেন। স্টক না থাকা পর্যন্ত এটি কার্টে যোগ করা যাবে না।",
     ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.": ":countটি পোস্টে ব্লগ ক্যাটাগরি ছিল; ERP ব্লগে এখনও ক্যাটাগরি নেই, তাই সেগুলো রাখা হয়নি।",
     "Bangla address of the old blog post": "পুরোনো ব্লগ পোস্টের বাংলা ঠিকানা",
-    "Trustpilot": "Trustpilot"
+    "Trustpilot": "Trustpilot",
+    "A product can have at most :count gallery pictures. Remove one first.": "একটি পণ্যে সর্বোচ্চ :countটি গ্যালারি ছবি রাখা যায়। আগে একটি সরিয়ে ফেলুন।"
 }

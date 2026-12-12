@@ -194,6 +194,7 @@ fun ProductDetailScreen(
     onUploadPhoto: suspend (Photo) -> ProductDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    onOpenWebsite: (() -> Unit)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf<ProductDetail?>(null) }
@@ -253,6 +254,10 @@ fun ProductDetailScreen(
                         LimeActionButton(stringResource(R.string.product_edit_btn), { showEdit = true }, Modifier.weight(1f))
                         LimeActionButton(stringResource(R.string.product_photo_btn), { showPhoto = true }, Modifier.weight(1f))
                     }
+                }
+                // The website part (specs, gallery, availability, show price, SEO) on its own page.
+                onOpenWebsite?.let { open ->
+                    LimeActionButton(stringResource(R.string.webp_open), open, Modifier.fillMaxWidth())
                 }
                 Spacer(Modifier.height(16.dp))
             }

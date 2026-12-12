@@ -254,6 +254,36 @@ class OfficeWebsiteContentController extends Controller
         });
     }
 
+    /**
+     * A picture to put inside a blog article's text: stored next to the covers, and its address sent back so the app
+     * writes it into the Markdown text (as the web editor's picture button does). Only for blog posts.
+     */
+    public function inlinePicture(Request $request, string $type, int $company, int $id): JsonResponse
+    {
+        if ($type !== 'blog_posts') {
+            return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+        }
+
+        return $this->withRecord($request, $type, $company, $id, function (Company $company, array $definition, Model $record) use ($request): JsonResponse {
+            if (! $this->canEdit($definition, $record)) {
+                return $this->forbidden();
+            }
+
+            $request->validate(['picture' => ['required', 'image', 'max:'.self::PICTURE_MAX_KB]]);
+
+            $path = $request->file('picture')->store(
+                CompanyMedia::publicDirectory($definition['area'].'/inline', $record),
+                CompanyMedia::publicDiskName(),
+            );
+
+            if (! is_string($path) || $path === '') {
+                return $this->refused(__('The picture could not be saved. Please try again.'));
+            }
+
+            return response()->json(['ok' => true, 'message' => __('Picture saved.'), 'url' => $this->pictureUrl($path, $record)]);
+        });
+    }
+
     public function destroy(Request $request, string $type, int $company, int $id): JsonResponse
     {
         return $this->withRecord($request, $type, $company, $id, function (Company $company, array $definition, Model $record) use ($request): JsonResponse {
