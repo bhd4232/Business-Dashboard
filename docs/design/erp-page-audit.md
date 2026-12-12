@@ -239,6 +239,17 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-12 — Logs desktop lists compacted.** Owner feedback on the
+  Settings/System batch: the eight log tabs kept the old airy desktop grid. All
+  tabs now share dense 38–56px rows with a 1.75rem identity tile, hairline
+  separators, dotted status chips, compact `d M, H:i` dates and one-line
+  truncated reasons/errors with the full text in the tooltip. SMS and Email start
+  on the time + result, Audit on the date + action, Meta events and the two
+  Courier logs keep their record identity, and Deploy errors / Mobile crashes
+  fold the date, app version and device into the identity description. The empty
+  state and the warning banner are shorter; phone cards, filters, search, sort,
+  permissions, actions and stored values are unchanged. Notes and screenshots:
+  `docs/design/settings-system-pilot/`.
 - **2026-12-12 — Settings/System batch.** The last 25 admin pages joined the
   quiet surface. Every Settings page opens on an identity band (icon, eyebrow,
   title, one-line description, live status chips); sections are warm cards and

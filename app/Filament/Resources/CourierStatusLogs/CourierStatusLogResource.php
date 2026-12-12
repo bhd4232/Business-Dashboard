@@ -41,6 +41,12 @@ class CourierStatusLogResource extends Resource
         };
 
         return $table->defaultSort('created_at', 'desc')->columns([
+            TextColumn::make('summary')
+                ->label(__('Courier status'))
+                ->state(fn (CourierStatusLog $record): string => self::summaryHtml($record))
+                ->html()
+                ->visibleFrom('md')
+                ->hiddenFrom('xl'),
             TextColumn::make('booking.tracking_id')
                 ->label(__('Tracking ID'))
                 ->searchable(['booking.tracking_id', 'booking.order.order_number'])
@@ -49,33 +55,57 @@ class CourierStatusLogResource extends Resource
                 ->copyable()
                 ->description(fn (CourierStatusLog $record): string => $record->booking?->order?->order_number
                     ? __('Invoice').' '.$record->booking->order->order_number
-                    : __('No invoice')),
+                    : __('No invoice'))
+                ->visibleFrom('xl'),
             TextColumn::make('from_status')
                 ->label(__('From'))
                 ->placeholder(__('New'))
                 ->badge()
                 ->formatStateUsing($statusLabel)
-                ->color($statusColor),
+                ->color($statusColor)
+                ->visibleFrom('xl'),
             TextColumn::make('to_status')
                 ->label(__('To'))
                 ->badge()
                 ->formatStateUsing($statusLabel)
-                ->color($statusColor),
+                ->color($statusColor)
+                ->visibleFrom('xl'),
             TextColumn::make('note')
                 ->limit(40)
+                ->tooltip(fn (CourierStatusLog $record): ?string => $record->note)
                 ->placeholder('—')
-                ->wrap()
-                ->toggleable(),
+                ->toggleable()
+                ->visibleFrom('xl'),
             TextColumn::make('creator.name')
                 ->label(__('Changed by'))
                 ->placeholder(__('System'))
-                ->description(fn (CourierStatusLog $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: ''),
+                ->description(fn (CourierStatusLog $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: '')
+                ->visibleFrom('xl'),
             ViewColumn::make('phone_card')
                 ->view('filament.courier.status-log-card')
                 ->label('')
-                ->hiddenFrom('lg')
+                ->hiddenFrom('md')
                 ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('to_status')->options(Lang::map(CourierBooking::STATUSES))]);
+    }
+
+    /** The narrow layout between the phone card and the full 1280px table. */
+    public static function summaryHtml(CourierStatusLog $record): string
+    {
+        $label = fn (?string $status): string => $status
+            ? __(Lang::map(CourierBooking::STATUSES)[$status] ?? str($status)->headline()->toString())
+            : __('New');
+
+        return '<div class="space-y-1" style="min-width: 16rem">'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([
+                $record->booking?->order?->order_number ?: __('No invoice'),
+                $record->created_at?->localFormat('d M, H:i'),
+                $record->creator?->name ?: __('System'),
+            ])->filter()->implode(' · ')).'</div>'
+            .'<div class="font-semibold">'.e($record->booking?->tracking_id ?: __('No tracking ID')).'</div>'
+            .'<div class="text-sm whitespace-normal break-words">'.e($label($record->from_status).' → '.$label($record->to_status)).'</div>'
+            .(filled($record->note) ? '<div class="text-sm whitespace-normal break-words">'.e($record->note).'</div>' : '')
+            .'</div>';
     }
 
     public static function canViewAny(): bool

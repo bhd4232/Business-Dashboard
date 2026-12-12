@@ -31749,6 +31749,120 @@ a.zz-ai-tool-card:hover {
     gap: 0.25rem;
 }
 
+/* Settings → Logs, desktop (owner feedback 2026-12-12): the eight log tabs
+   were still the old airy grid. A log is a read-only ledger, so a row is one
+   dense line (two when it carries a description): a 1.75rem identity tile,
+   hairline separators, compact chips and a shorter empty state. The phone
+   cards built below keep their own spacing. */
+.zz-set-page .zz-log-table .fi-ta-text {
+    padding: 0;
+}
+
+.zz-set-page .zz-log-table .fi-ta-row > td {
+    padding-block: 0.42rem;
+    padding-inline: 0.875rem;
+    border-bottom: 1px solid var(--ol-line2);
+    vertical-align: middle;
+}
+
+.zz-set-page .zz-log-table .fi-ta-row:last-child > td {
+    border-bottom: 0;
+}
+
+.zz-set-page .zz-log-table .fi-ta-table th {
+    padding-block: 0.5rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-text-item {
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-text-description {
+    margin-top: 0.02rem;
+    font-size: 0.68rem;
+    line-height: 1.1rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-cell .fi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.67rem;
+    font-weight: 650;
+    line-height: 1rem;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-set-page .zz-log-table .fi-ta-cell .fi-badge::before {
+    content: "";
+    flex: none;
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.zz-set-page .zz-log-table .fi-ta-cell.zz-identity-cell .fi-ta-text {
+    position: relative;
+    padding-left: 2.4rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-cell.zz-identity-cell .fi-copyable > svg:first-child,
+.zz-set-page .zz-log-table .fi-ta-cell.zz-identity-cell .fi-ta-text-item > svg:first-child {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0.4rem;
+    border-radius: 0.55rem;
+    background: var(--ol-head);
+    color: var(--ol-accent);
+    box-shadow: inset 0 0 0 1px var(--ol-line2);
+    transform: translateY(-50%);
+}
+
+.dark .zz-set-page .zz-log-table .fi-ta-cell.zz-identity-cell .fi-copyable > svg:first-child,
+.dark .zz-set-page .zz-log-table .fi-ta-cell.zz-identity-cell .fi-ta-text-item > svg:first-child {
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: none;
+}
+
+.zz-set-page .zz-log-table .fi-ta-empty-state {
+    padding: 2rem 1rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-empty-state-icon-bg {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.zz-set-page .zz-log-table .fi-ta-empty-state-heading {
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.zz-set-page .zz-log-table .zz-log-notice {
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.6rem;
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
+/* At 1280–1365px the Meta ledger still has to fit the expanded sidebar; the
+   sent time is already in the event description, so it waits for 1366px. */
+@media (max-width: 1365.98px) {
+    .zz-set-page .zz-log-table.zz-log-meta_events .fi-ta-header-cell-sent-at,
+    .zz-set-page .zz-log-table.zz-log-meta_events .fi-ta-cell-sent-at {
+        display: none !important;
+    }
+}
+
 @media (max-width: 1279.98px) {
     .zz-set-body.has-rail {
         grid-template-columns: minmax(0, 1fr);

@@ -36,6 +36,11 @@ class StorefrontMetaEventResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
+                TextColumn::make('summary')
+                    ->label(__('Meta events'))
+                    ->state(fn (StorefrontMetaEvent $record): string => self::summaryHtml($record))
+                    ->html()
+                    ->hiddenFrom('xl'),
                 TextColumn::make('event_name')
                     ->label(__('Event'))
                     ->icon(Heroicon::OutlinedSignal)
@@ -44,7 +49,8 @@ class StorefrontMetaEventResource extends Resource
                     ->description(fn (StorefrontMetaEvent $record): string => collect([
                         $record->created_at?->localFormat('d M Y, H:i'),
                         $record->order?->order_number ? __('Order').' '.$record->order->order_number : null,
-                    ])->filter()->implode(' · ')),
+                    ])->filter()->implode(' · '))
+                    ->visibleFrom('xl'),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
@@ -56,38 +62,48 @@ class StorefrontMetaEventResource extends Resource
                         StorefrontMetaEvent::STATUS_SENT => 'success',
                         StorefrontMetaEvent::STATUS_FAILED => 'danger',
                         default => 'warning',
-                    }),
+                    })
+                    ->visibleFrom('xl'),
                 TextColumn::make('payload_summary.value')
                     ->label(__('Value'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->visibleFrom('xl'),
                 TextColumn::make('attempts')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
                 TextColumn::make('sent_at')
                     ->label(__('Sent'))
-                    ->dateTime()
+                    ->dateTime('d M, H:i')
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
                 TextColumn::make('pixel_id')
                     ->label(__('Pixel / Dataset'))
                     ->copyable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visibleFrom('xl'),
                 TextColumn::make('event_id')
                     ->label(__('Deduplication ID'))
                     ->copyable()
                     ->searchable()
-                    ->toggleable(),
+                    ->limit(26)
+                    ->tooltip(fn (StorefrontMetaEvent $record): ?string => $record->event_id)
+                    ->toggleable()
+                    ->visibleFrom('xl'),
                 TextColumn::make('payload_summary.workflow_stage')
                     ->label(__('Workflow Stage'))
                     ->badge()
                     ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visibleFrom('xl'),
                 TextColumn::make('error')
-                    ->limit(80)
-                    ->wrap()
+                    ->limit(60)
+                    ->tooltip(fn (StorefrontMetaEvent $record): ?string => $record->error)
                     ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visibleFrom('xl'),
             ])
             ->filters([
                 SelectFilter::make('event_name')
@@ -119,6 +135,38 @@ class StorefrontMetaEventResource extends Resource
                             ->send();
                     }),
             ]);
+    }
+
+    /** The narrow layout below 1280px: event, when, and the result in one record cell. */
+    public static function summaryHtml(StorefrontMetaEvent $record): string
+    {
+        $status = match ($record->status) {
+            StorefrontMetaEvent::STATUS_SENT => __('Sent'),
+            StorefrontMetaEvent::STATUS_FAILED => __('Failed'),
+            default => __('Pending'),
+        };
+
+        $color = match ($record->status) {
+            StorefrontMetaEvent::STATUS_SENT => 'text-success-600 dark:text-success-400',
+            StorefrontMetaEvent::STATUS_FAILED => 'text-danger-600 dark:text-danger-400',
+            default => 'text-warning-600 dark:text-warning-400',
+        };
+
+        $details = collect([
+            data_get($record->payload_summary, 'value') !== null ? __('Value').' '.data_get($record->payload_summary, 'value') : null,
+            $record->attempts ? __('Attempts').' '.$record->attempts : null,
+            $record->error,
+        ])->filter()->implode(' · ');
+
+        return '<div class="space-y-1" style="min-width: 16rem">'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([
+                $record->created_at?->localFormat('d M H:i'),
+                $record->order?->order_number ? __('Order').' '.$record->order->order_number : null,
+            ])->filter()->implode(' · ')).'</div>'
+            .'<div class="font-semibold">'.e($record->event_name).'</div>'
+            .'<div class="text-sm whitespace-normal break-words"><span class="font-semibold '.$color.'">'.e($status).'</span>'
+            .($details !== '' ? ' <span class="text-gray-500 dark:text-gray-400">· '.e($details).'</span>' : '')
+            .'</div></div>';
     }
 
     public static function canViewAny(): bool

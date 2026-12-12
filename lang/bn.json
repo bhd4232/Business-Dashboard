@@ -10049,5 +10049,6 @@
     "VAPID key stored": "VAPID কী সংরক্ষিত",
     "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.": "এই ব্যবহারকারী যে রিলিজগুলো অনুমোদন করেছে সেগুলোর পরিবর্তন, সাথে প্রোডাকশন আপডেটের নিয়ম। ইনস্টল করা সংস্করণ ও এন্ডপয়েন্ট আগে দেখানো হয়; অননুমোদিত ডিপ্লয়মেন্ট অনুমোদনের অপেক্ষায় আপডেট হিসেবে দেখা যায়।",
     "date not available": "তারিখ পাওয়া যায়নি",
-    "rollback targets": "রোলব্যাক লক্ষ্য"
+    "rollback targets": "রোলব্যাক লক্ষ্য",
+    ":count log available|:count logs available": ":countটি লগ পাওয়া যাচ্ছে"
 }

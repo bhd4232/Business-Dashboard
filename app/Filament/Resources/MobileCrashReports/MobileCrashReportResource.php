@@ -94,13 +94,26 @@ class MobileCrashReportResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->label(__('Received'))->dateTime()->sortable(),
-                TextColumn::make('exception_class')->label(__('Exception'))->searchable()->badge()->color('danger'),
-                TextColumn::make('message')->limit(60)->placeholder('-'),
-                TextColumn::make('app_version_name')->label(__('App Version'))->placeholder('-')->toggleable(),
-                TextColumn::make('os_version')->label(__('Android'))->placeholder('-')->toggleable(),
-                TextColumn::make('device_model')->label(__('Device'))->placeholder('-')->toggleable(),
-                TextColumn::make('ip_address')->label(__('IP'))->placeholder('-')->toggleable(),
+                TextColumn::make('exception_class')
+                    ->label(__('Exception'))
+                    ->icon(Heroicon::OutlinedBugAnt)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->badge()
+                    ->color('danger')
+                    ->searchable()
+                    ->description(fn (MobileCrashReport $record): string => collect([
+                        $record->created_at?->localFormat('d M, H:i'),
+                        $record->app_version_name,
+                        $record->os_version ? 'Android '.$record->os_version : null,
+                        $record->device_model,
+                    ])->filter()->implode(' · ')),
+                TextColumn::make('message')
+                    ->limit(90)
+                    ->tooltip(fn (MobileCrashReport $record): ?string => $record->message)
+                    ->placeholder('-'),
+                TextColumn::make('os_version')->label(__('Android'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('device_model')->label(__('Device'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('ip_address')->label(__('IP'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([

@@ -35,45 +35,79 @@ class CourierWebhookLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
+            TextColumn::make('summary')
+                ->label(__('Courier webhooks'))
+                ->state(fn (CourierWebhookLog $record): string => self::summaryHtml($record))
+                ->html()
+                ->visibleFrom('md')
+                ->hiddenFrom('xl'),
             TextColumn::make('event')
                 ->label(__('Event'))
                 ->searchable(['event', 'delivery_id'])
                 ->icon(Heroicon::OutlinedBolt)
                 ->extraCellAttributes(['class' => 'zz-identity-cell'])
-                ->description(fn (CourierWebhookLog $record): string => trim(($record->provider?->name ?: __('No provider')).' · '.($record->delivery_id ?: __('No event ID')))),
+                ->description(fn (CourierWebhookLog $record): string => trim(($record->provider?->name ?: __('No provider')).' · '.($record->delivery_id ?: __('No event ID'))))
+                ->visibleFrom('xl'),
             TextColumn::make('status')
                 ->badge()
-                ->formatStateUsing(fn (string $state): string => match ($state) {
-                    'failed', 'rejected' => __('Failed'),
-                    'processed' => __('Processed'),
-                    'ignored' => __('Ignored'),
-                    default => __('Pending'),
-                })
+                ->formatStateUsing(fn (string $state): string => self::statusLabel($state))
                 ->color(fn (string $state): string => match ($state) {
                     'processed' => 'success', 'failed', 'rejected' => 'danger', 'ignored' => 'gray', default => 'warning'
-                }),
+                })
+                ->visibleFrom('xl'),
             TextColumn::make('attempts')
                 ->numeric()
-                ->alignCenter(),
+                ->alignCenter()
+                ->visibleFrom('xl'),
             TextColumn::make('error')
                 ->limit(40)
+                ->tooltip(fn (CourierWebhookLog $record): ?string => $record->error)
                 ->placeholder('—')
-                ->wrap()
-                ->toggleable(),
+                ->toggleable()
+                ->visibleFrom('xl'),
             TextColumn::make('created_at')
                 ->label(__('Received'))
-                ->dateTime('d M Y, H:i')
+                ->dateTime('d M, H:i')
                 ->sortable()
                 ->description(fn (CourierWebhookLog $record): ?string => $record->processed_at
                     ? __('Processed').' '.$record->processed_at->localFormat('d M Y, H:i')
-                    : null),
+                    : null)
+                ->visibleFrom('xl'),
             ViewColumn::make('phone_card')
                 ->view('filament.courier.webhook-log-card')
                 ->label('')
-                ->hiddenFrom('lg')
+                ->hiddenFrom('md')
                 ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('status')->options(['pending' => __('Pending'), 'processed' => __('Processed'), 'ignored' => __('Ignored'), 'failed' => __('Failed'), 'rejected' => __('Rejected')])])
             ->recordActions([self::processNowAction()]);
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'failed', 'rejected' => __('Failed'),
+            'processed' => __('Processed'),
+            'ignored' => __('Ignored'),
+            default => __('Pending'),
+        };
+    }
+
+    /** The narrow layout between the phone card and the full 1280px table. */
+    public static function summaryHtml(CourierWebhookLog $record): string
+    {
+        return '<div class="space-y-1" style="min-width: 16rem">'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([
+                $record->provider?->name ?: __('No provider'),
+                $record->created_at?->localFormat('d M, H:i'),
+            ])->filter()->implode(' · ')).'</div>'
+            .'<div class="font-semibold">'.e($record->event ?: __('Event')).'</div>'
+            .'<div class="text-sm whitespace-normal break-words">'.e(collect([
+                self::statusLabel($record->status),
+                __('Attempts').' '.(int) $record->attempts,
+                $record->delivery_id,
+            ])->filter()->implode(' · ')).'</div>'
+            .(filled($record->error) ? '<div class="text-sm whitespace-normal break-words">'.e($record->error).'</div>' : '')
+            .'</div>';
     }
 
     /**

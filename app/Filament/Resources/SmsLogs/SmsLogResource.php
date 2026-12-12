@@ -97,34 +97,46 @@ class SmsLogResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 // On a phone one column tells the whole story (when, who, result, why) so nothing scrolls sideways;
-                // from a tablet up the same facts get a column each.
+                // from a wide desktop up the same facts get a column each.
                 TextColumn::make('summary')
                     ->label(__('SMS'))
                     ->state(fn (SmsLog $record): string => self::summaryHtml($record))
                     ->html()
                     ->wrap()
-                    ->hiddenFrom('md'),
-                TextColumn::make('created_at')->label(__('Time'))->dateTime('d M, H:i')->sortable()->visibleFrom('md'),
-                TextColumn::make('phone')->label(__('Phone'))->placeholder('-')->searchable()->visibleFrom('md'),
+                    ->hiddenFrom('xl'),
+                TextColumn::make('created_at')
+                    ->label(__('Time'))
+                    ->dateTime('d M, H:i')
+                    ->icon(Heroicon::OutlinedClock)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->sortable()
+                    ->visibleFrom('xl'),
+                TextColumn::make('phone')->label(__('Phone'))->placeholder('-')->searchable()->visibleFrom('xl'),
                 TextColumn::make('status')
                     ->label(__('Result'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => self::statusLabels()[$state] ?? $state)
                     ->color(fn (string $state): string => self::statusColor($state))
-                    ->visibleFrom('md'),
+                    ->visibleFrom('xl'),
                 TextColumn::make('reason')
                     ->label(__('Why'))
                     ->state(fn (SmsLog $record): ?string => self::why($record))
-                    ->wrap()
-                    ->extraAttributes(['style' => 'min-width: 16rem'])
+                    ->limit(64)
+                    ->tooltip(fn (SmsLog $record): ?string => self::why($record))
                     ->placeholder('-')
-                    ->visibleFrom('md'),
-                TextColumn::make('order.order_number')->label(__('Order'))->placeholder('-')->searchable()->visibleFrom('md'),
+                    ->visibleFrom('xl'),
+                TextColumn::make('order.order_number')->label(__('Order'))->placeholder('-')->searchable()->visibleFrom('xl'),
                 TextColumn::make('kind')
                     ->label(__('Message'))
                     ->formatStateUsing(fn (string $state): string => self::kindLabels()[$state] ?? $state)
-                    ->visibleFrom('md'),
-                TextColumn::make('message')->label(__('Text'))->limit(60)->tooltip(fn (SmsLog $record): ?string => $record->message)->placeholder('-')->visibleFrom('md'),
+                    ->visibleFrom('xl'),
+                TextColumn::make('message')
+                    ->label(__('Text'))
+                    ->limit(60)
+                    ->tooltip(fn (SmsLog $record): ?string => $record->message)
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visibleFrom('xl'),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('Result'))->options(self::statusLabels()),

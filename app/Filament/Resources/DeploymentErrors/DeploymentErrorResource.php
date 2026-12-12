@@ -98,9 +98,15 @@ class DeploymentErrorResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('occurred_at')->label(__('Occurred'))->dateTime()->sortable(),
+                TextColumn::make('message')
+                    ->label(__('Message'))
+                    ->icon(Heroicon::OutlinedExclamationTriangle)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->limit(90)
+                    ->tooltip(fn (DeploymentError $record): string => $record->message)
+                    ->searchable()
+                    ->description(fn (DeploymentError $record): string => $record->occurred_at?->localFormat('d M, H:i') ?: ''),
                 TextColumn::make('source')->label(__('Deploy Step'))->searchable()->badge()->color('danger'),
-                TextColumn::make('message')->limit(60),
             ])
             ->defaultSort('occurred_at', 'desc')
             ->recordActions([

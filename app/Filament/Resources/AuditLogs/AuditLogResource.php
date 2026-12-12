@@ -85,32 +85,47 @@ class AuditLogResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('summary')
+                    ->label(__('Audit'))
+                    ->state(fn (AuditLog $record): string => self::summaryHtml($record))
+                    ->html()
+                    ->hiddenFrom('xl'),
+
                 TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime()
-                    ->sortable(),
+                    ->dateTime('d M, H:i')
+                    ->icon(Heroicon::OutlinedClock)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                    ->sortable()
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('user.name')
                     ->label(__('User'))
                     ->state(fn (AuditLog $record): ?string => $record->actorLabel())
                     ->placeholder(__('System'))
-                    ->searchable(),
+                    ->searchable()
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('action')
                     ->badge()
-                    ->sortable(),
+                    ->formatStateUsing(fn (string $state): string => self::actionLabel($state))
+                    ->sortable()
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('auditable_type')
                     ->label(__('Model'))
                     ->formatStateUsing(fn (string $state): string => class_basename($state))
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('auditable_id')
                     ->label(__('Record ID'))
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('ip_address')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('xl'),
             ])
             ->filters([
                 SelectFilter::make('action')
@@ -124,6 +139,30 @@ class AuditLogResource extends Resource
                 ViewAction::make(),
             ])
             ->defaultSort('created_at', 'desc');
+    }
+
+    public static function actionLabel(string $action): string
+    {
+        return match ($action) {
+            'created' => __('Created'),
+            'updated' => __('Updated'),
+            'deleted' => __('Deleted'),
+            default => $action,
+        };
+    }
+
+    /** The narrow layout below 1280px: when, who, and what changed, in one record cell. */
+    public static function summaryHtml(AuditLog $record): string
+    {
+        $subject = class_basename($record->auditable_type).' #'.$record->auditable_id;
+
+        return '<div class="space-y-1" style="min-width: 15rem">'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([
+                $record->created_at?->localFormat('d M, H:i'),
+                $record->actorLabel() ?: __('System'),
+            ])->filter()->implode(' · ')).'</div>'
+            .'<div class="font-semibold whitespace-normal break-words">'.e(self::actionLabel($record->action).' · '.$subject).'</div>'
+            .'</div>';
     }
 
     public static function getPages(): array

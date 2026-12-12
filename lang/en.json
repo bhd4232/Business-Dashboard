@@ -10049,5 +10049,6 @@
     "VAPID key stored": "VAPID key stored",
     "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.": "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.",
     "date not available": "date not available",
-    "rollback targets": "rollback targets"
+    "rollback targets": "rollback targets",
+    ":count log available|:count logs available": ":count log available|:count logs available"
 }

@@ -65,6 +65,28 @@ Deployment Errors, Mobile Crash Reports, Documentation Articles.
   `AdminSettingsPagesBanglaTest` (2).
 - Screenshots at 1440px, 390px, dark and Bangla in `screenshots/`.
 
+## Follow-up: desktop log lists (2026-12-12)
+
+The first pass compacted the phone cards but left the eight desktop tabs on the
+old airy Filament grid. All tabs now share one dense, read-only ledger:
+
+- 38px rows for a single-line record and 55–56px when the identity carries a
+  description; headers, separators and the empty state are shorter too.
+- A 1.75rem identity tile with the record icon, followed by the fact that names
+  the row: time + result (SMS/Email), date + action (Audit), event
+  (Meta/Courier), or the message (Deploy errors/Mobile crashes).
+- Dotted status chips, `d M, H:i` dates, and one-line reasons/errors clipped at
+  the column edge with the full text in the tooltip.
+- Mobile cards, every filter, search, sort, permission, action and stored value
+  stay as they were; this is a desktop density and hierarchy change only.
+
+New screenshots: `1440-logs-email.png`, `1440-logs-audit.png`,
+`1440-logs-meta-events.png`, `1440-logs-deploy-errors.png`,
+`1440-logs-dark.png`, `1440-logs-bn.png`; `1440-logs.png` and `390-logs.png`
+were regenerated. `1024-logs.png`, `1024-logs-audit.png` and
+`1024-logs-meta-events.png` show the one-record summary row used between the
+phone cards and a full 1280px table.
+
 ## Known limits
 
 - Integrations remains one long form on a phone; tabs were left as they are so

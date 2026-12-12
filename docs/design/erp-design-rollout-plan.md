@@ -687,6 +687,16 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-12 — Logs desktop lists compacted.** Follow-up to the
+  Settings/System batch (owner feedback): every tab on Settings → Logs now uses
+  the dense read-only ledger look — 38–56px rows, an identity tile with a
+  record icon, hairline separators, dotted chips, compact dates and one-line
+  reasons/errors with full tooltips. SMS/Email lead with time and result, Audit
+  with date and action, Meta events and both Courier logs with their record
+  identity, and Deploy errors / Mobile crashes with the date, version and device
+  under the message. Empty and warning states are shorter; no column permission,
+  filter, search, sort, action or stored value changed. 1440/1024/390,
+  dark and Bangla screenshots are in `docs/design/settings-system-pilot/`.
 - **2026-12-12 — Settings/System batch.** The last admin block (25 pages)
   adopted the shared settings layer: one identity band with status chips, warm
   section cards, tracked labels and a save bar where the page had no header
