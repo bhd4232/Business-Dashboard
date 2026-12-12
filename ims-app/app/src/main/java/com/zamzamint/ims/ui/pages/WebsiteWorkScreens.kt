@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.ContactPhone
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Warning
@@ -142,12 +143,14 @@ import kotlinx.serialization.json.put
 
 /**
  * The website tools, each shown only to someone with the web's permission for it. The owner's three main ones
- * (2026-12-12: products, blog posts, and the leads / contact messages) come first; the rest sit under "More".
+ * (2026-12-12: products, blog posts, the leads / contact messages, and the gallery) come first; the rest sit under "More".
  */
 enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel, val main: Boolean = false) {
     Products("products", R.string.web_products, Icons.Rounded.Inventory2, Pastel.Mint, main = true),
     Blog("web/content/blog_posts", R.string.web_blog, Icons.Rounded.Article, Pastel.Lavender, main = true),
     Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Lime, main = true),
+    // Tasneem's gallery of installations is kept as Projects in the ERP (tasneem-mapping.md): one picture or video each.
+    Gallery("web/content/projects", R.string.web_gallery, Icons.Rounded.PhotoLibrary, Pastel.Peach, main = true),
     Forms("web/forms", R.string.web_forms, Icons.Rounded.EditNote, Pastel.Peach),
     Stock("web/stock", R.string.web_stock, Icons.Rounded.Inventory2, Pastel.Mint),
     Comments("web/comments", R.string.web_comments, Icons.Rounded.Comment, Pastel.Sky),
@@ -158,7 +161,7 @@ enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val
     fun allowed(user: AppUser): Boolean = when (this) {
         Leads, Forms -> user.hasPermission("crm.view")
         Products, Stock -> user.hasPermission("inventory.view")
-        Comments, Settings -> user.hasPermission("settings.manage")
+        Comments, Settings, Gallery -> user.hasPermission("settings.manage")
         Blog, Content -> user.hasPermission("settings.manage") || user.hasPermission("website.blog")
         Sheets -> user.hasPermission("sheets.use")
     }
