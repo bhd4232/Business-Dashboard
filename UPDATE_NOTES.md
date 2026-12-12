@@ -1,6 +1,15 @@
 # Update Notes
 
-## 2026-12-12 (latest) — live deploy stuck: half-applied storefront migrations finish on re-run
+## 2026-12-12 (latest) — GitHub Actions artifacts kept 3 days
+
+- **Reason:** GitHub mail (2026-12-12): the account used 90% of its included Actions storage (0.5 GB). Read-only check of the artifacts API: 388 artifacts, about 2.4 GB, oldest 2026-09-15, all on GitHub's default 90-day retention; `ims-app-debug-apk` (51, about 1.3 GB since 2026-12-09) and `business-dashboard-debug-apk` (254, about 1.1 GB). Owner asked for this change (Bangla, 2026-12-12).
+- **Change:** `retention-days: 3` on every `actions/upload-artifact` step: `.github/workflows/deploy.yml` (ERP debug APK), `.github/workflows/android-mail.yml` (mail release and debug APK), `.github/workflows/ims-app.yml` (unit test report and IMS debug APK). No other workflow uploads artifacts.
+- **Not in this change (owner, by hand):** delete the old artifacts (they keep their 90-day expiry) and set Settings → Actions → General → "Artifact and log retention" to 3 days.
+- **Verification:** the three workflow files parse as YAML; no test reads these files. No PHP or frontend file changed, so the test suite and `npm run build` were not run.
+
+Commit status: committed and pushed on `feature/actions-artifact-retention` (not on `main`).
+
+## 2026-12-12 — live deploy stuck: half-applied storefront migrations finish on re-run
 
 - **Reason:** Owner report (Bangla, 2026-12-12): live ERP 2.164.0 (`8ac0581`). The post-deployment `deploy:migrate` first died on PHP's 128 MB memory limit; run again with 1024 MB it failed in `2026_12_11_200400_create_storefront_portal_tables` with "Duplicate column `portal_is_open`" on `storefront_settings` (migration partly applied, still Pending), with `200500` and `200600` also Pending; the admin stayed on "UPDATE IN PROGRESS" from 15:51. Pre-deploy backup exists (`database-backup-20261212-104150-mysql-predeploy.sql.gz`, verified by the owner).
 - **Note:** `main` (`6b34ea8d`, after `8ac0581`) already guarded the `storefront_settings` columns of `200400`; it was not deployed yet. This change finishes the job for the rest.
