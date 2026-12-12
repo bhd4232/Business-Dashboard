@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Website-admin move work goes to `main` (owner approved)
+## 2026-12-12 (latest) — MySQL migration fix after the `main` push
+
+- **Reason:** GitHub's "MySQL migrations" check failed on `main` (`22288e9a`): `2026_12_11_200400_create_storefront_portal_tables` → SQLSTATE 1118 "Row size too large" on `storefront_settings`. The sqlite tests cannot see MySQL's 65535-byte row limit. The live deploy runs the same migrations, so it stopped there too (and, because Laravel adds each column with its own ALTER, it may have left `portal_is_open`, `portal_domain_rating`, `portal_dr_checked_at` behind).
+- **Fix:**
+  - `database/migrations/2026_12_11_200350_free_row_space_on_storefront_settings.php` (new) changes 12 nullable, unindexed varchar columns without a default to `text` on MySQL / MariaDB only (frees about 12 KB of the row; values kept; `down()` changes them back).
+  - `2026_12_11_200400_create_storefront_portal_tables.php`: each `storefront_settings` column is added only when missing, and the requests table only when missing, so the half-done live state finishes cleanly. The text settings are `text`.
+  - `2026_12_11_200500_add_company_profile_and_team_to_storefront.php`: `legal_name` and `google_maps_embed_url` are `text`.
+- **Verification:** on a MySQL 8.4 container: from the half-done state, `migrate` finishes; a clean database migrates fully with nothing pending; `migrate:rollback --step=5` and migrating again both pass. Filtered tests (Migration, StorefrontSetting, TasneemImport, StorefrontApi*, Portal, NoorSolarImport): 454 passed. Full `php artisan test`: see the commit status line. Pint passes.
+
+Commit status: committed on `claude/happy-goldberg-iowny6`; pushed to the branch, then to `main` after the branch's MySQL check passed.
+
+## 2026-12-12 — Website-admin move work goes to `main` (owner approved)
 
 - **Reason:** owner: "হ্যাঁ, main-এ নাও" — the live ERP needs `tasneem:import`, the 2026-12-12 migration and the app's website API before the VPS agent's phase 1.
 - **How:** `origin/main` (`4390ea4d`, 5 new commits: order variations, purchase fixes, cost-price permission) merged into `claude/happy-goldberg-iowny6` with a normal merge; conflicts kept both sides (`User::CUSTOM_PERMISSION_OPTIONS` has both `inventory.sell` and `inventory.view_cost_price`; both map files' "Last checked" lines; both sides' UPDATE_NOTES entries). Then a fast-forward push to `main`.

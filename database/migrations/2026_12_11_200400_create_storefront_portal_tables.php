@@ -12,20 +12,35 @@ use Illuminate\Support\Facades\Schema;
  *    shows and the niches it accepts. Closed by default, so nothing changes for a site that never uses it;
  *  - `storefront_portal_requests`: what a visitor sent (backlink exchange, guest post, page or ad), its status and the
  *    staff's own notes.
+ *
+ * The settings' texts are `text` columns, not `string`: `storefront_settings` is at MySQL's 65535-byte row limit
+ * (SQLSTATE 1118, see 2026_11_22_100000); `text` is stored off-row. The lengths are checked by the forms and the API.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->boolean('portal_is_open')->default(false);
-            $table->unsignedTinyInteger('portal_domain_rating')->nullable();
-            $table->date('portal_dr_checked_at')->nullable();
-            $table->string('portal_contact_phone', 40)->nullable();
-            $table->string('portal_contact_whatsapp', 40)->nullable();
-            $table->string('portal_contact_email', 191)->nullable();
-            $table->string('portal_niches', 500)->nullable();
-        });
+        // Each column is added on its own and only when missing: on MySQL a run that stopped half-way (the row-size
+        // failure fixed by 2026_12_11_200350) left the first columns behind, and adding them again would fail.
+        $columns = [
+            'portal_is_open' => fn (Blueprint $table) => $table->boolean('portal_is_open')->default(false),
+            'portal_domain_rating' => fn (Blueprint $table) => $table->unsignedTinyInteger('portal_domain_rating')->nullable(),
+            'portal_dr_checked_at' => fn (Blueprint $table) => $table->date('portal_dr_checked_at')->nullable(),
+            'portal_contact_phone' => fn (Blueprint $table) => $table->text('portal_contact_phone')->nullable(),
+            'portal_contact_whatsapp' => fn (Blueprint $table) => $table->text('portal_contact_whatsapp')->nullable(),
+            'portal_contact_email' => fn (Blueprint $table) => $table->text('portal_contact_email')->nullable(),
+            'portal_niches' => fn (Blueprint $table) => $table->text('portal_niches')->nullable(),
+        ];
+
+        foreach ($columns as $column => $add) {
+            if (! Schema::hasColumn('storefront_settings', $column)) {
+                Schema::table('storefront_settings', fn (Blueprint $table) => $add($table));
+            }
+        }
+
+        if (Schema::hasTable('storefront_portal_requests')) {
+            return;
+        }
 
         Schema::create('storefront_portal_requests', function (Blueprint $table): void {
             $table->id();

@@ -23,11 +23,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->string('legal_name', 191)->nullable();
+            $table->text('legal_name')->nullable();
             $table->json('offices')->nullable();
             $table->json('registration_details')->nullable();
             $table->json('contact_emails')->nullable();
-            $table->string('google_maps_embed_url', 1000)->nullable();
+            $table->text('google_maps_embed_url')->nullable();
             $table->decimal('geo_latitude', 10, 7)->nullable();
             $table->decimal('geo_longitude', 10, 7)->nullable();
         });
