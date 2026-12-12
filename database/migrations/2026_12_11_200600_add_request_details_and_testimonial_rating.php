@@ -17,24 +17,34 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('leads', function (Blueprint $table): void {
-            $table->json('request_details')->nullable();
-        });
+        // Each column only when missing, so a run that stopped half-way finishes instead of failing with
+        // "Duplicate column" and blocking every later migration.
+        if (! Schema::hasColumn('leads', 'request_details')) {
+            Schema::table('leads', fn (Blueprint $table) => $table->json('request_details')->nullable());
+        }
 
-        Schema::table('storefront_testimonials', function (Blueprint $table): void {
-            $table->unsignedTinyInteger('rating')->nullable();
-            $table->string('source', 10)->default('staff');
-        });
+        if (! Schema::hasColumn('storefront_testimonials', 'rating')) {
+            Schema::table('storefront_testimonials', fn (Blueprint $table) => $table->unsignedTinyInteger('rating')->nullable());
+        }
+
+        if (! Schema::hasColumn('storefront_testimonials', 'source')) {
+            Schema::table('storefront_testimonials', fn (Blueprint $table) => $table->string('source', 10)->default('staff'));
+        }
     }
 
     public function down(): void
     {
-        Schema::table('storefront_testimonials', function (Blueprint $table): void {
-            $table->dropColumn(['rating', 'source']);
-        });
+        $testimonialColumns = array_values(array_filter(
+            ['rating', 'source'],
+            fn (string $column): bool => Schema::hasColumn('storefront_testimonials', $column),
+        ));
 
-        Schema::table('leads', function (Blueprint $table): void {
-            $table->dropColumn('request_details');
-        });
+        if ($testimonialColumns !== []) {
+            Schema::table('storefront_testimonials', fn (Blueprint $table) => $table->dropColumn($testimonialColumns));
+        }
+
+        if (Schema::hasColumn('leads', 'request_details')) {
+            Schema::table('leads', fn (Blueprint $table) => $table->dropColumn('request_details'));
+        }
     }
 };

@@ -38,49 +38,58 @@ return new class extends Migration
             }
         }
 
-        if (Schema::hasTable('storefront_portal_requests')) {
+        // The table, its foreign key and its index are separate statements on MySQL; each is added only when missing,
+        // so a run stopped between them is completed rather than failing on what is already there.
+        if (! Schema::hasTable('storefront_portal_requests')) {
+            Schema::create('storefront_portal_requests', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+                // backlink_exchange | guest_post | page | ad
+                $table->string('service', 30);
+                $table->string('name', 100);
+                $table->string('email', 190);
+                $table->string('phone', 40);
+                $table->string('site_url', 500);
+                $table->unsignedTinyInteger('site_dr')->nullable();
+                $table->string('niche', 120)->nullable();
+                $table->string('target_url', 500)->nullable();
+                $table->string('anchor_text', 150)->nullable();
+                $table->text('message');
+                // new | reviewing | accepted | rejected
+                $table->string('status', 20)->default('new');
+                $table->text('admin_notes')->nullable();
+                $table->string('ip_hash', 64)->nullable();
+                $table->timestamps();
+                $table->softDeletes();
+
+                $table->index(['company_id', 'status', 'created_at'], 'sf_portal_requests_status_idx');
+            });
+
             return;
         }
 
-        Schema::create('storefront_portal_requests', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
-            // backlink_exchange | guest_post | page | ad
-            $table->string('service', 30);
-            $table->string('name', 100);
-            $table->string('email', 190);
-            $table->string('phone', 40);
-            $table->string('site_url', 500);
-            $table->unsignedTinyInteger('site_dr')->nullable();
-            $table->string('niche', 120)->nullable();
-            $table->string('target_url', 500)->nullable();
-            $table->string('anchor_text', 150)->nullable();
-            $table->text('message');
-            // new | reviewing | accepted | rejected
-            $table->string('status', 20)->default('new');
-            $table->text('admin_notes')->nullable();
-            $table->string('ip_hash', 64)->nullable();
-            $table->timestamps();
-            $table->softDeletes();
+        if (! collect(Schema::getForeignKeys('storefront_portal_requests'))->contains(fn (array $key): bool => $key['columns'] === ['company_id'])) {
+            Schema::table('storefront_portal_requests', fn (Blueprint $table) => $table->foreign('company_id')->references('id')->on('companies')->cascadeOnDelete());
+        }
 
-            $table->index(['company_id', 'status', 'created_at'], 'sf_portal_requests_status_idx');
-        });
+        if (! Schema::hasIndex('storefront_portal_requests', 'sf_portal_requests_status_idx')) {
+            Schema::table('storefront_portal_requests', function (Blueprint $table): void {
+                $table->index(['company_id', 'status', 'created_at'], 'sf_portal_requests_status_idx');
+            });
+        }
     }
 
     public function down(): void
     {
         Schema::dropIfExists('storefront_portal_requests');
 
-        Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->dropColumn([
-                'portal_is_open',
-                'portal_domain_rating',
-                'portal_dr_checked_at',
-                'portal_contact_phone',
-                'portal_contact_whatsapp',
-                'portal_contact_email',
-                'portal_niches',
-            ]);
-        });
+        $columns = array_values(array_filter(
+            ['portal_is_open', 'portal_domain_rating', 'portal_dr_checked_at', 'portal_contact_phone', 'portal_contact_whatsapp', 'portal_contact_email', 'portal_niches'],
+            fn (string $column): bool => Schema::hasColumn('storefront_settings', $column),
+        ));
+
+        if ($columns !== []) {
+            Schema::table('storefront_settings', fn (Blueprint $table) => $table->dropColumn($columns));
+        }
     }
 };

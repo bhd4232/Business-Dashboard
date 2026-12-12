@@ -22,48 +22,70 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->text('legal_name')->nullable();
-            $table->json('offices')->nullable();
-            $table->json('registration_details')->nullable();
-            $table->json('contact_emails')->nullable();
-            $table->text('google_maps_embed_url')->nullable();
-            $table->decimal('geo_latitude', 10, 7)->nullable();
-            $table->decimal('geo_longitude', 10, 7)->nullable();
-        });
+        // Each column is added on its own and only when missing, and the table only when missing: on MySQL each
+        // added column is its own ALTER, so a run that stopped half-way (row-size limit, memory, a killed process)
+        // left some of them behind, and adding them again failed with "Duplicate column" and blocked the deploy.
+        $columns = [
+            'legal_name' => fn (Blueprint $table) => $table->text('legal_name')->nullable(),
+            'offices' => fn (Blueprint $table) => $table->json('offices')->nullable(),
+            'registration_details' => fn (Blueprint $table) => $table->json('registration_details')->nullable(),
+            'contact_emails' => fn (Blueprint $table) => $table->json('contact_emails')->nullable(),
+            'google_maps_embed_url' => fn (Blueprint $table) => $table->text('google_maps_embed_url')->nullable(),
+            'geo_latitude' => fn (Blueprint $table) => $table->decimal('geo_latitude', 10, 7)->nullable(),
+            'geo_longitude' => fn (Blueprint $table) => $table->decimal('geo_longitude', 10, 7)->nullable(),
+        ];
 
-        Schema::create('storefront_team_members', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
-            $table->string('name', 191)->nullable();
-            $table->string('role', 191);
-            $table->text('bio')->nullable();
-            $table->string('photo', 500)->nullable();
-            $table->string('profile_url', 500)->nullable();
-            $table->json('translations')->nullable();
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-            $table->softDeletes();
+        foreach ($columns as $column => $add) {
+            if (! Schema::hasColumn('storefront_settings', $column)) {
+                Schema::table('storefront_settings', fn (Blueprint $table) => $add($table));
+            }
+        }
 
-            $table->index(['company_id', 'is_active', 'sort_order'], 'sf_team_members_listing_idx');
-        });
+        if (! Schema::hasTable('storefront_team_members')) {
+            Schema::create('storefront_team_members', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+                $table->string('name', 191)->nullable();
+                $table->string('role', 191);
+                $table->text('bio')->nullable();
+                $table->string('photo', 500)->nullable();
+                $table->string('profile_url', 500)->nullable();
+                $table->json('translations')->nullable();
+                $table->unsignedInteger('sort_order')->default(0);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+                $table->softDeletes();
+
+                $table->index(['company_id', 'is_active', 'sort_order'], 'sf_team_members_listing_idx');
+            });
+
+            return;
+        }
+
+        // On MySQL the foreign key and the index are separate statements after CREATE TABLE, so a stopped run can
+        // leave the table without them.
+        if (! collect(Schema::getForeignKeys('storefront_team_members'))->contains(fn (array $key): bool => $key['columns'] === ['company_id'])) {
+            Schema::table('storefront_team_members', fn (Blueprint $table) => $table->foreign('company_id')->references('id')->on('companies')->cascadeOnDelete());
+        }
+
+        if (! Schema::hasIndex('storefront_team_members', 'sf_team_members_listing_idx')) {
+            Schema::table('storefront_team_members', function (Blueprint $table): void {
+                $table->index(['company_id', 'is_active', 'sort_order'], 'sf_team_members_listing_idx');
+            });
+        }
     }
 
     public function down(): void
     {
         Schema::dropIfExists('storefront_team_members');
 
-        Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->dropColumn([
-                'legal_name',
-                'offices',
-                'registration_details',
-                'contact_emails',
-                'google_maps_embed_url',
-                'geo_latitude',
-                'geo_longitude',
-            ]);
-        });
+        $columns = array_values(array_filter(
+            ['legal_name', 'offices', 'registration_details', 'contact_emails', 'google_maps_embed_url', 'geo_latitude', 'geo_longitude'],
+            fn (string $column): bool => Schema::hasColumn('storefront_settings', $column),
+        ));
+
+        if ($columns !== []) {
+            Schema::table('storefront_settings', fn (Blueprint $table) => $table->dropColumn($columns));
+        }
     }
 };

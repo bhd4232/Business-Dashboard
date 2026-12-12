@@ -1,6 +1,23 @@
 # Update Notes
 
-## 2026-12-12 (latest) — MySQL migration fix after the `main` push
+## 2026-12-12 (latest) — live deploy stuck: half-applied storefront migrations finish on re-run
+
+- **Reason:** Owner report (Bangla, 2026-12-12): live ERP 2.164.0 (`8ac0581`). The post-deployment `deploy:migrate` first died on PHP's 128 MB memory limit; run again with 1024 MB it failed in `2026_12_11_200400_create_storefront_portal_tables` with "Duplicate column `portal_is_open`" on `storefront_settings` (migration partly applied, still Pending), with `200500` and `200600` also Pending; the admin stayed on "UPDATE IN PROGRESS" from 15:51. Pre-deploy backup exists (`database-backup-20261212-104150-mysql-predeploy.sql.gz`, verified by the owner).
+- **Note:** `main` (`6b34ea8d`, after `8ac0581`) already guarded the `storefront_settings` columns of `200400`; it was not deployed yet. This change finishes the job for the rest.
+- **Fix:**
+  - `2026_12_11_200350_free_row_space_on_storefront_settings.php`: changes only the columns that exist.
+  - `2026_12_11_200400_create_storefront_portal_tables.php`: if `storefront_portal_requests` already exists, its missing `company_id` foreign key and `sf_portal_requests_status_idx` index are added (on MySQL they are separate statements after `CREATE TABLE`); `down()` drops only the columns that exist.
+  - `2026_12_11_200500_add_company_profile_and_team_to_storefront.php`: each `storefront_settings` column only when missing; `storefront_team_members` only when missing, otherwise its missing foreign key and index are added; `down()` guarded.
+  - `2026_12_11_200600_add_request_details_and_testimonial_rating.php`: each column only when missing; `down()` guarded.
+  - `app/Console/Commands/DeployMigrate.php`: raises `memory_limit` to 1 GB for its own run when the server's is lower (kept when higher or unlimited).
+  - `.github/workflows/mysql-migrations.yml`: new step rolls back `200350`–`200600`, adds `portal_is_open` and `leads.request_details` by hand (the production state) and checks one more `migrate` leaves nothing pending.
+  - New test `tests/Feature/StorefrontMigrationsRerunTest.php` (re-run over an applied schema, half-applied state, down twice then up).
+- **After deploy (owner):** nothing to clean by hand: the next `deploy:migrate` skips `portal_is_open` and whatever else is already there and records the three migrations. If "UPDATE IN PROGRESS" stays after that, it is not from these migrations.
+- **Verification:** `php artisan test --filter='StorefrontMigrationsRerunTest|DeployMigrateCommandTest|MigrationIdentifierLengthTest'`: 9 passed (40 assertions). Full suite (9 shards, 6231 tests): every failure is a test that needs the GD or Imagick extension (not installed in this container: PayoutPaymentProof, OrderSummaryCardPdf, OrderVariations PDF, image/video generation, backups that write pictures); the non-GD failures of the parallel run were shared-storage races and pass when re-run alone (338 tests). `npm run build` passes; Pint passes. MySQL: by the "MySQL migrations" CI check on the branch push (no working MySQL driver for PHP 8.4+ in this container).
+
+Commit status: committed and pushed on `claude/nice-edison-hg3ic1` (not on `main`).
+
+## 2026-12-12 — MySQL migration fix after the `main` push
 
 - **Reason:** GitHub's "MySQL migrations" check failed on `main` (`22288e9a`): `2026_12_11_200400_create_storefront_portal_tables` → SQLSTATE 1118 "Row size too large" on `storefront_settings`. The sqlite tests cannot see MySQL's 65535-byte row limit. The live deploy runs the same migrations, so it stopped there too (and, because Laravel adds each column with its own ALTER, it may have left `portal_is_open`, `portal_domain_rating`, `portal_dr_checked_at` behind).
 - **Fix:**
