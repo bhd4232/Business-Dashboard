@@ -10722,5 +10722,10 @@
     ":count contact log lines were about an e-mail conversation, a customer account, an affiliate or a request that is not here, and were left out.": ":count contact log lines were about an e-mail conversation, a customer account, an affiliate or a request that is not here, and were left out.",
     "Reply :id was left out: the comment it answers was not imported.": "Reply :id was left out: the comment it answers was not imported.",
     "Comments on these articles were left out, because the article is not in the ERP: :list": "Comments on these articles were left out, because the article is not in the ERP: :list",
-    "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list": "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list"
+    "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list": "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list",
+    "Contact logged.": "Contact logged.",
+    "Follow-up cleared.": "Follow-up cleared.",
+    "Follow-up set.": "Follow-up set.",
+    "This form is already converted.": "This form is already converted.",
+    "Not found.": "Not found."
 }

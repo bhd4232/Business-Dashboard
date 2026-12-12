@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOffice
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
+use App\Http\Controllers\Api\MobileApp\OfficeWebsiteStaffController as MobileAppOfficeWebsiteStaffController;
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
@@ -213,6 +214,22 @@ Route::prefix('v1/app')
             Route::get('reports/sales', [MobileAppOfficeReportsController::class, 'sales']);
             // O21 Website (read only; settings.manage, like Storefront Settings on the web).
             Route::get('website', [MobileAppOfficeWebsiteController::class, 'index']);
+
+            // Website staff work (website-admin move, step 3 part 1): leads, unfinished forms, stock desk, blog comments.
+            Route::prefix('websites')->group(function (): void {
+                Route::get('leads', [MobileAppOfficeWebsiteStaffController::class, 'leads']);
+                Route::get('leads/{company}/{lead}', [MobileAppOfficeWebsiteStaffController::class, 'lead'])->whereNumber(['company', 'lead']);
+                Route::post('leads/{company}/{lead}/contact', [MobileAppOfficeWebsiteStaffController::class, 'logContact'])->whereNumber(['company', 'lead'])->middleware('throttle:30,1');
+                Route::post('leads/{company}/{lead}/follow-up', [MobileAppOfficeWebsiteStaffController::class, 'followUp'])->whereNumber(['company', 'lead'])->middleware('throttle:30,1');
+                Route::post('leads/{company}/{lead}/status', [MobileAppOfficeWebsiteStaffController::class, 'leadStatus'])->whereNumber(['company', 'lead'])->middleware('throttle:30,1');
+                Route::get('forms', [MobileAppOfficeWebsiteStaffController::class, 'forms']);
+                Route::post('forms/{company}/{form}/status', [MobileAppOfficeWebsiteStaffController::class, 'formStatus'])->whereNumber(['company', 'form'])->middleware('throttle:30,1');
+                Route::post('forms/{company}/{form}/convert', [MobileAppOfficeWebsiteStaffController::class, 'formConvert'])->whereNumber(['company', 'form'])->middleware('throttle:20,1');
+                Route::get('stock', [MobileAppOfficeWebsiteStaffController::class, 'stock']);
+                Route::post('stock/{company}', [MobileAppOfficeWebsiteStaffController::class, 'stockRecord'])->whereNumber('company')->middleware('throttle:30,1');
+                Route::get('comments', [MobileAppOfficeWebsiteStaffController::class, 'comments']);
+                Route::post('comments/{company}/{comment}/status', [MobileAppOfficeWebsiteStaffController::class, 'commentStatus'])->whereNumber(['company', 'comment'])->middleware('throttle:30,1');
+            });
             Route::get('courier/bookings', [MobileAppOfficeCourierController::class, 'bookings']);
             Route::post('courier/{company}/bookings/{booking}/sync', [MobileAppOfficeCourierController::class, 'syncBooking'])->whereNumber(['company', 'booking'])->middleware('throttle:30,1');
             Route::get('courier/fraud-check', [MobileAppOfficeCourierController::class, 'fraudCheck']);

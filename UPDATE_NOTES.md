@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Website admin move, step 1b: the staff app's pieces in `noorsolar:import`
+## 2026-12-12 (latest) — Website admin move, step 3 part 1: the app API for the website staff
+
+- **Reason:** owner ("এরপর ধাপ 3, app API শুরু করো"); PLAN.md step 3. Split in two parts: part 1 is the staff's daily work (what the Noor Solar website's own staff app did), part 2 the website content and settings.
+- **What:** `Api\MobileApp\OfficeWebsiteStaffController` and 12 routes under `api/v1/app/office/websites/` (beside the app's other office calls, so the existing sign-in, company list and `{company}` addressing apply): `leads`, `leads/{company}/{lead}`, `.../contact`, `.../follow-up`, `.../status`, `forms`, `forms/{company}/{form}/status`, `.../convert`, `stock`, `stock/{company}`, `comments`, `comments/{company}/{comment}/status`. Permissions and rules come from the web (`crm.view` / `crm.manage`, `inventory.view`, `StockDeskService::canRecord()`, `canManageSettings()` for comments); writes go through `LeadOutreachService`, `FormLeadService`, `StockDeskService`, `FormLeadResource::setStatus()`, `StorefrontBlogCommentResource::moderate()`.
+- **Also:** fixed the PHPUnit warning in `TasneemWebsiteAdminScreensTest` (data set with two values, test method with one).
+- **Important files:** `app/Http/Controllers/Api/MobileApp/OfficeWebsiteStaffController.php`, `routes/api.php`, `tests/Feature/Api/MobileAppOfficeWebsiteStaffTest.php`, `docs/mobile-app/TRD.md`, `docs/website-admin-move/PLAN.md`, `docs/codebase-map/api-integrations.md`.
+- **Verification:** `MobileAppOfficeWebsiteStaffTest` 7 passed (lead filters, outreach through the service, permissions, another company's record, forms, stock desk incl. refused goods-in for Website sales and no sale below 0, comment moderation); `TasneemWebsiteAdminScreensTest` 21 passed without warning.
+- **Needs Bangla review:** "Contact logged.", "Follow-up set.", "Follow-up cleared.", "This form is already converted.", "Not found." (`lang/bn.json`).
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — Website admin move, step 1b: the staff app's pieces in `noorsolar:import`
 
 - **Reason:** owner ("বাকি কাজ শুরু করো, noorsolar:import শেষ করো"); PLAN.md step 1b still had the import of its new pieces open. This session first merged the previous agent's branch `claude/trusting-ptolemy-xyfoy5` (steps 0–2b) into `claude/happy-goldberg-iowny6` (conflicts only in CHANGELOG, UPDATE_NOTES, `storefront-blade.md` and the lang files, both sides kept).
 - **What:** new importers `FormLeadImporter`, `ContactLogImporter`, `BlogCommentImporter`, `BlogSubscriberImporter`, `StockMovementImporter`, `StaffSheetImporter`, `EmailThreadImporter` (parts of the same names, run after the existing ones), `NoorImport\StaffMap` (old staff e-mail / `AdminUser` id → ERP user of the company, never created), `QuoteRequestImporter` carries `contactAttempts`, `lastContactAt` / `By`, `followUpAt` (+ already reminded) and the staff app's history types; `noorsolar:import --mailbox=`; `ImportContext::$options`. Export format as written by the website's `scripts/export-for-erp.ts` on `feature/erp-backend-v2` (`d54c3e7`).

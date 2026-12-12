@@ -305,7 +305,7 @@ class TasneemWebsiteAdminScreensTest extends TestCase
     }
 
     #[DataProvider('screens')]
-    public function test_the_screens_sit_under_website_content_of_the_site_menu(string $resource): void
+    public function test_the_screens_sit_under_website_content_of_the_site_menu(string $resource, string $model): void
     {
         $this->assertSame(Storefront::class, $resource::getCluster());
         $this->assertSame(__('Website Content'), $resource::clusterSubmenu());

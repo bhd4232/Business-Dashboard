@@ -10722,5 +10722,10 @@
     ":count contact log lines were about an e-mail conversation, a customer account, an affiliate or a request that is not here, and were left out.": "যোগাযোগ-লগের :countটি লাইন ইমেইল কথোপকথন, গ্রাহক অ্যাকাউন্ট, affiliate বা এখানে না থাকা কোনো অনুরোধ নিয়ে ছিল, তাই আনা হয়নি।",
     "Reply :id was left out: the comment it answers was not imported.": "উত্তর :id আনা হয়নি: যে কমেন্টের উত্তর, সেটি আনা হয়নি।",
     "Comments on these articles were left out, because the article is not in the ERP: :list": "এই লেখাগুলোর কমেন্ট আনা হয়নি, কারণ লেখাটি ERP-তে নেই: :list",
-    "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list": "এই \"শুধু আমি\" শিটগুলো আনা হয়নি, কারণ এদের মালিকের এই কোম্পানিতে এখনো কোনো ERP ইউজার নেই (বন্ধনীতে মালিক): :list"
+    "These \"only me\" sheets were left out, because their owner has no ERP user in this company yet (owner in brackets): :list": "এই \"শুধু আমি\" শিটগুলো আনা হয়নি, কারণ এদের মালিকের এই কোম্পানিতে এখনো কোনো ERP ইউজার নেই (বন্ধনীতে মালিক): :list",
+    "Contact logged.": "যোগাযোগ লেখা হয়েছে।",
+    "Follow-up cleared.": "ফলো-আপ মুছে ফেলা হয়েছে।",
+    "Follow-up set.": "ফলো-আপ ঠিক করা হয়েছে।",
+    "This form is already converted.": "এই ফর্ম থেকে আগেই লিড বানানো হয়েছে।",
+    "Not found.": "পাওয়া যায়নি।"
 }

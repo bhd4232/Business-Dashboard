@@ -35,6 +35,7 @@
 | GET | `profile` | নাম, role, ফোন, ই-মেইল (শুধু দেখা; বদল অফিসের মাধ্যমে) ✅ | ১ |
 | POST | `profile/password` | {current_password, password, password_confirmation} → {token}: ইনভেস্টর portal-এর Profile-এর নিয়মে (`ImsPassword`, ৫ বার ভুলে ১৫ মিনিট বন্ধ), স্টাফ ওয়েবসাইটের Edit profile-এর নিয়মে (`Password::default()`, মিনিটে ৫ বার); অন্য সব ফোন sign out, এই ফোনে নতুন token ✅ | ১ |
 | GET | `office/home` | CEO Home-এর সংখ্যা; `todo` (যোগফল) আর `todo_by_company` (company ধরে, `office/todo`-র `by_company`-র মতো, 2026-12-10) | ১ |
+| GET / POST | `office/websites/leads`, `leads/{company}/{lead}` (+ `/contact`, `/follow-up`, `/status`), `forms` (+ `forms/{company}/{form}/status`, `/convert`), `stock` (+ `stock/{company}`), `comments` (+ `comments/{company}/{comment}/status`) | Website-admin move step 3 part 1 (2026-12-12): the website staff's leads (filters `not_contacted`, `follow_up_due`), log contact and follow-up, unfinished forms, Stock desk summary / ledger / record, blog comment moderation. Same permissions and services as the web (`crm.view` / `crm.manage`, `inventory.view` + the desk's record rules, settings manager for comments). `OfficeWebsiteStaffController` | — |
 | GET | `office/website` | O21: প্রতিটা company-র সাইট খোলা কিনা, আজকের/বাকি ওয়েবসাইট অর্ডার (`settings.manage`) | ✅ ৩ |
 | POST | `join/info`, `join/code/send`, `join/code/verify`, `join/complete` | C6 invite-link join (no sign-in; token in the body) | — |
 | GET / POST / DELETE | `profile/photo` | the person's own picture (C10); POST is multipart `photo` | ১ |
