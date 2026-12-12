@@ -9,7 +9,10 @@
   - `2026_12_11_200500_add_company_profile_and_team_to_storefront.php`: `legal_name` and `google_maps_embed_url` are `text`.
 - **Verification:** on a MySQL 8.4 container: from the half-done state, `migrate` finishes; a clean database migrates fully with nothing pending; `migrate:rollback --step=5` and migrating again both pass. Filtered tests (Migration, StorefrontSetting, TasneemImport, StorefrontApi*, Portal, NoorSolarImport): 454 passed. Full `php artisan test`: see the commit status line. Pint passes.
 
-Commit status: committed on `claude/happy-goldberg-iowny6`; pushed to the branch, then to `main` after the branch's MySQL check passed.
+- **Follow-up:** GitHub's `tests` check on `main` (`4584cd3f`) failed once in `CourierStatusFlowAuditTest` (not touched by this fix): the test built the same callback body twice with the current time inside, so crossing a second made two bodies. The test now builds it once. It passed locally before and after.
+- **Full suite** (after merging main's IMS app work): 6010 passed, 2 skipped, 0 failed; `npm run build` passes; GitHub's MySQL `migrate` check on `main` passes.
+
+Commit status: committed on `claude/happy-goldberg-iowny6`, pushed to the branch and to `main` (MySQL fix `4584cd3f`; test fix after it).
 
 ## 2026-12-12 — IMS app branches merged into `main` (Manager portal M1–M5 and four app branches)
 

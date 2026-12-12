@@ -4,6 +4,10 @@
 
 - **MySQL deploy: migrations stopped at `2026_12_11_200400_create_storefront_portal_tables` with "Row size too large" (SQLSTATE 1118).** `storefront_settings` had hit MySQL's 65535-byte row limit. New migration `2026_12_11_200350_free_row_space_on_storefront_settings` turns twelve nullable varchar texts (hero heading, trust strip, meta title …) into `text` on MySQL / MariaDB, keeping their values. The portal migration now adds each column only when it is missing, so a run that stopped half-way finishes cleanly. The new company-profile columns are `text` as well.
 
+### Technical Notes
+
+- **`CourierStatusFlowAuditTest` no longer fails now and then.** The "repeated call is logged once" test built the callback body twice, and the body carries the current time, so a run crossing a second boundary sent two different bodies and logged two rejections. The body is now built once and sent twice.
+
 ## [2.165.0] - 2026-12-12
 
 **Release type:** Minor Feature Update
