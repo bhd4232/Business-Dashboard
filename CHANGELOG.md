@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.165.0] - 2026-12-12
+
+**Release type:** Minor Feature Update
+
 ### Changed
 
 - **IMS Android app — Investment Center opens on an "Overview" timeline, and shows one money card in taka only (owner 2026-12-11).** The first thing on the Investment Center ("Money") page is now the groups timeline, with no heading above it, named **Overview**. It is fuller than the old Groups timeline and every part can be tapped: **Overview / List** switch (List shows each group with its project, days left, members, money and status); **All / Running / Taking money / Closed** filters with their counts; arrows to move the six months back or ahead and a "Today" button to come back; a thin line marking today; each group's members under its name; a group that is taking money shows how much is in. Tapping a group's name opens the group; tapping a project bar shows that project underneath (dates, days left, the money in it with investors' and company's share, target) with **Open project** and **Open group** buttons; "All groups" opens the full Groups page. The two "Capital at work" cards (taka and dollars) are now **one card in taka**: capital at work in big figures, a bar with how much of all money invested is working now, and four soft tiles (total invested, received this month, profit paid this month, payouts due); total invested opens the projects, profit paid and payouts due open Profit distribution. The Companies list on the page no longer shows a dollar figure. Same data and permissions as before; nothing new is added up.
@@ -34,7 +38,6 @@
 - **Manager portal M1 (server).** `MobileAppStaffAccess::isManager()` / `portalFor()` / `signInCompaniesFor()`; `canSignIn()` also lets a manager in, while `companiesFor()` stays empty for them so no office controller sees a company. The sign-in and `me` payload carry `portal` = `manager` / `owner` / `staff` (`is_owner` kept). `AuthenticateMobileApp` answers 403 `manager_portal_only` on every office route outside `office/trade/*` for a manager, also where an endpoint's own check would let a `trade.*` permission through (the Warehouse LC endpoints). New `GET /api/v1/app/office/trade/home?company=` (`OfficeTradeController`, guard trait `Concerns\OpensTradeCompany`: same `trade.*` permission as the web page, a company from `TradePortalCompanies::for()`, `CompanyContext::within()`), built from `TradePortalHome` exactly as the web Home. Test `tests/Feature/Api/MobileAppManagerPortalTest.php`.
 
 - **IMS app: plan for a Manager portal (the web Trade Portal inside the app).** Owner decisions 2026-12-11: a person with only Trade Portal permissions signs in on the same page and lands on their own Manager portal; every Trade Portal page comes in, drawn in the Staff look, with the import journey laid out like the CEO Warehouse. Plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md`, build prompt `docs/mobile-app/agent-prompts/G-manager-portal.md` (five phases). Documentation only; no code changed.
-
 ## [2.164.0] - 2026-12-12
 
 **Release type:** Minor Feature Update
