@@ -364,7 +364,7 @@ class CourierService
 
         if (($response['status'] ?? null) !== 200 || blank($consignment['tracking_code'] ?? null)) {
             throw ValidationException::withMessages([
-                'steadfast' => $response['message'] ?? 'Steadfast order creation failed.',
+                'steadfast' => $this->refusalReason($response) ?? 'Steadfast order creation failed.',
             ]);
         }
 
@@ -732,6 +732,24 @@ class CourierService
      *
      * @param  Closure(): mixed  $call
      */
+    /**
+     * The courier's own words for why it said no. Steadfast answers a refused booking with HTTP 200 and the reason in
+     * `errors` (a list per field) rather than in `message`, so the message alone was often empty: "Steadfast order
+     * creation failed." with no reason (owner report 2026-12-12). Null when the answer holds no text at all.
+     *
+     * @param  array<string, mixed>  $response
+     */
+    protected function refusalReason(array $response): ?string
+    {
+        $reason = collect([$response['message'] ?? null, $response['errors'] ?? null, $response['error'] ?? null])
+            ->flatten()
+            ->filter(fn ($value): bool => is_string($value) && filled($value))
+            ->unique()
+            ->implode(' ');
+
+        return $reason !== '' ? $reason : null;
+    }
+
     protected function callCourier(string $courier, Closure $call): array
     {
         try {

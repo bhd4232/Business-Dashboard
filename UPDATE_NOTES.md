@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-12-12 — Steadfast refusal reason
+
+Owner asked what went wrong with a bulk courier booking: "0 order(s) booked — ZZIN-20261212-1339: Steadfast order creation failed." The generic text is what `CourierService::createSteadfastBooking()` shows when Steadfast's answer has no `message`; Steadfast puts the reason in `errors`. It is now read (`refusalReason()`), so the next try shows the real reason. Test: `LiveCourierAdaptersTest::test_a_steadfast_refusal_that_carries_its_reason_in_errors_is_shown_with_the_reason`. The real cause for order 1339 is not known yet (it has 12 product lines with long names and a Bangla address; either could be over Steadfast's field limits).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-12 — Several variations at once; invoice and card grouped by product
 
 Owner (Bangla): adding many variations of a variable product to an order one by one is not workable; add a way to pick several at once, and show the invoice and the order summary card with the product name once and the variation names beside / under it.
