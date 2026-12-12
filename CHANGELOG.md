@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.165.2] - 2026-12-12
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **Live deploy stuck on "Update in progress": `deploy:migrate` failed with "Duplicate column `portal_is_open`" and left `2026_12_11_200400`, `200500`, `200600` pending (2026-12-12).** A first run died on PHP's 128 MB memory limit half-way through the portal migration; the next run tried to add the same column again. All four storefront migrations of 2026-12-11 (`200350`–`200600`) now finish from any half-done state: every column is added only when missing, every table only when missing, and a table that already exists gets its missing foreign key and index; `down()` drops only what is there. `deploy:migrate` raises PHP's memory limit to 1 GB for its own run (a higher server limit is kept). The MySQL CI check now rebuilds the production half-done state and checks that one more migrate finishes it.
-
 ## [2.165.1] - 2026-12-12
 
 **Release type:** Patch/Fix Update
