@@ -10696,7 +10696,6 @@
     "the old ERP item code \":code\" is the SKU of this product": "the old ERP item code \":code\" is the SKU of this product",
     ":count requests were already in the ERP (the website had sent them): their empty company, details and items were filled, nothing else changed.": ":count requests were already in the ERP (the website had sent them): their empty company, details and items were filled, nothing else changed.",
     "Request :reference is confirmed but has no \"status\" of \"won\" or \"lost\" in the review file: not imported.": "Request :reference is confirmed but has no \"status\" of \"won\" or \"lost\" in the review file: not imported.",
-    "The Trustpilot link has no social platform in the ERP (owner question 5), so it was not imported: :url": "The Trustpilot link has no social platform in the ERP (owner question 5), so it was not imported: :url",
     "Company facts the ERP has no field for (not imported): :keys": "Company facts the ERP has no field for (not imported): :keys",
     "The company name and the owner are not copied: the ERP company keeps its own name, and the founder is in the management team.": "The company name and the owner are not copied: the ERP company keeps its own name, and the founder is in the management team.",
     "Guest-post request :id asks for \":service\", which the ERP does not know: not imported.": "Guest-post request :id asks for \":service\", which the ERP does not know: not imported.",
@@ -10706,7 +10705,6 @@
     "Accounts the old site had not approved, or whose e-mail was not verified, are not imported until the owner decides how accounts work on the new site (owner question 1).": "Accounts the old site had not approved, or whose e-mail was not verified, are not imported until the owner decides how accounts work on the new site (owner question 1).",
     ":count imported accounts had staff notes on the old site; the ERP customer has no such field, so they were not copied.": ":count imported accounts had staff notes on the old site; the ERP customer has no such field, so they were not copied.",
     "Category \":slug\" belongs under \":parent\", which is not here as a top-level category: left at the top level.": "Category \":slug\" belongs under \":parent\", which is not here as a top-level category: left at the top level.",
-    ":count posts had a Bangla address or a blog category; the ERP keeps neither (owner question 7).": ":count posts had a Bangla address or a blog category; the ERP keeps neither (owner question 7).",
     "These posts show pictures from the old website's /uploads/ inside their text; those addresses work only while the old website serves them: :list": "These posts show pictures from the old website's /uploads/ inside their text; those addresses work only while the old website serves them: :list",
     "These staff of the old website have no ERP user in this company, so their name is kept in the text instead: :list": "These staff of the old website have no ERP user in this company, so their name is kept in the text instead: :list",
     "No mailbox \":mailbox\" in this company: the e-mails were left out.": "No mailbox \":mailbox\" in this company: the e-mails were left out.",
@@ -10733,5 +10731,10 @@
     "Moved to Trash.": "Moved to Trash.",
     "Picture saved.": "Picture saved.",
     "Picture removed.": "Picture removed.",
-    "The picture could not be saved. Please try again.": "The picture could not be saved. Please try again."
+    "The picture could not be saved. Please try again.": "The picture could not be saved. Please try again.",
+    "Show sold-out products as \"On request\"": "Show sold-out products as \"On request\"",
+    "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.": "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.",
+    ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.": ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.",
+    "Bangla address of the old blog post": "Bangla address of the old blog post",
+    "Trustpilot": "Trustpilot"
 }

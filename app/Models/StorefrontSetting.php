@@ -378,6 +378,7 @@ class StorefrontSetting extends Model
         'x' => 'X (Twitter)',
         'linkedin' => 'LinkedIn',
         'whatsapp' => 'WhatsApp',
+        'trustpilot' => 'Trustpilot',
     ];
 
     protected $fillable = [
@@ -486,6 +487,7 @@ class StorefrontSetting extends Model
         'favicon',
         'customer_accounts_enabled',
         'guest_reviews_enabled',
+        'stock_out_on_request',
         'quote_alert_emails',
         'whatsapp_number',
         'phone_number',
@@ -613,6 +615,7 @@ class StorefrontSetting extends Model
         'nextjs_site_domain_verified' => 'boolean',
         'customer_accounts_enabled' => 'boolean',
         'guest_reviews_enabled' => 'boolean',
+        'stock_out_on_request' => 'boolean',
         'marketplace_announcement_enabled' => 'boolean',
         'marketplace_quote_enabled' => 'boolean',
         'marketplace_business_accounts_enabled' => 'boolean',

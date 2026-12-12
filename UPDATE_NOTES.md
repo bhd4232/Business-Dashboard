@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Website admin move, step 4: the IMS app's website screens
+## 2026-12-12 (latest) — The open owner questions answered from the two website repositories
+
+- **Reason:** owner: answer the open questions by reading the two website repositories instead of asking. Answers with file references: `docs/website-admin-move/tasneem-mapping.md` → "Owner questions — answered from the website code".
+- **What changed:** new `storefront_settings.stock_out_on_request` (migration `2026_12_12_100000`), the switch in Storefront Settings (Next.js), `Product::scopeListedOnWebsite($keepSoldOut)`, `StorefrontCatalogService::soldOutOnRequest()` / `availabilityFor()` (a sold-out product that follows the stock is sent as `availability: on_request`); the Noor import turns the switch on once (`SiteSettingImporter::fillSoldOut`); `trustpilot` in `StorefrontSetting::SOCIAL_PLATFORMS` (the Blade footer shows the default globe icon for it) and the Tasneem `CompanyImporter` imports the link; the Tasneem `RedirectImporter` makes `/blog/<slug_bn>` → `/blog/<slug>` redirects; the blog note now speaks of categories only.
+- **Still for the owner:** affiliates for Tasneem (dropped for Noor on 2026-11-22; the Tasneem program is hand-kept, no click tracking), building the e-mail customer accounts with approval (the website's way, kept), a blog category in the ERP, and the push of the Noor Solar Next.js fix to `main`.
+- **Important files:** `app/Services/StorefrontCatalogService.php`, `app/Models/Product.php`, `app/Models/StorefrontSetting.php`, `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, `app/Services/NoorImport/Importers/SiteSettingImporter.php`, `app/Services/TasneemImport/Importers/{CompanyImporter,RedirectImporter,BlogImporter}.php`, the migration, `docs/website-admin-move/{tasneem-mapping,PLAN}.md`.
+- **Verification:** `StorefrontApiProductWebsiteFieldsTest`, `NoorImport*`, `TasneemImportTest`, `TranslationParity`, `InfoTip*`, `StorefrontSetting*`: 329 passed after the fixes (one expected count in `TasneemImportTest` updated: the redirect part now also makes the Bangla blog redirect).
+- **Needs Bangla review:** "Show sold-out products as \"On request\"" and its ⓘ text, ":count posts had a blog category; …", "Bangla address of the old blog post".
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — Website admin move, step 4: the IMS app's website screens
 
 - **Reason:** owner ("এরপর ধাপ 4, app screens শুরু করো"); PLAN.md step 4.
 - **What:** `ims-app`: `data/WebsiteWork.kt` (types of `api/v1/app/office/websites/…`), 28 calls in `ImsApi`, `Repository.web*()`, `ui/pages/WebsiteWorkScreens.kt` (Leads, Lead, Unfinished forms, Stock desk, Blog comments, Website content kinds / list / edit, Website settings, Staff sheets / sheet), routes `web/…` in `MainActivity`, the tools on `WebsiteScreen` (`WebTool`, by permission) and a *Website* tile on the Staff home. The server's 409 `sheet_conflict` is shown with its own message. 81 new strings (EN + BN).

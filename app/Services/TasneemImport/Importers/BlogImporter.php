@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
  *
  * - A post without its own cover takes the one the website showed (`blogCovers`); a generated title card
  *   (`/blog-cover/<slug>`, a page and not a file) leaves the cover empty.
- * - Tags (a list) become the comma list; `slug_bn` and the blog `category` are not moved (owner question 7), counted.
+ * - Tags (a list) become the comma list. The blog `category` has no place here yet, counted; a Bangla address
+ *   (`slug_bn`) becomes a redirect to the post (RedirectImporter).
  * - A post whose address is already here (Trash counts) is kept as it is.
  * - The text keeps the old site's addresses of pictures inside it; posts pointing to `/uploads/…` are listed, because
  *   those files are served by the old website only.
@@ -57,7 +58,7 @@ class BlogImporter extends TasneemImporter
                 continue;
             }
 
-            if (filled($row['slug_bn'] ?? null) || filled($row['category'] ?? null)) {
+            if (filled($row['category'] ?? null)) {
                 $dropped++;
             }
 
@@ -91,7 +92,7 @@ class BlogImporter extends TasneemImporter
         }
 
         if ($dropped > 0) {
-            $context->report->note($this->entity(), __(':count posts had a Bangla address or a blog category; the ERP keeps neither (owner question 7).', ['count' => $dropped]));
+            $context->report->note($this->entity(), __(':count posts had a blog category; the ERP blog has no categories yet, so they are not kept.', ['count' => $dropped]));
         }
 
         if ($uploads !== []) {

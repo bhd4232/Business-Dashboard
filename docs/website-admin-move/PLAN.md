@@ -59,8 +59,8 @@ Step 2b (`tasneem:import`) follows that file; its own choices that the owner may
 - **Website sales and customers:** the role gets `sales.view` to open customers, which also opens orders (read only);
   a customers-only permission would need a new module.
 - **Website stock label:** the website's AUTO / PINNED / MANUAL map to `availability_mode` (`auto` = follow the stock,
-  the three labels = pinned). With no stock, `auto` hides the product (the website showed "On request"); a product sold
-  by quotation keeps a pinned label.
+  the three labels = pinned). With no stock, `auto` hides the product unless the site's "Show sold-out products as On
+  request" is on (2026-12-12; the Noor import turns it on, as the website showed "On request").
 
 ## Environment notes for agents
 

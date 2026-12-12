@@ -243,7 +243,7 @@ class TasneemImportTest extends TestCase
         $this->assertSame('STATIC-COVER', Storage::disk('public')->get(StorefrontBlogPost::query()->where('slug', 'static-article')->sole()->cover_image));
 
         $notes = implode("\n", $report->notes()['blog']);
-        $this->assertStringContainsString('owner question 7', $notes);
+        $this->assertStringContainsString('blog category', $notes);
         $this->assertStringContainsString('knitting-basics', $notes, 'a post with /uploads/ pictures in its text is listed');
     }
 
@@ -346,6 +346,11 @@ class TasneemImportTest extends TestCase
         $this->assertFalse(StorefrontRedirect::query()->where('source', '/old-admin-page')->sole()->is_active, 'the old admin list was never applied');
         $this->assertSame(0, StorefrontRedirect::query()->where('source', '/broken-redirect')->count());
 
+        $bangla = StorefrontRedirect::query()->where('source', '/blog/nitting-basic')->sole();
+        $this->assertSame('/blog/knitting-basics', $bangla->destination, 'the Bangla blog address leads to the post');
+        $this->assertTrue($bangla->is_active);
+        $this->assertTrue($bangla->is_permanent);
+
         $this->assertSame(1, $report->total('affiliate', ImportReport::SKIPPED));
     }
 
@@ -386,11 +391,11 @@ class TasneemImportTest extends TestCase
         $this->assertSame('Through 30.06.2026', $setting->registration_details[2]['valid_until']);
         $this->assertSame([['label' => null, 'email' => 'hello@tasneem.example.test']], $setting->contact_emails);
         $this->assertCount(2, $setting->contact_lines);
-        $this->assertSame(['facebook', 'linkedin'], array_column($setting->social_links, 'platform'));
+        $this->assertSame(['facebook', 'linkedin', 'trustpilot'], array_column($setting->social_links, 'platform'));
+        $this->assertSame('https://www.trustpilot.com/review/tasneemknitindustry.com', $setting->social_links[2]['url']);
         $this->assertEqualsWithDelta(23.6290744, (float) $setting->geo_latitude, 0.0000001);
 
         $notes = implode("\n", $report->notes()['company']);
-        $this->assertStringContainsString('Trustpilot', $notes);
         $this->assertStringContainsString('registeredAddress', $notes);
         $this->assertStringContainsString('tagline', $notes, 'what was kept is listed');
     }
@@ -530,7 +535,7 @@ class TasneemImportTest extends TestCase
     {
         $this->import(dryRun: false, only: ['redirect']);
 
-        $this->assertSame(2, StorefrontRedirect::query()->count());
+        $this->assertSame(3, StorefrontRedirect::query()->count(), 'two from the website, one Bangla blog address');
         $this->assertSame(0, Product::query()->count());
 
         $this->expectException(\InvalidArgumentException::class);

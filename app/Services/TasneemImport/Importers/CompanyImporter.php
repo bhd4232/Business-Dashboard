@@ -15,8 +15,8 @@ use App\Services\TasneemImport\TasneemImporter;
  * (offices, registrations, phone lines, more e-mails) is filled only when it is empty here, as a whole.
  *
  * Not imported, listed: the company name (the ERP company keeps its own), the owner (the management team has the
- * founder), the Trustpilot link (no such platform: owner question 5), the registered address and the other facts the
- * ERP has no field for, and the developer credit.
+ * founder), the registered address and the other facts the ERP has no field for, and the developer credit. The Trustpilot
+ * link is a social link (platform "trustpilot"), as the website showed it on its review pages and footer.
  */
 class CompanyImporter extends TasneemImporter
 {
@@ -192,12 +192,18 @@ class CompanyImporter extends TasneemImporter
         return $items;
     }
 
-    /** Facebook and LinkedIn, each only when that platform has no link here yet. @param array<string, mixed> $info */
+    /** Facebook, LinkedIn and Trustpilot, each only when that platform has no link here yet. @param array<string, mixed> $info */
     private function socials(ImportContext $context, StorefrontSetting $setting, array $info): void
     {
         $links = is_array($setting->social_links) ? $setting->social_links : [];
 
-        foreach (['facebook' => $info['facebookUrl'] ?? $info['facebook'] ?? null, 'linkedin' => $info['linkedinUrl'] ?? $info['linkedin'] ?? null] as $platform => $url) {
+        $urls = [
+            'facebook' => $info['facebookUrl'] ?? $info['facebook'] ?? null,
+            'linkedin' => $info['linkedinUrl'] ?? $info['linkedin'] ?? null,
+            'trustpilot' => $info['trustpilotUrl'] ?? $info['trustpilot'] ?? null,
+        ];
+
+        foreach ($urls as $platform => $url) {
             $url = is_string($url) ? trim($url) : '';
 
             if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL) || mb_strlen($url) > 500) {
@@ -220,10 +226,6 @@ class CompanyImporter extends TasneemImporter
     /** @param array<string, mixed> $info */
     private function notes(ImportContext $context, array $info): void
     {
-        if (filled($info['trustpilotUrl'] ?? $info['trustpilot'] ?? null)) {
-            $context->report->note($this->entity(), __('The Trustpilot link has no social platform in the ERP (owner question 5), so it was not imported: :url', ['url' => (string) ($info['trustpilotUrl'] ?? $info['trustpilot'])]));
-        }
-
         $left = array_values(array_diff(array_keys($info), self::READ, ['trustpilot', 'trustpilotUrl']));
         $registration = is_array($info['registration'] ?? null) ? $info['registration'] : [];
         $used = array_merge(...array_map(fn (array $entry): array => array_filter(array_slice($entry, 1)), array_values(self::REGISTRATIONS)));

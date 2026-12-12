@@ -150,6 +150,11 @@ class StorefrontSettingResource extends Resource
                         ->default(false)
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
                         ->infoTip(__('Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.')),
+                    Toggle::make('stock_out_on_request')
+                        ->label(__('Show sold-out products as "On request"'))
+                        ->default(false)
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->infoTip(__('Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label "On request" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.')),
                     TextInput::make('quote_alert_emails')
                         ->label(__('Email addresses told about a new quotation request'))
                         ->maxLength(500)

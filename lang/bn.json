@@ -10696,7 +10696,6 @@
     "the old ERP item code \":code\" is the SKU of this product": "পুরনো ERP আইটেম কোড \":code\" এই প্রোডাক্টের SKU",
     ":count requests were already in the ERP (the website had sent them): their empty company, details and items were filled, nothing else changed.": ":countটি অনুরোধ আগে থেকেই ERP-তে ছিল (ওয়েবসাইট পাঠিয়েছিল): এদের খালি কোম্পানি, বিবরণ ও আইটেম পূরণ করা হয়েছে, আর কিছু বদলানো হয়নি।",
     "Request :reference is confirmed but has no \"status\" of \"won\" or \"lost\" in the review file: not imported.": "অনুরোধ :reference নিশ্চিত করা হয়েছে, কিন্তু রিভিউ ফাইলে \"status\" হিসেবে \"won\" বা \"lost\" নেই: ইমপোর্ট করা হয়নি।",
-    "The Trustpilot link has no social platform in the ERP (owner question 5), so it was not imported: :url": "ERP-তে Trustpilot-এর কোনো সোশ্যাল প্ল্যাটফর্ম নেই (মালিকের প্রশ্ন ৫), তাই লিংকটি ইমপোর্ট করা হয়নি: :url",
     "Company facts the ERP has no field for (not imported): :keys": "কোম্পানির যেসব তথ্যের জন্য ERP-তে কোনো ঘর নেই (ইমপোর্ট করা হয়নি): :keys",
     "The company name and the owner are not copied: the ERP company keeps its own name, and the founder is in the management team.": "কোম্পানির নাম ও মালিকের নাম কপি করা হয়নি: ERP কোম্পানি নিজের নামই রাখে, আর প্রতিষ্ঠাতা ম্যানেজমেন্ট টিমে আছেন।",
     "Guest-post request :id asks for \":service\", which the ERP does not know: not imported.": "গেস্ট-পোস্ট অনুরোধ :id \":service\" চেয়েছে, যা ERP চেনে না: ইমপোর্ট করা হয়নি।",
@@ -10706,7 +10705,6 @@
     "Accounts the old site had not approved, or whose e-mail was not verified, are not imported until the owner decides how accounts work on the new site (owner question 1).": "যেসব অ্যাকাউন্ট পুরনো সাইট অনুমোদন করেনি, বা যাদের ই-মেইল যাচাই হয়নি, নতুন সাইটে অ্যাকাউন্ট কীভাবে চলবে তা মালিক ঠিক না করা পর্যন্ত সেগুলো ইমপোর্ট করা হয় না (মালিকের প্রশ্ন ১)।",
     ":count imported accounts had staff notes on the old site; the ERP customer has no such field, so they were not copied.": "ইমপোর্ট হওয়া :countটি অ্যাকাউন্টে পুরনো সাইটে স্টাফের নোট ছিল; ERP কাস্টমারে এমন কোনো ঘর নেই, তাই সেগুলো কপি করা হয়নি।",
     "Category \":slug\" belongs under \":parent\", which is not here as a top-level category: left at the top level.": "\":slug\" ক্যাটাগরি \":parent\"-এর অধীনে, কিন্তু সেটি এখানে শীর্ষ স্তরের ক্যাটাগরি হিসেবে নেই: শীর্ষ স্তরেই রাখা হয়েছে।",
-    ":count posts had a Bangla address or a blog category; the ERP keeps neither (owner question 7).": ":countটি পোস্টে বাংলা ঠিকানা বা ব্লগ ক্যাটাগরি ছিল; ERP এর কোনোটিই রাখে না (মালিকের প্রশ্ন ৭)।",
     "These posts show pictures from the old website's /uploads/ inside their text; those addresses work only while the old website serves them: :list": "এই পোস্টগুলোর লেখার ভেতরে পুরনো ওয়েবসাইটের /uploads/ থেকে ছবি দেখানো হয়; পুরনো ওয়েবসাইট যতদিন ফাইলগুলো দেয় ততদিনই ঠিকানাগুলো কাজ করবে: :list",
     "These staff of the old website have no ERP user in this company, so their name is kept in the text instead: :list": "পুরনো ওয়েবসাইটের এই স্টাফদের এই কোম্পানিতে কোনো ERP ইউজার নেই, তাই তাদের নাম লেখার মধ্যেই রাখা হয়েছে: :list",
     "No mailbox \":mailbox\" in this company: the e-mails were left out.": "এই কোম্পানিতে \":mailbox\" নামে কোনো মেইলবক্স নেই: ইমেইলগুলো আনা হয়নি।",
@@ -10733,5 +10731,10 @@
     "Moved to Trash.": "ট্র্যাশে সরানো হয়েছে।",
     "Picture saved.": "ছবি সংরক্ষণ হয়েছে।",
     "Picture removed.": "ছবি সরানো হয়েছে।",
-    "The picture could not be saved. Please try again.": "ছবিটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
+    "The picture could not be saved. Please try again.": "ছবিটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    "Show sold-out products as \"On request\"": "স্টক শেষ হওয়া পণ্য \"অনুরোধে পাওয়া যায়\" হিসেবে দেখান",
+    "Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label \"On request\" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.": "ডিফল্টে বন্ধ: যে পণ্য স্টক অনুসরণ করে, স্টক শেষ হলে সেটি ওয়েবসাইট থেকে লুকিয়ে যায়। কোটেশনে বিক্রি করা সাইটের জন্য চালু করুন: পণ্যটি \"অনুরোধে পাওয়া যায়\" লেবেল নিয়ে ওয়েবসাইটে থাকবে এবং ভিজিটর তখনও কোটেশন চাইতে পারবেন। স্টক না থাকা পর্যন্ত এটি কার্টে যোগ করা যাবে না।",
+    ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.": ":countটি পোস্টে ব্লগ ক্যাটাগরি ছিল; ERP ব্লগে এখনও ক্যাটাগরি নেই, তাই সেগুলো রাখা হয়নি।",
+    "Bangla address of the old blog post": "পুরোনো ব্লগ পোস্টের বাংলা ঠিকানা",
+    "Trustpilot": "Trustpilot"
 }

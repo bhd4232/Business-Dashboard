@@ -93,16 +93,41 @@ question 1; no approval rule was invented.
 | Admin | ERP staff users and roles |
 | Affiliate | **not built** — owner decision pending (see PLAN.md) |
 
-## Owner questions
+## Owner questions — answered from the website code (2026-12-12)
 
-1. **Customer accounts:** keep e-mail + password accounts that staff approve (the website's way), or use the ERP's
-   phone-based accounts without approval? Nothing is built until answered.
-2. **Affiliates:** keep, move into the ERP, or drop?
-3. **Quote status:** does the website's `closed` mean *won* or *lost* (or both, per request)?
-4. **Machine price:** show the price on the website, or quotation only (`show_price` off)?
-5. **Trustpilot link:** add Trustpilot as a social platform, or drop it?
-6. **Picture alt texts:** the website had an English/Bangla alt text per gallery picture; the ERP has none. Is losing
-   them acceptable (the product name is used), or should they be added?
-7. **Blog:** the Bangla slug and the blog category are not kept; is that acceptable?
-8. **Guest-post portal e-mail:** alerts go only to the portal's own contact e-mail; should the CRM staff addresses
-   also get them?
+The owner asked to answer these from the two website repositories instead of asking. What the code shows, and what
+follows (repository paths are of `bhd4232/tasneemknittingweb` `main` at `2b3b780` unless said otherwise):
+
+1. **Customer accounts:** the website uses e-mail + password, an e-mail check link, and staff approval
+   (`app/api/auth/register/route.ts`, `app/api/auth/login/route.ts`: states NEITHER_DONE, EMAIL_NOT_VERIFIED,
+   PENDING_APPROVAL, ACCOUNT_REJECTED). So the website's way is kept: e-mail accounts that staff approve. Not built
+   yet (a separate task); the import already moves only approved + verified accounts.
+2. **Affiliates:** on Tasneem the program is a sign-up form, a code lookup and hand-kept records (`app/affiliate`,
+   `app/api/affiliates/route.ts`, the admin's "Record a closed referral deal"); the `?ref=` link is never counted.
+   The table is shared by both brands, and the owner dropped affiliates for Noor Solar on 2026-11-22. Still open: one
+   word from the owner (drop for Tasneem too?). Nothing is imported meanwhile (counted).
+3. **Quote status `closed`:** the admin describes it as "Deal finalized, LC issued, or inquiry resolved" and the
+   buyer sees "Completed / Closed" (`app/admin/quotes/page.tsx`, `app/account/quotes/page.tsx`). It means both, per
+   request, so the import keeps asking per row (won or lost) in the review file, as built.
+4. **Machine price:** a machine with a price shows it; one without shows "Quote Upon Request (CFR Chattogram)"
+   (`app/machines/[category]/[id]/page.tsx`, `components/machines/MachineCard.tsx`). The import already sets
+   `show_price` = price > 0. No change.
+5. **Trustpilot:** the website shows the link on its review pages, a badge and a banner (18 places;
+   `lib/constants.ts` `trustpilotUrl`). Done: Trustpilot is a social platform in the ERP and the import brings the link.
+6. **Picture alt texts:** the website shows only `alt_en`, falling back to "<machine name> photo N"; `alt_bn` was
+   generated from the name and never shown (`components/machines/MachineGallery.tsx`,
+   `components/admin/products/MachineForm.tsx`). Using the product name, as the ERP does, is the same. No change.
+7. **Blog:** the Bangla address is a live link (the Bangla blog list links `/blog/<slug_bn>`,
+   `components/blog/BlogListClient.tsx`). Done: each becomes an active 301 to the post. The category is shown (list
+   filter, post page, related posts); the ERP blog has no category yet, so it is still counted, not kept.
+8. **Guest-post e-mail:** the website sends the alert only to the portal's contact e-mail (`app/api/portal/route.ts`).
+   The ERP does the same. No change.
+
+Noor Solar (`bhd4232/noorsolarweb`, `feature/erp-backend-v2` at `d54c3e7`):
+
+- **Stock at zero in "follow the stock" mode:** the website showed "On request" ("B2B: still orderable",
+  `src/lib/inventory.ts` `AUTO_EMPTY_STATUS`). Done: a Next.js site setting "Show sold-out products as On request"
+  (off by default, so zamzamint.com keeps hiding sold-out products); the Noor import turns it on once.
+- **"Website sales" and Orders:** the website's SALES role sees customers (`src/lib/mobile/permissions.ts`); in the
+  ERP customers sit under `sales.view`, which also opens Orders. The stock desk's sale is only a stock movement, so
+  the role needs no Orders; a customers-only permission would need a new module. Kept as it is for now.

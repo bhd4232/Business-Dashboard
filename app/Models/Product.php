@@ -249,9 +249,14 @@ class Product extends Model
     /**
      * Products the Next.js website lists: those a visitor can buy now (see scopeAvailableToBuy) plus those the owner
      * labelled by hand, which stay listed with no stock. The Blade storefront and the resellers keep scopeAvailableToBuy.
+     * With $keepSoldOut (the site's "Show sold-out products as On request" setting) every product stays listed.
      */
-    public function scopeListedOnWebsite(Builder $query): Builder
+    public function scopeListedOnWebsite(Builder $query, bool $keepSoldOut = false): Builder
     {
+        if ($keepSoldOut) {
+            return $query;
+        }
+
         return $query->where(fn (Builder $inner) => $inner
             ->where('products.availability_mode', '!=', self::AVAILABILITY_AUTO)
             ->orWhere(fn (Builder $buyable) => $buyable->availableToBuy()));

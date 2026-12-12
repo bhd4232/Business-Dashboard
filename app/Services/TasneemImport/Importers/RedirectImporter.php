@@ -2,9 +2,11 @@
 
 namespace App\Services\TasneemImport\Importers;
 
+use App\Models\StorefrontBlogPost;
 use App\Models\StorefrontRedirect;
 use App\Services\NoorImport\ImportContext;
 use App\Services\NoorImport\ImportReport;
+use App\Services\TasneemImport\TasneemExportFile;
 use App\Services\TasneemImport\TasneemImporter;
 use Illuminate\Support\Str;
 
@@ -13,6 +15,8 @@ use Illuminate\Support\Str;
  * and permanent. The old admin's RedirectRule table was never applied by the website, so its rows come in switched
  * off, for staff to check first. A redirect is remembered by its old address; one already here (Trash counts) is kept.
  * The website applied each code redirect also under /en and /bn: the ERP keeps the path, the website adds the language.
+ * A blog post's Bangla address (`slug_bn`, the link the website's Bangla blog list used) becomes an active 301 to the
+ * post's one address here, so those links keep working.
  */
 class RedirectImporter extends TasneemImporter
 {
@@ -35,6 +39,8 @@ class RedirectImporter extends TasneemImporter
                 $inactive++;
             }
         }
+
+        $this->banglaBlogAddresses($context, $export);
 
         if ($inactive > 0) {
             $context->report->note($this->entity(), __(':count redirects of the old admin\'s list were never applied by the website: they come in switched off, check and switch them on.', ['count' => $inactive]));
@@ -80,6 +86,22 @@ class RedirectImporter extends TasneemImporter
             'reason' => $reason,
             'is_active' => $active,
         ])) !== null;
+    }
+
+    /** /blog/<slug_bn> → /blog/<the post's address here>, for every post (database and code) with its own Bangla address. */
+    private function banglaBlogAddresses(ImportContext $context, TasneemExportFile $export): void
+    {
+        foreach (array_merge($export->rows('BlogPost'), $export->items('staticBlogPosts')) as $row) {
+            $title = trim((string) ($row['title_en'] ?? '')) ?: trim((string) ($row['title_bn'] ?? ''));
+            $slug = StorefrontBlogPost::normalizeSlug((string) (($row['slug_en'] ?? '') ?: $title));
+            $bangla = trim((string) ($row['slug_bn'] ?? ''), " /\t\n");
+
+            if ($slug === '' || $bangla === '' || $bangla === $slug) {
+                continue;
+            }
+
+            $this->import($context, '/blog/'.$bangla, '/blog/'.$slug, true, __('Bangla address of the old blog post'), true);
+        }
     }
 
     /** The old address as import_records holds it (at most 120 characters; a longer one by its hash). */
