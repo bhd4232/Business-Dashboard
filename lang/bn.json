@@ -10438,5 +10438,7 @@
     "Missing required fields: :fields": "যে ঘরগুলো পূরণ করতে হবে: :fields",
     "Could not add cost line.": "খরচের লাইন যোগ করা যায়নি।",
     "Please select a valid shipment status.": "সঠিক শিপমেন্ট অবস্থা বেছে নিন।",
-    "Please select a valid container status.": "সঠিক কন্টেইনার অবস্থা বেছে নিন।"
+    "Please select a valid container status.": "সঠিক কন্টেইনার অবস্থা বেছে নিন।",
+    "Permanent system accounts cannot be edited.": "স্থায়ী সিস্টেম অ্যাকাউন্ট বদলানো যায় না।",
+    "A letterhead cannot be uploaded for this company.": "এই কোম্পানির জন্য লেটারহেড আপলোড করা যায় না।"
 }

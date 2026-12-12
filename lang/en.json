@@ -10438,5 +10438,7 @@
     "Missing required fields: :fields": "Missing required fields: :fields",
     "Could not add cost line.": "Could not add cost line.",
     "Please select a valid shipment status.": "Please select a valid shipment status.",
-    "Please select a valid container status.": "Please select a valid container status."
+    "Please select a valid container status.": "Please select a valid container status.",
+    "Permanent system accounts cannot be edited.": "Permanent system accounts cannot be edited.",
+    "A letterhead cannot be uploaded for this company.": "A letterhead cannot be uploaded for this company."
 }

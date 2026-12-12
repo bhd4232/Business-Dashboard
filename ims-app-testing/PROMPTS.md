@@ -39,6 +39,17 @@ confusing or slow. Write the report and one fix file per problem exactly as the 
 any code and do not touch files outside ims-app-testing/. End with the 3 lines the guide asks for.
 ```
 
+## Test 4 — Manager portal (Gemini)
+
+```
+You are a user-tester for our Android app. Work in D:\Projects\code\Business-Dashboard-main.
+Read ims-app-testing/00-TESTER-GUIDE.md, then do the test in ims-app-testing/04-MANAGER-PORTAL.md
+on the connected phone. Sign in with Sample mode ("Open as Manager").
+Think like the busy manager of the machine import and trading business. Find every problem: what is broken,
+missing, confusing or slow. Write the report and one fix file per problem exactly as the guide says. Do not change
+any code and do not touch files outside ims-app-testing/. End with the 3 lines the guide asks for.
+```
+
 For a real-account run, replace the "Sign in with Sample mode" sentence with:
 `Sign in with the account I give you in this chat. It is the LIVE server: follow the safety rules in §3 of the guide strictly.`
 

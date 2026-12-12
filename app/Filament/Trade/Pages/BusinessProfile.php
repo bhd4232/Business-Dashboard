@@ -4,9 +4,9 @@ namespace App\Filament\Trade\Pages;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Models\Company;
-use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\DeliveryChallanService;
+use App\Services\TradeBusinessProfileService;
 use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -31,12 +31,8 @@ class BusinessProfile extends Page
 {
     use OptimizesUploadedImages;
 
-    /** The company columns this page edits. */
-    public const FIELDS = [
-        'registered_address', 'factory_address', 'phone', 'email',
-        'tin_number', 'bin_number', 'challan_bin_number', 'irc_number',
-        'signatory_name', 'signatory_title', 'bank_accounts', 'letterhead_path',
-    ];
+    /** The company columns this page edits (TradeBusinessProfileService, shared with the app). */
+    public const FIELDS = TradeBusinessProfileService::FIELDS;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
@@ -72,10 +68,7 @@ class BusinessProfile extends Page
 
     public function mount(): void
     {
-        $this->form->fill([
-            ...$this->company()->only(self::FIELDS),
-            'challan_terms' => data_get($this->company()->settings, self::CHALLAN_TERMS_SETTING),
-        ]);
+        $this->form->fill(app(TradeBusinessProfileService::class)->values($this->company()));
     }
 
     public function form(Schema $schema): Schema
@@ -182,20 +175,13 @@ class BusinessProfile extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $company = $this->company();
         $data = $this->form->getState();
-        $before = $company->only(self::FIELDS);
 
-        $settings = $company->settings ?? [];
-        $settings[self::CHALLAN_TERMS_SETTING] = trim((string) ($data['challan_terms'] ?? ''));
-
-        $company->forceFill([
-            ...array_intersect_key($data, array_flip(self::FIELDS)),
-            'bank_accounts' => array_values($data['bank_accounts'] ?? []),
-            'settings' => $settings,
-        ])->save();
-
-        app(AuditLogService::class)->record('trade.profile_saved', $company, $before, $company->refresh()->only(self::FIELDS));
+        app(TradeBusinessProfileService::class)->save($this->company(), [
+            ...$data,
+            'bank_accounts' => $data['bank_accounts'] ?? [],
+            'challan_terms' => $data['challan_terms'] ?? '',
+        ]);
 
         Notification::make()->title(__('Business profile saved'))->success()->send();
     }
