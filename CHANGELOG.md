@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- Added the HR module design plan (`13_HR_MODULE_PLAN.md`): employees, attendance, leave, payroll and payslips, with salary paid through the existing Voucher and Fund Source flow. It is documentation only; nothing changes in the app yet. It records the owner's decisions of 2026-09-27 (per-company HR toggle, gross monthly salary only, one shift set in admin, late/overtime/bonus/advance/TDS-PF/commission as admin settings with on/off toggles, hand-entered attendance, approval rights granted by role).
+
 ## [2.163.3] - 2026-12-11
 
 **Release type:** Patch/Fix Update

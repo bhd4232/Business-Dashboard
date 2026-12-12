@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-12 (latest) — HR module design plan (`13_HR_MODULE_PLAN.md`)
+
+Reason — owner asked for an HR module design, answered 15 design questions, and then uploaded the plan after the earlier container (with the unsaved file) was replaced. This is the owner's uploaded copy with four leftovers fixed: a duplicate old scope-table fragment removed, `daily_wage` dropped from `employment_type` (monthly pay only), "শিফট" dropped from `hr.settings.manage`, and the pay step now says one Voucher per payment method.
+
+Documentation only: no code, migrations or lang keys. The three `hr_*` rules not yet decided by the owner (`salary_day_basis`, `prorate_joiners_leavers`, `allow_leave_beyond_balance`) are admin settings with no default.
+
+Important files: `13_HR_MODULE_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: documentation only; no tests affected. The 37 Filament asset files showing a file-mode change (644 → 755) in the working tree are from the new container, not this work, and are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-11 (latest) — PayStation's "SUCCESSFUL" is read as a paid payment
 
 Owner report (screenshot after the previous deploy): on Sumon Islam's Tk 70 payment, **Check payment and place order** now reached PayStation but answered "The gateway does not confirm this payment. The gateway reports the status "SUCCESSFUL" (Transaction found)." Rini Begum's row still shows the old "Invalid Merchant ID" text from before the header fix; it is rechecked the next time the job or the button runs.
