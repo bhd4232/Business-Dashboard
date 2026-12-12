@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\ProductReview;
 use App\Models\StorefrontSetting;
+use App\Models\StorefrontTestimonial;
 use App\Services\CompanyContext;
 use App\Services\StorefrontCatalogService;
 use Illuminate\Http\JsonResponse;
@@ -67,6 +68,42 @@ class StorefrontReviewController extends Controller
         ]);
 
         return response()->json(['data' => ['status' => $review->status, 'rating' => (int) $review->rating]], 201);
+    }
+
+    /**
+     * A review of the company itself from a visitor (POST /api/v1/storefront/testimonials; Tasneem move, step 2a: the
+     * Tasneem Knit website's "review us" form, not tied to a product). The same switch, limiter and rules as a product
+     * review: it is saved as a testimonial sent by a visitor and switched off, and staff approve it by switching it on
+     * under Site → Website content → Testimonials.
+     */
+    public function storeTestimonial(Request $request): JsonResponse
+    {
+        /** @var StorefrontSetting $setting */
+        $setting = $request->attributes->get('storefront_setting');
+
+        if (! $setting->guest_reviews_enabled) {
+            return response()->json(['ok' => false, 'error' => 'guest_reviews_disabled'], 403);
+        }
+
+        $data = $request->validate([
+            'author_name' => ['required', 'string', 'min:2', 'max:100', 'not_regex:/[<>]/'],
+            'author_role' => ['nullable', 'string', 'max:100', 'not_regex:/[<>]/'],
+            'company' => ['nullable', 'string', 'max:100', 'not_regex:/[<>]/'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['required', 'string', 'min:10', 'max:1500', 'not_regex:/[<>]/'],
+        ]);
+
+        $testimonial = StorefrontTestimonial::query()->create([
+            'quote' => trim($data['comment']),
+            'author_name' => trim($data['author_name']),
+            'author_role' => $this->clean($data['author_role'] ?? null),
+            'author_company' => $this->clean($data['company'] ?? null),
+            'rating' => $data['rating'],
+            'source' => StorefrontTestimonial::SOURCE_VISITOR,
+            'is_active' => false,
+        ]);
+
+        return response()->json(['data' => ['status' => 'pending', 'rating' => (int) $testimonial->rating]], 201);
     }
 
     protected function clean(?string $value): ?string

@@ -7,6 +7,7 @@ use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -48,6 +49,8 @@ class StorefrontBlogPost extends Model
         'translations' => 'json:unicode',
         'is_published' => 'boolean',
         'published_at' => 'datetime',
+        'likes_count' => 'integer',
+        'views_count' => 'integer',
     ];
 
     protected static function booted(): void
@@ -60,6 +63,12 @@ class StorefrontBlogPost extends Model
                 $post->published_at = now();
             }
         });
+    }
+
+    /** Visitors' comments and replies (step 1b); the website shows the approved ones. */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(StorefrontBlogComment::class);
     }
 
     /** What the website lists: published posts, newest first (the same time: the later one first). */

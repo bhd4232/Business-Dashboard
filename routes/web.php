@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\ReportPdfController;
 use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
 use App\Http\Controllers\Admin\ResellerPortalOpenController;
+use App\Http\Controllers\Admin\StorefrontBlogSubscriberCsvController;
 use App\Http\Controllers\Admin\SupplierCsvController;
 use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
@@ -823,6 +824,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
         ->name('leads.export.website-requests');
+
+    Route::get('/admin/storefront/blog-subscribers/export/csv', [StorefrontBlogSubscriberCsvController::class, 'export'])
+        ->name('storefront-blog-subscribers.export');
 
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');

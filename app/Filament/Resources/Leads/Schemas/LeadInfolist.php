@@ -48,13 +48,21 @@ class LeadInfolist
                             ->dateTime()
                             ->placeholder('-')
                             ->color(fn ($state) => $state?->isPast() ? 'danger' : null),
+                        // Outreach (Log contact): when someone last reached the buyer, and the calls not answered since.
+                        TextEntry::make('last_contacted_at')
+                            ->label(__('Last reached'))
+                            ->dateTime()
+                            ->placeholder(__('Not yet')),
+                        TextEntry::make('contact_attempts')
+                            ->label(__('Unanswered attempts'))
+                            ->placeholder('0'),
                     ])
                     ->columns(2),
 
                 // What a buyer sent through a connected website's quote form (the Next.js site).
                 Section::make(__('Website request'))
                     ->columnSpanFull()
-                    ->visible(fn (?Lead $record): bool => filled($record?->reference) || (bool) $record?->items->isNotEmpty() || (bool) $record?->attachments->isNotEmpty())
+                    ->visible(fn (?Lead $record): bool => filled($record?->reference) || (bool) $record?->items->isNotEmpty() || (bool) $record?->attachments->isNotEmpty() || filled($record?->request_details))
                     ->schema([
                         TextEntry::make('reference')->label(__('Reference'))->copyable()->placeholder('-'),
                         TextEntry::make('company_name')->label(__('Company name'))->placeholder('-'),
@@ -75,6 +83,16 @@ class LeadInfolist
                             ->visible(fn (?Lead $record): bool => $record?->attentionItem?->due_at !== null)
                             ->dateTime()
                             ->color(fn (Lead $record): ?string => $record->attentionItem?->first_response_at === null && $record->attentionItem?->due_at?->isPast() ? 'danger' : null),
+                        // Tasneem move, step 2a: the form's other answers (machine type, gauge, cylinder diameter …).
+                        RepeatableEntry::make('request_details')
+                            ->label(__('Other answers'))
+                            ->columnSpanFull()
+                            ->columns(2)
+                            ->visible(fn (?Lead $record): bool => filled($record?->request_details))
+                            ->schema([
+                                TextEntry::make('label')->label(__('Question')),
+                                TextEntry::make('value')->label(__('Answer')),
+                            ]),
                         RepeatableEntry::make('items')
                             ->label(__('Requested items'))
                             ->columnSpanFull()

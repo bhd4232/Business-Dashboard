@@ -15,6 +15,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -2371,6 +2372,108 @@ interface ImsApi {
     // O21 Website (read only)
     @GET("api/v1/app/office/website")
     suspend fun website(): WebsiteResponse
+
+    // Website-admin move step 4: the website staff's work and the website content (docs/website-admin-move/PLAN.md).
+    @GET("api/v1/app/office/websites/leads")
+    suspend fun webLeads(@Query("filter") filter: String? = null, @Query("q") q: String? = null): WebLeadList
+
+    @GET("api/v1/app/office/websites/leads/{company}/{id}")
+    suspend fun webLead(@Path("company") company: Long, @Path("id") id: Long): WebLeadResponse
+
+    @POST("api/v1/app/office/websites/leads/{company}/{id}/contact")
+    suspend fun webLeadContact(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebContactRequest): OkMessage
+
+    @POST("api/v1/app/office/websites/leads/{company}/{id}/follow-up")
+    suspend fun webLeadFollowUp(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebFollowUpRequest): OkMessage
+
+    @POST("api/v1/app/office/websites/leads/{company}/{id}/status")
+    suspend fun webLeadStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
+
+    @GET("api/v1/app/office/websites/forms")
+    suspend fun webForms(@Query("status") status: String? = null): WebFormList
+
+    @POST("api/v1/app/office/websites/forms/{company}/{id}/status")
+    suspend fun webFormStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
+
+    @POST("api/v1/app/office/websites/forms/{company}/{id}/convert")
+    suspend fun webFormConvert(@Path("company") company: Long, @Path("id") id: Long): OkMessage
+
+    @GET("api/v1/app/office/websites/stock")
+    suspend fun webStock(): WebStockResponse
+
+    @POST("api/v1/app/office/websites/stock/{company}")
+    suspend fun webStockRecord(@Path("company") company: Long, @Body body: WebStockRequest): OkMessage
+
+    @GET("api/v1/app/office/websites/comments")
+    suspend fun webComments(@Query("status") status: String? = null): WebCommentList
+
+    @POST("api/v1/app/office/websites/comments/{company}/{id}/status")
+    suspend fun webCommentStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
+
+    @GET("api/v1/app/office/websites/content")
+    suspend fun webContentTypes(): WebContentTypes
+
+    @GET("api/v1/app/office/websites/content/{type}")
+    suspend fun webContent(@Path("type") type: String, @Query("q") q: String? = null): WebContentList
+
+    @GET("api/v1/app/office/websites/content/{type}/{company}/{id}")
+    suspend fun webContentItem(@Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long): WebContentItemResponse
+
+    @POST("api/v1/app/office/websites/content/{type}/{company}")
+    suspend fun webContentCreate(@Path("type") type: String, @Path("company") company: Long, @Body body: JsonObject): WebContentItemResponse
+
+    @PATCH("api/v1/app/office/websites/content/{type}/{company}/{id}")
+    suspend fun webContentUpdate(@Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long, @Body body: JsonObject): WebContentItemResponse
+
+    @Multipart
+    @POST("api/v1/app/office/websites/content/{type}/{company}/{id}/picture")
+    suspend fun webContentPicture(
+        @Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part picture: MultipartBody.Part?,
+    ): WebContentItemResponse
+
+    @Multipart
+    @POST("api/v1/app/office/websites/content/{type}/{company}/{id}/inline-picture")
+    suspend fun webInlinePicture(
+        @Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long, @Part picture: MultipartBody.Part,
+    ): WebInlinePicture
+
+    @GET("api/v1/app/office/websites/products/{company}/{id}")
+    suspend fun webProduct(@Path("company") company: Long, @Path("id") id: Long): WebProduct
+
+    @PATCH("api/v1/app/office/websites/products/{company}/{id}")
+    suspend fun webProductUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: JsonObject): WebProduct
+
+    @Multipart
+    @POST("api/v1/app/office/websites/products/{company}/{id}/gallery")
+    suspend fun webProductGallery(
+        @Path("company") company: Long, @Path("id") id: Long,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>, @Part picture: MultipartBody.Part?,
+    ): WebProduct
+
+    @HTTP(method = "DELETE", path = "api/v1/app/office/websites/content/{type}/{company}/{id}", hasBody = true)
+    suspend fun webContentDelete(@Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long, @Body body: WebConfirmRequest): OkMessage
+
+    @GET("api/v1/app/office/websites/settings/{company}")
+    suspend fun webSettings(@Path("company") company: Long): WebSettingsResponse
+
+    @PATCH("api/v1/app/office/websites/settings/{company}")
+    suspend fun webSettingsUpdate(@Path("company") company: Long, @Body body: JsonObject): WebSettingsResponse
+
+    @GET("api/v1/app/office/websites/sheets")
+    suspend fun webSheets(): WebSheetList
+
+    @GET("api/v1/app/office/websites/sheets/{company}/{id}")
+    suspend fun webSheet(@Path("company") company: Long, @Path("id") id: Long): WebSheetResponse
+
+    @POST("api/v1/app/office/websites/sheets/{company}")
+    suspend fun webSheetCreate(@Path("company") company: Long, @Body body: WebNewSheetRequest): WebSheetResponse
+
+    @PATCH("api/v1/app/office/websites/sheets/{company}/{id}")
+    suspend fun webSheetUpdate(@Path("company") company: Long, @Path("id") id: Long, @Body body: JsonObject): WebSheetResponse
+
+    @HTTP(method = "DELETE", path = "api/v1/app/office/websites/sheets/{company}/{id}", hasBody = true)
+    suspend fun webSheetDelete(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebConfirmRequest): OkMessage
 
     // ERP Courier & Fraud Check
     @GET("api/v1/app/office/courier/bookings")

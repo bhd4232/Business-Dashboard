@@ -77,6 +77,19 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.WebCommentsScreen
+import com.zamzamint.ims.ui.pages.WebContentEditScreen
+import com.zamzamint.ims.ui.pages.WebContentListScreen
+import com.zamzamint.ims.ui.pages.WebProductScreen
+import com.zamzamint.ims.ui.pages.WebContentTypesScreen
+import com.zamzamint.ims.ui.pages.WebFormsScreen
+import com.zamzamint.ims.ui.pages.WebLeadScreen
+import com.zamzamint.ims.ui.pages.WebLeadsScreen
+import com.zamzamint.ims.ui.pages.WebSettingsScreen
+import com.zamzamint.ims.ui.pages.WebSheetScreen
+import com.zamzamint.ims.ui.pages.WebSheetsScreen
+import com.zamzamint.ims.ui.pages.WebStockScreen
+import com.zamzamint.ims.ui.pages.WebTool
 import com.zamzamint.ims.ui.pages.WarehouseCenterScreen
 import com.zamzamint.ims.ui.pages.WarehousePurchasingScreen
 import com.zamzamint.ims.ui.pages.WarehouseCreatePurchaseScreen
@@ -334,6 +347,19 @@ private object Routes {
     const val ProductOne = "products/{company}/{id}"
     const val Reports = "reports"
     const val Website = "website"
+    // Website-admin move step 4: the website staff's work and the website content.
+    const val WebLeads = "web/leads"
+    const val WebLeadOne = "web/leads/{company}/{id}"
+    const val WebForms = "web/forms"
+    const val WebStock = "web/stock"
+    const val WebComments = "web/comments"
+    const val WebContent = "web/content"
+    const val WebProduct = "web/products/{company}/{id}"
+    const val WebContentList = "web/content/{type}"
+    const val WebContentOne = "web/content/{type}/{company}/{id}"
+    const val WebSettings = "web/settings"
+    const val WebSheets = "web/sheets"
+    const val WebSheetOne = "web/sheets/{company}/{id}"
     const val AddInvestor = "investors/add"
     const val InvestorNominees = "investors/{company}/{id}/nominees"
     const val AddProject = "projects/add"
@@ -775,6 +801,7 @@ fun ImsApp() {
                         StaffArea.Reports -> nav.navigate(Routes.Reports)
                         StaffArea.EmailSms -> nav.navigate(Routes.EmailSms)
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
+                        StaffArea.Websites -> nav.navigate(Routes.Website)
                     }
                 }
             }
@@ -1347,11 +1374,151 @@ fun ImsApp() {
                     onUploadPhoto = { photo -> repo.uploadProductImage(s, company, id, photo) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onOpenWebsite = if (s.sample) null else ({ nav.navigate("web/products/$company/$id") }),
+                )
+            }
+            composable(Routes.WebProduct, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                WebProductScreen(
+                    s,
+                    load = { repo.webProduct(s, company, id) },
+                    save = { body -> repo.webProductSave(s, company, id, body) },
+                    gallery = { photo, remove -> repo.webProductGallery(s, company, id, photo, remove) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.Website) {
                 val s = session ?: return@composable
-                WebsiteScreen(s, load = { repo.website(s) }, onSignedOut = ::signedOut, onBack = back)
+                WebsiteScreen(
+                    s, load = { repo.website(s) }, onSignedOut = ::signedOut, onBack = back,
+                    tools = WebTool.forUser(s.user), onOpenTool = { nav.navigate(it.route) },
+                )
+            }
+            composable(Routes.WebLeads) {
+                val s = session ?: return@composable
+                WebLeadsScreen(s, load = { filter, q -> repo.webLeads(s, filter, q) }, onSignedOut = ::signedOut, onBack = back) { lead ->
+                    nav.navigate("web/leads/${lead.companyId}/${lead.id}")
+                }
+            }
+            composable(Routes.WebLeadOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                WebLeadScreen(
+                    s,
+                    load = { repo.webLead(s, company, id) },
+                    logContact = { body -> repo.webLeadContact(s, company, id, body) },
+                    setFollowUp = { date -> repo.webLeadFollowUp(s, company, id, date) },
+                    setStatus = { status -> repo.webLeadStatus(s, company, id, status) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.WebForms) {
+                val s = session ?: return@composable
+                WebFormsScreen(
+                    s,
+                    load = { status -> repo.webForms(s, status) },
+                    setStatus = { f, status, note -> repo.webFormStatus(s, f.companyId, f.id, status, note) },
+                    convert = { f -> repo.webFormConvert(s, f.companyId, f.id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.WebStock) {
+                val s = session ?: return@composable
+                WebStockScreen(
+                    s,
+                    load = { repo.webStock(s) },
+                    findProducts = { q -> repo.products(s, q, null, false).items },
+                    record = { company, body -> repo.webStockRecord(s, company, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.WebComments) {
+                val s = session ?: return@composable
+                WebCommentsScreen(
+                    s,
+                    load = { status -> repo.webComments(s, status) },
+                    setStatus = { c, status -> repo.webCommentStatus(s, c.companyId, c.id, status) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.WebContent) {
+                val s = session ?: return@composable
+                WebContentTypesScreen(s, load = { repo.webContentTypes(s) }, onSignedOut = ::signedOut, onBack = back) { t ->
+                    nav.navigate("web/content/${t.type}")
+                }
+            }
+            composable(Routes.WebContentList, arguments = listOf(navArgument("type") { type = NavType.StringType })) { e ->
+                val s = session ?: return@composable
+                val type = e.arguments?.getString("type").orEmpty()
+                WebContentListScreen(
+                    s, type,
+                    loadTypes = { repo.webContentTypes(s) },
+                    load = { q -> repo.webContent(s, type, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpen = { company, id -> nav.navigate("web/content/$type/$company/$id") },
+                    onAdd = { nav.navigate("web/content/$type/0/0") },
+                )
+            }
+            composable(Routes.WebContentOne, arguments = idArgs + navArgument("type") { type = NavType.StringType }) { e ->
+                val s = session ?: return@composable
+                val type = e.arguments?.getString("type").orEmpty()
+                val (company, id) = e.ids()
+                // 0/0 = a new item.
+                WebContentEditScreen(
+                    s, type,
+                    company = company.takeIf { it > 0 },
+                    id = id.takeIf { it > 0 },
+                    loadTypes = { repo.webContentTypes(s) },
+                    loadItem = { repo.webContentItem(s, type, company, id) },
+                    save = { cid, body -> repo.webContentSave(s, type, cid, id.takeIf { it > 0 }, body) },
+                    picture = { cid, field, photo -> repo.webContentPicture(s, type, cid, id, field, photo) },
+                    delete = { cid, typed -> repo.webContentDelete(s, type, cid, id, typed) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onSaved = { cid, newId ->
+                        if (id <= 0 && newId > 0) nav.navigate("web/content/$type/$cid/$newId") { popUpTo(Routes.WebContentOne) { inclusive = true } }
+                    },
+                    inlinePicture = { cid, photo -> repo.webInlinePicture(s, type, cid, id, photo).url },
+                )
+            }
+            composable(Routes.WebSettings) {
+                val s = session ?: return@composable
+                WebSettingsScreen(
+                    s,
+                    load = { company -> repo.webSettings(s, company) },
+                    save = { company, body -> repo.webSettingsSave(s, company, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.WebSheets) {
+                val s = session ?: return@composable
+                WebSheetsScreen(
+                    s,
+                    load = { repo.webSheets(s) },
+                    create = { company, body -> repo.webSheetCreate(s, company, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                ) { sheet -> nav.navigate("web/sheets/${sheet.companyId}/${sheet.id}") }
+            }
+            composable(Routes.WebSheetOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                WebSheetScreen(
+                    s,
+                    load = { repo.webSheet(s, company, id) },
+                    save = { body -> repo.webSheetSave(s, company, id, body) },
+                    delete = { typed -> repo.webSheetDelete(s, company, id, typed) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.Reports) {
                 val s = session ?: return@composable

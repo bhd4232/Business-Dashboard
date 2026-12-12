@@ -75,10 +75,17 @@ class StockMovement extends Model
         'reference_id',
         'transfer_group',
         'note',
+        // Stock desk (Noor Solar move, step 1b part 2): price of one piece, the buyer, the lead, who recorded it.
+        'unit_price',
+        'customer_name',
+        'customer_phone',
+        'lead_id',
+        'created_by',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
+        'unit_price' => 'decimal:2',
     ];
 
     /**
@@ -206,6 +213,17 @@ class StockMovement extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /** The lead (website quotation request) a desk sale belongs to; kept visible while that lead is in Trash. */
+    public function lead(): BelongsTo
+    {
+        return $this->belongsTo(Lead::class)->withTrashed();
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function productVariant()

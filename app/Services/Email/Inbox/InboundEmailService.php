@@ -287,10 +287,8 @@ class InboundEmailService
             $thread->last_inbound_at = $thread->last_inbound_at === null || $email->date->gt($thread->last_inbound_at) ? $email->date : $thread->last_inbound_at;
         }
 
-        if ($thread->customer_id === null && $thread->lead_id === null && $mailbox->setting('match_customers')) {
-            $match = $this->contacts->match((int) $mailbox->company_id, (string) $thread->contact_email);
-            $thread->customer_id = $match['customer_id'];
-            $thread->lead_id = $match['lead_id'];
+        if ($mailbox->setting('match_customers')) {
+            $this->linkContacts($mailbox, $thread, $email);
         }
 
         $thread->save();
@@ -320,13 +318,31 @@ class InboundEmailService
             $thread->status = EmailThread::STATUS_OPEN;
         }
 
-        if ($thread->customer_id === null && $thread->lead_id === null && $mailbox->setting('match_customers')) {
-            $match = $this->contacts->match((int) $mailbox->company_id, (string) $thread->contact_email);
-            $thread->customer_id = $match['customer_id'];
-            $thread->lead_id = $match['lead_id'];
+        if ($mailbox->setting('match_customers')) {
+            $this->linkContacts($mailbox, $thread, $email);
         }
 
         $thread->save();
+    }
+
+    /**
+     * Ties the conversation to the customer, the lead and the unfinished website form of the mail (EmailContactMatcher):
+     * only what is still empty is filled, so a link staff made by hand is never replaced. The lead is found by the
+     * "Q-" reference in the subject first, then by the sender's newest lead (Noor Solar move, step 1b part 2).
+     */
+    protected function linkContacts(EmailMailbox $mailbox, EmailThread $thread, ParsedEmail $email): void
+    {
+        if ($thread->customer_id !== null && $thread->lead_id !== null) {
+            return;
+        }
+
+        $match = $this->contacts->match((int) $mailbox->company_id, (string) $thread->contact_email, $email->subject);
+        $thread->customer_id ??= $match['customer_id'];
+        $thread->lead_id ??= $match['lead_id'];
+
+        if ($thread->lead_id === null) {
+            $thread->form_lead_id ??= $match['form_lead_id'];
+        }
     }
 
     protected function snippet(string $text): string

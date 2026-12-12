@@ -57,6 +57,8 @@ use App\Models\FeedPost;
 use App\Models\FeedPostImage;
 use App\Models\FeedPostLike;
 use App\Models\FeedPostView;
+use App\Models\FormLead;
+use App\Models\StaffSheet;
 use App\Models\FraudCheck;
 use App\Models\FundSource;
 use App\Models\FundTransfer;
@@ -142,7 +144,13 @@ use App\Models\SmsTemplate;
 use App\Models\StatementDispatch;
 use App\Models\StockMovement;
 use App\Models\ImportRecord;
+use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogPost;
+use App\Models\StorefrontBlogSubscriber;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use App\Models\StorefrontCartRecord;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontCheckoutAttempt;
@@ -207,9 +215,9 @@ class MultiCompanyIsolationTest extends TestCase
             StorefrontMetaAttribution::class, StorefrontMetaEvent::class,
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
-            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
+            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, StorefrontBlogComment::class, StorefrontBlogSubscriber::class, StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, FormLead::class, StaffSheet::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,

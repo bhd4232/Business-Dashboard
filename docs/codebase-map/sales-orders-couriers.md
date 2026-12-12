@@ -235,6 +235,7 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
   - `POST o/{token}` (name `chat-order.store`) -> `App\Http\Controllers\ChatOrderController@store`
   - `POST webhooks/couriers/{provider}` (name `couriers.webhook`) -> `App\Http\Controllers\CourierWebhookController`
   - `GET|HEAD admin/leads/export/website-requests` (name `leads.export.website-requests`) -> `App\Http\Controllers\Admin\WebsiteRequestCsvController@export`
+  - `GET|HEAD admin/storefront/blog-subscribers/export/csv` (name `storefront-blog-subscribers.export`) -> `App\Http\Controllers\Admin\StorefrontBlogSubscriberCsvController`
   - `GET|HEAD admin/customers/export/csv` (name `customers.export.csv`) -> `App\Http\Controllers\Admin\CustomerCsvController@export`
   - `GET|HEAD admin/customers/import/sample` (name `customers.import.sample`) -> `App\Http\Controllers\Admin\CustomerCsvController@sample`
 

@@ -157,6 +157,12 @@ class QuoteRequestEmailService
             filled($lead->quantity_note) ? __('Quantity: :quantity', ['quantity' => $lead->quantity_note]) : null,
             filled($lead->interest) ? __('Items: :items', ['items' => $lead->interest]) : null,
             filled($lead->note) ? __('Message: :message', ['message' => Str::limit(trim((string) $lead->note), 500)]) : null,
+            // The form's other answers (Tasneem move, step 2a), as the website labelled them.
+            ...collect($lead->request_details ?? [])
+                ->filter(fn ($row): bool => is_array($row) && filled($row['label'] ?? null) && filled($row['value'] ?? null))
+                ->map(fn (array $row): string => $row['label'].': '.Str::limit((string) $row['value'], 200))
+                ->values()
+                ->all(),
         ]);
 
         return new ImsMessage(

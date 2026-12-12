@@ -52,6 +52,12 @@ class ActivitiesRelationManager extends RelationManager
                 TextColumn::make('type')
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => Lang::map(LeadActivity::TYPES)[$state] ?? (string) $state),
+                TextColumn::make('outcome')
+                    ->label(__('Outcome'))
+                    ->badge()
+                    ->color(fn (?string $state): string => $state === LeadActivity::OUTCOME_REACHED ? 'success' : 'warning')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(LeadActivity::OUTCOMES)[$state] ?? (string) $state)
+                    ->placeholder('-'),
                 TextColumn::make('note')->limit(60)->placeholder('-'),
                 TextColumn::make('user.name')->label(__('By'))->placeholder('-'),
                 TextColumn::make('next_action_at')->label(__('Next Action'))->dateTime()->placeholder('-'),

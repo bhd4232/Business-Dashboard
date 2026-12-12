@@ -19,12 +19,12 @@ class UserRole extends Model
 
     protected function systemDefaultNames(): array
     {
-        return [...array_values(User::ROLES), 'Trade Owner'];
+        return [...array_values(User::ROLES), 'Trade Owner', 'Website sales', 'Blog writer'];
     }
 
     protected function isSystemNamedRecord(): bool
     {
-        return in_array($this->attributes['slug'] ?? null, [...array_keys(User::ROLES), 'trade_owner'], true);
+        return in_array($this->attributes['slug'] ?? null, [...array_keys(User::ROLES), 'trade_owner', 'website_sales', 'blog_writer'], true);
     }
 
     protected static function booted(): void

@@ -14,6 +14,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -315,6 +316,137 @@ class Repository(private val context: Context) {
 
     suspend fun website(session: Session): WebsiteResponse =
         if (session.sample) SampleData.website else call { it.website() }
+
+    // ---- Website-admin move step 4: website staff work and website content ----
+    // Sample mode shows empty pages (and a few example leads); every change needs the server.
+    private fun noSample(session: Session) {
+        if (session.sample) throw AppException(AppError.NoServer)
+    }
+
+    suspend fun webLeads(session: Session, filter: String?, q: String): WebLeadList =
+        if (session.sample) SampleData.webLeads else call { it.webLeads(filter?.takeIf { f -> f.isNotBlank() }, q.trim().ifBlank { null }) }
+
+    suspend fun webLead(session: Session, company: Long, id: Long): WebLeadDetail {
+        noSample(session)
+        return call { it.webLead(company, id) }.lead
+    }
+
+    suspend fun webLeadContact(session: Session, company: Long, id: Long, body: WebContactRequest): OkMessage {
+        noSample(session); return call { it.webLeadContact(company, id, body) }
+    }
+
+    suspend fun webLeadFollowUp(session: Session, company: Long, id: Long, date: String?): OkMessage {
+        noSample(session); return call { it.webLeadFollowUp(company, id, WebFollowUpRequest(date?.takeIf { d -> d.isNotBlank() })) }
+    }
+
+    suspend fun webLeadStatus(session: Session, company: Long, id: Long, status: String): OkMessage {
+        noSample(session); return call { it.webLeadStatus(company, id, WebStatusRequest(status)) }
+    }
+
+    suspend fun webForms(session: Session, status: String?): WebFormList =
+        if (session.sample) WebFormList() else call { it.webForms(status?.takeIf { st -> st.isNotBlank() }) }
+
+    suspend fun webFormStatus(session: Session, company: Long, id: Long, status: String, note: String?): OkMessage {
+        noSample(session); return call { it.webFormStatus(company, id, WebStatusRequest(status, note?.trim()?.ifBlank { null })) }
+    }
+
+    suspend fun webFormConvert(session: Session, company: Long, id: Long): OkMessage {
+        noSample(session); return call { it.webFormConvert(company, id) }
+    }
+
+    suspend fun webStock(session: Session): WebStockResponse =
+        if (session.sample) WebStockResponse() else call { it.webStock() }
+
+    suspend fun webStockRecord(session: Session, company: Long, body: WebStockRequest): OkMessage {
+        noSample(session); return call { it.webStockRecord(company, body) }
+    }
+
+    suspend fun webComments(session: Session, status: String?): WebCommentList =
+        if (session.sample) WebCommentList() else call { it.webComments(status?.takeIf { st -> st.isNotBlank() }) }
+
+    suspend fun webCommentStatus(session: Session, company: Long, id: Long, status: String): OkMessage {
+        noSample(session); return call { it.webCommentStatus(company, id, WebStatusRequest(status)) }
+    }
+
+    suspend fun webContentTypes(session: Session): WebContentTypes =
+        if (session.sample) WebContentTypes() else call { it.webContentTypes() }
+
+    suspend fun webContent(session: Session, type: String, q: String): WebContentList =
+        if (session.sample) WebContentList() else call { it.webContent(type, q.trim().ifBlank { null }) }
+
+    suspend fun webContentItem(session: Session, type: String, company: Long, id: Long): WebContentItemResponse {
+        noSample(session); return call { it.webContentItem(type, company, id) }
+    }
+
+    suspend fun webContentSave(session: Session, type: String, company: Long, id: Long?, body: JsonObject): WebContentItemResponse {
+        noSample(session)
+        return call { if (id == null) it.webContentCreate(type, company, body) else it.webContentUpdate(type, company, id, body) }
+    }
+
+    suspend fun webContentPicture(session: Session, type: String, company: Long, id: Long, field: String, photo: Photo?): WebContentItemResponse {
+        noSample(session)
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> {
+            put("field", field.toRequestBody(text))
+            if (photo == null) put("remove", "1".toRequestBody(text))
+        }
+        val part = photo?.let { p -> MultipartBody.Part.createFormData("picture", "picture.jpg", p.bytes.toRequestBody(p.type.toMediaType())) }
+        return call { it.webContentPicture(type, company, id, fields, part) }
+    }
+
+    suspend fun webInlinePicture(session: Session, type: String, company: Long, id: Long, photo: Photo): WebInlinePicture {
+        noSample(session)
+        val part = MultipartBody.Part.createFormData("picture", "picture.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        return call { it.webInlinePicture(type, company, id, part) }
+    }
+
+    suspend fun webProduct(session: Session, company: Long, id: Long): WebProduct {
+        noSample(session); return call { it.webProduct(company, id) }
+    }
+
+    suspend fun webProductSave(session: Session, company: Long, id: Long, body: JsonObject): WebProduct {
+        noSample(session); return call { it.webProductUpdate(company, id, body) }
+    }
+
+    /** Adds a gallery picture, or removes the one at [remove] (its stored path). */
+    suspend fun webProductGallery(session: Session, company: Long, id: Long, photo: Photo?, remove: String? = null): WebProduct {
+        noSample(session)
+        val text = "text/plain".toMediaType()
+        val fields = buildMap<String, RequestBody> { if (remove != null) put("remove", remove.toRequestBody(text)) }
+        val part = photo?.let { p -> MultipartBody.Part.createFormData("picture", "picture.jpg", p.bytes.toRequestBody(p.type.toMediaType())) }
+        return call { it.webProductGallery(company, id, fields, part) }
+    }
+
+    suspend fun webContentDelete(session: Session, type: String, company: Long, id: Long, confirm: String): OkMessage {
+        noSample(session); return call { it.webContentDelete(type, company, id, WebConfirmRequest(confirm)) }
+    }
+
+    suspend fun webSettings(session: Session, company: Long): WebSettingsResponse {
+        noSample(session); return call { it.webSettings(company) }
+    }
+
+    suspend fun webSettingsSave(session: Session, company: Long, body: JsonObject): WebSettingsResponse {
+        noSample(session); return call { it.webSettingsUpdate(company, body) }
+    }
+
+    suspend fun webSheets(session: Session): WebSheetList =
+        if (session.sample) WebSheetList() else call { it.webSheets() }
+
+    suspend fun webSheet(session: Session, company: Long, id: Long): WebSheet {
+        noSample(session); return call { it.webSheet(company, id) }.sheet
+    }
+
+    suspend fun webSheetCreate(session: Session, company: Long, body: WebNewSheetRequest): WebSheet {
+        noSample(session); return call { it.webSheetCreate(company, body) }.sheet
+    }
+
+    suspend fun webSheetSave(session: Session, company: Long, id: Long, body: JsonObject): WebSheet {
+        noSample(session); return call { it.webSheetUpdate(company, id, body) }.sheet
+    }
+
+    suspend fun webSheetDelete(session: Session, company: Long, id: Long, confirm: String): OkMessage {
+        noSample(session); return call { it.webSheetDelete(company, id, WebConfirmRequest(confirm)) }
+    }
 
     suspend fun courierBookings(session: Session, status: String?, q: String): List<CourierBookingRow> =
         if (session.sample) SampleData.courierBookings.filter {
@@ -1274,7 +1406,7 @@ class Repository(private val context: Context) {
             "too_many_attempts" -> AppError.TooMany(body.retryAfter ?: 60)
             "unauthenticated" -> AppError.SignedOut
             "no_permission", "wrong_side" -> AppError.NoPermission
-            "refused", "unavailable", "website_only", "code_not_sent", "code_required" -> AppError.Refused(body.message.orEmpty())
+            "refused", "unavailable", "website_only", "code_not_sent", "code_required", "sheet_conflict" -> AppError.Refused(body.message.orEmpty())
             "code_invalid" -> AppError.CodeInvalid
             "invite_invalid" -> AppError.InviteInvalid
             else -> when {
@@ -2106,6 +2238,13 @@ object SampleData {
         "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
         listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
     )
+    val webLeads = WebLeadList(
+        listOf(
+            WebLeadRow(1, "Noor Solar", 1, "Q-2026-000101", "Rahim Uddin", "01711000000", source = "website", status = "new", statusLabel = "New", interest = "Solar panel 10 kW", createdAt = "2026-12-12T09:10:00+06:00"),
+            WebLeadRow(1, "Noor Solar", 2, "Q-2026-000098", "Karim Traders", "01811000000", source = "website", status = "contacted", statusLabel = "Contacted", interest = "Inverter 5 kVA", contactAttempts = 1, nextFollowUpAt = "2026-12-12T00:00:00+06:00", followUpDue = true, createdAt = "2026-12-10T15:00:00+06:00"),
+        ),
+    )
+
     val website = WebsiteResponse(
         listOf(
             CompanyWebsite(

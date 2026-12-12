@@ -107,6 +107,7 @@ class SiteSettingImporter extends Importer
         $this->fillPhotos($context, $setting, $config, $parts, $kept);
         $this->fillSocials($context, $setting, $config, $parts, $kept);
         $this->fillReviews($context, $setting, (string) ($rows->get('reviews.publicEnabled')['value'] ?? ''), $parts);
+        $this->fillSoldOut($context, $setting, $parts);
         $this->notes($context, $setting, $config, $rows->keys()->all());
 
         try {
@@ -318,6 +319,25 @@ class SiteSettingImporter extends Importer
 
         $setting->guest_reviews_enabled = true;
         $parts[] = 'guest_reviews_enabled';
+    }
+
+    /**
+     * "Show sold-out products as On request": the old website kept a product that followed the stock listed as
+     * "On request" when its stock ran out (src/lib/inventory.ts AUTO_EMPTY_STATUS, "B2B: still orderable"), so the
+     * switch is turned on, once; staff who turn it off later are not overruled.
+     *
+     * @param  list<string>  $parts
+     */
+    private function fillSoldOut(ImportContext $context, StorefrontSetting $setting, array &$parts): void
+    {
+        if ($setting->stock_out_on_request || $context->known($this->entity(), 'stock_out_on_request') !== null) {
+            $context->report->count($this->entity(), ImportReport::EXISTING);
+
+            return;
+        }
+
+        $setting->stock_out_on_request = true;
+        $parts[] = 'stock_out_on_request';
     }
 
     /**

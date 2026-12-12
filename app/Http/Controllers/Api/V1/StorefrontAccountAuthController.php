@@ -8,6 +8,7 @@ use App\Models\StorefrontCustomerActivity;
 use App\Models\StorefrontCustomerToken;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Services\Crm\FormLeadService;
 use App\Services\CustomerAccountService;
 use App\Services\LoginGate;
 use App\Services\StorefrontCustomerActivityService;
@@ -53,6 +54,8 @@ class StorefrontAccountAuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
             'remember' => ['nullable', 'boolean'],
             'code' => ['nullable', 'digits:6'],
+            // The browser tab's key of the unfinished-form capture (POST /form-captures): its rows are converted.
+            'capture_key' => ['nullable', 'string', 'max:64'],
         ]);
         $data['phone'] = Phone::normalize($data['phone']);
 
@@ -91,6 +94,9 @@ class StorefrontAccountAuthController extends Controller
         } catch (ValidationException $exception) {
             return $this->fail(array_key_exists('email', $exception->errors()) ? 'email_taken' : 'account_exists', 409);
         }
+
+        // The visitor finished the registration form: its unfinished-form rows are no longer someone to chase.
+        app(FormLeadService::class)->markConverted($data['capture_key'] ?? null, $customer->phone, $customer->email, customer: $customer);
 
         $this->activities->record(
             $customer,

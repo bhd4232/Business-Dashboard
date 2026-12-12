@@ -7,9 +7,11 @@ use App\Filament\Resources\StorefrontSettings\StorefrontSettingResource;
 use App\Models\StorefrontSetting;
 use App\Support\CompanyMedia;
 use App\Support\StorefrontApi\StorefrontWebsiteContent;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 
 /**
@@ -25,12 +27,14 @@ final class NextjsContentSections
     {
         return [
             self::company(),
+            self::companyProfile(),
             self::process(),
             self::closingCallToAction(),
             self::about(),
             self::photos(),
             self::google(),
             self::warranty(),
+            self::portal(),
         ];
     }
 
@@ -87,6 +91,167 @@ final class NextjsContentSections
                     ->addActionLabel(__('Add a phone line'))
                     ->defaultItems(0),
             ])
+            ->collapsible();
+    }
+
+    /**
+     * Tasneem move, step 2a: the company facts the Tasneem Knit website kept in its code (COMPANY_INFO): the registered
+     * name, the offices, registration numbers and memberships, more e-mail addresses, and the map. Served by `/site` as
+     * `content.company`.
+     */
+    private static function companyProfile(): Section
+    {
+        return Section::make(__('Company profile'))
+            ->columnSpanFull()
+            ->infoTip(__('Offices, registration numbers and other company facts the website shows on its About, Contact and footer. Every part is optional.'))
+            ->schema([
+                TextInput::make('legal_name')
+                    ->label(__('Registered name'))
+                    ->maxLength(191)
+                    ->infoTip(__('The name as written on the trade licence, if it differs from the company name.'))
+                    ->columnSpanFull(),
+                Repeater::make('offices')
+                    ->label(__('Offices'))
+                    ->columnSpanFull()
+                    ->infoTip(__('Each office the website lists, for example the head office, a showroom or a sourcing office abroad. The first one is the main office.'))
+                    ->schema([
+                        TextInput::make('key')
+                            ->label(__('Key'))
+                            ->maxLength(40)
+                            ->regex('/^[a-z0-9_]*$/')
+                            ->infoTip(__('Optional short name the website uses to find this office, for example "head_office" or "showroom". Lower-case English letters, numbers and _ only.')),
+                        TextInput::make('map_url')
+                            ->label(__('Map link'))
+                            ->url()
+                            ->maxLength(500),
+                        ...BanglaCompanion::pair(TextInput::make('name')->label(__('Office name'))->required()->maxLength(120)->columnSpanFull(), 'name'),
+                        ...BanglaCompanion::pair(TextInput::make('title')->label(__('Line under the name'))->maxLength(191)->columnSpanFull(), 'title'),
+                        ...BanglaCompanion::pair(Textarea::make('address')->label(__('Address'))->rows(2)->maxLength(500)->columnSpanFull(), 'address'),
+                        ...BanglaCompanion::pair(TextInput::make('short_address')->label(__('Short address'))->maxLength(191)->columnSpanFull(), 'short_address'),
+                    ])
+                    ->columns(2)
+                    ->maxItems(StorefrontWebsiteContent::MAX_OFFICES)
+                    ->reorderable()
+                    ->collapsible()
+                    ->collapsed()
+                    ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                    ->addActionLabel(__('Add an office'))
+                    ->defaultItems(0),
+                Repeater::make('registration_details')
+                    ->label(__('Registration numbers and memberships'))
+                    ->columnSpanFull()
+                    ->infoTip(__('For example the BIN, e-TIN, trade licence, import registration (IRC) or a chamber membership, each with its number, how long it is valid and a link to the certificate.'))
+                    ->schema([
+                        TextInput::make('key')
+                            ->label(__('Key'))
+                            ->maxLength(40)
+                            ->regex('/^[a-z0-9_]*$/')
+                            ->infoTip(__('Optional short name the website uses to find this entry, for example "bin", "etin" or "trade_licence". Lower-case English letters, numbers and _ only.')),
+                        TextInput::make('value')
+                            ->label(__('Number'))
+                            ->required()
+                            ->maxLength(191),
+                        ...BanglaCompanion::pair(TextInput::make('label')->label(__('Label'))->required()->maxLength(120)->columnSpanFull(), 'label'),
+                        ...BanglaCompanion::pair(TextInput::make('valid_until')->label(__('Validity'))->maxLength(120)->infoTip(__('Typed as you want it shown, for example "Through 30.06.2026".'))->columnSpanFull(), 'valid_until'),
+                        TextInput::make('document_url')
+                            ->label(__('Certificate link'))
+                            ->maxLength(500)
+                            ->infoTip(__('A link to the certificate, or a path on the website such as "/images/certificates/irc.jpg".'))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2)
+                    ->maxItems(StorefrontWebsiteContent::MAX_REGISTRATION_DETAILS)
+                    ->reorderable()
+                    ->collapsible()
+                    ->collapsed()
+                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
+                    ->addActionLabel(__('Add a registration'))
+                    ->defaultItems(0),
+                Repeater::make('contact_emails')
+                    ->label(__('More email addresses'))
+                    ->columnSpanFull()
+                    ->infoTip(__('Email addresses besides the main one in the Publishing tab, each with a label such as "Business enquiries".'))
+                    ->schema([
+                        ...BanglaCompanion::pair(TextInput::make('label')->label(__('Label'))->maxLength(60)->columnSpanFull(), 'label'),
+                        TextInput::make('email')
+                            ->label(__('Email'))
+                            ->email()
+                            ->required()
+                            ->maxLength(191)
+                            ->columnSpanFull(),
+                    ])
+                    ->maxItems(StorefrontWebsiteContent::MAX_CONTACT_EMAILS)
+                    ->reorderable()
+                    ->collapsible()
+                    ->itemLabel(fn (array $state): ?string => $state['email'] ?? null)
+                    ->addActionLabel(__('Add an email address'))
+                    ->defaultItems(0),
+                TextInput::make('google_maps_embed_url')
+                    ->label(__('Map embed link'))
+                    ->url()
+                    ->maxLength(1000)
+                    ->infoTip(__('The "Embed a map" link from Google Maps (it starts with https://www.google.com/maps/embed). The Contact page shows the map with it.'))
+                    ->columnSpanFull(),
+                TextInput::make('geo_latitude')
+                    ->label(__('Latitude'))
+                    ->numeric()
+                    ->minValue(-90)
+                    ->maxValue(90)
+                    ->infoTip(__('The place on the map, for search engines. Copy it from Google Maps, for example 23.6290744.')),
+                TextInput::make('geo_longitude')
+                    ->label(__('Longitude'))
+                    ->numeric()
+                    ->minValue(-180)
+                    ->maxValue(180),
+            ])
+            ->columns(2)
+            ->collapsed()
+            ->collapsible();
+    }
+
+    /**
+     * Tasneem move, step 2a: the guest-post / backlink portal. Served by `GET /api/v1/storefront/portal`; the requests
+     * are under Site → Website content → Guest-post requests.
+     */
+    private static function portal(): Section
+    {
+        return Section::make(__('Guest-post portal'))
+            ->columnSpanFull()
+            ->infoTip(__('A page where other websites ask for a backlink exchange, a guest post, a page or an ad. The requests arrive under Website content → Guest-post requests, and the portal\'s email address is told about each one.'))
+            ->schema([
+                Toggle::make('portal_is_open')
+                    ->label(__('Taking requests'))
+                    ->infoTip(__('Off: the portal page says it is closed and no request is accepted.'))
+                    ->columnSpanFull(),
+                TextInput::make('portal_domain_rating')
+                    ->label(__('Our domain rating'))
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->infoTip(__('The website\'s own domain rating (0 to 100). A backlink exchange needs the other website to have at least this rating. Empty: no minimum.')),
+                DatePicker::make('portal_dr_checked_at')
+                    ->label(__('Rating checked on')),
+                TextInput::make('portal_contact_phone')
+                    ->label(__('Phone'))
+                    ->tel()
+                    ->maxLength(40),
+                TextInput::make('portal_contact_whatsapp')
+                    ->label(__('WhatsApp number'))
+                    ->tel()
+                    ->maxLength(40),
+                TextInput::make('portal_contact_email')
+                    ->label(__('Email'))
+                    ->email()
+                    ->maxLength(191)
+                    ->infoTip(__('Shown on the portal page, and told about every new request.')),
+                TextInput::make('portal_niches')
+                    ->label(__('Niches accepted'))
+                    ->maxLength(500)
+                    ->infoTip(__('Topics separated by commas, for example "textile, garments, machinery".')),
+            ])
+            ->columns(2)
+            ->collapsed()
             ->collapsible();
     }
 

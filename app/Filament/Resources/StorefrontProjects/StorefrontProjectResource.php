@@ -10,10 +10,12 @@ use App\Filament\Resources\StorefrontProjects\Pages\EditStorefrontProject;
 use App\Filament\Resources\StorefrontProjects\Pages\ListStorefrontProjects;
 use App\Filament\Resources\StorefrontProjects\Pages\TrashedStorefrontProjects;
 use App\Models\StorefrontProject;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -142,6 +144,40 @@ class StorefrontProjectResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
+            // Tasneem move, step 2a: the website's gallery of installations (a picture or a video, its machine category).
+            Section::make(__('Gallery'))
+                ->columnSpanFull()
+                ->infoTip(__('For a website that shows its projects as a gallery of installations: whether the item is a picture or a video, and the machine category it belongs to. A picture item uses the project photo above.'))
+                ->schema([
+                    Select::make('media_type')
+                        ->label(__('Shown as'))
+                        ->options(Lang::map(StorefrontProject::MEDIA_TYPES))
+                        ->default(StorefrontProject::MEDIA_IMAGE)
+                        ->required()
+                        ->native(false)
+                        ->live(),
+                    Select::make('category_id')
+                        ->label(__('Machine category'))
+                        ->relationship('category', 'name')
+                        ->searchable()
+                        ->preload()
+                        ->infoTip(__('The product category the installation belongs to. The website shows related installations of the same category together.')),
+                    static::videoUpload('video_path', __('Video file'), 'storefront/projects', __('An MP4 or WebM file of up to 200 MB. When a file is uploaded, the video link below is not used.'))
+                        ->visible(fn (Get $get): bool => $get('media_type') === StorefrontProject::MEDIA_VIDEO)
+                        ->columnSpanFull(),
+                    TextInput::make('video_url')
+                        ->label(__('Video link'))
+                        ->url()
+                        ->maxLength(500)
+                        ->visible(fn (Get $get): bool => $get('media_type') === StorefrontProject::MEDIA_VIDEO)
+                        ->required(fn (Get $get): bool => $get('media_type') === StorefrontProject::MEDIA_VIDEO && blank($get('video_path')))
+                        ->infoTip(__('A YouTube, Google Drive or other web link to the video. Needed when no video file is uploaded.'))
+                        ->columnSpanFull(),
+                    static::pictureUpload('thumbnail', __('Video still picture'), 'storefront/projects', __('The picture shown before the video plays. Without it the website shows the project photo.'))
+                        ->visible(fn (Get $get): bool => $get('media_type') === StorefrontProject::MEDIA_VIDEO)
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
         ]);
     }
 
@@ -175,10 +211,20 @@ class StorefrontProjectResource extends Resource
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 static::companyColumn(),
+                TextColumn::make('media_type')
+                    ->label(__('Shown as'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(StorefrontProject::MEDIA_TYPES)[$state] ?? (string) $state)
+                    ->toggleable(),
+                TextColumn::make('category.name')
+                    ->label(__('Machine category'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 static::activeColumn(),
                 static::sortOrderColumn(),
             ])
             ->defaultSort('sort_order')
+            // Drag the rows to change the order the website lists them in (the old gallery's reorder).
+            ->reorderable('sort_order')
             ->recordActions([
                 EditAction::make(),
             ])

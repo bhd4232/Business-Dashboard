@@ -18,9 +18,25 @@ class LeadActivity extends Model
         'note' => 'Note',
         'meeting' => 'Meeting',
         'status_change' => 'Status Change',
+        'whatsapp' => 'WhatsApp',
+        'email' => 'Email',
+        'visit' => 'Visit',
+        'follow_up' => 'Follow-up',
     ];
 
-    protected $fillable = ['lead_id', 'user_id', 'type', 'note', 'next_action_at'];
+    /** The ways staff reach a buyer, logged with an outcome (LeadOutreachService). */
+    public const CHANNELS = ['call', 'whatsapp', 'email', 'visit'];
+
+    public const OUTCOME_REACHED = 'reached';
+
+    public const OUTCOME_NO_ANSWER = 'no_answer';
+
+    public const OUTCOMES = [
+        self::OUTCOME_REACHED => 'Reached',
+        self::OUTCOME_NO_ANSWER => 'No answer',
+    ];
+
+    protected $fillable = ['lead_id', 'user_id', 'type', 'outcome', 'note', 'next_action_at'];
 
     protected $casts = ['next_action_at' => 'datetime'];
 

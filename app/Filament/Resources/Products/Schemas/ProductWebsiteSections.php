@@ -59,7 +59,7 @@ class ProductWebsiteSections
                     ->default(Product::AVAILABILITY_AUTO)
                     ->required()
                     ->native(false)
-                    ->infoTip(__('Follow the stock: the product shows while it has stock or is open for pre-order. In stock, Incoming and On request are your own label: the product stays on the website with no stock and shows that label. The label does not change the stock or what the checkout allows.')),
+                    ->infoTip(__('Follow the stock: the product shows while it has stock or is open for pre-order. In stock, Incoming, On request and Out of stock are your own label: the product stays on the website with no stock and shows that label. The label does not change the stock or what the checkout allows.')),
                 ...BanglaCompanion::pair(
                     Textarea::make('short_description')
                         ->label(__('Short description'))
