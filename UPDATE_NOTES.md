@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-12-12 — Steadfast item description limit
+
+Owner ran the diagnostic on the server: `item_description` was 869 characters (address only 46). Steadfast's parcel form states a 400-character maximum. `CourierService::steadfastPayload()` now fits the description in 400 characters (`steadfastItemDescription()`). Test: `LiveCourierAdaptersTest::test_a_long_item_description_is_cut_to_the_400_characters_steadfast_takes`.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-12 — Steadfast refusal reason
 
 Owner asked what went wrong with a bulk courier booking: "0 order(s) booked — ZZIN-20261212-1339: Steadfast order creation failed." The generic text is what `CourierService::createSteadfastBooking()` shows when Steadfast's answer has no `message`; Steadfast puts the reason in `errors`. It is now read (`refusalReason()`), so the next try shows the real reason. Test: `LiveCourierAdaptersTest::test_a_steadfast_refusal_that_carries_its_reason_in_errors_is_shown_with_the_reason`. The real cause for order 1339 is not known yet (it has 12 product lines with long names and a Bangla address; either could be over Steadfast's field limits).

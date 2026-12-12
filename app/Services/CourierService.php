@@ -1089,12 +1089,59 @@ class CourierService
         return 'MAN-'.$order->getKey().'-'.now()->format('YmdHis');
     }
 
+    /** Steadfast takes at most 400 characters of item description (its own parcel form says so). */
+    public const STEADFAST_ITEM_DESCRIPTION_MAX = 400;
+
+    /**
+     * The item description Steadfast accepts: the lines (or a text typed by hand) kept whole while they fit, the rest
+     * counted as "+N more" (owner report 2026-12-12: an order of 12 long product names made 869 characters and was refused).
+     *
+     * @param  array<int, string>|string  $lines
+     */
+    protected function steadfastItemDescription(array|string $lines): string
+    {
+        $max = self::STEADFAST_ITEM_DESCRIPTION_MAX;
+
+        if (is_string($lines)) {
+            return mb_strlen($lines) <= $max ? $lines : rtrim(mb_substr($lines, 0, $max - 1)).'…';
+        }
+
+        $text = implode(', ', $lines);
+
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        $kept = [];
+
+        foreach ($lines as $index => $line) {
+            $candidate = implode(', ', [...$kept, $line]);
+            $more = count($lines) - $index - 1;
+
+            if (mb_strlen($candidate) + ($more > 0 ? mb_strlen(', +'.$more.' more') : 0) > $max) {
+                break;
+            }
+
+            $kept[] = $line;
+        }
+
+        if ($kept === []) {
+            return rtrim(mb_substr($lines[0], 0, $max - 12)).'… +'.(count($lines) - 1).' more';
+        }
+
+        $left = count($lines) - count($kept);
+
+        return implode(', ', $kept).($left > 0 ? ', +'.$left.' more' : '');
+    }
+
     protected function steadfastPayload(Order $order, array $data): array
     {
-        $itemDescription = $data['item_description'] ?? $order->items
-            ->map(fn ($item): string => trim(($item->product?->name ?? 'Item').' x '.$item->quantity))
-            ->filter()
-            ->implode(', ');
+        $itemDescription = $this->steadfastItemDescription(
+            $data['item_description'] ?? $order->items
+                ->map(fn ($item): string => trim(($item->product?->name ?? 'Item').' x '.$item->quantity))
+                ->filter()
+                ->all(),
+        );
 
         return array_filter([
             'invoice' => $order->order_number,
