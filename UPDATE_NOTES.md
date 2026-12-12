@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Website admin move, step 3 part 2: the app API for website content, settings and sheets
+## 2026-12-12 (latest) — Website admin move, step 4: the IMS app's website screens
+
+- **Reason:** owner ("এরপর ধাপ 4, app screens শুরু করো"); PLAN.md step 4.
+- **What:** `ims-app`: `data/WebsiteWork.kt` (types of `api/v1/app/office/websites/…`), 28 calls in `ImsApi`, `Repository.web*()`, `ui/pages/WebsiteWorkScreens.kt` (Leads, Lead, Unfinished forms, Stock desk, Blog comments, Website content kinds / list / edit, Website settings, Staff sheets / sheet), routes `web/…` in `MainActivity`, the tools on `WebsiteScreen` (`WebTool`, by permission) and a *Website* tile on the Staff home. The server's 409 `sheet_conflict` is shown with its own message. 81 new strings (EN + BN).
+- **Choices the owner may want to change:** content fields are named from their keys ("author_name" → "Author name") — the server sends no labels yet; sheets bigger than 2,500 cells are shown read-only on the phone; restore from Trash stays on the web.
+- **Important files:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/WebsiteWorkScreens.kt`, `.../data/WebsiteWork.kt`, `.../data/Api.kt`, `.../data/Repository.kt`, `.../MainActivity.kt`, `.../ui/pages/WebsiteScreens.kt`, `.../ui/home/StaffHomeScreen.kt`, `res/values*/strings.xml`, `docs/mobile-app/CONTEXT.md`, `docs/mobile-app/WEBSITE-TILE-PLAN.md`, `docs/website-admin-move/PLAN.md`.
+- **Verification:** Android SDK 36 installed in this container; `./gradlew :app:compileDebugKotlin` and `:app:assembleDebug` pass. **Not checked on a phone** (no device or emulator here): the screens still need the phone screenshot check against the design references (DESIGN.md §9).
+- **Needs Bangla review:** the 81 `web_*` strings in `ims-app/app/src/main/res/values-bn/strings.xml`.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
+
+## 2026-12-12 — Website admin move, step 3 part 2: the app API for website content, settings and sheets
 
 - **Reason:** owner ("ধাপ 3-এর দ্বিতীয় ভাগ শুরু করো"); PLAN.md step 3 part 2.
 - **What:** `Api\MobileApp\OfficeWebsiteContentController` (`content`, `content/{type}`, `content/{type}/{company}[/{id}]`, `.../picture`, DELETE with `confirm`; `settings/{company}` GET / PATCH) and `Api\MobileApp\OfficeStaffSheetController` (`sheets`, `sheets/{company}[/{sheet}]`), 14 routes under `api/v1/app/office/websites/`. The kinds live in `App\Support\WebsiteContent\WebsiteContentTypes` (model, web resource, name field, writable fields with limits from the migrations, picture fields and their storage area); `GET content` sends them to the app, so forms are drawn from the server. Permissions are the web resources' `canViewAny()` / `canCreate()` / `canEdit()` / `canDelete()`; sheets use `sheets.use`, `StaffSheet::isOpenTo()` and the Gate.

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
@@ -112,6 +113,7 @@ enum class StaffArea {
     ImsInvestors,
     ImsProjects,
     ImsCompanies,
+    Websites,
 }
 
 private data class ErpModuleTile(
@@ -355,4 +357,6 @@ private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
     ErpModuleTile(StaffArea.Reports, R.string.erp_reports, Icons.Outlined.BarChart, Tint.Amber, user.canSeeSalesReport()),
     ErpModuleTile(StaffArea.EmailSms, R.string.erp_email_sms, Icons.Outlined.Mail, Tint.Rose, user.hasPermission("crm.view") || user.hasPermission("marketing.view")),
     ErpModuleTile(StaffArea.Resellers, R.string.erp_resellers, Icons.Outlined.Storefront, Tint.Plain, user.hasPermission("sales.view")),
+    // Website-admin move step 4: the website work (leads, forms, stock desk, content, sheets), by the web's permissions.
+    ErpModuleTile(StaffArea.Websites, R.string.tile_website, Icons.Outlined.Language, Tint.Sky, com.zamzamint.ims.ui.pages.WebTool.forUser(user).isNotEmpty()),
 ).filter { it.permitted }

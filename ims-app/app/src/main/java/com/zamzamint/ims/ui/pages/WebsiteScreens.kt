@@ -50,9 +50,24 @@ fun WebsiteScreen(
     load: suspend () -> WebsiteResponse,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    tools: List<WebTool> = emptyList(),
+    onOpenTool: (WebTool) -> Unit = {},
 ) {
+    // The overview needs settings.manage; website staff without it still get their tools (step 4).
+    val overview = if (session.user.hasPermission("settings.manage")) load else null
     PageFrame(stringResource(R.string.tile_website), session, onBack, art = "ill_website_store") {
-        Loadable(load = load, onSignedOut = onSignedOut) { data ->
+        if (overview == null) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (tools.isEmpty()) EmptyBento(stringResource(R.string.website_none), "ill_website_store")
+                WebToolList(tools, onOpenTool)
+                Spacer(Modifier.height(pageBottom()))
+            }
+            return@PageFrame
+        }
+        Loadable(load = overview, onSignedOut = onSignedOut) { data ->
             val sites = data.companies.flatMap { it.sites }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -73,6 +88,7 @@ fun WebsiteScreen(
                         ),
                     )
                 }
+                WebToolList(tools, onOpenTool)
                 data.companies.filter { it.sites.isNotEmpty() }.forEach { co -> CompanyWebsiteCard(co) }
                 Text(
                     stringResource(R.string.website_switch_on_web),
