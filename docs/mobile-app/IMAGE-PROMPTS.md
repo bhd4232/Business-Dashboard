@@ -71,3 +71,12 @@ TRANSPARENT background (PNG with alpha), no floor, no text, no numbers, no logos
 | `ill_warehouse.png` | `Subject: a dark slate-grey warehouse with a sloped metal roof, an open loading door with warm light and cardboard boxes inside, a glowing lime window strip on the front, warm lit windows on the side, and a small white delivery truck with a bright lime cargo box parked beside it. Wider than tall.` |
 | `ill_website_store.png` | `Subject: a silver desktop monitor on a silver stand showing a lime online-shop screen: a lime-and-white striped awning on top, a white sneaker, two short white text lines, a small mouse cursor arrow.` |
 | `ill_office_room.png` | `Subject: a bright open white office cube seen from a 3/4 angle with two glass walls, a warm ceiling light, a white desk with a computer monitor and a small lime desk light, a black office chair, and two green potted plants.` |
+
+## Warehouse Center doors (মালিক, 2026-12-11)
+
+যতদিন এই দুটো ফাইল app-এ না আসে, Stock-এ `ill_warehouse` আর Purchasing-এ `ill_documents` দেখায়। ফাইল এলে নিজে থেকেই নতুনটা দেখাবে।
+
+| ফাইল | Subject |
+|---|---|
+| `ill_stock.png` | `Subject: a neat stack of three closed cardboard boxes on a dark wooden pallet, a lime tape strip across each box, a small dark shelf behind with lime edge light, and a round lime check badge on the front box.` |
+| `ill_purchasing.png` | `Subject: a dark shopping cart carrying two cardboard boxes, a small white paper invoice tag with a lime stripe hanging from the handle, and a tiny dark cargo ship with a lime hull line beside the cart wheels.` |

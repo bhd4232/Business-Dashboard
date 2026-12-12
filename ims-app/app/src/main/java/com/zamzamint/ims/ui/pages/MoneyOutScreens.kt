@@ -64,8 +64,8 @@ import java.time.LocalDate
  * O11, O12, O13): settlements, capital paid back and payout batches. The ERP's
  * own services decide (SettlementService, PayoutCompletionService,
  * CapitalReturnService, PayoutBatchService); the app shows only the buttons
- * the server says this person may use. Settling a project, making a batch and
- * its CSV stay on the website.
+ * the server says this person may use. Settling a finished project is in
+ * SettleScreens.kt (owner 2026-12-11); making a batch and its CSV stay on the website.
  */
 
 @Composable
@@ -100,10 +100,10 @@ private fun BigFigure(label: String, value: String, red: Boolean = false) {
 
 /** O11 Settlements: drafts to confirm first, then confirmed ones with payouts still to send. */
 @Composable
-fun SettlementsScreen(session: Session, load: suspend () -> List<SettlementRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (SettlementRow) -> Unit) {
+fun SettlementsScreen(session: Session, load: suspend () -> List<SettlementRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onSettle: (() -> Unit)? = null, onOpen: (SettlementRow) -> Unit) {
     PageFrame(stringResource(R.string.settlements_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_settlement)) {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows, header = { Muted(stringResource(R.string.settlement_web_note)) }, emptyArt = "ill_approvals") { r ->
+            CardList(rows, header = { if (onSettle != null) SettleLinkRow(onSettle) else Muted(stringResource(R.string.settlement_web_note)) }, emptyArt = "ill_approvals") { r ->
                 RowCard(onClick = { onOpen(r) }) {
                     Pills {
                         settlementPill(r.status, r.statusLabel)

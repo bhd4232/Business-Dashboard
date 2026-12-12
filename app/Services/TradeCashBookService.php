@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TransactionLedger;
 use App\Models\User;
+use App\Support\ImsNumbers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,96 @@ class TradeCashBookService
     public const KIND_MOVE = 'move';
 
     public const KIND_OTHER = 'other';
+
+    /**
+     * The day a book opens on: the date asked for, today when it cannot be
+     * read, and never after today (CashBook::day()).
+     */
+    public function dayOf(?string $date): CarbonImmutable
+    {
+        try {
+            $day = CarbonImmutable::parse(filled($date) ? $date : 'today')->startOfDay();
+        } catch (\Throwable) {
+            $day = CarbonImmutable::today();
+        }
+
+        return $day->greaterThan(CarbonImmutable::today()) ? CarbonImmutable::today() : $day;
+    }
+
+    /** One day or one month back (-1) or forward (+1) from $day; never past today (CashBook::step()). */
+    public function step(string $mode, CarbonImmutable $day, int $direction): CarbonImmutable
+    {
+        $moved = $mode === 'month' ? $day->addMonthsNoOverflow($direction) : $day->addDays($direction);
+
+        return $moved->greaterThan(CarbonImmutable::today()) ? CarbonImmutable::today() : $moved;
+    }
+
+    /** Whether the book shown is today's (or this month's): the forward button is off then. */
+    public function atToday(string $mode, CarbonImmutable $day): bool
+    {
+        return $mode === 'month' ? $day->isSameMonth(CarbonImmutable::today()) : $day->isToday();
+    }
+
+    /** @return array<string, string> the month view's kinds, in the page's order and words */
+    public function kindLabels(): array
+    {
+        return [
+            self::KIND_SALE => __('Sales received'),
+            self::KIND_OLD_DUE => __('Old dues received'),
+            self::KIND_SUPPLIER => __('Paid to suppliers'),
+            self::KIND_COST => __('Costs'),
+            self::KIND_OTHER => __('Other'),
+        ];
+    }
+
+    /** @return array<int, string> "Pay a supplier": the suppliers owed money, "name — owed …" */
+    public function supplierOptions(): array
+    {
+        return Supplier::query()->where('current_balance', '>', 0)->orderBy('name')->get()
+            ->mapWithKeys(fn (Supplier $supplier): array => [$supplier->getKey() => __(':name — owed :due', ['name' => $supplier->name, 'due' => ImsNumbers::money($supplier->current_balance)])])
+            ->all();
+    }
+
+    /** @return array<int, string> "Other cost": the cost kinds in use */
+    public function costCategoryOptions(): array
+    {
+        return ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * The checks of the page's three windows (CashBook::getHeaderActions()),
+     * for a caller without the Filament form (the app).
+     *
+     * @return array<string, mixed>
+     */
+    public function rules(string $action): array
+    {
+        $common = [
+            'amount' => ['required', 'numeric', 'min:1'],
+            'date' => ['required', 'date', 'before_or_equal:today'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ];
+
+        return match ($action) {
+            'move' => [
+                'from_account_id' => ['required', 'integer'],
+                'to_account_id' => ['required', 'integer', 'different:from_account_id'],
+                ...$common,
+            ],
+            'supplier' => [
+                'supplier_id' => ['required', 'integer'],
+                'account_id' => ['required', 'integer'],
+                ...$common,
+            ],
+            'cost' => [
+                'expense_category_id' => ['nullable', 'integer'],
+                'new_category' => ['required_without:expense_category_id', 'nullable', 'string', 'max:255'],
+                'account_id' => ['required', 'integer'],
+                ...$common,
+            ],
+            default => [],
+        };
+    }
 
     /** @return Collection<int, Account> the cash, bank and mobile-banking accounts, by name */
     public function accounts(): Collection

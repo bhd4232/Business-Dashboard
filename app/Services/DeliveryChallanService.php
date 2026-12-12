@@ -13,7 +13,11 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\BanglaPdf;
+use App\Support\CompanyMedia;
+use App\Support\ImsNumbers;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +40,12 @@ use Illuminate\Validation\ValidationException;
  */
 class DeliveryChallanService
 {
+    /** The "against what" choice for money that pays the old due (DueResource, the app's Dues page). */
+    public const OLD_DUE = 'old';
+
+    /** The challan setting with the footer text printed under the money (Business profile). */
+    public const CHALLAN_TERMS_SETTING = 'trade_challan_terms';
+
     /**
      * @param  array<string, mixed>  $data  the challan form (see the Trade Portal's challan page)
      */
@@ -235,6 +245,185 @@ class DeliveryChallanService
 
             app(MachineSerialService::class)->releaseChallan($challan);
         });
+    }
+
+    /**
+     * The form's checks (the Trade Portal's challan page, DeliveryChallanResource::form()),
+     * for a caller without that form: the app's Manager portal.
+     *
+     * @return array<string, mixed>
+     */
+    public function formRules(): array
+    {
+        return [
+            'challan_number' => ['required', 'string', 'max:30'],
+            'challan_date' => ['required', 'date', 'before_or_equal:today'],
+            'customer_id' => ['nullable', 'integer'],
+            'buyer_name' => ['required', 'string', 'max:255'],
+            'buyer_phone' => ['nullable', 'string', 'max:30'],
+            'buyer_address' => ['nullable', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['nullable', 'integer'],
+            'items.*.description' => ['required', 'string'],
+            'items.*.quantity' => ['nullable', 'integer', 'min:0'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.remarks' => ['nullable', 'string', 'max:255'],
+            'advance_amount' => ['nullable', 'numeric', 'min:0'],
+            'advance_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'advance_note' => ['nullable', 'string', 'max:255'],
+            'cash_amount' => ['nullable', 'numeric', 'min:0'],
+            'cash_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'payment_account_id' => ['nullable', 'integer'],
+            'cheque_number' => ['nullable', 'string', 'max:255'],
+            'cheque_bank' => ['nullable', 'string', 'max:255'],
+            'due_terms' => ['nullable', 'string'],
+            'authorised_name' => ['nullable', 'string', 'max:255'],
+            'authorised_designation' => ['nullable', 'string', 'max:255'],
+            'authorised_phone' => ['nullable', 'string', 'max:30'],
+            'note' => ['nullable', 'string'],
+        ];
+    }
+
+    /**
+     * The total written on the challan form while it is filled in: quantity × price over the lines.
+     *
+     * @param  array<int|string, array<string, mixed>>  $items
+     */
+    public function totalOf(array $items): float
+    {
+        return round(array_sum(array_map(fn (array $item): float => (int) ($item['quantity'] ?? 0) * (float) ($item['unit_price'] ?? 0), $items)), 2);
+    }
+
+    /**
+     * The due shown on the form: the total less the advance and the cash paid, never below zero.
+     *
+     * @param  array<int|string, array<string, mixed>>  $items
+     */
+    public function dueOf(array $items, float|int|string|null $advance, float|int|string|null $cash): float
+    {
+        return max($this->totalOf($items) - (float) $advance - (float) $cash, 0);
+    }
+
+    /**
+     * The items a challan line may take from stock: without variations, not the ERP's
+     * "coming soon" cost placeholders, by name.
+     *
+     * @return Collection<int, Product>
+     */
+    public function stockProducts(): Collection
+    {
+        return Product::query()
+            ->where('has_variants', false)
+            ->where('status', '!=', Product::STATUS_COMING_SOON)
+            ->orderBy('name')
+            ->get(['id', 'name', 'stock', 'unit']);
+    }
+
+    /** @return array<int, string> items without variations, with how many are left */
+    public function productOptions(): array
+    {
+        return $this->stockProducts()
+            ->mapWithKeys(fn (Product $product): array => [$product->getKey() => __(':name (:stock :unit left)', [
+                'name' => $product->name,
+                'stock' => (int) $product->stock,
+                'unit' => $product->unit ?: 'pcs',
+            ])])
+            ->all();
+    }
+
+    /**
+     * What a payment from $customer can be put against: each challan with a
+     * due, and the old due while the opening balance is not paid off.
+     *
+     * @return array<string, string>
+     */
+    public function againstOptions(Customer $customer): array
+    {
+        $options = [];
+        $challans = DeliveryChallan::query()
+            ->with('order')
+            ->where('customer_id', $customer->getKey())
+            ->where('status', DeliveryChallan::STATUS_CONFIRMED)
+            ->orderBy('challan_date')
+            ->get()
+            ->filter(fn (DeliveryChallan $challan): bool => $challan->dueNow() > 0);
+
+        foreach ($challans as $challan) {
+            $options[(string) $challan->getKey()] = __('Challan :number (:date) — due :due', [
+                'number' => $challan->challan_number,
+                'date' => ImsNumbers::date($challan->challan_date),
+                'due' => ImsNumbers::money($challan->dueNow()),
+            ]);
+        }
+
+        // Whatever the buyer owes beyond their challans: the opening due from the old books (and any ERP order).
+        $oldDue = round((float) $customer->current_balance - $challans->sum(fn (DeliveryChallan $challan): float => $challan->dueNow()), 2);
+
+        if ($oldDue > 0) {
+            $options[self::OLD_DUE] = __('Old due — :due', ['due' => ImsNumbers::money($oldDue)]);
+        }
+
+        return $options;
+    }
+
+    /**
+     * "Receive money" on the Dues page: against one of the buyer's challans, or
+     * against their old due (self::OLD_DUE).
+     */
+    public function receiveFromBuyer(Customer $customer, string $against, float $amount, CarbonInterface|string|null $date = null, ?int $accountId = null, ?string $note = null): void
+    {
+        if ($against === self::OLD_DUE) {
+            $this->receiveOldDue($customer, $amount, $date, $accountId, $note);
+
+            return;
+        }
+
+        $challan = DeliveryChallan::query()->where('customer_id', $customer->getKey())->findOrFail((int) $against);
+        $this->receivePayment($challan, $amount, $date, $accountId, $note);
+    }
+
+    /**
+     * What the printed challan shows (TradeChallanPrintController and the app's PDF):
+     * the challan, its company, the letterhead image and the footer text. For a PDF the
+     * letterhead is a file path / embedded image, for the browser a URL.
+     *
+     * @return array<string, mixed>
+     */
+    public function printData(DeliveryChallan $challan, bool $forPdf = false): array
+    {
+        $challan->loadMissing(['items', 'customer', 'serials']);
+        $company = $challan->company;
+        $letterhead = null;
+
+        if (filled($company?->letterhead_path)) {
+            $letterhead = $forPdf
+                ? app(CompanySettingsService::class)->documentImagePath($company->letterhead_path, $company)
+                : CompanyMedia::publicUrl($company->letterhead_path, $company);
+        }
+
+        return [
+            'challan' => $challan,
+            'company' => $company,
+            'letterhead' => $letterhead,
+            'terms' => trim((string) data_get($company?->settings, self::CHALLAN_TERMS_SETTING, '')),
+            'pdf' => $forPdf,
+        ];
+    }
+
+    /** The printed challan as an A4 PDF (the same page as the browser print, in English like the pad). */
+    public function pdf(DeliveryChallan $challan): string
+    {
+        $previous = app()->getLocale();
+        app()->setLocale('en');
+
+        try {
+            $html = view('trade.challan-print', $this->printData($challan, forPdf: true))->render();
+
+            return BanglaPdf::render($html, __('Delivery Challan').' '.$challan->challan_number, 'A4');
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 
     /** The next pad number: one after the highest number used so far, three digits like "026". */

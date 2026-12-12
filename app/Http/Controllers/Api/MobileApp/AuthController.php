@@ -192,11 +192,14 @@ class AuthController extends Controller
             'id' => (int) $user->getKey(),
             'name' => (string) $user->name,
             'role' => MobileAppToken::SIDE_OFFICE,
+            // Which side opens: "manager" (Trade-only role), "owner" (Super Admin) or "staff".
+            // is_owner stays for older app builds.
+            'portal' => $this->staffAccess->portalFor($user),
             'is_owner' => $this->staffAccess->isOwner($user),
             'erp_role' => $user->effectiveRole(),
             'has_ims_access' => $this->staffAccess->hasImsAccess($user),
             'permissions' => $this->staffAccess->permissionsFor($user),
-            'companies' => $this->staffAccess->companiesFor($user)
+            'companies' => $this->staffAccess->signInCompaniesFor($user)
                 ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
                 ->values()->all(),
         ];

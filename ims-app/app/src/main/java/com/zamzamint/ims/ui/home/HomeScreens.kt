@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -357,18 +360,41 @@ private fun MoreWorkTiles(tools: List<MoreWorkTile>, onOpen: (CeoArea) -> Unit) 
 enum class InvestmentArea { Groups, Investors, Projects, Profit, Documents, Settings, Profile, RunningGroups, RunningProjects, Companies }
 
 @Composable
-fun InvestmentCenterScreen(session: Session, load: suspend () -> InvestmentCenter, onSignedOut: () -> Unit, onBack: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (InvestmentArea) -> Unit) {
-    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo) {
+fun InvestmentCenterScreen(
+    session: Session,
+    load: suspend () -> InvestmentCenter,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
+    loadGroups: suspend () -> List<com.zamzamint.ims.data.GroupRow> = { emptyList() },
+    onOpenGroup: (com.zamzamint.ims.data.GroupRow) -> Unit = {},
+    onOpenProject: (com.zamzamint.ims.data.GroupRow, com.zamzamint.ims.data.GroupProjectLine) -> Unit = { _, _ -> },
+    onOpen: (InvestmentArea) -> Unit,
+) {
+    // The Overview's groups load on their own: if they fail, the money and tiles still show.
+    val groups by produceState<List<com.zamzamint.ims.data.GroupRow>?>(null) {
+        value = try { loadGroups() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    }
+    // No fixed "Investment Center" title bar on top (owner 2026-12-11): the page starts with the back row,
+    // like the clean CEO home; profile and settings stay in the More tab.
+    PageColumn(session, stringResource(R.string.investment_center_title), stringResource(R.string.investment_center_subtitle), { onOpen(InvestmentArea.Profile) }, { onOpen(InvestmentArea.Settings) }, photo, showHeader = false) {
         Loadable(load, onSignedOut) { data ->
             Column {
-                InvestmentBody(data, onBack, onOpen)
+                InvestmentBody(data, groups, onBack, onOpenGroup, onOpenProject, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (InvestmentArea) -> Unit) {
+private fun InvestmentBody(
+    data: InvestmentCenter,
+    groups: List<com.zamzamint.ims.data.GroupRow>?,
+    onBack: () -> Unit,
+    onOpenGroup: (com.zamzamint.ims.data.GroupRow) -> Unit,
+    onOpenProject: (com.zamzamint.ims.data.GroupRow, com.zamzamint.ims.data.GroupProjectLine) -> Unit,
+    onOpen: (InvestmentArea) -> Unit,
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         // Documents & agreements are a small icon now (owner, 2026-12-08): groups and investors come first.
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -380,27 +406,14 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
             Spacer(Modifier.width(8.dp))
             GlassIconButton(Icons.Rounded.Description, stringResource(R.string.tile_documents_agreements), { onOpen(InvestmentArea.Documents) }, size = 40.dp)
         }
-        data.totals.forEach { t ->
-            SoftCard(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            // What each total means (CEO-001): the same figure as the Home tile, explained.
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.capital_at_work), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                                Spacer(Modifier.width(6.dp))
-                                com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.investment_totals_info), size = 28.dp)
-                            }
-                            Text(Money.full(t.capitalAtWork, t.currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        IllustrationPuck(Icons.Rounded.Lock, size = 72.dp, art = "ill_investment_safe")
-                    }
-                    FigureRow(Icons.Rounded.Savings, stringResource(R.string.total_invested), Money.full(t.invested, t.currency))
-                    FigureRow(Icons.Rounded.AccountBalanceWallet, stringResource(R.string.received_this_month), Money.full(t.receivedThisMonth, t.currency))
-                    FigureRow(Icons.Rounded.Payments, stringResource(R.string.profit_paid_this_month), Money.full(t.profitPaidThisMonth, t.currency))
-                    FigureRow(Icons.Rounded.Checklist, stringResource(R.string.payouts_due), Money.full(t.payoutsDue, t.currency), stringResource(R.string.payouts_due_count, t.payoutsDueCount))
-                }
-            }
+        // Overview first, with no heading above it (owner 2026-12-11): every group's projects on the months.
+        if (!groups.isNullOrEmpty()) {
+            com.zamzamint.ims.ui.pages.InvestmentOverview(groups, onOpenGroup, onOpenProject, onOpenAll = { onOpen(InvestmentArea.Groups) })
+            Spacer(Modifier.height(16.dp))
+        }
+        // One money card, in taka only (owner 2026-12-11: the dollar card is gone).
+        (data.totals.firstOrNull { it.currency == "BDT" } ?: data.totals.firstOrNull())?.let { t ->
+            CapitalCard(t, onOpen)
             Spacer(Modifier.height(14.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -436,7 +449,8 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(Money.full(c.capitalAtWork, c.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                                // Taka only on this page (owner 2026-12-11): no dollar figure here either.
+                                if (c.currency == "BDT") Text(Money.full(c.capitalAtWork, c.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                             }
                             if (c.waiting > 0) StatusPill(stringResource(R.string.waiting_count, c.waiting), PillTone.Amber)
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
@@ -453,6 +467,67 @@ private fun InvestmentBody(data: InvestmentCenter, onBack: () -> Unit, onOpen: (
     }
 }
 
+/**
+ * The one money card of the Investment Center, in taka (owner 2026-12-11): capital at work in big
+ * figures, how much of all money invested is working now, then four soft tiles. Profit paid and
+ * payouts due open Profit distribution; total invested opens the projects.
+ */
+@Composable
+private fun CapitalCard(t: com.zamzamint.ims.data.CurrencyTotals, onOpen: (InvestmentArea) -> Unit) {
+    val atWork = t.capitalAtWork.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+    val invested = t.invested.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+    val share = if (invested.signum() > 0) (atWork.toFloat() / invested.toFloat()).coerceIn(0f, 1f) else 0f
+    SoftCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    // What each total means (CEO-001): the same figure as the Home tile, explained.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.capital_at_work), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                        Spacer(Modifier.width(6.dp))
+                        com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.investment_totals_info), size = 28.dp)
+                    }
+                    Text(Money.full(t.capitalAtWork, t.currency), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                IllustrationPuck(Icons.Rounded.Lock, size = 76.dp, art = "ill_investment_safe")
+            }
+            if (invested.signum() > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Ims.LimeSoft)) {
+                        Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(Ims.Lime))
+                    }
+                    Text(stringResource(R.string.capital_share_at_work, (share * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
+                }
+            }
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyTile(Icons.Rounded.Savings, Pastel.Lime, stringResource(R.string.total_invested), Money.full(t.invested, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Projects) }
+                MoneyTile(Icons.Rounded.AccountBalanceWallet, Pastel.Sky, stringResource(R.string.received_this_month), Money.full(t.receivedThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight(), null)
+            }
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyTile(Icons.Rounded.Payments, Pastel.Lime, stringResource(R.string.profit_paid_this_month), Money.full(t.profitPaidThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
+                MoneyTile(Icons.Rounded.Checklist, Pastel.Amber, stringResource(R.string.payouts_due), Money.full(t.payoutsDue, t.currency), stringResource(R.string.payouts_due_count, t.payoutsDueCount), Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoneyTile(icon: ImageVector, tone: Pastel, label: String, value: String, note: String?, modifier: Modifier, onClick: (() -> Unit)?) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.85f))
+            .border(1.dp, Ims.LimeSoft, RoundedCornerShape(18.dp))
+            .then(if (onClick != null) Modifier.pressable(onClick) else Modifier)
+            .padding(12.dp),
+    ) {
+        PastelBadge(icon, tone, 34.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(2.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1)
+    }
+}
+
 @Composable
 private fun RunningTile(count: Int, label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
     com.zamzamint.ims.ui.components.BentoCard(modifier, onClick = onClick) {
@@ -465,21 +540,6 @@ private fun RunningTile(count: Int, label: String, icon: ImageVector, modifier: 
                 Text(count.toString(), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2)
             }
-        }
-    }
-}
-
-@Composable
-private fun FigureRow(icon: ImageVector, label: String, value: String, note: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(Ims.LimeSoft), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
-            if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
         }
     }
 }

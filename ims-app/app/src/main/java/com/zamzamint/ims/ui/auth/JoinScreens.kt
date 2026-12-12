@@ -107,12 +107,12 @@ fun JoinScreen(
             }
             invalid -> {
                 JoinNote(stringResource(R.string.join_invalid))
-                TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+                AuthLink(stringResource(R.string.back_to_sign_in), onBack)
             }
             i == null && loadError == null -> SubmitButton("", busy = true) {}
             i == null -> {
                 ErrorLine(loadError?.let { errorText(it) })
-                TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_sign_in), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+                AuthLink(stringResource(R.string.back_to_sign_in), onBack)
             }
             step == 1 -> {
                 JoinNote(stringResource(R.string.join_send_note, i.contactMasked))
@@ -124,7 +124,7 @@ fun JoinScreen(
                 OtpBoxes(code) { code = it }
                 ErrorLine(error?.let { errorText(it) })
                 SubmitButton(stringResource(R.string.join_next), busy) { run { proof = verify(token, code); step = 3 } }
-                TextButton(onClick = { run { sendCode(token) } }) { Text(stringResource(R.string.join_send_again), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+                AuthLink(stringResource(R.string.join_send_again)) { run { sendCode(token) } }
             }
             else -> {
                 Box(Modifier.imePadding()) {
@@ -189,7 +189,5 @@ fun InviteLinkBox(onOpen: (token: String) -> Unit) {
 
 @Composable
 private fun JoinNote(text: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ims.LimeSoft).padding(14.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-    }
+    AuthNote(text)
 }

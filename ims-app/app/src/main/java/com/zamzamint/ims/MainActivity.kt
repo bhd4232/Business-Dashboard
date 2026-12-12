@@ -55,6 +55,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zamzamint.ims.data.AppRole
+import com.zamzamint.ims.data.AppUser
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.SampleData
@@ -90,6 +91,7 @@ import com.zamzamint.ims.ui.pages.WebSheetsScreen
 import com.zamzamint.ims.ui.pages.WebStockScreen
 import com.zamzamint.ims.ui.pages.WebTool
 import com.zamzamint.ims.ui.pages.WarehouseCenterScreen
+import com.zamzamint.ims.ui.pages.WarehousePurchasingScreen
 import com.zamzamint.ims.ui.pages.WarehouseCreatePurchaseScreen
 import com.zamzamint.ims.ui.pages.WarehouseImportDetailScreen
 import com.zamzamint.ims.ui.pages.WarehouseImportsScreen
@@ -112,6 +114,34 @@ import com.zamzamint.ims.ui.staff.StaffEmailSmsScreen
 import com.zamzamint.ims.ui.staff.StaffResellersScreen
 import com.zamzamint.ims.ui.staff.StaffOrdersScreen
 import com.zamzamint.ims.ui.staff.StaffPillNav
+import com.zamzamint.ims.ui.manager.ManagerChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerCompany
+import com.zamzamint.ims.ui.manager.ManagerDest
+import com.zamzamint.ims.ui.manager.ManagerDuesScreen
+import com.zamzamint.ims.ui.manager.ManagerIcons
+import com.zamzamint.ims.ui.manager.ManagerIntent
+import com.zamzamint.ims.ui.manager.ManagerNewChallanScreen
+import com.zamzamint.ims.ui.manager.ManagerPages
+import com.zamzamint.ims.ui.manager.ManagerSalesScreen
+import com.zamzamint.ims.ui.manager.ManagerStockScreen
+import com.zamzamint.ims.ui.manager.ManagerHomeScreen
+import com.zamzamint.ims.ui.manager.ManagerMenuScreen
+import com.zamzamint.ims.ui.manager.ManagerSoonScreen
+import com.zamzamint.ims.ui.manager.ManagerGoodsInScreen
+import com.zamzamint.ims.ui.manager.ManagerImportScreen
+import com.zamzamint.ims.ui.manager.ManagerImportsScreen
+import com.zamzamint.ims.ui.manager.ManagerLandedCostScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFilesScreen
+import com.zamzamint.ims.ui.manager.ManagerLcFormScreen
+import com.zamzamint.ims.ui.manager.ManagerLcScreen
+import com.zamzamint.ims.ui.manager.ManagerSerialsScreen
+import com.zamzamint.ims.ui.manager.ManagerAccountsScreen
+import com.zamzamint.ims.ui.manager.ManagerBalanceSheetScreen
+import com.zamzamint.ims.ui.manager.ManagerBusinessProfileScreen
+import com.zamzamint.ims.ui.manager.ManagerOldDataScreen
+import com.zamzamint.ims.ui.manager.ManagerCashBookScreen
+import com.zamzamint.ims.ui.manager.ManagerReportScreen
+import com.zamzamint.ims.ui.manager.ManagerReportsScreen
 import com.zamzamint.ims.ui.staff.StaffReportsScreen
 import com.zamzamint.ims.ui.pages.WebsiteScreen
 import com.zamzamint.ims.ui.pages.InvestorsHubScreen
@@ -128,6 +158,8 @@ import com.zamzamint.ims.ui.pages.KycDetailScreen
 import com.zamzamint.ims.ui.pages.KycListScreen
 import com.zamzamint.ims.ui.pages.ProposalsScreen
 import com.zamzamint.ims.ui.pages.SettlementsScreen
+import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
+import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
@@ -213,7 +245,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ImsPushService.createChannel(this)
         askNotificationPermission()
+        PushRoute.take(intent)
         setContent { ImsTheme { ImsApp() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        PushRoute.take(intent)
     }
 
     private val notificationPermission =
@@ -234,6 +272,34 @@ private object Routes {
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
     const val Staff = "staff"
+    // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
+    const val Manager = "manager"
+    const val ManagerMenu = "manager/menu"
+    const val ManagerSoon = "manager/soon/{dest}"
+    const val ManagerSales = "manager/sales"
+    const val ManagerStock = "manager/stock"
+    const val ManagerDues = "manager/dues"
+    const val ManagerNewChallan = "manager/challan/new"
+    const val ManagerChallan = "manager/challan/{company}/{id}"
+    // Manager portal M3: Imports (+ Goods in), LC files (+ Landed cost), Serial numbers.
+    const val ManagerImports = "manager/imports"
+    const val ManagerGoodsIn = "manager/imports/new"
+    const val ManagerImport = "manager/import/{company}/{id}"
+    const val ManagerLcFiles = "manager/lc"
+    const val ManagerLcNew = "manager/lc/new?purchase={purchase}"
+    const val ManagerLc = "manager/lc/{company}/{id}"
+    const val ManagerLcEdit = "manager/lc/{company}/{id}/edit"
+    const val ManagerLanded = "manager/lc/{company}/{id}/landed"
+    const val ManagerSerials = "manager/serials"
+    // Manager portal M4: Cash and bank accounts, Cash book, Balance sheet, Reports.
+    const val ManagerAccounts = "manager/accounts"
+    const val ManagerCashBook = "manager/cash-book"
+    const val ManagerBalanceSheet = "manager/balance-sheet"
+    const val ManagerReports = "manager/reports"
+    const val ManagerReport = "manager/report/{key}"
+    // Manager portal M5: Setup — Bring in old data, Business profile.
+    const val ManagerOldData = "manager/old-data"
+    const val ManagerBusinessProfile = "manager/business-profile"
     const val Investor = "investor"
     const val InvestorAnalytics = "investor-analytics"
     const val Investment = "investment"
@@ -256,6 +322,9 @@ private object Routes {
     const val SupportOne = "support/{company}/{id}"
     const val Settlements = "settlements"
     const val SettlementOne = "settlements/{company}/{id}"
+    // Settling a finished project from the phone (owner 2026-12-11).
+    const val Settle = "settle"
+    const val SettleReport = "settle/{company}/{id}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
     const val BatchOne = "payout-batches/{company}/{id}"
@@ -323,6 +392,7 @@ private object Routes {
     const val Documents = "documents"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
+    const val WarehousePurchasing = "warehouse/purchasing?company={company}"
     const val WarehouseImports = "warehouse/imports?company={company}"
     const val WarehouseImportNew = "warehouse/imports/new?company={company}"
     const val WarehouseImportOne = "warehouse/imports/{company}/{id}"
@@ -331,12 +401,28 @@ private object Routes {
     const val WarehouseLandedCost = "warehouse/lc-files/{company}/{id}/landed-cost"
     const val WarehouseShipments = "warehouse/shipments?company={company}"
     const val WarehouseSuppliers = "warehouse/suppliers?company={company}"
+    fun warehousePurchasing(companyId: Long? = null) = "warehouse/purchasing?company=${companyId ?: 0L}"
     fun warehouseImports(companyId: Long? = null) = "warehouse/imports?company=${companyId ?: 0L}"
     fun warehouseImportNew(companyId: Long? = null) = "warehouse/imports/new?company=${companyId ?: 0L}"
     fun warehouseLcFiles(companyId: Long? = null) = "warehouse/lc-files?company=${companyId ?: 0L}"
     fun warehouseShipments(companyId: Long? = null) = "warehouse/shipments?company=${companyId ?: 0L}"
     fun warehouseSuppliers(companyId: Long? = null) = "warehouse/suppliers?company=${companyId ?: 0L}"
     fun soon(title: String) = "soon/" + android.net.Uri.encode(title)
+}
+
+/**
+ * The page a tapped push asks for (its "route" data). An app that was closed gets it in the
+ * launch intent (Android puts a push's data there); an open app gets it from ImsPushService.
+ */
+object PushRoute {
+    const val EXTRA = "route"
+    var pending by mutableStateOf<String?>(null)
+
+    fun take(intent: android.content.Intent?) {
+        val route = intent?.getStringExtra(EXTRA) ?: return
+        intent.removeExtra(EXTRA)
+        pending = route
+    }
 }
 
 /** Pages that need no signed-in person. */
@@ -364,6 +450,17 @@ private val staffImsTabs = listOf(
     Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Outlined.TaskAlt),
     Tab(Routes.Notifications, R.string.nav_notifications, Icons.Outlined.Notifications),
     Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
+)
+
+// Manager portal bar (plan §3): Home · Sales · Stock · Dues · Menu, as the web's phone tab bar
+// (TradeNavigation::layout()). Only pages built in this app show (ManagerPages.built), each only
+// with its trade.* permission (the web page's canAccess()).
+private fun managerTabs(user: AppUser): List<Tab> = listOfNotNull(
+    Tab(Routes.Manager, R.string.nav_home, Icons.Outlined.Home),
+    Tab(Routes.ManagerSales, R.string.mgr_nav_sales, ManagerIcons.Sales).takeIf { ManagerPages.canOpen(user, ManagerDest.Sales) },
+    Tab(Routes.ManagerStock, R.string.mgr_nav_stock, ManagerIcons.Stock).takeIf { ManagerPages.canOpen(user, ManagerDest.Stock) },
+    Tab(Routes.ManagerDues, R.string.mgr_nav_dues, ManagerIcons.Dues).takeIf { ManagerPages.canOpen(user, ManagerDest.Dues) },
+    Tab(Routes.ManagerMenu, R.string.mgr_nav_menu, Icons.Outlined.GridView),
 )
 
 private val staffErpTabs = listOf(
@@ -414,9 +511,13 @@ fun ImsApp() {
         session = s
         pending = 0
         unread = 0
+        // The Manager pages open on the new person's default Trade company.
+        ManagerCompany.selected = null
         officeMode = if (s.user.isOwner) OfficeMode.Owner else OfficeMode.Staff
         val home = when {
             s.user.role == AppRole.Investor -> Routes.Investor
+            // A Trade-only role: the Manager portal (never the executive / staff switch).
+            s.user.isManager -> Routes.Manager
             officeMode == OfficeMode.Owner -> Routes.Ceo
             else -> Routes.Staff
         }
@@ -430,6 +531,37 @@ fun ImsApp() {
         officeMode = if (officeMode == OfficeMode.Owner) OfficeMode.Staff else OfficeMode.Owner
         val home = if (officeMode == OfficeMode.Owner) Routes.Ceo else Routes.Staff
         nav.navigate(home) { popUpTo(0) { inclusive = true } }
+    }
+
+    // Where a Manager-portal button leads: bar pages as tabs, the rest on top; a page of a
+    // later phase opens the "being built" page (ManagerPages.built says what exists).
+    fun openManager(dest: ManagerDest) {
+        when (dest) {
+            ManagerDest.Home -> nav.goTab(Routes.Manager, Routes.Manager)
+            ManagerDest.Menu -> nav.goTab(Routes.ManagerMenu, Routes.Manager)
+            ManagerDest.Profile -> nav.navigate(Routes.Profile)
+            ManagerDest.Sales -> nav.goTab(Routes.ManagerSales, Routes.Manager)
+            ManagerDest.Stock -> nav.goTab(Routes.ManagerStock, Routes.Manager)
+            ManagerDest.Dues -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewChallan -> nav.navigate(Routes.ManagerNewChallan)
+            // Home's "Receive money" opens the Dues page, as on the web (Home::quickActions()).
+            ManagerDest.ReceiveMoney -> nav.goTab(Routes.ManagerDues, Routes.Manager)
+            ManagerDest.NewItem -> {
+                ManagerIntent.newItem = true
+                nav.goTab(Routes.ManagerStock, Routes.Manager)
+            }
+            ManagerDest.Imports -> nav.navigate(Routes.ManagerImports)
+            ManagerDest.GoodsIn -> nav.navigate(Routes.ManagerGoodsIn)
+            ManagerDest.LcFiles -> nav.navigate(Routes.ManagerLcFiles)
+            ManagerDest.Serials -> nav.navigate(Routes.ManagerSerials)
+            ManagerDest.MoneyAccounts -> nav.navigate(Routes.ManagerAccounts)
+            ManagerDest.CashBook -> nav.navigate(Routes.ManagerCashBook)
+            ManagerDest.BalanceSheet -> nav.navigate(Routes.ManagerBalanceSheet)
+            ManagerDest.Reports -> nav.navigate(Routes.ManagerReports)
+            ManagerDest.OldData -> nav.navigate(Routes.ManagerOldData)
+            ManagerDest.BusinessProfile -> nav.navigate(Routes.ManagerBusinessProfile)
+            else -> nav.navigate("manager/soon/${dest.name}")
+        }
     }
 
     fun signOut() {
@@ -451,6 +583,20 @@ fun ImsApp() {
     }
 
     val back: () -> Unit = { nav.popBackStack() }
+
+    // A tapped push opens its page once someone is signed in (office pages only; an investor's push opens their home).
+    val pushRoute = PushRoute.pending
+    LaunchedEffect(session, pushRoute) {
+        val s = session ?: return@LaunchedEffect
+        val route = pushRoute ?: return@LaunchedEffect
+        PushRoute.pending = null
+        if (s.user.role == AppRole.Investor) return@LaunchedEffect
+        when (route) {
+            "proposals" -> nav.navigate(Routes.Proposals)
+            "settle" -> nav.navigate(Routes.Settle)
+            "notifications" -> nav.navigate(Routes.Notifications)
+        }
+    }
     // Optional "?status=running" on Groups and Projects (the Investment Center's Running tiles).
     val statusArg = listOf(navArgument("status") { type = NavType.StringType; nullable = true; defaultValue = null })
     val idArgs = listOf(navArgument("company") { type = NavType.LongType }, navArgument("id") { type = NavType.LongType })
@@ -461,6 +607,7 @@ fun ImsApp() {
         null -> emptyList()
         else -> when {
             u.role == AppRole.Investor -> investorTabs
+            u.isManager -> managerTabs(u)
             officeMode == OfficeMode.Owner && u.canOpenExecutive -> ownerTabs
             u.hasImsAccess -> staffImsTabs
             else -> staffErpTabs
@@ -557,6 +704,7 @@ fun ImsApp() {
                             SampleSide.Ceo -> SampleData.ceoUser
                             SampleSide.Staff -> SampleData.staffUser
                             SampleSide.Investor -> SampleData.investorUser
+                            SampleSide.Manager -> SampleData.managerUser
                         }
                         open(Session("", user, sample = true))
                     },
@@ -657,9 +805,148 @@ fun ImsApp() {
                     }
                 }
             }
+            composable(Routes.Manager) {
+                val s = session ?: return@composable
+                ManagerHomeScreen(s, load = { companyId -> repo.tradeHome(s, companyId) }, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerMenu) {
+                val s = session ?: return@composable
+                ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::signOut)
+            }
+            composable(Routes.ManagerSales) {
+                val s = session ?: return@composable
+                ManagerSalesScreen(
+                    s, repo, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/challan/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerNewChallan) },
+                )
+            }
+            composable(Routes.ManagerNewChallan) {
+                val s = session ?: return@composable
+                ManagerNewChallanScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved challan opens in place of the form (as the web's redirect to its page).
+                    nav.navigate("manager/challan/$company/$id") { popUpTo(Routes.ManagerNewChallan) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerChallan, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerChallanScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerStock) {
+                val s = session ?: return@composable
+                ManagerStockScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerDues) {
+                val s = session ?: return@composable
+                ManagerDuesScreen(s, repo, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerImports) {
+                val s = session ?: return@composable
+                ManagerImportsScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/import/$company/$id") },
+                    onNew = { nav.navigate(Routes.ManagerGoodsIn) },
+                )
+            }
+            composable(Routes.ManagerGoodsIn) {
+                val s = session ?: return@composable
+                ManagerGoodsInScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved purchase opens in place of the form.
+                    nav.navigate("manager/import/$company/$id") { popUpTo(Routes.ManagerGoodsIn) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerImport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerImportScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onOpenLc = { c, lc -> nav.navigate("manager/lc/$c/$lc") },
+                    onNewLc = { purchase -> nav.navigate("manager/lc/new?purchase=$purchase") },
+                )
+            }
+            composable(Routes.ManagerLcFiles) {
+                val s = session ?: return@composable
+                ManagerLcFilesScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("manager/lc/$company/$id") },
+                    onNew = { nav.navigate("manager/lc/new?purchase=-1") },
+                )
+            }
+            composable(Routes.ManagerLcNew, arguments = listOf(navArgument("purchase") { type = NavType.LongType; defaultValue = -1L })) { e ->
+                val s = session ?: return@composable
+                val purchase = e.arguments?.getLong("purchase")?.takeIf { it > 0 }
+                ManagerLcFormScreen(s, repo, companyId = null, lcId = null, startPurchase = purchase, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    nav.navigate("manager/lc/$company/$id") { popUpTo(Routes.ManagerLcNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLc, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onEdit = { nav.navigate("manager/lc/$company/$id/edit") },
+                    onLandedCost = { nav.navigate("manager/lc/$company/$id/landed") },
+                )
+            }
+            composable(Routes.ManagerLcEdit, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLcFormScreen(s, repo, companyId = company, lcId = id, startPurchase = null, onBack = back, onSignedOut = ::signedOut) { c, lc ->
+                    // Back to the LC page, which loads the saved file again.
+                    nav.navigate("manager/lc/$c/$lc") { popUpTo(Routes.ManagerLc) { inclusive = true } }
+                }
+            }
+            composable(Routes.ManagerLanded, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ManagerLandedCostScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerSerials) {
+                val s = session ?: return@composable
+                ManagerSerialsScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerAccounts) {
+                val s = session ?: return@composable
+                ManagerAccountsScreen(s, repo, onBack = back, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerCashBook) {
+                val s = session ?: return@composable
+                ManagerCashBookScreen(s, repo, onBack = back, onSignedOut = ::signedOut, onOpen = ::openManager)
+            }
+            composable(Routes.ManagerBalanceSheet) {
+                val s = session ?: return@composable
+                ManagerBalanceSheetScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerReports) {
+                val s = session ?: return@composable
+                ManagerReportsScreen(s, repo, onBack = back, onSignedOut = ::signedOut) { key -> nav.navigate("manager/report/$key") }
+            }
+            composable(Routes.ManagerReport, arguments = listOf(navArgument("key") { type = NavType.StringType })) { e ->
+                val s = session ?: return@composable
+                ManagerReportScreen(s, repo, e.arguments?.getString("key").orEmpty(), onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerOldData) {
+                val s = session ?: return@composable
+                ManagerOldDataScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerBusinessProfile) {
+                val s = session ?: return@composable
+                ManagerBusinessProfileScreen(s, repo, onBack = back, onSignedOut = ::signedOut)
+            }
+            composable(Routes.ManagerSoon) { e ->
+                val s = session ?: return@composable
+                val dest = ManagerDest.entries.firstOrNull { it.name == e.arguments?.getString("dest") } ?: ManagerDest.Home
+                ManagerSoonScreen(s, dest, onBack = back)
+            }
             composable(Routes.Investment) {
                 val s = session ?: return@composable
-                InvestmentCenterScreen(s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back, photo = myPhoto) { area ->
+                InvestmentCenterScreen(
+                    s, load = { repo.investmentCenter(s) }, onSignedOut = ::signedOut, onBack = back, photo = myPhoto,
+                    loadGroups = { repo.groups(s) },
+                    onOpenGroup = { g -> nav.navigate("groups/${g.companyId}/${g.id}") },
+                    onOpenProject = { g, p -> nav.navigate("projects/${g.companyId}/${p.id}") },
+                ) { area ->
                     when (area) {
                         InvestmentArea.Settings -> nav.goTab(Routes.More, officeHomeRoute)
                         InvestmentArea.Profile -> nav.navigate(Routes.Profile)
@@ -701,6 +988,7 @@ fun ImsApp() {
                     onBack = null,
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
                     onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
+                    photo = myPhoto,
                 )
             }
             composable(Routes.Profile) {
@@ -778,7 +1066,39 @@ fun ImsApp() {
             }
             composable(Routes.Settlements) {
                 val s = session ?: return@composable
-                SettlementsScreen(s, load = { repo.settlements(s) }, onSignedOut = ::signedOut, onBack = back) { r -> nav.navigate("settlements/${r.companyId}/${r.id}") }
+                SettlementsScreen(s, load = { repo.settlements(s) }, onSignedOut = ::signedOut, onBack = back, onSettle = { nav.navigate(Routes.Settle) }) { r -> nav.navigate("settlements/${r.companyId}/${r.id}") }
+            }
+            composable(Routes.Settle) {
+                val s = session ?: return@composable
+                FinishedProjectsScreen(
+                    s,
+                    load = { repo.finishedProjects(s) },
+                    share = { row, day -> repo.shareProfit(s, row.companyId, row.id, day) },
+                    // One call per company: the web settles one company's projects at a time.
+                    settleMany = { rows, confirm ->
+                        rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
+                            .filterNotNull().joinToString("\n").ifBlank { null }
+                    },
+                    onOpenReport = { r -> nav.navigate("settle/${r.companyId}/${r.id}") },
+                    onOpenSettlement = { company, id -> nav.navigate("settlements/$company/$id") },
+                    onProposals = { nav.navigate(Routes.Proposals) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.SettleReport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                ProfitReportScreen(
+                    s,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReport(s, company, id, input) },
+                    save = { input -> repo.saveProfitReport(s, company, id, input) },
+                    share = { day -> repo.shareProfit(s, company, id, day) },
+                    onOpenSettlement = { settlement -> nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.SettleReport) { inclusive = true } } },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.SettlementOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
@@ -1334,6 +1654,7 @@ fun ImsApp() {
                     dismiss = { row, reason -> repo.dismissProposal(s, row, reason) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onSettle = { nav.navigate(Routes.Settle) },
                 )
             }
             composable(Routes.Support) {
@@ -1465,6 +1786,7 @@ fun ImsApp() {
                     loadSettlements = { repo.settlements(s) },
                     onOpenSettlement = { r -> nav.navigate("settlements/${r.companyId}/${r.id}") },
                     onSignedOut = ::signedOut,
+                    onSettle = { nav.navigate(Routes.Settle) },
                 )
             }
             composable(Routes.OfficeDocuments) {
@@ -1669,7 +1991,19 @@ fun ImsApp() {
 
             composable(Routes.Warehouse) {
                 val s = session ?: return@composable
+                // Owner 2026-12-11: two doors, Stock and Purchasing.
                 WarehouseCenterScreen(
+                    s,
+                    load = { cId -> repo.warehouseHome(s, cId) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenStock = { nav.navigate(Routes.Inventory) },
+                    onOpenPurchasing = { cId -> nav.navigate(Routes.warehousePurchasing(cId)) },
+                )
+            }
+            composable(Routes.WarehousePurchasing, arguments = whCompanyArg) { e ->
+                val s = session ?: return@composable
+                WarehousePurchasingScreen(
                     s,
                     load = { cId -> repo.warehouseHome(s, cId) },
                     onSignedOut = ::signedOut,
@@ -1679,8 +2013,8 @@ fun ImsApp() {
                     onOpenImport = { c, id -> nav.navigate("warehouse/imports/$c/$id") },
                     onOpenLcFiles = { cId -> nav.navigate(Routes.warehouseLcFiles(cId)) },
                     onOpenShipments = { cId -> nav.navigate(Routes.warehouseShipments(cId)) },
-                    onOpenStock = { nav.navigate(Routes.Inventory) },
                     onOpenSuppliers = { cId -> nav.navigate(Routes.warehouseSuppliers(cId)) },
+                    initialCompanyId = e.whCompanyId(),
                 )
             }
             composable(Routes.WarehouseImports, arguments = whCompanyArg) { e ->

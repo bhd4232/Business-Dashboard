@@ -33,6 +33,11 @@ use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeImportController as MobileAppOfficeTradeImportController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeMoneyController as MobileAppOfficeTradeMoneyController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeSetupController as MobileAppOfficeTradeSetupController;
+use App\Http\Controllers\Api\MobileApp\OfficeTradeSalesController as MobileAppOfficeTradeSalesController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
@@ -48,6 +53,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOffice
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
 use App\Http\Controllers\Api\MobileApp\OfficeMoneyOutController as MobileAppOfficeMoneyOutController;
 use App\Http\Controllers\Api\MobileApp\OfficeProposalSupportController as MobileAppOfficeProposalSupportController;
+use App\Http\Controllers\Api\MobileApp\OfficeSettleController as MobileAppOfficeSettleController;
 use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOfficeOutreachController;
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\Api\MobileApp\PushController as MobileAppPushController;
@@ -309,6 +315,87 @@ Route::prefix('v1/app')
             Route::post('warehouse/containers/{company}/{container}/status', [MobileAppOfficeWarehouseController::class, 'containerStatus'])->whereNumber(['company', 'container'])->middleware('throttle:30,1');
             Route::get('warehouse/suppliers', [MobileAppOfficeWarehouseController::class, 'suppliers']);
 
+            // Manager portal (owner 2026-12-11, docs/mobile-app/MANAGER-PORTAL-PLAN.md): the web Trade Portal
+            // in the app. Same trade.* permission as each web page, a Trade Portal company only. A Trade-only
+            // user reaches nothing else under office/* (AuthenticateMobileApp).
+            Route::prefix('trade')->group(function (): void {
+                Route::get('home', [MobileAppOfficeTradeController::class, 'home']);
+                // M2: Sales (challans), Dues, Stock — the web Trade pages' actions, through the same services.
+                // The group's throttle counts on the same key, so the limits here are loose; the live total
+                // (preview) has only the group's.
+                Route::get('challans', [MobileAppOfficeTradeSalesController::class, 'challans']);
+                Route::get('challans/new', [MobileAppOfficeTradeSalesController::class, 'challanForm']);
+                Route::post('challans/preview', [MobileAppOfficeTradeSalesController::class, 'challanPreview']);
+                Route::post('challans/{company}', [MobileAppOfficeTradeSalesController::class, 'challanStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('challans/{company}/{challan}', [MobileAppOfficeTradeSalesController::class, 'challan'])->whereNumber(['company', 'challan']);
+                Route::post('challans/{company}/{challan}/receive', [MobileAppOfficeTradeSalesController::class, 'challanReceive'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::post('challans/{company}/{challan}/serials', [MobileAppOfficeTradeSalesController::class, 'challanSerials'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::post('challans/{company}/{challan}/cancel', [MobileAppOfficeTradeSalesController::class, 'challanCancel'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::get('challans/{company}/{challan}/pdf', [MobileAppOfficeTradeSalesController::class, 'challanPdf'])->whereNumber(['company', 'challan'])->middleware('throttle:60,1');
+                Route::get('dues', [MobileAppOfficeTradeSalesController::class, 'dues']);
+                Route::get('dues/{company}/{customer}', [MobileAppOfficeTradeSalesController::class, 'dueOptions'])->whereNumber(['company', 'customer']);
+                Route::post('dues/{company}/{customer}/receive', [MobileAppOfficeTradeSalesController::class, 'dueReceive'])->whereNumber(['company', 'customer'])->middleware('throttle:60,1');
+                Route::get('stock', [MobileAppOfficeTradeSalesController::class, 'stock']);
+                Route::post('stock/{company}', [MobileAppOfficeTradeSalesController::class, 'stockStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('stock/{company}/{product}/update', [MobileAppOfficeTradeSalesController::class, 'stockUpdate'])->whereNumber(['company', 'product'])->middleware('throttle:60,1');
+                Route::post('stock/{company}/{product}/correct', [MobileAppOfficeTradeSalesController::class, 'stockCorrect'])->whereNumber(['company', 'product'])->middleware('throttle:60,1');
+                // M3: Imports (Goods in + the journey), LC files, Landed cost, Serial numbers — the web Trade pages'
+                // actions through the shared ImportJourneyActions / LcFileActions and the web's services.
+                Route::get('imports', [MobileAppOfficeTradeImportController::class, 'imports']);
+                Route::get('imports/new', [MobileAppOfficeTradeImportController::class, 'importForm']);
+                Route::post('imports/{company}', [MobileAppOfficeTradeImportController::class, 'importStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('imports/{company}/suppliers', [MobileAppOfficeTradeImportController::class, 'supplierStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('imports/{company}/{purchase}', [MobileAppOfficeTradeImportController::class, 'import'])->whereNumber(['company', 'purchase']);
+                Route::post('imports/{company}/{purchase}/advance', [MobileAppOfficeTradeImportController::class, 'importAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/arrived', [MobileAppOfficeTradeImportController::class, 'importArrived'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/logistics', [MobileAppOfficeTradeImportController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/transport-mode', [MobileAppOfficeTradeImportController::class, 'importTransportMode'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/payment-terms', [MobileAppOfficeTradeImportController::class, 'importPaymentTerms'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/attachments', [MobileAppOfficeTradeImportController::class, 'importPaperUpload'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+                Route::get('imports/{company}/{purchase}/attachments/{attachment}', [MobileAppOfficeTradeImportController::class, 'importPaper'])->whereNumber(['company', 'purchase', 'attachment']);
+                Route::get('imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeTradeImportController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl'])->middleware('throttle:60,1');
+                Route::get('lc-files', [MobileAppOfficeTradeImportController::class, 'lcFiles']);
+                Route::get('lc-files/new', [MobileAppOfficeTradeImportController::class, 'lcForm']);
+                Route::post('lc-files/{company}', [MobileAppOfficeTradeImportController::class, 'lcStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('lc-files/{company}/{lcFile}', [MobileAppOfficeTradeImportController::class, 'lcFile'])->whereNumber(['company', 'lcFile']);
+                Route::post('lc-files/{company}/{lcFile}/update', [MobileAppOfficeTradeImportController::class, 'lcUpdate'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::post('lc-files/{company}/{lcFile}/next-stage', [MobileAppOfficeTradeImportController::class, 'lcNextStage'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::post('lc-files/{company}/{lcFile}/serials', [MobileAppOfficeTradeImportController::class, 'lcSerials'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::post('lc-files/{company}/{lcFile}/scans', [MobileAppOfficeTradeImportController::class, 'lcScanUpload'])->whereNumber(['company', 'lcFile'])->middleware('throttle:30,1');
+                Route::get('lc-files/{company}/{lcFile}/scans/{attachment}', [MobileAppOfficeTradeImportController::class, 'lcScan'])->whereNumber(['company', 'lcFile', 'attachment']);
+                Route::get('lc-files/{company}/{lcFile}/purchase-papers/{attachment}', [MobileAppOfficeTradeImportController::class, 'lcPurchasePaper'])->whereNumber(['company', 'lcFile', 'attachment']);
+                Route::get('lc-files/{company}/{lcFile}/papers/{document}', [MobileAppOfficeTradeImportController::class, 'lcPaper'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::get('lc-files/{company}/{lcFile}/landed-cost', [MobileAppOfficeTradeImportController::class, 'landedCost'])->whereNumber(['company', 'lcFile']);
+                Route::post('lc-files/{company}/{lcFile}/landed-cost/lines', [MobileAppOfficeTradeImportController::class, 'landedCostAdd'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::delete('lc-files/{company}/{lcFile}/landed-cost/lines/{line}', [MobileAppOfficeTradeImportController::class, 'landedCostRemove'])->whereNumber(['company', 'lcFile', 'line'])->middleware('throttle:60,1');
+                Route::post('lc-files/{company}/{lcFile}/landed-cost/rate', [MobileAppOfficeTradeImportController::class, 'landedCostRate'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::post('lc-files/{company}/{lcFile}/landed-cost/apply', [MobileAppOfficeTradeImportController::class, 'landedCostApply'])->whereNumber(['company', 'lcFile'])->middleware('throttle:60,1');
+                Route::get('serials', [MobileAppOfficeTradeImportController::class, 'serialList']);
+                // M4: Cash and bank accounts, Cash book (+ its windows), Balance sheet, Reports (screen, PDF, Excel) —
+                // through the web's TradeMoneyAccountService / TradeCashBookService / TradeReportService / TradeReportFileService.
+                Route::get('accounts', [MobileAppOfficeTradeMoneyController::class, 'accounts']);
+                Route::post('accounts/{company}', [MobileAppOfficeTradeMoneyController::class, 'accountStore'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('accounts/{company}/{account}/update', [MobileAppOfficeTradeMoneyController::class, 'accountUpdate'])->whereNumber(['company', 'account'])->middleware('throttle:60,1');
+                Route::get('cash-book', [MobileAppOfficeTradeMoneyController::class, 'cashBook']);
+                Route::post('cash-book/{company}/move-money', [MobileAppOfficeTradeMoneyController::class, 'moveMoney'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('cash-book/{company}/pay-supplier', [MobileAppOfficeTradeMoneyController::class, 'paySupplier'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::post('cash-book/{company}/cost', [MobileAppOfficeTradeMoneyController::class, 'recordCost'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('balance-sheet', [MobileAppOfficeTradeMoneyController::class, 'balanceSheet']);
+                Route::get('reports', [MobileAppOfficeTradeMoneyController::class, 'reportList']);
+                Route::get('reports/{report}', [MobileAppOfficeTradeMoneyController::class, 'report'])->where('report', '[a-z_]+');
+                Route::get('reports/{company}/{report}/{format}', [MobileAppOfficeTradeMoneyController::class, 'reportFile'])->whereNumber('company')->where('report', '[a-z_]+')->whereIn('format', ['pdf', 'xlsx'])->middleware('throttle:60,1');
+                // M5: Setup — Bring in old data (CSV / Excel, sample files) and the Business profile (letterhead included),
+                // through the web's TradeImportService::bringIn() and TradeBusinessProfileService.
+                Route::get('import', [MobileAppOfficeTradeSetupController::class, 'import']);
+                Route::get('import/{company}/sample/{kind}', [MobileAppOfficeTradeSetupController::class, 'importSample'])->whereNumber('company')->whereIn('kind', ['buyers', 'items'])->middleware('throttle:60,1');
+                Route::post('import/{company}/{kind}', [MobileAppOfficeTradeSetupController::class, 'importUpload'])->whereNumber('company')->whereIn('kind', ['buyers', 'items'])->middleware('throttle:30,1');
+                Route::get('profile', [MobileAppOfficeTradeSetupController::class, 'profile']);
+                Route::post('profile/{company}', [MobileAppOfficeTradeSetupController::class, 'profileSave'])->whereNumber('company')->middleware('throttle:60,1');
+                Route::get('profile/{company}/letterhead', [MobileAppOfficeTradeSetupController::class, 'letterhead'])->whereNumber('company');
+                Route::post('profile/{company}/letterhead', [MobileAppOfficeTradeSetupController::class, 'letterheadUpload'])->whereNumber('company')->middleware('throttle:30,1');
+                Route::delete('profile/{company}/letterhead', [MobileAppOfficeTradeSetupController::class, 'letterheadRemove'])->whereNumber('company')->middleware('throttle:30,1');
+            });
+
             Route::middleware(EnsureMobileImsOfficeAccess::class)->group(function (): void {
                 Route::get('home', [MobileAppOfficeController::class, 'home']);
                 Route::get('investment', [MobileAppOfficeController::class, 'investment']);
@@ -354,6 +441,13 @@ Route::prefix('v1/app')
             Route::get('settlements/{company}/{id}', [MobileAppOfficeMoneyOutController::class, 'settlementShow'])->whereNumber(['company', 'id']);
             Route::post('settlements/{company}/{id}/confirm', [MobileAppOfficeMoneyOutController::class, 'settlementConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settlements/{company}/{id}/payouts/{payout}/paid', [MobileAppOfficeMoneyOutController::class, 'payoutPaid'])->whereNumber(['company', 'id', 'payout'])->middleware('throttle:30,1');
+            // Settling a finished project from the phone (owner 2026-12-11): report, share profit, settle many.
+            Route::get('settle', [MobileAppOfficeSettleController::class, 'finished']);
+            Route::get('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'report'])->whereNumber(['company', 'id']);
+            Route::post('settle/{company}/{id}/report/preview', [MobileAppOfficeSettleController::class, 'preview'])->whereNumber(['company', 'id'])->middleware('throttle:120,1');
+            Route::post('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'saveReport'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/{id}/share', [MobileAppOfficeSettleController::class, 'share'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/many', [MobileAppOfficeSettleController::class, 'settleMany'])->whereNumber('company')->middleware('throttle:30,1');
             Route::get('capital-returns', [MobileAppOfficeMoneyOutController::class, 'capitalReturns']);
             Route::post('capital-returns/{company}/pay', [MobileAppOfficeMoneyOutController::class, 'capitalPay'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('capital-returns/{company}/{id}/void', [MobileAppOfficeMoneyOutController::class, 'capitalVoid'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');

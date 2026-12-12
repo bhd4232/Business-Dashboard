@@ -11,6 +11,38 @@
 
 Commit status: committed on `claude/happy-goldberg-iowny6`; pushed to the branch, then to `main` after the branch's MySQL check passed.
 
+## 2026-12-12 — IMS app branches merged into `main` (Manager portal M1–M5 and four app branches)
+
+- **Reason:** Owner (Bangla, 2026-12-12): merge everything into `main` — the Manager portal work plus `feature/ims-app-combined-preview`, `feature/ims-app-email-gmail`, `feature/ims-app-settle-from-phone` and `claude/laughing-keller-n019w6`.
+- **How:** new branch `feature/ims-app-release-merge` from `origin/main` (`4390ea4d`); plain `--no-ff` merges of `feature/ims-app-combined-preview` (local, `0740d60f`), `origin/feature/ims-app-manager-portal` (`03e70549`) and `origin/claude/laughing-keller-n019w6` (`6b9efc45`). `email-gmail` and `settle-from-phone` were already inside `combined-preview`; all five are ancestors of the result.
+- **Conflicts (all kept both sides):** `CHANGELOG.md` (branch entries under `[Unreleased]`, main's releases below), `UPDATE_NOTES.md`, `lang/en.json` / `lang/bn.json` (keys from both, no duplicates, 10440 each), `docs/codebase-map/{catalog-inventory,core-platform,sales-orders-couriers}.md` (both "Last checked" lines), `docs/mobile-app/CONTEXT.md` (all decision lines), `ims-app/.../values{,-bn}/strings.xml` (Manager and Warehouse-door strings, no duplicates, 1852 each). No code file conflicted.
+- **Then `main` moved on** (35 commits up to `dd29035c`, v2.164.0, website-admin move): merged it in too; conflicts again only in docs, lang, CHANGELOG / UPDATE_NOTES and `strings.xml`, all kept from both sides (`lang/*.json` 10768 keys each, `strings.xml` 1973 each, no duplicates).
+- **Verification (after the last merge):** full `php artisan test`: 5988 passed, 7 skipped, 17 failed — the 16 known Windows machine failures (Backup*, R2Backup, BackupEncryption, SesTracking, OrderSummaryCardPdf) plus `OrderVariationsTest` "the pdf and the picture of the card draw…", which came from `main` and fails for the same reason (`Imagick` is not installed on this PC); no merged branch touches those files. `npm run build` passes; `ims-app` `assembleDebug` passes.
+- **Not checked:** the Manager portal pages on a phone beyond the sample-mode Home, Menu and Imports screens (2026-12-12, Nokia G10).
+
+Commit status: committed on `feature/ims-app-release-merge` and pushed to `main` on the owner's instruction (2026-12-12).
+
+## 2026-12-12 — IMS app: Manager portal phase M5 (Bring in old data, Business profile, final check)
+
+- **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M5 (approved 2026-12-12), the last phase of the Manager portal.
+- **Server:** new `app/Http/Controllers/Api/MobileApp/OfficeTradeSetupController.php` + 8 routes in `routes/api.php` (`office/trade/import*`, `office/trade/profile*`). `app/Services/TradeImportService.php` gains `KINDS`, `ACCEPTED_TYPES`, `MAX_FILE_KB`, `bringIn()`, `sampleFor()` (the web `ImportOldData` page now answers through `bringIn()`). New `app/Services/TradeBusinessProfileService.php` (the web `BusinessProfile` page now fills and saves through it). `ImageOptimizerService::optimizeAndStore()` accepts a plain request upload. One new lang key (EN + BN): "A letterhead cannot be uploaded for this company."
+- **App:** new `ui/manager/ManagerSetupScreens.kt` (Bring in old data: the two cards, columns, sample file share, CSV / Excel pick and upload with the web's answer; Business profile: every web field, bank accounts, letterhead choose / change / remove); `ManagerPages.built` + 2 pages (every Menu tile now live); 2 routes in `MainActivity.kt`; models / calls / sample data in `data/Api.kt` + `data/Repository.kt`; 53 new `mgr_*` strings in English and Bangla (Bangla from the web's `lang/bn.json` where the web has it).
+- **Final check:** every Menu tile and page against plan §3 — checklist written to `MANAGER-PORTAL-PLAN.md` §8, all ✅; open points for the owner listed there. Tester kit `ims-app-testing/04-MANAGER-PORTAL.md` (+ Test 4 prompt). `PROJECT_GUIDE.md` gets the M4 and M5 lines.
+- **Decisions while building (also in `CONTEXT.md` §6):** the web's column notes sit in an ⓘ with the column names as chips; "Sample file" opens the share sheet; file and letterhead limit = the web's 12 MB; the letterhead is uploaded / removed on its own, the other fields with Save.
+- **Verification:** `php artisan test --filter=MobileAppManagerSetupTest` — 4 passed (401 assertions: 403 without the permission on every M5 endpoint, each permission opens only its page, outside company 404, staff 403, investor `wrong_side`; CSV and Excel import, update on the second run, row errors equal the web service's, wrong type / too big refused; profile save with the web rules, letterhead stored as WebP, shown, removed; the web page's save read back by the app; every office route outside `office/trade/*` refuses a manager with `manager_portal_only`). `--filter=MobileAppManager` 25 passed, `TradePortal|ImageOptimiz|MobileAppManager` 69 passed, `TranslationParity` 2, `ImsAppStringsParity` 4, `InfoTip` 109 passed. Full suite: 5768 passed, 7 skipped, 16 failed — only the known Windows failures (Backup*, R2Backup, BackupEncryption, SesTracking, OrderSummaryCardPdf). `cd ims-app; .\gradlew.bat assembleDebug` — BUILD SUCCESSFUL. Not tried on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-manager-portal` (not on `main`).
+
+## 2026-12-11 — IMS app: Manager portal phase M4 (Cash and bank accounts, Cash book, Balance sheet, Reports)
+
+- **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M4 (approved 2026-12-11).
+- **Server:** new `app/Services/TradeMoneyAccountService.php` (used by `MoneyAccountResource` / `CreateMoneyAccount`), new `app/Services/TradeReportFileService.php` (PDF + Excel; `TradeReportDownloadController` now calls it), `TradeCashBookService` gains `dayOf()`, `step()`, `atToday()`, `kindLabels()`, `supplierOptions()`, `costCategoryOptions()`, `rules()` (the `CashBook` page and its view call them), `TradeReportService` gains `kind()`, `defaults()`, `fromDate()` (the `Report` page calls them). New `app/Http/Controllers/Api/MobileApp/OfficeTradeMoneyController.php` + 12 routes in `routes/api.php`. One new server message key (`Permanent system accounts cannot be edited.`) in `lang/en.json` + `lang/bn.json`.
+- **App:** new `ui/manager/ManagerMoneyScreens.kt` (accounts, cash book + three windows, balance sheet) and `ui/manager/ManagerReportScreens.kt` (report list, one report with period, PDF / Excel open and share); `ManagerPages.built` + 4 pages; 5 routes in `MainActivity.kt`; models / calls / sample data in `data/Api.kt` + `data/Repository.kt`; 64 new `mgr_*` strings in English and Bangla.
+- **Decisions while building (also in `CONTEXT.md` §6):** the report PDF stays English like the web's (the PDF engine cannot shape Bangla), said in an ⓘ; report notes and the balance-sheet note sit in an ⓘ; in the move-money window "From / To" read "কোন হিসাব থেকে / কোন হিসাবে" in Bangla (the web's "থেকে / পর্যন্ত" is the date-range wording).
+- **Verification:** `php artisan test --filter=MobileAppManagerMoneyTest` — 5 passed (275 assertions: 403 for every endpoint without its permission, each permission opens only its page, outside company 404, another company's account 404 / refused, staff 403, investor `wrong_side`; accounts, book, balance sheet and reports equal the web services; PDF and Excel for all 9 reports). Web tests `TradeReportsTest|TradePortalCashBookTest|TradeCashBookServiceTest|TradeInfoTip|TradePortalTest` — 38 passed. `TranslationParity|ImsAppStringsParity|InfoTip|MobileAppManager` — 136 passed. Full suite: see the commit report (run started before the commit). `.\gradlew.bat assembleDebug` passes; the debug build was installed on the test phone, but the new pages were not walked through on it.
+
+Commit status: committed and pushed on `feature/ims-app-manager-portal` (not on `main`).
+
 ## 2026-12-12 — Website-admin move work goes to `main` (owner approved)
 
 - **Reason:** owner: "হ্যাঁ, main-এ নাও" — the live ERP needs `tasneem:import`, the 2026-12-12 migration and the app's website API before the VPS agent's phase 1.
@@ -251,7 +283,120 @@ Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `Sto
 Full suite on the merged tree (with `origin/main` at the v2.163.1 release cut): 5765 passed, 2 skipped, 1 failed -- `CompanyEmailSetupTest`, a flaky test unrelated to this work (random invoice prefix could repeat; it passed 2 of 3 reruns). Fixed in the test (unique prefix, 5 of 5 reruns pass).
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-11).
 
-## 2026-12-10 (latest) — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
+## 2026-12-11 (latest) — IMS app: Investment Center Overview timeline + one taka money card
+
+- **Reason:** Owner (Bangla, two screenshots): the Groups timeline is good — make it more complete and detailed, show it first on the Investment Center with no heading, call it "Overview", and make it fully clickable. The two "Capital at work" cards (৳ and $) show the same thing twice: keep one, delete the dollar one completely, taka only, and make it look nice.
+- **Changed:** `ims-app/.../ui/pages/GroupScreens.kt` — new `InvestmentOverview` (Overview / List switch, filters with counts, month arrows + Today, today line, members under each group, tap group → group page, tap bar → project panel with Open project / Open group, "All groups" → Groups). `ui/home/HomeScreens.kt` — `InvestmentCenterScreen` loads the groups on its own (if that fails, the rest of the page still shows), puts the Overview first, and draws one `CapitalCard` (the BDT totals; first totals only if there is no BDT) with a share bar and four tiles; the Companies list shows only taka figures; the unused `FigureRow` removed. `MainActivity.kt` — passes `repo.groups()` and the group / project routes. `res/values{,-bn}/strings.xml` — 12 new strings.
+- **Not changed:** the server, the Groups page and its own timeline, who can see what.
+- **Verification:** `./gradlew :app:assembleDebug` passes; `php artisan test --filter=ImsAppStringsParity` 4 passed. Checked on the Nokia G10 in sample mode (CEO): Overview at the top, tapping G2 P2 shows that project, Open project opens P-003, List view, month arrows (Sep–Feb → Jun–Nov), single taka card, no dollar figure in Companies. Bangla screen not opened on the phone.
+- **Needs Bangla review:** `overview_title` (ওভারভিউ), `overview_tap_bar`, `overview_taking_money`, `capital_share_at_work`.
+- Commit status: committed and pushed to `feature/ims-app-combined-preview`; not on `main`.
+
+## 2026-12-11 (latest) — IMS app: Warehouse Center with Stock and Purchasing doors
+
+- **Reason:** Owner (Bangla): the Warehouse Center should first show two big, beautiful (3D) icons, Stock and Purchasing. Stock opens stock information; Purchasing holds everything the Warehouse Center shows today (shipments etc.). Modern but easy for people who are not used to apps.
+- **What changed:** `WarehouseCenterScreen` is now the two-door landing (`WarehouseDoorCard`); the old body moved unchanged into the new `WarehousePurchasingScreen` (route `warehouse/purchasing?company=`). The stock tile and stock stat left Purchasing, since Stock is its own door; the third stat there is now Shipments. The Stock door opens the existing stock page (`Routes.Inventory`). No API change: both pages read `GET warehouse/home`.
+- **Pictures:** the doors use `ill_stock` / `ill_purchasing` once those files are in the app; until then the existing 3D pictures `ill_warehouse` (Stock) and `ill_documents` (Purchasing). Prompts for the two new pictures are in `docs/mobile-app/IMAGE-PROMPTS.md`.
+- **Important files:** `ims-app/.../ui/pages/WarehouseScreens.kt`, `MainActivity.kt`, `res/values{,-bn}/strings.xml`, `docs/mobile-app/CONTEXT.md`, `docs/mobile-app/IMAGE-PROMPTS.md`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` passes. Both pages were rendered with sample data through a temporary Robolectric screenshot test (not committed) and checked by eye. String parity was checked with a script. Not yet checked on a real phone.
+- **Needs Bangla review:** `wh_door_purchasing` (পারচেজ), `wh_door_stock_sub` (গুদামে এখন কী কী আছে).
+- Commit status: committed and pushed to `claude/laughing-keller-n019w6`; not on `main`.
+
+## 2026-12-11 — IMS app: glass sign-in pages and grouped More page
+
+- **Reason:** Owner (Bangla, two images): all sign-in / authorization pages must look like the first image (glass log-in card on a photo, black card, white date card); the Executive Command Center's More tab should be "something like" the second image (a grouped Profile Settings page), not a copy.
+- **Sign-in:** new `ui/auth/AuthLook.kt` (`LocalAuthLook`, glass card, pill fields, black pill + round arrow, footer cards). `AuthFrame` turns the look on, so `ImsField` / `ErrorLine` / `SubmitButton` draw the glass version only on sign-in pages; Profile and other pages keep theirs. The background is our own blurred picture (`res/drawable-nodpi/auth_backdrop.webp`, 8 KB, generated), not the reference photo. The image's "Click Here" pill became the Bangla / English switch (Android 13+; hidden on older phones, which follow the phone). The image's "Sign up" has no place: the app has no public sign-up (owner 2026-12-09), so the card's corner shows "IMS".
+- **More (CEO):** `MoreScreen` in `ui/pages/AccountScreens.kt` rebuilt as profile card + Account / Preferences / Other groups; `MainActivity` passes the profile photo. Staff and investor More pages are not touched.
+- **Important files:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/auth/{AuthLook,AuthScreens,CodeScreens,JoinScreens}.kt`, `ui/pages/AccountScreens.kt`, `MainActivity.kt`, `res/values{,-bn}/strings.xml`, `docs/mobile-app/DESIGN.md` §11, `docs/mobile-app/CONTEXT.md`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` passes (Android SDK installed in the cloud session). Login, Forgot password and More were rendered with a temporary Robolectric screenshot test (not committed) and checked by eye. String parity checked with a script (every key in both `values` and `values-bn`); `php artisan test` could not run here (the cloud PHP does not match `composer.lock`). Not yet checked on a real phone.
+- **Needs Bangla review:** `login_title` (লগ ইন), `action_forgot_short` (ভুলে গেছি), `settings_group_preferences` (পছন্দ), `settings_manage_profile` (প্রোফাইল দেখুন).
+- Commit status: committed and pushed to `claude/laughing-keller-n019w6`; not on `main`.
+
+## 2026-12-11 — IMS app: E-mail inbox redesigned like Gmail (light style)
+
+- **Reason:** Owner (Bangla, with a Gmail screenshot): the Executive Command Center's e-mail box should look like regular Gmail, but a little lighter, in the app's aesthetic.
+- **Changed:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/EmailInboxScreens.kt` — inbox (Gmail search bar with menu and initial, company chips, folder line with unread count, Gmail-style conversation cards, floating Compose button, side menu with folders / mailboxes / alerts), conversation page (subject and tags, sender lines, older e-mails folded, attachment cards, outlined Reply), full-page Compose (From / To / Subject lines). The save-to-import dialog is unchanged. `res/values/strings.xml` and `res/values-bn/strings.xml`: 9 new `inbox_*` strings. `docs/mobile-app/CONTEXT.md`: owner decision logged.
+- **Not changed:** the server, the data the page reads, who may read or send, the staff Email & SMS page.
+- **Design note:** the page keeps the white background and lime accents of DESIGN.md §9, but follows Gmail's layout instead of a Bento summary at the top, because the owner asked for the Gmail look on this page.
+- **Verification:** `./gradlew.bat assembleDebug` passes; `php artisan test --filter=ImsAppStringsParity` 4 passed. Checked on the Nokia G10 in sample mode: inbox, side menu. Found there and fixed: the phone's back button with the side menu open left the page; the fix (back closes only the menu) is built and installed but was not re-checked on the phone (the phone was in use). The conversation and Compose pages were not opened on the phone.
+- **Needs Bangla review:** `inbox_compose`, `inbox_menu`, `inbox_folders`, `inbox_mailboxes`, `inbox_alerts`, `inbox_unread_count`, `inbox_to_me`, `inbox_reply`, `inbox_to_short` in `values-bn/strings.xml`.
+
+Commit status: committed and pushed on `feature/ims-app-email-gmail` (not on `main`).
+
+## 2026-12-11 — IMS app: official ZamZam International app logo & launcher icons
+
+- **Reason:** Owner (Bangla, with logo image): set the supplied ZamZam International "ZM" trade/logistics logo as the official Android app icon.
+- **Changed:**
+  - `ims-app/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png` (432×432 adaptive icon foreground centered inside the 66 dp safe zone with full-bleed blue rim; replaced old `drawable/ic_launcher_foreground.xml`).
+  - `ims-app/app/src/main/res/drawable/ic_launcher_background.xml` (matching sky-blue diagonal gradient `#D6E6FE` → `#B4D0FC` → `#76ABFC`).
+  - `ims-app/app/src/main/res/drawable/ic_launcher_monochrome.xml` (clean white ZM + rising arrow vector for Android 13+ themed icons and Firebase push notification small icon).
+  - `ims-app/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` (legacy density PNGs).
+  - `docs/mobile-app/references/app-logo-final.png` (owner's original file) and `docs/mobile-app/play-store-icon-512.png` (ready-to-upload 512×512 Play Store icon).
+  - `docs/mobile-app/CONTEXT.md` (logged owner decision), `CHANGELOG.md` (Unreleased -> Changed).
+- **Verification:** `cd ims-app; .\gradlew.bat assembleDebug testDebugUnitTest` passes. Visually inspected rendered Circle, Rounded Square, and 512×512 Play Store previews.
+
+Commit status: committed and pushed on `feature/ims-app-logo`.
+
+## 2026-12-11 — IMS app: Investment Center without the fixed title bar; app testing reports
+
+- **Reason:** Owner (Bangla, with a screenshot of the Investment Center): the "Investment Center" title at the top stays frozen and must go.
+- **Changed:** `ims-app/.../ui/home/HomeScreens.kt` — `InvestmentCenterScreen` uses `PageColumn(showHeader = false)`, like the clean CEO home; the page now opens on the back row ("Money" · Documents). Profile and Settings stay in the More tab. No server change, no new string.
+- **Also in this commit:** the 2026-12-10 investor and staff app testing reports with their screenshots and the open fix notes `STF-001` … `STF-015` (`ims-app-testing/`), so they are on `main` with the rest of the app work.
+- **Verification:** `./gradlew.bat assembleDebug` passes. No phone or emulator connected here, so no screenshot.
+
+Commit status: committed and pushed on `feature/ims-app-settle-from-phone`.
+
+## 2026-12-11 — IMS app: settle finished projects from the phone + cycle-end push
+
+- **Reason:** Owner (Bangla) asked how a project's 2-month cycle ends and whether settling exists on the website and the phone; then: "what the website / the system has, with push notification, add it nicely to the phone".
+- **Found first:** the web has the cycle end (`investments:advance-groups`), a daily profit proposal with a bell notification (`ims:profit-proposals`), and three settlement steps (profit share report, "Share profit with investors", "Settle finished projects" / "Prepare pending settlements"). The app had proposals and confirming / paying settlements, but no push for the cycle end and none of the three settlement steps.
+- **Server:** `app/Ims/Profit/ProposalService.php` (`tellStaff()` also pushes to the phone, route `proposals`); new `app/Http/Controllers/Api/MobileApp/OfficeSettleController.php` (list `GET office/settle`, report `GET/POST office/settle/{company}/{id}/report`, live figures `POST …/report/preview` (nothing saved), `POST …/share`, `POST office/settle/{company}/many`) on `ProfitShareReportService`, `ProjectProfitShareService`, `GroupPendingSettlementService`; `routes/api.php`; 8 new strings in `lang/en.json` + `lang/bn.json`.
+- **App:** new `ui/pages/SettleScreens.kt` (Finished projects to settle, Profit share report); `data/Api.kt`, `data/Repository.kt` (+ sample data); `MainActivity.kt` (routes `settle`, `settle/{company}/{id}`; `PushRoute`: a tapped push opens its page after sign-in); `ImsPushService.kt` (the push's route goes into the tap); links from Profit distribution, Proposals and Settlements; 62 new strings in English and Bangla.
+- **Not changed:** voiding a settlement (Super Admin), payout batches and their CSV stay on the website. A project whose group has Automatic cycles off is not closed by itself, so no proposal or push comes for it (as before) — it still shows on the new page once its end date has passed.
+- **Verification:** `php artisan test --filter=MobileAppSettleApiTest` (5 new tests: list, report, live figures, share, settle many, permission, other company, wrong input, push). Related: `MobileAppMoneyOut`, `MobileAppProposalSupport`, `MobileAppPush`, `Proposal`, `TranslationParity`, `ImsAppStringsParity`, `InfoTip`, `ModuleGuard` — 164 passed. `./gradlew.bat assembleDebug` passes. Full `php artisan test`: 5747 passed, 7 skipped, 16 failed — all machine-caused on this PC (no Imagick, no MySQL client tools, OpenSSL config: `BackupDrillTest`, `BackupEncryptionTest`, `BackupRestoreTest`, `BackupRunsTest`, `R2BackupTest`, `SesTrackingTest`, `OrderSummaryCardPdfTest`), none touching this change. No phone or emulator here, so no screenshots; the push needs `google-services.json` in the app build (still missing) to reach a real phone.
+- **Needs Bangla review:** `settle_*` and `pshare_*` in `ims-app/.../values-bn/strings.xml`; the 8 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed on `feature/ims-app-settle-from-phone` (not on `main`).
+
+## 2026-12-11 — IMS app: Manager portal phase M3 (Imports, LC files, Landed cost, Serial numbers)
+
+- **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M3: every field, rule, action and message of the web Trade Goods in, the import journey (as the CEO Warehouse shows it), LC files with the five papers and scans, Landed cost with the bank rate, and Serial numbers in the app, in the Staff look, with the web's `trade.*` permissions.
+- **Server:** shared classes `app/Ims/Warehouse/ImportJourneyActions.php`, `LcFileActions.php`, `ImportPermissions.php` (the journey and LC code moved out of `OfficeWarehouseController`, which now calls them with `purchasing.*`; the Manager endpoints call them with `trade.*`); `PurchaseWorkflowService::receiveNow()`; `LcFileService::formRules()` + `paperPdf()` (also used by `TradeLcDocumentController`); new `app/Services/TradeGoodsInService.php` (used by `CreateGoodsIn` and `GoodsInResource`); `OpensTradeCompany` accepts any-of permissions; new `app/Http/Controllers/Api/MobileApp/OfficeTradeImportController.php` + 31 routes in `routes/api.php` under `office/trade/`. 11 server messages without Bangla got keys in `lang/en.json` + `lang/bn.json`.
+- **App:** new `ui/manager/ManagerImportScreens.kt` (Imports list, New purchase, the journey page), `ui/manager/ManagerLcScreens.kt` (LC list, full LC form, LC page with papers / scans / serials / next stage, Landed cost, Serial numbers); `ManagerKit.kt` (`MgrDateField(allowFuture)`); `ManagerScreens.kt` (`ManagerPages.built` + Imports, Goods in, LC files, Serial numbers); `MainActivity.kt` (9 routes, Menu / Home links); `data/Api.kt` + `data/Repository.kt` (models, 31 calls, sample data that changes nothing); about 170 new `mgr_*` strings in English and Bangla (Bangla from the web wording in `lang/bn.json`).
+- **Decisions while building (also in `CONTEXT.md` §6):** the app's "Goods arrived" and "already in the shop" go through every step (`receiveNow()`), so the trackers move; the Imports list is the web Goods in list (all but cancelled); the Manager LC form is the full web form; CEO LC scans are stored like the web's; paper-from-e-mail is not offered to managers.
+- **Verification:** `php artisan test --filter=MobileAppManagerImports` — 5 passed (222 assertions: permissions 403 for every endpoint, outside company / other company's records 404, a manager without `purchasing.*` works the whole journey and gets `manager_portal_only` on `warehouse/*`, investor `wrong_side`, Goods in stock equal to the web save, trackers move on a step and on Goods arrived, LC form equal to `LcFileService::formData()`, papers, scans, serials, landed cost equal to `LandedCostService::worksheet()`). `--filter="TranslationParity|ImsAppStringsParity|InfoTip|TradePortal|MobileAppWarehouse|MobileAppManager|LcFile|Purchase|LandedCost|MachineSerial|GoodsIn"` — 321 passed; parity / InfoTip again after the app strings — 115 passed. Full suite (`php artisan test`, plain, this Windows PC): 5759 passed, 7 skipped, 16 failed — the same 16 machine-setup failures as M1/M2 (Backup* / R2Backup / BackupEncryption / SesTracking / OrderSummaryCardPdf). `.\gradlew.bat assembleDebug` passes. Not checked on a phone (no screenshot taken).
+
+Commit status: committed and pushed on `feature/ims-app-manager-portal` (not on `main`).
+
+## 2026-12-11 — IMS app: Manager portal phase M2 (Sales / challans, Stock, Dues)
+
+- **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M2: every field, rule, action and message of the web Trade pages Delivery Challans (new, list, view, print / share, receive money, serials, cancel), Dues (list, receive money) and Stock (list, low stock, new item with opening stock, correct count) in the app, in the Staff look; logic moved out of the Filament pages into services that the web and the app both call.
+- **Server:** `app/Services/DeliveryChallanService.php` (`formRules`, `totalOf`, `dueOf`, `stockProducts` / `productOptions`, `againstOptions`, `receiveFromBuyer`, `printData`, `pdf`, constants `OLD_DUE`, `CHALLAN_TERMS_SETTING`), new `app/Services/TradeStockService.php` (`itemRules`, `correctRules`, `createItem`, `updateItem`, `correctCount`, `skuFor`); the web pages now call them: `DeliveryChallanResource`, `DueResource`, `StockItemResource`, `CreateStockItem`, `EditStockItem` (`handleRecordUpdate`), `BusinessProfile`, `TradeChallanPrintController`; `resources/views/trade/challan-print.blade.php` has a PDF mode (`$pdf`: no Print button, tables instead of flex for mPDF) — the web page looks as before. New `app/Http/Controllers/Api/MobileApp/OfficeTradeSalesController.php` + 16 routes in `routes/api.php` under `office/trade/` (writes `throttle:60,1`, because the group's `throttle:120,1` counts the same key). Two new lang keys ("Items with variations cannot be corrected here.", "Choose what the money is for.") in `lang/en.json` + `lang/bn.json`.
+- **App:** new `ui/manager/ManagerKit.kt` (shared company choice, paged lists, fields, date / account pickers, dialogs, PDF open / share), `ui/manager/ManagerSalesScreens.kt` (challan list, new challan with server-worked total and due, challan page with Print / Share / Receive money / Serials / Cancel), `ui/manager/ManagerDuesStockScreens.kt` (Dues with Receive money; Stock with low-stock filter, New item, Edit, Correct count); `ManagerScreens.kt` (`ManagerPages.built` + Sales, New challan, Stock, New item, Dues, Receive money; Home uses the shared company); `MainActivity.kt` (bar Home · Sales · Stock · Dues · Menu by permission, five routes, quick jobs); `data/Api.kt` + `data/Repository.kt` (models, 16 calls, sample data that changes nothing); about 97 new `mgr_*` strings in English and Bangla (Bangla from the web Trade wording in `lang/bn.json`).
+- **Decisions while building (also in `CONTEXT.md` §6):** the app computes nothing itself (the new-challan total and due come from `challans/preview`); the PDF is the web's print view; Home's Receive money opens Dues, New item opens Stock with the form open; one company choice for all Manager tabs.
+- **Verification:** `php artisan test --filter="TranslationParity|ImsAppStringsParity|InfoTip|TradePortal|MobileAppManager|DeliveryChallan"` — 170 passed (53130 assertions), including the new `MobileAppManagerSalesTest` (5 tests: permissions 403 / outside company 404 / other company's challan 404 / investor `wrong_side`; whole challan flow with stock, due, receive, serials, PDF, cancel equal to the service; refusals; dues; stock) and the new edit-item test in `TradePortalShopWorkTest`. Full suite (`php artisan test`, plain, this Windows PC): 5754 passed, 7 skipped, 16 failed — the same 16 machine-setup failures as M1 (BackupDrill / BackupRestore / BackupRuns / R2Backup / BackupEncryption / SesTracking / OrderSummaryCardPdf), none touching this change. `.\gradlew.bat assembleDebug` passes. Not checked on a phone (no screenshot taken).
+
+Commit status: committed and pushed on `feature/ims-app-manager-portal` (not on `main`).
+
+## 2026-12-11 (latest) — IMS app: Manager portal phase M1 (sign-in, Home, Menu)
+
+- **Reason:** Owner (Bangla), plan `docs/mobile-app/MANAGER-PORTAL-PLAN.md` phase M1: a Trade-only role signs in on the one sign-in page and lands on a Manager portal in the Staff look; Home = the web Trade Home.
+- **Server:** `app/Services/MobileAppStaffAccess.php` (`isManager`, `portalFor`, `signInCompaniesFor`; `canSignIn` lets a manager in; `companiesFor` unchanged, still empty for Trade-only users), `app/Http/Controllers/Api/MobileApp/AuthController.php` (`portal` in the sign-in / `me` payload, `companies` = Trade companies for a manager), `app/Http/Middleware/AuthenticateMobileApp.php` (403 `manager_portal_only` outside `office/trade/*` for a manager), new `app/Http/Controllers/Api/MobileApp/OfficeTradeController.php` (`home`) + `Concerns/OpensTradeCompany.php` (the shared guard for every phase), `routes/api.php` (`office/trade/home`).
+- **App:** new `ui/manager/ManagerScreens.kt` (`ManagerHomeScreen`, `ManagerMenuScreen`, `ManagerSoonScreen`, `ManagerPages.built` = which pages exist, `ManagerDest`), `MainActivity.kt` (`portal == manager` → `Routes.Manager`, Manager bar Home · Menu, `openManager()`), `data/Api.kt` (`AppUser.portal` / `isManager`, `TradeHome` and its cards, `tradeHome()`), `data/Repository.kt` (`tradeHome()`, sample `managerUser` + `SampleData.tradeHome()`), `ui/auth/AuthScreens.kt` ("Open as Manager" sample chip), `ui/staff/StaffAccount.kt` (`StaffLanguageCard` now `internal` so the Manager Menu reuses it; no behaviour change), 47 new `mgr_*` strings in English and Bangla (Bangla taken from the web Trade Portal's `lang/bn.json` where it has the text).
+- **Decisions while building (also in `CONTEXT.md` §6):** quick buttons show by permission as on the web, and open a "being built" page until their phase lands; cards link to a page only when that page exists in the app; the greeting comes from the server (same words and hours as the web).
+- **Verification:** `php artisan test --filter=MobileAppManagerPortalTest` (6 passed, 89 assertions: manager sign-in + `me`; no Trade company / no `trade.access` refused; Super Admin, sales staff, a mixed trade+other role and an investor unchanged; 10 office endpoints + an order POST refuse a manager with `manager_portal_only` while `me`, `profile` and `office/trade/home` answer; Home equals `TradePortalHome` for the chosen company, company tab, outside company 404; clerk without cash book gets no money card, staff without `trade.access` 403, Super Admin allowed, investor token `wrong_side`). `--filter='TranslationParity|ImsAppStringsParity|InfoTip|TradePortalTest|MobileAppRouteGuard|MobileAppManagerPortalTest'` 138 passed; `MobileAppApiTest`, `MobileAppWarehouseTest`, `MobileAppWarehouseJourneyTest`, `MobileAppOfficeHomeEdgeTest` pass. Full suite (`php artisan test`, plain, this Windows PC): 5748 passed, 7 skipped, 16 failed — all 16 are this PC's setup, not this change (BackupDrill/BackupRestore/BackupRuns/R2Backup need the Unix shell stubs, symlink rights and the MySQL client; BackupEncryption and SesTracking hit this PHP's OpenSSL config; OrderSummaryCardPdf needs Imagick); none of those files touch the code changed here. `.\gradlew.bat assembleDebug` passes. Not checked on a phone (screens built from the Staff pieces; no screenshot taken).
+
+Commit status: committed and pushed on `feature/ims-app-manager-portal` (not on `main`).
+
+## 2026-12-11 (latest) — IMS app: Manager portal plan (Trade Portal inside the app)
+
+- **Reason:** Owner (Bangla): a portal in the app for the manager who runs the machine business; the whole web Trade Portal comes in, merged with the app's Warehouse journey; Staff look; Trade-only users land there from the one sign-in page. The planning session writes prompts only; coding goes to separate sessions.
+- **Files:** `docs/mobile-app/MANAGER-PORTAL-PLAN.md` (decisions, sign-in change, every Trade page with its web source, server and app rules, phases M1–M5), `docs/mobile-app/agent-prompts/G-manager-portal.md` (prompt for each phase session), `docs/mobile-app/CONTEXT.md` (decision line).
+- **Verification:** documentation only; checked against the code (`MobileAppStaffAccess`, `AuthController`, `TradeNavigation`, the Trade pages and resources, `OfficeWarehouseController`, `WarehouseScreens.kt`, `ui/staff/`).
+
+Commit status: committed and pushed on `feature/ims-app-manager-plan` (not on `main`).
+
+## 2026-12-10 — PayStation payments confirmed by invoice number (fix for "Invalid Merchant ID")
 
 Owner report (two screenshots): PayStation's order page shows SUCCESS -- Order ID `13-MA9Mrf...` (our invoice reference, payment no. 13), Tk 70.00, Nagad, transaction `76CKIMOP` -- while the ERP's Storefront -> Payments shows the same customer as Pending with the problem "The gateway reports the status "" (Invalid Merchant ID)". A second row (Rini Begum, main store, Tk 170) has the same problem.
 
@@ -266,7 +411,7 @@ Known limits: the success answer's field names come from PayStation's third-part
 Verification: `PayStationClientTest`, `StorefrontPaidCheckoutRecoveryTest`, `StorefrontPaystationPaymentTest`, `StorefrontOnlineGatewayCheckoutTest`, `StorefrontApiCheckoutTest` (52 passed). Full suite (after merging `main` up to v2.162.0 with the IMS app work and Scan returns): 5763 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10).
 
-## 2026-12-10 (latest) — IMS app: white pages, tile shape and hub light like the image
+## 2026-12-10 — IMS app: white pages, tile shape and hub light like the image
 
 - **Reason:** Owner (Bangla): white background on every page; the plate shape under the tiles must match the reference image exactly; the green light round Business Command must join the neighbouring tiles as in the image.
 - **Compared (zoomed reference vs render):** in the image the plates curve into the ring through rounded corners, the outer bottom corner has a bigger cut, both channels are equally narrow and the ring hugs the dome; the lime light hugs the dome's lower half and curves a short way into the channels along the lower plates. All of these now match.
@@ -275,7 +420,7 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; p
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
+## 2026-12-10 — IMS app: CEO tiles — 3D plates, white hub, white page, pills inside
 
 - **Reason:** Owner (Bangla), comparing the image again: the plate under the vault is fully 3D in the image but not in the app; Business Command is pure white in the image; the image is all white while the app is white + green; on Warehouse the In-Stock pill went outside its plate.
 - **Changed:** `ui/components/Components.kt`: new `Slab3D` (thick white side drawn by pushing the face down, bevel, wide soft shadow) used by `CommandTile`; `CommandHub` dome pure white with a thin lime glow line and a lime light spill under it (no solid ring; also seen on the sign-in and "coming soon" screens); `ImsBackground(plain = true)` neutral white; top-row pills 50 dp above the plate's edge. `ui/home/HomeScreens.kt`: the CEO home uses the plain background, smaller dot pills (10 sp), recess 0.40 of the tile width, top row height = width / 0.72.
@@ -283,7 +428,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: the four CEO tiles like the owner's image
+## 2026-12-10 — IMS app: the four CEO tiles like the owner's image
 
 - **Reason:** Owner (Bangla) gave the four-tiles image: compare it with the current home and, where it differs, rebuild it to match (3D art, every label in its exact place).
 - **Compared (render at 360 dp next to the image):** different before: straight deep hub cut (image: round recess), title inside the plate (image: top row title above the plate, art standing half out of it), pills pushed to the outer side (image: centred), bright In-Stock pill (image: pale dot pills), lime ONLINE pill (image: black pill with a lime switch), plain Material title icons (image: black + lime two-colour icons), smaller art and hub. All of these were changed. **Still different:** the 3D art is dark in the app and silver / light in the image. New image files are needed (prompts in `docs/mobile-app/IMAGE-PROMPTS.md`, same file names, no code change).
@@ -292,7 +437,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: clean CEO home, Approvals company tabs, All / New notifications (task D)
+## 2026-12-10 — IMS app: clean CEO home, Approvals company tabs, All / New notifications (task D)
 
 - **Reason:** Owner (Bangla, voice) via `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`: remove clutter from the CEO side, keep the Soft Bento look.
 - **Server:** `app/Http/Controllers/Api/MobileApp/OfficeController.php` — new `todoByCompany()`; `office/todo` returns `by_company`, `office/home` returns `todo_by_company` (per company, only companies and lines with a count; same `AllCompaniesFigures` rows and `openCompanies()`; `items` / `todo` / `office_pending` unchanged). Test: `tests/Feature/Api/MobileAppOfficeTodoByCompanyTest.php` (403 without IMS office access, no company the person may not open, two companies → two tabs of rows that add up to "All").
@@ -304,7 +449,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app + web: import journey with its papers, sea or air (Task F)
+## 2026-12-10 — IMS app + web: import journey with its papers, sea or air (Task F)
 
 - **Reason:** Owner (Bangla): "এখানেই করো" — build Task F (`docs/mobile-app/agent-prompts/F-warehouse-fab-suppliers-journey.md`) in this session: highlighted company tabs, "+" at the bottom-right, new supplier / item inside the new-purchase form, and the import journey with its papers (LC and TT both, separate air steps, steps by hand but one tap updates all trackers).
 - **Choices made (also in `CONTEXT.md`):** sea / air is a column on the purchase (`transport_mode`, default sea, changeable up to factory pickup) because the steps depend on it before any shipment exists; the TT payment itself stays a website money form (Supplier Payments) — the app uploads only the TT / swift copy; the bank's LC copy is a journey paper and marks the LC file "LC opened"; journey papers have no delete button yet (so no Trash page is needed).
@@ -316,7 +461,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: prompts for the Command Center design finalisation
+## 2026-12-10 — IMS app: prompts for the Command Center design finalisation
 
 - **Reason:** Owner (Bangla, voice): note the design-finalisation points and write prompts so other agents do the work — D for the other agent in this repo (CEO home clean-up, Approvals, Notifications), E for Gemini (simple Bangla + language button), F for a new Claude session (Warehouse).
 - **Files:** `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`, `E-gemini-bangla.md`, `F-warehouse-fab-suppliers-journey.md`; decision line in `docs/mobile-app/CONTEXT.md`; `CHANGELOG.md`.
@@ -326,7 +471,7 @@ Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `ma
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: investor test findings INV-001…013
+## 2026-12-10 — IMS app: investor test findings INV-001…013
 
 - **Reason:** Owner: "হ্যাঁ, শুরু করো" — fix Gemini's 13 investor findings the same way as the CEO ones.
 - **Cause of the big ones:** INV-001/002 were mostly Sample mode: every sample project answered with P-001's page and the sample figures contradicted each other (and Gemini ran an older build where P-001 was "Sample project"). The sample investor now tells one consistent story; real accounts read everything from `InvestorPortfolio` as before.
@@ -338,7 +483,7 @@ Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: Business health, late imports, approval ages (ERP rules)
+## 2026-12-10 — IMS app: Business health, late imports, approval ages (ERP rules)
 
 - **Reason:** Owner (Bangla): for the points that needed a decision, follow how industrial ERPs do it (e.g. when a shipment counts as late, how health is measured), and report only what is still left.
 - **Rules chosen (recorded in `docs/mobile-app/CONTEXT.md`):** late = ETA passed and not yet at the port; stuck at the port = more than 4 free days (Chattogram); approvals overdue after 2 days (48-hour target); stock red when a product with a re-order level is out, amber at/below the level; capital amber when due within 7 days; overall = worst area. Constants in `App\Ims\Warehouse\ImportAlerts`.
@@ -350,7 +495,7 @@ Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
 Commit status: committed and pushed on `feature/ims-mobile-app` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: fixes from Gemini's CEO test run
+## 2026-12-10 — IMS app: fixes from Gemini's CEO test run
 
 - **Reason:** Owner (Bangla): fix what Gemini's CEO test found in `ims-app-testing/fixes/open/`, then give the owner a table of what needs a decision.
 - **Outcome:** 15 files moved to `fixes/done/`, CEO-020 (black pill buttons) to `fixes/wont-fix/` (one black main button per screen is the design rule), 11 stay in `fixes/open/` with notes (6 wait for an owner decision, 5 partly done). Each file has a dated "Claude" note saying what changed.
@@ -384,7 +529,7 @@ Needs Bangla review: the 26 new keys, especially "Stage", "Qty", "Price", "Scan 
 Verification: `ScanReturnsTest` (11), plus `OrderReturnedStockTest`, `ScanParcelsTest`, `Courier*` tests, `TranslationParityTest`, `InfoTip*`, `ModuleGuardTest`, `CustomerRiskTest` (209 tests passed together). Full suite: see the commit status line.
 Commit status: committed and pushed to `ccr-257bf3da-5cegpn`; merged with `origin/main` 2026-12-10 for the push to `main`. The modified Filament assets under `public/` are not part of it.
 
-## 2026-12-10 (latest) — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
+## 2026-12-10 — Reseller store: its own footer links and its own About us / Privacy policy / Contact us pages
 
 Owner request: the footer of a reseller's website must be the reseller's own; ZamZam's footer permalinks were taking the reseller's customers straight to ZamZam's website; About / Privacy policy pages must carry only the reseller's company details.
 
@@ -427,7 +572,7 @@ Needs Bangla review: 9 new keys (the two switch texts, "Paid, no order", "Check 
 Verification: `StorefrontPaidCheckoutRecoveryTest` (5), `ResellerStoreAdvanceSwitchTest` (5), `PayStationClientTest` (invoice-only lookup). Full suite: 4845 passed, 2 skipped, 5 failed -- the 5 were this work's own `StorefrontPaidCheckoutRecoveryTest` (its store setup assumed the advance, which is now off by default in reseller stores); the setup was fixed and that file passes (5/5). Nothing else failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; pushed to `main` on the owner's instruction ("মেইনে পাঠাও", 2026-12-10), together with the entry above.
 
-## 2026-12-10 (latest) — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
+## 2026-12-10 — IMS app release: Warehouse + Mailbox + Investor glass look merged for `main`
 
 - Reason: the owner approved putting the two app branches on `main` for the final APK (Bangla, 2026-12-10).
 - Merged (normal merges) into `feature/ims-mobile-app`: `origin/feature/ims-app-warehouse` (fast-forward; it already held the Mailbox and Investment work) and `origin/claude/lucid-mendel-4vrp10`. Conflicts were only in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/investments-ims.md` and the two `strings.xml`; both sides kept. The lucid branch's copies of release notes already in 2.159.0 were not added twice; its 4 new notes went to `## [Unreleased]`.
@@ -436,7 +581,7 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; p
 
 Commit status: committed on `feature/ims-mobile-app`; pushed to `main` with the owner's approval.
 
-## 2026-12-10 (latest) — IMS app: user-testing kit (`ims-app-testing/`)
+## 2026-12-10 — IMS app: user-testing kit (`ims-app-testing/`)
 
 - **Reason:** Owner (Bangla): the app is tested by another agent (Gemini), not by Claude — first the CEO Command Center with a busy, non-technical CEO's mind-set, then the investor portal, then the staff portal. Gemini writes a report and one fix file per problem; Claude fixes them later from those files.
 - **Files:** `ims-app-testing/README.md` (the flow), `00-TESTER-GUIDE.md`, `01-CEO-COMMAND-CENTER.md`, `02-INVESTOR-PORTAL.md`, `03-STAFF-PORTAL.md`, `PROMPTS.md`, `reports/REPORT-TEMPLATE.md`, `fixes/FIX-TEMPLATE.md`, empty `reports/shots/`, `fixes/open/`, `fixes/done/`, `fixes/wont-fix/`.
@@ -465,7 +610,7 @@ Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main
 
 Commit status: committed and pushed on `feature/ims-app-warehouse` (not on `main`).
 
-## 2026-12-10 (latest) — IMS app: the real mailbox + Investment polish
+## 2026-12-10 — IMS app: the real mailbox + Investment polish
 
 - Reason: the owner's Command Center list (`docs/mobile-app/COMMAND-CENTER-PLAN.md` §2 and §4). The owner gave both jobs to the main agent; only Warehouse goes to the strong agent.
 - Server: `OfficeEmailSmsController` (folders, `body_html`, attachments list + download, rich text + files on reply/compose, mailbox alert switch), `OfficeController::investment()` (`running_groups`, `running_projects`), `routes/api.php` (2 new routes), `lang/en.json` + `lang/bn.json` (2 keys).
@@ -611,7 +756,7 @@ Verified `feature/ims-app-staff-design` on the connected Nokia G10 (720×1600, S
 - **Verified:** `.\gradlew.bat testDebugUnitTest assembleDebug` passed; EN/BN `strings.xml` parity (`883 = 883`, 0 missing/extra) verified; screenshots checked on Nokia G10.
 
 Commit status: committed and pushed to `feature/ims-app-staff-design`.
-## 2026-12-10 (latest) — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
+## 2026-12-10 — IMS Android app: Investor glass look phone verification & small-screen / Bangla polish
 
 Verified `claude/lucid-mendel-4vrp10` (`eab39c81`) on the connected **Nokia G10** (EN & BN, `411dp` / `360dp` / `320dp`) across all 5 bottom tabs (`Home · Analytics · Projects · Activity · Settings`), Analytics chart taps, Projects stacked back-card taps, Home `+` → New request, and Bell → Notifications + Back, then fixed the small-screen and stack legibility issues found:
 

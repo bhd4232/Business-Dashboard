@@ -166,7 +166,7 @@ class DeliveryChallanResource extends Resource
                         ->infoTip(__('Cash box or bank account, so the money shows in the cash book. Needed when anything was paid.'))
                         ->required(fn (Get $get): bool => (float) $get('advance_amount') + (float) $get('cash_amount') > 0)
                         ->columnSpanFull(),
-                    Text::make(fn (Get $get): string => __('Due: :due', ['due' => ImsNumbers::money(max(static::totalOf($get('items') ?? []) - (float) $get('advance_amount') - (float) $get('cash_amount'), 0))]))
+                    Text::make(fn (Get $get): string => __('Due: :due', ['due' => ImsNumbers::money(app(DeliveryChallanService::class)->dueOf($get('items') ?? [], $get('advance_amount'), $get('cash_amount')))]))
                         ->weight('bold')
                         ->columnSpanFull(),
                     TextInput::make('cheque_number')->label(__('Cheque no.'))->maxLength(255),
@@ -190,23 +190,13 @@ class DeliveryChallanResource extends Resource
     /** @param  array<int|string, array<string, mixed>>  $items */
     public static function totalOf(array $items): float
     {
-        return round(array_sum(array_map(fn (array $item): float => (int) ($item['quantity'] ?? 0) * (float) ($item['unit_price'] ?? 0), $items)), 2);
+        return app(DeliveryChallanService::class)->totalOf($items);
     }
 
     /** @return array<int, string> items without variations, with how many are left */
     public static function productOptions(): array
     {
-        return Product::query()
-            ->where('has_variants', false)
-            ->where('status', '!=', Product::STATUS_COMING_SOON)
-            ->orderBy('name')
-            ->get(['id', 'name', 'stock', 'unit'])
-            ->mapWithKeys(fn (Product $product): array => [$product->getKey() => __(':name (:stock :unit left)', [
-                'name' => $product->name,
-                'stock' => (int) $product->stock,
-                'unit' => $product->unit ?: 'pcs',
-            ])])
-            ->all();
+        return app(DeliveryChallanService::class)->productOptions();
     }
 
     public static function table(Table $table): Table
