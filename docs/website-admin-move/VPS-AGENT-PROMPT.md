@@ -94,10 +94,12 @@ Do the sites one at a time: **Tasneem first** (it has an off switch), then Noor.
 1. **Apply:** the same command as the dry run plus `--apply --confirm=<review file>`. The "Failed" column must be 0;
    if not, report and stop before switching that site.
 2. **ERP settings** (the owner does these in the ERP, in the website's company: Settings → Integrations → Website API):
-   a **Website** API key, the **Webhook delivery URL** (`https://<noor domain>/api/erp/webhook`,
-   `https://<tasneem domain>/api/webhooks/erp`) and the **Webhook signing secret**. The domain is the one the site
-   really answers on (Coolify lists `www.noorsolarenergy.com` for Noor and `tasneemknit.com` plus two more for
-   Tasneem): the owner confirms which one; check it with `curl -sI https://<domain>/` (200, no redirect). Ask the owner to put the key and the
+   a **Website** API key, the **Webhook delivery URL** (`https://noorsolaren.com/api/erp/webhook`,
+   `https://tasneemknitindustry.com/api/webhooks/erp`; the owner confirmed these two domains on 2026-12-12) and the
+   **Webhook signing secret**. Coolify also lists `www.noorsolarenergy.com` for Noor and `tasneemknit.com` (+2) for
+   Tasneem: before setting the URLs, check with `curl -sI https://noorsolaren.com/` and
+   `curl -sI https://tasneemknitindustry.com/` that each answers from the site itself (200, no redirect to another
+   domain); report it if one redirects elsewhere. Ask the owner to put the key and the
    secret straight into the website's environment in Coolify, or to give them to you through a file only root can
    read; never through chat.
 3. **Website environment** (runtime; the picture ones also at build time):

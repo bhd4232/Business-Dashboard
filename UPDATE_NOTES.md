@@ -5,7 +5,8 @@
 - **Reason:** the VPS agent's phase 0 report (read-only).
 - **Found:** the live ERP (Coolify app `clone-of-Business Dashboard`) has neither `tasneem:import` nor the 2026-12-12 migration: the Tasneem import work is only on `claude/happy-goldberg-iowny6`, not on `main` (`origin/main` = `5923a166`). Tasneem Knit = company id 2, Noor Solar = id 3, both slugs end in a space; neither company has a Next.js Storefront Settings row (only companies 1 and 4 do). Tasneem runs on Coolify with the volume `tasneem-uploads` at `/app/public/uploads`. Domains in Coolify: `www.noorsolarenergy.com`, `tasneemknit.com` (+2).
 - **Changed:** `VPS-AGENT-PROMPT.md` (company ids instead of slugs, a phase 1 pre-check for the ERP version and the Next.js rows, the Tasneem uploads volume mounted for the export, confirm the real domain before setting webhook URLs), `CUTOVER.md` (ids, Next.js rows).
-- **Waiting for the owner:** the ERP branch on `main`; the two Next.js rows; which domain each site uses.
+- **Domains (owner, 2026-12-12):** Noor `noorsolaren.com`, Tasneem `tasneemknitindustry.com`; the webhook URLs in both documents now use them, and the agent checks each answers without redirecting elsewhere.
+- **Waiting for the owner:** the ERP branch on `main`; the two Next.js rows.
 
 Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`).
 
