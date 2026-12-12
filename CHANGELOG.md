@@ -26,6 +26,7 @@
 
 ### Changed
 
+- Storefront API `GET /testimonials` now also sends `created_at` (the date a website shows on a review card). The Tasneem import turns on the Next.js row's *Reviews from visitors* switch once, as the old site took visitor reviews; without it the site's review form would be refused.
 - **Website projects, testimonials, categories and products for the Tasneem site (step 2a).** A project can be a video (uploaded file or link) with a cover picture and a category; a testimonial has a star rating; a category can sit under a top-level category and has a key fact and tags for its card (products of the child categories show under the parent); products have a new pinned website label **Out of stock** (stays listed); the products call filters by `brand` and by specification row (`spec[Gauge]=24G`) and can return the full specification table (`include=specs`); a quotation request keeps the form's other answers (`details`, shown on the lead as *Other answers* and in the staff e-mail); `/site` sends `content.company`.
 - **Blog list cards show likes, views and comments (website-admin move, step 1b part 2).** Every blog card the website API sends (`GET /api/v1/storefront/blog`, the related posts, the article) now carries `likes_count`, `views_count` and `comments_count` (approved comments only), so the website's list pages stop showing 0.
 
@@ -37,6 +38,7 @@
 
 ### Technical Notes
 
+- Tasneem website (`feature/erp-backend`, commit `8beb31e`), step 2c part 2 part B: quote tracking, visitor reviews, verified reviews, guest-post portal, team, FAQ and redirects read from (and visitor forms post to) this ERP behind the same `ERP_CONTENT_SOURCE=erp` switch; visitor forms send `client_ip`; `next.config.ts` allows the ERP's picture host. Company facts stay in the website code for now.
 - Tasneem website (`bhd4232/tasneemknittingweb`, branch `feature/erp-backend`, commit `bea282e`): machines, categories, blog posts and the installation gallery can now be read from this ERP's storefront API, the quote form posts to `storefront/quote-requests`, and the ERP webhook refreshes the cached reads. All of it sits behind the website's `ERP_CONTENT_SOURCE=erp` switch, which stays off until the cutover. No ERP code changed.
 - `AdminNavigationClustersTest` expects *Stock desk* in the Inventory menu (added in step 1b part 2). Test-only change.
 - `TasneemWebsiteAdminScreensTest::test_the_screens_sit_under_website_content_of_the_site_menu` takes both values its data set gives (PHPUnit warned "more arguments than the test method accepts"). Test-only change.

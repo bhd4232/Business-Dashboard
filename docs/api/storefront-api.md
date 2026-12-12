@@ -203,7 +203,7 @@ Images are absolute links, `null` when there is none.
 
 | Call | Each item |
 |---|---|
-| `GET /testimonials` | `id, quote, author_name, author_role, company, photo_url, rating` (`rating` 1–5 or `null`) |
+| `GET /testimonials` | `id, quote, author_name, author_role, company, photo_url, rating, created_at` (`rating` 1–5 or `null`; `created_at` ISO-8601, the date a website shows on a review card) |
 | `GET /faqs` | `id, question, answer` (plain text, keep the line breaks) |
 | `GET /stats` | `id, label, value, prefix, suffix, description`. `value` is a JSON number (`250`, `4.75`). The owner types it; it is never counted from the ERP. |
 | `GET /certifications` | `id, name, issuer, description, image_url` |

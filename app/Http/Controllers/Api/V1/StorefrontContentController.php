@@ -42,6 +42,8 @@ class StorefrontContentController extends Controller
                 'photo_url' => Media::url($row->photo, $company),
                 // Tasneem move, step 2a: 1–5 stars, or null for a quote with no rating.
                 'rating' => $row->rating !== null ? (int) $row->rating : null,
+                // Tasneem move, step 2c: the date the website shows on a review card.
+                'created_at' => $row->created_at?->toIso8601String(),
             ]));
     }
 

@@ -1,6 +1,17 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Tasneem website reads from the ERP (step 2c part 2, part A)
+## 2026-12-12 (latest) — Tasneem website: the rest of its content from the ERP (step 2c part 2, part B)
+
+- **Reason:** owner: go on with part B.
+- **Website (`feature/erp-backend`, `8beb31e`), all behind `ERP_CONTENT_SOURCE=erp`:** quote tracking (`quote-requests/track`, needs reference + phone), visitor reviews (`GET/POST testimonials`, approval in the ERP), verified reviews (`case-studies`, a built-in review with the same address still lends its figures and specification list), guest-post portal (`portal`, `portal/requests`), `/management` and `/faq` (now server pages; an empty ERP answer keeps the built-in list), redirects in `proxy.ts` (cached 2 minutes). Visitor forms send `client_ip` (the part A quote form too, so the ERP's per-visitor limit does not count the whole site as one visitor). `next.config.ts` allows the ERP's picture host (plus `ERP_MEDIA_URLS`) — part A's machine, blog and gallery pictures needed this as well.
+- **ERP:** `GET /testimonials` also sends `created_at`; the Tasneem import turns on *Reviews from visitors* (`guest_reviews_enabled`) once.
+- **Not moved:** company facts (`COMPANY_INFO`, ~700 uses, mostly browser components) — the ERP has the copy, the site still reads its own; a separate step. Customer accounts and affiliates wait for the owner.
+- **Important files:** ERP `app/Http/Controllers/Api/V1/StorefrontContentController.php`, `app/Services/TasneemImport/Importers/TestimonialImporter.php`, `tests/Feature/TasneemImportTest.php`, `tests/Feature/StorefrontApiTasneemContentTest.php`, `docs/api/storefront-api.md`, `docs/tasneem-import.md`, `docs/website-admin-move/PLAN.md`; website `lib/erp/{content,redirects,quote,client}.ts`, `proxy.ts`, `next.config.ts`, `docs/erp-content-source.md`.
+- **Verification:** ERP `TasneemImportTest`, `StorefrontApiTasneemContentTest`, `StorefrontApiContentListsTest`: 75 passed. Website `tsc --noEmit` clean; ESLint clean on new files (old `any` errors unchanged); every ERP reader run against sample ERP answers with a stubbed fetch. Not run against a live ERP.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`); website commit pushed to `feature/erp-backend` (not on `main`).
+
+## 2026-12-12 — Tasneem website reads from the ERP (step 2c part 2, part A)
 
 - **Reason:** owner: start connecting the Tasneem website to the ERP, so what the app and the ERP change shows on the site.
 - **What (website repository, `feature/erp-backend`, `bea282e`):** `lib/erp/client.ts` (storefront client), `lib/erp/catalog.ts` (machines with specs mapped back to the machine fields, categories, blog, gallery = ERP projects, each read in en + bn), `lib/erp/quote.ts` (quote form → `POST storefront/quote-requests`, website quote id as `external_reference`, old `/api/v1/leads` push skipped), `lib/db/{machines,categories,blog,gallery}.ts` switched, webhook refresh in `lib/erp-webhook.ts`, `docs/erp-content-source.md`.

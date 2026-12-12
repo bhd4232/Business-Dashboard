@@ -318,6 +318,7 @@ class StorefrontApiTasneemContentTest extends TestCase
 
         $row->update(['is_active' => true]);
         $this->assertSame(4, $this->api('testimonials')->json('data.0.rating'));
+        $this->assertSame($row->created_at->toIso8601String(), $this->api('testimonials')->json('data.0.created_at'));
     }
 
     public function test_a_visitor_review_needs_the_switch_and_a_real_message(): void

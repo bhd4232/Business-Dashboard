@@ -326,6 +326,7 @@ class TasneemImportTest extends TestCase
         $this->assertSame(4, $pending->rating);
         $this->assertSame(0, StorefrontTestimonial::query()->where('author_name', 'Spammer')->count());
         $this->assertSame(1, $report->total('testimonial', ImportReport::SKIPPED));
+        $this->assertTrue(StorefrontSetting::nextjsFor($this->company->getKey())->guest_reviews_enabled, 'the old site took visitor reviews');
 
         $own = StorefrontCaseStudy::query()->where('slug', 'own-review')->sole();
         $this->assertSame(StorefrontCaseStudy::STATUS_PENDING, $own->status);

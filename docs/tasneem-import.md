@@ -114,7 +114,8 @@ them.
   is the still picture); installed date, related category and the published switch come along. Seed items wait for
   the owner; a seed item that was never shown (the gallery table had rows) is skipped.
 - **Reviews → testimonials** written by a visitor: approved = shown, pending = switched off; rejected ones are not
-  imported (counted).
+  imported (counted). The old site took reviews from visitors, so the Next.js row's *Reviews from visitors* switch
+  (`guest_reviews_enabled`) is turned on once when it is off (never again after staff turn it off).
 - **Verified reviews → case studies:** a built-in one is the base and an *approved* database row with the same address
   lays its non-empty fields over it, as on the website; built-in ones wait for the owner and come in approved. A
   database-only one keeps its status. The built-in story sections become one story; metrics, specification list,
