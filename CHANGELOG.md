@@ -38,6 +38,7 @@
 
 ### Technical Notes
 
+- Cutover runbook for both websites (`docs/website-admin-move/CUTOVER.md`): order (ERP, Tasneem, Noor), the export / dry run / review file / apply steps, the website settings, the checks and how to go back. A full local rehearsal (throwaway ERP database, real imports of the test samples, both websites running against it) passed. Documentation only.
 - Tasneem website (`feature/erp-backend`, commit `8beb31e`), step 2c part 2 part B: quote tracking, visitor reviews, verified reviews, guest-post portal, team, FAQ and redirects read from (and visitor forms post to) this ERP behind the same `ERP_CONTENT_SOURCE=erp` switch; visitor forms send `client_ip`; `next.config.ts` allows the ERP's picture host. Company facts stay in the website code for now.
 - Tasneem website (`bhd4232/tasneemknittingweb`, branch `feature/erp-backend`, commit `bea282e`): machines, categories, blog posts and the installation gallery can now be read from this ERP's storefront API, the quote form posts to `storefront/quote-requests`, and the ERP webhook refreshes the cached reads. All of it sits behind the website's `ERP_CONTENT_SOURCE=erp` switch, which stays off until the cutover. No ERP code changed.
 - `AdminNavigationClustersTest` expects *Stock desk* in the Inventory menu (added in step 1b part 2). Test-only change.

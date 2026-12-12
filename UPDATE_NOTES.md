@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-12 (latest) — Tasneem website: the rest of its content from the ERP (step 2c part 2, part B)
+## 2026-12-12 (latest) — Both websites rehearsed against the ERP; cutover runbook
+
+- **Reason:** owner: the move onto the ERP is for both sites, Noor Solar and Tasneem; do it for both.
+- **What:** `docs/website-admin-move/CUTOVER.md` (order, per-site steps, settings, checks, going back). Noor's branch `feature/erp-backend-v2` already reads and writes only the ERP (it contains Noor's `main`); Tasneem's `feature/erp-backend` does with `ERP_CONTENT_SOURCE=erp`. Tasneem `ddb6c76`: `ERP_ALLOW_LOCAL_IMAGES` (local testing only), rehearsal notes.
+- **Rehearsal:** throwaway ERP database in the session scratch folder (not the demo database); `tasneem:import` and `noorsolar:import` with `--apply` on the test samples; both sites ran against it. All pages 200 with ERP data in both languages; gallery and pictures in a real browser; quote forms → leads (Tasneem with the machine linked, Noor through a real browser); tracking, review, portal; signed webhooks refreshed both sites at once. Found: a picture that is a link to another website needs its domain in `ERP_MEDIA_URLS` or the product page fails (sample data only; the live Noor site allowed no outside picture domains). Copied picture files and the temporary `public/storage` link were removed afterwards.
+- **Earlier full suite** (commit `dc1dafa0`): 5963 passed, 2 skipped, 0 failed.
+- **Not done (needs the owner / the servers):** the live exports, the production import, the website server settings, and putting the three branches on `main`.
+
+Commit status: committed and pushed to `claude/happy-goldberg-iowny6` (not on `main`); Tasneem `ddb6c76` pushed to `feature/erp-backend` (not on `main`).
+
+## 2026-12-12 — Tasneem website: the rest of its content from the ERP (step 2c part 2, part B)
 
 - **Reason:** owner: go on with part B.
 - **Website (`feature/erp-backend`, `8beb31e`), all behind `ERP_CONTENT_SOURCE=erp`:** quote tracking (`quote-requests/track`, needs reference + phone), visitor reviews (`GET/POST testimonials`, approval in the ERP), verified reviews (`case-studies`, a built-in review with the same address still lends its figures and specification list), guest-post portal (`portal`, `portal/requests`), `/management` and `/faq` (now server pages; an empty ERP answer keeps the built-in list), redirects in `proxy.ts` (cached 2 minutes). Visitor forms send `client_ip` (the part A quote form too, so the ERP's per-visitor limit does not count the whole site as one visitor). `next.config.ts` allows the ERP's picture host (plus `ERP_MEDIA_URLS`) — part A's machine, blog and gallery pictures needed this as well.
