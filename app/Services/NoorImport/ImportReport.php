@@ -23,7 +23,7 @@ final class ImportReport
     /** @var array<string, list<string>> */
     private array $notes = [];
 
-    /** @var array<string, array<string, array{label: string, confirm: bool}>> */
+    /** @var array<string, array<string, array<string, mixed>>> entity => source id => {label, confirm, …} */
     private array $review = [];
 
     private int $files = 0;
@@ -42,10 +42,15 @@ final class ImportReport
         $this->notes[$entity][] = $message;
     }
 
-    /** A row the owner has to confirm (or has confirmed) before it is imported. */
-    public function review(string $entity, string $sourceId, string $label, bool $confirmed): void
+    /**
+     * A row the owner has to confirm (or has confirmed) before it is imported. `$extra` adds fields the owner fills in
+     * next to "confirm" (for example the status a closed quotation request is to get); none by default.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function review(string $entity, string $sourceId, string $label, bool $confirmed, array $extra = []): void
     {
-        $this->review[$entity][$sourceId] = ['label' => $label, 'confirm' => $confirmed];
+        $this->review[$entity][$sourceId] = ['label' => $label, 'confirm' => $confirmed] + $extra;
     }
 
     public function file(): void
@@ -75,7 +80,7 @@ final class ImportReport
         return $this->notes;
     }
 
-    /** @return array<string, array<string, array{label: string, confirm: bool}>> */
+    /** @return array<string, array<string, array<string, mixed>>> */
     public function reviewRows(): array
     {
         return $this->review;

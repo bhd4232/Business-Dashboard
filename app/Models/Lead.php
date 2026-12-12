@@ -38,12 +38,13 @@ class Lead extends Model
     protected $fillable = [
         'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
         'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',
-        'submitted_by_customer_id',
+        'submitted_by_customer_id', 'request_details',
         'interest', 'estimated_value', 'assigned_to', 'next_follow_up_at',
         'follow_up_reminded_at', 'opted_out_at', 'converted_customer_id', 'converted_order_id',
         'note', 'created_by',
         'qualification', 'temperature', 'qualification_score', 'qualification_summary',
         'temperature_locked',
+        'contact_attempts', 'last_contacted_at', 'last_contacted_by',
     ];
 
     protected $casts = [
@@ -52,8 +53,12 @@ class Lead extends Model
         'opted_out_at' => 'datetime',
         'estimated_value' => 'decimal:2',
         'qualification' => 'array',
+        // Tasneem move, step 2a: the website form's extra answers, [{label, value}].
+        'request_details' => 'array',
         'qualification_score' => 'integer',
         'temperature_locked' => 'boolean',
+        'contact_attempts' => 'integer',
+        'last_contacted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -143,6 +148,12 @@ class Lead extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** Who last reached the buyer (a call, WhatsApp, e-mail or visit logged as "Reached"). */
+    public function lastContactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_contacted_by');
     }
 
     public function creator(): BelongsTo

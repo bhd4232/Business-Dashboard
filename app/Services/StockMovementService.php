@@ -121,6 +121,7 @@ class StockMovementService
 
             foreach ($members as $member) {
                 StorefrontListingCache::forgetCompanyIfAvailabilityChanged($member->company_id, (int) $member->stock, $stock);
+                app(LowStockAlertService::class)->notifyIfCrossed((int) $member->getKey(), (int) $member->stock, $stock);
             }
 
             return;
@@ -134,6 +135,9 @@ class StockMovementService
         Product::query()->withoutGlobalScopes()->whereKey($productId)->update(['stock' => $stock]);
 
         StorefrontListingCache::forgetCompanyIfAvailabilityChanged($product->company_id, (int) $product->stock, $stock);
+
+        // A fall to or below the product's low-stock level tells the staff (Noor Solar move, step 1b part 2).
+        app(LowStockAlertService::class)->notifyIfCrossed((int) $product->getKey(), (int) $product->stock, $stock);
     }
 
     public function normalizeQuantity(?string $type, int $quantity): int

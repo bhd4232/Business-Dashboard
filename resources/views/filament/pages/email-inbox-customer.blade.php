@@ -99,6 +99,32 @@
                 @else
                     <b>{{ $contact['lead']->name }}</b>
                 @endif
+                @if ($contact['lead']->reference)
+                    <small>{{ $contact['lead']->reference }}</small>
+                @endif
+                @if ($canManage)
+                    <button type="button" class="zz-mail-chipx" wire:click="unlinkLead" aria-label="{{ __('Unlink lead') }}">×</button>
+                @endif
+            </div>
+            @if ($contact['quotation'])
+                <div class="zz-mail-kv">
+                    <x-filament::icon icon="heroicon-o-document-text" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />
+                    <span>{{ __('Latest quotation: :number', ['number' => $contact['quotation']->quotation_number]) }}</span>
+                </div>
+            @endif
+        @endif
+
+        @if ($contact['formLead'])
+            <div class="zz-mail-linked">
+                <span>{{ __('Unfinished form') }}</span>
+                @if ($contact['formLeadUrl'])
+                    <a href="{{ $contact['formLeadUrl'] }}" target="_blank" rel="noopener"><b>{{ $contact['formLead']->displayName() }}</b></a>
+                @else
+                    <b>{{ $contact['formLead']->displayName() }}</b>
+                @endif
+                @if ($canManage)
+                    <button type="button" class="zz-mail-chipx" wire:click="unlinkFormLead" aria-label="{{ __('Unlink unfinished form') }}">×</button>
+                @endif
             </div>
         @endif
 
@@ -110,6 +136,9 @@
                 @unless ($contact['lead'])
                     <button type="button" class="zz-mail-btn2" wire:click="startLead" aria-expanded="{{ $this->showLeadForm ? 'true' : 'false' }}">
                         <x-filament::icon icon="heroicon-o-user-plus" class="zz-mail-i" aria-hidden="true" />{{ __('Create lead') }}
+                    </button>
+                    <button type="button" class="zz-mail-btn2" wire:click="$toggle('showLeadLink')" aria-expanded="{{ $this->showLeadLink ? 'true' : 'false' }}">
+                        <x-filament::icon icon="heroicon-o-link" class="zz-mail-i" aria-hidden="true" />{{ __('Link to a lead') }}
                     </button>
                 @endunless
                 <button type="button" class="zz-mail-btn2" wire:click="$toggle('showOrderLink')" aria-expanded="{{ $this->showOrderLink ? 'true' : 'false' }}">
@@ -126,6 +155,16 @@
                     <input id="zz-mail-lead-phone" type="tel" wire:model="leadPhone" maxlength="30" autocomplete="off" placeholder="{{ __('01XXXXXXXXX') }}">
                     @error('leadPhone')<p class="zz-mail-err">{{ $message }}</p>@enderror
                     <button type="submit" class="zz-mail-btn">{{ __('Create lead') }}</button>
+                </form>
+            @endif
+
+            @if ($this->showLeadLink && ! $contact['lead'])
+                <form class="zz-mail-orderlink" wire:submit="linkLeadByInput" wire:key="lead-link-form">
+                    <label for="zz-mail-lead-link">{{ __('Quotation reference or phone') }}</label>
+                    <div>
+                        <input id="zz-mail-lead-link" type="text" wire:model="leadLinkInput" maxlength="60" autocomplete="off" placeholder="Q-2026-000123">
+                        <button type="submit" class="zz-mail-btn">{{ __('Link') }}</button>
+                    </div>
                 </form>
             @endif
 

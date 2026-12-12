@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Leads\Tables;
 
+use App\Filament\Resources\Leads\Actions\LeadOutreachActions;
 use App\Models\Lead;
 use App\Services\Crm\LeadConversionService;
 use Filament\Actions\Action;
@@ -66,6 +67,14 @@ class LeadsTable
                     ->color(fn ($state) => $state?->isPast() ? 'danger' : null)
                     ->description(fn (Lead $record): string => $record->next_follow_up_at?->isPast() ? __('Overdue') : __('Scheduled')),
 
+                TextColumn::make('last_contacted_at')
+                    ->label(__('Last reached'))
+                    ->since()
+                    ->sortable()
+                    ->placeholder(__('Not yet'))
+                    ->description(fn (Lead $record): ?string => $record->contact_attempts > 0 ? __(':count unanswered attempts', ['count' => $record->contact_attempts]) : null)
+                    ->toggleable(),
+
                 ViewColumn::make('phone_card')
                     ->view('filament.leads.list-card')
                     ->label('')
@@ -80,6 +89,19 @@ class LeadsTable
                 Filter::make('follow_up_today')
                     ->label(__("Today's follow-ups"))
                     ->query(fn (Builder $query): Builder => $query->whereDate('next_follow_up_at', today())),
+                // Never reached yet and still open (the Noor website's "not contacted" list).
+                Filter::make('not_contacted')
+                    ->label(__('Not contacted yet'))
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereNull('last_contacted_at')
+                        ->whereIn('status', ['new', 'contacted', 'quoted'])),
+                // A follow-up date today or earlier, on a lead that is still open.
+                Filter::make('follow_up_due')
+                    ->label(__('Follow-up due'))
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereNotNull('next_follow_up_at')
+                        ->where('next_follow_up_at', '<=', now()->endOfDay())
+                        ->whereNotIn('status', ['won', 'lost'])),
                 Filter::make('follow_up_overdue')
                     ->label(__('Overdue follow-ups'))
                     ->query(fn (Builder $query): Builder => $query
@@ -90,6 +112,9 @@ class LeadsTable
                 ViewAction::make()->button()->color('primary'),
                 ActionGroup::make([
                     EditAction::make(),
+                    LeadOutreachActions::logContact(),
+                    LeadOutreachActions::setFollowUp(),
+                    LeadOutreachActions::clearFollowUp(),
                     Action::make('convertToCustomer')
                         ->label(__('Convert to Customer'))
                         ->icon(Heroicon::OutlinedUserPlus)

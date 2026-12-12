@@ -8,10 +8,13 @@ use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
 use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontBlogArticleController;
 use App\Http\Controllers\Api\V1\StorefrontBlogController;
+use App\Http\Controllers\Api\V1\StorefrontBlogEngagementController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontContentController;
 use App\Http\Controllers\Api\V1\StorefrontController;
+use App\Http\Controllers\Api\V1\StorefrontFormCaptureController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\Api\V1\StorefrontPortalController;
 use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
 use App\Http\Controllers\Api\V1\StorefrontReviewController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
@@ -414,9 +417,28 @@ Route::prefix('v1/storefront')
         Route::get('projects', [StorefrontContentController::class, 'projects']);
         Route::get('projects/{slug}', [StorefrontContentController::class, 'project']);
 
+        // Tasneem Knit move (step 2a): management team, address redirects, verified reviews (case studies), the
+        // guest-post portal and a visitor's review of the company.
+        Route::get('team', [StorefrontContentController::class, 'team']);
+        Route::get('redirects', [StorefrontContentController::class, 'redirects']);
+        Route::get('case-studies', [StorefrontContentController::class, 'caseStudies']);
+        Route::get('case-studies/{slug}', [StorefrontContentController::class, 'caseStudy']);
+        Route::get('portal', [StorefrontPortalController::class, 'show']);
+        Route::post('portal/requests', [StorefrontPortalController::class, 'store'])->middleware('throttle:storefront-portal');
+        Route::post('testimonials', [StorefrontReviewController::class, 'storeTestimonial'])->middleware('throttle:storefront-review');
+
         // The blog (Noor Solar move, step 5c).
         Route::get('blog', [StorefrontBlogController::class, 'index']);
         Route::get('blog/{slug}', [StorefrontBlogController::class, 'show']);
+
+        // Blog engagement (Noor Solar move, step 1b): comments, likes, views, comment likes, the newsletter.
+        Route::get('blog/{slug}/engagement', [StorefrontBlogEngagementController::class, 'engagement']);
+        Route::get('blog/{slug}/comments', [StorefrontBlogEngagementController::class, 'listComments']);
+        Route::post('blog/{slug}/comments', [StorefrontBlogEngagementController::class, 'storeComment'])->middleware('throttle:storefront-blog-comment');
+        Route::post('blog/{slug}/like', [StorefrontBlogEngagementController::class, 'like'])->middleware('throttle:storefront-blog-like');
+        Route::post('blog/{slug}/view', [StorefrontBlogEngagementController::class, 'view'])->middleware('throttle:storefront-blog-view');
+        Route::post('blog/comments/{comment}/like', [StorefrontBlogEngagementController::class, 'likeComment'])->whereNumber('comment')->middleware('throttle:storefront-blog-comment-like');
+        Route::post('blog/subscribe', [StorefrontBlogEngagementController::class, 'subscribe'])->middleware('throttle:storefront-blog-subscribe');
 
         // Support chat for the Next.js site (19_SUPPORT_CHAT_PLAN.md): the Next.js server sends its own visitor token.
         SupportChatController::routes(SupportSurface::WEBSITE, 'api.storefront.');
@@ -429,6 +451,11 @@ Route::prefix('v1/storefront')
 
         // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
         Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
+        // Where a request stands, for a visitor who is not signed in (reference + phone; Tasneem move, step 2a).
+        Route::post('quote-requests/track', [StorefrontQuoteRequestController::class, 'track'])->middleware('throttle:storefront-quote-track');
+
+        // Unfinished website forms (Noor Solar move, step 1b): what a visitor typed before sending a form. Always 204.
+        Route::post('form-captures', [StorefrontFormCaptureController::class, 'store'])->middleware('throttle:storefront-capture');
 
         // A product review from a visitor with no account (off until the owner allows it; always moderated).
         Route::post('reviews', [StorefrontReviewController::class, 'store'])->middleware('throttle:storefront-review');
