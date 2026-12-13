@@ -7,7 +7,7 @@
   - `ims-app/.../ui/auth/AuthLook.kt`: rewritten. Wave-edged hero photo with the logo (Log in), round back button + language pill (other pages), centred title with the 3D accent, light-grey fields, "Forgot password?" link, full-width navy pill, underlined links. Light status-bar icons over the photo only. The black name card, date card and glass card are gone.
   - `AuthScreens.kt`: `AuthFrame(title, subtitle, hero, onBack)` on a white page; the Login uses it with `hero = true`. `CodeScreens.kt`, `JoinScreens.kt`: pass `onBack`; OTP boxes in the new look.
   - `res/values*/strings.xml`: `login_title` is now "Welcome back" / "আবার স্বাগতম"; new `login_subtitle`, `action_log_in`; seven unused strings of the old look removed (both languages).
-  - `res/drawable-nodpi/auth_hero.webp`, `auth_accent.webp`: placeholders (gradient, blue sphere) until the real pictures come; `auth_backdrop.webp` removed.
+  - `res/drawable-nodpi/auth_hero.webp` (1080×900, 33 KB), `auth_accent.webp` (512×512 transparent, 32 KB): the owner's final pictures (made by the owner's local agent from the prompts, sent in chat; sources in `docs/mobile-app/illustrations/source/`). `auth_backdrop.webp` removed.
   - Docs: `docs/mobile-app/IMAGE-PROMPTS.md` (the two prompts, file names, where to put them, how to convert), `DESIGN.md` §11, `CONTEXT.md` (owner decision).
 - **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` passes (Android SDK 36 installed in the session). Not looked at on a phone or emulator: no emulator here, and a Robolectric screenshot could not be taken (Maven Central kept answering 429 for its native-graphics jar). The owner checks the look on the phone. No PHP / web code changed, so the PHP suite was not run.
 

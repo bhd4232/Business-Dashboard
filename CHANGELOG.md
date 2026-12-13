@@ -2,7 +2,7 @@
 
 ### Changed
 
-- **IMS Android app — new sign-in pages (owner image, 2026-12-13).** Log in, SMS-code sign-in, forgot password and invite join now follow the owner's Login / Register image on a white page: the Log in page has a photo with a wave edge and the app logo on top, a bold "Welcome back", light-grey fields, "Forgot password?" on the right and one full-width "Log in" button; the other pages have a round back button and a centred title. Colours come from the app logo (navy and sky blue) so the page does not look like the CEO, Staff or Investor side. The Bangla / English switch moved to a small pill at the top. The two pictures are placeholders until the final ones are made from `docs/mobile-app/IMAGE-PROMPTS.md`.
+- **IMS Android app — new sign-in pages (owner image, 2026-12-13).** Log in, SMS-code sign-in, forgot password and invite join now follow the owner's Login / Register image on a white page: the Log in page has a photo with a wave edge and the app logo on top, a bold "Welcome back", light-grey fields, "Forgot password?" on the right and one full-width "Log in" button; the other pages have a round back button and a centred title. Colours come from the app logo (navy and sky blue) so the page does not look like the CEO, Staff or Investor side. The Bangla / English switch moved to a small pill at the top. The two final pictures are in: a blue container-port photo at the top of Log in, and a blue glass globe with a navy arrow beside the title on every sign-in page.
 
 ## [2.165.4] - 2026-12-13
 
