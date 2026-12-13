@@ -82,7 +82,7 @@ import com.zamzamint.ims.ui.theme.Urbanist
 /*
  * Sign-in look (owner, 2026-12-13, final; replaces the 2026-12-11 glass-card look): every
  * sign-in page is built like the owner's Login / Register image. The Log in page has a photo
- * at the top with a soft wave edge and the app logo in the middle, a bold "Welcome back" with
+ * at the top with a soft wave edge and the white "ZamZam One" logo in the middle, a bold "Welcome back" with
  * a small 3D accent beside it, light-grey fields, a right-aligned "Forgot password?" and one
  * full-width pill button. The other pages (SMS code, forgot password, invite join) follow the
  * image's Register screen: a round back button, a centred title + subtitle with the accent at
@@ -148,9 +148,11 @@ internal fun AuthHero() {
         // A soft navy veil so the logo and the switch read on any photo.
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x33101C3A), Color(0x14101C3A)))))
         Image(
-            painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier.align(Alignment.Center).offset(y = (-6).dp).size(132.dp),
+            // The final logo and name, "ZamZam One" (owner 2026-12-13), white on the photo.
+            painterResource(R.drawable.logo_zamzam_one_white),
+            contentDescription = stringResource(R.string.brand_name),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.align(Alignment.Center).offset(y = (-18).dp).fillMaxWidth(0.62f),
         )
         LanguageSwitch(
             onDark = true,

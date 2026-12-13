@@ -1446,6 +1446,7 @@
     <string name="pshare_remove_line">Remove line</string>
     <string name="pshare_add_line">Add a line</string>
     <!-- Sign-in look (owner 2026-12-13: Login / Register image) and the grouped More page -->
+    <string name="brand_name">ZamZam One</string>
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Log in to your account</string>
     <string name="action_log_in">Log in</string>

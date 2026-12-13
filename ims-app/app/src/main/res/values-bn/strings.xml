@@ -1446,6 +1446,7 @@
     <string name="pshare_remove_line">লাইন মুছুন</string>
     <string name="pshare_add_line">লাইন যোগ করুন</string>
     <!-- Sign-in look (owner 2026-12-13: Login / Register image) and the grouped More page -->
+    <string name="brand_name">জমজম ওয়ান</string>
     <string name="login_title">আবার স্বাগতম</string>
     <string name="login_subtitle">আপনার অ্যাকাউন্টে লগ ইন করুন</string>
     <string name="action_log_in">লগ ইন</string>
