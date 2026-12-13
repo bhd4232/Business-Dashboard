@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
@@ -258,6 +260,25 @@ internal fun Line(label: String, value: String) {
     }
 }
 
+/**
+ * Two or three figures side by side as small soft tiles (label above, bold value below) instead
+ * of "label ........ value" lines, which read like an old receipt. Values are shown as given.
+ */
+@Composable
+internal fun Figures(vararg figures: Pair<String, String>) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        figures.forEach { (label, value) ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Pastel.Neutral.bg.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(label, fontSize = 12.5.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(value, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun Section(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = Ims.Ink, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
@@ -380,25 +401,29 @@ fun OfficeWorkScreen(
                 }
                 item { SoftSection(stringResource(R.string.more_office_work)) }
                 val more = listOf(
-                    Triple(R.string.drafts_title, Icons.Rounded.NoteAdd to Pastel.Sky, onDrafts),
-                    Triple(R.string.proposals_title, Icons.Rounded.Lightbulb to Pastel.Lavender, onProposals),
-                    Triple(R.string.settlements_title, Icons.Rounded.AccountBalance to Pastel.Lime, onSettlements),
-                    Triple(R.string.capital_title, Icons.Rounded.Savings to Pastel.Amber, onCapital),
-                    Triple(R.string.batches_title, Icons.Rounded.Layers to Pastel.Mint, onBatches),
-                    Triple(R.string.support_title, Icons.Rounded.SupportAgent to Pastel.Sky, onSupport),
-                    Triple(R.string.project_updates_title, Icons.Rounded.PhotoCamera to Pastel.Peach, onUpdates),
-                    Triple(R.string.feed_title, Icons.Rounded.DynamicFeed to Pastel.Lavender, onFeed),
-                    Triple(R.string.invites_title, Icons.Rounded.PersonAdd to Pastel.Mint, onInvites),
-                    Triple(R.string.all_companies_title, Icons.Rounded.Apartment to Pastel.Neutral, onCompanies),
+                    OfficeTool(R.string.drafts_title, R.string.office_hint_drafts, Icons.Rounded.NoteAdd, Pastel.Sky, onDrafts),
+                    OfficeTool(R.string.proposals_title, R.string.office_hint_proposals, Icons.Rounded.Lightbulb, Pastel.Lavender, onProposals),
+                    OfficeTool(R.string.settlements_title, R.string.office_hint_settlements, Icons.Rounded.AccountBalance, Pastel.Lime, onSettlements),
+                    OfficeTool(R.string.capital_title, R.string.office_hint_capital, Icons.Rounded.Savings, Pastel.Amber, onCapital),
+                    OfficeTool(R.string.batches_title, R.string.office_hint_batches, Icons.Rounded.Layers, Pastel.Mint, onBatches),
+                    OfficeTool(R.string.support_title, R.string.office_hint_support, Icons.Rounded.SupportAgent, Pastel.Sky, onSupport),
+                    OfficeTool(R.string.project_updates_title, R.string.office_hint_updates, Icons.Rounded.PhotoCamera, Pastel.Peach, onUpdates),
+                    OfficeTool(R.string.feed_title, R.string.office_hint_feed, Icons.Rounded.DynamicFeed, Pastel.Lavender, onFeed),
+                    OfficeTool(R.string.invites_title, R.string.office_hint_invites, Icons.Rounded.PersonAdd, Pastel.Mint, onInvites),
+                    OfficeTool(R.string.all_companies_title, R.string.office_hint_companies, Icons.Rounded.Apartment, Pastel.Neutral, onCompanies),
                 )
                 // The office tools left the CEO home (owner 2026-12-10); every one of them stays reachable here.
-                items(more) { (title, look, open) ->
-                    SoftListRow(look.first, look.second, stringResource(title), onClick = open)
+                // One list (owner 2026-12-10: no tile grid here), each row with a one-line hint so ten rows do not look the same.
+                items(more) { t ->
+                    SoftListRow(t.icon, t.tone, stringResource(t.title), subtitle = stringResource(t.hint), subtitleLines = 1, onClick = t.open)
                 }
             }
         }
     }
 }
+
+/** One office tool under "More work" on the Approvals tab. */
+private class OfficeTool(val title: Int, val hint: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tone: Pastel, val open: () -> Unit)
 
 /**
  * One waiting line of the Approvals list, sharper than a plain list row: bold label, how long it
@@ -433,7 +458,7 @@ private fun ApprovalRow(item: TodoItem, slaDays: Int, onClick: () -> Unit) {
                         Text(
                             if (overdue) waited + " · " + stringResource(R.string.waiting_overdue) else waited,
                             fontSize = 13.sp, fontWeight = if (overdue) FontWeight.Bold else FontWeight.Medium,
-                            color = if (overdue) Ims.Red else Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (overdue) Ims.Red else Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp,
                         )
                     }
                 }
@@ -444,7 +469,7 @@ private fun ApprovalRow(item: TodoItem, slaDays: Int, onClick: () -> Unit) {
                 Modifier.size(width = 44.dp, height = 36.dp).clip(CircleShape).background(if (overdue) Ims.Red else Ims.Lime),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (item.count > 99) "99+" else item.count.toString(), color = if (overdue) Color.White else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                Text(Money.digits(if (item.count > 99) "99+" else item.count.toString()), color = if (overdue) Color.White else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
             }
             Spacer(Modifier.width(4.dp))
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))

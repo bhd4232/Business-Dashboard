@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-13 (latest) — IMS app: Website page redesign (owner, Bangla)
+## 2026-12-13 (latest) — IMS app: Executive Command Center inner pages polished (owner, Bangla)
+
+- **Reason:** the owner said the CEO home is great but the pages behind it (Approvals, More, Profile and others) look "beginner level", like an old phone. Same colours and theme; only the craft details. Pages were looked at on the Nokia G10 first (live Super Admin, look only): Home, Investment, Groups, All companies, Warehouse, Stock, Website, Blog posts, Approvals, Profit proposals, Capital back, Payout batches, Notifications, More, Profile.
+- **Kept on purpose (owner decisions):** Approvals stays one list, no tile grid (2026-12-10); More keeps its grouped settings layout (2026-12-11).
+- **Changed:** `ui/components/SoftBento.kt` (Bangla digits in `MetricTile` / `BentoSummary`, `EmptyBento(compact)`), `ui/pages/Pages.kt` (Approvals hints and counts, `Figures`), `ReviewScreens.kt` (profit proposal card), `MoneyOutScreens.kt` (capital back, payout batches), `OutreachScreens.kt` (All companies), `AccountScreens.kt` (More, Profile), `InventoryScreens.kt` (stock row), `home/HomeScreens.kt` (Back pills), strings EN + BN (`office_hint_*`).
+- **Verification:**
+  - `gradlew assembleDebug testDebugUnitTest` — pass. No server change, so no PHP test run.
+  - On the phone (sample CEO view after the install signed the phone out): Approvals (Bangla counts, overdue line in full, hints), More (lime profile card), Profile (ⓘ in the header, e-mail breaks after "@"), Capital back (Bangla dates), Payout batches (note in the ⓘ, Bangla dates) checked.
+  - **Not checked on the phone:** profit proposals and All companies. Another session was driving the same phone (an `am force-stop` / `am start` of the app that this session did not send), so phone testing was stopped. While testing, a full-screen ad from the Snaptube app on the phone was tapped by mistake and downloaded a 7 MB `.apk` into Snaptube's ad folder; an Android install prompt is waiting. Nothing was installed. Reported to the owner.
+- **Still dated, left for a next step:** Notifications (server texts in English, long cards, raw dates), Feed and Invites (grey explanation lines, English "Waiting"/"Joined" statuses, a bare "Cancel invite"), and the Purchase card's "8".
+- **Needs Bangla review:** `office_hint_*`.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-inner-polish`; not on `main`.
+
+## 2026-12-13 — IMS app: Website page redesign (owner, Bangla)
 
 - **Reason:** the owner listed the Website section's mistakes step by step: products of every company shown together; "6 of 6 websites open" not true; today's orders / waiting under the card instead of inside it; per-website sales hard to read; tools as a plain list; no way to pick a website; no categories for products or blog posts; the leads and products figures under their cards.
 - **Changed:**

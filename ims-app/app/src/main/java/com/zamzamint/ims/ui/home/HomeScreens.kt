@@ -494,9 +494,8 @@ private fun InvestmentBody(
             }
         }
         Spacer(Modifier.height(20.dp))
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.back), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
-        }
+        // A soft pill, not a bare word, at the end of the page (DESIGN.md §9 rule 4).
+        com.zamzamint.ims.ui.components.TintPillButton(stringResource(R.string.back), onBack, Modifier.align(Alignment.CenterHorizontally), tone = com.zamzamint.ims.ui.components.Pastel.Neutral)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -799,7 +798,7 @@ fun ComingSoonScreen(title: String, onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.coming_soon), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
             Spacer(Modifier.height(24.dp))
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+            com.zamzamint.ims.ui.components.TintPillButton(stringResource(R.string.back), onBack, tone = com.zamzamint.ims.ui.components.Pastel.Neutral)
         }
     }
 }

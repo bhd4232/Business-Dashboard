@@ -202,6 +202,16 @@
 
     <!-- Phase 2 office pages: O9 KYC review, O14 investor requests, O15 new applications -->
     <string name="more_office_work">আরও কাজ</string>
+    <string name="office_hint_drafts">নতুন বিনিয়োগের আবেদন</string>
+    <string name="office_hint_proposals">শেষ হওয়া চক্রের লাভ, অনুমোদনের জন্য</string>
+    <string name="office_hint_settlements">শেষ হওয়া প্রজেক্টের হিসাব মেলানো</string>
+    <string name="office_hint_capital">মেয়াদ শেষে বিনিয়োগকারীর টাকা ফেরত</string>
+    <string name="office_hint_batches">লাভ পাঠানো, ব্যাচ ধরে</string>
+    <string name="office_hint_support">বিনিয়োগকারীদের প্রশ্ন</string>
+    <string name="office_hint_updates">প্রজেক্টের ছবি আর খবর</string>
+    <string name="office_hint_feed">বিনিয়োগকারীরা যে পোস্ট দেখেন</string>
+    <string name="office_hint_invites">নতুন বিনিয়োগকারীর যোগ দেওয়ার লিংক</string>
+    <string name="office_hint_companies">প্রতিটি কোম্পানির হিসাব আলাদা</string>
     <string name="review_view_only">আপনি দেখতে পারবেন, তবে সিদ্ধান্ত নেওয়ার অনুমতি আপনার অ্যাকাউন্টে নেই।</string>
     <string name="sent_on">পাঠানো হয়েছে %1$s</string>
     <string name="sent_on_label">পাঠানোর তারিখ</string>

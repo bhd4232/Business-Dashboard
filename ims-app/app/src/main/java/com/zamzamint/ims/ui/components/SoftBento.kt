@@ -304,6 +304,8 @@ fun MetricTile(
     inline: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
+    // Bangla digits in Bangla mode on every tile, whatever the caller passed ("5" -> "৫").
+    @Suppress("NAME_SHADOWING") val value = com.zamzamint.ims.data.Money.digits(value)
     if (LocalFinLook.current) return FinLookMetric(value, label, icon, tone, modifier, inline, onClick)
     if (LocalStaffLook.current) return StaffLookMetric(value, label, icon, tone, modifier, inline, onClick)
     BentoCard(modifier, onClick, padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)) {
@@ -409,16 +411,17 @@ fun SoftSection(text: String, modifier: Modifier = Modifier) {
 
 /** Empty state that still looks complete: a soft Bento card with the page's illustration. */
 @Composable
-fun EmptyBento(text: String, art: String? = "ill_empty_box", icon: ImageVector? = null) {
+fun EmptyBento(text: String, art: String? = "ill_empty_box", icon: ImageVector? = null, compact: Boolean = false) {
     if (LocalFinLook.current) return FinLookEmpty(text)
     if (LocalStaffLook.current) return StaffLookEmpty(text)
-    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 28.dp, horizontal = 20.dp)) {
+    // compact: a smaller card for an empty part of a page that has more parts (one page, two empty lists).
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = if (compact) 18.dp else 28.dp, horizontal = 20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val id = illustrationId(art)
             if (id != 0) {
                 Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(130.dp).drawBehind { drawCircle(Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.30f), Color.Transparent))) })
-                    Image(painterResource(id), contentDescription = null, modifier = Modifier.size(112.dp))
+                    Box(Modifier.size(if (compact) 88.dp else 130.dp).drawBehind { drawCircle(Brush.radialGradient(listOf(Ims.Lime.copy(alpha = 0.30f), Color.Transparent))) })
+                    Image(painterResource(id), contentDescription = null, modifier = Modifier.size(if (compact) 72.dp else 112.dp))
                 }
             } else if (icon != null) {
                 PastelBadge(icon, Pastel.Lime, 64.dp)
@@ -673,6 +676,8 @@ fun BentoSummary(
     /** Owner 2026-12-13 (Website, Products, Leads): the small figures sit inside the lime card, not under it. */
     statsInside: Boolean = false,
 ) {
+    @Suppress("NAME_SHADOWING") val value = com.zamzamint.ims.data.Money.digits(value)
+    @Suppress("NAME_SHADOWING") val stats = stats.map { it.copy(value = com.zamzamint.ims.data.Money.digits(it.value)) }
     if (LocalFinLook.current) return FinLookSummary(value, label, icon, modifier, action, stats)
     if (LocalStaffLook.current) return StaffLookSummary(value, label, icon, modifier, action, stats)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

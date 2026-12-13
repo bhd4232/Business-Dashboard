@@ -560,26 +560,31 @@ private fun InviteMadeDialog(made: InviteMade, onClose: () -> Unit) {
 /** O19 All companies: each company on its own card, in its own currency, never added across currencies. */
 @Composable
 fun CompaniesScreen(session: Session, load: suspend () -> List<CompanyBoard>, onSignedOut: () -> Unit, onBack: () -> Unit) {
-    PageFrame(stringResource(R.string.all_companies_title), session, onBack, art = "ill_investment_safe") {
+    // "Each company on its own currency" is an explanation: it goes behind the header ⓘ, not as grey text.
+    PageFrame(stringResource(R.string.all_companies_title), session, onBack, info = stringResource(R.string.companies_note)) {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows, header = { Muted(stringResource(R.string.companies_note)) }, emptyArt = "ill_investment_safe") { c ->
+            CardList(rows, emptyArt = "ill_investment_safe") { c ->
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills { StatusPill(c.currency, PillTone.Neutral) }
                         Text(c.company, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                         Text(stringResource(R.string.capital_at_work_label), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
                         Text(Money.full(c.capitalAtWork, c.currency), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
-                        Line(stringResource(R.string.company_invested), Money.full(c.invested, c.currency))
-                        Line(stringResource(R.string.company_received_month), Money.full(c.receivedThisMonth, c.currency))
-                        Line(stringResource(R.string.company_profit_paid_month), Money.full(c.profitPaidThisMonth, c.currency))
-                        Line(stringResource(R.string.company_payouts_due, c.payoutsDueCount), Money.full(c.payoutsDue, c.currency))
-                        Line(stringResource(R.string.company_new_investors), c.newInvestors.toString())
+                        Figures(
+                            stringResource(R.string.company_invested) to Money.full(c.invested, c.currency),
+                            stringResource(R.string.company_received_month) to Money.full(c.receivedThisMonth, c.currency),
+                        )
+                        Figures(
+                            stringResource(R.string.company_profit_paid_month) to Money.full(c.profitPaidThisMonth, c.currency),
+                            Money.digits(stringResource(R.string.company_payouts_due, c.payoutsDueCount)) to Money.full(c.payoutsDue, c.currency),
+                        )
+                        Figures(stringResource(R.string.company_new_investors) to Money.digits(c.newInvestors.toString()))
                         if (c.waiting.isNotEmpty()) {
                             Section(stringResource(R.string.company_waiting))
                             c.waiting.forEach { w ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(w.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink, modifier = Modifier.weight(1f))
-                                    StatusPill(w.count.toString(), if (w.tone == "danger") PillTone.Red else PillTone.Lime)
+                                    StatusPill(Money.digits(w.count.toString()), if (w.tone == "danger") PillTone.Red else PillTone.Lime)
                                 }
                             }
                         }
