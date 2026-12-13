@@ -1,6 +1,25 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Website cutover: phase 2b prompt for the VPS agent; website branches not pushed
+## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
+
+- **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
+- **Root cause:**
+  - The old Noor site's `generateQuoteReference()` fell back to `Q-<year>-<base36 time>` when its counted number was taken, and `noorsolar:import` keeps the numbers buyers hold.
+  - `Lead::nextReference()` ordered by length, so it took that number as the highest and read its serial as 0. It gave `Q-2026-000001` every time, and the five retries all hit `leads_company_reference_unique`, ending in a 500.
+  - `nginx.template.conf` has `fastcgi_intercept_errors on` and `error_page 500 502 503 504 @updating`, which answers non-browser calls with a bare 503. That hid the 500.
+- **Fix:**
+  - `app/Models/Lead.php`: `nextReference()` counts only references whose serial is all digits; the highest + 1.
+  - `StorefrontQuoteRequestController@store`: `markConverted()` (closing the unfinished-form rows) is in a try/catch with `Log::error`, after the lead is saved. The attachment, Needs attention and e-mail steps were already guarded this way.
+  - The Noor site pushes the staff app after a successful answer (`sendPushToStaff`), so that works again with the fix.
+- **Tests:** `StorefrontApiQuoteRequestTest`, two new tests:
+  - Imported `Q-YYYY-MIABC12X` among numeric numbers → the next request gets highest + 1. It failed before with the live UNIQUE error.
+  - `markConverted` throwing → 201, lead kept, error logged.
+  Related tests (Lead, FormLead, imports, quote requests, CRM): 440 passed. Full suite: see the commit status. No data is changed or renumbered.
+- **After deploy:** one marked test quote from noorsolaren.com should give a `Q-2026-…` number above the highest imported one, a CRM Lead in company 3, and the staff app push.
+
+Commit status: committed on `claude/happy-goldberg-iowny6`, pushed to the branch and to `main` (owner asked for the fix on `main`).
+
+## 2026-12-13 — Website cutover: phase 2b prompt for the VPS agent; website branches not pushed
 
 - **Reason:** the VPS report: phase 1 and the apply are done ("failed 0"; Tasneem 22 products / 101 posts, Noor 43 products / 75 posts / 11 quotes in live ERP v2.165.1). The owner asked to put both website branches on `main`, without deploying.
 - **Website branches checked, not pushed:**

@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- **Noor Solar website quotes failed with 503 after the cutover (live, 2026-12-13).** Some numbers the old Noor site gave its buyers end in letters instead of digits (made from the time, e.g. `Q-2026-MIABC12X`), and the import kept them. `Lead::nextReference()` took that number as the highest (it is the longest), read its serial as 0, and gave every new request `Q-2026-000001` again. The insert failed on the unique number five times, Laravel answered 500, and nginx (`fastcgi_intercept_errors` + `error_page … @updating`) turned that into a plain 503. Only numeric serials are counted now, so the next number is the highest real one + 1. Closing the visitor's unfinished-form rows after the request is saved no longer turns the answer into an error: a failure there is logged (`Log::error`) and the lead is kept.
+
+### Fixed
+
 - **MySQL deploy: migrations stopped at `2026_12_11_200400_create_storefront_portal_tables` with "Row size too large" (SQLSTATE 1118).** `storefront_settings` had hit MySQL's 65535-byte row limit. New migration `2026_12_11_200350_free_row_space_on_storefront_settings` turns twelve nullable varchar texts (hero heading, trust strip, meta title …) into `text` on MySQL / MariaDB, keeping their values. The portal migration now adds each column only when it is missing, so a run that stopped half-way finishes cleanly. The new company-profile columns are `text` as well.
 
 ### Technical Notes

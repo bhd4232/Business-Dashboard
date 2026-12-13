@@ -149,8 +149,17 @@ class StorefrontQuoteRequestController extends Controller
             $this->storeAttachment($lead, $file);
         }
 
-        // The visitor sent the form after all: their unfinished-form rows are no longer someone to chase.
-        app(FormLeadService::class)->markConverted($data['capture_key'] ?? null, $lead->phone, $lead->email, $lead);
+        // The visitor sent the form after all: their unfinished-form rows are no longer someone to chase. The
+        // request is already saved: a failure here is logged and never turns the answer into an error.
+        try {
+            app(FormLeadService::class)->markConverted($data['capture_key'] ?? null, $lead->phone, $lead->email, $lead);
+        } catch (\Throwable $exception) {
+            Log::error('Website quote request saved, but its unfinished-form rows could not be marked converted.', [
+                'lead_id' => $lead->getKey(),
+                'company_id' => $lead->company_id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
 
         // A website lead is a person to answer, so it goes on the Needs attention list. A failure
         // here never loses the request.

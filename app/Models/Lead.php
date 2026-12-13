@@ -110,23 +110,26 @@ class Lead extends Model
      * The next "Q-<year>-<serial>" number of a company; the serial restarts every year (the same
      * format the Noor Solar website used, so numbers carry over). Trash counts: a lead in Trash
      * still holds its number.
+     *
+     * Only numbers whose serial is all digits are counted. The Noor Solar website made a number from
+     * the time ("Q-2026-MIABC12X") when its counted one was taken, and the import keeps the numbers
+     * buyers hold: read as the highest (it is the longest), such a number gave serial 0 + 1 again and
+     * again, and every new request failed on the unique number (live, 2026-12-13).
      */
     public static function nextReference(?int $companyId = null): string
     {
         $prefix = 'Q-'.now()->format('Y').'-';
+        $pattern = '/^'.preg_quote($prefix, '/').'(\d+)$/';
 
-        $last = self::query()
+        $highest = self::query()
             ->withoutGlobalScopes()
             ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
             ->where('reference', 'like', $prefix.'%')
-            // Length first keeps the order numeric once the serial grows a digit.
-            ->orderByRaw('LENGTH(reference) desc')
-            ->orderByDesc('reference')
-            ->value('reference');
+            ->pluck('reference')
+            ->map(fn (string $reference): int => preg_match($pattern, $reference, $match) ? (int) $match[1] : 0)
+            ->max();
 
-        $serial = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
-
-        return $prefix.str_pad((string) $serial, 6, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) (((int) $highest) + 1), 6, '0', STR_PAD_LEFT);
     }
 
     public function items(): HasMany
