@@ -1,6 +1,13 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
+## 2026-12-13 (latest) — Cutover confirmed live; plan updated
+
+- **Reason:** Tony's check after ERP `2a169d9b`: the Noor test quote got `Q-2026-000010`, became Lead 2879 in company 3, the unfinished form was converted, and the staff app got the push. The live numbers that broke `nextReference()` were `Q-2026-000001-OLD` … `000006-OLD` (not time-based ones; same cause).
+- **Changed:** `docs/website-admin-move/PLAN.md` step 5 marked done (the old `/admin` panels stay until the owner says).
+
+Commit status: committed and pushed on `claude/happy-goldberg-iowny6` (documentation only; not on `main`).
+
+## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
 - **Root cause:**
