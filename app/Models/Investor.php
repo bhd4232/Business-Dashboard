@@ -53,6 +53,13 @@ class Investor extends Model
 
     protected static function booted(): void
     {
+        // A new phone on the record moves the portal sign-in to it (InvestorPortalAccountService::followPhoneChange).
+        static::updated(function (self $investor): void {
+            if ($investor->wasChanged('phone')) {
+                app(\App\Services\InvestorPortalAccountService::class)->followPhoneChange($investor);
+            }
+        });
+
         static::saving(function (self $investor): void {
             // The NID / passport number is the investor's identity (owner's
             // rule), so it may belong to only one investor per company.
