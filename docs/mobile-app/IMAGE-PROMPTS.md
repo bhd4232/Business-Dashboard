@@ -87,14 +87,13 @@ TRANSPARENT background (PNG with alpha), no floor, no text, no numbers, no logos
 
 এখন app-এ এই দুই নামে **সাময়িক ছবি** (Python-এ বানানো gradient আর নীল গোলক) আছে, যাতে build চলে। নতুন ছবি এলে **শুধু ফাইল বদলালেই হবে, কোনো code বদলাতে হবে না।**
 
-**যে agent (Codex / GPT) ছবি বসাবে, তার কাজ:**
+**ছবি কীভাবে আসবে (মালিক, 2026-12-13):** ছবি বানায় মালিকের নিজের কম্পিউটারের AI agent, যে এই code base দেখে না। তাই নিচের prompt দুটো একা একাই পূর্ণ। মালিক বানানো PNG দুটো হাতে upload করেন:
 
-1. আসল PNG রাখুন `docs/mobile-app/illustrations/source/auth_hero.png` আর `docs/mobile-app/illustrations/source/auth_accent.png`।
-2. WebP বানিয়ে **এই দুটো ফাইলের ওপরে বসান (একই নাম, একই জায়গা):**
-   - `ims-app/app/src/main/res/drawable-nodpi/auth_hero.webp` — 1080×900, quality ~80, 150 KB-এর কম, transparent নয়।
-   - `ims-app/app/src/main/res/drawable-nodpi/auth_accent.webp` — 512×512, **transparent (alpha) রেখে**, 60 KB-এর কম।
-   - যেমন: `cwebp -q 80 -resize 1080 900 auth_hero.png -o auth_hero.webp` আর `cwebp -q 85 -alpha_q 100 -resize 512 512 auth_accent.png -o auth_accent.webp`।
-3. ফাইলের নাম বদলাবেন না, Kotlin code ছোঁবেন না (`ui/auth/AuthLook.kt` এই নামগুলোই পড়ে)।
+1. GitHub-এ এই branch-এর `docs/mobile-app/illustrations/source/` ফোল্ডারে **ঠিক এই নামে**: `auth_hero.png` আর `auth_accent.png` (অথবা chat-এ পাঠান)।
+2. তারপর Claude-কে বলেন। Claude সেগুলো WebP বানিয়ে **একই নামে এই দুটো সাময়িক ফাইলের ওপরে বসায়**:
+   - `ims-app/app/src/main/res/drawable-nodpi/auth_hero.webp` — 1080×900, quality ~80, 150 KB-এর কম।
+   - `ims-app/app/src/main/res/drawable-nodpi/auth_accent.webp` — 512×512, transparent রেখে, 60 KB-এর কম।
+3. Kotlin code বদলাতে হয় না (`ui/auth/AuthLook.kt` এই নামগুলোই পড়ে)।
 
 ### ১. `auth_hero.png` — Log in পেজের উপরের ছবি (পাতার ছবির জায়গায়)
 
