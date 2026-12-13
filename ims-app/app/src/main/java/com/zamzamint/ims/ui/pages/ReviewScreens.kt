@@ -75,6 +75,7 @@ import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
@@ -485,9 +486,12 @@ fun ProposalsScreen(
                             else StatusPill(stringResource(R.string.proposal_profit), PillTone.Lime)
                         }
                         Title(p.project)
-                        Muted(listOf(p.company, listOfNotNull(p.periodStart, p.periodEnd).joinToString(" → ")).filter { it.isNotBlank() }.joinToString(" · "))
-                        Line(stringResource(R.string.revenue), Money.full(p.revenue, p.currency))
-                        Line(stringResource(R.string.proposal_costs), Money.full(p.costs, p.currency))
+                        Muted(Money.digits(listOf(p.company, listOfNotNull(p.periodStart, p.periodEnd).joinToString(" → ")).filter { it.isNotBlank() }.joinToString(" · ")))
+                        Figures(
+                            stringResource(R.string.revenue) to Money.full(p.revenue, p.currency),
+                            stringResource(R.string.proposal_costs) to Money.full(p.costs, p.currency),
+                        )
+                        Spacer(Modifier.height(2.dp))
                         Text(stringResource(R.string.net_profit), style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
                         Text(
                             Money.full(p.netProfit, p.currency), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
@@ -497,14 +501,15 @@ fun ProposalsScreen(
                             Text(stringResource(R.string.proposal_shared_products, p.sharedProducts), color = Ims.Amber, style = MaterialTheme.typography.bodyMedium)
                         }
                         if (p.canDecide) {
-                            Muted(stringResource(R.string.proposal_draft_note))
-                            Buttons { InkButton(stringResource(R.string.proposal_accept), onClick = { accepting = p }, enabled = !actions.busy) }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { enteringByHand = p }, enabled = !actions.busy) {
-                                    Text(stringResource(R.string.proposal_by_hand), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
-                                }
-                                Spacer(Modifier.weight(1f))
-                                DangerTextButton(stringResource(R.string.proposal_dismiss), enabled = !actions.busy) { dismissing = p }
+                            // The draft note sits behind an ⓘ next to the main button (DESIGN.md §1), not as grey text.
+                            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                InkButton(stringResource(R.string.proposal_accept), onClick = { accepting = p }, enabled = !actions.busy, compact = true)
+                                Spacer(Modifier.width(8.dp))
+                                com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.proposal_draft_note), stringResource(R.string.proposal_accept), 36.dp)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TintPillButton(stringResource(R.string.proposal_by_hand), onClick = { enteringByHand = p }, tone = Pastel.Neutral, enabled = !actions.busy)
+                                TintPillButton(stringResource(R.string.proposal_dismiss), onClick = { dismissing = p }, tone = Pastel.Rose, enabled = !actions.busy)
                             }
                         } else {
                             Muted(stringResource(R.string.review_view_only))

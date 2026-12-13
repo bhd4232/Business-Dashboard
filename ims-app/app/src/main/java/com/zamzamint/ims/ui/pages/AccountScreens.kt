@@ -82,6 +82,7 @@ import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftListRow
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.home.erpRoleLabel
@@ -118,17 +119,21 @@ fun MoreScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Who is signed in: avatar, name and side, opens Profile.
-            BentoCard(Modifier.fillMaxWidth(), onClick = onProfile, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+            // Who is signed in: the soft lime hero card (same as the Profile page's), opens Profile.
+            LimeHighlightCard(Modifier.fillMaxWidth().pressable(onProfile), padding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LimeAvatar(user.name, 56.dp, photo = photo)
+                    LimeAvatar(user.name, 60.dp, photo = photo)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(2.dp))
-                        Text(sideLabel(user.role, user.erpRole, user.isOwner), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(user.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                            Text(sideLabel(user.role, user.erpRole, user.isOwner), fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+                    Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
+                    }
                 }
             }
 
@@ -300,7 +305,7 @@ fun ProfileScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
-    PageFrame(stringResource(R.string.profile), session, onBack) {
+    PageFrame(stringResource(R.string.profile), session, onBack, info = stringResource(R.string.profile_change_note)) {
         Loadable(load, onSignedOut) { p ->
             var hasPhoto by remember(p) { mutableStateOf(p.hasPhoto) }
             var photoVersion by remember { mutableIntStateOf(0) }
@@ -328,14 +333,7 @@ fun ProfileScreen(
                 // Contact details as two soft Bento tiles.
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DetailTile(Icons.Rounded.Phone, Pastel.Mint, stringResource(R.string.field_phone), p.phone ?: "—", Modifier.weight(1f).fillMaxHeight())
-                    DetailTile(Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.field_email), p.email ?: "—", Modifier.weight(1f).fillMaxHeight())
-                }
-                BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PastelBadge(Icons.Rounded.Info, Pastel.Neutral, 36.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.profile_change_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                    }
+                    DetailTile(Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.field_email), p.email?.replace("@", "@\u200B") ?: "—", Modifier.weight(1f).fillMaxHeight())
                 }
                 PhotoCard(session, hasPhoto, setPhoto = { setPhoto(it); hasPhoto = true; photoVersion++ }, removePhoto = { removePhoto(); hasPhoto = false })
                 UsernameCard(session, p.username, saveUsername)
@@ -392,25 +390,26 @@ private fun PhotoCard(session: Session, hasPhoto: Boolean, setPhoto: suspend (Ph
                 Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                 return@Column
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
+            // Real pill buttons, not bare words (DESIGN.md §9 rule 4).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TintPillButton(
+                    stringResource(R.string.photo_take),
                     onClick = {
                         val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
                         val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", java.io.File(dir, "me-" + System.currentTimeMillis() + ".jpg"))
                         pending = uri
                         camera.launch(uri)
                     },
-                    enabled = !busy,
-                ) { Text(stringResource(R.string.photo_take), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
-                TextButton(onClick = { gallery.launch("image/*") }, enabled = !busy) {
-                    Text(stringResource(R.string.photo_gallery), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
-                }
+                    tone = Pastel.Lime, strong = true, enabled = !busy,
+                )
+                TintPillButton(stringResource(R.string.photo_gallery), onClick = { gallery.launch("image/*") }, tone = Pastel.Neutral, enabled = !busy)
             }
             if (hasPhoto) {
-                TextButton(
+                TintPillButton(
+                    stringResource(R.string.photo_remove),
                     onClick = { busy = true; error = null; scope.launch { runCatching { removePhoto() }.onFailure { error = it }; busy = false } },
-                    enabled = !busy,
-                ) { Text(stringResource(R.string.photo_remove), color = Ims.Red, style = MaterialTheme.typography.labelLarge) }
+                    tone = Pastel.Rose, enabled = !busy,
+                )
             }
             ErrorLine(if (unreadable) stringResource(R.string.photo_unreadable) else error?.let { errorText(it) })
         }
@@ -431,13 +430,13 @@ private fun UsernameCard(session: Session, current: String?, save: suspend (Stri
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PastelBadge(Icons.Rounded.Person, Pastel.Sky, 40.dp)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.username_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                Text(stringResource(R.string.username_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                if (!session.sample) com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.username_note), stringResource(R.string.username_title), 34.dp)
             }
             if (session.sample) {
                 Text(stringResource(R.string.sample_no_change), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                 return@Column
             }
-            Text(stringResource(R.string.username_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
             ImsField(username, { username = it; done = false }, stringResource(R.string.field_username))
             ImsField(password, { password = it; done = false }, stringResource(R.string.field_current_password), password = true)
             ErrorLine(error?.let { errorText(it) })

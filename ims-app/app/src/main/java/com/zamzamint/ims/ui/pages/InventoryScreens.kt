@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AdjustStockRequest
 import com.zamzamint.ims.data.AppError
@@ -275,15 +276,17 @@ private fun WarehousePickRow(name: String, selected: Boolean, onClick: () -> Uni
 private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit, onOpen: (() -> Unit)? = null) {
     SoftSurface(modifier = Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.pressable(onOpen) else Modifier)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The name may take two lines; the stock pill stays at the top right with a gap, so it never covers the name.
+            Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(row.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
                     Text(
                         listOfNotNull(row.sku, Money.full(row.price, row.currency), stringResource(R.string.stock_reorder_at, row.reorderLevel)).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Ims.TextMuted,
                     )
                 }
+                Spacer(Modifier.width(10.dp))
                 StatusPill(
                     stringResource(R.string.order_stock_left, row.stock),
                     if (row.isLowStock) PillTone.Red else PillTone.Lime,

@@ -244,12 +244,12 @@ fun CapitalReturnsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Pills {
                                 if (row.overdue) StatusPill(stringResource(R.string.capital_overdue), PillTone.Red)
-                                else StatusPill(stringResource(R.string.capital_due_on, row.maturityDate), PillTone.Amber)
+                                else StatusPill(Money.digits(stringResource(R.string.capital_due_on, row.maturityDate)), PillTone.Amber)
                             }
                             Title(row.investor)
                             Muted(listOfNotNull(row.place, row.company.takeIf { it.isNotBlank() }).joinToString(" · "))
                             Amount(Money.full(row.outstanding, row.currency), big = true)
-                            if (row.overdue) Muted(stringResource(R.string.capital_due_on, row.maturityDate))
+                            if (row.overdue) Muted(Money.digits(stringResource(R.string.capital_due_on, row.maturityDate)))
                             if (c.canPay) Buttons { InkButton(stringResource(R.string.capital_pay_back), onClick = { paying = row }, enabled = !actions.busy) }
                         }
                     }
@@ -268,7 +268,8 @@ fun CapitalReturnsScreen(
                         }
                     }
                     is Heading -> Section(stringResource(row.text))
-                    is Note -> Muted(stringResource(row.text))
+                    // An empty part still looks finished: the small soft empty card, not a grey line (DESIGN.md §9 rule 5).
+                    is Note -> com.zamzamint.ims.ui.components.EmptyBento(stringResource(row.text), "ill_approvals", compact = true)
                     else -> Unit
                 }
             }
@@ -398,14 +399,16 @@ internal fun Choose(label: String, selected: Boolean, onClick: () -> Unit) {
 /** O13 Payout batches: the live ones first. Making a batch and its bank list stay on the website. */
 @Composable
 fun BatchesScreen(session: Session, load: suspend () -> List<BatchRow>, onSignedOut: () -> Unit, onBack: () -> Unit, onOpen: (BatchRow) -> Unit) {
-    PageFrame(stringResource(R.string.batches_title), session, onBack, art = "ill_approvals", info = stringResource(R.string.term_payout_batch)) {
+    // The "done on the website" note joins the page's ⓘ instead of a grey line above the list.
+    val info = stringResource(R.string.term_payout_batch) + "\n\n" + stringResource(R.string.batch_web_note)
+    PageFrame(stringResource(R.string.batches_title), session, onBack, art = "ill_approvals", info = info) {
         Loadable(load, onSignedOut) { rows ->
-            CardList(rows, header = { Muted(stringResource(R.string.batch_web_note)) }, emptyArt = "ill_approvals") { b ->
+            CardList(rows, emptyArt = "ill_approvals") { b ->
                 RowCard(onClick = { onOpen(b) }) {
                     Pills { batchPill(b.status, b.statusLabel) }
                     Title(b.label)
                     Amount(Money.full(b.total, b.currency))
-                    Muted(listOfNotNull(stringResource(R.string.batch_items, b.itemCount), b.payoutDate, b.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                    Muted(Money.digits(listOfNotNull(stringResource(R.string.batch_items, b.itemCount), b.payoutDate, b.company.takeIf { it.isNotBlank() }).joinToString(" · ")))
                 }
             }
         }

@@ -202,6 +202,23 @@
 
     <!-- Phase 2 office pages: O9 KYC review, O14 investor requests, O15 new applications -->
     <string name="more_office_work">More work</string>
+    <string name="notif_just_now">Just now</string>
+    <string name="notif_minutes_ago">%1$d min ago</string>
+    <string name="notif_hours_ago">%1$d h ago</string>
+    <string name="notif_yesterday_at">Yesterday, %1$s</string>
+    <string name="notif_group_today">Today</string>
+    <string name="notif_group_yesterday">Yesterday</string>
+    <string name="notif_group_earlier">Earlier</string>
+    <string name="office_hint_drafts">New investment applications</string>
+    <string name="office_hint_proposals">Profit of finished cycles, to approve</string>
+    <string name="office_hint_settlements">Close the accounts of finished projects</string>
+    <string name="office_hint_capital">Investors\' money back when it is due</string>
+    <string name="office_hint_batches">Profit payouts, batch by batch</string>
+    <string name="office_hint_support">Questions from investors</string>
+    <string name="office_hint_updates">Photos and news of projects</string>
+    <string name="office_hint_feed">Posts investors see</string>
+    <string name="office_hint_invites">Join links for new investors</string>
+    <string name="office_hint_companies">Each company\'s figures on its own</string>
     <string name="review_view_only">You can look, but your account cannot decide this.</string>
     <string name="sent_on">Sent on %1$s</string>
     <string name="sent_on_label">Sent on</string>
