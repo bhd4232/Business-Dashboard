@@ -1,8 +1,5 @@
 package com.zamzamint.ims.ui.staff
 
-import android.app.LocaleManager
-import android.os.Build
-import android.os.LocaleList
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -281,6 +278,7 @@ fun StaffMoreScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            StaffLanguageCard()
             // Who is signed in.
             StaffCard(onClick = onProfile) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -310,7 +308,6 @@ fun StaffMoreScreen(
             if (onNotifications != null) {
                 StaffRow(Icons.Outlined.Notifications, Tint.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), onClick = onNotifications)
             }
-            StaffLanguageCard()
             StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
             if (onSwitchOfficeMode != null) {
                 // Quiet, unhighlighted corner switch (owner, 2026-12-08) — kept as quiet here.
@@ -345,23 +342,17 @@ private fun Initials(name: String, size: androidx.compose.ui.unit.Dp) {
     }
 }
 
-/** Bangla / English for this app only (Android 13+ per-app language), same as the shared More page. */
+/** Bangla / English toggle for every Android version (minSdk 26+). */
 @Composable
 internal fun StaffLanguageCard() {
     val context = LocalContext.current
+    val current = com.zamzamint.ims.data.AppLanguage.current(context)
     StaffCard {
         CardHeader(Icons.Outlined.Language, stringResource(R.string.language), null)
         Spacer(Modifier.height(12.dp))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val manager = context.getSystemService(LocaleManager::class.java)
-            val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-                ?: context.resources.configuration.locales.get(0).language
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StaffChip(stringResource(R.string.language_bangla), current == "bn") { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
-                StaffChip(stringResource(R.string.language_english), current != "bn") { manager.applicationLocales = LocaleList.forLanguageTags("en") }
-            }
-        } else {
-            Text(stringResource(R.string.language_follows_phone), style = staffText(13.sp, FontWeight.Normal, Staff.Muted))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StaffChip(stringResource(R.string.language_bangla), current == "bn") { com.zamzamint.ims.data.AppLanguage.set(context, "bn") }
+            StaffChip(stringResource(R.string.language_english), current != "bn") { com.zamzamint.ims.data.AppLanguage.set(context, "en") }
         }
     }
 }

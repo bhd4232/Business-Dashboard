@@ -1,8 +1,5 @@
 package com.zamzamint.ims.ui.auth
 
-import android.app.LocaleManager
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -71,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Urbanist
 import java.time.LocalDate
@@ -355,18 +353,14 @@ private fun DateCard(modifier: Modifier) {
 }
 
 /**
- * The image's "Click Here ›" pill: switches the app between Bangla and English (Android 13+
- * per-app language, as on the More page). Older phones follow the phone's language, so it is hidden.
+ * The image's "Click Here ›" pill: switches the app between Bangla and English on every Android
+ * version (AppLanguage: per-app language on Android 13+, a saved choice on Android 8–12).
  */
 @Composable
 private fun LanguagePill(modifier: Modifier) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
-    val manager = context.getSystemService(LocaleManager::class.java) ?: return
-    val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-        ?: context.resources.configuration.locales.get(0).language
-    val toBangla = current != "bn"
-    Row(modifier.pressable { manager.applicationLocales = LocaleList.forLanguageTags(if (toBangla) "bn" else "en") }, verticalAlignment = Alignment.CenterVertically) {
+    val toBangla = !AppLanguage.isBangla(context)
+    Row(modifier.pressable { AppLanguage.set(context, if (toBangla) "bn" else "en") }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.height(38.dp).clip(CircleShape).background(Auth.Ink).padding(start = 14.dp, end = 18.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(if (toBangla) R.string.language_bangla else R.string.language_english), color = Color.White, fontFamily = Urbanist, fontSize = 13.sp, maxLines = 1)
         }

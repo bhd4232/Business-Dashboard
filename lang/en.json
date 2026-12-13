@@ -10766,5 +10766,7 @@
     ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.": ":count posts had a blog category; the ERP blog has no categories yet, so they are not kept.",
     "Bangla address of the old blog post": "Bangla address of the old blog post",
     "Trustpilot": "Trustpilot",
-    "A product can have at most :count gallery pictures. Remove one first.": "A product can have at most :count gallery pictures. Remove one first."
+    "A product can have at most :count gallery pictures. Remove one first.": "A product can have at most :count gallery pictures. Remove one first.",
+    "Please confirm the code we sent you first.": "Please confirm the code we sent you first.",
+    "phone": "phone"
 }

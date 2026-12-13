@@ -2518,7 +2518,7 @@ private fun WarehouseDocsAndLcPanel(
                     icon = Icons.Rounded.LocalShipping,
                     tone = Pastel.Lavender,
                     title = s.trackingNumber,
-                    subtitle = listOfNotNull(s.carrier, s.containerNumber, s.estimatedArrival?.let { "ETA $it" }).joinToString(" · "),
+                    subtitle = listOfNotNull(s.carrier, s.containerNumber, s.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
                     trailing = { StatusPill(s.statusLabel, PillTone.Amber, compact = true) },
                 )
             }
@@ -3714,7 +3714,7 @@ fun WarehouseShipmentsScreen(
                                 icon = if (s.transportMode.equals("air", true)) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat,
                                 tone = if (s.status == "received") Pastel.Mint else Pastel.Lime,
                                 title = s.trackingNumber,
-                                subtitle = listOfNotNull(s.purchaseNumber, s.carrier, s.estimatedArrival?.let { "ETA $it" }).joinToString(" · "),
+                                subtitle = listOfNotNull(s.purchaseNumber, s.carrier, s.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
                                 onClick = if (data.canUpdate) { { editShipment = s } } else null,
                                 trailing = { StatusPill(s.statusLabel, if (s.status == "received") PillTone.Lime else PillTone.Amber, compact = true) },
                             )
@@ -3726,7 +3726,7 @@ fun WarehouseShipmentsScreen(
                                 icon = Icons.Rounded.Inventory2,
                                 tone = if (c.status == "released") Pastel.Mint else Pastel.Sky,
                                 title = c.containerNumber,
-                                subtitle = listOfNotNull(c.shippingLine, listOfNotNull(c.origin, c.destination).joinToString(" → ").takeIf { it.isNotBlank() }, c.estimatedArrival?.let { "ETA $it" }).joinToString(" · "),
+                                subtitle = listOfNotNull(c.shippingLine, listOfNotNull(c.origin, c.destination).joinToString(" → ").takeIf { it.isNotBlank() }, c.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
                                 onClick = if (data.canUpdate) { { editContainer = c } } else null,
                                 trailing = { StatusPill(c.statusLabel, if (c.status == "released" || c.status == "arrived") PillTone.Lime else PillTone.Amber, compact = true) },
                             )
@@ -3954,15 +3954,16 @@ private fun SimpleConfirmDialog(
     )
 }
 
+@Composable
 private fun shortStepLabel(key: String, fallback: String): String = when (key) {
-    "china_purchased" -> "China Factory"
-    "factory_pickup" -> "Factory Pickup"
-    "china_port_shipped" -> "China Port"
-    "chittagong_arrived" -> "Chattogram"
-    "chittagong_unloaded" -> "Port Unload"
-    "in_transit_to_warehouse" -> "To Warehouse"
-    "warehouse_unloaded" -> "Warehouse Unload"
-    "received" -> "Received"
+    "china_purchased" -> stringResource(R.string.wh_step_china_factory)
+    "factory_pickup" -> stringResource(R.string.wh_step_factory_pickup)
+    "china_port_shipped" -> stringResource(R.string.wh_step_china_port)
+    "chittagong_arrived" -> stringResource(R.string.wh_step_chattogram)
+    "chittagong_unloaded" -> stringResource(R.string.wh_step_port_unload)
+    "in_transit_to_warehouse" -> stringResource(R.string.wh_step_to_warehouse)
+    "warehouse_unloaded" -> stringResource(R.string.wh_step_warehouse_unload)
+    "received" -> stringResource(R.string.wh_step_received)
     else -> fallback.ifBlank { key }
 }
 

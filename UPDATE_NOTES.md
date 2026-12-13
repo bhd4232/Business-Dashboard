@@ -492,6 +492,27 @@ Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `ma
 
 ## 2026-12-10 — IMS app: prompts for the Command Center design finalisation
 
+## 2026-12-10 — IMS app: simple Bangla version & universal "বাংলা / English" button (Task E)
+
+- **Reason:** Owner (Bangla, voice): wanted the whole app in simple, natural, hand-written Bangla with one easy-to-find "বাংলা / English" toggle that works on every Android phone (including Android 12 and older) and switches all three sides (CEO, Staff, Investor) at once.
+- **Files:**
+  - App language & digits: new `ims-app/app/src/main/java/com/zamzamint/ims/data/AppLanguage.kt`, `MainActivity.kt` (`attachBaseContext` + `syncDefaultLocale`), `data/Api.kt` (`Accept-Language` from `AppLanguage.activeTag`), `data/Money.kt` (Bangla digits `০–৯` and `কোটি`/`লাখ`/`হাজার` in Bangla mode), `test/.../MoneyTest.kt`.
+  - Toggle placement: `ui/auth/AuthScreens.kt` (top-right pill on login), `ui/pages/AccountScreens.kt` (top of CEO More), `ui/staff/StaffAccount.kt` (top of Staff More), `ui/investor/FinSupport.kt` + `ui/investor/InvestorScreens.kt` (top of Investor More).
+  - Extracted hardcoded English UI labels: `ui/pages/WarehouseScreens.kt` (8 step labels + `wh_eta_short`), `ui/pages/OperationsScreens.kt` & `ui/staff/StaffModules.kt` (`ok_done`, `error_generic`).
+  - Translations & glossary: `docs/mobile-app/BANGLA-GLOSSARY.md`, `ims-app/app/src/main/res/values/strings.xml`, `ims-app/app/src/main/res/values-bn/strings.xml` (all 1,268 keys hand-translated in simple Bangla), `lang/en.json` & `lang/bn.json` (+13 missing mobile API keys, 38 existing keys simplified).
+  - Docs: `docs/mobile-app/CONTEXT.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+- **Verification:**
+  - `php artisan test --filter=ImsAppStringsParity` — 4 passed (8,818 assertions).
+  - `php artisan test --filter=TranslationParity` — 2 passed (41,338 assertions).
+  - `php artisan test --filter=InfoTip` — 109 passed (653 assertions).
+  - `cd ims-app; .\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL (all Android unit tests including Bangla `MoneyTest` passed).
+  - Verified live on connected Nokia G10 (360dp, Sample mode): switched to বাংলা on Login, inspected screenshots of Login, CEO Home, Approvals, Warehouse, CEO More, Staff Home, Staff More, Investor Home, and Investor More — all text clean, no clipping or overflow.
+- **Needs Bangla review:** `term_landed_cost` ("মোট খরচ (ল্যান্ডেড কস্ট)"), `term_lc`, `health_info`, `wh_alerts_info`, `fin_share_explain`, `alert_port_overdue` ("ডেমারেজ চার্জ"), `wh_step_port_unload` ("বন্দর খালাস") vs `wh_step_warehouse_unload` ("গুদামে খালাস").
+
+Commit status: committed and pushed on `feature/ims-app-bangla` (not on `main`).
+
+## 2026-12-10 (latest) — IMS app: prompts for the Command Center design finalisation
+
 - **Reason:** Owner (Bangla, voice): note the design-finalisation points and write prompts so other agents do the work — D for the other agent in this repo (CEO home clean-up, Approvals, Notifications), E for Gemini (simple Bangla + language button), F for a new Claude session (Warehouse).
 - **Files:** `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`, `E-gemini-bangla.md`, `F-warehouse-fab-suppliers-journey.md`; decision line in `docs/mobile-app/CONTEXT.md`; `CHANGELOG.md`.
 - **Found while writing them:** the approvals list (`OfficeController::todo()`) adds every company's rows together, so company tabs need a per-company breakdown on the server; the 8 import steps are constants in `Purchase::FLOW` / `TRANSITIONS` (no settings page on the web or the app); the language switch only works on Android 13+ today.

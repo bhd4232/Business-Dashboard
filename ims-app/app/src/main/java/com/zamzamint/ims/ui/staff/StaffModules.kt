@@ -118,10 +118,10 @@ private class ActionRunner(
         setBusy(true)
         scope.launch {
             runCatching { action() }
-                .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); onDone() }
+                .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); onDone() }
                 .onFailure { e ->
                     if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut()
-                    else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
                 }
             setBusy(false)
         }
