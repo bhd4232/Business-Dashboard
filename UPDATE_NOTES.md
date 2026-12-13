@@ -10,7 +10,7 @@
   - `values/strings.xml`, `values-bn/strings.xml`: every key of both sides, 1984 each, no duplicates; a Bangla text changed on both sides keeps the branch's simple Bangla.
   - `lang/en.json`, `lang/bn.json`: every key of both sides, 10770 each, no duplicates; Bangla changed on both sides keeps the branch's text.
   - `CHANGELOG.md` (the Task E note moved under `[Unreleased]`), `UPDATE_NOTES.md`, `docs/mobile-app/CONTEXT.md`: entries of both sides.
-- **Verification:** `php artisan test --filter='TranslationParity|ImsAppStringsParity|InfoTip|MobileApp'`: 319 passed, 12 failed — all "GD extension is not installed" (this container has no GD; the same tests fail the same way on `main` here). Android: no SDK in this container; `ims-app` build and unit tests run by the "IMS app" GitHub check on the branch push.
+- **Verification:** `php artisan test --filter='TranslationParity|ImsAppStringsParity|InfoTip|MobileApp'`: 319 passed, 12 failed — all "GD extension is not installed" (this container has no GD; the same tests fail the same way on `main` here). Android: no SDK in this container; the "Android (IMS App)" GitHub check on the branch push (`1c9cec40`) passed: unit tests (incl. Bangla `MoneyTest`) and `assembleDebug`. "MySQL migrations" passed.
 - **Not checked:** the app on a phone.
 
 Commit status: committed and pushed on `claude/nice-edison-hg3ic1` (not on `main`).
