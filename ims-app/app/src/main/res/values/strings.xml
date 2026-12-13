@@ -2041,4 +2041,29 @@
     <string name="wh_step_to_warehouse">To Warehouse</string>
     <string name="wh_step_warehouse_unload">Warehouse Unload</string>
     <string name="wh_step_received">Received</string>
+
+    <!-- Settlement confirm page (owner 2026-12-13) -->
+    <string name="sconf_title_share">Share profit</string>
+    <string name="sconf_title_draft">Confirm settlement</string>
+    <string name="sconf_info">Check every cost before confirming: machine price, unit price, freight, local expenses and the selling amount can all be corrected here. Gross and net profit, the investors\' share, the rate per lakh and each investor\'s profit are worked out by the server as you type. Confirming saves the report and settles from it in one step.</string>
+    <string name="sconf_costs">Purchase costs</string>
+    <string name="sconf_cost_hint">e.g. Machine price</string>
+    <string name="sconf_local_hint">e.g. Truck to the warehouse</string>
+    <string name="sconf_selling_wrong">Enter the selling amount (0 or more).</string>
+    <string name="sconf_question_share">Net profit %1$s. The investors get %2$s, shared among %3$d investors. The report is saved and the settlement is confirmed. Continue?</string>
+    <string name="sconf_question_draft">Net profit %1$s. The investors get %2$s, shared among %3$d investors. The draft is worked out again from this report and confirmed. Continue?</string>
+    <string name="sconf_draft_pill">Draft</string>
+    <string name="sconf_share_pill">Ready to share</string>
+    <string name="sconf_investor_percent">Investors %1$s</string>
+    <string name="sconf_investors_get">Investors get (%1$s of net profit)</string>
+    <string name="sconf_gross">Gross %1$s</string>
+    <string name="sconf_local_short">Local costs</string>
+    <string name="sconf_net">Net %1$s</string>
+    <string name="sconf_investors">Each investor\'s profit</string>
+    <string name="sconf_investors_wait">Type the selling amount to see each investor\'s profit.</string>
+    <string name="sconf_investors_none">This project has no active investment.</string>
+    <string name="sconf_investor_line">Invested %1$s · %2$s lakh</string>
+    <string name="sconf_bar_label">Investors get</string>
+    <string name="sconf_button_share">Confirm &amp; share</string>
+    <string name="sconf_button_draft">Confirm</string>
 </resources>

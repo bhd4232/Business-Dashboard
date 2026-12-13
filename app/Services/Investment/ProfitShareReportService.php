@@ -51,6 +51,24 @@ class ProfitShareReportService
         ];
     }
 
+    /**
+     * Saves the typed report of a project (the web form and the IMS app both
+     * call this). `$data` is already cleaned: lines without details dropped.
+     *
+     * @param  array{machine_name: ?string, purchase_items: list<array{label: string, amount: float}>, selling_amount: float, local_items: list<array{label: string, amount: float}>}  $data
+     */
+    public function save(InvestmentProject $project, array $data): ProjectProfitReport
+    {
+        $report = ProjectProfitReport::query()->updateOrCreate(
+            ['project_id' => $project->getKey()],
+            ['company_id' => $project->company_id, ...$data],
+        );
+
+        $project->unsetRelation('profitReport');
+
+        return $report;
+    }
+
     /** What a settlement of this project takes from the report (a loss is carried as a negative net and pays no profit). @return array{net: float, rate: int}|null */
     public function settlementInputs(InvestmentProject $project): ?array
     {

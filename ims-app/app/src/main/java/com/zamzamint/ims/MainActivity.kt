@@ -161,6 +161,8 @@ import com.zamzamint.ims.ui.pages.SettlementsScreen
 import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
 import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
+import com.zamzamint.ims.ui.pages.SettleConfirmScreen
+import com.zamzamint.ims.ui.pages.ConfirmMode
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
@@ -330,6 +332,8 @@ private object Routes {
     // Settling a finished project from the phone (owner 2026-12-11).
     const val Settle = "settle"
     const val SettleReport = "settle/{company}/{id}"
+    const val SettleConfirm = "settle/{company}/{id}/confirm"
+    const val SettleDraftConfirm = "settlements/{company}/{id}/confirm/{project}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
     const val BatchOne = "payout-batches/{company}/{id}"
@@ -1078,7 +1082,7 @@ fun ImsApp() {
                 FinishedProjectsScreen(
                     s,
                     load = { repo.finishedProjects(s) },
-                    share = { row, day -> repo.shareProfit(s, row.companyId, row.id, day) },
+                    onShare = { r -> nav.navigate("settle/${r.companyId}/${r.id}/confirm") },
                     // One call per company: the web settles one company's projects at a time.
                     settleMany = { rows, confirm ->
                         rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
@@ -1099,8 +1103,46 @@ fun ImsApp() {
                     load = { repo.profitReport(s, company, id) },
                     preview = { input -> repo.previewProfitReport(s, company, id, input) },
                     save = { input -> repo.saveProfitReport(s, company, id, input) },
-                    share = { day -> repo.shareProfit(s, company, id, day) },
-                    onOpenSettlement = { settlement -> nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.SettleReport) { inclusive = true } } },
+                    onShare = { nav.navigate("settle/$company/$id/confirm") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // The confirm pages (owner 2026-12-13): the report can still be corrected, the figures follow live.
+            composable(Routes.SettleConfirm, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                SettleConfirmScreen(
+                    s,
+                    ConfirmMode.Share,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, id, input) },
+                    submit = { input, day -> repo.shareProfitWithReport(s, company, id, input, day) },
+                    onDone = { settlement ->
+                        if (settlement != null) nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.Settle) }
+                        else nav.popBackStack()
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(
+                Routes.SettleDraftConfirm,
+                arguments = idArgs + navArgument("project") { type = NavType.LongType },
+            ) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                val project = e.arguments?.getLong("project") ?: 0L
+                SettleConfirmScreen(
+                    s,
+                    ConfirmMode.Draft,
+                    load = { repo.profitReport(s, company, project) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, project, input) },
+                    submit = { input, _ -> repo.confirmDraftWithReport(s, company, id, input) },
+                    onDone = { settlement ->
+                        // The draft is replaced by a new settlement: its old page goes too.
+                        nav.navigate("settlements/$company/${settlement ?: id}") { popUpTo(Routes.SettlementOne) { inclusive = true } }
+                    },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -1115,6 +1157,7 @@ fun ImsApp() {
                     markPaid = { payout -> repo.payoutPaid(s, company, id, payout) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onConfirmWithReport = { d -> nav.navigate("settlements/$company/$id/confirm/${d.projectId}") },
                 )
             }
             composable(Routes.Capital) {

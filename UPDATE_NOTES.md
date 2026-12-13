@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Settlement confirm opens the profit share report
+## 2026-12-13 (latest) — IMS app: settlement confirm page (Executive Command Center)
+
+- **Reason:** the owner asked for the web's new settlement confirm form in the app's Executive Command Center too, "very beautiful and smooth".
+- **Server:** `OfficeSettleController` — preview returns each investor's line; share accepts the corrected report (saved and shared in one transaction); new `confirmDraft` (route `office/settle/{company}/settlements/{id}/confirm`) saves the report and calls `ProjectProfitShareService::confirmDraftFromReport()`. `ProfitShareReportService::save()` is now the one place a report is saved (web form, app save, app confirm). Settlement detail returns `project_id`.
+- **App:** `ui/pages/SettleConfirmScreen.kt` (new), `SettleScreens.kt` (Share opens the page; the old date dialog is gone), `MoneyOutScreens.kt` (draft Confirm opens the page when the server names the project), `MainActivity.kt` (two routes), `data/Api.kt` / `Repository.kt`, 23 `sconf_*` strings in `values` and `values-bn` (Bangla written by hand with the glossary's words — বিনিয়োগকারী, হিসাব নিষ্পত্তি, নিশ্চিত করুন).
+- **Look:** Soft Bento (DESIGN.md §9): lime hero card, three metric tiles, white cost cards with pastel badges and typed totals, investor rows with lime avatars, pinned frosted bar with one lime button; numbers glide (0.45 s), cards grow smoothly when a line is added, the loss note fades in.
+- **Verification:** `MobileAppSettleApiTest` 7 passed (two new); app compiled locally with a temporary SDK (result below); app unit test added. Not checked on a phone — no device in this session.
+
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`); app compile check: see the next note.
+
+## 2026-12-13 — Settlement confirm opens the profit share report
 
 - **Reason:** the owner confirmed a settlement, then voided it by mistake, and asked that pressing Confirm first open a form where the costs (machine price, unit price, freight, local expenses …) can be edited, with gross / net profit and each investor's profit worked out automatically.
 - **Change:** `ProfitReportForm` (new) is the report form with a live "Worked out for you" block. "Share profit with investors" (project page) and "Confirm Settlement" (draft settlement page) open it; confirming saves the report and settles from it (a draft is replaced by a fresh one from the report, same settlement date, via `ProjectProfitShareService::confirmDraftFromReport()`). "Profit share report" shows the same live figures.

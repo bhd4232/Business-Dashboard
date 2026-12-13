@@ -58,7 +58,6 @@ import com.zamzamint.ims.data.ProfitReportInput
 import com.zamzamint.ims.data.ReportFigures
 import com.zamzamint.ims.data.ReportItem
 import com.zamzamint.ims.data.Session
-import com.zamzamint.ims.data.ShareReply
 import com.zamzamint.ims.ui.components.BentoCard
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
@@ -72,7 +71,6 @@ import com.zamzamint.ims.ui.components.WhitePillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.delay
-import java.time.LocalDate
 
 /*
  * Settling a finished project from the phone (owner, 2026-12-11): the web's
@@ -100,7 +98,8 @@ internal fun SettleLinkRow(onClick: () -> Unit) {
 fun FinishedProjectsScreen(
     session: Session,
     load: suspend () -> FinishedProjects,
-    share: suspend (FinishedProjectRow, String) -> ShareReply,
+    /** Opens the confirm page (the report with live figures) of this project (owner 2026-12-13). */
+    onShare: (FinishedProjectRow) -> Unit,
     settleMany: suspend (List<FinishedProjectRow>, Boolean) -> String?,
     onOpenReport: (FinishedProjectRow) -> Unit,
     onOpenSettlement: (Long, Long) -> Unit,
@@ -111,11 +110,8 @@ fun FinishedProjectsScreen(
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
     val picked = remember { mutableStateListOf<Long>() }
-    var sharing by remember { mutableStateOf<FinishedProjectRow?>(null) }
     var settling by remember { mutableStateOf<List<FinishedProjectRow>?>(null) }
-    var opened by remember { mutableStateOf<Pair<Long, Long>?>(null) }
-    val run = runner(actions) { sharing = null; settling = null; picked.clear(); reload++ }
-    LaunchedEffect(opened) { opened?.let { (company, id) -> opened = null; onOpenSettlement(company, id) } }
+    val run = runner(actions) { settling = null; picked.clear(); reload++ }
 
     PageFrame(stringResource(R.string.settle_title), session, onBack, art = "ill_profit_coins", info = stringResource(R.string.settle_info)) {
         Loadable(load, onSignedOut, reloadKey = reload) { data ->
@@ -148,17 +144,12 @@ fun FinishedProjectsScreen(
                     busy = actions.busy,
                     onPick = { on -> if (on) picked.add(r.id) else picked.remove(r.id) },
                     onReport = { onOpenReport(r) },
-                    onShare = { sharing = r },
+                    onShare = { onShare(r) },
                 )
             }
         }
     }
 
-    sharing?.let { r ->
-        ShareDialog(r.currency, r.reportNet, actions.busy, onDismiss = { sharing = null }) { day ->
-            run { share(r, day).also { reply -> reply.settlementId?.let { opened = r.companyId to it } }.message }
-        }
-    }
     settling?.let { list ->
         SettleManyDialog(list, actions.busy, onDismiss = { settling = null }) { confirm -> run { settleMany(list, confirm) } }
     }
@@ -230,28 +221,6 @@ private fun FinishedCard(
     }
 }
 
-/** "Share profit with investors": the day it is recorded on; the profit is the report's. */
-@Composable
-private fun ShareDialog(currency: String, net: String?, busy: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var day by remember { mutableStateOf(LocalDate.now().toString()) }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.settle_share)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                net?.let { Line(stringResource(R.string.settle_net_to_share), Money.full(it, currency)) }
-                Text(stringResource(R.string.settle_share_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                Text(stringResource(R.string.settle_day), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
-                DateField(day) { day = it }
-                Text(stringResource(R.string.settle_day_note), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(day) }, enabled = !busy) { Text(stringResource(R.string.settle_share), color = Ims.Ink) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
-        containerColor = Ims.Surface,
-    )
-}
-
 /** "Settle finished projects": each is settled from its report on the day its period ended; confirm now or keep as drafts. */
 @Composable
 private fun SettleManyDialog(rows: List<FinishedProjectRow>, busy: Boolean, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
@@ -308,26 +277,18 @@ fun ProfitReportScreen(
     load: suspend () -> ProfitReportDetail,
     preview: suspend (ProfitReportInput) -> ReportFigures,
     save: suspend (ProfitReportInput) -> String?,
-    share: suspend (String) -> ShareReply,
-    onOpenSettlement: (Long) -> Unit,
+    /** Opens the confirm page, where the saved report can still be corrected before sharing (owner 2026-12-13). */
+    onShare: () -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
-    var sharing by remember { mutableStateOf(false) }
-    var opened by remember { mutableStateOf<Long?>(null) }
-    val run = runner(actions) { sharing = false; reload++ }
-    LaunchedEffect(opened) { opened?.let { id -> opened = null; onOpenSettlement(id) } }
+    val run = runner(actions) { reload++ }
 
     PageFrame(stringResource(R.string.pshare_title), session, onBack, art = "ill_profit_coins", info = stringResource(R.string.pshare_info)) {
         Loadable(load, onSignedOut, reloadKey = reload) { d ->
-            ReportBody(d, actions.busy, preview, onSave = { input -> run { save(input) } }, onShare = { sharing = true })
-            if (sharing) {
-                ShareDialog(d.currency, d.figures?.net, actions.busy, onDismiss = { sharing = false }) { day ->
-                    run { share(day).also { reply -> opened = reply.settlementId }.message }
-                }
-            }
+            ReportBody(d, actions.busy, preview, onSave = { input -> run { save(input) } }, onShare = onShare)
         }
     }
     ActionErrorDialog(actions)

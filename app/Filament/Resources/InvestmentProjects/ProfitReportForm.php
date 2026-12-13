@@ -61,14 +61,7 @@ class ProfitReportForm
     /** Saves the typed report of the project (lines with no details are left out). */
     public static function save(InvestmentProject $project, array $data): ProjectProfitReport
     {
-        $report = ProjectProfitReport::query()->updateOrCreate(
-            ['project_id' => $project->getKey()],
-            ['company_id' => $project->company_id, ...self::values($data)],
-        );
-
-        $project->unsetRelation('profitReport');
-
-        return $report;
+        return app(ProfitShareReportService::class)->save($project, self::values($data));
     }
 
     /** @return array<string, mixed> */
