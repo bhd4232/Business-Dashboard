@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.165.3] - 2026-12-13
+
+**Release type:** Maintenance Update
+
 ### Technical Notes
 
 - **GitHub Actions artifacts are kept for 3 days instead of 90 (owner request 2026-12-12).** GitHub warned that the account had used 90% of its included Actions storage (0.5 GB): the repository held 388 artifacts, about 2.4 GB, almost all debug APKs (`ims-app-debug-apk` about 1.3 GB, `business-dashboard-debug-apk` about 1.1 GB), each kept for GitHub's default 90 days. Every `actions/upload-artifact` step in `deploy.yml`, `android-mail.yml` and `ims-app.yml` now sets `retention-days: 3`. The ERP APK is still handed to the ERP (Settings → App releases) and the mail APK to Firebase App Distribution, so nothing that is kept elsewhere is lost. Artifacts uploaded before this change keep their old expiry until deleted.
-
 ## [2.165.2] - 2026-12-12
 
 **Release type:** Patch/Fix Update
