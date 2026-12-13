@@ -100,6 +100,48 @@ class MobileAppOfficeWebsiteTest extends TestCase
         $this->getJson('/api/v1/app/office/home', $this->bearer($token))->assertOk()->assertJsonPath('website_online', true);
     }
 
+    public function test_a_switched_on_site_that_does_not_answer_is_not_counted_as_running(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['https://down-shop.test*' => Http::response('', 503), '*' => Http::response('ok', 200)]);
+        $up = $this->company('Up', ['domain' => 'up-shop.test']);
+        $down = $this->company('Down', ['domain' => 'down-shop.test']);
+        $owner = $this->staffOf($up, 'super_admin');
+
+        app(CompanyContext::class)->within($up, fn () => StorefrontSetting::query()->create([
+            'company_id' => $up->id, 'site_type' => StorefrontSetting::SITE_NEXTJS, 'nextjs_site_enabled' => true,
+        ]));
+
+        $json = $this->getJson('/api/v1/app/office/website', $this->bearer($this->tokenFor($owner)))->assertOk()->json('companies');
+        $byName = collect($json)->keyBy('company_name');
+
+        $this->assertTrue($byName['Up']['sites'][0]['reachable']);
+        // Switched on, but no address: nobody can open it.
+        $this->assertFalse($byName['Up']['sites'][1]['reachable']);
+        $this->assertTrue($byName['Down']['sites'][0]['online']);
+        $this->assertFalse($byName['Down']['sites'][0]['reachable']);
+        $this->assertNotNull($down);
+    }
+
+    public function test_website_lists_can_be_kept_to_one_company(): void
+    {
+        $a = $this->company('Alpha', ['domain' => 'alpha-shop.test']);
+        $b = $this->company('Beta', ['domain' => 'beta-shop.test']);
+        $owner = $this->staffOf($a, 'super_admin');
+        foreach ([$a, $b] as $company) {
+            app(CompanyContext::class)->within($company, fn () => \App\Models\Lead::query()->create([
+                'company_id' => $company->id, 'name' => 'Buyer of '.$company->name, 'phone' => '0171100'.$company->id, 'status' => 'new', 'source' => 'website',
+            ]));
+        }
+        $token = $this->tokenFor($owner);
+
+        $this->getJson('/api/v1/app/office/websites/leads', $this->bearer($token))->assertOk()->assertJsonCount(2, 'items');
+        $this->getJson('/api/v1/app/office/websites/leads?company='.$b->id, $this->bearer($token))
+            ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.company_id', $b->id);
+        $this->getJson('/api/v1/app/office/products?company='.$a->id, $this->bearer($token))->assertOk();
+        $this->getJson('/api/v1/app/office/websites/content/blog_posts?company='.$a->id, $this->bearer($token))->assertOk();
+    }
+
     private function company(string $name, array $extra = []): Company
     {
         return Company::query()->create(['name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'currency' => 'BDT', 'is_active' => true] + $extra);

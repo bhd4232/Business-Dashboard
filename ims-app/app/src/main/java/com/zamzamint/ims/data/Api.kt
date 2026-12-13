@@ -2353,7 +2353,7 @@ interface ImsApi {
 
     // ERP Products
     @GET("api/v1/app/office/products")
-    suspend fun products(@Query("q") q: String? = null, @Query("status") status: String? = null, @Query("low_stock") lowStock: Int? = null): ProductList
+    suspend fun products(@Query("q") q: String? = null, @Query("status") status: String? = null, @Query("low_stock") lowStock: Int? = null, @Query("company") company: Long? = null, @Query("category") category: Long? = null): ProductList
 
     @GET("api/v1/app/office/products/categories")
     suspend fun productCategories(): ProductCategoriesResponse
@@ -2382,7 +2382,7 @@ interface ImsApi {
 
     // Website-admin move step 4: the website staff's work and the website content (docs/website-admin-move/PLAN.md).
     @GET("api/v1/app/office/websites/leads")
-    suspend fun webLeads(@Query("filter") filter: String? = null, @Query("q") q: String? = null): WebLeadList
+    suspend fun webLeads(@Query("filter") filter: String? = null, @Query("q") q: String? = null, @Query("company") company: Long? = null): WebLeadList
 
     @GET("api/v1/app/office/websites/leads/{company}/{id}")
     suspend fun webLead(@Path("company") company: Long, @Path("id") id: Long): WebLeadResponse
@@ -2397,7 +2397,7 @@ interface ImsApi {
     suspend fun webLeadStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
 
     @GET("api/v1/app/office/websites/forms")
-    suspend fun webForms(@Query("status") status: String? = null): WebFormList
+    suspend fun webForms(@Query("status") status: String? = null, @Query("company") company: Long? = null): WebFormList
 
     @POST("api/v1/app/office/websites/forms/{company}/{id}/status")
     suspend fun webFormStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
@@ -2406,13 +2406,13 @@ interface ImsApi {
     suspend fun webFormConvert(@Path("company") company: Long, @Path("id") id: Long): OkMessage
 
     @GET("api/v1/app/office/websites/stock")
-    suspend fun webStock(): WebStockResponse
+    suspend fun webStock(@Query("company") company: Long? = null): WebStockResponse
 
     @POST("api/v1/app/office/websites/stock/{company}")
     suspend fun webStockRecord(@Path("company") company: Long, @Body body: WebStockRequest): OkMessage
 
     @GET("api/v1/app/office/websites/comments")
-    suspend fun webComments(@Query("status") status: String? = null): WebCommentList
+    suspend fun webComments(@Query("status") status: String? = null, @Query("company") company: Long? = null): WebCommentList
 
     @POST("api/v1/app/office/websites/comments/{company}/{id}/status")
     suspend fun webCommentStatus(@Path("company") company: Long, @Path("id") id: Long, @Body body: WebStatusRequest): OkMessage
@@ -2421,7 +2421,7 @@ interface ImsApi {
     suspend fun webContentTypes(): WebContentTypes
 
     @GET("api/v1/app/office/websites/content/{type}")
-    suspend fun webContent(@Path("type") type: String, @Query("q") q: String? = null): WebContentList
+    suspend fun webContent(@Path("type") type: String, @Query("q") q: String? = null, @Query("company") company: Long? = null): WebContentList
 
     @GET("api/v1/app/office/websites/content/{type}/{company}/{id}")
     suspend fun webContentItem(@Path("type") type: String, @Path("company") company: Long, @Path("id") id: Long): WebContentItemResponse
@@ -2468,7 +2468,7 @@ interface ImsApi {
     suspend fun webSettingsUpdate(@Path("company") company: Long, @Body body: JsonObject): WebSettingsResponse
 
     @GET("api/v1/app/office/websites/sheets")
-    suspend fun webSheets(): WebSheetList
+    suspend fun webSheets(@Query("company") company: Long? = null): WebSheetList
 
     @GET("api/v1/app/office/websites/sheets/{company}/{id}")
     suspend fun webSheet(@Path("company") company: Long, @Path("id") id: Long): WebSheetResponse
@@ -3534,6 +3534,7 @@ data class ProductRow(
     val status: String = "available",
     @SerialName("is_active") val isActive: Boolean = true,
     @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("category_id") val categoryId: Long? = null,
 )
 
 @Serializable
@@ -3655,7 +3656,16 @@ data class SalesReportResponse(
 
 /** One website of a company. type: "store" (Blade storefront) or "nextjs" (main site). */
 @Serializable
-data class WebsiteSite(val type: String, val domain: String? = null, val online: Boolean = false)
+data class WebsiteSite(
+    val type: String,
+    val domain: String? = null,
+    val online: Boolean = false,
+    /** Did the site answer over the internet just now (server, kept 5 min)? null = not asked. */
+    val reachable: Boolean? = null,
+) {
+    /** Switched on, has an address, and not known to be silent (a server before 2026-12-13 sends no `reachable`). */
+    val live: Boolean get() = online && !domain.isNullOrBlank() && reachable != false
+}
 
 @Serializable
 data class CompanyWebsite(
@@ -3928,7 +3938,12 @@ object ApiFactory {
                     .header("Accept", "application/json")
                     .header("Accept-Language", AppLanguage.activeTag)
                 token()?.let { b.header("Authorization", "Bearer $it") }
-                chain.proceed(b.build())
+                val request = b.build()
+                val response = chain.proceed(request)
+                if (response.isSuccessful && request.method != "GET" && request.method != "HEAD" && request.method != "OPTIONS") {
+                    AppCache.markStale()
+                }
+                response
             }
             .build()
         return Retrofit.Builder()

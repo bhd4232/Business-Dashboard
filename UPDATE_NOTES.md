@@ -1,6 +1,38 @@
 # Update Notes
 
-## 2026-12-13 (latest) — IMS app: fixes from the live Super Admin test (CEO-028 … CEO-034)
+## 2026-12-13 (latest) — IMS app: Website page redesign (owner, Bangla)
+
+- **Reason:** the owner listed the Website section's mistakes step by step: products of every company shown together; "6 of 6 websites open" not true; today's orders / waiting under the card instead of inside it; per-website sales hard to read; tools as a plain list; no way to pick a website; no categories for products or blog posts; the leads and products figures under their cards.
+- **Changed:**
+  - Server: `?company=` on the app's products, leads, forms, stock, comments, website content and sheets lists, `?category=` on products, `category_id` on product rows, `reachable` on each website (`OfficeWebsiteController`).
+  - App: `ui/pages/WebsiteScreens.kt` (new layout: card with figures inside, website picker, 2-column tool grid, sales cards), `WebsiteWorkScreens.kt` (leads card on top, blog grouped by category, `WebTool.hint` / `routeFor`), `ProductsScreens.kt` (card on top, category chips), `SoftBento.kt` (`BentoSummary(statsInside)`), `MainActivity.kt` (`webCompany`, `products?company=`), `data/{Api,Repository}.kt`, strings (EN + BN).
+  - Blog categories are the post's tags (the blog has no category field); said in an ⓘ. No new column.
+- **Verification:**
+  - `php artisan test --filter=MobileAppOfficeWebsite` — 27 passed (2 new). Full suite: see the commit status line.
+  - App: `assembleDebug testDebugUnitTest` pass. On the phone (live Super Admin account, look only, nothing changed): Website shows "6টির মধ্যে 5টি ওয়েবসাইট এখন চালু" (ZamZam Gadget's main site has no domain → "সাড়া নেই"), picker on Tasneem, grid, sales cards; Products shows only Tasneem's 18 products, category "Double Jersey 2" filters to 2; Blog grouped by category (25 posts); Leads shows Tasneem's one lead with the card on top. Screenshots: `ims-app-testing/reports/shots/2026-12-13-website-redesign/`.
+  - The live server does not have this change yet: until it is deployed the phone filters by company itself (up to the server's list limit), and "running" falls back to the switched-on check plus "has a domain".
+- **Needs Bangla review:** `website_live_count`, `website_live_info`, `website_not_answering`, `website_pick`, `website_sites_running`, `web_hint_*`, `web_blog_categories_info`.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-028-034` together with the caching work below (they share `MainActivity.kt`, `Api.kt`, `Repository.kt`); not on `main`.
+
+## 2026-12-13 — IMS app: fast page transitions, in-memory SWR cache & 20s server home cache
+
+- **Reason:** Owner reported the IMS Android app felt slow and repeatedly showed loading spinners when navigating between pages and back. Investigation showed zero client-side caching / ViewModels across 144 `Loadable` screens, duplicate API calls across Home/Health/Investor/Staff views, tab state reset on `goTab()`, and uncached multi-company queries in `OfficeController::home()`.
+- **Changed:**
+  - `ims-app/app/src/main/java/com/zamzamint/ims/data/AppCache.kt`: bounded LRU Stale-While-Revalidate screen cache (15s fresh window) + short-lived shared request cache with in-flight coroutine deduplication.
+  - `ims-app/app/src/main/java/com/zamzamint/ims/data/Api.kt`: OkHttp interceptor automatically calls `AppCache.markStale()` after any successful non-GET request.
+  - `ims-app/app/src/main/java/com/zamzamint/ims/data/AppLanguage.kt` & `Repository.kt`: clears `AppCache` on language switch, sign-out, and login; caches shared hot reads (`ceoHome`, `investmentCenter`, `investorHome`, `orders` unfiltered, `salesReport`, `notifications`, `payouts`, `statement`, `myAccount`, `myKyc`, `myAgreements`, `tradeHome`).
+  - `ims-app/app/src/main/java/com/zamzamint/ims/ui/home/HomeScreens.kt` & `StaffHomeScreen.kt`: `Loadable` (all 144 call sites) and `StaffHomeScreen` render cached data immediately with silent background refresh when stale.
+  - `ims-app/app/src/main/java/com/zamzamint/ims/MainActivity.kt`: provides `LocalCacheScope` (route + args + user + sample + language) and preserves bottom-tab state (`saveState = true`, `restoreState = true`) in `goTab()`.
+  - `config/ims.php` & `app/Http/Controllers/Api/MobileApp/OfficeController.php`: 20-second server cache on `GET /api/v1/app/office/home` keyed by `(user, selected_company, sorted_open_company_ids, locale)`, with `?fresh=1` bypass.
+- **Verification:**
+  - Backend: `php artisan test --filter=MobileAppOfficeHomeEdgeTest` — 5 passed (38 assertions), including new `test_office_home_caches_per_user_and_bypasses_with_fresh_flag`.
+  - Android: `.\gradlew.bat testDebugUnitTest assembleDebug` — `BUILD SUCCESSFUL`, including new `AppCacheTest` (SWR fresh/stale/clear + in-flight deduplication + mutation invalidation).
+  - Debug APK rebuilt at `ims-app/app/build/outputs/apk/debug/app-debug.apk`.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-028-034` in one commit with the Website page redesign above (shared files `MainActivity.kt`, `Api.kt`, `Repository.kt`); not on `main`.
+
+## 2026-12-13 — IMS app: fixes from the live Super Admin test (CEO-028 … CEO-034)
 
 - **Reason:** Gemini's live A-to-Z run (`ims-app-testing/reports/2026-12-13-live-superadmin.md`) found 7 new problems; the owner pasted the summary. P1 and P2 are fixed; `CEO-033` (P3 layout) waits for the owner, per `PROMPTS.md`.
 - **Fixed (details in each file under `ims-app-testing/fixes/done/`):**

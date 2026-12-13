@@ -2047,4 +2047,24 @@
     <string name="wh_door_out">%1$d out of stock</string>
     <string name="sign_out_confirm_title">Sign out?</string>
     <string name="sign_out_confirm_body">You will need your password to sign in again.</string>
+    <!-- Website page redesign (owner, 2026-12-13) -->
+    <string name="website_live_count">%1$d of %2$d websites running now</string>
+    <string name="website_live_info">A website counts as running only when it is switched on and it answered over the internet just now (checked again every 5 minutes). To switch a website on or off, use ERP → Site → Storefront Settings on the website.</string>
+    <string name="website_not_answering">Not answering</string>
+    <string name="website_pick">Which website?</string>
+    <string name="website_sales">Website sales</string>
+    <string name="website_orders_n">%d orders</string>
+    <string name="website_selected">Selected</string>
+    <string name="website_sites_running">%1$d/%2$d running</string>
+    <string name="web_hint_products">Upload and control</string>
+    <string name="web_hint_blog">Write and publish</string>
+    <string name="web_hint_leads">Calls and follow-ups</string>
+    <string name="web_hint_gallery">Pictures of our work</string>
+    <string name="web_hint_more">Forms, stock, comments …</string>
+    <string name="categories_title">Categories</string>
+    <string name="category_none">No category</string>
+    <string name="web_blog_published">Published</string>
+    <string name="web_blog_drafts">Drafts</string>
+    <string name="web_leads_total">Leads</string>
+    <string name="web_blog_categories_info">A blog post\'s categories are its tags, as written on the post (comma between them).</string>
 </resources>

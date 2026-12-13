@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
+import com.zamzamint.ims.data.AppCache
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.AppUser
@@ -150,31 +151,72 @@ fun StaffHomeScreen(
     onOpen: (StaffArea) -> Unit,
 ) {
     val user = session.user
-    var pendingCount by remember(session.token, user.hasImsAccess) { mutableStateOf<Int?>(null) }
+    val pendingKey = remember(session.user.id, session.sample) { listOf("staffHomePending", session.user.id, session.sample) }
+    var pendingCount by remember(session.token, user.hasImsAccess) {
+        mutableStateOf(AppCache.peekScreen<Int>(pendingKey)?.value)
+    }
     var period by rememberSaveable { mutableStateOf("today") }
     var companyIndex by rememberSaveable { mutableIntStateOf(0) }
     var reportAttempt by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(session.token, user.hasImsAccess) {
         if (!user.hasImsAccess) return@LaunchedEffect
+        val hit = AppCache.peekScreen<Int>(pendingKey)
+        if (hit != null && hit.isFresh) {
+            pendingCount = hit.value
+            return@LaunchedEffect
+        }
         runCatching { loadPending() }
-            .onSuccess { pendingCount = it }
+            .onSuccess {
+                pendingCount = it
+                if (it != null) AppCache.putScreen(pendingKey, it)
+            }
             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() }
     }
 
     val showReport = user.canSeeSalesReport()
     val showOrders = user.canSeeOrders()
 
-    val report by produceState<Result<SalesReportResponse>?>(null, period, reportAttempt, session.token) {
+    val reportKey = remember(session.user.id, session.sample, period) { listOf("staffHomeReport", session.user.id, session.sample, period) }
+    val initialReport = remember(reportKey) { AppCache.peekScreen<SalesReportResponse>(reportKey) }
+    val report by produceState<Result<SalesReportResponse>?>(initialReport?.let { Result.success(it.value) }, period, reportAttempt, session.token) {
         if (!showReport) return@produceState
-        value = null
-        value = runCatching { loadReport(period) }
+        val hit = if (reportAttempt == 0) AppCache.peekScreen<SalesReportResponse>(reportKey) else null
+        if (hit != null && hit.isFresh) {
+            value = Result.success(hit.value)
+            return@produceState
+        }
+        if (hit != null) {
+            value = Result.success(hit.value)
+        } else if (reportAttempt > 0 && value?.isFailure == true) {
+            value = null
+        }
+        val fresh = runCatching { loadReport(period) }
+        if (fresh.isSuccess) {
+            AppCache.putScreen(reportKey, fresh.getOrThrow())
+            value = fresh
+        } else {
+            val isSignedOut = (fresh.exceptionOrNull() as? AppException)?.error == AppError.SignedOut
+            if (value == null || value?.isFailure == true || isSignedOut) value = fresh
+        }
     }
-    val counts by produceState<OrderCounts?>(null, session.token) {
+    val countsKey = remember(session.user.id, session.sample) { listOf("staffHomeCounts", session.user.id, session.sample) }
+    val initialCounts = remember(countsKey) { AppCache.peekScreen<OrderCounts>(countsKey) }
+    val counts by produceState<OrderCounts?>(initialCounts?.value, session.token) {
         if (!showOrders) return@produceState
-        value = runCatching { loadOrderCounts() }.onFailure { e ->
-            if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut()
-        }.getOrNull()
+        val hit = AppCache.peekScreen<OrderCounts>(countsKey)
+        if (hit != null && hit.isFresh) {
+            value = hit.value
+            return@produceState
+        }
+        runCatching { loadOrderCounts() }
+            .onSuccess {
+                AppCache.putScreen(countsKey, it)
+                value = it
+            }
+            .onFailure { e ->
+                if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut()
+            }
     }
     LaunchedEffect(report) {
         if ((report?.exceptionOrNull() as? AppException)?.error == AppError.SignedOut) onSignedOut()

@@ -42,7 +42,7 @@ class OfficeStaffSheetController extends Controller
 
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($this->scopedCompanies($request, $user) as $company) {
             $this->context->within($company, function () use ($company, $user, &$items): void {
                 $rows = StaffSheet::query()
                     ->visibleTo($user)
@@ -199,5 +199,16 @@ class OfficeStaffSheetController extends Controller
     protected function forbidden(): JsonResponse
     {
         return response()->json(['ok' => false, 'error' => 'no_permission', 'message' => __('You do not have permission to open this.')], 403);
+    }
+
+    /**
+     * The companies a list covers: every company of the person, or only `?company=` when the app's
+     * website picker chose one (owner, 2026-12-13). A company the person may not open gives an empty list.
+     */
+    protected function scopedCompanies(Request $request, \App\Models\User $user): \Illuminate\Support\Collection
+    {
+        $only = (int) $request->query('company', 0);
+
+        return $this->staffAccess->companiesFor($user)->when($only > 0, fn ($c) => $c->where('id', $only))->values();
     }
 }

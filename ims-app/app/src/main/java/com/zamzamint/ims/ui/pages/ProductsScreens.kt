@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,20 +91,50 @@ import kotlinx.coroutines.launch
  * OutreachScreens.kt (1600 px upright JPEG).
  */
 
+/** Keeps one category's rows (by id, or by name from a server that sends no id); the server filters too. */
+private fun ProductList.byCategory(c: com.zamzamint.ims.data.CategoryOption?): ProductList =
+    if (c == null) this else copy(items = items.filter { r -> r.companyId == c.companyId && (r.categoryId == c.id || (r.categoryId == null && r.categoryName == c.name)) })
+
 @Composable
 fun ProductsScreen(
     session: Session,
-    load: suspend (q: String, status: String?, lowOnly: Boolean) -> ProductList,
+    load: suspend (q: String, status: String?, lowOnly: Boolean, category: Long?) -> ProductList,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onNewProduct: () -> Unit,
     onOpenProduct: (ProductRow) -> Unit,
+    /** The categories to pick from (owner 2026-12-13): opened from the Website page, only that website's. */
+    loadCategories: suspend () -> List<com.zamzamint.ims.data.CategoryOption> = { emptyList() },
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") } // all | low | coming_soon
+    var category by remember { mutableStateOf<com.zamzamint.ims.data.CategoryOption?>(null) }
+    val categories by androidx.compose.runtime.produceState(emptyList<com.zamzamint.ims.data.CategoryOption>()) {
+        value = runCatching { loadCategories() }.getOrDefault(emptyList())
+    }
+    // Every product of the page (no filter, no search): the summary card and the category counts come from it.
+    val everything by androidx.compose.runtime.produceState<ProductList?>(null) {
+        value = runCatching { load("", null, false, null) }.getOrNull()
+    }
+    val totals = everything?.byCategory(category)
 
     PageFrame(stringResource(R.string.products_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
+            // Owner 2026-12-13: the products card (total, low stock, active) is the first thing on the page.
+            totals?.let { t ->
+                val all = t.items
+                BentoSummary(
+                    value = Money.digits(all.size.toString()),
+                    label = category?.name ?: stringResource(R.string.products_title),
+                    icon = Icons.Rounded.Inventory2,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    statsInside = true,
+                    stats = listOf(
+                        BentoStat(Money.digits(all.count { it.isLowStock }.toString()), stringResource(R.string.stat_low_stock), Icons.Rounded.WarningAmber, Pastel.Rose) { filter = "low" },
+                        BentoStat(Money.digits(all.count { it.isActive }.toString()), stringResource(R.string.stat_active), Icons.Rounded.CheckCircle, Pastel.Mint) { filter = "all" },
+                    ),
+                )
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,34 +156,42 @@ fun ProductsScreen(
 
             SoftSearchField(query, { query = it }, stringResource(R.string.order_search_product))
 
+            // Category picker: "All" + every category that has products, each with its count.
+            val counted = everything?.let { e -> categories.map { c -> c to (e.byCategory(c).items.size) }.filter { it.second > 0 } }.orEmpty()
+            if (counted.isNotEmpty()) {
+                val many = counted.map { it.first.companyId }.distinct().size > 1
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(Icons.Rounded.Category, null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                    com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.categories_title) + " · " + stringResource(R.string.web_filter_all), category == null, { category = null })
+                    counted.forEach { (c, n) ->
+                        val company = if (many) session.user.companies.firstOrNull { it.id == c.companyId }?.name else null
+                        val label = listOfNotNull(c.name, company).joinToString(" · ") + "  " + Money.digits(n.toString())
+                        com.zamzamint.ims.ui.components.SoftChip(label, category == c, { category = c })
+                    }
+                }
+            }
+
             Loadable(
                 load = {
                     load(
                         query,
                         if (filter == "coming_soon") "coming_soon" else null,
                         filter == "low",
-                    )
+                        category?.id,
+                    ).byCategory(category)
                 },
                 onSignedOut = onSignedOut,
-                reloadKey = "$query|$filter",
+                reloadKey = "$query|$filter|${category?.companyId}-${category?.id}",
             ) { data ->
                 run {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        item {
-                            BentoSummary(
-                                value = data.items.size.toString(),
-                                label = stringResource(R.string.products_title),
-                                icon = Icons.Rounded.Inventory2,
-                                modifier = Modifier.padding(top = 4.dp),
-                                stats = listOf(
-                                    BentoStat(data.items.count { it.isLowStock }.toString(), stringResource(R.string.stat_low_stock), Icons.Rounded.WarningAmber, Pastel.Rose) { filter = "low" },
-                                    BentoStat(data.items.count { it.isActive }.toString(), stringResource(R.string.stat_active), Icons.Rounded.CheckCircle, Pastel.Mint),
-                                ),
-                            )
-                        }
                         if (data.items.isEmpty()) item { SoftEmpty() }
                         items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                             SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenProduct(row) }) {

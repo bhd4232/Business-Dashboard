@@ -38,6 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
+import com.zamzamint.ims.data.AppCache
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CeoHome
@@ -95,14 +98,45 @@ import com.zamzamint.ims.ui.components.illustrationId
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Ims
 
+/** Identifies the active screen route + session + language for [Loadable]'s in-memory cache. */
+val LocalCacheScope = compositionLocalOf { "" }
+
 /**
  * Loads [load] and shows a spinner, an error with "Try again", or [content].
+ * Uses Stale-While-Revalidate via [AppCache] so returning to a visited screen renders
+ * immediately without flashing a full-screen spinner, while refreshing stale data silently.
  * A token the server no longer accepts calls [onSignedOut] (back to the sign-in screen).
  */
 @Composable
 fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any = Unit, content: @Composable (T) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    val state by produceState<Result<T>?>(null, attempt, reloadKey) { value = null; value = runCatching { load() } }
+    val currentScope = LocalCacheScope.current
+    val lockedScope = remember { currentScope }
+    val keyHash = currentCompositeKeyHash
+    val cacheKey = remember(lockedScope, keyHash, reloadKey) { listOf(lockedScope, keyHash, reloadKey) }
+    val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) }
+    val state by produceState<Result<T>?>(initialHit?.let { Result.success(it.value) }, attempt, cacheKey) {
+        val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) else null
+        if (hit != null && hit.isFresh) {
+            value = Result.success(hit.value)
+            return@produceState
+        }
+        if (hit != null) {
+            value = Result.success(hit.value)
+        } else if (attempt > 0 && value?.isFailure == true) {
+            value = null
+        }
+        val fresh = runCatching { load() }
+        if (fresh.isSuccess) {
+            AppCache.putScreen(cacheKey, fresh.getOrThrow())
+            value = fresh
+        } else {
+            val isSignedOut = (fresh.exceptionOrNull() as? AppException)?.error == AppError.SignedOut
+            if (value == null || value?.isFailure == true || isSignedOut) {
+                value = fresh
+            }
+        }
+    }
     val r = state
     val signedOut = r?.exceptionOrNull()?.let { (it as? AppException)?.error == AppError.SignedOut } == true
     LaunchedEffect(signedOut) { if (signedOut) onSignedOut() }

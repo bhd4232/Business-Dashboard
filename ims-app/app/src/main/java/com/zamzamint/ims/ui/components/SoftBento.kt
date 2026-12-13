@@ -670,11 +670,14 @@ fun BentoSummary(
     art: String? = null,
     action: (@Composable () -> Unit)? = null,
     stats: List<BentoStat> = emptyList(),
+    /** Owner 2026-12-13 (Website, Products, Leads): the small figures sit inside the lime card, not under it. */
+    statsInside: Boolean = false,
 ) {
     if (LocalFinLook.current) return FinLookSummary(value, label, icon, modifier, action, stats)
     if (LocalStaffLook.current) return StaffLookSummary(value, label, icon, modifier, action, stats)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LimeHighlightCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+          Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(value, fontSize = if (value.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -685,16 +688,45 @@ fun BentoSummary(
                     }
                 }
                 val id = illustrationId(art)
-                if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(92.dp))
+                if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(if (statsInside) 76.dp else 92.dp))
                 else PastelBadge(icon, Pastel.Lime, 56.dp)
             }
+            if (statsInside && stats.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    stats.forEach { s -> InsideStat(s, Modifier.weight(1f)) }
+                }
+            }
+          }
         }
-        if (stats.isNotEmpty()) {
+        if (stats.isNotEmpty() && !statsInside) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 stats.forEach { s ->
                     MetricTile(s.value, s.label, s.icon, s.tone, Modifier.weight(1f), inline = stats.size < 3, onClick = s.onClick)
                 }
             }
+        }
+    }
+}
+
+/** One small figure inside the lime summary card: a frosted white pill-card with a pastel icon. */
+@Composable
+private fun InsideStat(stat: BentoStat, modifier: Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.72f))
+            .border(1.dp, Color.White, shape)
+            .then(if (stat.onClick != null) Modifier.pressable(stat.onClick) else Modifier)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PastelBadge(stat.icon, stat.tone, 34.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stat.value, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stat.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ims.Ink.copy(alpha = 0.62f), maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp)
         }
     }
 }

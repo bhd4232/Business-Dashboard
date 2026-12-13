@@ -159,22 +159,30 @@ class Repository(private val context: Context) {
     /** [narrowed] false = every company (the counters of the bar and the to-do list), whatever the picker says. */
     suspend fun ceoHome(session: Session, narrowed: Boolean = false): CeoHome {
         val company = if (narrowed) CompanyFilter.selected else null
-        return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company) else call { it.ceoHome(company) }
+        return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company)
+        else cached(session, "ceoHome:${company ?: "all"}") { call { it.ceoHome(company) } }
     }
 
     suspend fun investmentCenter(session: Session): InvestmentCenter {
         // Every company together (owner 2026-12-10): no company chips here any more.
-        if (!session.sample) return call { it.investmentCenter(null) }
+        if (!session.sample) return cached(session, "investmentCenter") { call { it.investmentCenter(null) } }
         return SampleData.investmentCenter.copy(runningGroups = 2, runningProjects = 2)
     }
 
     suspend fun investorHome(session: Session): InvestorHome =
-        if (session.sample) SampleData.investorHome else call { it.investorHome() }
+        if (session.sample) SampleData.investorHome else cached(session, "investorHome") { call { it.investorHome() } }
 
     // ---- ERP Orders & Customers ----
-    suspend fun orders(session: Session, status: String?, q: String): OrderList =
-        if (session.sample) SampleData.orders(status, q)
-        else call { it.orders(status?.takeIf { it.isNotBlank() && it != "all" }, q.trim().ifBlank { null }) }
+    suspend fun orders(session: Session, status: String?, q: String): OrderList {
+        if (session.sample) return SampleData.orders(status, q)
+        val normStatus = status?.takeIf { it.isNotBlank() && it != "all" }
+        val normQ = q.trim().ifBlank { null }
+        return if (normStatus == null && normQ == null) {
+            cached(session, "orders:all") { call { it.orders(null, null) } }
+        } else {
+            call { it.orders(normStatus, normQ) }
+        }
+    }
 
     suspend fun orderCreateOptions(session: Session, companyId: Long?, q: String): OrderCreateOptions =
         if (session.sample) SampleData.orderCreateOptions(q)
@@ -268,9 +276,11 @@ class Repository(private val context: Context) {
         else call { it.suppliers(q.trim().ifBlank { null }) }.items
 
     // ---- ERP Products ----
-    suspend fun products(session: Session, q: String, status: String?, lowOnly: Boolean): ProductList =
-        if (session.sample) SampleData.products(q, status, lowOnly)
-        else call { it.products(q.trim().ifBlank { null }, status?.takeIf { it.isNotBlank() && it != "all" }, if (lowOnly) 1 else null) }
+    suspend fun products(session: Session, q: String, status: String?, lowOnly: Boolean, company: Long? = null, category: Long? = null): ProductList =
+        if (session.sample) SampleData.products(q, status, lowOnly, company, category)
+        else call { it.products(q.trim().ifBlank { null }, status?.takeIf { it.isNotBlank() && it != "all" }, if (lowOnly) 1 else null, company?.takeIf { c -> c > 0 }, category?.takeIf { c -> c > 0 }) }
+            // A server from before 2026-12-13 does not know ?company=: keep the picked website's rows here too.
+            .let { l -> if (company == null || company <= 0) l else l.copy(items = l.items.filter { r -> r.companyId == company }) }
 
     suspend fun productCategories(session: Session): ProductCategoriesResponse =
         if (session.sample) SampleData.productCategories else call { it.productCategories() }
@@ -312,7 +322,8 @@ class Repository(private val context: Context) {
 
     // ---- ERP Reports, Courier, Email/SMS & Resellers ----
     suspend fun salesReport(session: Session, period: String): SalesReportResponse =
-        if (session.sample) SampleData.salesReport(period) else call { it.salesReport(period) }
+        if (session.sample) SampleData.salesReport(period)
+        else cached(session, "salesReport:$period") { call { it.salesReport(period) } }
 
     suspend fun website(session: Session): WebsiteResponse =
         if (session.sample) SampleData.website else call { it.website() }
@@ -323,8 +334,10 @@ class Repository(private val context: Context) {
         if (session.sample) throw AppException(AppError.NoServer)
     }
 
-    suspend fun webLeads(session: Session, filter: String?, q: String): WebLeadList =
-        if (session.sample) SampleData.webLeads else call { it.webLeads(filter?.takeIf { f -> f.isNotBlank() }, q.trim().ifBlank { null }) }
+    suspend fun webLeads(session: Session, filter: String?, q: String, company: Long? = null): WebLeadList =
+        if (session.sample) SampleData.webLeads(company)
+        else call { it.webLeads(filter?.takeIf { f -> f.isNotBlank() }, q.trim().ifBlank { null }, company?.takeIf { c -> c > 0 }) }
+            .let { l -> if (company == null || company <= 0) l else l.copy(items = l.items.filter { r -> r.companyId == company }) }
 
     suspend fun webLead(session: Session, company: Long, id: Long): WebLeadDetail {
         noSample(session)
@@ -343,8 +356,8 @@ class Repository(private val context: Context) {
         noSample(session); return call { it.webLeadStatus(company, id, WebStatusRequest(status)) }
     }
 
-    suspend fun webForms(session: Session, status: String?): WebFormList =
-        if (session.sample) WebFormList() else call { it.webForms(status?.takeIf { st -> st.isNotBlank() }) }
+    suspend fun webForms(session: Session, status: String?, company: Long? = null): WebFormList =
+        if (session.sample) WebFormList() else call { it.webForms(status?.takeIf { st -> st.isNotBlank() }, company?.takeIf { c -> c > 0 }) }
 
     suspend fun webFormStatus(session: Session, company: Long, id: Long, status: String, note: String?): OkMessage {
         noSample(session); return call { it.webFormStatus(company, id, WebStatusRequest(status, note?.trim()?.ifBlank { null })) }
@@ -354,15 +367,15 @@ class Repository(private val context: Context) {
         noSample(session); return call { it.webFormConvert(company, id) }
     }
 
-    suspend fun webStock(session: Session): WebStockResponse =
-        if (session.sample) WebStockResponse() else call { it.webStock() }
+    suspend fun webStock(session: Session, company: Long? = null): WebStockResponse =
+        if (session.sample) WebStockResponse() else call { it.webStock(company?.takeIf { c -> c > 0 }) }
 
     suspend fun webStockRecord(session: Session, company: Long, body: WebStockRequest): OkMessage {
         noSample(session); return call { it.webStockRecord(company, body) }
     }
 
-    suspend fun webComments(session: Session, status: String?): WebCommentList =
-        if (session.sample) WebCommentList() else call { it.webComments(status?.takeIf { st -> st.isNotBlank() }) }
+    suspend fun webComments(session: Session, status: String?, company: Long? = null): WebCommentList =
+        if (session.sample) WebCommentList() else call { it.webComments(status?.takeIf { st -> st.isNotBlank() }, company?.takeIf { c -> c > 0 }) }
 
     suspend fun webCommentStatus(session: Session, company: Long, id: Long, status: String): OkMessage {
         noSample(session); return call { it.webCommentStatus(company, id, WebStatusRequest(status)) }
@@ -371,8 +384,10 @@ class Repository(private val context: Context) {
     suspend fun webContentTypes(session: Session): WebContentTypes =
         if (session.sample) WebContentTypes() else call { it.webContentTypes() }
 
-    suspend fun webContent(session: Session, type: String, q: String): WebContentList =
-        if (session.sample) WebContentList() else call { it.webContent(type, q.trim().ifBlank { null }) }
+    suspend fun webContent(session: Session, type: String, q: String, company: Long? = null): WebContentList =
+        if (session.sample) SampleData.webContent(type, company)
+        else call { it.webContent(type, q.trim().ifBlank { null }, company?.takeIf { c -> c > 0 }) }
+            .let { l -> if (company == null || company <= 0) l else l.copy(items = l.items.filter { r -> r["company_id"]?.toString() == company.toString() }) }
 
     suspend fun webContentItem(session: Session, type: String, company: Long, id: Long): WebContentItemResponse {
         noSample(session); return call { it.webContentItem(type, company, id) }
@@ -429,8 +444,8 @@ class Repository(private val context: Context) {
         noSample(session); return call { it.webSettingsUpdate(company, body) }
     }
 
-    suspend fun webSheets(session: Session): WebSheetList =
-        if (session.sample) WebSheetList() else call { it.webSheets() }
+    suspend fun webSheets(session: Session, company: Long? = null): WebSheetList =
+        if (session.sample) WebSheetList() else call { it.webSheets(company?.takeIf { c -> c > 0 }) }
 
     suspend fun webSheet(session: Session, company: Long, id: Long): WebSheet {
         noSample(session); return call { it.webSheet(company, id) }.sheet
@@ -775,8 +790,8 @@ class Repository(private val context: Context) {
         // An investor never sees the office's list, not even in Sample mode (INV-003).
         session.sample && session.user.role == AppRole.Office -> SampleData.notifications
         session.sample -> SampleData.investorNotifications
-        session.user.role == AppRole.Office -> call { it.officeNotifications() }.items
-        else -> call { it.investorNotifications() }.items
+        session.user.role == AppRole.Office -> cached(session, "notifications:office") { call { it.officeNotifications() }.items }
+        else -> cached(session, "notifications:investor") { call { it.investorNotifications() }.items }
     }
 
     /** Marks an office notification read (CEO-030). Sample mode keeps it on the phone only. */
@@ -799,10 +814,10 @@ class Repository(private val context: Context) {
         if (session.sample) SampleData.myProjectDetail(id) else call { it.myProject(company, id) }
 
     suspend fun payouts(session: Session): List<PayoutRow> =
-        if (session.sample) SampleData.payouts else call { it.payouts() }.items
+        if (session.sample) SampleData.payouts else cached(session, "payouts") { call { it.payouts() }.items }
 
     suspend fun statement(session: Session): List<StatementLine> =
-        if (session.sample) SampleData.statement else call { it.statement() }.items
+        if (session.sample) SampleData.statement else cached(session, "statement") { call { it.statement() }.items }
 
     suspend fun documents(session: Session): List<DocumentRow> =
         if (session.sample) SampleData.documents else call { it.documents() }.items
@@ -837,14 +852,14 @@ class Repository(private val context: Context) {
         sampleGuard(session) { call { it.replyMySupport(company, id, ReplyRequest(text)) }.message }
 
     suspend fun myAccount(session: Session): InvestorAccountDetails =
-        if (session.sample) SampleData.myAccount else call { it.myAccount() }
+        if (session.sample) SampleData.myAccount else cached(session, "myAccount") { call { it.myAccount() } }
 
     suspend fun addPaymentAccount(session: Session, body: NewPaymentAccount): String? =
         sampleGuard(session) { call { it.addPaymentAccount(body) }.message }
 
     // I11 KYC and I6 Agreements
     suspend fun myKyc(session: Session): KycList =
-        if (session.sample) SampleData.myKyc else call { it.myKyc() }
+        if (session.sample) SampleData.myKyc else cached(session, "myKyc") { call { it.myKyc() } }
 
     suspend fun sendKyc(session: Session, form: KycForm): String? = sampleGuard(session) {
         val text = "text/plain".toMediaType()
@@ -860,7 +875,7 @@ class Repository(private val context: Context) {
     }
 
     suspend fun myAgreements(session: Session): AgreementList =
-        if (session.sample) SampleData.myAgreements else call { it.myAgreements() }
+        if (session.sample) SampleData.myAgreements else cached(session, "myAgreements") { call { it.myAgreements() } }
 
     suspend fun acceptAgreement(session: Session, company: Long, id: Long): String? =
         sampleGuard(session) { call { it.acceptAgreement(company, id) }.message }
@@ -939,7 +954,8 @@ class Repository(private val context: Context) {
     // ---- Warehouse (W1–W6) ----
     // ---- Manager portal (MANAGER-PORTAL-PLAN.md) ----
     suspend fun tradeHome(session: Session, companyId: Long? = null): TradeHome =
-        if (session.sample) SampleData.tradeHome(companyId) else call { it.tradeHome(companyId) }
+        if (session.sample) SampleData.tradeHome(companyId)
+        else cached(session, "tradeHome:${companyId ?: "default"}") { call { it.tradeHome(companyId) } }
 
     // ---- Manager portal M2: Sales (challans), Dues, Stock. Sample mode reads sample lists and changes nothing.
 
@@ -1380,6 +1396,7 @@ class Repository(private val context: Context) {
     }
 
     suspend fun clear() {
+        AppCache.clear()
         CompanyFilter.selected = null
         token = null
         context.sessionStore.edit { it.clear() }
@@ -1388,11 +1405,15 @@ class Repository(private val context: Context) {
     }
 
     private suspend fun save(r: AuthResponse): Session {
+        AppCache.clear()
         token = r.token
         storeToken(r.token)
         context.sessionStore.edit { it[keyUser] = ApiFactory.json.encodeToString(AppUser.serializer(), r.user) }
         return Session(r.token, r.user)
     }
+
+    private suspend fun <T> cached(session: Session, key: String, fetch: suspend () -> T): T =
+        AppCache.getOrFetch("${session.user.role}:${session.user.id}:${AppLanguage.activeTag}:$key", fetch = fetch)
 
     private suspend fun <T> call(block: suspend (ImsApi) -> T): T {
         val a = api ?: throw AppException(AppError.NoServer)
@@ -2228,21 +2249,25 @@ object SampleData {
         SupplierRow(1, "Sample Company", "BDT", 2, "Guangzhou Electronics", null, "+86 13900000002", null, "0.00"),
     )
     private val sampleProducts = listOf(
-        ProductRow(1, "Sample Company", "BDT", 1, "Solar Table Fan", "SF-001", "Solar Fans", "950.00", "1800.00", 25, 10, false, "available", true, null),
-        ProductRow(1, "Sample Company", "BDT", 2, "Mini Quran Lamp", "MQ-002", "Gift Items", "350.00", "750.00", 3, 10, true, "available", true, null),
-        ProductRow(1, "Sample Company", "BDT", 3, "Rechargeable Blender", "RB-003", "Gadgets", "1100.00", "2100.00", 0, 5, true, "coming_soon", true, null),
+        ProductRow(1, "Sample Company", "BDT", 1, "Solar Table Fan", "SF-001", "Solar Fans", "950.00", "1800.00", 25, 10, false, "available", true, null, categoryId = 1),
+        ProductRow(1, "Sample Company", "BDT", 2, "Mini Quran Lamp", "MQ-002", "Gift Items", "350.00", "750.00", 3, 10, true, "available", true, null, categoryId = 2),
+        ProductRow(1, "Sample Company", "BDT", 3, "Rechargeable Blender", "RB-003", "Gadgets", "1100.00", "2100.00", 0, 5, true, "coming_soon", true, null, categoryId = 3),
+        ProductRow(1, "Sample Company", "BDT", 4, "Solar Wall Fan", "SF-004", "Solar Fans", "1300.00", "2400.00", 14, 5, false, "available", true, null, categoryId = 1),
+        ProductRow(2, "Second Company", "USD", 5, "Cotton Yarn 30s", "CY-030", "Yarn", "2.10", "2.80", 400, 100, false, "available", true, null, categoryId = 4),
     )
-    fun products(q: String, status: String?, lowOnly: Boolean) = ProductList(
+    fun products(q: String, status: String?, lowOnly: Boolean, company: Long? = null, category: Long? = null) = ProductList(
         canCreate = true, canUpdate = true,
         items = sampleProducts.filter { row ->
-            (status.isNullOrBlank() || status == "all" || row.status == status) &&
+            (company == null || company <= 0 || row.companyId == company) &&
+                (category == null || category <= 0 || row.categoryId == category) &&
+                (status.isNullOrBlank() || status == "all" || row.status == status) &&
                 (!lowOnly || row.isLowStock) &&
                 (q.isBlank() || row.name.contains(q, true) || (row.sku?.contains(q, true) == true))
         },
     )
     val productCategories = ProductCategoriesResponse(
-        companies = listOf(OrderCompanyOption(1, "Sample Company", "BDT")),
-        categories = listOf(CategoryOption(1, 1, "Solar Fans"), CategoryOption(1, 2, "Gift Items"), CategoryOption(1, 3, "Gadgets")),
+        companies = listOf(OrderCompanyOption(1, "Sample Company", "BDT"), OrderCompanyOption(2, "Second Company", "USD")),
+        categories = listOf(CategoryOption(1, 1, "Solar Fans"), CategoryOption(1, 2, "Gift Items"), CategoryOption(1, 3, "Gadgets"), CategoryOption(2, 4, "Yarn")),
         statuses = listOf(Choice("available", "Available"), Choice("coming_soon", "Coming Soon")),
     )
     val productDetail = ProductDetail(
@@ -2250,7 +2275,23 @@ object SampleData {
         "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
         listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
     )
-    val webLeads = WebLeadList(
+    fun webLeads(company: Long?) = WebLeadList(sampleLeads.items.filter { company == null || company <= 0 || it.companyId == company })
+    fun webContent(type: String, company: Long?): WebContentList {
+        if (type != "blog_posts") return WebContentList()
+        fun post(c: Long, co: String, id: Long, title: String, tags: String, published: Boolean) = kotlinx.serialization.json.buildJsonObject {
+            put("company_id", kotlinx.serialization.json.JsonPrimitive(c)); put("company_name", kotlinx.serialization.json.JsonPrimitive(co))
+            put("id", kotlinx.serialization.json.JsonPrimitive(id)); put("title", kotlinx.serialization.json.JsonPrimitive(title))
+            put("tags", kotlinx.serialization.json.JsonPrimitive(tags)); put("is_published", kotlinx.serialization.json.JsonPrimitive(published))
+        }
+        val all = listOf(
+            post(1, "Sample Company", 1, "How to pick a solar fan", "Solar, Guide", true),
+            post(1, "Sample Company", 2, "Eid gift ideas 2026", "Gifts", true),
+            post(1, "Sample Company", 3, "Caring for your blender", "Gadgets, Guide", false),
+            post(2, "Second Company", 4, "Yarn counts explained", "Yarn", true),
+        )
+        return WebContentList(all.filter { company == null || company <= 0 || it["company_id"].toString() == company.toString() })
+    }
+    private val sampleLeads = WebLeadList(
         listOf(
             WebLeadRow(1, "Noor Solar", 1, "Q-2026-000101", "Rahim Uddin", "01711000000", source = "website", status = "new", statusLabel = "New", interest = "Solar panel 10 kW", createdAt = "2026-12-12T09:10:00+06:00"),
             WebLeadRow(1, "Noor Solar", 2, "Q-2026-000098", "Karim Traders", "01811000000", source = "website", status = "contacted", statusLabel = "Contacted", interest = "Inverter 5 kVA", contactAttempts = 1, nextFollowUpAt = "2026-12-12T00:00:00+06:00", followUpDue = true, createdAt = "2026-12-10T15:00:00+06:00"),
@@ -2261,13 +2302,13 @@ object SampleData {
         listOf(
             CompanyWebsite(
                 1, "Sample Company", "BDT",
-                sites = listOf(WebsiteSite("nextjs", "zamzamint.com", true), WebsiteSite("store", "zamzamgadgetbd.com", true)),
+                sites = listOf(WebsiteSite("nextjs", "zamzamint.com", true, reachable = true), WebsiteSite("store", "zamzamgadgetbd.com", true, reachable = true)),
                 ordersToday = 9, ordersTodayAmount = "21400.00", pendingOrders = 5, pendingAmount = "11800.00",
             ),
             // Every company with a site is listed, not only the first (CEO-019).
             CompanyWebsite(
                 2, "Second Company", "USD",
-                sites = listOf(WebsiteSite("store", "second.example", true)),
+                sites = listOf(WebsiteSite("store", "second.example", true, reachable = false)),
                 ordersToday = 1, ordersTodayAmount = "450.00", pendingOrders = 0, pendingAmount = "0.00",
             ),
         ),

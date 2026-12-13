@@ -2047,4 +2047,24 @@
     <string name="wh_door_out">%1$dটি স্টকে নেই</string>
     <string name="sign_out_confirm_title">লগআউট করবেন?</string>
     <string name="sign_out_confirm_body">আবার ঢুকতে আপনার পাসওয়ার্ড লাগবে।</string>
+    <!-- Website page redesign (owner, 2026-12-13) -->
+    <string name="website_live_count">%2$dটির মধ্যে %1$dটি ওয়েবসাইট এখন চালু</string>
+    <string name="website_live_info">ওয়েবসাইট চালু ধরা হয় শুধু তখনই, যখন সেটা চালু করা আছে আর এইমাত্র ইন্টারনেটে সাড়া দিয়েছে (প্রতি ৫ মিনিটে আবার দেখা হয়)। ওয়েবসাইট চালু বা বন্ধ করতে ওয়েবসাইটে ERP → Site → Storefront Settings ব্যবহার করুন।</string>
+    <string name="website_not_answering">সাড়া নেই</string>
+    <string name="website_pick">কোন ওয়েবসাইট?</string>
+    <string name="website_sales">ওয়েবসাইটের বিক্রি</string>
+    <string name="website_orders_n">%dটি অর্ডার</string>
+    <string name="website_selected">বাছাই করা</string>
+    <string name="website_sites_running">%2$dটির মধ্যে %1$dটি চালু</string>
+    <string name="web_hint_products">আপলোড ও নিয়ন্ত্রণ</string>
+    <string name="web_hint_blog">লিখুন ও প্রকাশ করুন</string>
+    <string name="web_hint_leads">কল আর ফলো-আপ</string>
+    <string name="web_hint_gallery">আমাদের কাজের ছবি</string>
+    <string name="web_hint_more">ফর্ম, স্টক, মন্তব্য …</string>
+    <string name="categories_title">ক্যাটাগরি</string>
+    <string name="category_none">ক্যাটাগরি নেই</string>
+    <string name="web_blog_published">প্রকাশিত</string>
+    <string name="web_blog_drafts">খসড়া</string>
+    <string name="web_leads_total">লিড</string>
+    <string name="web_blog_categories_info">ব্লগ পোস্টের ক্যাটাগরি হলো পোস্টে লেখা ট্যাগগুলো (মাঝে কমা দিয়ে)।</string>
 </resources>

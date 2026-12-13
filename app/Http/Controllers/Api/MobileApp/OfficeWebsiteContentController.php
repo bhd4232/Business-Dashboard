@@ -136,7 +136,7 @@ class OfficeWebsiteContentController extends Controller
         $search = trim((string) $request->query('q', ''));
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($this->user($request)) as $company) {
+        foreach ($this->scopedCompanies($request, $this->user($request)) as $company) {
             $this->context->within($company, function () use ($company, $definition, $search, &$items): void {
                 $query = $definition['model']::query()
                     ->when($search !== '', fn (Builder $q) => $q->where($definition['title'], 'like', '%'.addcslashes($search, '%_\\').'%'))
@@ -619,5 +619,16 @@ class OfficeWebsiteContentController extends Controller
     protected function refused(string $message): JsonResponse
     {
         return response()->json(['ok' => false, 'error' => 'refused', 'message' => $message], 422);
+    }
+
+    /**
+     * The companies a list covers: every company of the person, or only `?company=` when the app's
+     * website picker chose one (owner, 2026-12-13). A company the person may not open gives an empty list.
+     */
+    protected function scopedCompanies(Request $request, \App\Models\User $user): \Illuminate\Support\Collection
+    {
+        $only = (int) $request->query('company', 0);
+
+        return $this->staffAccess->companiesFor($user)->when($only > 0, fn ($c) => $c->where('id', $only))->values();
     }
 }

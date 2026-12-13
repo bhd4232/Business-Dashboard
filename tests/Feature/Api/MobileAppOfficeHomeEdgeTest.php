@@ -136,6 +136,43 @@ class MobileAppOfficeHomeEdgeTest extends TestCase
         }
     }
 
+    public function test_office_home_caches_per_user_and_bypasses_with_fresh_flag(): void
+    {
+        config()->set('ims.mobile_home_cache_seconds_in_tests', 20);
+
+        $alpha = $this->company('Cache Alpha', 'BDT');
+        $beta = $this->company('Cache Beta', 'BDT');
+
+        $this->activeInvestment($alpha, 100000);
+        $this->activeInvestment($beta, 250000);
+
+        $userA = $this->staffOf([$alpha], 'manager');
+        $userB = $this->staffOf([$beta], 'manager');
+        $headersA = $this->bearer($this->tokenFor($userA));
+        $headersB = $this->bearer($this->tokenFor($userB));
+
+        // First call populates user A's cache.
+        $this->getJson('/api/v1/app/office/home', $headersA)
+            ->assertOk()
+            ->assertJsonPath('investment_pool', '100000.00');
+
+        // User B gets their own isolated cached payload, never User A's.
+        $this->getJson('/api/v1/app/office/home', $headersB)
+            ->assertOk()
+            ->assertJsonPath('investment_pool', '250000.00');
+
+        // Mutate Alpha's data: cached response still returns 100000.00 within the 20s window.
+        $this->activeInvestment($alpha, 50000);
+        $this->getJson('/api/v1/app/office/home', $headersA)
+            ->assertOk()
+            ->assertJsonPath('investment_pool', '100000.00');
+
+        // ?fresh=1 bypasses the cache and returns the updated total.
+        $this->getJson('/api/v1/app/office/home?fresh=1', $headersA)
+            ->assertOk()
+            ->assertJsonPath('investment_pool', '150000.00');
+    }
+
     // ---- Helpers -------------------------------------------------------
 
     private function activeInvestment(Company $company, float $amount): Investment

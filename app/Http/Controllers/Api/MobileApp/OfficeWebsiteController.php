@@ -12,7 +12,10 @@ use App\Services\MobileAppStaffAccess;
 use App\Services\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * O21 Website (docs/mobile-app/WEBSITE-TILE-PLAN.md): whether each company's
@@ -26,6 +29,11 @@ use Illuminate\Support\Facades\Schema;
  * - Next.js site: EnsureNextjsSiteEnabled answers 403 unless the company's
  *   Next.js settings row has "Enable Next.js site API" on
  *   (StorefrontSetting::nextjsSiteEnabled()).
+ *
+ * "Answers" (2026-12-13, owner: "6 of 6 open" was not true): a site that is
+ * switched on is also asked over the internet whether it answers. `reachable`
+ * is true / false (false too when it has no address), or null when the site is
+ * switched off; the answer is kept for five minutes so the page stays fast.
  *
  * Who may open it: the same people who may open Storefront Settings on the web
  * (User::canManageSettings()). Orders come from ReportService: website orders are
@@ -61,7 +69,7 @@ class OfficeWebsiteController extends Controller
                     'company_id' => (int) $company->getKey(),
                     'company_name' => (string) $company->name,
                     'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
-                    'sites' => self::sitesOf($company),
+                    'sites' => array_map(fn (array $site): array => $site + ['reachable' => $this->reachable($site)], self::sitesOf($company)),
                     'orders_today' => (int) (clone $today)->count(),
                     'orders_today_amount' => $this->decimal((clone $today)->sum('total_amount')),
                     'pending_orders' => (int) ($summary['storefront_pending_orders'] ?? 0),
@@ -119,6 +127,31 @@ class OfficeWebsiteController extends Controller
         }
 
         return $seen ? false : null;
+    }
+
+    /** Whether a switched-on site answers over the internet (any answer below 500 counts); null when it cannot be asked. */
+    protected function reachable(array $site): ?bool
+    {
+        $domain = trim((string) ($site['domain'] ?? ''));
+
+        if (! $site['online']) {
+            return null;
+        }
+
+        // Switched on but no address: nobody can open it, so it is not running.
+        if ($domain === '') {
+            return false;
+        }
+
+        $url = str_starts_with($domain, 'http') ? $domain : 'https://'.$domain;
+
+        return Cache::remember('mobile-app:website-answers:'.sha1($url), now()->addMinutes(5), function () use ($url): bool {
+            try {
+                return Http::timeout(4)->connectTimeout(3)->withoutRedirecting()->get($url)->status() < 500;
+            } catch (Throwable) {
+                return false;
+            }
+        });
     }
 
     protected function decimal(float|int|string $value): string

@@ -50,6 +50,7 @@ object AppLanguage {
             .putString(KEY_LANG, normalized)
             .commit()
         activeTag = normalized
+        AppCache.clear()
         Locale.setDefault(Locale.forLanguageTag(normalized))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.getSystemService(LocaleManager::class.java)?.applicationLocales =

@@ -45,15 +45,19 @@ class OfficeProductsController extends Controller
         $search = trim((string) $request->query('q', ''));
         $status = trim((string) $request->query('status', ''));
         $lowOnly = filter_var($request->query('low_stock', false), FILTER_VALIDATE_BOOLEAN);
+        $only = (int) $request->query('company', 0);
+        $category = (int) $request->query('category', 0);
         $canCreate = $user->hasPermission('inventory.create');
         $canUpdate = $user->hasPermission('inventory.update');
 
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
-            $this->context->within($company, function () use ($company, $search, $status, $lowOnly, &$items): void {
+        // ?company= and ?category= (the app's website picker and category chips, 2026-12-13).
+        foreach ($this->staffAccess->companiesFor($user)->when($only > 0, fn ($c) => $c->where('id', $only)) as $company) {
+            $this->context->within($company, function () use ($company, $search, $status, $lowOnly, $category, &$items): void {
                 $rows = Product::query()
                     ->with('category:id,name')
+                    ->when($category > 0, fn (Builder $q) => $q->where('category_id', $category))
                     ->when($status !== '' && $status !== 'all', fn (Builder $q) => $q->where('status', $status))
                     ->when($lowOnly, fn (Builder $q) => $q->whereColumn('stock', '<=', 'reorder_level'))
                     ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
@@ -73,6 +77,7 @@ class OfficeProductsController extends Controller
                         'id' => (int) $product->getKey(),
                         'name' => (string) $product->name,
                         'sku' => $product->sku,
+                        'category_id' => $product->category_id ? (int) $product->category_id : null,
                         'category_name' => $product->category?->name,
                         'cost_price' => $this->decimal($product->cost_price ?? 0),
                         'sale_price' => $this->decimal($product->sale_price ?: $product->price ?: 0),

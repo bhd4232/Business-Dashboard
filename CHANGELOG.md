@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — Website page redesigned (owner, 2026-12-13).**
+  - **"6 of 6 websites open" was not true.** A website now counts as running only when it is switched on, has an address, and answered over the internet just now (the server asks each site, keeps the answer 5 minutes). A switched-on site that does not answer, or has no domain, shows a red "Not answering". The explanation sits in the ⓘ.
+  - **Figures inside the card.** On Website, Products and Leads the small figures (today's orders / waiting; low stock / active; follow-up today / not contacted yet) now sit inside the lime card, and the Products and Leads cards are the first thing on the page.
+  - **Website picker.** "Website work" has a picker (one segment per website company, dark pill on the picked one). Products, Blog posts, Leads, Gallery and every "More website tools" page (forms, stock desk, comments, content, settings, sheets) open with only the picked website's data — products used to show every company's together.
+  - **Tools as a 2-column grid** with modern gradient icons and a short hint under each name.
+  - **Website sales** is one clear card per website company (picked one first, lime edge): today's sales big, order count pill, waiting amount, and each site with its running state.
+  - **Products by category:** category chips (only categories that have products, each with its count); the card shows the picked category.
+  - **Blog posts by category:** posts grouped by their tags (the website's categories) with chips and counts; published / drafts inside the card.
+
 ### Fixed
 
 - **IMS Android app — fixes from the 2026-12-13 live Super Admin test (`CEO-028`–`CEO-032`, `CEO-034`).**
@@ -9,10 +20,17 @@
   - **Clearer counts (`CEO-031`).** The Warehouse company chips count imports on the way (drafts are not counted any more), so "All" matches "on the way" and the Imports card. The Stock card shows "out of stock" apart from "running low". The Website card reads "Website orders today".
   - **Website (`CEO-032`).** "More website tools" opens its own page (it used to open below the fold and looked dead). The website's projects list is titled "Gallery", not "Projects".
   - **Bangla and signing out (`CEO-034`).** Changing the language no longer signs the person out: the activity is rebuilt on a language change, and the new screen had lost the sign-in token, so the next page got "signed out" and the saved sign-in was wiped. On the office side, Sign out now asks first. In Bangla the sign-in date card no longer cuts "ডিসেম্বর", and dates, counts, badges, the company count and the app version use Bangla digits. Wording: "নতুন বিনিয়োগকারী", "সেটিংস", "অ্যাপ থেকে বের হন".
+- **IMS Android app — fast page transitions and caching (2026-12-13).**
+  - **Instant Back & tab switching (in-memory Stale-While-Revalidate cache):** All `Loadable` screens (CEO, Staff, Manager, Investor) and `StaffHomeScreen` now render cached data immediately on revisit instead of flashing a full-screen loading spinner, while refreshing stale data silently in the background. Any successful write (`POST`/`PATCH`/`PUT`/`DELETE`) marks caches stale automatically; sign-out, account switch, or language switch clears all cached entries.
+  - **Shared endpoint caching & in-flight deduplication:** `Repository` deduplicates concurrent calls and reuses fresh responses across screens (`ceoHome` shared by Home + Business Health + Staff Home; `investorHome`, `statement`, `notifications`, `payouts`, `myKyc`, `myAgreements`, `myAccount`, `salesReport`, `orders`, `tradeHome`).
+  - **Bottom-tab state preservation:** `NavHostController.goTab()` preserves and restores tab state (`saveState = true`, `restoreState = true`) across tab switches.
+  - **Server-side 20s cache on `GET /api/v1/app/office/home`:** Caches the multi-company summary per user, company scope, open companies, and locale (`config('ims.mobile_home_cache_seconds', 20)`), with `?fresh=1` bypass.
 
 ### Technical Notes
 
+- Website page redesign: optional `?company=` on `GET api/v1/app/office/products` (also `?category=`), `websites/leads`, `websites/forms`, `websites/stock`, `websites/comments`, `websites/content/{type}`, `websites/sheets` (`scopedCompanies()` in each controller; a company the person may not open gives an empty list). Product rows carry `category_id`. `GET office/website` sites carry `reachable` (`OfficeWebsiteController::reachable()`: `Http` GET, 4 s timeout, no redirects, status < 500, cached 5 min; false without a domain; null when switched off). App: `BentoSummary(statsInside = true)`, `WebToolGrid`, `WebTool.routeFor()`, route `products?company={company}`, `webCompany` in `MainActivity` (also part of the screen-cache scope); the app also filters by company / category itself so it works against a server from before this change. Tests: `MobileAppOfficeWebsiteTest` (two new).
 - New app routes `POST api/v1/app/office/notifications/{notification}/read` (only the signed-in person's own notifications, others 404) and `POST api/v1/app/office/notifications/read-all`. `OfficeController::notificationText()` gives `kind = deployment-error` notifications a plain title. `OfficeGroupsController::projectMoney()` is used for the current project and every timeline bar; the list query eager-loads `invested_sum` (non-pending investments) instead of one query per project. `OfficeWarehouseController@home` adds `out_of_stock_count` (stock ≤ 0) and `running_low_count` (0 < stock ≤ re-order level); `low_stock_count` is unchanged. App: `LiveSession.repo` keeps one `Repository` per process; `NotificationReads` / `NotificationDialog` shared by the CEO and Staff lists; new route `web/more-tools`. Tests: `MobileAppApiTest::test_a_tap_marks_a_notification_read_and_server_alerts_get_a_plain_title`, `MobileAppOfficeGroupsTest`, `MobileAppWarehouseTest`.
+- App caching: new `data/AppCache.kt` (`peekScreen`/`putScreen` bounded LRU + `getOrFetch` in-flight deduplication + mutation generation counter), automatic `AppCache.markStale()` in `ApiFactory` OkHttp interceptor on successful non-GET requests, `AppCache.clear()` on `Repository.clear()` / `save()` / `AppLanguage.set()` / account switch, `LocalCacheScope` provided in `MainActivity.kt` and consumed by `Loadable` in `HomeScreens.kt`. Server: `OfficeController::home()` caches per `(user, selected_company, open_company_ids, locale)` via `config('ims.mobile_home_cache_seconds', 20)`. Tests: `AppCacheTest` (Android unit test) and `MobileAppOfficeHomeEdgeTest::test_office_home_caches_per_user_and_bypasses_with_fresh_flag`.
 
 ## [2.165.4] - 2026-12-13
 

@@ -67,7 +67,7 @@ class OfficeWebsiteStaffController extends Controller
         $search = trim((string) $request->query('q', ''));
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($this->scopedCompanies($request, $user) as $company) {
             $this->context->within($company, function () use ($company, $status, $filter, $source, $search, &$items): void {
                 $rows = Lead::query()
                     ->when(array_key_exists($status, Lead::STATUSES), fn (Builder $q) => $q->where('status', $status))
@@ -206,7 +206,7 @@ class OfficeWebsiteStaffController extends Controller
         $canManage = $user->hasPermission('crm.manage');
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($this->scopedCompanies($request, $user) as $company) {
             $this->context->within($company, function () use ($company, $status, $canManage, &$items): void {
                 $rows = FormLead::query()
                     ->listed()
@@ -306,7 +306,7 @@ class OfficeWebsiteStaffController extends Controller
         $desk = app(StockDeskService::class);
         $companies = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($this->scopedCompanies($request, $user) as $company) {
             $companies[] = $this->context->within($company, function () use ($company, $desk, $user, $data): array {
                 $ledger = $desk->ledgerQuery($data['from'] ?? null, $data['to'] ?? null, $data['type'] ?? null, $user);
                 $rows = (clone $ledger)->with('product:id,name,unit')->limit(self::LIST_LIMIT)->get();
@@ -376,7 +376,7 @@ class OfficeWebsiteStaffController extends Controller
         $status = trim((string) $request->query('status', ''));
         $items = [];
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
+        foreach ($this->scopedCompanies($request, $user) as $company) {
             $this->context->within($company, function () use ($company, $status, &$items): void {
                 $rows = StorefrontBlogComment::query()
                     ->with('post:id,title,slug')
@@ -526,5 +526,16 @@ class OfficeWebsiteStaffController extends Controller
     protected function decimal(float|int|string $value): string
     {
         return number_format((float) $value, 2, '.', '');
+    }
+
+    /**
+     * The companies a list covers: every company of the person, or only `?company=` when the app's
+     * website picker chose one (owner, 2026-12-13). A company the person may not open gives an empty list.
+     */
+    protected function scopedCompanies(Request $request, \App\Models\User $user): \Illuminate\Support\Collection
+    {
+        $only = (int) $request->query('company', 0);
+
+        return $this->staffAccess->companiesFor($user)->when($only > 0, fn ($c) => $c->where('id', $only))->values();
     }
 }

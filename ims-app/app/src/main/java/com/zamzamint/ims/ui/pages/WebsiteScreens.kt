@@ -1,27 +1,45 @@
 package com.zamzamint.ims.ui.pages
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.CompanyWebsite
 import com.zamzamint.ims.data.Money
@@ -37,12 +55,19 @@ import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 
 /**
- * O21 Website (docs/mobile-app/WEBSITE-TILE-PLAN.md): which websites are open, company by
- * company, and today's website orders. Read only: switching a site stays on the web.
+ * O21 Website (docs/mobile-app/WEBSITE-TILE-PLAN.md), redesigned by the owner on 2026-12-13:
+ * 1. the lime card on top says how many websites are running *now* (switched on and answering,
+ *    `WebsiteSite.live`), with today's orders and the waiting ones inside it;
+ * 2. "Website work" has a website picker: every tool opened from here (products, blog, leads,
+ *    gallery and the more-tools pages) shows only the picked website's company;
+ * 3. the tools are a two-column grid of icon tiles;
+ * 4. each website's sales are a clear card, the picked one first.
+ * Read only: switching a site stays on the web (said in the ⓘ).
  */
 @Composable
 fun WebsiteScreen(
@@ -53,23 +78,29 @@ fun WebsiteScreen(
     tools: List<WebTool> = emptyList(),
     onOpenTool: (WebTool) -> Unit = {},
     onMoreTools: (() -> Unit)? = null,
+    selected: Long = 0L,
+    onSelect: (Long) -> Unit = {},
 ) {
     // The overview needs settings.manage; website staff without it still get their tools (step 4).
     val overview = if (session.user.hasPermission("settings.manage")) load else null
-    PageFrame(stringResource(R.string.tile_website), session, onBack, art = "ill_website_store") {
+    PageFrame(stringResource(R.string.tile_website), session, onBack, art = "ill_website_store", info = stringResource(R.string.website_live_info)) {
         if (overview == null) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (tools.isEmpty()) EmptyBento(stringResource(R.string.website_none), "ill_website_store")
-                WebToolList(tools, onOpenTool, onMoreTools)
+                WebToolGrid(tools, onOpenTool, onMoreTools)
                 Spacer(Modifier.height(pageBottom()))
             }
             return@PageFrame
         }
         Loadable(load = overview, onSignedOut = onSignedOut) { data ->
-            val sites = data.companies.flatMap { it.sites }
+            val withSites = data.companies.filter { it.sites.isNotEmpty() }
+            val sites = withSites.flatMap { it.sites }
+            // The picker always has a website chosen; the first one until the person picks.
+            val picked = withSites.firstOrNull { it.companyId == selected } ?: withSites.firstOrNull()
+            LaunchedEffect(picked?.companyId) { picked?.let { if (it.companyId != selected) onSelect(it.companyId) } }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -77,40 +108,205 @@ fun WebsiteScreen(
                 if (sites.isEmpty()) {
                     EmptyBento(stringResource(R.string.website_none), "ill_website_store")
                 } else {
-                    val open = sites.count { it.online }
-                    // One currency per company: the summary tiles add up orders (counts), never money.
+                    val live = sites.count { it.live }
+                    // Orders are counts, so they may be added up; money never is (one currency per company).
                     BentoSummary(
-                        value = stringResource(if (open > 0) R.string.online else R.string.offline),
-                        label = stringResource(R.string.website_open_count, open, sites.size),
+                        value = stringResource(if (live > 0) R.string.online else R.string.offline),
+                        label = stringResource(R.string.website_live_count, live, sites.size),
                         icon = Icons.Rounded.Storefront,
+                        statsInside = true,
                         stats = listOf(
                             BentoStat(Money.digits(data.companies.sumOf { it.ordersToday }.toString()), stringResource(R.string.website_orders_today), Icons.Rounded.ShoppingBag, Pastel.Mint),
                             BentoStat(Money.digits(data.companies.sumOf { it.pendingOrders }.toString()), stringResource(R.string.website_pending), Icons.Rounded.HourglassTop, Pastel.Amber),
                         ),
                     )
                 }
-                WebToolList(tools, onOpenTool, onMoreTools)
-                data.companies.filter { it.sites.isNotEmpty() }.forEach { co -> CompanyWebsiteCard(co) }
-                Text(
-                    stringResource(R.string.website_switch_on_web),
-                    style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+                if (tools.isNotEmpty()) {
+                    SoftSection(stringResource(R.string.web_work))
+                    if (withSites.size > 1) SitePicker(withSites, picked?.companyId, onSelect)
+                    picked?.let { SiteStrip(it) }
+                    WebToolGrid(tools, onOpenTool, onMoreTools, withTitle = false)
+                }
+                if (withSites.isNotEmpty()) {
+                    SoftSection(stringResource(R.string.website_sales))
+                    val ordered = listOfNotNull(picked) + withSites.filter { it.companyId != picked?.companyId }
+                    ordered.forEach { co -> SalesCard(co, isPicked = co.companyId == picked?.companyId && withSites.size > 1) }
+                }
                 Spacer(Modifier.height(pageBottom()))
             }
         }
     }
 }
 
+// ================================================================ website picker
+
+/** A frosted capsule with one segment per website (company); the picked one is a dark pill with lime text. */
 @Composable
-private fun CompanyWebsiteCard(co: CompanyWebsite) {
-    SoftSection(co.companyName)
-    BentoCard(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            co.sites.forEach { SiteRow(it) }
-            Line(stringResource(R.string.website_orders_today), co.ordersToday.toString())
-            Line(stringResource(R.string.website_today_amount), Money.full(co.ordersTodayAmount, co.currency))
-            Line(stringResource(R.string.website_pending), "${co.pendingOrders} · ${Money.full(co.pendingAmount, co.currency)}")
+private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect: (Long) -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.website_pick), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted, modifier = Modifier.padding(start = 6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, shape, ambientColor = Color(0x223B5200), spotColor = Color(0x1A3B5200))
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF6F8F2))))
+                .border(1.dp, Color.White, shape)
+                .padding(5.dp),
+        ) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                companies.forEach { co ->
+                    val on = co.companyId == picked
+                    val bg by animateColorAsState(if (on) Ims.Ink else Color.Transparent, label = "site-bg")
+                    val fg by animateColorAsState(if (on) Ims.Lime else Ims.Ink, label = "site-fg")
+                    Row(
+                        Modifier
+                            .heightIn(min = 46.dp)
+                            .clip(CircleShape)
+                            .background(bg)
+                            .pressable { onSelect(co.companyId) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val anyLive = co.sites.any { it.live }
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (anyLive) Color(0xFF3CC46B) else Ims.Red))
+                        Spacer(Modifier.width(8.dp))
+                        Text(co.companyName, color = fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Under the picker: the picked company's websites as small chips (domain + whether it is running). */
+@Composable
+private fun SiteStrip(co: CompanyWebsite) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        co.sites.forEach { site ->
+            val shape = CircleShape
+            Row(
+                Modifier.clip(shape).background(Color.White).border(1.dp, Color(0xFFE9ECE4), shape).padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (site.type == "nextjs") Icons.Rounded.Language else Icons.Rounded.Storefront, null, tint = Ims.TextMuted, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(site.domain ?: stringResource(R.string.website_no_domain), fontSize = 13.sp, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(siteColor(site)))
+            }
+        }
+    }
+}
+
+private fun siteColor(site: WebsiteSite): Color = when {
+    site.live -> Color(0xFF3CC46B)
+    site.online -> Ims.Red // switched on but not answering
+    else -> Color(0xFFB4B9B0)
+}
+
+// ================================================================ tools grid
+
+/** The website tools as a two-column grid of icon tiles (owner 2026-12-13); "More" is the last tile. */
+@Composable
+internal fun WebToolGrid(tools: List<WebTool>, onOpen: (WebTool) -> Unit, onMore: (() -> Unit)?, withTitle: Boolean = true) {
+    if (tools.isEmpty()) return
+    val main = tools.filter { it.main }
+    val hasMore = tools.any { !it.main }
+    if (withTitle) SoftSection(stringResource(R.string.web_work))
+    data class Cell(val icon: ImageVector, val tone: Pastel, val title: String, val hint: String, val onClick: () -> Unit)
+    val cells = main.map { tool -> Cell(tool.icon, tool.tone, stringResource(tool.title), stringResource(tool.hint)) { onOpen(tool) } } +
+        if (hasMore && onMore != null) listOf(Cell(Icons.Rounded.GridView, Pastel.Neutral, stringResource(R.string.web_more), stringResource(R.string.web_hint_more), onMore)) else emptyList()
+    cells.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pair.forEach { c -> ToolTile(c.icon, c.tone, c.title, c.hint, Modifier.weight(1f), c.onClick) }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ToolTile(icon: ImageVector, tone: Pastel, title: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
+    BentoCard(modifier.heightIn(min = 138.dp), onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            GradientIcon(icon, tone)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFF3F5EF)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.NorthEast, null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
+        Text(hint, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+    }
+}
+
+/** A modern squircle icon: soft two-tone gradient of the tile's pastel, white rim, coloured glow. */
+@Composable
+private fun GradientIcon(icon: ImageVector, tone: Pastel) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier
+            .size(50.dp)
+            .shadow(10.dp, shape, ambientColor = tone.fg.copy(alpha = 0.45f), spotColor = tone.fg.copy(alpha = 0.35f))
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color.White, tone.bg, tone.fg.copy(alpha = 0.28f))))
+            .border(1.5.dp, Color.White, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tone.fg, modifier = Modifier.size(25.dp))
+    }
+}
+
+// ================================================================ sales per website
+
+@Composable
+private fun SalesCard(co: CompanyWebsite, isPicked: Boolean) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(if (isPicked) Modifier.border(2.dp, Ims.Lime, shape) else Modifier) {
+        BentoCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(co.companyName, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (isPicked) {
+                        StatusPill(stringResource(R.string.website_selected), PillTone.Lime, compact = true)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    val live = co.sites.count { it.live }
+                    StatusPill(stringResource(R.string.website_sites_running, live, co.sites.size), if (live == co.sites.size) PillTone.Lime else if (live == 0) PillTone.Red else PillTone.Amber, dot = true, compact = true)
+                }
+                // The big figure: today's website sales, with the order count beside it.
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.website_today_amount), fontSize = 13.sp, color = Ims.TextMuted, fontWeight = FontWeight.SemiBold)
+                        Text(Money.full(co.ordersTodayAmount, co.currency), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        Modifier.clip(CircleShape).background(Brush.verticalGradient(listOf(Ims.LimeBright, Ims.Lime))).padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        Text(stringResource(R.string.website_orders_n, co.ordersToday), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ims.Ink)
+                    }
+                }
+                SalesFigure(
+                    Icons.Rounded.HourglassTop, Pastel.Amber, Money.full(co.pendingAmount, co.currency),
+                    stringResource(R.string.website_pending) + " · " + stringResource(R.string.website_orders_n, co.pendingOrders), Modifier.fillMaxWidth(),
+                )
+                co.sites.forEach { SiteRow(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SalesFigure(icon: ImageVector, tone: Pastel, value: String, label: String, modifier: Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(modifier.clip(shape).background(tone.bg.copy(alpha = 0.55f)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        PastelBadge(icon, tone, 34.dp)
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(value, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, fontSize = 11.sp, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 13.sp)
         }
     }
 }
@@ -118,16 +314,21 @@ private fun CompanyWebsiteCard(co: CompanyWebsite) {
 @Composable
 private fun SiteRow(site: WebsiteSite) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PastelBadge(if (site.type == "nextjs") Icons.Rounded.Language else Icons.Rounded.Storefront, if (site.online) Pastel.Lime else Pastel.Neutral, size = 40.dp)
-        Spacer(Modifier.width(12.dp))
+        PastelBadge(if (site.type == "nextjs") Icons.Rounded.Language else Icons.Rounded.Storefront, if (site.live) Pastel.Lime else if (site.online) Pastel.Rose else Pastel.Neutral, size = 36.dp)
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(if (site.type == "nextjs") R.string.website_nextjs else R.string.website_store),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink,
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Muted(site.domain ?: stringResource(R.string.website_no_domain))
+            Muted(site.domain ?: stringResource(R.string.website_no_domain), maxLines = 1)
         }
-        StatusPill(stringResource(if (site.online) R.string.online else R.string.offline), if (site.online) PillTone.Lime else PillTone.Neutral, dot = true, compact = true)
+        val (text, tone) = when {
+            site.live -> stringResource(R.string.online) to PillTone.Lime
+            site.online -> stringResource(R.string.website_not_answering) to PillTone.Red
+            else -> stringResource(R.string.offline) to PillTone.Neutral
+        }
+        StatusPill(text, tone, dot = true, compact = true)
     }
 }

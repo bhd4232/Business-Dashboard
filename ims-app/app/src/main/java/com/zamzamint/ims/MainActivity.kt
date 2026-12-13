@@ -56,6 +56,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.zamzamint.ims.data.AppCache
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.AppUser
 import com.zamzamint.ims.data.NotificationRow
@@ -77,6 +79,7 @@ import com.zamzamint.ims.ui.home.CeoHomeScreen
 import com.zamzamint.ims.ui.home.ComingSoonScreen
 import com.zamzamint.ims.ui.home.InvestmentArea
 import com.zamzamint.ims.ui.home.InvestmentCenterScreen
+import com.zamzamint.ims.ui.home.LocalCacheScope
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
@@ -510,6 +513,9 @@ fun ImsApp() {
         myPhoto = if (s == null || s.sample) null else runCatching { repo.profilePhoto(s)?.asImageBitmap() }.getOrNull()
     }
     var officeMode by remember { mutableStateOf(LiveSession.officeMode) }
+    // The website picked on the Website page (owner 2026-12-13): every website tool opened from there
+    // shows only that website's company. 0 = every company (no picker, e.g. staff without the overview).
+    var webCompany by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0L) }
     SideEffect {
         LiveSession.session = session
         LiveSession.officeMode = officeMode
@@ -522,6 +528,9 @@ fun ImsApp() {
 
     // One login screen for everyone; Super Admin lands on 3D Command Center, other staff on Staff ERP, investors on Portal.
     fun open(s: Session) {
+        if (session?.user?.id != s.user.id || session?.user?.role != s.user.role || session?.sample != s.sample) {
+            AppCache.clear()
+        }
         session = s
         pending = 0
         unread = 0
@@ -683,6 +692,16 @@ fun ImsApp() {
         InvestorAnalytics(repo.investorHome(s), payouts.await(), lines.await())
     }
 
+    // webCompany: the website picked on the Website page decides what the web/* lists hold (2026-12-13).
+    val cacheScope = remember(entry, session?.user?.id, session?.user?.role, session?.sample, AppLanguage.activeTag, webCompany) {
+        val args = entry?.arguments
+        val argPart = args?.keySet()?.sorted()?.joinToString("&") { k ->
+            @Suppress("DEPRECATION")
+            "$k=${args.get(k)}"
+        }.orEmpty()
+        "${session?.user?.role}:${session?.user?.id}:${session?.sample}:${AppLanguage.activeTag}:${entry?.destination?.route.orEmpty()}:$argPart:web=$webCompany"
+    }
+
     FinTheme(enabled = investor) {
     Scaffold(
         containerColor = if (investor) Fin.Page else Ims.Background,
@@ -692,7 +711,11 @@ fun ImsApp() {
             }
         },
     ) { inner ->
-      CompositionLocalProvider(LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp, LocalFinLook provides investor) {
+      CompositionLocalProvider(
+          LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp,
+          LocalFinLook provides investor,
+          LocalCacheScope provides cacheScope,
+      ) {
       Box(Modifier.fillMaxSize()) {
         StaffLookProvider(staffLook) {
         // Tab to tab is instant: the default cross-fade drew both pages on top of each other (INV-010).
@@ -1352,12 +1375,17 @@ fun ImsApp() {
                 }
                 SuppliersScreen(s, load = { q -> repo.suppliers(s, q) }, onSignedOut = ::signedOut, onBack = back)
             }
-            composable(Routes.Products) {
+            composable(
+                "${Routes.Products}?company={company}",
+                arguments = listOf(navArgument("company") { type = NavType.LongType; defaultValue = 0L }),
+            ) { e ->
                 val s = session ?: return@composable
+                // Opened from the Website page: only the picked website's products, with its categories.
+                val pcompany = e.arguments?.getLong("company") ?: 0L
                 if (officeMode == OfficeMode.Staff) {
                     StaffProductsScreen(
                         s,
-                        load = { q, status, low -> repo.products(s, q, status, low) },
+                        load = { q, status, low -> repo.products(s, q, status, low, pcompany) },
                         onSignedOut = ::signedOut,
                         onBack = back,
                         onNewProduct = { nav.navigate(Routes.ProductCreate) },
@@ -1367,7 +1395,8 @@ fun ImsApp() {
                 }
                 ProductsScreen(
                     s,
-                    load = { q, status, low -> repo.products(s, q, status, low) },
+                    load = { q, status, low, category -> repo.products(s, q, status, low, pcompany, category) },
+                    loadCategories = { repo.productCategories(s).categories.filter { pcompany <= 0 || it.companyId == pcompany } },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onNewProduct = { nav.navigate(Routes.ProductCreate) },
@@ -1418,17 +1447,18 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 WebsiteScreen(
                     s, load = { repo.website(s) }, onSignedOut = ::signedOut, onBack = back,
-                    tools = WebTool.forUser(s.user), onOpenTool = { nav.navigate(it.route) },
+                    tools = WebTool.forUser(s.user), onOpenTool = { nav.navigate(it.routeFor(webCompany)) },
+                    selected = webCompany, onSelect = { webCompany = it },
                     onMoreTools = { nav.navigate(Routes.WebMoreTools) },
                 )
             }
             composable(Routes.WebMoreTools) {
                 val s = session ?: return@composable
-                WebMoreToolsScreen(s, WebTool.forUser(s.user), onOpen = { nav.navigate(it.route) }, onBack = back)
+                WebMoreToolsScreen(s, WebTool.forUser(s.user), onOpen = { nav.navigate(it.routeFor(webCompany)) }, onBack = back)
             }
             composable(Routes.WebLeads) {
                 val s = session ?: return@composable
-                WebLeadsScreen(s, load = { filter, q -> repo.webLeads(s, filter, q) }, onSignedOut = ::signedOut, onBack = back) { lead ->
+                WebLeadsScreen(s, load = { filter, q -> repo.webLeads(s, filter, q, webCompany) }, onSignedOut = ::signedOut, onBack = back) { lead ->
                     nav.navigate("web/leads/${lead.companyId}/${lead.id}")
                 }
             }
@@ -1449,7 +1479,7 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 WebFormsScreen(
                     s,
-                    load = { status -> repo.webForms(s, status) },
+                    load = { status -> repo.webForms(s, status, webCompany) },
                     setStatus = { f, status, note -> repo.webFormStatus(s, f.companyId, f.id, status, note) },
                     convert = { f -> repo.webFormConvert(s, f.companyId, f.id) },
                     onSignedOut = ::signedOut,
@@ -1460,7 +1490,7 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 WebStockScreen(
                     s,
-                    load = { repo.webStock(s) },
+                    load = { repo.webStock(s, webCompany) },
                     findProducts = { q -> repo.products(s, q, null, false).items },
                     record = { company, body -> repo.webStockRecord(s, company, body) },
                     onSignedOut = ::signedOut,
@@ -1471,7 +1501,7 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 WebCommentsScreen(
                     s,
-                    load = { status -> repo.webComments(s, status) },
+                    load = { status -> repo.webComments(s, status, webCompany) },
                     setStatus = { c, status -> repo.webCommentStatus(s, c.companyId, c.id, status) },
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -1489,7 +1519,7 @@ fun ImsApp() {
                 WebContentListScreen(
                     s, type,
                     loadTypes = { repo.webContentTypes(s) },
-                    load = { q -> repo.webContent(s, type, q) },
+                    load = { q -> repo.webContent(s, type, q, webCompany) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpen = { company, id -> nav.navigate("web/content/$type/$company/$id") },
@@ -1526,13 +1556,14 @@ fun ImsApp() {
                     save = { company, body -> repo.webSettingsSave(s, company, body) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    initialCompany = webCompany.takeIf { it > 0 },
                 )
             }
             composable(Routes.WebSheets) {
                 val s = session ?: return@composable
                 WebSheetsScreen(
                     s,
-                    load = { repo.webSheets(s) },
+                    load = { repo.webSheets(s, webCompany) },
                     create = { company, body -> repo.webSheetCreate(s, company, body) },
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -2223,12 +2254,13 @@ private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
     InvestorDest.Account -> navigate(Routes.MyAccount)
 }
 
-/** Switches to a tab: one copy of each tab, Home at the bottom of the stack, so Back from a tab goes Home. */
+/** Switches to a tab: one copy of each tab, Home at the bottom of the stack, preserving tab state. */
 private fun NavHostController.goTab(route: String, home: String) {
     if (currentDestination?.route == route) return
     navigate(route) {
-        popUpTo(home) { inclusive = route == home }
+        popUpTo(home) { saveState = true }
         launchSingleTop = true
+        restoreState = true
     }
 }
 

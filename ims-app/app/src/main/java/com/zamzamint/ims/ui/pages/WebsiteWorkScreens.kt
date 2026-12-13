@@ -145,12 +145,12 @@ import kotlinx.serialization.json.put
  * The website tools, each shown only to someone with the web's permission for it. The owner's three main ones
  * (2026-12-12: products, blog posts, the leads / contact messages, and the gallery) come first; the rest sit under "More".
  */
-enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel, val main: Boolean = false) {
-    Products("products", R.string.web_products, Icons.Rounded.Inventory2, Pastel.Mint, main = true),
-    Blog("web/content/blog_posts", R.string.web_blog, Icons.Rounded.Article, Pastel.Lavender, main = true),
-    Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Lime, main = true),
+enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel, val main: Boolean = false, val hint: Int = R.string.web_hint_more) {
+    Products("products", R.string.web_products, Icons.Rounded.Inventory2, Pastel.Mint, main = true, hint = R.string.web_hint_products),
+    Blog("web/content/blog_posts", R.string.web_blog, Icons.Rounded.Article, Pastel.Lavender, main = true, hint = R.string.web_hint_blog),
+    Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Sky, main = true, hint = R.string.web_hint_leads),
     // Tasneem's gallery of installations is kept as Projects in the ERP (tasneem-mapping.md): one picture or video each.
-    Gallery("web/content/projects", R.string.web_gallery, Icons.Rounded.PhotoLibrary, Pastel.Peach, main = true),
+    Gallery("web/content/projects", R.string.web_gallery, Icons.Rounded.PhotoLibrary, Pastel.Peach, main = true, hint = R.string.web_hint_gallery),
     Forms("web/forms", R.string.web_forms, Icons.Rounded.EditNote, Pastel.Peach),
     Stock("web/stock", R.string.web_stock, Icons.Rounded.Inventory2, Pastel.Mint),
     Comments("web/comments", R.string.web_comments, Icons.Rounded.Comment, Pastel.Sky),
@@ -166,35 +166,11 @@ enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val
         Sheets -> user.hasPermission("sheets.use")
     }
 
+    /** Products is a shared page: opened from the Website page it carries the picked website (company). */
+    fun routeFor(company: Long): String = if (this == Products && company > 0) "$route?company=$company" else route
+
     companion object {
         fun forUser(user: AppUser?): List<WebTool> = if (user == null) emptyList() else entries.filter { it.allowed(user) }
-    }
-}
-
-@Composable
-internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit, onMore: (() -> Unit)? = null) {
-    if (tools.isEmpty()) return
-    val main = tools.filter { it.main }
-    val more = tools.filterNot { it.main }
-    var showMore by remember { mutableStateOf(false) }
-    if (main.isNotEmpty()) {
-        SoftSection(stringResource(R.string.web_work))
-        main.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
-    }
-    if (more.isNotEmpty()) {
-        // CEO-032: "More" opens its own page. Opening the list in place put the tools below the
-        // fold, behind the bottom bar, so the tap looked dead.
-        if (onMore != null) {
-            SoftListRow(icon = Icons.Rounded.MoreHoriz, tone = Pastel.Neutral, title = stringResource(R.string.web_more), onClick = onMore)
-            return
-        }
-        SoftListRow(
-            icon = Icons.Rounded.MoreHoriz,
-            tone = Pastel.Neutral,
-            title = stringResource(if (showMore) R.string.web_more_hide else R.string.web_more),
-            onClick = { showMore = !showMore },
-        )
-        if (showMore) more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
     }
 }
 
@@ -324,6 +300,23 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
     var applied by remember { mutableStateOf("") }
     PageFrame(stringResource(R.string.web_leads), session, onBack, info = stringResource(R.string.web_leads_info)) {
         Column(Modifier.fillMaxSize()) {
+            // Owner 2026-12-13: the leads card (total, follow-up today, not contacted yet) is the first thing on the page.
+            // Counted from the whole list (no filter, no search), so it stays the same while the chips change.
+            val summary by produceState<WebLeadList?>(null) { value = runCatching { load("", "") }.getOrNull() }
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                summary?.let { all ->
+                    BentoSummary(
+                        value = Money.digits(all.items.size.toString()),
+                        label = stringResource(R.string.web_leads_total),
+                        icon = Icons.Rounded.ContactPhone,
+                        statsInside = true,
+                        stats = listOf(
+                            BentoStat(Money.digits(all.items.count { it.followUpDue }.toString()), stringResource(R.string.web_filter_follow_up_due), Icons.Rounded.CalendarMonth, Pastel.Amber) { filter = "follow_up_due" },
+                            BentoStat(Money.digits(all.items.count { it.lastContactedAt == null && it.status in setOf("new", "contacted", "quoted") }.toString()), stringResource(R.string.web_filter_not_contacted), Icons.Rounded.Warning, Pastel.Peach) { filter = "not_contacted" },
+                        ),
+                    )
+                }
+            }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftSearchField(query, { query = it; if (it.isBlank() || it.length >= 3) applied = it }, stringResource(R.string.web_leads_search))
                 OptionChips(
@@ -336,17 +329,7 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
                 ) { filter = it }
             }
             Loadable({ load(filter, applied) }, onSignedOut, reloadKey = filter + "|" + applied) { list ->
-                CardList(list.items, header = {
-                    BentoSummary(
-                        value = list.items.size.toString(),
-                        label = stringResource(R.string.web_leads_shown),
-                        icon = Icons.Rounded.ContactPhone,
-                        stats = listOf(
-                            BentoStat(list.items.count { it.followUpDue }.toString(), stringResource(R.string.web_filter_follow_up_due), Icons.Rounded.CalendarMonth, Pastel.Amber),
-                            BentoStat(list.items.count { it.lastContactedAt == null && it.status == "new" }.toString(), stringResource(R.string.web_filter_not_contacted), Icons.Rounded.Warning, Pastel.Peach),
-                        ),
-                    )
-                }) { lead ->
+                CardList(list.items) { lead ->
                     RowCard(onClick = { onOpen(lead) }) {
                         Title(lead.name.ifBlank { lead.phone.orEmpty() })
                         Muted(listOfNotNull(lead.reference, lead.interest, lead.companyName.takeIf { it.isNotBlank() }).joinToString(" · "))
@@ -854,20 +837,90 @@ fun WebContentListScreen(
                 SoftSearchField(query, { query = it; if (it.isBlank() || it.length >= 2) applied = it }, stringResource(R.string.web_search))
             }
             Loadable({ load(applied) }, onSignedOut, reloadKey = applied) { list ->
-                CardList(list.items) { item ->
-                    RowCard(onClick = { onOpen(item.long("company_id"), item.long("id")) }) {
-                        Title(item.text("title"))
-                        val bits = buildList {
-                            add(item.text("company_name"))
-                            if (item.containsKey("status")) add(item.text("status"))
-                            if (item.containsKey("is_active") && !item.flag("is_active")) add("⏸")
-                            if (item.containsKey("is_published") && !item.flag("is_published")) add("✎")
-                        }.filter { it.isNotBlank() }
-                        Muted(bits.joinToString(" · "), maxLines = 1)
-                    }
+                if (type == "blog_posts") {
+                    BlogByCategory(list.items) { item -> onOpen(item.long("company_id"), item.long("id")) }
+                    return@Loadable
                 }
+                CardList(list.items) { item -> ContentRow(item) { onOpen(item.long("company_id"), item.long("id")) } }
             }
         }
+    }
+}
+
+@Composable
+private fun ContentRow(item: JsonObject, onClick: () -> Unit) {
+    RowCard(onClick = onClick) {
+        Title(item.text("title"))
+        val bits = buildList {
+            add(item.text("company_name"))
+            if (item.containsKey("status")) add(item.text("status"))
+            if (item.containsKey("is_active") && !item.flag("is_active")) add("⏸")
+            if (item.containsKey("is_published") && !item.flag("is_published")) add("✎")
+        }.filter { it.isNotBlank() }
+        Muted(bits.joinToString(" · "), maxLines = 1)
+    }
+}
+
+/** A post's categories: its tags as written on the post (comma separated), as the website shows them. */
+private fun blogCategories(item: JsonObject): List<String> =
+    item.text("tags").split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+/**
+ * Blog posts organised by category (owner 2026-12-13): a summary card (published / drafts inside),
+ * category chips with counts, and — on "All" — one group per category. A post with two
+ * categories shows in both groups; a post without one is under "No category".
+ */
+@Composable
+private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit) {
+    val none = stringResource(R.string.category_none)
+    val groups = remember(items) {
+        val map = linkedMapOf<String, MutableList<JsonObject>>()
+        items.forEach { post -> blogCategories(post).ifEmpty { listOf(none) }.forEach { c -> map.getOrPut(c) { mutableListOf() }.add(post) } }
+        map.entries.sortedWith(compareBy({ it.key == none }, { -it.value.size }, { it.key.lowercase() }))
+    }
+    var picked by remember(items) { mutableStateOf<String?>(null) }
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            BentoSummary(
+                value = Money.digits(items.size.toString()),
+                label = stringResource(R.string.web_blog),
+                icon = Icons.Rounded.Article,
+                modifier = Modifier.padding(top = 4.dp),
+                statsInside = true,
+                stats = listOf(
+                    BentoStat(Money.digits(items.count { it.flag("is_published") }.toString()), stringResource(R.string.web_blog_published), Icons.Rounded.Article, Pastel.Mint),
+                    BentoStat(Money.digits(items.count { !it.flag("is_published") }.toString()), stringResource(R.string.web_blog_drafts), Icons.Rounded.EditNote, Pastel.Amber),
+                ),
+            )
+        }
+        if (groups.isNotEmpty()) item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.categories_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.web_blog_categories_info), stringResource(R.string.categories_title), 34.dp)
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SoftChip("${stringResource(R.string.web_filter_all)} · ${Money.digits(items.size.toString())}", picked == null, { picked = null })
+                groups.forEach { (name, posts) -> SoftChip("$name · ${Money.digits(posts.size.toString())}", picked == name, { picked = name }) }
+            }
+        }
+        if (items.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_empty_box") }
+        val shown = if (picked == null) groups else groups.filter { it.key == picked }
+        shown.forEach { (name, posts) ->
+            item(key = "h-$name") {
+                Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PastelBadge(Icons.Rounded.Article, if (name == none) Pastel.Neutral else Pastel.Lavender, 30.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    StatusPill(Money.digits(posts.size.toString()), PillTone.Neutral, compact = true)
+                }
+            }
+            posts.forEach { post -> item(key = "p-$name-${post.long("company_id")}-${post.long("id")}") { ContentRow(post) { onOpen(post) } } }
+        }
+        item { Spacer(Modifier.height(pageBottom())) }
     }
 }
 
@@ -1221,9 +1274,10 @@ fun WebSettingsScreen(
     save: suspend (Long, JsonObject) -> WebSettingsResponse,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    initialCompany: Long? = null,
 ) {
     val companies = session.user.companies
-    var companyId by remember { mutableStateOf(companies.firstOrNull()?.id) }
+    var companyId by remember { mutableStateOf(companies.firstOrNull { it.id == initialCompany }?.id ?: companies.firstOrNull()?.id) }
     var reload by remember { mutableIntStateOf(0) }
     val actor = rememberActor(onSignedOut) { reload++ }
 
