@@ -2083,4 +2083,6 @@
     <string name="docs_tab_company">কোম্পানি · %1$d</string>
     <string name="docs_papers_count">%1$dটি কাগজ</string>
     <string name="investor_papers_title">%1$s-এর কাগজপত্র</string>
+    <string name="stock_open_product">বিস্তারিত</string>
+    <string name="website_change">বদলান</string>
 </resources>

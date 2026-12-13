@@ -1,6 +1,21 @@
 # Update Notes
 
-## 2026-12-13 (latest) — IMS app: Website page redesign (owner, Bangla)
+## 2026-12-13 (latest) — IMS app: website switch button, stock rows open the product (owner, Bangla)
+
+- **Reason:** owner checked the combined build (website redesign + `claude/beautiful-ptolemy-ancqd7`): (1) the website picker should be a toggle button that changes the website, not tabs; (2) products in Warehouse → Stock could not be opened — there was no product details page from there.
+- **Changed:**
+  - `ims-app/.../ui/pages/WebsiteScreens.kt`: `SitePicker` is one lime card (initials badge, website name, domains) with a dark "Change" pill; it opens a bottom sheet listing every website company with its running count, the picked one ticked. `SiteBadge` added.
+  - `ims-app/.../ui/pages/InventoryScreens.kt`: `InventoryScreen(onOpenProduct)`; `StockCard` is tappable, with a chevron and a "Details" button. `MainActivity.kt` wires it to the existing product page `products/{company}/{id}` from Warehouse → Stock and from Stock & godowns.
+  - Strings `stock_open_product`, `website_change` in `values` and `values-bn`.
+- **Branch:** built on top of the merge of `feature/ims-app-ceo-028-034` and `claude/beautiful-ptolemy-ancqd7` (the Warehouse stock page comes from the latter). Merge conflicts: strings and notes kept from both sides; `SoftBento.kt` (`BentoSummary(statsInside)`) and the Investment overview chips in `GroupScreens.kt` taken from `claude/beautiful-ptolemy-ancqd7` hunk by hunk (its compact version of the same in-card figures).
+- **Verification:**
+  - `./gradlew.bat assembleDebug` passes. On the phone (sample data, the live sign-in had expired): the Website "Change" button opens the sheet and switching to another company works; Warehouse → Stock → "Details" opens Solar Table Fan's detail page.
+  - Full `php artisan test` on `feature/ims-app-ceo-028-034`: 5997 passed, 17 failed, 7 skipped (failures include `SesTrackingTest` ErrorExceptions; the list is being checked against `main`).
+- **Needs Bangla review:** `stock_open_product`, `website_change`.
+
+Commit status: committed and pushed on `feature/ims-app-website-switch-stock-details`; not on `main`.
+
+## 2026-12-13 — IMS app: Website page redesign (owner, Bangla)
 
 - **Reason:** the owner listed the Website section's mistakes step by step: products of every company shown together; "6 of 6 websites open" not true; today's orders / waiting under the card instead of inside it; per-website sales hard to read; tools as a plain list; no way to pick a website; no categories for products or blog posts; the leads and products figures under their cards.
 - **Changed:**
@@ -51,7 +66,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-028-034` in one comm
 - **Needs Bangla review:** `notif_mark_all_read` (সব পড়া হয়েছে), `notif_open_page`, `sign_out_confirm_*`, `wh_door_out`, `wh_company_running_count`, `web_gallery_title`, `website_orders_today`, and the two server strings ("Server alert for the tech team" …).
 
 Commit status: committed and pushed on `feature/ims-app-ceo-028-034` (not on `main`). The live screenshots `ims-app-testing/reports/shots/2026-12-13-live-superadmin/` are left uncommitted for the owner to decide (real-account pictures, blurred by the tester).
-## 2026-12-13 (latest) — IMS app: Warehouse one company at a time, compact Investment Center, papers per investor
+## 2026-12-13 — IMS app: Warehouse one company at a time, compact Investment Center, papers per investor
 
 - **Reason:** owner (Bangla, with a screenshot of the investor page) asked for: the Purchasing "in transit" card smaller with its three figures inside; no "All" tab on the Warehouse but one beautiful company button, the chosen company highlighted, and no second company choice on the inner pages; on Stock, low stock and godowns inside the card and categories under the search bar; the investor page's overlapping address row fixed; Papers shown nicely per investor; the Investment Center's money overview compact and first, Groups/Investors under the timeline, the Running tiles removed and the status tabs given icons and counts.
 - **Important files:**

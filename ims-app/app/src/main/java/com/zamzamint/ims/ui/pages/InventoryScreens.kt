@@ -107,6 +107,8 @@ fun InventoryScreen(
     // Opened from the CEO Warehouse (owner 2026-12-13): the company is already chosen there, so the
     // page shows only that company and no Purchases / Suppliers switch on top.
     fromWarehouse: Boolean = false,
+    /** Tapping a product opens its detail page (owner 2026-12-13: stock rows went nowhere). Null = not tappable. */
+    onOpenProduct: ((StockRow) -> Unit)? = null,
 ) {
     var warehouseId by remember { mutableStateOf<Long?>(null) }
     var lowOnly by remember { mutableStateOf(false) }
@@ -195,6 +197,7 @@ fun InventoryScreen(
                                     canTransfer = row.canUpdate && companyWarehouses.size >= 2,
                                     onAdjust = { adjustTarget = row },
                                     onTransfer = { transferTarget = row },
+                                    onOpen = onOpenProduct?.let { open -> { open(row) } },
                                 )
                             }
                             item { Spacer(Modifier.height(pageBottom())) }
@@ -269,8 +272,8 @@ private fun WarehousePickRow(name: String, selected: Boolean, onClick: () -> Uni
 }
 
 @Composable
-private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit) {
-    SoftSurface(modifier = Modifier.fillMaxWidth()) {
+private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit, onOpen: (() -> Unit)? = null) {
+    SoftSurface(modifier = Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.pressable(onOpen) else Modifier)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -285,11 +288,16 @@ private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit,
                     stringResource(R.string.order_stock_left, row.stock),
                     if (row.isLowStock) PillTone.Red else PillTone.Lime,
                 )
+                if (onOpen != null) {
+                    Spacer(Modifier.width(6.dp))
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, contentDescription = stringResource(R.string.stock_open_product), tint = Ims.TextMuted)
+                }
             }
-            if (row.canUpdate) {
+            if (row.canUpdate || onOpen != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TintPillButton(stringResource(R.string.stock_adjust_btn), onAdjust, tone = Pastel.Sky)
-                    if (canTransfer) {
+                    if (onOpen != null) TintPillButton(stringResource(R.string.stock_open_product), onOpen, tone = Pastel.Lime)
+                    if (row.canUpdate) TintPillButton(stringResource(R.string.stock_adjust_btn), onAdjust, tone = Pastel.Sky)
+                    if (row.canUpdate && canTransfer) {
                         TintPillButton(stringResource(R.string.stock_transfer_btn), onTransfer, tone = Pastel.Sky)
                     }
                 }

@@ -1334,6 +1334,7 @@ fun ImsApp() {
                     onBack = back,
                     onPurchases = { nav.navigate(Routes.Purchases) },
                     onSuppliers = { nav.navigate(Routes.Suppliers) },
+                    onOpenProduct = { row -> nav.navigate("products/${row.companyId}/${row.id}") },
                 )
             }
             composable(Routes.Purchases) {
@@ -2088,6 +2089,7 @@ fun ImsApp() {
                     onPurchases = { nav.navigate(Routes.Purchases) },
                     onSuppliers = { nav.navigate(Routes.Suppliers) },
                     fromWarehouse = true,
+                    onOpenProduct = { row -> nav.navigate("products/${row.companyId}/${row.id}") },
                 )
             }
             composable(Routes.WarehousePurchasing, arguments = whCompanyArg) { e ->

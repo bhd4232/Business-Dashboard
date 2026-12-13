@@ -2,6 +2,9 @@
 
 ### Changed
 
+- **IMS Android app — website switch button and stock product details (owner, 2026-12-13).**
+  - **Website switch:** under "Website work" the row of website tabs is now one card with the picked website and a dark "Change" button; tapping it opens a sheet with every website (running count and domains), the picked one ticked.
+  - **Stock → product details:** on Warehouse → Stock and on Stock & godowns, tapping a product (or its new "Details" button) opens the product's detail page; before, the rows went nowhere.
 - **IMS Android app — Website page redesigned (owner, 2026-12-13).**
   - **"6 of 6 websites open" was not true.** A website now counts as running only when it is switched on, has an address, and answered over the internet just now (the server asks each site, keeps the answer 5 minutes). A switched-on site that does not answer, or has no domain, shows a red "Not answering". The explanation sits in the ⓘ.
   - **Figures inside the card.** On Website, Products and Leads the small figures (today's orders / waiting; low stock / active; follow-up today / not contacted yet) now sit inside the lime card, and the Products and Leads cards are the first thing on the page.
