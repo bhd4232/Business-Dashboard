@@ -174,6 +174,12 @@ Every business rule below comes directly from the existing Laravel ERP & Trade P
   - Mail: "Save to an import" next to an incoming PDF / JPG / PNG (`POST …/attachments/from-email`; needs `crm.view`, the mailbox, and `purchasing.update`).
   - Web: purchase page "Upload paper" + "Import papers" card; Trade Portal LC page "Upload scan" + "Uploaded papers" (LC scans and the purchase's papers).
   - Not built: recording the TT payment itself from the app (money forms stay on the website: Supplier Payments). The app uploads only the TT copy.
+- **Completed on `claude/tender-volta-lo31ln` (2026-12-13, import papers):**
+  - New purchase: PI number, factory price (USD) and HS code per item, freight (USD), country of origin; PI details dialog for older imports (`POST …/pi-details`).
+  - PI as PDF and Word (`documents/pi?format=docx`), with E-mail (phone's mail app, account chosen there) and Share, on the bought and factory-pickup steps; E-mail also on CI / PL.
+  - Bank request letter (LC / TT; NCC Bank, Al-Arafah Islami Bank or typed bank) as PDF or Word (`POST …/bank-letter`), wording from the owner's samples, branch / account / margin remembered per bank.
+  - LC / TT copy guard (`BankCopyCheck`); leaving factory pickup needs the copy (`needs_bank_copy`).
+  - Calendar date picker (`WhDateField`) on every Warehouse date field.
 - **Remaining / Future Phase 2 Work:**
   - Local vs. International purchase split.
   - On-device sample-mode screenshots once the Android phone is reconnected over USB.

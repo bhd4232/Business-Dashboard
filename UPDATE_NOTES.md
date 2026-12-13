@@ -1,6 +1,24 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Investor portal: password set by staff, but the phone number would not sign in
+## 2026-12-13 (latest) — IMS app Warehouse: PI with USD prices, bank request letter (LC / TT), checked LC / TT copies, e-mail, calendar dates
+
+- **Reason:** the owner checked the Warehouse and found the papers unusable: a PI made from the app showed USD 0.00 (the form never asked the USD price, PI number or HS code), there was no request letter to the bank, any file was accepted as the LC / TT copy, papers could not be e-mailed, and dates had to be typed. The owner sent the company's LC and TT request letters (Al-Arafah Islami Bank, PI CBMA-HK-12122026, USD 16,323) and a swift / TT advice as samples.
+- **What changed:**
+  - `app/Ims/Warehouse/BankRequestLetter.php` + `resources/views/purchases/documents/bank-letter.blade.php`: LC or TT letter in the samples' wording; bank = NCC Bank, Al-Arafah Islami Bank or typed; PDF or Word; choices kept in `purchases.bank_letter` (migration `2026_12_13_100000_add_bank_letter_to_purchases.php`).
+  - `app/Ims/Warehouse/ProformaInvoiceDocx.php`: PI as Word. `app/Ims/Warehouse/BankCopyCheck.php`: LC / TT copy guard, called from `ImportPapers`.
+  - `ImportJourneyActions` (pi-details, bank-letter, docx, `needs_bank_copy`, `email_drafts`, factory-pickup rule, step papers), `OfficeWarehouseController` (new purchase PI fields, routes), `routes/api.php`.
+  - App: `ui/pages/WarehouseScreens.kt` (`WhDateField`, PI fields in the new purchase, `PiDetailsDialog`, `BankLetterDialog`, PDF / Word / E-mail / Share buttons, "upload the copy first"), `data/Api.kt`, `data/Repository.kt`, `MainActivity.kt`, strings in `values` + `values-bn`.
+  - Composer: `phpoffice/phpword`, `smalot/pdfparser`.
+  - Docs: `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (owner decision), `docs/mobile-app/WAREHOUSE-PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`.
+- **E-mail:** done with the phone's own mail app (the person picks the account there). No server mail setting or environment variable is needed, so nothing goes to the VPS agent for this.
+- **Photos of LC / TT copies** are read only when Smart Scan (Settings → Integrations → Smart Scan) is set up for the company; without it a photo is refused and the bank's PDF is asked for.
+- **Not done here:** the web purchase page's own Advance button keeps working without the LC / TT copy; the Manager portal's app screens do not show the letter / Word buttons yet (the server rule is shared). The app was not built or tried on a phone in this session (no Android SDK in the container); the Kotlin was reviewed by hand.
+- **Verification:** `php artisan test --filter="MobileAppImportPapersTest|MobileAppWarehouse|MobileAppManagerImports|TradeLcFile|InfoTip"` all passed; `TranslationParityTest` and `ImsAppStringsParityTest` pass. Full suite: 6023 passed, 2 skipped.
+- **Needs Bangla review:** none known; new app and server strings were written in simple Bangla.
+
+Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `main`). Full suite before commit: 6023 passed, 2 skipped.
+
+## 2026-12-13 — Investor portal: password set by staff, but the phone number would not sign in
 
 - **Reason:** the owner reported that an investor added in IMS, with a password set from the admin/office page, could not sign in with their number and that password.
 - **Root cause:** the portal sign-in (`investor_portal_accounts`) keeps its own copy of the phone. Editing the phone on the investor record did not change it, and "Set a portal password" found the account by investor id and saved the password on the account that still had the old number. Sign-in looks up by phone, so the real number was refused (web portal and IMS app alike). Reproduced in a test before the fix.

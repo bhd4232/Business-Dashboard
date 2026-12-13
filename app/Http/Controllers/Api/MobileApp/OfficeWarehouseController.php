@@ -489,8 +489,12 @@ class OfficeWarehouseController extends Controller
                     'port_of_loading' => ['nullable', 'string', 'max:255'],
                     'port_of_discharge' => ['nullable', 'string', 'max:255'],
                     'lc_number' => ['nullable', 'string', 'max:255'],
+                    'pi_number' => ['nullable', 'string', 'max:255'],
+                    'pi_date' => ['nullable', 'date'],
+                    'freight_usd' => ['nullable', 'numeric', 'min:0'],
                     'note' => ['nullable', 'string', 'max:2000'],
                     'items' => ['required', 'array', 'min:1', 'max:50'],
+                    'items.*.hs_code' => ['nullable', 'string', 'max:50'],
                     'items.*.product_id' => ['required', 'integer'],
                     'items.*.quantity' => ['required', 'integer', 'min:1'],
                     'items.*.unit_cost' => ['required', 'numeric', 'min:0'],
@@ -538,6 +542,7 @@ class OfficeWarehouseController extends Controller
                     'fob_unit_price_usd' => isset($row['fob_unit_price_usd']) && $row['fob_unit_price_usd'] !== ''
                         ? round((float) $row['fob_unit_price_usd'], 2)
                         : null,
+                    'hs_code' => filled($row['hs_code'] ?? null) ? trim((string) $row['hs_code']) : ($product->hs_code ?: null),
                 ];
             }
 
@@ -558,6 +563,9 @@ class OfficeWarehouseController extends Controller
                     'port_of_loading' => filled($data['port_of_loading'] ?? null) ? trim((string) $data['port_of_loading']) : null,
                     'port_of_discharge' => filled($data['port_of_discharge'] ?? null) ? trim((string) $data['port_of_discharge']) : null,
                     'lc_number' => filled($data['lc_number'] ?? null) ? trim((string) $data['lc_number']) : null,
+                    'pi_number' => filled($data['pi_number'] ?? null) ? trim((string) $data['pi_number']) : null,
+                    'pi_date' => filled($data['pi_number'] ?? null) ? ($data['pi_date'] ?? $data['purchase_date']) : null,
+                    'freight_usd' => isset($data['freight_usd']) && $data['freight_usd'] !== '' ? round((float) $data['freight_usd'], 2) : null,
                     'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 ];
 
@@ -611,7 +619,7 @@ class OfficeWarehouseController extends Controller
             return $this->notFound();
         }
 
-        return $this->inStaffCompany($request, $company, 'purchasing.view', fn (Company $company): Response => $this->journey->document($company, $purchase, $type));
+        return $this->inStaffCompany($request, $company, 'purchasing.view', fn (Company $company): Response => $this->journey->document($company, $purchase, $type, (string) $request->query('format', 'pdf')));
     }
 
     // ------------------------------------------------------------------ New supplier / product from the purchase form
@@ -678,6 +686,18 @@ class OfficeWarehouseController extends Controller
     }
 
     /** LC or TT, into the purchase's own "Payment Method" field (ImportJourneyActions::paymentTerms()). */
+    /** The PI's own details (owner 2026-12-13): PI no. and date, USD price and HS code of each item. */
+    public function importPiDetails(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company, User $user): JsonResponse => $this->journey->piDetails($request, $company, $user, $purchase, ImportPermissions::office()));
+    }
+
+    /** The bank request letter (LC opening or TT payment) as PDF or Word. */
+    public function importBankLetter(Request $request, int $company, int $purchase): Response
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company): Response => $this->journey->bankLetter($request, $purchase));
+    }
+
     public function importPaymentTerms(Request $request, int $company, int $purchase): JsonResponse
     {
         return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company, User $user): JsonResponse => $this->journey->paymentTerms($request, $company, $user, $purchase, ImportPermissions::office()));
@@ -732,11 +752,15 @@ class OfficeWarehouseController extends Controller
                 return $this->notFound();
             }
 
-            $this->storeJourneyPaper(
-                $company, $user, $record, (string) ($data['kind'] ?? PurchaseAttachment::KIND_FACTORY_DOCUMENTS),
-                Str::limit((string) $file->filename, 240, ''), (string) ($file->mime ?: 'application/octet-stream'),
-                $ext, $bytes, null, (int) $file->getKey(),
-            );
+            try {
+                $this->storeJourneyPaper(
+                    $company, $user, $record, (string) ($data['kind'] ?? PurchaseAttachment::KIND_FACTORY_DOCUMENTS),
+                    Str::limit((string) $file->filename, 240, ''), (string) ($file->mime ?: 'application/octet-stream'),
+                    $ext, $bytes, null, (int) $file->getKey(),
+                );
+            } catch (ValidationException $exception) {
+                return $this->refused(collect($exception->errors())->flatten()->first() ?? __('The paper could not be saved.'));
+            }
 
             return response()->json([
                 'ok' => true,

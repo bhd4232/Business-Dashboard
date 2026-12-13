@@ -245,7 +245,7 @@ class MobileAppManagerImportsTest extends TestCase
             ->assertJsonPath('next_status.key', 'china_purchased')
             ->assertJsonPath('lc_file.id', $file->id)
             ->assertJsonPath('total_steps', 8)
-            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'lc_copy', 'tt_copy']);
+            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'bank_letter', 'lc_copy', 'tt_copy']);
 
         // A wrong step is refused with the workflow's reason.
         $this->postJson("{$base}/advance", ['status' => 'received'], $this->headers)->assertStatus(422)->assertJsonPath('error', 'refused');
@@ -255,9 +255,13 @@ class MobileAppManagerImportsTest extends TestCase
         $this->postJson("{$base}/transport-mode", ['transport_mode' => 'sea'], $this->headers)->assertOk();
         $this->postJson("{$base}/payment-terms", ['route' => 'lc'], $this->headers)->assertOk()->assertJsonPath('payment_method_summary', '100% LC at Sight');
 
-        foreach (['china_purchased', 'factory_pickup', 'china_port_shipped'] as $step) {
+        foreach (['china_purchased', 'factory_pickup'] as $step) {
             $this->postJson("{$base}/advance", ['status' => $step, 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', $step);
         }
+        // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
+        $this->postJson("{$base}/advance", ['status' => 'china_port_shipped'], $this->headers)->assertStatus(422);
+        $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', $this->bankPdf('MT700 Documentary Credit Beneficiary: HENGLI')), 'kind' => 'lc_copy'], $this->headers)->assertCreated();
+        $this->postJson("{$base}/advance", ['status' => 'china_port_shipped', 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', 'china_port_shipped');
         // One tap moved the LC stage, the shipment and the container (ImportTrackerSync).
         $this->assertSame('on_vessel', $file->fresh()->stage);
         $this->assertSame('in_transit', $shipment->fresh()->status);
@@ -349,10 +353,10 @@ class MobileAppManagerImportsTest extends TestCase
         $scanId = (int) $this->post("{$base}/scans", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', '%PDF-1.4 lc'), 'label' => 'LC copy'], $this->headers)
             ->assertCreated()->assertJsonPath('attachments.0.label', 'LC copy')->json('attachments.0.id');
         $this->assertSame('%PDF-1.4 lc', $this->get("{$base}/scans/{$scanId}", $this->headers)->assertOk()->getContent());
-        $paperId = (int) $this->post("/api/v1/app/office/trade/imports/{$id}/{$purchase->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('tt.pdf', '%PDF-1.4 tt'), 'kind' => 'tt_copy'], $this->headers)
+        $paperId = (int) $this->post("/api/v1/app/office/trade/imports/{$id}/{$purchase->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('tt.pdf', $ttBytes = $this->bankPdf('SWIFT pacs.008 Creditor: HENGLI')), 'kind' => 'tt_copy'], $this->headers)
             ->assertCreated()->json('attachments.0.id');
         $this->getJson($base, $this->headers)->assertOk()->assertJsonPath('purchase_papers.0.id', $paperId);
-        $this->assertSame('%PDF-1.4 tt', $this->get("{$base}/purchase-papers/{$paperId}", $this->headers)->assertOk()->getContent());
+        $this->assertSame($ttBytes, $this->get("{$base}/purchase-papers/{$paperId}", $this->headers)->assertOk()->getContent());
 
         // Serial numbers on the LC file: never more than the purchase's quantity, never twice.
         $machineId = (int) $created->json('serial_items.0.product_id');
@@ -514,5 +518,11 @@ class MobileAppManagerImportsTest extends TestCase
     private function bearer(string $token): array
     {
         return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /** A small PDF with real text on it, like the bank's papers. */
+    private function bankPdf(string $text): string
+    {
+        return \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>'.e($text).'</p>')->output();
     }
 }

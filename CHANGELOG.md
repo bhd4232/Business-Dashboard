@@ -1,11 +1,26 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS app Warehouse — the import's papers, done properly (owner request 2026-12-13).**
+  - **PI with real USD amounts:** the new-purchase form now asks the factory's PI number, the factory price in USD and the HS code of each item, freight (USD) and country of origin. Until now a PI made from the app came out as USD 0.00 because these were never asked. Existing imports get a **PI details** button on the journey to add them.
+  - **PI as PDF and Word (.docx)**, each with **E-mail** and **Share** buttons, on the "bought" and "factory pickup" steps.
+  - **Request letter to the bank** made from the PI, in the wording of the owner's two sample letters: "Request for Opening Letter of Credit" (LC, with margin %) or "Request for Processing TT Payment" (TT). The bank is chosen when the letter is made: **NCC Bank**, **Al-Arafah Islami Bank**, or **any other bank typed by hand**. Printed on the company letterhead with the signature, as **PDF or Word**, with E-mail and Share. The branch, account and margin used with a bank are remembered for the next letter to that bank.
+  - **E-mail button** next to the PI, CI, PL and the bank letter: the phone's own mail app opens with the paper attached and the text written; the person picks the account (Gmail, Outlook …) and the address there. No server mail settings are needed.
+  - **LC / TT copy is checked before it is accepted:** the bank's copy must read like one (TT: SWIFT, MT103, pacs.008, UETR …; LC: Documentary Credit, Letter of Credit, MT700 …) and name this import (the supplier, the PI number or the PI amount in USD). A wrong or unrelated file is refused with the reason; a right one is saved with "Found on it: …". PDFs are read directly; photos are read by the company's Smart Scan model when it is set up (otherwise a photo is refused and the bank's PDF is asked for). Factory documents and other papers are not checked.
+  - **The LC / TT copy is asked for when the goods leave the factory:** at the factory pickup step the next step stays closed until the bank's LC or TT copy is saved; the app shows "Upload now".
+  - **Dates are picked on a calendar** everywhere in the Warehouse (purchase date, PI date, ETD, ETA, LC date, letter date) instead of being typed.
+
 ### Fixed
 
 - **Investor could not sign in with their phone number after staff set a portal password (2026-12-13).** The portal sign-in (`InvestorPortalAccount`) kept the phone number it was made with. When the phone on the investor's or channel partner's record was changed later, "Set a portal password" (and "Invite") put the new password on the account that still had the old number, so the person's real number plus the new password was refused on the portal and in the IMS app. Now editing the phone on the record moves the sign-in to the new number at once, and setting a password or sending an invite also moves an account left on an old number. If the new number already signs in for someone else, nothing is taken over and staff see "This phone number already signs in to the portal for someone else."
 
 ### Technical Notes
 
+- New `App\Ims\Warehouse\BankRequestLetter` (LC / TT letter, PDF view `purchases/documents/bank-letter.blade.php`, Word via `phpoffice/phpword`), `ProformaInvoiceDocx` (PI as Word), `BankCopyCheck` (LC / TT copy guard, PDF text via `smalot/pdfparser`, photos via the Smart Scan vision model). New composer packages: `phpoffice/phpword` ^1.4, `smalot/pdfparser` ^2.15.
+- New column `purchases.bank_letter` (json, the letter's last choices). New endpoints `POST /api/v1/app/office/warehouse/imports/{company}/{purchase}/pi-details` and `…/bank-letter` (`purchasing.update`); `…/documents/pi?format=docx`; `importStore` takes `pi_number`, `pi_date`, `freight_usd`, `items.*.hs_code`. The import detail adds `needs_bank_copy`, `bank_letter`, `pi_number`, `pi_date`, `freight_usd`, `pi_total_usd`, `email_drafts`, and each item's `fob_unit_price_usd` / `hs_code`.
+- `ImportPapers::storePurchasePaper()` runs `BankCopyCheck` for `lc_copy` / `tt_copy` (app, web purchase page and save-from-mail alike). `ImportJourneyActions::advance()` refuses leaving `factory_pickup` without an LC / TT copy (CEO Warehouse and Manager portal, which share it); the web purchase page's own Advance button is unchanged.
+- Tests: new `tests/Feature/Api/MobileAppImportPapersTest.php`; `MobileAppWarehouseJourneyTest` and `MobileAppManagerImportsTest` updated for the step papers, the factory-pickup rule and the checked copies.
 - `InvestorPortalAccountService::followPhoneChange()` (called from `Investor` / `ChannelPartner` `updated` when `phone` changed; audit `investor_portal.phone_changed`) and `claimAccount()` now align the account's phone with the holder's normalized phone, refusing a number another account of the same company uses. Tests: two new cases in `tests/Feature/InvestorPortalTest.php`.
 
 ## [2.165.4] - 2026-12-13

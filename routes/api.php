@@ -291,6 +291,8 @@ Route::prefix('v1/app')
             Route::post('warehouse/imports/{company}/{purchase}/logistics', [MobileAppOfficeWarehouseController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::get('warehouse/imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeWarehouseController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl']);
             Route::post('warehouse/imports/{company}/{purchase}/transport-mode', [MobileAppOfficeWarehouseController::class, 'importTransportMode'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::post('warehouse/imports/{company}/{purchase}/pi-details', [MobileAppOfficeWarehouseController::class, 'importPiDetails'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::post('warehouse/imports/{company}/{purchase}/bank-letter', [MobileAppOfficeWarehouseController::class, 'importBankLetter'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::post('warehouse/imports/{company}/{purchase}/payment-terms', [MobileAppOfficeWarehouseController::class, 'importPaymentTerms'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::post('warehouse/imports/{company}/{purchase}/attachments', [MobileAppOfficeWarehouseController::class, 'importAttachmentUpload'])->whereNumber(['company', 'purchase'])->middleware('throttle:20,1');
             Route::post('warehouse/imports/{company}/{purchase}/attachments/from-email', [MobileAppOfficeWarehouseController::class, 'importAttachmentFromEmail'])->whereNumber(['company', 'purchase'])->middleware('throttle:20,1');

@@ -1192,8 +1192,14 @@ class Repository(private val context: Context) {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
         else call { it.updateWarehouseImportLogistics(company, id, body) }
 
-    suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String): File =
-        savePdfResponse(session, "purchase-$id-$type.pdf") { it.downloadImportDocument(company, id, type) }
+    suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String, format: String = "pdf"): File =
+        savePdfResponse(session, "purchase-$id-$type.$format") { it.downloadImportDocument(company, id, type, format) }
+
+    suspend fun saveImportPiDetails(session: Session, company: Long, id: Long, body: PiDetailsRequest): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.saveImportPiDetails(company, id, body) }
+
+    suspend fun downloadBankLetter(session: Session, company: Long, id: Long, body: BankLetterRequest): File =
+        savePdfResponse(session, "bank-letter-$id.${body.format}") { it.downloadBankLetter(company, id, body) }
 
     // ---- Import journey (owner 2026-12-10): sea / air, LC or TT, papers, new supplier / item ----
     private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))

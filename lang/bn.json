@@ -10768,5 +10768,20 @@
     "Trustpilot": "Trustpilot",
     "A product can have at most :count gallery pictures. Remove one first.": "একটি পণ্যে সর্বোচ্চ :countটি গ্যালারি ছবি রাখা যায়। আগে একটি সরিয়ে ফেলুন।",
     "Please confirm the code we sent you first.": "আগে আপনার কাছে পাঠানো কোডটি নিশ্চিত করুন।",
-    "phone": "ফোন"
+    "phone": "ফোন",
+    "A photo can be checked only when Smart Scan is set up (Settings → Integrations → Smart Scan). Upload the bank's PDF instead.": "ছবি যাচাই করা যায় কেবল Smart Scan চালু থাকলে (সেটিংস → ইন্টিগ্রেশন → Smart Scan)। এর বদলে ব্যাংকের PDF দিন।",
+    "Add the USD price of each item first (PI details).": "আগে প্রতিটি পণ্যের USD দাম দিন (PI-এর তথ্য)।",
+    "PI :number": "PI :number",
+    "PI details saved.": "PI-এর তথ্য সেভ হয়েছে।",
+    "Paper checked and saved. Found on it: :facts.": "কাগজ যাচাই করে সেভ হয়েছে। এতে পাওয়া গেছে: :facts।",
+    "Please check the PI details.": "PI-এর তথ্যগুলো দেখে নিন।",
+    "Please check the letter fields.": "চিঠির ঘরগুলো দেখে নিন।",
+    "The letter could not be made.": "চিঠি তৈরি করা যায়নি।",
+    "This :paper does not name this import: none of the supplier name, the PI number or the PI amount was found on it. Check that it is the paper of :number.": "এই :paper এই আমদানির নয়: এতে সাপ্লায়ারের নাম, PI নম্বর বা PI-এর টাকার অঙ্ক কোনোটিই পাওয়া যায়নি। দেখুন এটি :number-এর কাগজ কিনা।",
+    "This PDF has no readable text, so it cannot be checked as the :paper. Upload the bank's own PDF, or a clear photo when Smart Scan is set up.": "এই PDF-এ পড়ার মতো লেখা নেই, তাই :paper হিসেবে যাচাই করা যাচ্ছে না। ব্যাংকের নিজের PDF দিন, অথবা Smart Scan চালু থাকলে পরিষ্কার ছবি দিন।",
+    "This does not look like a TT / swift copy (no SWIFT, MT103, pacs.008 or UETR on it). Please upload the bank's TT copy.": "এটি TT / সুইফট কপি মনে হচ্ছে না (এতে SWIFT, MT103, pacs.008 বা UETR নেই)। ব্যাংকের TT কপি দিন।",
+    "This does not look like an LC copy (no \"Documentary Credit\", \"Letter of Credit\" or MT700 on it). Please upload the bank's LC copy.": "এটি LC কপি মনে হচ্ছে না (এতে \"Documentary Credit\", \"Letter of Credit\" বা MT700 নেই)। ব্যাংকের LC কপি দিন।",
+    "Upload the bank's LC or TT copy first. The goods leave the factory only after it is saved.": "আগে ব্যাংকের LC বা TT কপি আপলোড করুন। এটি সেভ হলেই মাল ফ্যাক্টরি থেকে বের হবে।",
+    "Write the LC margin %.": "LC মার্জিন % লিখুন।",
+    "supplier :name": "সাপ্লায়ার :name"
 }

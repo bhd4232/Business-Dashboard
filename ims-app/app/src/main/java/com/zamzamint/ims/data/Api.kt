@@ -2820,7 +2820,16 @@ interface ImsApi {
 
     @Streaming
     @GET("api/v1/app/office/warehouse/imports/{company}/{id}/documents/{type}")
-    suspend fun downloadImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
+    suspend fun downloadImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String, @Query("format") format: String = "pdf"): Response<ResponseBody>
+
+    /** The PI's own details (owner 2026-12-13): PI no./date, USD price and HS code per item. */
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/pi-details")
+    suspend fun saveImportPiDetails(@Path("company") company: Long, @Path("id") id: Long, @Body body: PiDetailsRequest): WarehouseImportDetail
+
+    /** The bank request letter (LC opening / TT payment) as PDF or Word. */
+    @Streaming
+    @POST("api/v1/app/office/warehouse/imports/{company}/{id}/bank-letter")
+    suspend fun downloadBankLetter(@Path("company") company: Long, @Path("id") id: Long, @Body body: BankLetterRequest): Response<ResponseBody>
 
     @POST("api/v1/app/office/warehouse/imports/{company}/{id}/transport-mode")
     suspend fun changeImportTransportMode(@Path("company") company: Long, @Path("id") id: Long, @Body body: TransportModeRequest): WarehouseImportDetail
@@ -4109,6 +4118,82 @@ data class WarehouseImportItem(
     val quantity: Int = 0,
     @SerialName("unit_cost") val unitCost: String = "0.00",
     @SerialName("landed_unit_cost") val landedUnitCost: String = "0.00",
+    @SerialName("fob_unit_price_usd") val fobUnitPriceUsd: String? = null,
+    @SerialName("hs_code") val hsCode: String? = null,
+)
+
+/** Ready e-mail text for a paper; the phone's own mail app opens with it. */
+@Serializable
+data class EmailDraft(val subject: String = "", val body: String = "")
+
+/** One bank for the request letter, with what was used with it last time. */
+@Serializable
+data class BankLetterBank(
+    val key: String = "",
+    val name: String = "",
+    val address: String = "",
+    val recipient: String = "",
+    @SerialName("account_name") val accountName: String = "",
+    @SerialName("account_number") val accountNumber: String = "",
+    @SerialName("margin_percent") val marginPercent: String = "",
+)
+
+@Serializable
+data class BankLetterDefaults(
+    val bank: String = "al_arafah",
+    @SerialName("letter_date") val letterDate: String = "",
+    val goods: String = "",
+    @SerialName("hs_codes") val hsCodes: String = "",
+    @SerialName("shipment_from") val shipmentFrom: String = "",
+    @SerialName("country_of_origin") val countryOfOrigin: String = "",
+    @SerialName("part_shipment") val partShipment: String = "Allowed",
+    val transshipment: String = "Allowed",
+)
+
+@Serializable
+data class BankLetterInfo(
+    val route: String = "lc",
+    val banks: List<BankLetterBank> = emptyList(),
+    @SerialName("amount_usd") val amountUsd: String = "0.00",
+    val ready: Boolean = false,
+    @SerialName("missing_reason") val missingReason: String? = null,
+    val defaults: BankLetterDefaults = BankLetterDefaults(),
+)
+
+@Serializable
+data class BankLetterRequest(
+    val route: String,
+    val bank: String,
+    @SerialName("bank_name") val bankName: String,
+    @SerialName("bank_address") val bankAddress: String? = null,
+    val recipient: String? = null,
+    @SerialName("letter_date") val letterDate: String? = null,
+    @SerialName("margin_percent") val marginPercent: String? = null,
+    @SerialName("account_name") val accountName: String? = null,
+    @SerialName("account_number") val accountNumber: String? = null,
+    val goods: String? = null,
+    @SerialName("hs_codes") val hsCodes: String? = null,
+    @SerialName("shipment_from") val shipmentFrom: String? = null,
+    @SerialName("country_of_origin") val countryOfOrigin: String? = null,
+    @SerialName("part_shipment") val partShipment: String? = null,
+    val transshipment: String? = null,
+    val format: String = "pdf",
+)
+
+@Serializable
+data class PiDetailsItem(
+    val id: Long,
+    @SerialName("fob_unit_price_usd") val fobUnitPriceUsd: String? = null,
+    @SerialName("hs_code") val hsCode: String? = null,
+)
+
+@Serializable
+data class PiDetailsRequest(
+    @SerialName("pi_number") val piNumber: String? = null,
+    @SerialName("pi_date") val piDate: String? = null,
+    @SerialName("freight_usd") val freightUsd: String? = null,
+    @SerialName("country_of_origin") val countryOfOrigin: String? = null,
+    val items: List<PiDetailsItem> = emptyList(),
 )
 
 @Serializable
@@ -4202,6 +4287,17 @@ data class WarehouseImportDetail(
     val items: List<WarehouseImportItem> = emptyList(),
     val shipments: List<WarehouseImportShipment> = emptyList(),
     @SerialName("lc_file") val lcFile: WarehouseLcSummary? = null,
+    /** At factory pickup with no LC / TT copy yet: the next step waits for it (owner 2026-12-13). */
+    @SerialName("needs_bank_copy") val needsBankCopy: Boolean = false,
+    @SerialName("bank_letter") val bankLetter: BankLetterInfo? = null,
+    @SerialName("pi_number") val piNumber: String? = null,
+    @SerialName("pi_date") val piDate: String? = null,
+    @SerialName("freight_usd") val freightUsd: String? = null,
+    @SerialName("pi_total_usd") val piTotalUsd: String = "0.00",
+    @SerialName("email_drafts") val emailDrafts: Map<String, EmailDraft> = emptyMap(),
+    /** Set on a save's answer, e.g. "Paper checked and saved. Found on it: …". */
+    val message: String? = null,
+    val checked: List<String> = emptyList(),
 )
 
 @Serializable
@@ -4395,6 +4491,8 @@ data class CreateWarehousePurchaseItemRequest(
     @SerialName("product_id") val productId: Long,
     val quantity: Int,
     @SerialName("unit_cost") val unitCost: String,
+    @SerialName("fob_unit_price_usd") val fobUnitPriceUsd: String? = null,
+    @SerialName("hs_code") val hsCode: String? = null,
 )
 
 @Serializable
@@ -4411,6 +4509,9 @@ data class CreateWarehousePurchaseRequest(
     @SerialName("port_of_loading") val portOfLoading: String? = null,
     @SerialName("port_of_discharge") val portOfDischarge: String? = null,
     @SerialName("lc_number") val lcNumber: String? = null,
+    @SerialName("pi_number") val piNumber: String? = null,
+    @SerialName("pi_date") val piDate: String? = null,
+    @SerialName("freight_usd") val freightUsd: String? = null,
     val note: String? = null,
     @SerialName("transport_mode") val transportMode: String? = null,
     val items: List<CreateWarehousePurchaseItemRequest>,
