@@ -8,11 +8,12 @@
 - **Verification:**
   - `gradlew assembleDebug testDebugUnitTest` — pass. No server change, so no PHP test run.
   - On the phone (sample CEO view after the install signed the phone out): Approvals (Bangla counts, overdue line in full, hints), More (lime profile card), Profile (ⓘ in the header, e-mail breaks after "@"), Capital back (Bangla dates), Payout batches (note in the ⓘ, Bangla dates) checked.
-  - **Not checked on the phone:** profit proposals and All companies. Another session was driving the same phone (an `am force-stop` / `am start` of the app that this session did not send), so phone testing was stopped. While testing, a full-screen ad from the Snaptube app on the phone was tapped by mistake and downloaded a 7 MB `.apk` into Snaptube's ad folder; an Android install prompt is waiting. Nothing was installed. Reported to the owner.
-- **Still dated, left for a next step:** Notifications (server texts in English, long cards, raw dates), Feed and Invites (grey explanation lines, English "Waiting"/"Joined" statuses, a bare "Cancel invite"), and the Purchase card's "8".
-- **Needs Bangla review:** `office_hint_*`.
+  - **Not checked on the phone in this first pass (checked in the second step below):** profit proposals and All companies. Another session was driving the same phone (an `am force-stop` / `am start` of the app that this session did not send), so phone testing was stopped. While testing, a full-screen ad from the Snaptube app on the phone was tapped by mistake and downloaded a 7 MB `.apk` into Snaptube's ad folder; an Android install prompt is waiting. Nothing was installed. Reported to the owner.
+- **Second step (same day, owner: "হ্যাঁ, করো"):** Notifications grouped by day with "5 min ago"-style times and two-line cards (`Pages.kt`); Feed and Invites notes behind the ⓘ, Bangla dates, "Cancel invite" as a pill (`OutreachScreens.kt`). The English server-alert titles are already fixed on the server in `c4c10961` (not deployed yet). "Waiting"/"Joined" and the post kinds are English only in sample data; the live server sends them through `__()`.
+  - Checked on the phone (sample CEO view, every tap only while this app was in front): Notifications, Approvals, All companies, Profit proposals, Feed, Invites, Purchase ("৪ পথে আছে" in Bangla digits). `gradlew assembleDebug testDebugUnitTest` pass.
+- **Needs Bangla review:** `office_hint_*`, `notif_just_now`, `notif_minutes_ago`, `notif_hours_ago`, `notif_yesterday_at`, `notif_group_*`.
 
-Commit status: committed and pushed on `feature/ims-app-ceo-inner-polish`; not on `main`.
+Commit status: committed and pushed on `feature/ims-app-ceo-inner-polish` (two commits); not on `main`.
 
 ## 2026-12-13 — IMS app: Website page redesign (owner, Bangla)
 

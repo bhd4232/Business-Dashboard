@@ -202,6 +202,13 @@
 
     <!-- Phase 2 office pages: O9 KYC review, O14 investor requests, O15 new applications -->
     <string name="more_office_work">আরও কাজ</string>
+    <string name="notif_just_now">এইমাত্র</string>
+    <string name="notif_minutes_ago">%1$d মিনিট আগে</string>
+    <string name="notif_hours_ago">%1$d ঘণ্টা আগে</string>
+    <string name="notif_yesterday_at">গতকাল, %1$s</string>
+    <string name="notif_group_today">আজ</string>
+    <string name="notif_group_yesterday">গতকাল</string>
+    <string name="notif_group_earlier">আগের</string>
     <string name="office_hint_drafts">নতুন বিনিয়োগের আবেদন</string>
     <string name="office_hint_proposals">শেষ হওয়া চক্রের লাভ, অনুমোদনের জন্য</string>
     <string name="office_hint_settlements">শেষ হওয়া প্রজেক্টের হিসাব মেলানো</string>

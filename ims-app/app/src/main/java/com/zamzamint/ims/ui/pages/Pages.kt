@@ -783,7 +783,18 @@ fun NotificationsScreen(
                     }
                 }
                 if (rows.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_notifications") }
-                items(rows, key = { it.id }) { n -> NotificationCard(n, onOpen != null && n.target != null) { reads.open(n) } }
+                // Grouped by day (Today · Yesterday · Earlier), in the order the server sends them.
+                var lastGroup: Int? = null
+                rows.forEach { n ->
+                    val group = notificationDayGroup(n)
+                    if (group != null && group != lastGroup) {
+                        lastGroup = group
+                        item(key = "group-$group-${n.id}") {
+                            SoftSection(stringResource(when (group) { 0 -> R.string.notif_group_today; 1 -> R.string.notif_group_yesterday; else -> R.string.notif_group_earlier }))
+                        }
+                    }
+                    item(key = n.id) { NotificationCard(n, onOpen != null && n.target != null) { reads.open(n) } }
+                }
             }
             reads.opened?.let { n ->
                 NotificationDialog(n, onOpen?.takeIf { n.target != null }?.let { open -> { reads.close(); open(n) } }) { reads.close() }
@@ -855,6 +866,44 @@ fun NotificationDialog(n: NotificationRow, onOpenPage: (() -> Unit)?, onDismiss:
     )
 }
 
+/** When the notification came, on the phone's clock; null when the server's time cannot be read. */
+private fun notificationInstant(n: NotificationRow): java.time.ZonedDateTime? {
+    val raw = n.createdAt?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val zone = java.time.ZoneId.systemDefault()
+    return runCatching { java.time.OffsetDateTime.parse(raw).atZoneSameInstant(zone) }.getOrNull()
+        ?: runCatching { java.time.LocalDateTime.parse(raw.take(19).replace(' ', 'T')).atZone(zone) }.getOrNull()
+}
+
+/** 0 = today, 1 = yesterday, 2 = earlier; null when the time is unknown. */
+internal fun notificationDayGroup(n: NotificationRow): Int? {
+    val at = notificationInstant(n)?.toLocalDate() ?: return null
+    val today = java.time.LocalDate.now()
+    return when {
+        !at.isBefore(today) -> 0
+        at == today.minusDays(1) -> 1
+        else -> 2
+    }
+}
+
+/** "Just now" · "5 min ago" · "2 h ago" · "Yesterday, 09:30" · else the date, in the phone's digits. */
+@Composable
+internal fun notificationWhen(n: NotificationRow): String? {
+    val at = notificationInstant(n) ?: return null
+    val now = java.time.ZonedDateTime.now(at.zone)
+    val minutes = java.time.Duration.between(at, now).toMinutes()
+    val clock = at.toLocalTime().toString().take(5)
+    return Money.digits(
+        when {
+            minutes < 0 -> at.toLocalDate().toString() + " " + clock
+            minutes < 1 -> stringResource(R.string.notif_just_now)
+            minutes < 60 -> stringResource(R.string.notif_minutes_ago, minutes.toInt())
+            at.toLocalDate() == now.toLocalDate() -> stringResource(R.string.notif_hours_ago, (minutes / 60).toInt())
+            at.toLocalDate() == now.toLocalDate().minusDays(1) -> stringResource(R.string.notif_yesterday_at, clock)
+            else -> at.toLocalDate().toString() + " " + clock
+        },
+    )
+}
+
 /** "2026-12-13 09:30" in the phone's digits. */
 fun notificationTime(n: NotificationRow): String? = n.createdAt?.let { Money.digits(it.take(16).replace('T', ' ')) }
 
@@ -870,10 +919,11 @@ private fun NotificationCard(n: NotificationRow, hasPage: Boolean, onClick: () -
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(n.title.ifBlank { n.body }, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Two lines here; the whole message opens on a tap.
                 if (n.title.isNotBlank() && n.body.isNotBlank()) {
-                    Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                notificationTime(n)?.let { Text(it, fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
+                (notificationWhen(n) ?: notificationTime(n))?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ims.TextMuted.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
             if (hasPage) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))

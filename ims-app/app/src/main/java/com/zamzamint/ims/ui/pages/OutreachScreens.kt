@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -66,6 +67,8 @@ import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftPanel
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
@@ -307,15 +310,13 @@ fun FeedScreen(
     var data by remember { mutableStateOf<FeedList?>(null) }
     val run = runner(actions) { writing = false; reload++ }
 
-    PageFrame(stringResource(R.string.feed_title), session, onBack, art = "ill_notifications") {
+    // Who sees the feed and what stays on the website: behind the header ⓘ, not a grey paragraph.
+    PageFrame(stringResource(R.string.feed_title), session, onBack, info = stringResource(R.string.feed_note)) {
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             data = list
-            CardList(list.items, header = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Muted(stringResource(R.string.feed_note))
-                    if (list.canWrite) Buttons { InkButton(stringResource(R.string.feed_write), onClick = { writing = true }, enabled = !actions.busy) }
-                }
-            }, emptyArt = "ill_notifications") { p ->
+            CardList(list.items, header = if (list.canWrite) {
+                { Buttons { InkButton(stringResource(R.string.feed_write), onClick = { writing = true }, enabled = !actions.busy) } }
+            } else null, emptyArt = "ill_notifications") { p ->
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
@@ -325,7 +326,7 @@ fun FeedScreen(
                         p.title?.takeIf { it.isNotBlank() }?.let { Title(it) }
                         Text(p.body, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 4)
                         Muted(stringResource(R.string.feed_counts, p.seen, p.likes, p.comments))
-                        Muted(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.postedOn).joinToString(" · "))
+                        Muted(Money.digits(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.postedOn).joinToString(" · ")))
                     }
                 }
             }
@@ -429,16 +430,20 @@ fun InvitesScreen(
     var data by remember { mutableStateOf<InviteList?>(null) }
     val run = runner(actions) { cancelling = null; reload++ }
 
+    // The note needs the server's "valid for N days", so the ⓘ is drawn once the list is loaded.
     PageFrame(stringResource(R.string.invites_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             data = list
             CardList(list.items, header = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Muted(stringResource(R.string.invites_note, list.validDays))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.companies.filter { !it.joiningOn }.forEach {
                         Text(stringResource(R.string.invites_joining_off, it.company), color = Ims.Red, style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (list.companies.any { it.imsLive }) Buttons { InkButton(stringResource(R.string.invite_new), onClick = { inviting = true }, enabled = !actions.busy) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (list.companies.any { it.imsLive }) InkButton(stringResource(R.string.invite_new), onClick = { inviting = true }, enabled = !actions.busy, compact = true)
+                        Spacer(Modifier.weight(1f))
+                        com.zamzamint.ims.ui.components.InfoTipButton(Money.digits(stringResource(R.string.invites_note, list.validDays)), stringResource(R.string.invites_title), 36.dp)
+                    }
                 }
             }, emptyArt = "ill_investors_people") { r ->
                 SoftPanel(Modifier.fillMaxWidth()) {
@@ -446,9 +451,9 @@ fun InvitesScreen(
                         Pills { invitePill(r) }
                         Title(r.name?.takeIf { it.isNotBlank() } ?: r.contact)
                         Muted(listOfNotNull(r.contact.takeIf { r.name?.isNotBlank() == true }, r.company.takeIf { it.isNotBlank() }).joinToString(" · "))
-                        if (r.status == "waiting") r.worksUntil?.let { Muted(stringResource(R.string.invite_works_until, it)) }
-                        r.sentBy?.let { Muted(stringResource(R.string.invite_sent_by, it, day(r.sentAt))) }
-                        if (r.canCancel) DangerTextButton(stringResource(R.string.invite_cancel), enabled = !actions.busy) { cancelling = r }
+                        if (r.status == "waiting") r.worksUntil?.let { Muted(Money.digits(stringResource(R.string.invite_works_until, it))) }
+                        r.sentBy?.let { Muted(Money.digits(stringResource(R.string.invite_sent_by, it, day(r.sentAt)))) }
+                        if (r.canCancel) TintPillButton(stringResource(R.string.invite_cancel), onClick = { cancelling = r }, modifier = Modifier.padding(top = 4.dp), tone = Pastel.Rose, enabled = !actions.busy)
                     }
                 }
             }
