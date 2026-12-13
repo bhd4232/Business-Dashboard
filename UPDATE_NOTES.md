@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-13 (latest) — `feature/ims-app-bangla` (Task E) merged with `main`
+
+- **Reason:** Owner (Bangla, 2026-12-13): check whether any mobile-app branch work is missing from `main`; the only one was `feature/ims-app-bangla` (`80a52efc`, 2026-12-10). Owner: merge it with `main`.
+- **How:** on `claude/nice-edison-hg3ic1` (= `origin/main` `fcce9d33`), plain `--no-ff` merge of `origin/feature/ims-app-bangla`.
+- **Conflicts (both sides kept):**
+  - `ui/auth/AuthScreens.kt`: `main`'s owner-approved sign-in look (2026-12-11) kept; the branch's separate top-right language pill left out. The date card's "বাংলা / English" pill (`AuthLook.kt`) now switches through `AppLanguage`, so it shows and works on Android 8–12 too (before: Android 13+ only).
+  - `ui/pages/AccountScreens.kt`: `main`'s grouped More page kept; the branch's lime Language card left out. The Language row now uses `AppLanguage` on every Android version (the "follows the phone" note for older phones is no longer needed). Staff More and investor Settings already used `AppLanguage` after the merge.
+  - `values/strings.xml`, `values-bn/strings.xml`: every key of both sides, 1984 each, no duplicates; a Bangla text changed on both sides keeps the branch's simple Bangla.
+  - `lang/en.json`, `lang/bn.json`: every key of both sides, 10770 each, no duplicates; Bangla changed on both sides keeps the branch's text.
+  - `CHANGELOG.md` (the Task E note moved under `[Unreleased]`), `UPDATE_NOTES.md`, `docs/mobile-app/CONTEXT.md`: entries of both sides.
+- **Verification:** `php artisan test --filter='TranslationParity|ImsAppStringsParity|InfoTip|MobileApp'`: 319 passed, 12 failed — all "GD extension is not installed" (this container has no GD; the same tests fail the same way on `main` here). Android: no SDK in this container; `ims-app` build and unit tests run by the "IMS app" GitHub check on the branch push.
+- **Not checked:** the app on a phone.
+
+Commit status: committed and pushed on `claude/nice-edison-hg3ic1` (not on `main`).
+
 ## 2026-12-12 (latest) — GitHub Actions artifacts kept 3 days
 
 - **Reason:** GitHub mail (2026-12-12): the account used 90% of its included Actions storage (0.5 GB). Read-only check of the artifacts API: 388 artifacts, about 2.4 GB, oldest 2026-09-15, all on GitHub's default 90-day retention; `ims-app-debug-apk` (51, about 1.3 GB since 2026-12-09) and `business-dashboard-debug-apk` (254, about 1.1 GB). Owner asked for this change (Bangla, 2026-12-12).
