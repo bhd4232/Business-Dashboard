@@ -11,7 +11,7 @@
 
 ### Fixed
 
-- **IMS Android app — overlapping label and value on detail pages (owner screenshot 2026-12-13).** A long value such as an investor's address squeezed its label ("ঠিকানা") into a one-letter column that ran over the address. Long values now go under their label, and short ones keep the label and value side by side without overlapping.
+- **IMS Android app — overlapping label and value on detail pages (owner screenshot 2026-12-13).** A long value such as an investor's address squeezed its label ("ঠিকানা") into a one-letter column that ran over the address. Long values now go under their label, and short ones keep the label and value side by side without overlapping. On the same page, the nominee rule under "নমিনি এডিট করুন" was cut after two lines and now shows in full.
 
 ### Technical Notes
 

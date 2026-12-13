@@ -317,6 +317,8 @@ fun InvestorFullScreen(
                         SoftListRow(
                             Icons.Rounded.Groups, Pastel.Mint, stringResource(R.string.nominees_edit),
                             subtitle = stringResource(R.string.nominee_rules),
+                            // The whole rule shows (owner screenshot 2026-12-13: it was cut after two lines).
+                            subtitleLines = 5,
                             onClick = { onEditNominees(d) },
                         )
                     }
