@@ -371,6 +371,13 @@ class OfficeInvestorManageController extends Controller
                 $owner instanceof InvestmentProject => trim($owner->project_code.' — '.$owner->name, ' —'),
                 default => null,
             },
+            // Who the paper belongs to, so the app can show each investor's papers together (owner 2026-12-13).
+            'owner_type' => match (true) {
+                $owner instanceof Investor => 'investor',
+                $owner instanceof InvestmentProject => 'project',
+                default => 'company',
+            },
+            'owner_id' => $owner instanceof Investor || $owner instanceof InvestmentProject ? (int) $owner->getKey() : null,
             // "about" and a plain date: the same row shape as the investor's own Documents page.
             'about' => $owner instanceof Investor ? (string) $owner->name
                 : ($owner instanceof InvestmentProject ? trim($owner->project_code.' — '.$owner->name, ' —') : (string) $company->name),

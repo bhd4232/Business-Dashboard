@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -636,10 +637,16 @@ internal fun InvestmentOverview(
                 modifier = Modifier.clip(CircleShape).pressable(onOpenAll).padding(horizontal = 6.dp, vertical = 6.dp),
             )
         }
+        // Status tabs with an icon and the count in words, e.g. "5 groups running" (owner 2026-12-13);
+        // they replace the separate Running groups / Running projects tiles.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SoftChip("${stringResource(R.string.filter_all)} · ${groups.size}", status == null, onClick = { status = null })
-            listOf("running" to R.string.group_running, "open" to R.string.group_open, "closed" to R.string.group_closed).forEach { (s, label) ->
-                SoftChip("${stringResource(label)} · ${groups.count { it.status == s }}", status == s, onClick = { status = if (status == s) null else s })
+            OverviewStatusChip(Icons.Rounded.Apps, stringResource(R.string.overview_chip_all, groups.size), Pastel.Neutral, status == null) { status = null }
+            listOf(
+                Triple("running", R.string.overview_chip_running, Icons.Rounded.PlayCircle to Pastel.Lime),
+                Triple("open", R.string.overview_chip_open, Icons.Rounded.Savings to Pastel.Amber),
+                Triple("closed", R.string.overview_chip_closed, Icons.Rounded.Lock to Pastel.Rose),
+            ).forEach { (s, label, look) ->
+                OverviewStatusChip(look.first, stringResource(label, groups.count { it.status == s }), look.second, status == s) { status = if (status == s) null else s }
             }
         }
         BentoCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
@@ -657,6 +664,27 @@ internal fun InvestmentOverview(
         }
         if (!asList && shown != null) OverviewProjectPanel(shown.first, shown.second, today, onOpenGroup, onOpenProject)
         else if (!asList && rows.any { it.timeline.isNotEmpty() }) Muted(stringResource(R.string.overview_tap_bar))
+    }
+}
+
+/** One status tab of the Overview: a small round icon in its colour, then the count in words. */
+@Composable
+private fun OverviewStatusChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, tone: Pastel, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 40.dp)
+            .clip(CircleShape)
+            .background(if (selected) Ims.Lime else Color.White)
+            .border(1.dp, if (selected) Ims.Lime else Pastel.Neutral.bg, CircleShape)
+            .pressable(onClick)
+            .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(if (selected) Color.White else tone.bg), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = if (selected) Ims.Ink else tone.fg, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
     }
 }
 

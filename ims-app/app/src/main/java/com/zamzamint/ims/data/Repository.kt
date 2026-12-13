@@ -241,9 +241,9 @@ class Repository(private val context: Context) {
     }
 
     // ---- ERP Inventory, Purchases & Suppliers ----
-    suspend fun inventoryStock(session: Session, warehouseId: Long?, lowOnly: Boolean, q: String): StockList =
+    suspend fun inventoryStock(session: Session, warehouseId: Long?, lowOnly: Boolean, q: String, companyId: Long? = null, categoryId: Long? = null): StockList =
         if (session.sample) SampleData.stockList(lowOnly, q)
-        else call { it.inventoryStock(warehouseId, if (lowOnly) 1 else null, q.trim().ifBlank { null }) }
+        else call { it.inventoryStock(warehouseId, if (lowOnly) 1 else null, q.trim().ifBlank { null }, companyId, categoryId) }
 
     suspend fun adjustStock(session: Session, company: Long, body: AdjustStockRequest): String? =
         sampleGuard(session) { call { it.adjustStock(company, body) }.message }

@@ -406,6 +406,8 @@ private object Routes {
     const val WarehouseLandedCost = "warehouse/lc-files/{company}/{id}/landed-cost"
     const val WarehouseShipments = "warehouse/shipments?company={company}"
     const val WarehouseSuppliers = "warehouse/suppliers?company={company}"
+    const val WarehouseStock = "warehouse/stock?company={company}"
+    fun warehouseStock(companyId: Long? = null) = "warehouse/stock?company=${companyId ?: 0L}"
     fun warehousePurchasing(companyId: Long? = null) = "warehouse/purchasing?company=${companyId ?: 0L}"
     fun warehouseImports(companyId: Long? = null) = "warehouse/imports?company=${companyId ?: 0L}"
     fun warehouseImportNew(companyId: Long? = null) = "warehouse/imports/new?company=${companyId ?: 0L}"
@@ -1282,7 +1284,7 @@ fun ImsApp() {
                 }
                 InventoryScreen(
                     s,
-                    load = { wh, low, q -> repo.inventoryStock(s, wh, low, q) },
+                    load = { wh, low, q, cat -> repo.inventoryStock(s, wh, low, q, categoryId = cat) },
                     onAdjust = { companyId, body -> repo.adjustStock(s, companyId, body) },
                     onTransfer = { companyId, body -> repo.transferStock(s, companyId, body) },
                     onSignedOut = ::signedOut,
@@ -2002,8 +2004,24 @@ fun ImsApp() {
                     load = { cId -> repo.warehouseHome(s, cId) },
                     onSignedOut = ::signedOut,
                     onBack = back,
-                    onOpenStock = { nav.navigate(Routes.Inventory) },
+                    onOpenStock = { cId -> nav.navigate(Routes.warehouseStock(cId)) },
                     onOpenPurchasing = { cId -> nav.navigate(Routes.warehousePurchasing(cId)) },
+                )
+            }
+            // Stock of the one company chosen on the Warehouse Center (owner 2026-12-13).
+            composable(Routes.WarehouseStock, arguments = whCompanyArg) { e ->
+                val s = session ?: return@composable
+                val cId = e.whCompanyId()
+                InventoryScreen(
+                    s,
+                    load = { wh, low, q, cat -> repo.inventoryStock(s, wh, low, q, cId, cat) },
+                    onAdjust = { companyId, body -> repo.adjustStock(s, companyId, body) },
+                    onTransfer = { companyId, body -> repo.transferStock(s, companyId, body) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onPurchases = { nav.navigate(Routes.Purchases) },
+                    onSuppliers = { nav.navigate(Routes.Suppliers) },
+                    fromWarehouse = true,
                 )
             }
             composable(Routes.WarehousePurchasing, arguments = whCompanyArg) { e ->

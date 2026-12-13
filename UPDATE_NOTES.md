@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
+## 2026-12-13 (latest) — IMS app: Warehouse one company at a time, compact Investment Center, papers per investor
+
+- **Reason:** owner (Bangla, with a screenshot of the investor page) asked for: the Purchasing "in transit" card smaller with its three figures inside; no "All" tab on the Warehouse but one beautiful company button, the chosen company highlighted, and no second company choice on the inner pages; on Stock, low stock and godowns inside the card and categories under the search bar; the investor page's overlapping address row fixed; Papers shown nicely per investor; the Investment Center's money overview compact and first, Groups/Investors under the timeline, the Running tiles removed and the status tabs given icons and counts.
+- **Important files:**
+  - App: `ui/pages/WarehouseScreens.kt` (`WarehouseCompanySwitcher`, centre/purchasing/imports/LC/new purchase), `ui/pages/InventoryScreens.kt` (`InventoryScreen` with categories, `fromWarehouse`), `ui/components/SoftBento.kt` (`BentoSummary(statsInside)`), `ui/home/HomeScreens.kt` (Investment Center order, compact `CapitalCard`), `ui/pages/GroupScreens.kt` (`OverviewStatusChip`), `ui/pages/Pages.kt` (`Line`, grouped `DocumentsScreen`), `ui/pages/InvestmentManageScreens.kt` (`PaperCard`, `PaperOwnerCard`, investor papers sheet), `MainActivity.kt` (route `warehouse/stock?company=`), `data/Api.kt`, `data/Repository.kt`, `res/values*/strings.xml` (15 new keys, EN + BN).
+  - Server: `OfficeInventoryController::stock` (`company_id`, `category_id`, `categories`), `OfficeInvestorManageController::documentRow` (`owner_type`, `owner_id`).
+- **Verification:**
+  - App: `compileDebugKotlin` and `testDebugUnitTest` pass (Android SDK installed in the session's scratch folder; `local.properties` not committed). Not seen on a phone or emulator in this session.
+  - Server: `MobileAppInventoryApiTest` (new test for company + category), `MobileAppOfficeInvestorManageTest`, warehouse API tests pass. Full suite: see the commit status.
+- **Needs Bangla review:** none (all new app strings have hand-written Bangla).
+
+Commit status: committed and pushed on `claude/beautiful-ptolemy-ancqd7` (not on `main`).
+
+## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
 - **Root cause:**

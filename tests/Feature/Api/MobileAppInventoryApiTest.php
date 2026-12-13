@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\MobileAppToken;
 use App\Models\Product;
@@ -190,6 +191,42 @@ class MobileAppInventoryApiTest extends TestCase
         ], $this->bearer($salesToken))->assertStatus(403);
         $this->getJson('/api/v1/app/office/purchases', $this->bearer($salesToken))->assertStatus(403);
         $this->getJson('/api/v1/app/office/suppliers', $this->bearer($salesToken))->assertStatus(403);
+    }
+
+    public function test_stock_list_keeps_to_one_company_and_filters_by_category(): void
+    {
+        $zamzam = $this->company('ZamZam');
+        $tasneem = $this->company('Tasneem');
+        $ceo = $this->staffOf($zamzam, 'inventory_staff');
+        $ceo->companies()->syncWithoutDetaching([$tasneem->id => ['role' => 'inventory_staff', 'is_default' => false]]);
+        $token = $this->tokenFor($ceo);
+
+        $make = function (Company $company, string $name, ?int $categoryId): void {
+            app(CompanyContext::class)->within($company, fn () => Product::query()->create([
+                'company_id' => $company->id, 'category_id' => $categoryId, 'name' => $name, 'sku' => strtoupper(substr($name, 0, 3)).uniqid(),
+                'cost_price' => 10, 'price' => 20, 'sale_price' => 20, 'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 0,
+                'vat_rate' => 0, 'status' => Product::STATUS_AVAILABLE, 'is_active' => true,
+            ]));
+        };
+        $gifts = app(CompanyContext::class)->within($zamzam, fn () => Category::query()->create(['company_id' => $zamzam->id, 'name' => 'Gifts', 'slug' => 'gifts-'.uniqid(), 'is_active' => true]));
+        $make($zamzam, 'Prayer Mat', $gifts->id);
+        $make($zamzam, 'Tasbih', null);
+        $make($tasneem, 'Knitting Yarn', null);
+
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$zamzam->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(2, 'items')
+            ->assertJsonPath('categories.0.id', $gifts->id)
+            ->assertJsonPath('categories.0.count', 1);
+
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$zamzam->id}&category_id={$gifts->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.name', 'Prayer Mat');
+
+        // A company the person does not belong to is not found.
+        $other = $this->company('Other');
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$other->id}", $this->bearer($token))->assertNotFound();
     }
 
     private function company(string $name): Company

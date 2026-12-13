@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — CEO Warehouse and Investment Center clean-up (owner request 2026-12-13).**
+  - **Warehouse: one company at a time.** The "All" tab is gone (the companies' figures cannot be added up). The top of the Warehouse Center is one big lime company button: the chosen company's initials, name and running imports, and a "Change" pill that opens a sheet with every company. The last company picked on the phone opens next time, else the first one. Stock and Purchasing, and every page inside them (imports, LC files, new purchase, new LC, shipments, suppliers), use that company and no longer show their own company tabs or chips.
+  - **Purchasing:** the "in transit" card is smaller and the at-port, open-LC and shipment figures now sit inside it as three small cells instead of three tiles under it.
+  - **Stock:** opens for the chosen company only (new route `warehouse/stock?company=`). Low stock and godowns sit inside the in-stock card (tap low stock to show only low items; tap godowns to pick one). Product categories appear as chips under the search bar, each with its count.
+  - **Investment Center:** the money card (capital at work, total invested, received this month, profit paid, payouts due) is compact and now first; the Overview timeline follows, then Groups and Investors. The separate "Running groups / Running projects" tiles are removed; the timeline's status tabs carry an icon and the count in words ("5 groups running", "2 taking money", "1 closed").
+  - **Papers:** the office Documents page shows each investor's papers together in one card (initials, name, how many papers, each paper with its file type and date), with tabs for investors, projects and the company's own papers. On an investor's page, tapping the Papers figure opens that investor's papers in a sheet.
+
+### Fixed
+
+- **IMS Android app — overlapping label and value on detail pages (owner screenshot 2026-12-13).** A long value such as an investor's address squeezed its label ("ঠিকানা") into a one-letter column that ran over the address. Long values now go under their label, and short ones keep the label and value side by side without overlapping.
+
+### Technical Notes
+
+- `GET /api/v1/app/office/inventory/stock` takes `company_id` (a company the person does not belong to answers 404) and `category_id`, and returns `categories` (id, name, count of active products). `GET /api/v1/app/office/documents` rows carry `owner_type` (`investor` / `project` / `company`) and `owner_id`. Tests: `MobileAppInventoryApiTest::test_stock_list_keeps_to_one_company_and_filters_by_category`, `MobileAppOfficeInvestorManageTest`.
+- `BentoSummary(statsInside = true)` draws the small figures inside the lime card (used by Purchasing, Stock and Documents); every other page keeps the tiles under the card.
+
 ## [2.165.4] - 2026-12-13
 
 **Release type:** Patch/Fix Update

@@ -68,6 +68,9 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Warehouse
+import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -397,6 +400,108 @@ private fun WhCompanyTab(
     }
 }
 
+/**
+ * The Warehouse's company button (owner 2026-12-13): the chosen company, big and highlighted in lime,
+ * with its running imports; tapping it opens a sheet with every company to pick another one.
+ * Everything below (Stock, Purchasing and the pages inside them) belongs to this one company.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WarehouseCompanySwitcher(
+    companies: List<WarehouseCompanySummary>,
+    selectedCompanyId: Long?,
+    onSelect: (Long) -> Unit,
+) {
+    val current = companies.firstOrNull { it.id == selectedCompanyId } ?: companies.first()
+    val canSwitch = companies.size > 1
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(28.dp)
+    val changeText = stringResource(R.string.wh_company_change)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(14.dp, shape, ambientColor = Color(0x33399E22), spotColor = Color(0x33399E22))
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFFE4F9B6), Color(0xFFF6FDE6))))
+            .border(1.5.dp, WhPalette.BotanicalMid.copy(alpha = 0.55f), shape)
+            .then(if (canSwitch) Modifier.pressable { open = true } else Modifier)
+            .semantics { contentDescription = current.name + if (canSwitch) ", $changeText" else "" }
+            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompanyInitials(current.name, selected = true, size = 48.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.wh_company_label), style = MaterialTheme.typography.labelMedium, color = WhPalette.BotanicalDeep, fontWeight = FontWeight.SemiBold)
+            Text(current.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (current.runningCount > 0) stringResource(R.string.wh_company_running_count, current.runningCount) else stringResource(R.string.wh_company_idle),
+                style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1,
+            )
+        }
+        if (canSwitch) {
+            Row(
+                Modifier.clip(CircleShape).background(Ims.Ink).padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(changeText, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+
+    if (open) {
+        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White) {
+            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.wh_company_pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                Spacer(Modifier.height(4.dp))
+                companies.forEach { c ->
+                    val selected = c.id == current.id
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) Color(0xFFE9F9C4) else Color(0xFFF6F8F6))
+                            .border(if (selected) 1.5.dp else 1.dp, if (selected) WhPalette.BotanicalMid else Color(0xFFE8ECE9), RoundedCornerShape(20.dp))
+                            .pressable { open = false; if (!selected) onSelect(c.id) }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CompanyInitials(c.name, selected = selected, size = 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                listOfNotNull(
+                                    if (c.runningCount > 0) stringResource(R.string.wh_company_running_count, c.runningCount) else stringResource(R.string.wh_company_idle),
+                                    if (c.openLcCount > 0) stringResource(R.string.wh_company_open_lc, c.openLcCount) else null,
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1,
+                            )
+                        }
+                        if (selected) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = WhPalette.BotanicalMid, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A company's initials in a round badge (lime when it is the chosen company). */
+@Composable
+private fun CompanyInitials(name: String, selected: Boolean, size: androidx.compose.ui.unit.Dp) {
+    val initials = name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "?" }
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(if (selected) Brush.linearGradient(listOf(WhPalette.BotanicalTop, WhPalette.BotanicalMid)) else Brush.linearGradient(listOf(Color.White, Color.White)))
+            .border(1.dp, if (selected) Color.White else Color(0xFFE3EAE4), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(initials, color = if (selected) Color.White else WhPalette.BotanicalDeep, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.36f).sp)
+    }
+}
+
 /** The "+" for a new purchase (owner 2026-12-10): bottom-right, above the floating bottom bar. */
 @Composable
 private fun BoxScope.WhAddFab(description: String, onClick: () -> Unit) {
@@ -430,19 +535,36 @@ fun WarehouseCenterScreen(
     load: suspend (companyId: Long?) -> WarehouseHome,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
-    onOpenStock: () -> Unit,
+    onOpenStock: (companyId: Long?) -> Unit,
     onOpenPurchasing: (companyId: Long?) -> Unit,
 ) {
-    var selectedCompanyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // One company at a time (owner 2026-12-13: "All" is gone, the companies' figures cannot be added up).
+    // Until a company is picked, the last one picked on this phone opens, else the first one.
+    val prefs = LocalContext.current.getSharedPreferences("warehouse", Context.MODE_PRIVATE)
+    var chosenCompanyId by rememberSaveable { mutableStateOf<Long?>(null) }
     PageFrame(title = stringResource(R.string.wh_center_title), session = session, onBack = onBack) {
-        Loadable(load = { load(selectedCompanyId) }, onSignedOut = onSignedOut, reloadKey = selectedCompanyId ?: 0L) { home ->
+        Loadable(
+            load = {
+                val first = load(chosenCompanyId)
+                if (chosenCompanyId == null && first.selectedCompanyId == null && first.companies.isNotEmpty()) {
+                    val remembered = prefs.getLong("company", 0L)
+                    load((first.companies.firstOrNull { it.id == remembered } ?: first.companies.first()).id)
+                } else first
+            },
+            onSignedOut = onSignedOut,
+            reloadKey = chosenCompanyId ?: 0L,
+        ) { home ->
+            val selectedCompanyId = home.selectedCompanyId
             val canPurchasing = home.canImports || home.canLc || home.canShipments || home.canSuppliers || home.canCreatePurchase
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (home.companies.isNotEmpty()) {
-                    WarehouseCompanyStrip(companies = home.companies, selectedCompanyId = selectedCompanyId, onSelect = { selectedCompanyId = it })
+                    WarehouseCompanySwitcher(companies = home.companies, selectedCompanyId = selectedCompanyId) { id ->
+                        prefs.edit().putLong("company", id).apply()
+                        chosenCompanyId = id
+                    }
                 }
                 if (home.canStock) {
                     WarehouseDoorCard(
@@ -455,7 +577,7 @@ fun WarehouseCenterScreen(
                             StatusPill(stringResource(R.string.wh_door_items, home.stockItemsCount), PillTone.Lime, compact = true)
                             if (home.lowStockCount > 0) StatusPill(stringResource(R.string.wh_door_low, home.lowStockCount), PillTone.Red, dot = true, compact = true)
                         },
-                        onOpen = onOpenStock,
+                        onOpen = { onOpenStock(selectedCompanyId) },
                     )
                 }
                 if (canPurchasing) {
@@ -569,22 +691,15 @@ fun WarehousePurchasingScreen(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (home.companies.isNotEmpty()) {
-                    item {
-                        WarehouseCompanyStrip(
-                            companies = home.companies,
-                            selectedCompanyId = selectedCompanyId,
-                            onSelect = { selectedCompanyId = it },
-                        )
-                    }
-                }
-
+                // No company tabs here (owner 2026-12-13): the company was chosen once on the Warehouse Center.
+                // The in-transit card is smaller and holds the at-port / open-LC / shipment figures inside it.
                 item {
                     BentoSummary(
                         value = home.inTransitCount.toString(),
                         label = stringResource(R.string.wh_in_transit),
                         icon = Icons.Rounded.DirectionsBoat,
                         modifier = Modifier.padding(top = 2.dp),
+                        statsInside = true,
                         action = if (home.canImports) {
                             { WhitePillButton(stringResource(R.string.wh_tile_imports), { onOpenImports(selectedCompanyId) }) }
                         } else null,
@@ -799,7 +914,8 @@ fun WarehouseImportsScreen(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (data.companies.size > 1) {
+                    // The company was chosen once on the Warehouse Center (owner 2026-12-13): no second picker here.
+                    if (data.companies.size > 1 && initialCompanyId == null) {
                         item {
                             WarehouseCompanyStrip(
                                 companies = data.companies,
@@ -892,7 +1008,7 @@ fun WarehouseCreatePurchaseScreen(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (opts.companies.size > 1) {
+                if (opts.companies.size > 1 && initialCompanyId == null) {
                     item {
                         BentoCard(Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.wh_purchase_company), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
@@ -2825,7 +2941,7 @@ fun WarehouseLcListScreen(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (data.companies.size > 1) {
+                    if (data.companies.size > 1 && initialCompanyId == null) {
                         item {
                             WarehouseCompanyStrip(
                                 companies = data.companies,
@@ -2922,7 +3038,7 @@ private fun CreateLcDialog(
                 }
 
                 Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (opts.companies.size > 1) {
+                    if (opts.companies.size > 1 && initialCompanyId == null) {
                         Text(stringResource(R.string.wh_purchase_company), fontWeight = FontWeight.Bold, color = Ims.Ink)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             opts.companies.forEach { c ->

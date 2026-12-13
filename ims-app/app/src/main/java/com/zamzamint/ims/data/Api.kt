@@ -2019,7 +2019,18 @@ data class StatementLine(
 )
 
 @Serializable
-data class DocumentRow(@SerialName("company_id") val companyId: Long, val id: Long, val company: String = "", val label: String, val about: String = "", @SerialName("created_at") val createdAt: String? = null)
+data class DocumentRow(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val company: String = "",
+    val label: String,
+    val about: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+    // Office list only (owner 2026-12-13): whose paper it is, so each investor's papers show together.
+    @SerialName("owner_type") val ownerType: String? = null,
+    @SerialName("owner_id") val ownerId: Long? = null,
+    @SerialName("file_type") val fileType: String? = null,
+)
 
 interface ImsApi {
     @POST("api/v1/app/auth/login")
@@ -2324,7 +2335,7 @@ interface ImsApi {
 
     // ERP Inventory, Purchases & Suppliers
     @GET("api/v1/app/office/inventory/stock")
-    suspend fun inventoryStock(@Query("warehouse_id") warehouseId: Long? = null, @Query("low_stock") lowStock: Int? = null, @Query("q") q: String? = null): StockList
+    suspend fun inventoryStock(@Query("warehouse_id") warehouseId: Long? = null, @Query("low_stock") lowStock: Int? = null, @Query("q") q: String? = null, @Query("company_id") companyId: Long? = null, @Query("category_id") categoryId: Long? = null): StockList
 
     @POST("api/v1/app/office/inventory/{company}/adjust")
     suspend fun adjustStock(@Path("company") company: Long, @Body body: AdjustStockRequest): OkMessage
@@ -3413,8 +3424,18 @@ data class StockList(
     @SerialName("low_stock_count") val lowStockCount: Int = 0,
     @SerialName("can_update") val canUpdate: Boolean = false,
     val warehouses: List<WarehouseOption> = emptyList(),
+    val categories: List<StockCategory> = emptyList(),
     @SerialName("damage_sources") val damageSources: List<Choice> = emptyList(),
     val items: List<StockRow> = emptyList(),
+)
+
+/** A product category of the chosen company, with how many active products it holds (owner 2026-12-13). */
+@Serializable
+data class StockCategory(
+    @SerialName("company_id") val companyId: Long = 0,
+    val id: Long,
+    val name: String = "",
+    val count: Int = 0,
 )
 
 @Serializable

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -670,32 +671,78 @@ fun BentoSummary(
     art: String? = null,
     action: (@Composable () -> Unit)? = null,
     stats: List<BentoStat> = emptyList(),
+    statsInside: Boolean = false,
 ) {
     if (LocalFinLook.current) return FinLookSummary(value, label, icon, modifier, action, stats)
     if (LocalStaffLook.current) return StaffLookSummary(value, label, icon, modifier, action, stats)
+    // Compact form (owner 2026-12-13): the small figures sit inside the lime card, not as tiles under it.
+    val compact = statsInside && stats.isNotEmpty()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LimeHighlightCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+        LimeHighlightCard(Modifier.fillMaxWidth(), padding = if (compact) PaddingValues(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp) else PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+          Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(value, fontSize = if (value.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (compact) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(value, fontSize = if (value.length > 8) 22.sp else 28.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                    } else {
+                        Text(value, fontSize = if (value.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                     if (action != null) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
                         action()
                     }
                 }
                 val id = illustrationId(art)
-                if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(92.dp))
-                else PastelBadge(icon, Pastel.Lime, 56.dp)
+                if (id != 0) Image(painterResource(id), contentDescription = null, modifier = Modifier.size(if (compact) 64.dp else 92.dp))
+                else PastelBadge(icon, Pastel.Lime, if (compact) 44.dp else 56.dp)
             }
+            if (compact) {
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    stats.forEach { s -> InsideStat(s, Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
+          }
         }
-        if (stats.isNotEmpty()) {
+        if (stats.isNotEmpty() && !compact) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 stats.forEach { s ->
                     MetricTile(s.value, s.label, s.icon, s.tone, Modifier.weight(1f), inline = stats.size < 3, onClick = s.onClick)
                 }
             }
         }
+    }
+}
+
+/** One small figure inside the lime summary card: a white frosted cell with a tiny icon, the number and its name. */
+@Composable
+private fun InsideStat(s: BentoStat, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.72f))
+            .border(1.dp, Color.White, RoundedCornerShape(16.dp))
+            .then(if (s.onClick != null) Modifier.pressable(s.onClick) else Modifier)
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(22.dp).clip(CircleShape).background(s.tone.bg), contentAlignment = Alignment.Center) {
+                Icon(s.icon, contentDescription = null, tint = s.tone.fg, modifier = Modifier.size(13.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(s.value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (s.onClick != null) {
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(s.label, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, color = Ims.Ink.copy(alpha = 0.7f), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

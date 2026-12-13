@@ -97,69 +97,93 @@ import kotlinx.coroutines.launch
 @Composable
 fun InventoryScreen(
     session: Session,
-    load: suspend (warehouseId: Long?, lowOnly: Boolean, q: String) -> StockList,
+    load: suspend (warehouseId: Long?, lowOnly: Boolean, q: String, categoryId: Long?) -> StockList,
     onAdjust: suspend (companyId: Long, body: AdjustStockRequest) -> String?,
     onTransfer: suspend (companyId: Long, body: TransferStockRequest) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onPurchases: () -> Unit,
     onSuppliers: () -> Unit,
+    // Opened from the CEO Warehouse (owner 2026-12-13): the company is already chosen there, so the
+    // page shows only that company and no Purchases / Suppliers switch on top.
+    fromWarehouse: Boolean = false,
 ) {
     var warehouseId by remember { mutableStateOf<Long?>(null) }
     var lowOnly by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var categoryId by remember { mutableStateOf<Long?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var adjustTarget by remember { mutableStateOf<StockRow?>(null) }
     var transferTarget by remember { mutableStateOf<StockRow?>(null) }
     var latestData by remember { mutableStateOf<StockList?>(null) }
+    var pickWarehouse by remember { mutableStateOf(false) }
 
     PageFrame(stringResource(R.string.inventory_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
-            // Quick navigation strip
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                InvChip(stringResource(R.string.inventory_title), selected = true) {}
-                if (session.user.hasPermission("purchasing.view")) {
-                    InvChip(stringResource(R.string.purchases_title), selected = false, onClick = onPurchases)
-                    InvChip(stringResource(R.string.suppliers_title), selected = false, onClick = onSuppliers)
+            if (!fromWarehouse) {
+                // Quick navigation strip
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    InvChip(stringResource(R.string.inventory_title), selected = true) {}
+                    if (session.user.hasPermission("purchasing.view")) {
+                        InvChip(stringResource(R.string.purchases_title), selected = false, onClick = onPurchases)
+                        InvChip(stringResource(R.string.suppliers_title), selected = false, onClick = onSuppliers)
+                    }
                 }
             }
 
             SoftSearchField(query, { query = it }, stringResource(R.string.order_search_product))
 
+            // Categories under the search bar (owner 2026-12-13); the list keeps the last loaded ones while it reloads.
+            val categories = latestData?.categories.orEmpty()
+            if (categories.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    InvChip(stringResource(R.string.stock_all_categories), selected = categoryId == null) { categoryId = null }
+                    categories.forEach { c ->
+                        InvChip("${c.name} · ${c.count}", selected = categoryId == c.id) { categoryId = if (categoryId == c.id) null else c.id }
+                    }
+                }
+            }
+
             Loadable(
-                load = { load(warehouseId, lowOnly, query).also { latestData = it } },
+                load = { load(warehouseId, lowOnly, query, categoryId).also { latestData = it } },
                 onSignedOut = onSignedOut,
-                reloadKey = "${warehouseId ?: 0}|$lowOnly|$query|$reload",
+                reloadKey = "${warehouseId ?: 0}|$lowOnly|$query|${categoryId ?: 0}|$reload",
             ) { data ->
                 Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        InvChip(stringResource(R.string.stock_low_only, data.lowStockCount), selected = lowOnly) { lowOnly = !lowOnly }
-                        InvChip(stringResource(R.string.stock_all_warehouses), selected = warehouseId == null) { warehouseId = null }
-                        data.warehouses.forEach { w ->
-                            InvChip(w.name, selected = warehouseId == w.id) { warehouseId = w.id }
-                        }
-                    }
-
                     run {
                         LazyColumn(
                             Modifier.fillMaxSize().padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             item {
+                                val pickedWarehouse = data.warehouses.firstOrNull { it.id == warehouseId }
+                                // Low stock and godowns sit inside the one card (owner 2026-12-13).
                                 BentoSummary(
                                     value = data.inStockCount.toString(),
                                     label = stringResource(R.string.stat_in_stock),
                                     icon = Icons.Rounded.Warehouse,
                                     modifier = Modifier.padding(top = 4.dp),
+                                    statsInside = true,
                                     stats = listOf(
-                                        BentoStat(data.lowStockCount.toString(), stringResource(R.string.stat_low_stock), Icons.Rounded.WarningAmber, Pastel.Rose) { lowOnly = !lowOnly },
-                                        BentoStat(data.warehouses.size.toString(), stringResource(R.string.stat_warehouses), Icons.Rounded.Store, Pastel.Sky),
+                                        BentoStat(
+                                            data.lowStockCount.toString(),
+                                            stringResource(if (lowOnly) R.string.stock_low_showing else R.string.stat_low_stock),
+                                            if (lowOnly) Icons.Rounded.FilterAlt else Icons.Rounded.WarningAmber,
+                                            Pastel.Rose,
+                                        ) { lowOnly = !lowOnly },
+                                        BentoStat(
+                                            if (pickedWarehouse != null) "1" else data.warehouses.size.toString(),
+                                            pickedWarehouse?.name ?: stringResource(R.string.stat_warehouses),
+                                            Icons.Rounded.Store,
+                                            Pastel.Sky,
+                                            onClick = if (data.warehouses.size > 1 || pickedWarehouse != null) { { pickWarehouse = true } } else null,
+                                        ),
                                     ),
                                 )
                             }
@@ -179,6 +203,24 @@ fun InventoryScreen(
                 }
             }
         }
+    }
+
+    if (pickWarehouse) {
+        val warehouses = latestData?.warehouses.orEmpty()
+        AlertDialog(
+            onDismissRequest = { pickWarehouse = false },
+            title = { Text(stringResource(R.string.stat_warehouses)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    WarehousePickRow(stringResource(R.string.stock_all_warehouses), warehouseId == null) { warehouseId = null; pickWarehouse = false }
+                    warehouses.forEach { w ->
+                        WarehousePickRow(w.name, warehouseId == w.id) { warehouseId = w.id; pickWarehouse = false }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickWarehouse = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+            containerColor = Ims.Surface,
+        )
     }
 
     adjustTarget?.let { target ->
@@ -211,6 +253,18 @@ fun InventoryScreen(
             },
             onSignedOut = onSignedOut,
         )
+    }
+}
+
+@Composable
+private fun WarehousePickRow(name: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).pressable(onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(6.dp))
+        Text(name, style = MaterialTheme.typography.titleSmall, color = Ims.Ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
