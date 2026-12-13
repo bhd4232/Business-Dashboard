@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => env('APP_VERSION', '2.165.3'),
+    'version' => env('APP_VERSION', '2.165.4'),
 
     /*
     |--------------------------------------------------------------------------
@@ -12,7 +12,7 @@ return [
     | maintenance, initial.
     |
     */
-    'type' => env('APP_RELEASE_TYPE', 'maintenance'),
+    'type' => env('APP_RELEASE_TYPE', 'patch'),
 
     'date' => env('APP_RELEASE_DATE', '2026-12-13'),
 

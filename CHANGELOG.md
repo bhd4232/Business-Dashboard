@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.165.4] - 2026-12-13
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **IMS Android app — full simple Bangla version & universal "বাংলা / English" toggle (Task E, 2026-12-10).**
@@ -9,7 +13,6 @@
   - **Extracted remaining hardcoded English UI strings:** Moved the 8 warehouse journey short step labels, `ETA %1$s`, and `"OK"` / `"Error"` toast fallbacks from Kotlin code (`WarehouseScreens.kt`, `OperationsScreens.kt`, `StaffModules.kt`) into `strings.xml` + `values-bn/strings.xml`.
   - **Mobile API server strings:** Added 13 missing mobile API translation keys to both `lang/en.json` and `lang/bn.json` and simplified 38 existing mobile API Bangla strings in `lang/bn.json`.
   - **Merged into `main` (2026-12-13):** the language buttons that came to `main` meanwhile (the sign-in date card's "বাংলা / English" pill and the CEO More page's Language row) now switch through `AppLanguage`, so they work on Android 8–12 too; the branch's separate sign-in pill and More card were left out so each page keeps one button in the owner-approved design. Strings changed on both sides keep the branch's simple Bangla.
-
 ## [2.165.3] - 2026-12-13
 
 **Release type:** Maintenance Update

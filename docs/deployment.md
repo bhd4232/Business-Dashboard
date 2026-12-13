@@ -47,8 +47,8 @@ APP_DEBUG=false
 APP_URL=https://your-domain.com
 ASSET_URL=https://your-domain.com
 TRUSTED_PROXIES=*
-APP_VERSION=2.165.3
-APP_RELEASE_TYPE=maintenance
+APP_VERSION=2.165.4
+APP_RELEASE_TYPE=patch
 APP_RELEASE_DATE=2026-12-13
 
 DB_CONNECTION=mysql
