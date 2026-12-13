@@ -8,7 +8,7 @@
   - Server: `OfficeInventoryController::stock` (`company_id`, `category_id`, `categories`), `OfficeInvestorManageController::documentRow` (`owner_type`, `owner_id`).
 - **Verification:**
   - App: `compileDebugKotlin` and `testDebugUnitTest` pass (Android SDK installed in the session's scratch folder; `local.properties` not committed). Not seen on a phone or emulator in this session.
-  - Server: `MobileAppInventoryApiTest` (new test for company + category), `MobileAppOfficeInvestorManageTest`, warehouse API tests pass. Full suite: see the commit status.
+  - Server: `MobileAppInventoryApiTest` (new test for company + category), `MobileAppOfficeInvestorManageTest`, warehouse API tests pass. Full suite (`php artisan test`): 6016 passed, 2 skipped, 0 failed.
 - **Needs Bangla review:** none (all new app strings have hand-written Bangla).
 
 Commit status: committed and pushed on `claude/beautiful-ptolemy-ancqd7` (not on `main`).
