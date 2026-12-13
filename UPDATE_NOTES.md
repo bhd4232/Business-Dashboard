@@ -1,6 +1,23 @@
 # Update Notes
 
-## 2026-12-12 (latest) — MySQL migration fix after the `main` push
+## 2026-12-13 (latest) — Website cutover: phase 2b prompt for the VPS agent; website branches not pushed
+
+- **Reason:** the VPS report: phase 1 and the apply are done ("failed 0"; Tasneem 22 products / 101 posts, Noor 43 products / 75 posts / 11 quotes in live ERP v2.165.1). The owner asked to put both website branches on `main`, without deploying.
+- **Website branches checked, not pushed:**
+  - Tasneem `feature/erp-backend` `ddb6c76`: `tsc` and build pass.
+  - Noor `feature/erp-backend-v2` `d54c3e7`: `tsc`, build and build-config check pass. The i18n check needs a database; its key-parity part passes.
+  - Both are fast-forwards of their `main` (Tasneem +5, Noor +13); no Prisma schema change.
+  - The owner confirmed that a push to their `main` auto-deploys, so the push waits for deploy day.
+- **Noor's domain:** `noorsolaren.com` is Noor's Blade storefront domain (`companies.domain`). A domain belongs to one site only, so the Next.js row (id 11) could not take it. The fix: clear the Blade domain, then set the Next.js row's domain. Without it, payment return addresses are refused.
+- **New:** `docs/website-admin-move/VPS-AGENT-PHASE-2B.md`, linked from `VPS-AGENT-PROMPT.md`. It covers the domain move, a Website key, a webhook secret (still off) and the Coolify env through the API, with no restart and no deploy. It notes why: today's code on both sites already sends quotes to the ERP when it sees a key. It also lists the deploy-day steps.
+- **Verification:** the prep script ran against a throwaway sqlite copy with a company in Noor's state:
+  - The Blade domain was cleared; the Next.js row is on, with the domain set.
+  - The key is valid for that company; the webhook is set and off.
+  - The file is mode 600; a second run stops. The throwaway files were deleted.
+
+Commit status: committed and pushed on `claude/happy-goldberg-iowny6` (documentation only; not on `main`).
+
+## 2026-12-12 — MySQL migration fix after the `main` push
 
 - **Reason:** GitHub's "MySQL migrations" check failed on `main` (`22288e9a`): `2026_12_11_200400_create_storefront_portal_tables` → SQLSTATE 1118 "Row size too large" on `storefront_settings`. The sqlite tests cannot see MySQL's 65535-byte row limit. The live deploy runs the same migrations, so it stopped there too (and, because Laravel adds each column with its own ALTER, it may have left `portal_is_open`, `portal_domain_rating`, `portal_dr_checked_at` behind).
 - **Fix:**

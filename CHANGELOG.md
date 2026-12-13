@@ -6,6 +6,8 @@
 
 ### Technical Notes
 
+- **Website cutover, phase 2b prompt for the VPS agent** (`docs/website-admin-move/VPS-AGENT-PHASE-2B.md`): the agent moves each site's domain from the Blade storefront to its Next.js row, makes a Website key and a webhook secret (webhooks still off), and puts them into the websites' Coolify environment, without printing them and without any restart or deploy. Tony then only pushes the two branches on deploy day.
+
 - **`CourierStatusFlowAuditTest` no longer fails now and then.** The "repeated call is logged once" test built the callback body twice, and the body carries the current time, so a run crossing a second boundary sent two different bodies and logged two rejections. The body is now built once and sent twice.
 
 ## [2.165.0] - 2026-12-12

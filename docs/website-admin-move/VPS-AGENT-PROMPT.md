@@ -89,6 +89,9 @@ dry-run tables in full, every note they printed, and the paths of the two review
 
 ## Phase 2: apply and switch (only after the owner says the review files are done)
 
+> **2026-12-13:** the apply is done. Steps 2 and 3 below are now done by the agent itself, without any deploy: see
+> [`VPS-AGENT-PHASE-2B.md`](VPS-AGENT-PHASE-2B.md). Both website apps auto-deploy when their `main` changes.
+
 Do the sites one at a time: **Tasneem first** (it has an off switch), then Noor.
 
 1. **Apply:** the same command as the dry run plus `--apply --confirm=<review file>`. The "Failed" column must be 0;
