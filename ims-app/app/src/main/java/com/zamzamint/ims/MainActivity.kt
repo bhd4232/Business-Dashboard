@@ -76,6 +76,7 @@ import com.zamzamint.ims.ui.home.InvestmentArea
 import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WebCommentsScreen
 import com.zamzamint.ims.ui.pages.WebContentEditScreen
@@ -277,6 +278,8 @@ private object Routes {
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
     const val Staff = "staff"
+    // Document Scanner (owner 2026-12-13): CEO home "More work" and the Staff home.
+    const val Scanner = "scanner"
     // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
@@ -752,6 +755,7 @@ fun ImsApp() {
                         CeoArea.Invites -> nav.navigate(Routes.Invites)
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
+                        CeoArea.Scanner -> nav.navigate(Routes.Scanner)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -807,6 +811,7 @@ fun ImsApp() {
                         StaffArea.EmailSms -> nav.navigate(Routes.EmailSms)
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                         StaffArea.Websites -> nav.navigate(Routes.Website)
+                        StaffArea.Scanner -> nav.navigate(Routes.Scanner)
                     }
                 }
             }
@@ -1168,6 +1173,10 @@ fun ImsApp() {
                     onBack = back,
                     writeFor = e.arguments?.getLong("project"),
                 )
+            }
+            composable(Routes.Scanner) {
+                val s = session ?: return@composable
+                DocumentScannerScreen(s, onBack = back)
             }
             composable(Routes.Feed) {
                 val s = session ?: return@composable

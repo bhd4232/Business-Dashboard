@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-13 (latest) — IMS app: Document Scanner on the CEO home and the Staff home
+
+- **Reason:** owner (Bangla): use Google's free document scanner; put it, highlighted, under E-mail / New investor / Feed in the Executive Command Center's "More work", and on the Staff portal; scan into a PDF, export it nicely, share to WhatsApp and other places, and a separate Save.
+- **Checked first:** ML Kit's scanner (`play-services-mlkit-document-scanner`) was already in the app, used only for the investor's NID photo (`InvestorKycScreens.kt`, one page, JPEG).
+- **Built:**
+  - `ui/pages/DocumentScannerScreen.kt`: opening the page starts the scanner (full mode, gallery import, 20 pages, PDF + JPEG). Result: page thumbnails, page count, editable file name, Share / WhatsApp / E-mail / Save / Scan again. The PDF is copied into `cache/documents/` and shared through the app's existing FileProvider (`<package>.files`); Save uses the system "Create document" picker.
+  - CEO home (`HomeScreens.kt`): `CeoArea.Scanner`; `DocumentScannerHomeCard` (lime highlight card with a white "Scan document" pill) under the More work tiles, shown to everyone.
+  - Staff home (`StaffHomeScreen.kt`): `StaffArea.Scanner` row after the modules.
+  - `MainActivity.kt`: route `scanner`.
+  - 16 new strings in `values/strings.xml` and `values-bn/strings.xml`.
+- **Verification:** no Android SDK in this cloud container, so the app was not built here; code was reviewed by hand. Build and try on a phone: `cd ims-app && ./gradlew assembleDebug`, then CEO home → More work → Document Scanner, and Staff home → Document Scanner.
+
+Commit status: committed on a helper worktree branch, not pushed (the main session merges it).
+
+
 ## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.

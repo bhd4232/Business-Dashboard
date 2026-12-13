@@ -2041,4 +2041,21 @@
     <string name="wh_step_to_warehouse">To Warehouse</string>
     <string name="wh_step_warehouse_unload">Warehouse Unload</string>
     <string name="wh_step_received">Received</string>
+    <!-- Document Scanner (owner 2026-12-13) -->
+    <string name="scanner_title">Document Scanner</string>
+    <string name="scanner_home_note">Scan paper into a PDF, then share or save it</string>
+    <string name="scanner_intro">Put the paper on a flat place and scan it. Many pages make one PDF.</string>
+    <string name="scanner_scan_btn">Scan document</string>
+    <string name="scanner_scan_again">Scan again</string>
+    <string name="scanner_ready">PDF is ready</string>
+    <string name="scanner_pages_n">%1$d page(s)</string>
+    <string name="scanner_file_name">File name</string>
+    <string name="scanner_share">Share</string>
+    <string name="scanner_whatsapp">WhatsApp</string>
+    <string name="scanner_email">E-mail</string>
+    <string name="scanner_save">Save</string>
+    <string name="scanner_saved">PDF saved</string>
+    <string name="scanner_save_failed">Could not save the PDF</string>
+    <string name="scanner_no_app">No app on this phone can open this</string>
+    <string name="scanner_unavailable">The scanner could not start on this phone. Update Google Play services and try again.</string>
 </resources>

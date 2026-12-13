@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS Android app — Document Scanner (owner request 2026-12-13).** Google's free ML Kit document scanner now has its own page: it finds the paper's edges, straightens and cleans each page (up to 20, from the camera or the gallery) and makes one PDF. After scanning the page shows the pages, a file name (`Scan-YYYYMMDD-HHMM`, editable) and big buttons: **Share** (any app), **WhatsApp** (WhatsApp, then WhatsApp Business, else the share list), **E-mail** (only the phone's mail apps, where the person picks the account), **Save** (to Downloads, Drive or anywhere, separate from sharing) and **Scan again**. Opened from a highlighted card under E-mail / New investor / Feed in the Executive Command Center's "More work", and from a row on the Staff home. Nothing is uploaded to the ERP. Code: `ims-app/.../ui/pages/DocumentScannerScreen.kt`, route `scanner` in `MainActivity.kt`; strings in `values` and `values-bn`.
+
 ## [2.165.4] - 2026-12-13
 
 **Release type:** Patch/Fix Update
