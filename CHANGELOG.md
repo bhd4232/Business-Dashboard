@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- **Confirming a settlement opens the profit share report first, so the figures can be corrected (owner request 2026-12-13).** "Share profit with investors" on the project page and "Confirm Settlement" on a draft settlement now open the project's profit share report: machine / goods name, every purchase line (machine price, unit price, freight and so on), the selling amount and the local BD expenses can all be edited. Purchase total, gross profit, local expenses, net profit, the investors' share by the project's percentage, the rate per lakh and every investor's profit are worked out live in the same form (a "Worked out for you" block) and cannot be typed. Confirming saves the report and settles from it. A draft is worked out again from the corrected report on its own settlement date, then confirmed. The "Profit share report" form shows the same live figures. The rule that "Share profit with investors" appears only after a report is saved is unchanged.
+
 ### Fixed
 
 - **Investor could not sign in with their phone number after staff set a portal password (2026-12-13).** The portal sign-in (`InvestorPortalAccount`) kept the phone number it was made with. When the phone on the investor's or channel partner's record was changed later, "Set a portal password" (and "Invite") put the new password on the account that still had the old number, so the person's real number plus the new password was refused on the portal and in the IMS app. Now editing the phone on the record moves the sign-in to the new number at once, and setting a password or sending an invite also moves an account left on an old number. If the new number already signs in for someone else, nothing is taken over and staff see "This phone number already signs in to the portal for someone else."
@@ -7,6 +11,7 @@
 ### Technical Notes
 
 - `InvestorPortalAccountService::followPhoneChange()` (called from `Investor` / `ChannelPartner` `updated` when `phone` changed; audit `investor_portal.phone_changed`) and `claimAccount()` now align the account's phone with the holder's normalized phone, refusing a number another account of the same company uses. Tests: two new cases in `tests/Feature/InvestorPortalTest.php`.
+- New `App\Filament\Resources\InvestmentProjects\ProfitReportForm` (form, fill, save and `summaryLines()`), used by `ViewInvestmentProject` (`profitReport`, `shareProfit`) and `ViewProjectSettlement` (`confirm`). New `ProjectProfitShareService::confirmDraftFromReport()`: locks the draft, refuses anything not a draft or with a paid payout, replaces it with a settlement worked out by `SettlementService` from the report (audit `settlement_draft_reworked`), then confirms. 14 new keys in `lang/en.json` / `lang/bn.json`. Tests: two new cases in `tests/Feature/ProfitShareReportTest.php`.
 
 ## [2.165.4] - 2026-12-13
 

@@ -10768,5 +10768,19 @@
     "Trustpilot": "Trustpilot",
     "A product can have at most :count gallery pictures. Remove one first.": "A product can have at most :count gallery pictures. Remove one first.",
     "Please confirm the code we sent you first.": "Please confirm the code we sent you first.",
-    "phone": "phone"
+    "phone": "phone",
+    "Worked out for you": "Worked out for you",
+    "Purchase total: :amount": "Purchase total: :amount",
+    "Gross profit: :amount (:percent)": "Gross profit: :amount (:percent)",
+    "Local BD expenses: :amount": "Local BD expenses: :amount",
+    "Net profit: :amount (:percent)": "Net profit: :amount (:percent)",
+    "Investors' share (:percent): :amount": "Investors' share (:percent): :amount",
+    "Rate per lakh: :amount": "Rate per lakh: :amount",
+    "Loss: :amount. Investors get no profit; no capital is cut.": "Loss: :amount. Investors get no profit; no capital is cut.",
+    ":name — invested :amount, profit :profit": ":name — invested :amount, profit :profit",
+    "Check and correct the figures of the profit share report. Profit and every investor's share are worked out for you. Confirming closes the project, saves the report and confirms the settlement in one step. Then pay the shares from the payout list.": "Check and correct the figures of the profit share report. Profit and every investor's share are worked out for you. Confirming closes the project, saves the report and confirms the settlement in one step. Then pay the shares from the payout list.",
+    "Confirm and share": "Confirm and share",
+    "Confirm the settlement of :project": "Confirm the settlement of :project",
+    "Check and correct the figures of the profit share report. Profit and every investor's share are worked out for you. Confirming saves the report, works the settlement out again from it and locks the figures. Payouts can then be marked paid; only a void (before any payout is paid) can undo it.": "Check and correct the figures of the profit share report. Profit and every investor's share are worked out for you. Confirming saves the report, works the settlement out again from it and locks the figures. Payouts can then be marked paid; only a void (before any payout is paid) can undo it.",
+    "Save the profit share report first.": "Save the profit share report first."
 }
