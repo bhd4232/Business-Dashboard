@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
+## 2026-12-13 (latest) — IMS app: sign-in pages follow the owner's Login / Register image
+
+- **Reason:** the owner gave a Login / Register image and asked for it to be the app's final sign-in UI, with colours and pictures changed to our theme, in a colour that does not give away any one side's look (CEO, Staff and Investor all see it). Prompts for the pictures were requested for Codex / GPT, with the place to put them.
+- **Changed:**
+  - `ims-app/.../ui/auth/AuthLook.kt`: rewritten. Wave-edged hero photo with the logo (Log in), round back button + language pill (other pages), centred title with the 3D accent, light-grey fields, "Forgot password?" link, full-width navy pill, underlined links. Light status-bar icons over the photo only. The black name card, date card and glass card are gone.
+  - `AuthScreens.kt`: `AuthFrame(title, subtitle, hero, onBack)` on a white page; the Login uses it with `hero = true`. `CodeScreens.kt`, `JoinScreens.kt`: pass `onBack`; OTP boxes in the new look.
+  - `res/values*/strings.xml`: `login_title` is now "Welcome back" / "আবার স্বাগতম"; new `login_subtitle`, `action_log_in`; seven unused strings of the old look removed (both languages).
+  - `res/drawable-nodpi/auth_hero.webp`, `auth_accent.webp`: placeholders (gradient, blue sphere) until the real pictures come; `auth_backdrop.webp` removed.
+  - Docs: `docs/mobile-app/IMAGE-PROMPTS.md` (the two prompts, file names, where to put them, how to convert), `DESIGN.md` §11, `CONTEXT.md` (owner decision).
+- **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` passes (Android SDK 36 installed in the session). Not looked at on a phone or emulator: no emulator here, and a Robolectric screenshot could not be taken (Maven Central kept answering 429 for its native-graphics jar). The owner checks the look on the phone. No PHP / web code changed, so the PHP suite was not run.
+
+Commit status: committed and pushed on `claude/jolly-gates-3bsypa` (not on `main`).
+
+## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
 - **Root cause:**

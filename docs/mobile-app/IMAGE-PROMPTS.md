@@ -80,3 +80,57 @@ TRANSPARENT background (PNG with alpha), no floor, no text, no numbers, no logos
 |---|---|
 | `ill_stock.png` | `Subject: a neat stack of three closed cardboard boxes on a dark wooden pallet, a lime tape strip across each box, a small dark shelf behind with lime edge light, and a round lime check badge on the front box.` |
 | `ill_purchasing.png` | `Subject: a dark shopping cart carrying two cardboard boxes, a small white paper invoice tag with a lime stripe hanging from the handle, and a tiny dark cargo ship with a lime hull line beside the cart wheels.` |
+
+## Sign-in পেজের দুটো ছবি — মালিকের Login / Register ছবির মতো (মালিক, 2026-12-13)
+
+মালিকের ছবিতে উপরে সবুজ পাতার ছবি আর পাশে একটা 3D পাতা ছিল। আমাদের app-এ এই দুটোর জায়গায় **app logo-র রং** (গাঢ় navy `#1B3263` + আকাশি নীল `#3D7BE0`) দিয়ে নিজেদের ছবি বসবে। রং কোনো একটা অংশের (CEO-র lime, Investor-এর আকাশ-glass) দিকে ঝুঁকবে না, কারণ এই পেজ তিন ধরনের user-ই দেখেন।
+
+এখন app-এ এই দুই নামে **সাময়িক ছবি** (Python-এ বানানো gradient আর নীল গোলক) আছে, যাতে build চলে। নতুন ছবি এলে **শুধু ফাইল বদলালেই হবে, কোনো code বদলাতে হবে না।**
+
+**যে agent (Codex / GPT) ছবি বসাবে, তার কাজ:**
+
+1. আসল PNG রাখুন `docs/mobile-app/illustrations/source/auth_hero.png` আর `docs/mobile-app/illustrations/source/auth_accent.png`।
+2. WebP বানিয়ে **এই দুটো ফাইলের ওপরে বসান (একই নাম, একই জায়গা):**
+   - `ims-app/app/src/main/res/drawable-nodpi/auth_hero.webp` — 1080×900, quality ~80, 150 KB-এর কম, transparent নয়।
+   - `ims-app/app/src/main/res/drawable-nodpi/auth_accent.webp` — 512×512, **transparent (alpha) রেখে**, 60 KB-এর কম।
+   - যেমন: `cwebp -q 80 -resize 1080 900 auth_hero.png -o auth_hero.webp` আর `cwebp -q 85 -alpha_q 100 -resize 512 512 auth_accent.png -o auth_accent.webp`।
+3. ফাইলের নাম বদলাবেন না, Kotlin code ছোঁবেন না (`ui/auth/AuthLook.kt` এই নামগুলোই পড়ে)।
+
+### ১. `auth_hero.png` — Log in পেজের উপরের ছবি (পাতার ছবির জায়গায়)
+
+ছবির নিচের অংশ app নিজে ঢেউ আকারে কাটে, আর **মাঝখানে app logo বসে** — তাই মাঝখানটা শান্ত রাখতে হবে।
+
+```
+Premium moody photograph for the top of a mobile app login screen.
+Close-up, softly out-of-focus view of a modern container port at blue hour:
+stacked shipping containers and a crane silhouette, shallow depth of field,
+gentle bokeh lights. Colour grade: deep navy blue (#1B3263) in the shadows,
+cool sky blue (#3D7BE0) highlights, a little soft white mist. Monochrome blue
+palette only — no orange, no green, no red, no lime.
+The centre of the frame is calm and darker (a logo will sit on it);
+details stay towards the edges. Dark and rich, like the green leaf photo in a
+nature login screen, but in navy and sky blue.
+No people, no text, no letters, no numbers, no logos, no brand names on the
+containers, no watermark. Landscape 1536x1280 (6:5), photo-realistic, high detail.
+```
+
+অন্য পছন্দ (port না চাইলে): `Subject: soft macro photograph of flowing translucent navy-and-sky-blue frosted glass waves with gentle light refractions, dark navy centre, same colour rules as above.`
+
+### ২. `auth_accent.png` — শিরোনামের পাশের ছোট 3D জিনিস (3D পাতার জায়গায়)
+
+Log in-এ "Welcome back"-এর ডানে ঢেউয়ের কিনারায়, আর অন্য পেজে (SMS code, পাসওয়ার্ড ভুলে গেলে, invite join) শিরোনামের উপরে ডান কোণে ছোট করে (64–76dp) বসে, একটু হেলানো।
+
+```
+Premium 3D render of a small decorative object for a mobile app login screen.
+Subject: a small glossy frosted-glass globe in sky blue (#3D7BE0) with thin
+white latitude/longitude lines, and a deep navy (#1B3263) curved arrow
+orbiting around it and pointing up-right (like a growth arrow).
+Soft studio light from the top-left, glossy highlights, gentle soft shadow
+under the object only. Clean, minimal, high-end; same colours as a sky-blue
+glass app icon with a navy "ZM" mark.
+Single object, centered, 3/4 view, fills about 80% of the frame.
+TRANSPARENT background (PNG with alpha), no floor, no backdrop, no text,
+no letters, no numbers, no logos, no watermark. Square 1024x1024.
+```
+
+পুরনো `ill_login_hero.png` (#13) prompt আর ব্যবহার হয় না; `auth_backdrop.webp` (2026-12-11-এর ঝাপসা ছবি) app থেকে সরানো হয়েছে।

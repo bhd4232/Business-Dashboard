@@ -1445,15 +1445,10 @@
     <string name="pshare_line_details">বিবরণ</string>
     <string name="pshare_remove_line">লাইন মুছুন</string>
     <string name="pshare_add_line">লাইন যোগ করুন</string>
-    <!-- Sign-in look (owner 2026-12-11) and the grouped More page -->
-    <string name="auth_brand">ZamZam_</string>
-    <string name="auth_corner">IMS</string>
-    <string name="login_title">লগ ইন</string>
-    <string name="auth_chip_authorized">অনুমোদিত</string>
-    <string name="action_forgot_short">ভুলে গেছি</string>
-    <string name="auth_black_title">জমজম</string>
-    <string name="auth_black_subtitle">ইন্টারন্যাশনাল</string>
-    <string name="auth_black_footer">ইনভেস্টমেন্ট অফিস</string>
+    <!-- Sign-in look (owner 2026-12-13: Login / Register image) and the grouped More page -->
+    <string name="login_title">আবার স্বাগতম</string>
+    <string name="login_subtitle">আপনার অ্যাকাউন্টে লগ ইন করুন</string>
+    <string name="action_log_in">লগ ইন</string>
     <string name="settings_group_account">অ্যাকাউন্ট</string>
     <string name="settings_group_preferences">পছন্দ</string>
     <string name="settings_group_other">অন্যান্য</string>

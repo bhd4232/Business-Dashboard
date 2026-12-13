@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,12 +77,12 @@ fun OtpBoxes(code: String, onChange: (String) -> Unit) {
                     val digit = code.getOrNull(i)?.toString().orEmpty()
                     val current = i == code.length
                     Box(
-                        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).height(56.dp).clip(Auth.FieldShape)
                             .background(if (digit.isNotEmpty()) Color.White else Auth.Field)
-                            .border(if (current) 2.dp else 1.dp, if (current) Auth.Ink else Color.White.copy(alpha = 0.8f), RoundedCornerShape(14.dp)),
+                            .border(if (current) 2.dp else 1.dp, if (current) Auth.Ink else if (digit.isNotEmpty()) Auth.Faint else Auth.Field, Auth.FieldShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(digit, fontFamily = Urbanist, fontSize = 26.sp, color = Auth.Ink, textAlign = TextAlign.Center)
+                        Text(digit, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, color = Auth.Ink, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -138,7 +139,7 @@ fun CodeSignInScreen(
         }
     }
 
-    AuthFrame(stringResource(R.string.code_sign_in_title), stringResource(R.string.code_sign_in_subtitle)) {
+    AuthFrame(stringResource(R.string.code_sign_in_title), stringResource(R.string.code_sign_in_subtitle), onBack = onBack) {
         val s = sent
         if (s == null) {
             ImsField(phone, { phone = it }, stringResource(R.string.field_phone), KeyboardType.Phone)
@@ -200,7 +201,7 @@ fun ForgotPasswordScreen(
         }
     }
 
-    AuthFrame(stringResource(R.string.reset_title), stringResource(R.string.reset_subtitle)) {
+    AuthFrame(stringResource(R.string.reset_title), stringResource(R.string.reset_subtitle), onBack = onBack) {
         val o = options
         val s = sent
         when {
