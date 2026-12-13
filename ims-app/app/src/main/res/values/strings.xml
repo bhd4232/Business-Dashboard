@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ZamZam International</string>
+    <string name="app_name">ZamZam One</string>
 
     <!-- Single login screen for authorized personnel & registered partners (no public sign-up) -->
     <string name="welcome_title">ZamZam International</string>
