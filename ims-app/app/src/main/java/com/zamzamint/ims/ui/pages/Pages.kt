@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Apartment
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Inbox
@@ -252,9 +253,18 @@ internal fun Amount(text: String, big: Boolean = false) =
 
 @Composable
 internal fun Line(label: String, value: String) {
+    // A long value (an address, a company name) goes under its label instead of squeezing the label
+    // into a one-letter column that overlaps the value (owner's screenshot, 2026-12-13).
+    if (value.length > 26 || value.contains('\n')) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted)
+            Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
@@ -985,6 +995,18 @@ fun StatementScreen(session: Session, load: suspend () -> List<StatementLine>, o
     }
 }
 
+/** The paper-type chips ("All" + each kind) when there is more than one kind. */
+@Composable
+private fun DocumentKindChips(all: List<DocumentRow>, kind: String?, onPick: (String?) -> Unit) {
+    val kinds = all.map { it.label }.distinct().sorted()
+    if (kinds.size > 1) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftChip(stringResource(R.string.filter_all), kind == null, onClick = { onPick(null) })
+            kinds.forEach { k -> SoftChip(k, kind == k, onClick = { onPick(k) }) }
+        }
+    }
+}
+
 /** I6 Documents: tap to download into the app's private cache and open. */
 @Composable
 fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, download: suspend (DocumentRow) -> File, onSignedOut: () -> Unit, onBack: () -> Unit, searchable: Boolean = false) {
@@ -992,27 +1014,61 @@ fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, dow
     // The office's list can be long: search by person, project or paper, and pick a paper type (CEO-023).
     var query by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf<String?>(null) }
+    // Whose papers (owner 2026-12-13): each investor's papers together, then projects, then the company's own.
+    var owner by rememberSaveable { mutableStateOf("investor") }
     PageFrame(stringResource(R.string.tile_documents), session, onBack, art = "ill_documents") {
         Loadable(load, onSignedOut) { all ->
             val rows = all.filter { d ->
                 (kind == null || d.label == kind) &&
                     (query.isBlank() || d.label.contains(query, true) || d.about.contains(query, true) || d.company.contains(query, true))
             }
-            CardList(rows, header = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
-                    if (searchable) {
-                        SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
-                        val kinds = all.map { it.label }.distinct().sorted()
-                        if (kinds.size > 1) {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SoftChip(stringResource(R.string.filter_all), kind == null, onClick = { kind = null })
-                                kinds.forEach { k -> SoftChip(k, kind == k, onClick = { kind = k }) }
-                            }
+            val grouped = searchable && all.any { it.ownerType != null }
+            if (!grouped) {
+                CardList(rows, header = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                        if (searchable) {
+                            SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
+                            DocumentKindChips(all, kind) { kind = it }
                         }
                     }
+                }) { d -> DocumentLine(d, open) }
+                return@Loadable
+            }
+            val byType = rows.groupBy { it.ownerType ?: "company" }
+            val tabs = listOf("investor" to R.string.docs_tab_investors, "project" to R.string.docs_tab_projects, "company" to R.string.docs_tab_company)
+                .filter { (t, _) -> all.any { (it.ownerType ?: "company") == t } }
+            val tab = if (tabs.any { it.first == owner }) owner else tabs.firstOrNull()?.first ?: "investor"
+            val shown = byType[tab].orEmpty()
+            // One card per investor / project, most papers first; the company's own papers one by one.
+            val groups = if (tab == "company") emptyList() else shown.groupBy { "${it.companyId}-${it.ownerId ?: it.about}" }.values.sortedWith(compareByDescending<List<DocumentRow>> { it.size }.thenBy { it.first().about })
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BentoSummary(
+                            value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description, statsInside = true,
+                            stats = listOf(
+                                BentoStat(rows.filter { it.ownerType == "investor" }.distinctBy { "${it.companyId}-${it.ownerId ?: it.about}" }.size.toString(), stringResource(R.string.tile_investors), Icons.Rounded.Groups, Pastel.Lavender),
+                                BentoStat(rows.count { it.ownerType == "project" }.toString(), stringResource(R.string.projects_title), Icons.Rounded.Work, Pastel.Sky),
+                            ),
+                        )
+                        SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
+                        if (tabs.size > 1) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                tabs.forEach { (t, label) -> SoftChip(stringResource(label, byType[t].orEmpty().size), tab == t, onClick = { owner = t }) }
+                            }
+                        }
+                        DocumentKindChips(all, kind) { kind = it }
+                    }
                 }
-            }) { d -> DocumentLine(d, open) }
+                if (shown.isEmpty()) item { Empty("ill_documents") }
+                if (tab == "company") items(shown, key = { "d-${it.companyId}-${it.id}" }) { d -> PaperCard(d, open) }
+                else items(groups, key = { g -> "g-${g.first().companyId}-${g.first().ownerId ?: g.first().about}" }) { g -> PaperOwnerCard(g.first().about, g, open) }
+            }
         }
     }
     open.ErrorDialog()

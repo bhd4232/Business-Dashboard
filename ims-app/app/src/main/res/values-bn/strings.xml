@@ -2067,4 +2067,20 @@
     <string name="web_blog_drafts">খসড়া</string>
     <string name="web_leads_total">লিড</string>
     <string name="web_blog_categories_info">ব্লগ পোস্টের ক্যাটাগরি হলো পোস্টে লেখা ট্যাগগুলো (মাঝে কমা দিয়ে)।</string>
+    <!-- Owner 2026-12-13: warehouse company button, stock categories, investment overview chips, papers -->
+    <string name="stock_all_categories">সব</string>
+    <string name="stock_low_showing">শুধু কম স্টক দেখাচ্ছে</string>
+    <string name="wh_company_label">কোম্পানি</string>
+    <string name="wh_company_change">বদলান</string>
+    <string name="wh_company_pick_title">একটি কোম্পানি বেছে নিন</string>
+    <string name="wh_company_open_lc">%1$dটি এলসি খোলা</string>
+    <string name="overview_chip_all">সব · %1$dটি গ্রুপ</string>
+    <string name="overview_chip_running">%1$dটি গ্রুপ চলছে</string>
+    <string name="overview_chip_open">%1$dটিতে টাকা নেওয়া হচ্ছে</string>
+    <string name="overview_chip_closed">%1$dটি বন্ধ</string>
+    <string name="docs_tab_investors">বিনিয়োগকারী · %1$d</string>
+    <string name="docs_tab_projects">প্রজেক্ট · %1$d</string>
+    <string name="docs_tab_company">কোম্পানি · %1$d</string>
+    <string name="docs_papers_count">%1$dটি কাগজ</string>
+    <string name="investor_papers_title">%1$s-এর কাগজপত্র</string>
 </resources>

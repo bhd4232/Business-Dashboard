@@ -65,7 +65,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->assertStringNotContainsString('123456789', $detail->json('investor_id'));
 
         // The papers list and a download.
-        $document = $this->getJson('/api/v1/app/office/documents', $headers)->assertOk()->assertJsonPath('items.0.owner', 'Karim Uddin')->json('items.0');
+        $document = $this->getJson('/api/v1/app/office/documents', $headers)->assertOk()->assertJsonPath('items.0.owner', 'Karim Uddin')->assertJsonPath('items.0.owner_type', 'investor')->json('items.0');
         $this->get("/api/v1/app/office/documents/{$company->id}/{$document['id']}/download", $headers)->assertOk();
     }
 

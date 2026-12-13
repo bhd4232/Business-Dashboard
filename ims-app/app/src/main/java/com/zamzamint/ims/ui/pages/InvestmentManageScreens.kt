@@ -19,6 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import com.zamzamint.ims.ui.components.pressable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
@@ -214,6 +220,7 @@ fun InvestorFullScreen(
     onBack: () -> Unit,
 ) {
     val open = rememberDocumentOpener(download)
+    var papersOf by remember { mutableStateOf<InvestorDetail?>(null) }
     PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut) { d ->
             Column(
@@ -227,7 +234,11 @@ fun InvestorFullScreen(
                     stats = listOf(
                         BentoStat(Money.short(d.profitReceived, d.currency), stringResource(R.string.profit_received), Icons.Rounded.Savings, Pastel.Mint),
                         BentoStat(d.investments.size.toString(), stringResource(R.string.investments_title), Icons.Rounded.Work, Pastel.Sky),
-                        BentoStat(d.documents.size.toString(), stringResource(R.string.tile_documents), Icons.Rounded.Description, Pastel.Lavender),
+                        // Tap "Papers" to see this investor's papers at once (owner 2026-12-13).
+                        BentoStat(
+                            d.documents.size.toString(), stringResource(R.string.tile_documents), Icons.Rounded.Description, Pastel.Lavender,
+                            onClick = if (d.canManage) { { papersOf = d } } else null,
+                        ),
                     ),
                 )
 
@@ -306,6 +317,8 @@ fun InvestorFullScreen(
                         SoftListRow(
                             Icons.Rounded.Groups, Pastel.Mint, stringResource(R.string.nominees_edit),
                             subtitle = stringResource(R.string.nominee_rules),
+                            // The whole rule shows (owner screenshot 2026-12-13: it was cut after two lines).
+                            subtitleLines = 5,
                             onClick = { onEditNominees(d) },
                         )
                     }
@@ -314,7 +327,7 @@ fun InvestorFullScreen(
                 if (d.canManage) {
                     SoftSection(stringResource(R.string.tile_documents))
                     if (d.documents.isEmpty()) Muted(stringResource(R.string.empty_list))
-                    d.documents.forEach { doc -> DocumentLine(doc, open) }
+                    d.documents.forEach { doc -> PaperCard(doc, open) }
                 }
 
                 SoftSection(stringResource(R.string.investments_title))
@@ -337,7 +350,110 @@ fun InvestorFullScreen(
             }
         }
     }
+    papersOf?.let { d -> InvestorPapersSheet(d.name, d.documents, open) { papersOf = null } }
     open.ErrorDialog()
+}
+
+/** One investor's papers in a sheet from the bottom: a header with their name and count, then each paper. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun InvestorPapersSheet(name: String, docs: List<DocumentRow>, opener: DocumentOpener, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ims.Surface) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PersonInitials(name, 46.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.investor_papers_title, name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Muted(stringResource(R.string.docs_papers_count, docs.size))
+                }
+            }
+            if (docs.isEmpty()) Muted(stringResource(R.string.empty_list))
+            docs.forEach { doc -> PaperCard(doc, opener) }
+        }
+    }
+}
+
+/** A person's or project's initials in a soft lavender circle. */
+@Composable
+internal fun PersonInitials(name: String, size: androidx.compose.ui.unit.Dp) {
+    val initials = name.split(' ', '-', '—').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "?" }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(Pastel.Lavender.bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(initials, color = Pastel.Lavender.fg, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.36f).sp, maxLines = 1)
+    }
+}
+
+private fun paperIcon(fileType: String?) = when (fileType?.lowercase()) {
+    "pdf" -> Icons.Rounded.PictureAsPdf
+    "jpg", "jpeg", "png", "webp", "heic" -> Icons.Rounded.Image
+    else -> Icons.Rounded.Description
+}
+
+/** One paper: its kind of file, its name and date, and an "Open" pill; the whole card opens it. */
+@Composable
+internal fun PaperCard(doc: DocumentRow, opener: DocumentOpener, showAbout: Boolean = false) {
+    BentoCard(Modifier.fillMaxWidth(), onClick = { opener.open(doc) }, padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PastelBadge(paperIcon(doc.fileType), if (doc.fileType?.lowercase() == "pdf") Pastel.Rose else Pastel.Lavender, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(doc.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val sub = listOfNotNull(
+                    doc.about.takeIf { showAbout && it.isNotBlank() },
+                    doc.fileType?.uppercase()?.takeIf { it.isNotBlank() },
+                    doc.createdAt,
+                ).joinToString(" · ")
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            StatusPill(stringResource(if (opener.opening() == doc.id) R.string.opening_document else R.string.wh_door_open), PillTone.Lime, compact = true)
+        }
+    }
+}
+
+/**
+ * The papers of one investor (or project) together in one card (owner 2026-12-13): their initials,
+ * name and how many papers, then each paper as a short row that opens it.
+ */
+@Composable
+internal fun PaperOwnerCard(owner: String, docs: List<DocumentRow>, opener: DocumentOpener) {
+    BentoCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PersonInitials(owner, 42.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(owner, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(stringResource(R.string.docs_papers_count, docs.size), docs.firstOrNull()?.company?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            docs.forEach { doc ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Pastel.Neutral.bg.copy(alpha = 0.55f))
+                        .pressable { opener.open(doc) }.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(paperIcon(doc.fileType), contentDescription = null, tint = if (doc.fileType?.lowercase() == "pdf") Pastel.Rose.fg else Pastel.Lavender.fg, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(doc.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        doc.createdAt?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1) }
+                    }
+                    if (opener.opening() == doc.id) Text(stringResource(R.string.opening_document), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
+                    else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.wh_door_open), tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
 }
 
 private fun trimShare(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()

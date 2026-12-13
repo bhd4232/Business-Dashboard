@@ -2067,4 +2067,20 @@
     <string name="web_blog_drafts">Drafts</string>
     <string name="web_leads_total">Leads</string>
     <string name="web_blog_categories_info">A blog post\'s categories are its tags, as written on the post (comma between them).</string>
+    <!-- Owner 2026-12-13: warehouse company button, stock categories, investment overview chips, papers -->
+    <string name="stock_all_categories">All</string>
+    <string name="stock_low_showing">Showing low stock</string>
+    <string name="wh_company_label">Company</string>
+    <string name="wh_company_change">Change</string>
+    <string name="wh_company_pick_title">Choose a company</string>
+    <string name="wh_company_open_lc">%1$d open LC</string>
+    <string name="overview_chip_all">All · %1$d groups</string>
+    <string name="overview_chip_running">%1$d groups running</string>
+    <string name="overview_chip_open">%1$d taking money</string>
+    <string name="overview_chip_closed">%1$d closed</string>
+    <string name="docs_tab_investors">Investors · %1$d</string>
+    <string name="docs_tab_projects">Projects · %1$d</string>
+    <string name="docs_tab_company">Company · %1$d</string>
+    <string name="docs_papers_count">%1$d papers</string>
+    <string name="investor_papers_title">Papers of %1$s</string>
 </resources>
