@@ -240,8 +240,8 @@ fun CourierScreen(
                                                     busy = true
                                                     scope.launch {
                                                         runCatching { onSync(b.companyId, b.id) }
-                                                            .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                            .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                         busy = false
                                                     }
                                                 })
@@ -334,8 +334,8 @@ fun CourierScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onCompleteReturn(r.companyId, r.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
                                             })
@@ -639,8 +639,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApproveReseller(r.companyId, r.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
                                             })
@@ -650,8 +650,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectReseller(r.companyId, r.id, "") }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
                                             })
@@ -693,8 +693,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApprovePayout(p.companyId, p.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
                                             })
@@ -704,8 +704,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectPayout(p.companyId, p.id, "") }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: "OK", Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: "Error", Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                                                     busy = false
                                                 }
                                             })

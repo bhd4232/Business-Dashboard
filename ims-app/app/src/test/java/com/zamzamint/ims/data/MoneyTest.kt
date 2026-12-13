@@ -95,4 +95,22 @@ class MoneyTest {
         assertEquals("abc", Money.short("abc"))
         assertEquals("", Money.short(""))
     }
+
+    @Test
+    fun banglaLocale_formatsDigitsInBanglaWithoutChangingValue() {
+        val prev = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("bn"))
+            assertEquals("৳২৫,০০,০০০", Money.full("2500000"))
+            assertEquals("-৳১,২৩৫", Money.full("-1234.5"))
+            assertEquals("$1,234".replace('1', '১').replace('2', '২').replace('3', '৩').replace('4', '৪'), Money.full("1234", "USD"))
+            assertEquals("৳৮.৫ কোটি", Money.short("85000000"))
+            assertEquals("৳৫০ লাখ", Money.short("5000000"))
+            assertEquals("৳৮০ হাজার", Money.short("80000"))
+            assertEquals("৳৯৯৯", Money.short("999"))
+            assertEquals("১২টি অর্ডার", Money.digits("12টি অর্ডার"))
+        } finally {
+            java.util.Locale.setDefault(prev)
+        }
+    }
 }

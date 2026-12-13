@@ -1,8 +1,5 @@
 package com.zamzamint.ims.ui.pages
 
-import android.app.LocaleManager
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -66,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.R
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.ProfileInfo
@@ -248,32 +246,23 @@ private fun SettingsRow(
 }
 
 /**
- * Bangla / English for this app only (Android 13+ per-app language, no extra library), as a
- * row with a small two-way switch on the right. Older phones follow the phone's language.
+ * Bangla / English for this app only, on every Android version (AppLanguage: per-app language on
+ * Android 13+, a saved choice on Android 8–12), as a row with a small two-way switch on the right.
  */
 @Composable
 private fun LanguageRow() {
     val context = LocalContext.current
+    val current = AppLanguage.current(context)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PastelBadge(Icons.Rounded.Language, Pastel.Lime, 36.dp)
         Spacer(Modifier.width(12.dp))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, modifier = Modifier.weight(1f))
-            val manager = context.getSystemService(LocaleManager::class.java)
-            val current = manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-                ?: context.resources.configuration.locales.get(0).language
-            Row(Modifier.clip(CircleShape).background(Pastel.Neutral.bg).padding(3.dp)) {
-                LanguageChip(stringResource(R.string.language_bangla), current == "bn") { manager.applicationLocales = LocaleList.forLanguageTags("bn") }
-                LanguageChip(stringResource(R.string.language_english), current != "bn") { manager.applicationLocales = LocaleList.forLanguageTags("en") }
-            }
-        } else {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1)
-                Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-            }
+        Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, modifier = Modifier.weight(1f))
+        Row(Modifier.clip(CircleShape).background(Pastel.Neutral.bg).padding(3.dp)) {
+            LanguageChip(stringResource(R.string.language_bangla), current == "bn") { AppLanguage.set(context, "bn") }
+            LanguageChip(stringResource(R.string.language_english), current != "bn") { AppLanguage.set(context, "en") }
         }
     }
 }

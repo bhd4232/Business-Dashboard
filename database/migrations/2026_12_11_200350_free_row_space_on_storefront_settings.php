@@ -39,8 +39,18 @@ return new class extends Migration
             return;
         }
 
-        Schema::table('storefront_settings', function (Blueprint $table): void {
-            foreach (array_keys(self::COLUMNS) as $column) {
+        // Only the columns that exist, so a database that never had one of them still finishes the deploy.
+        $columns = array_values(array_filter(
+            array_keys(self::COLUMNS),
+            fn (string $column): bool => Schema::hasColumn('storefront_settings', $column),
+        ));
+
+        if ($columns === []) {
+            return;
+        }
+
+        Schema::table('storefront_settings', function (Blueprint $table) use ($columns): void {
+            foreach ($columns as $column) {
                 $table->text($column)->nullable()->change();
             }
         });

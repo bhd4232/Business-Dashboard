@@ -1,11 +1,8 @@
 package com.zamzamint.ims.ui.investor
 
-import android.app.LocaleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.LocaleList
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +23,7 @@ import androidx.core.content.FileProvider
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
+import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.theme.Fin
@@ -38,18 +36,11 @@ import java.io.File
  * Staff redesign). Same behaviour as the office versions in ui/pages.
  */
 
-/** The app's language ("bn" / "en"), or null on Android 12 and older, where the phone's language is used. */
-internal fun appLanguage(context: Context): String? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val manager = context.getSystemService(LocaleManager::class.java)
-    return manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-        ?: context.resources.configuration.locales.get(0).language
-}
+/** The app's language ("bn" / "en") on every Android version (minSdk 26+). */
+internal fun appLanguage(context: Context): String = AppLanguage.current(context)
 
 internal fun setAppLanguage(context: Context, tag: String) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
-    }
+    AppLanguage.set(context, tag)
 }
 
 /** Opens a downloaded file (in the app's private cache) with an app on the phone that can show it. */

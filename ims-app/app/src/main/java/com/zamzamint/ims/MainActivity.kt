@@ -240,7 +240,12 @@ import com.zamzamint.ims.ui.pages.DocumentsScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.zamzamint.ims.data.AppLanguage.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.zamzamint.ims.data.AppLanguage.syncDefaultLocale(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ImsPushService.createChannel(this)

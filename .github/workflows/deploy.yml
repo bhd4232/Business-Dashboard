@@ -251,6 +251,7 @@ jobs:
         with:
           name: business-dashboard-debug-apk
           path: android/app/build/outputs/apk/erp/debug/app-erp-debug.apk
+          retention-days: 3
 
       # The ERP keeps every build, so the Android app can update itself from it (owner request 2026-11-16, docs/android-app-update.md):
       # each build is stored there as a draft, and a super admin publishes one on Settings -> App releases. Needs the secret

@@ -36,6 +36,47 @@ Commit status: committed on `claude/happy-goldberg-iowny6`, pushed to the branch
 
 Commit status: committed and pushed on `claude/happy-goldberg-iowny6` (documentation only; not on `main`).
 
+## 2026-12-13 — `feature/ims-app-bangla` (Task E) merged with `main`
+
+- **Reason:** Owner (Bangla, 2026-12-13): check whether any mobile-app branch work is missing from `main`; the only one was `feature/ims-app-bangla` (`80a52efc`, 2026-12-10). Owner: merge it with `main`.
+- **How:** on `claude/nice-edison-hg3ic1` (= `origin/main` `fcce9d33`), plain `--no-ff` merge of `origin/feature/ims-app-bangla`.
+- **Conflicts (both sides kept):**
+  - `ui/auth/AuthScreens.kt`: `main`'s owner-approved sign-in look (2026-12-11) kept; the branch's separate top-right language pill left out. The date card's "বাংলা / English" pill (`AuthLook.kt`) now switches through `AppLanguage`, so it shows and works on Android 8–12 too (before: Android 13+ only).
+  - `ui/pages/AccountScreens.kt`: `main`'s grouped More page kept; the branch's lime Language card left out. The Language row now uses `AppLanguage` on every Android version (the "follows the phone" note for older phones is no longer needed). Staff More and investor Settings already used `AppLanguage` after the merge.
+  - `values/strings.xml`, `values-bn/strings.xml`: every key of both sides, 1984 each, no duplicates; a Bangla text changed on both sides keeps the branch's simple Bangla.
+  - `lang/en.json`, `lang/bn.json`: every key of both sides, 10770 each, no duplicates; Bangla changed on both sides keeps the branch's text.
+  - `CHANGELOG.md` (the Task E note moved under `[Unreleased]`), `UPDATE_NOTES.md`, `docs/mobile-app/CONTEXT.md`: entries of both sides.
+- **Verification:** `php artisan test --filter='TranslationParity|ImsAppStringsParity|InfoTip|MobileApp'`: 319 passed, 12 failed — all "GD extension is not installed" (this container has no GD; the same tests fail the same way on `main` here). Android: no SDK in this container; the "Android (IMS App)" GitHub check on the branch push (`1c9cec40`) passed: unit tests (incl. Bangla `MoneyTest`) and `assembleDebug`. "MySQL migrations" passed.
+- **Not checked:** the app on a phone.
+
+Commit status: committed and pushed on `claude/nice-edison-hg3ic1` (not on `main`).
+
+## 2026-12-12 (latest) — GitHub Actions artifacts kept 3 days
+
+- **Reason:** GitHub mail (2026-12-12): the account used 90% of its included Actions storage (0.5 GB). Read-only check of the artifacts API: 388 artifacts, about 2.4 GB, oldest 2026-09-15, all on GitHub's default 90-day retention; `ims-app-debug-apk` (51, about 1.3 GB since 2026-12-09) and `business-dashboard-debug-apk` (254, about 1.1 GB). Owner asked for this change (Bangla, 2026-12-12).
+- **Change:** `retention-days: 3` on every `actions/upload-artifact` step: `.github/workflows/deploy.yml` (ERP debug APK), `.github/workflows/android-mail.yml` (mail release and debug APK), `.github/workflows/ims-app.yml` (unit test report and IMS debug APK). No other workflow uploads artifacts.
+- **Not in this change (owner, by hand):** delete the old artifacts (they keep their 90-day expiry) and set Settings → Actions → General → "Artifact and log retention" to 3 days.
+- **Verification:** the three workflow files parse as YAML; no test reads these files. No PHP or frontend file changed, so the test suite and `npm run build` were not run.
+
+Commit status: committed on `feature/actions-artifact-retention` (PR #12), pushed to the branch and to `main` on the owner's word (2026-12-13).
+
+## 2026-12-12 — live deploy stuck: half-applied storefront migrations finish on re-run
+
+- **Reason:** Owner report (Bangla, 2026-12-12): live ERP 2.164.0 (`8ac0581`). The post-deployment `deploy:migrate` first died on PHP's 128 MB memory limit; run again with 1024 MB it failed in `2026_12_11_200400_create_storefront_portal_tables` with "Duplicate column `portal_is_open`" on `storefront_settings` (migration partly applied, still Pending), with `200500` and `200600` also Pending; the admin stayed on "UPDATE IN PROGRESS" from 15:51. Pre-deploy backup exists (`database-backup-20261212-104150-mysql-predeploy.sql.gz`, verified by the owner).
+- **Note:** `main` (`6b34ea8d`, after `8ac0581`) already guarded the `storefront_settings` columns of `200400`; it was not deployed yet. This change finishes the job for the rest.
+- **Fix:**
+  - `2026_12_11_200350_free_row_space_on_storefront_settings.php`: changes only the columns that exist.
+  - `2026_12_11_200400_create_storefront_portal_tables.php`: if `storefront_portal_requests` already exists, its missing `company_id` foreign key and `sf_portal_requests_status_idx` index are added (on MySQL they are separate statements after `CREATE TABLE`); `down()` drops only the columns that exist.
+  - `2026_12_11_200500_add_company_profile_and_team_to_storefront.php`: each `storefront_settings` column only when missing; `storefront_team_members` only when missing, otherwise its missing foreign key and index are added; `down()` guarded.
+  - `2026_12_11_200600_add_request_details_and_testimonial_rating.php`: each column only when missing; `down()` guarded.
+  - `app/Console/Commands/DeployMigrate.php`: raises `memory_limit` to 1 GB for its own run when the server's is lower (kept when higher or unlimited).
+  - `.github/workflows/mysql-migrations.yml`: new step rolls back `200350`–`200600`, adds `portal_is_open` and `leads.request_details` by hand (the production state) and checks one more `migrate` leaves nothing pending.
+  - New test `tests/Feature/StorefrontMigrationsRerunTest.php` (re-run over an applied schema, half-applied state, down twice then up).
+- **After deploy (owner):** nothing to clean by hand: the next `deploy:migrate` skips `portal_is_open` and whatever else is already there and records the three migrations. If "UPDATE IN PROGRESS" stays after that, it is not from these migrations.
+- **Verification:** `php artisan test --filter='StorefrontMigrationsRerunTest|DeployMigrateCommandTest|MigrationIdentifierLengthTest'`: 9 passed (40 assertions). Full suite (9 shards, 6231 tests): every failure is a test that needs the GD or Imagick extension (not installed in this container: PayoutPaymentProof, OrderSummaryCardPdf, OrderVariations PDF, image/video generation, backups that write pictures); the non-GD failures of the parallel run were shared-storage races and pass when re-run alone (338 tests). `npm run build` passes; Pint passes. MySQL: by the "MySQL migrations" CI check on the branch push (no working MySQL driver for PHP 8.4+ in this container).
+
+Commit status: committed on `claude/nice-edison-hg3ic1` and pushed to `main` (`89622c4f`) on the owner's approval (2026-12-12).
+
 ## 2026-12-12 — MySQL migration fix after the `main` push
 
 - **Reason:** GitHub's "MySQL migrations" check failed on `main` (`22288e9a`): `2026_12_11_200400_create_storefront_portal_tables` → SQLSTATE 1118 "Row size too large" on `storefront_settings`. The sqlite tests cannot see MySQL's 65535-byte row limit. The live deploy runs the same migrations, so it stopped there too (and, because Laravel adds each column with its own ALTER, it may have left `portal_is_open`, `portal_domain_rating`, `portal_dr_checked_at` behind).
@@ -501,6 +542,27 @@ Commit status: committed and pushed on `feature/ims-app-ceo-clean` (not on `main
 Commit status: committed and pushed on `feature/ims-app-warehouse-2` (not on `main`).
 
 ## 2026-12-10 — IMS app: prompts for the Command Center design finalisation
+
+## 2026-12-10 — IMS app: simple Bangla version & universal "বাংলা / English" button (Task E)
+
+- **Reason:** Owner (Bangla, voice): wanted the whole app in simple, natural, hand-written Bangla with one easy-to-find "বাংলা / English" toggle that works on every Android phone (including Android 12 and older) and switches all three sides (CEO, Staff, Investor) at once.
+- **Files:**
+  - App language & digits: new `ims-app/app/src/main/java/com/zamzamint/ims/data/AppLanguage.kt`, `MainActivity.kt` (`attachBaseContext` + `syncDefaultLocale`), `data/Api.kt` (`Accept-Language` from `AppLanguage.activeTag`), `data/Money.kt` (Bangla digits `০–৯` and `কোটি`/`লাখ`/`হাজার` in Bangla mode), `test/.../MoneyTest.kt`.
+  - Toggle placement: `ui/auth/AuthScreens.kt` (top-right pill on login), `ui/pages/AccountScreens.kt` (top of CEO More), `ui/staff/StaffAccount.kt` (top of Staff More), `ui/investor/FinSupport.kt` + `ui/investor/InvestorScreens.kt` (top of Investor More).
+  - Extracted hardcoded English UI labels: `ui/pages/WarehouseScreens.kt` (8 step labels + `wh_eta_short`), `ui/pages/OperationsScreens.kt` & `ui/staff/StaffModules.kt` (`ok_done`, `error_generic`).
+  - Translations & glossary: `docs/mobile-app/BANGLA-GLOSSARY.md`, `ims-app/app/src/main/res/values/strings.xml`, `ims-app/app/src/main/res/values-bn/strings.xml` (all 1,268 keys hand-translated in simple Bangla), `lang/en.json` & `lang/bn.json` (+13 missing mobile API keys, 38 existing keys simplified).
+  - Docs: `docs/mobile-app/CONTEXT.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+- **Verification:**
+  - `php artisan test --filter=ImsAppStringsParity` — 4 passed (8,818 assertions).
+  - `php artisan test --filter=TranslationParity` — 2 passed (41,338 assertions).
+  - `php artisan test --filter=InfoTip` — 109 passed (653 assertions).
+  - `cd ims-app; .\gradlew.bat assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL (all Android unit tests including Bangla `MoneyTest` passed).
+  - Verified live on connected Nokia G10 (360dp, Sample mode): switched to বাংলা on Login, inspected screenshots of Login, CEO Home, Approvals, Warehouse, CEO More, Staff Home, Staff More, Investor Home, and Investor More — all text clean, no clipping or overflow.
+- **Needs Bangla review:** `term_landed_cost` ("মোট খরচ (ল্যান্ডেড কস্ট)"), `term_lc`, `health_info`, `wh_alerts_info`, `fin_share_explain`, `alert_port_overdue` ("ডেমারেজ চার্জ"), `wh_step_port_unload` ("বন্দর খালাস") vs `wh_step_warehouse_unload` ("গুদামে খালাস").
+
+Commit status: committed and pushed on `feature/ims-app-bangla` (not on `main`).
+
+## 2026-12-10 (latest) — IMS app: prompts for the Command Center design finalisation
 
 - **Reason:** Owner (Bangla, voice): note the design-finalisation points and write prompts so other agents do the work — D for the other agent in this repo (CEO home clean-up, Approvals, Notifications), E for Gemini (simple Bangla + language button), F for a new Claude session (Warehouse).
 - **Files:** `docs/mobile-app/agent-prompts/D-ceo-clean-home-approvals.md`, `E-gemini-bangla.md`, `F-warehouse-fab-suppliers-journey.md`; decision line in `docs/mobile-app/CONTEXT.md`; `CHANGELOG.md`.

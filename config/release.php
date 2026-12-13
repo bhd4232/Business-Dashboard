@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => env('APP_VERSION', '2.165.0'),
+    'version' => env('APP_VERSION', '2.165.3'),
 
     /*
     |--------------------------------------------------------------------------
@@ -12,9 +12,9 @@ return [
     | maintenance, initial.
     |
     */
-    'type' => env('APP_RELEASE_TYPE', 'minor'),
+    'type' => env('APP_RELEASE_TYPE', 'maintenance'),
 
-    'date' => env('APP_RELEASE_DATE', '2026-12-12'),
+    'date' => env('APP_RELEASE_DATE', '2026-12-13'),
 
     'commit' => env('SOURCE_COMMIT')
         ?: env('COOLIFY_GIT_COMMIT_SHA')

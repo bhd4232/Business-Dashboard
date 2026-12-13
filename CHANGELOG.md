@@ -1,5 +1,33 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — full simple Bangla version & universal "বাংলা / English" toggle (Task E, 2026-12-10).**
+  - **Universal language toggle (minSdk 26+):** New `AppLanguage` manager works on every Android version from Android 8 (API 26) through Android 13+ (uses `LocaleManager` on API 33+, `SharedPreferences` + `attachBaseContext` `Configuration` wrap + activity recreate on API 26–32), persists across app restarts, keeps `Locale.setDefault()` and Retrofit's `Accept-Language` header in sync, and switches all three sides (CEO, Staff, Investor) at once. Placed prominently on the sign-in screen and at the top of More on all three sides (preserving each side's own design: Soft Bento for CEO, `StaffLook` for Staff, Fin Glass for Investor).
+  - **Hand-written simple Bangla across the whole app:** Rewrote all 1,268 string resources in `ims-app/app/src/main/res/values-bn/strings.xml` by hand into short, natural, everyday business Bangla following a new shared glossary (`docs/mobile-app/BANGLA-GLOSSARY.md`), including fixing the 9 previously untranslated English keys (`kyc_label`, `courier_cod_label`, `email_tab_sms`, `bento_kyc`, `my_kyc_title`, `group_project_now`, `col_kyc`, `wh_etd`, `wh_eta_hint`).
+  - **Bangla digits for money:** `Money.full()`, `Money.short()`, and `Money.digits()` render Bangla digits (`০–৯`) and Bangla units (`কোটি`, `লাখ`, `হাজার`) in Bangla mode while keeping exact amounts, grouping, rounding, and currency symbols unchanged (covered by `MoneyTest`).
+  - **Extracted remaining hardcoded English UI strings:** Moved the 8 warehouse journey short step labels, `ETA %1$s`, and `"OK"` / `"Error"` toast fallbacks from Kotlin code (`WarehouseScreens.kt`, `OperationsScreens.kt`, `StaffModules.kt`) into `strings.xml` + `values-bn/strings.xml`.
+  - **Mobile API server strings:** Added 13 missing mobile API translation keys to both `lang/en.json` and `lang/bn.json` and simplified 38 existing mobile API Bangla strings in `lang/bn.json`.
+  - **Merged into `main` (2026-12-13):** the language buttons that came to `main` meanwhile (the sign-in date card's "বাংলা / English" pill and the CEO More page's Language row) now switch through `AppLanguage`, so they work on Android 8–12 too; the branch's separate sign-in pill and More card were left out so each page keeps one button in the owner-approved design. Strings changed on both sides keep the branch's simple Bangla.
+
+## [2.165.3] - 2026-12-13
+
+**Release type:** Maintenance Update
+
+### Technical Notes
+
+- **GitHub Actions artifacts are kept for 3 days instead of 90 (owner request 2026-12-12).** GitHub warned that the account had used 90% of its included Actions storage (0.5 GB): the repository held 388 artifacts, about 2.4 GB, almost all debug APKs (`ims-app-debug-apk` about 1.3 GB, `business-dashboard-debug-apk` about 1.1 GB), each kept for GitHub's default 90 days. Every `actions/upload-artifact` step in `deploy.yml`, `android-mail.yml` and `ims-app.yml` now sets `retention-days: 3`. The ERP APK is still handed to the ERP (Settings → App releases) and the mail APK to Firebase App Distribution, so nothing that is kept elsewhere is lost. Artifacts uploaded before this change keep their old expiry until deleted.
+## [2.165.2] - 2026-12-12
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Live deploy stuck on "Update in progress": `deploy:migrate` failed with "Duplicate column `portal_is_open`" and left `2026_12_11_200400`, `200500`, `200600` pending (2026-12-12).** A first run died on PHP's 128 MB memory limit half-way through the portal migration; the next run tried to add the same column again. All four storefront migrations of 2026-12-11 (`200350`–`200600`) now finish from any half-done state: every column is added only when missing, every table only when missing, and a table that already exists gets its missing foreign key and index; `down()` drops only what is there. `deploy:migrate` raises PHP's memory limit to 1 GB for its own run (a higher server limit is kept). The MySQL CI check now rebuilds the production half-done state and checks that one more migrate finishes it.
+## [2.165.1] - 2026-12-12
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **Noor Solar website quotes failed with 503 after the cutover (live, 2026-12-13).** Some numbers the old Noor site gave its buyers end in letters instead of digits (made from the time, e.g. `Q-2026-MIABC12X`), and the import kept them. `Lead::nextReference()` took that number as the highest (it is the longest), read its serial as 0, and gave every new request `Q-2026-000001` again. The insert failed on the unique number five times, Laravel answered 500, and nginx (`fastcgi_intercept_errors` + `error_page … @updating`) turned that into a plain 503. Only numeric serials are counted now, so the next number is the highest real one + 1. Closing the visitor's unfinished-form rows after the request is saved no longer turns the answer into an error: a failure there is logged (`Log::error`) and the lead is kept.
@@ -13,7 +41,6 @@
 - **Website cutover, phase 2b prompt for the VPS agent** (`docs/website-admin-move/VPS-AGENT-PHASE-2B.md`): the agent moves each site's domain from the Blade storefront to its Next.js row, makes a Website key and a webhook secret (webhooks still off), and puts them into the websites' Coolify environment, without printing them and without any restart or deploy. Tony then only pushes the two branches on deploy day.
 
 - **`CourierStatusFlowAuditTest` no longer fails now and then.** The "repeated call is logged once" test built the callback body twice, and the body carries the current time, so a run crossing a second boundary sent two different bodies and logged two rejections. The body is now built once and sent twice.
-
 ## [2.165.0] - 2026-12-12
 
 **Release type:** Minor Feature Update

@@ -2030,4 +2030,15 @@
     <string name="webp_add_picture">Add a picture</string>
     <string name="webp_documents">Download files</string>
     <string name="web_gallery">Gallery (projects)</string>
+    <string name="ok_done">Done</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="wh_eta_short">ETA %1$s</string>
+    <string name="wh_step_china_factory">China Factory</string>
+    <string name="wh_step_factory_pickup">Factory Pickup</string>
+    <string name="wh_step_china_port">China Port</string>
+    <string name="wh_step_chattogram">Chattogram</string>
+    <string name="wh_step_port_unload">Port Unload</string>
+    <string name="wh_step_to_warehouse">To Warehouse</string>
+    <string name="wh_step_warehouse_unload">Warehouse Unload</string>
+    <string name="wh_step_received">Received</string>
 </resources>
