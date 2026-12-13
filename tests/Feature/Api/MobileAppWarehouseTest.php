@@ -52,6 +52,10 @@ class MobileAppWarehouseTest extends TestCase
             ->assertJsonPath('at_port_count', 1)
             ->assertJsonPath('open_lc_count', 1)
             ->assertJsonPath('active_shipments_count', 1)
+            // CEO-031: the low ones split into nothing left and still on the shelf.
+            ->assertJsonPath('low_stock_count', 1)
+            ->assertJsonPath('out_of_stock_count', 1)
+            ->assertJsonPath('running_low_count', 0)
             ->assertJsonPath('can_imports', true)
             ->assertJsonPath('can_lc', true)
             ->assertJsonPath('can_landed_cost', true)

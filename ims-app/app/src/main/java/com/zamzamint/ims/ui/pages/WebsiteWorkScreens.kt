@@ -172,7 +172,7 @@ enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val
 }
 
 @Composable
-internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit) {
+internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit, onMore: (() -> Unit)? = null) {
     if (tools.isEmpty()) return
     val main = tools.filter { it.main }
     val more = tools.filterNot { it.main }
@@ -182,6 +182,12 @@ internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit) {
         main.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
     }
     if (more.isNotEmpty()) {
+        // CEO-032: "More" opens its own page. Opening the list in place put the tools below the
+        // fold, behind the bottom bar, so the tap looked dead.
+        if (onMore != null) {
+            SoftListRow(icon = Icons.Rounded.MoreHoriz, tone = Pastel.Neutral, title = stringResource(R.string.web_more), onClick = onMore)
+            return
+        }
         SoftListRow(
             icon = Icons.Rounded.MoreHoriz,
             tone = Pastel.Neutral,
@@ -189,6 +195,22 @@ internal fun WebToolList(tools: List<WebTool>, onOpen: (WebTool) -> Unit) {
             onClick = { showMore = !showMore },
         )
         if (showMore) more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
+    }
+}
+
+/** "More website tools" (CEO-032): the tools that are not one of the owner's main four. */
+@Composable
+fun WebMoreToolsScreen(session: Session, tools: List<WebTool>, onOpen: (WebTool) -> Unit, onBack: () -> Unit) {
+    PageFrame(stringResource(R.string.web_more), session, onBack, art = "ill_website_store") {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val more = tools.filterNot { it.main }
+            if (more.isEmpty()) EmptyBento(stringResource(R.string.empty_list), "ill_website_store")
+            more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
+            Spacer(Modifier.height(pageBottom()))
+        }
     }
 }
 
@@ -823,7 +845,8 @@ fun WebContentListScreen(
     val kind by produceState<WebContentType?>(null) { value = runCatching { loadTypes().types.firstOrNull { it.type == type } }.getOrNull() }
     val k = kind
     PageFrame(
-        k?.label ?: stringResource(R.string.web_content), session, onBack,
+        // The website's "projects" are the gallery: titled so, not "Projects" like the Investment pages (CEO-032).
+        if (type == "projects") stringResource(R.string.web_gallery_title) else k?.label ?: stringResource(R.string.web_content), session, onBack,
         action = if (k?.canCreate == true) ({ NewPill(stringResource(R.string.web_add), onAdd) }) else null,
     ) {
         Column(Modifier.fillMaxSize()) {

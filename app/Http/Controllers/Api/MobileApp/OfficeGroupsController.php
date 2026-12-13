@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Filament\Resources\InvestorGroups\InvestorGroupResource;
 use App\Models\Company;
+use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
@@ -28,7 +29,8 @@ class OfficeGroupsController extends OfficeRecordsController
         $items = $this->eachCompany($request, 'investments.view', fn (Company $company): array => InvestorGroup::query()
             ->withCount(['activeMembers', 'projects', 'members as pending_members_count' => fn ($query) => $query->where('status', InvestorGroupMember::STATUS_PENDING)])
             ->withSum(['members as active_deposits_sum' => fn ($members) => $members->where('status', InvestorGroupMember::STATUS_ACTIVE)], 'amount')
-            ->with('projects')
+            // The invested sum per project in one query (CEO-029): the Overview card shows it.
+            ->with(['projects' => fn ($projects) => $projects->withSum(['investments as invested_sum' => fn ($investments) => $investments->where('status', '!=', Investment::STATUS_PENDING)], 'amount')])
             ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'open' THEN 1 ELSE 2 END")
             ->orderByDesc('id')
             ->limit(self::LIST_LIMIT)
@@ -108,13 +110,28 @@ class OfficeGroupsController extends OfficeRecordsController
             'investor_share_percent' => (float) $group->investor_share_percent,
             'channel_partner_share_percent' => (float) $group->channel_partner_share_percent,
             'company_share_percent' => (float) $group->company_share_percent,
-            'current_project' => $current ? [
-                ...$this->timelineProject($current),
-                'code' => (string) $current->project_code,
-                'invested' => $this->decimal($current->totalInvested()),
-                'company_contribution' => $this->decimal($current->company_contribution_amount),
-            ] : null,
-            'timeline' => $projects->slice(-self::TIMELINE_PROJECTS)->values()->map(fn (InvestmentProject $project): array => $this->timelineProject($project))->all(),
+            'current_project' => $current ? $this->projectMoney($current) : null,
+            // Each bar carries its money too (CEO-029): the Overview card of a tapped bar showed ৳0.
+            'timeline' => $projects->slice(-self::TIMELINE_PROJECTS)->values()->map(fn (InvestmentProject $project): array => $this->projectMoney($project))->all(),
+        ];
+    }
+
+    /**
+     * A project with its money, as the app's Overview card shows it. Uses the eager-loaded
+     * `invested_sum` when the list query loaded it, else the model's own sum.
+     *
+     * @return array<string, mixed>
+     */
+    protected function projectMoney(InvestmentProject $project): array
+    {
+        $invested = $project->getAttribute('invested_sum');
+
+        return [
+            ...$this->timelineProject($project),
+            'code' => (string) $project->project_code,
+            'invested' => $this->decimal($invested === null && ! array_key_exists('invested_sum', $project->getAttributes()) ? $project->totalInvested() : (float) $invested),
+            'company_contribution' => $this->decimal($project->company_contribution_amount),
+            'target' => $project->target_amount === null ? null : $this->decimal($project->target_amount),
         ];
     }
 

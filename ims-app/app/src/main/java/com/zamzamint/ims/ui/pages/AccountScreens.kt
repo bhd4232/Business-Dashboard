@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Face
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.TextButton
+import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.Photo
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -148,7 +149,7 @@ fun MoreScreen(
                 val companyCount = user.companies.size.coerceAtLeast(1)
                 SettingsRow(
                     Icons.Rounded.Apartment, Pastel.Sky, stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title),
-                    value = companyCount.toString(), onClick = onCompanies,
+                    value = Money.digits(companyCount.toString()), onClick = onCompanies,
                 )
                 GroupDivider()
                 SettingsRow(
@@ -159,7 +160,7 @@ fun MoreScreen(
 
             GroupLabel(stringResource(R.string.settings_group_other))
             GroupCard {
-                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = com.zamzamint.ims.BuildConfig.VERSION_NAME)
+                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
                 GroupDivider()
                 SettingsRow(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
             }

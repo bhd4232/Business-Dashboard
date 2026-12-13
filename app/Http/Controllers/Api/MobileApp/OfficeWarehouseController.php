@@ -120,6 +120,9 @@ class OfficeWarehouseController extends Controller
         $openLcCount = 0;
         $stockItemsCount = 0;
         $lowStockCount = 0;
+        // CEO-031: of the low ones, those at nothing and those still on the shelf.
+        $outOfStockCount = 0;
+        $runningLowCount = 0;
         $activeShipmentsCount = 0;
         $activeImports = [];
         $companyCards = [];
@@ -151,6 +154,8 @@ class OfficeWarehouseController extends Controller
                 &$atPortCount,
                 &$openLcCount,
                 &$stockItemsCount,
+                &$outOfStockCount,
+                &$runningLowCount,
                 &$lowStockCount,
                 &$activeShipmentsCount,
                 &$activeImports,
@@ -197,6 +202,11 @@ class OfficeWarehouseController extends Controller
                         }
                         if ($qty <= $reorder) {
                             $lowStockCount++;
+                            if ($qty <= 0) {
+                                $outOfStockCount++;
+                            } else {
+                                $runningLowCount++;
+                            }
                         }
                     }
                 }
@@ -242,6 +252,8 @@ class OfficeWarehouseController extends Controller
             'open_lc_count' => $openLcCount,
             'stock_items_count' => $stockItemsCount,
             'low_stock_count' => $lowStockCount,
+            'out_of_stock_count' => $outOfStockCount,
+            'running_low_count' => $runningLowCount,
             'active_shipments_count' => $activeShipmentsCount,
             'late_count' => $lateCount,
             'port_overdue_count' => $portOverdueCount,

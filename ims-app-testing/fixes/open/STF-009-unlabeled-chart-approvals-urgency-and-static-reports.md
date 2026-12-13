@@ -36,6 +36,8 @@ I cannot glance at Home to see how many orders are shipping or done, and I canno
 
 ## Seen again
 
+- 2026-12-13 — `reports/2026-12-13-live-superadmin.md` (live Super Admin run: `Orders by stage` chart bars for Processing/Shipping/Done still unlabeled)
+
 ---
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)

@@ -187,6 +187,8 @@ Route::prefix('v1/app')
         Route::prefix('office')->middleware(AuthenticateMobileApp::class.':office')->group(function (): void {
             // Bell notifications belong to every signed-in staff member (ERP + IMS).
             Route::get('notifications', [MobileAppOfficeController::class, 'notifications']);
+            Route::post('notifications/read-all', [MobileAppOfficeController::class, 'readAllNotifications'])->middleware('throttle:30,1');
+            Route::post('notifications/{notification}/read', [MobileAppOfficeController::class, 'readNotification'])->middleware('throttle:120,1');
 
             // ERP Orders & Customers (sales.view / sales.create / sales.update; independent of ims.office.access).
             Route::get('orders', [MobileAppOfficeOrdersController::class, 'orders']);

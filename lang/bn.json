@@ -10768,5 +10768,7 @@
     "Trustpilot": "Trustpilot",
     "A product can have at most :count gallery pictures. Remove one first.": "একটি পণ্যে সর্বোচ্চ :countটি গ্যালারি ছবি রাখা যায়। আগে একটি সরিয়ে ফেলুন।",
     "Please confirm the code we sent you first.": "আগে আপনার কাছে পাঠানো কোডটি নিশ্চিত করুন।",
-    "phone": "ফোন"
+    "phone": "ফোন",
+    "Server alert for the tech team": "টেক টিমের জন্য সার্ভার সতর্কবার্তা",
+    "A background server task had a problem (:task). Business data is not affected by this alert. The full log is on the website under Deploy Error Logs.": "সার্ভারের একটি পেছনের কাজে সমস্যা হয়েছে (:task)। এই সতর্কবার্তায় ব্যবসার তথ্যে কোনো প্রভাব নেই। পুরো লগ ওয়েবসাইটের ডিপ্লয় ত্রুটি লগ-এ আছে।"
 }

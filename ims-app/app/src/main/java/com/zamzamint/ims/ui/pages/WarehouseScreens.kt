@@ -298,7 +298,9 @@ private fun WarehouseCompanyStrip(
     forLc: Boolean = false,
 ) {
     if (companies.isEmpty()) return
-    val totalRunning = companies.sumOf { if (forLc) it.openLcCount else it.runningCount }
+    // CEO-031: the chips count imports on the way, the same number as the "on the way" card and the
+    // Imports list below. Drafts are not running yet; counting them made "All 6" sit over "1 on the way".
+    val totalRunning = companies.sumOf { if (forLc) it.openLcCount else it.inTransitCount }
 
     Row(
         Modifier
@@ -320,7 +322,7 @@ private fun WarehouseCompanyStrip(
             leading = Icons.Rounded.Business,
         ) { onSelect(null) }
         companies.forEach { company ->
-            val count = if (forLc) company.openLcCount else company.runningCount
+            val count = if (forLc) company.openLcCount else company.inTransitCount
             val selected = selectedCompanyId == company.id
             WhCompanyTab(
                 name = company.name,
@@ -384,7 +386,7 @@ private fun WhCompanyTab(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                count.toString(),
+                Money.digits(count.toString()),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = when {
@@ -453,7 +455,15 @@ fun WarehouseCenterScreen(
                         glow = listOf(Color(0xFFEAF9F0), Color(0xFFF7FCF9)),
                         pills = {
                             StatusPill(stringResource(R.string.wh_door_items, home.stockItemsCount), PillTone.Lime, compact = true)
-                            if (home.lowStockCount > 0) StatusPill(stringResource(R.string.wh_door_low, home.lowStockCount), PillTone.Red, dot = true, compact = true)
+                            // CEO-031: "out of stock" apart from "running low", so neither looks bigger than what is in stock.
+                            val out = home.outOfStockCount
+                            val low = home.runningLowCount
+                            if (out != null && low != null) {
+                                if (out > 0) StatusPill(stringResource(R.string.wh_door_out, out), PillTone.Red, dot = true, compact = true)
+                                if (low > 0) StatusPill(stringResource(R.string.wh_door_low, low), PillTone.Amber, dot = true, compact = true)
+                            } else if (home.lowStockCount > 0) {
+                                StatusPill(stringResource(R.string.wh_door_low, home.lowStockCount), PillTone.Red, dot = true, compact = true)
+                            }
                         },
                         onOpen = onOpenStock,
                     )

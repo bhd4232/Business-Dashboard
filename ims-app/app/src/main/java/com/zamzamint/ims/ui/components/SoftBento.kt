@@ -504,7 +504,7 @@ fun GlassBottomBar(tabs: List<GlassTab>, current: String?, onSelect: (String) ->
                                     .clip(CircleShape).background(Ims.Lime).border(1.5.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(if (tab.badge > 9) "9+" else tab.badge.toString(), fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                                Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                             }
                         }
                     }

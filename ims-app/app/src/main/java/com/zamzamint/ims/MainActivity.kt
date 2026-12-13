@@ -22,7 +22,9 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +58,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.AppUser
+import com.zamzamint.ims.data.NotificationRow
 import com.zamzamint.ims.data.OfficeMode
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.SampleData
@@ -90,6 +93,7 @@ import com.zamzamint.ims.ui.pages.WebSheetScreen
 import com.zamzamint.ims.ui.pages.WebSheetsScreen
 import com.zamzamint.ims.ui.pages.WebStockScreen
 import com.zamzamint.ims.ui.pages.WebTool
+import com.zamzamint.ims.ui.pages.WebMoreToolsScreen
 import com.zamzamint.ims.ui.pages.WarehouseCenterScreen
 import com.zamzamint.ims.ui.pages.WarehousePurchasingScreen
 import com.zamzamint.ims.ui.pages.WarehouseCreatePurchaseScreen
@@ -354,6 +358,7 @@ private object Routes {
     const val Website = "website"
     // Website-admin move step 4: the website staff's work and the website content.
     const val WebLeads = "web/leads"
+    const val WebMoreTools = "web/more-tools"
     const val WebLeadOne = "web/leads/{company}/{id}"
     const val WebForms = "web/forms"
     const val WebStock = "web/stock"
@@ -439,6 +444,7 @@ private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 /** The signed-in session for this app process only (never written to disk): survives the activity being rebuilt. */
 private object LiveSession {
     var session: Session? = null
+    var repo: Repository? = null
     var officeMode: OfficeMode = OfficeMode.Owner
 }
 
@@ -489,7 +495,10 @@ private val investorTabs = investorBar.map { Tab(it.route, it.label, it.icon) }
 @Composable
 fun ImsApp() {
     val context = LocalContext.current
-    val repo = remember { Repository(context.applicationContext) }
+    // One Repository for the whole process, like the session (CEO-034): a language change rebuilds
+    // the activity, and a new Repository had no token while the kept session still said "signed in",
+    // so the next page got a 401 and signed the person out (wiping the saved sign-in).
+    val repo = remember { LiveSession.repo ?: Repository(context.applicationContext).also { LiveSession.repo = it } }
     val nav = rememberNavController()
     // Kept in memory across a rebuild of the screen (language change), so a sample or signed-in
     // person stays on the page they were on instead of going back to sign-in (CEO-011).
@@ -578,6 +587,11 @@ fun ImsApp() {
         }
     }
 
+    // CEO-034: on the office side Sign out asks first. It sits right above the floating bar,
+    // and one stray tap there (the bar moves when the language changes) ended the session.
+    var askingSignOut by remember { mutableStateOf(false) }
+    fun askSignOut() { askingSignOut = true }
+
     // The server no longer accepts the token (password changed elsewhere, access removed): back to sign-in.
     fun signedOut() {
         scope.launch {
@@ -601,6 +615,12 @@ fun ImsApp() {
             "settle" -> nav.navigate(Routes.Settle)
             "notifications" -> nav.navigate(Routes.Notifications)
         }
+    }
+    // The office bar's Notifications badge: the unread count, once per sign-in (CEO-030).
+    LaunchedEffect(session?.user?.id, session?.sample) {
+        val s = session ?: return@LaunchedEffect
+        if (s.user.role != AppRole.Office) return@LaunchedEffect
+        runCatching { repo.notifications(s) }.onSuccess { list -> unread = list.count { !it.read } }
     }
     // Optional "?status=running" on Groups and Projects (the Investment Center's Running tiles).
     val statusArg = listOf(navArgument("status") { type = NavType.StringType; nullable = true; defaultValue = null })
@@ -816,7 +836,7 @@ fun ImsApp() {
             }
             composable(Routes.ManagerMenu) {
                 val s = session ?: return@composable
-                ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::signOut)
+                ManagerMenuScreen(s, onOpen = ::openManager, onSignOut = ::askSignOut)
             }
             composable(Routes.ManagerSales) {
                 val s = session ?: return@composable
@@ -981,7 +1001,7 @@ fun ImsApp() {
                     return@composable
                 }
                 if (officeMode == OfficeMode.Staff) {
-                    StaffMoreScreen(s, officeMode, if (s.user.canOpenExecutive) ::switchOfficeMode else null, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::signOut, onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) })
+                    StaffMoreScreen(s, officeMode, if (s.user.canOpenExecutive) ::switchOfficeMode else null, onProfile = { nav.navigate(Routes.Profile) }, onSignOut = ::askSignOut, onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) })
                     return@composable
                 }
                 MoreScreen(
@@ -989,7 +1009,7 @@ fun ImsApp() {
                     officeMode = officeMode,
                     onSwitchOfficeMode = if (s.user.canOpenExecutive) ::switchOfficeMode else null,
                     onProfile = { nav.navigate(Routes.Profile) },
-                    onSignOut = ::signOut,
+                    onSignOut = ::askSignOut,
                     onBack = null,
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
                     onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
@@ -1399,7 +1419,12 @@ fun ImsApp() {
                 WebsiteScreen(
                     s, load = { repo.website(s) }, onSignedOut = ::signedOut, onBack = back,
                     tools = WebTool.forUser(s.user), onOpenTool = { nav.navigate(it.route) },
+                    onMoreTools = { nav.navigate(Routes.WebMoreTools) },
                 )
+            }
+            composable(Routes.WebMoreTools) {
+                val s = session ?: return@composable
+                WebMoreToolsScreen(s, WebTool.forUser(s.user), onOpen = { nav.navigate(it.route) }, onBack = back)
             }
             composable(Routes.WebLeads) {
                 val s = session ?: return@composable
@@ -1850,18 +1875,28 @@ fun ImsApp() {
                     InvestorNotificationsScreen(s, load = { repo.notifications(s).also { list -> unread = list.count { !it.read } } }, onSignedOut = ::signedOut, onBack = back)
                     return@composable
                 }
-                if (officeMode == OfficeMode.Staff) {
-                    StaffNotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut)
-                    return@composable
-                }
-                NotificationsScreen(s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null) { n ->
+                // A notification's page (CEO-008); taps mark it read and keep the bar's badge right (CEO-030).
+                val openNotification: (NotificationRow) -> Unit = { n ->
                     when (n.target) {
-                        "approvals" -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
+                        "approvals" -> nav.goTab(Routes.OfficeWork, tabs.first().route)
                         "proposals" -> nav.navigate(Routes.Proposals)
                         "warehouse" -> nav.navigate(Routes.Warehouse)
                         "courier" -> nav.navigate(Routes.Courier)
                     }
                 }
+                if (officeMode == OfficeMode.Staff) {
+                    StaffNotificationsScreen(
+                        s, load = { repo.notifications(s) }, onSignedOut = ::signedOut,
+                        markRead = { id -> repo.readNotification(s, id) }, markAllRead = { repo.readAllNotifications(s) },
+                        onUnreadChanged = { unread = it }, onOpen = openNotification,
+                    )
+                    return@composable
+                }
+                NotificationsScreen(
+                    s, load = { repo.notifications(s) }, onSignedOut = ::signedOut, onBack = null,
+                    markRead = { id -> repo.readNotification(s, id) }, markAllRead = { repo.readAllNotifications(s) },
+                    onUnreadChanged = { unread = it }, onOpen = openNotification,
+                )
             }
             composable(Routes.MyProjects) {
                 val s = session ?: return@composable
@@ -2141,8 +2176,19 @@ fun ImsApp() {
             }
         }
         }
+        if (askingSignOut) {
+            AlertDialog(
+                onDismissRequest = { askingSignOut = false },
+                title = { Text(stringResource(R.string.sign_out_confirm_title)) },
+                text = { Text(stringResource(R.string.sign_out_confirm_body)) },
+                confirmButton = { TextButton(onClick = { askingSignOut = false; signOut() }) { Text(stringResource(R.string.sign_out), color = Ims.Red) } },
+                dismissButton = { TextButton(onClick = { askingSignOut = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+                containerColor = Ims.Surface,
+            )
+        }
         if (showBar && !investor) {
-            val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, if (it.route == Routes.OfficeWork) pending else 0) }
+            // Approvals shows the waiting count, Notifications the unread count (CEO-030).
+            val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, when (it.route) { Routes.OfficeWork -> pending; Routes.Notifications -> unread; else -> 0 }) }
             if (staffLook) {
                 StaffPillNav(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
             } else {

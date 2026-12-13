@@ -1,6 +1,26 @@
 # Update Notes
 
-## 2026-12-13 (latest) — Noor quotes 503 after the cutover: lead numbers ending in letters
+## 2026-12-13 (latest) — IMS app: fixes from the live Super Admin test (CEO-028 … CEO-034)
+
+- **Reason:** Gemini's live A-to-Z run (`ims-app-testing/reports/2026-12-13-live-superadmin.md`) found 7 new problems; the owner pasted the summary. P1 and P2 are fixed; `CEO-033` (P3 layout) waits for the owner, per `PROMPTS.md`.
+- **Fixed (details in each file under `ims-app-testing/fixes/done/`):**
+  - `CEO-028` Profit Distribution steps first, so a late-loading list can no longer push "1." onto "3.".
+  - `CEO-029` the groups timeline bars carry the project's money (server).
+  - `CEO-030` notifications open, mark read, "Mark all read", unread badge; plain title for tech-team server alerts.
+  - `CEO-031` chips count imports on the way; out of stock apart from running low; "Website orders today".
+  - `CEO-032` "More website tools" page; "Gallery" title.
+  - `CEO-034` a language change no longer signs out (one Repository per process); office Sign out asks first; Bangla date card and digits; three wordings.
+  - Part of `STF-006` and `STF-012` (notes added there; both stay open).
+- **Important files:** `app/Http/Controllers/Api/MobileApp/{OfficeController,OfficeGroupsController,OfficeWarehouseController}.php`, `routes/api.php`, `lang/{en,bn}.json`; app `MainActivity.kt`, `ui/pages/{Pages,InvestmentManageScreens,GroupScreens,WarehouseScreens,WebsiteScreens,WebsiteWorkScreens,AccountScreens}.kt`, `ui/staff/{StaffAccount,StaffKit}.kt`, `ui/auth/AuthLook.kt`, `ui/components/SoftBento.kt`, `data/{Api,Repository}.kt`, `res/values*/strings.xml`.
+- **Verification:**
+  - Tests: `MobileAppApiTest` (new notification test), `MobileAppOfficeGroupsTest`, `MobileAppWarehouseTest` pass. Full suite twice: 5994 passed, 7 skipped, the same 17 failed both times, all needing tools this Windows machine lacks (mysql client for `BackupDrill/BackupRestore/BackupRuns/R2Backup`, OpenSSL certificate signing for `SesTrackingTest` and `BackupEncryptionTest`, the image library for `OrderSummaryCardPdfTest` / `OrderVariationsTest`); none touch the changed files.
+  - App: `assembleDebug` passes. On the phone (live Super Admin, look only): steps fixed and step 1 opens Profit proposals; More website tools page; Gallery title; "All 1" on the way; "Website orders today"; Bangla More digits; notification badge. The language-change sign-out was reproduced before the fix (it signed the phone out of the live account; the owner needs to sign in again). Tapping notifications on live and the after-fix language check were not done: the first would mark the owner's real notifications read, and the second needs the owner's sign-in.
+  - `CEO-029` and the stock split show on the phone only after the server part is deployed.
+- **Needs Bangla review:** `notif_mark_all_read` (সব পড়া হয়েছে), `notif_open_page`, `sign_out_confirm_*`, `wh_door_out`, `wh_company_running_count`, `web_gallery_title`, `website_orders_today`, and the two server strings ("Server alert for the tech team" …).
+
+Commit status: committed and pushed on `feature/ims-app-ceo-028-034` (not on `main`). The live screenshots `ims-app-testing/reports/shots/2026-12-13-live-superadmin/` are left uncommitted for the owner to decide (real-account pictures, blurred by the tester).
+
+## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
 - **Root cause:**

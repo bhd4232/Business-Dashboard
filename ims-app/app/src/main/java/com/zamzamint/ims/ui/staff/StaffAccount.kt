@@ -21,6 +21,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import com.zamzamint.ims.data.Money
+import com.zamzamint.ims.ui.pages.NotificationDialog
+import com.zamzamint.ims.ui.pages.notificationTime
+import com.zamzamint.ims.ui.pages.rememberNotificationReads
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -210,10 +216,21 @@ private fun todoLook(key: String): Pair<ImageVector, Tint> = when (key) {
 // ================================================================ Notifications
 
 @Composable
-fun StaffNotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit) {
+fun StaffNotificationsScreen(
+    session: Session,
+    load: suspend () -> List<NotificationRow>,
+    onSignedOut: () -> Unit,
+    markRead: suspend (String) -> Unit = {},
+    markAllRead: suspend () -> Unit = {},
+    onUnreadChanged: (Int) -> Unit = {},
+    onOpen: ((NotificationRow) -> Unit)? = null,
+) {
     var onlyNew by rememberSaveable { mutableStateOf(false) }
     StaffPageFrame(session, stringResource(R.string.notifications_title), stringResource(R.string.staff_notif_b), onBack = null) {
-        Loadable(load, onSignedOut) { all ->
+        Loadable(load, onSignedOut) { loaded ->
+            // Every card opens the whole message and marks it read (STF-006, CEO-030).
+            val reads = rememberNotificationReads(loaded, markRead, markAllRead, onUnreadChanged)
+            val all = reads.rows
             val unread = all.count { !it.read }
             val rows = if (onlyNew) all.filter { !it.read } else all
             LazyColumn(
@@ -222,19 +239,23 @@ fun StaffNotificationsScreen(session: Session, load: suspend () -> List<Notifica
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StaffChip(stringResource(R.string.filter_all), !onlyNew, count = all.size) { onlyNew = false }
                         StaffChip(stringResource(R.string.filter_new), onlyNew, count = unread) { onlyNew = true }
+                        if (unread > 0) StaffChip(stringResource(R.string.notif_mark_all_read), false) { reads.readAll() }
                     }
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatBento(stringResource(R.string.notif_unread_label), unread.toString(), Icons.Outlined.NotificationsActive, lime = true, modifier = Modifier.weight(1f)) { onlyNew = true }
-                        StatBento(stringResource(R.string.notif_total_label), all.size.toString(), Icons.Outlined.Inbox, lime = false, modifier = Modifier.weight(1f)) { onlyNew = false }
+                        StatBento(stringResource(R.string.notif_unread_label), Money.digits(unread.toString()), Icons.Outlined.NotificationsActive, lime = true, modifier = Modifier.weight(1f)) { onlyNew = true }
+                        StatBento(stringResource(R.string.notif_total_label), Money.digits(all.size.toString()), Icons.Outlined.Inbox, lime = false, modifier = Modifier.weight(1f)) { onlyNew = false }
                     }
                 }
                 if (rows.isEmpty()) item { StaffEmpty() }
-                items(rows, key = { it.id }) { n -> NotificationLine(n) }
+                items(rows, key = { it.id }) { n -> NotificationLine(n, onOpen != null && n.target != null) { reads.open(n) } }
+            }
+            reads.opened?.let { n ->
+                NotificationDialog(n, onOpen?.takeIf { n.target != null }?.let { open -> { reads.close(); open(n) } }) { reads.close() }
             }
         }
     }
@@ -243,9 +264,9 @@ fun StaffNotificationsScreen(session: Session, load: suspend () -> List<Notifica
 private val notifTints = listOf(Tint.Lime, Tint.Sky, Tint.Lavender, Tint.Peach, Tint.Mint)
 
 @Composable
-private fun NotificationLine(n: NotificationRow) {
+private fun NotificationLine(n: NotificationRow, hasPage: Boolean, onClick: () -> Unit) {
     val tint = if (n.read) Tint.Plain else notifTints[Math.floorMod(n.id.hashCode(), notifTints.size)]
-    StaffCard {
+    StaffCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             TintIcon(if (n.read) Icons.Outlined.Notifications else Icons.Outlined.NotificationsActive, tint, size = 42.dp, iconSize = 20.dp)
             Spacer(Modifier.width(12.dp))
@@ -254,9 +275,10 @@ private fun NotificationLine(n: NotificationRow) {
                 if (n.title.isNotBlank() && n.body.isNotBlank()) {
                     Text(n.body, style = staffText(12.5.sp, FontWeight.Normal, Staff.Muted), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
-                n.createdAt?.let { Text(it.take(16).replace('T', ' '), style = staffText(11.sp, FontWeight.Normal, Staff.Faint), modifier = Modifier.padding(top = 4.dp)) }
+                notificationTime(n)?.let { Text(it, style = staffText(11.sp, FontWeight.Normal, Staff.Faint), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Staff.LimeStrong))
+            if (hasPage) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Staff.Muted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -294,7 +316,7 @@ fun StaffMoreScreen(
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatBento(
-                    stringResource(R.string.companies_title), user.companies.size.takeIf { it > 0 }?.toString() ?: "1",
+                    stringResource(R.string.companies_title), Money.digits(user.companies.size.takeIf { it > 0 }?.toString() ?: "1"),
                     Icons.Outlined.Apartment, lime = true, modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 StatBento(

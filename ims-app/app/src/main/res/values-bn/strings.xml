@@ -604,7 +604,7 @@
     <string name="view_staff">স্টাফ ভিউ</string>
     <string name="tile_password">পাসওয়ার্ড</string>
     <string name="tile_open">খুলুন</string>
-    <string name="tile_bye">অ্যাপ ছাড়ুন</string>
+    <string name="tile_bye">অ্যাপ থেকে বের হন</string>
     <!-- Bento summaries on ERP list pages -->
     <string name="bento_orders_total">মোট অর্ডার</string>
     <string name="stat_confirmed">নিশ্চিত</string>
@@ -732,7 +732,7 @@
     <string name="website_store">স্টোর ওয়েবসাইট</string>
     <string name="website_nextjs">মূল ওয়েবসাইট</string>
     <string name="website_no_domain">ডোমেইন এখনো নেই</string>
-    <string name="website_orders_today">আজকের অর্ডার</string>
+    <string name="website_orders_today">আজ ওয়েবসাইটের অর্ডার</string>
     <string name="website_pending">অপেক্ষায়</string>
     <string name="website_today_amount">আজকের ওয়েবসাইট বিক্রি</string>
     <string name="website_switch_on_web">ওয়েবসাইট চালু বা বন্ধ করতে ওয়েবসাইটে ERP → Site → Storefront Settings ব্যবহার করুন।</string>
@@ -1049,7 +1049,7 @@
     <!-- Warehouse Command Center completion (2026-12-10) -->
     <string name="wh_all_companies">সব</string>
     <string name="wh_companies_running">কোম্পানি অনুযায়ী চলমান</string>
-    <string name="wh_company_running_count">%1$dটি চলছে</string>
+    <string name="wh_company_running_count">%1$dটি পথে আছে</string>
     <string name="wh_company_idle">চলমান নেই</string>
     <string name="wh_filter_draft">খসড়া</string>
     <string name="wh_new_purchase">নতুন ক্রয়</string>
@@ -1326,7 +1326,7 @@
     <string name="fin_pdf_amount">টাকা</string>
     <!-- Clean CEO home, Approvals company tabs, All/New notification tabs (owner 2026-12-10) -->
     <string name="home_tile_email">ই-মেইল</string>
-    <string name="home_tile_add_investor">নতুন ইনভেস্টর যোগ</string>
+    <string name="home_tile_add_investor">নতুন বিনিয়োগকারী</string>
     <string name="approvals_waiting_line">%1$dটি অপেক্ষায়</string>
     <string name="notif_tab_all">সব · %1$d</string>
     <string name="notif_tab_new">নতুন · %1$d</string>
@@ -1455,7 +1455,7 @@
     <string name="auth_black_subtitle">ইন্টারন্যাশনাল</string>
     <string name="auth_black_footer">ইনভেস্টমেন্ট অফিস</string>
     <string name="settings_group_account">অ্যাকাউন্ট</string>
-    <string name="settings_group_preferences">পছন্দ</string>
+    <string name="settings_group_preferences">সেটিংস</string>
     <string name="settings_group_other">অন্যান্য</string>
     <string name="settings_manage_profile">প্রোফাইল দেখুন</string>
     <string name="settings_password_security">পাসওয়ার্ড ও নিরাপত্তা</string>
@@ -2041,4 +2041,10 @@
     <string name="wh_step_to_warehouse">গুদামের পথে</string>
     <string name="wh_step_warehouse_unload">গুদামে খালাস</string>
     <string name="wh_step_received">গুদামে এসেছে</string>
+    <string name="notif_mark_all_read">সব পড়া হয়েছে</string>
+    <string name="notif_open_page">পেজ খুলুন</string>
+    <string name="web_gallery_title">গ্যালারি</string>
+    <string name="wh_door_out">%1$dটি স্টকে নেই</string>
+    <string name="sign_out_confirm_title">লগআউট করবেন?</string>
+    <string name="sign_out_confirm_body">আবার ঢুকতে আপনার পাসওয়ার্ড লাগবে।</string>
 </resources>

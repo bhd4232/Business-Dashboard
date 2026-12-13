@@ -779,6 +779,18 @@ class Repository(private val context: Context) {
         else -> call { it.investorNotifications() }.items
     }
 
+    /** Marks an office notification read (CEO-030). Sample mode keeps it on the phone only. */
+    suspend fun readNotification(session: Session, id: String) {
+        if (session.sample || session.user.role != AppRole.Office) return
+        call { it.readNotification(id) }
+    }
+
+    /** Marks every office notification read (CEO-030). */
+    suspend fun readAllNotifications(session: Session) {
+        if (session.sample || session.user.role != AppRole.Office) return
+        call { it.readAllNotifications() }
+    }
+
     // ---- Investor ----
     suspend fun myProjects(session: Session): List<MyProject> =
         if (session.sample) SampleData.myProjects else call { it.myProjects() }.items

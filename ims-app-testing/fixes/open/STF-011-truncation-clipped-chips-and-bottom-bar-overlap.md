@@ -39,6 +39,8 @@ Cut-off labels like `Shipment da`, `KYC to che...`, and clipped snackbars make d
 
 ## Seen again
 
+- 2026-12-13 — `reports/2026-12-13-live-superadmin.md` (live Super Admin run: `KYC, money, proposals & batc...` still truncates on Staff Home)
+
 ---
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)

@@ -637,9 +637,9 @@ internal fun InvestmentOverview(
             )
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SoftChip("${stringResource(R.string.filter_all)} · ${groups.size}", status == null, onClick = { status = null })
+            SoftChip(Money.digits("${stringResource(R.string.filter_all)} · ${groups.size}"), status == null, onClick = { status = null })
             listOf("running" to R.string.group_running, "open" to R.string.group_open, "closed" to R.string.group_closed).forEach { (s, label) ->
-                SoftChip("${stringResource(label)} · ${groups.count { it.status == s }}", status == s, onClick = { status = if (status == s) null else s })
+                SoftChip(Money.digits("${stringResource(label)} · ${groups.count { it.status == s }}"), status == s, onClick = { status = if (status == s) null else s })
             }
         }
         BentoCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
@@ -683,7 +683,8 @@ private fun OverviewTimeline(
             Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.overview_earlier), tint = Ims.Ink, modifier = Modifier.size(20.dp))
         }
         Text(
-            "${months.first().format(monthName)} – ${months.last().format(monthName)}",
+            // CEO-034: dates in the phone's digits.
+            Money.digits("${months.first().format(monthName)} – ${months.last().format(monthName)}"),
             style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
@@ -791,7 +792,7 @@ private fun OverviewProjectPanel(g: GroupRow, p: GroupProjectLine, today: LocalD
         Spacer(Modifier.height(8.dp))
         if (s != null && e != null) {
             val left = if (p.status == "running" || p.status == "open") maxOf(0L, ChronoUnit.DAYS.between(today, e)) else null
-            Muted(listOfNotNull("${s.format(dateText)} → ${e.format(dateText)}", left?.let { stringResource(R.string.days_left, it.toInt()) }).joinToString(" · "), maxLines = 1)
+            Muted(Money.digits(listOfNotNull("${s.format(dateText)} → ${e.format(dateText)}", left?.let { stringResource(R.string.days_left, it.toInt()) }).joinToString(" · ")), maxLines = 1)
             Spacer(Modifier.height(8.dp))
         }
         Text(Money.full((amount(p.invested) + amount(p.companyContribution)).toPlainString(), g.currency), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)

@@ -462,6 +462,18 @@ fun ProfitHubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NoteBento(stringResource(R.string.profit_hub_note))
+            // The steps come first and never move (CEO-028): the group list below loads late,
+            // and when it sat above the steps it pushed them down, so a tap on "1. Profit
+            // proposals" landed on "3. Payout batches".
+            SoftSection(stringResource(R.string.profit_steps))
+            if (onSettle != null) {
+                SoftListRow(Icons.Rounded.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onSettle)
+            }
+            SoftListRow(Icons.Rounded.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
+            SoftListRow(Icons.Rounded.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
+            SoftListRow(Icons.Rounded.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)
+            SoftListRow(Icons.Rounded.Savings, Pastel.Amber, stringResource(R.string.profit_step_capital), subtitle = stringResource(R.string.profit_step_capital_note), onClick = onCapital)
+            SoftListRow(Icons.Rounded.AccountBalanceWallet, Pastel.Peach, stringResource(R.string.profit_step_money), subtitle = stringResource(R.string.profit_step_money_note), onClick = onMoney)
             // Pick a group first, then its settlements (owner, 2026-12-08).
             if (loadGroups != null && loadSettlements != null) {
                 Loadable({ loadGroups() to loadSettlements() }, onSignedOut) { (groups, settlements) ->
@@ -498,16 +510,7 @@ fun ProfitHubScreen(
                         }
                     }
                 }
-                SoftSection(stringResource(R.string.profit_steps))
             }
-            if (onSettle != null) {
-                SoftListRow(Icons.Rounded.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onSettle)
-            }
-            SoftListRow(Icons.Rounded.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
-            SoftListRow(Icons.Rounded.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
-            SoftListRow(Icons.Rounded.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)
-            SoftListRow(Icons.Rounded.Savings, Pastel.Amber, stringResource(R.string.profit_step_capital), subtitle = stringResource(R.string.profit_step_capital_note), onClick = onCapital)
-            SoftListRow(Icons.Rounded.AccountBalanceWallet, Pastel.Peach, stringResource(R.string.profit_step_money), subtitle = stringResource(R.string.profit_step_money_note), onClick = onMoney)
             Spacer(Modifier.height(pageBottom()))
         }
     }

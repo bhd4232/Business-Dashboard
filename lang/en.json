@@ -10768,5 +10768,7 @@
     "Trustpilot": "Trustpilot",
     "A product can have at most :count gallery pictures. Remove one first.": "A product can have at most :count gallery pictures. Remove one first.",
     "Please confirm the code we sent you first.": "Please confirm the code we sent you first.",
-    "phone": "phone"
+    "phone": "phone",
+    "Server alert for the tech team": "Server alert for the tech team",
+    "A background server task had a problem (:task). Business data is not affected by this alert. The full log is on the website under Deploy Error Logs.": "A background server task had a problem (:task). Business data is not affected by this alert. The full log is on the website under Deploy Error Logs."
 }

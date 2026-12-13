@@ -36,6 +36,8 @@ Accidentally dialing an international supplier number in China when trying to ch
 
 ## Seen again
 
+- 2026-12-13 — `reports/2026-12-13-live-superadmin.md` (live Super Admin run: Customers still off Home, Resellers cards still expose 1-tap `Reject` without detail view)
+
 ---
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)

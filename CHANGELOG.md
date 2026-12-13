@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+### Fixed
+
+- **IMS Android app — fixes from the 2026-12-13 live Super Admin test (`CEO-028`–`CEO-032`, `CEO-034`).**
+  - **Profit Distribution, step 1 opened Payout batches (`CEO-028`).** The steps (1. Profit proposals, 2. Settlements, 3. Payout batches …) now come first on the page and never move. The group list used to sit above them and load late, pushing the rows down, so a tap aimed at step 1 landed on step 3.
+  - **Investment Overview showed ৳0 on a running project (`CEO-029`).** The group list's timeline bars now carry each project's invested money, company share and target, so the card under a tapped bar shows the real amount (for example ৳20L for G5 · P2), as Groups and Project detail do.
+  - **Notifications (`CEO-030`, part of `STF-006`).** Every notification can now be tapped, on the CEO and Staff sides: it opens the whole message, marks it read and, when it belongs to a page, offers "Open page". A new "Mark all read" button, and the Notifications tab in the bottom bar shows the unread count. Server alerts for the tech team (failed deploy or backup steps) read "Server alert for the tech team" on the phone instead of `Deploy error: backup:health:…`; the technical name stays in the message.
+  - **Clearer counts (`CEO-031`).** The Warehouse company chips count imports on the way (drafts are not counted any more), so "All" matches "on the way" and the Imports card. The Stock card shows "out of stock" apart from "running low". The Website card reads "Website orders today".
+  - **Website (`CEO-032`).** "More website tools" opens its own page (it used to open below the fold and looked dead). The website's projects list is titled "Gallery", not "Projects".
+  - **Bangla and signing out (`CEO-034`).** Changing the language no longer signs the person out: the activity is rebuilt on a language change, and the new screen had lost the sign-in token, so the next page got "signed out" and the saved sign-in was wiped. On the office side, Sign out now asks first. In Bangla the sign-in date card no longer cuts "ডিসেম্বর", and dates, counts, badges, the company count and the app version use Bangla digits. Wording: "নতুন বিনিয়োগকারী", "সেটিংস", "অ্যাপ থেকে বের হন".
+
+### Technical Notes
+
+- New app routes `POST api/v1/app/office/notifications/{notification}/read` (only the signed-in person's own notifications, others 404) and `POST api/v1/app/office/notifications/read-all`. `OfficeController::notificationText()` gives `kind = deployment-error` notifications a plain title. `OfficeGroupsController::projectMoney()` is used for the current project and every timeline bar; the list query eager-loads `invested_sum` (non-pending investments) instead of one query per project. `OfficeWarehouseController@home` adds `out_of_stock_count` (stock ≤ 0) and `running_low_count` (0 < stock ≤ re-order level); `low_stock_count` is unchanged. App: `LiveSession.repo` keeps one `Repository` per process; `NotificationReads` / `NotificationDialog` shared by the CEO and Staff lists; new route `web/more-tools`. Tests: `MobileAppApiTest::test_a_tap_marks_a_notification_read_and_server_alerts_get_a_plain_title`, `MobileAppOfficeGroupsTest`, `MobileAppWarehouseTest`.
+
 ## [2.165.4] - 2026-12-13
 
 **Release type:** Patch/Fix Update

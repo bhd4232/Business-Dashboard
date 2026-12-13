@@ -73,6 +73,7 @@ import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Urbanist
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.zamzamint.ims.data.Money
 import java.util.Locale
 
 /*
@@ -341,12 +342,16 @@ private fun DateCard(modifier: Modifier) {
         }
         // The light grey panel on the left with the month and year.
         Column(Modifier.fillMaxHeight().fillMaxWidth(0.62f).clip(RoundedCornerShape(24.dp)).background(Auth.DatePanel.copy(alpha = 0.86f)).padding(12.dp)) {
-            Text(today.format(DateTimeFormatter.ofPattern("MMM", locale)), color = Auth.Ink, fontFamily = Urbanist, fontSize = 30.sp, lineHeight = 32.sp, maxLines = 1)
-            Text(today.format(DateTimeFormatter.ofPattern("yyyy", locale)), color = Auth.Faint, fontFamily = Urbanist, fontSize = 26.sp, lineHeight = 30.sp, maxLines = 1)
+            // CEO-034: Bangla has no short month ("ডিসেম্বর" is the short form too), so a long
+            // month gets a smaller size instead of being cut; every digit follows the language.
+            val month = today.format(DateTimeFormatter.ofPattern("MMM", locale))
+            val monthSize = when { month.length <= 4 -> 30.sp; month.length <= 6 -> 24.sp; else -> 19.sp }
+            Text(month, color = Auth.Ink, fontFamily = Urbanist, fontSize = monthSize, lineHeight = 32.sp, maxLines = 1, softWrap = false)
+            Text(Money.digits(today.format(DateTimeFormatter.ofPattern("yyyy", locale))), color = Auth.Faint, fontFamily = Urbanist, fontSize = 26.sp, lineHeight = 30.sp, maxLines = 1)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 58.dp)) {
-            Text(today.format(DateTimeFormatter.ofPattern("EEEE d", locale)), color = Auth.Text, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1)
-            Text(today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)), color = Auth.Text, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1)
+            Text(Money.digits(today.format(DateTimeFormatter.ofPattern("EEEE d", locale))), color = Auth.Text, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1)
+            Text(Money.digits(today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))), color = Auth.Text, fontFamily = Urbanist, fontSize = 12.sp, maxLines = 1)
         }
         LanguagePill(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp))
     }

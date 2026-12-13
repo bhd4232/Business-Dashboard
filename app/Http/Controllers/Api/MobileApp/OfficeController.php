@@ -301,8 +301,7 @@ class OfficeController extends Controller
             'ok' => true,
             'items' => $user->notifications()->latest()->limit(100)->get()->map(fn ($notification): array => [
                 'id' => (string) $notification->getKey(),
-                'title' => (string) ($notification->data['title'] ?? ''),
-                'body' => (string) ($notification->data['body'] ?? ''),
+                ...$this->notificationText($notification->data),
                 'read' => $notification->read_at !== null,
                 'created_at' => $notification->created_at?->toIso8601String(),
                 // Which app page a tap opens (approvals, warehouse, proposals, courier); null = none (CEO-008).
@@ -310,6 +309,46 @@ class OfficeController extends Controller
                 'company_id' => isset($notification->data['viewData']['company_id']) ? (int) $notification->data['viewData']['company_id'] : null,
             ])->values()->all(),
         ]);
+    }
+
+    /** Marks one of this person's notifications read (a tap on the phone, CEO-030). */
+    public function readNotification(Request $request, string $notification): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $user->notifications()->whereKey($notification)->firstOrFail()->markAsRead();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Marks all of this person's notifications read ("Mark all read" on the phone, CEO-030). */
+    public function readAllNotifications(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * The title and body the phone shows. A server alert for the tech team (a failed deploy or
+     * backup step, DeploymentErrorAlert) gets a plain title instead of its technical source
+     * (CEO-030); the source stays in the body so the tech team can still find it on the website.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{title: string, body: string}
+     */
+    protected function notificationText(array $data): array
+    {
+        if (($data['kind'] ?? null) === 'deployment-error') {
+            return [
+                'title' => __('Server alert for the tech team'),
+                'body' => __('A background server task had a problem (:task). Business data is not affected by this alert. The full log is on the website under Deploy Error Logs.', ['task' => (string) ($data['source'] ?? '')]),
+            ];
+        }
+
+        return ['title' => (string) ($data['title'] ?? ''), 'body' => (string) ($data['body'] ?? '')];
     }
 
     /** C11 Company picker: every company this person may open, for the chips on the top of the pages. */

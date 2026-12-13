@@ -69,6 +69,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -720,12 +722,26 @@ fun MoneyScreen(
 
 // ================================================================ Both sides
 
-/** C8 Notifications (list only; push comes in phase 2). All / New is a filter on this phone only. */
+/**
+ * C8 Notifications. All / New is a filter on this phone only. Every card opens the full message
+ * and marks it read; one with a target also offers its page (CEO-008, CEO-030).
+ */
 @Composable
-fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)?, onOpen: ((NotificationRow) -> Unit)? = null) {
+fun NotificationsScreen(
+    session: Session,
+    load: suspend () -> List<NotificationRow>,
+    onSignedOut: () -> Unit,
+    onBack: (() -> Unit)?,
+    markRead: suspend (String) -> Unit = {},
+    markAllRead: suspend () -> Unit = {},
+    onUnreadChanged: (Int) -> Unit = {},
+    onOpen: ((NotificationRow) -> Unit)? = null,
+) {
     var onlyNew by remember { mutableStateOf(false) }
     PageFrame(stringResource(R.string.notifications_title), session, onBack) {
-        Loadable(load, onSignedOut) { all ->
+        Loadable(load, onSignedOut) { loaded ->
+            val reads = rememberNotificationReads(loaded, markRead, markAllRead, onUnreadChanged)
+            val all = reads.rows
             val unread = all.count { !it.read }
             val rows = if (onlyNew) all.filter { !it.read } else all
             LazyColumn(
@@ -735,25 +751,94 @@ fun NotificationsScreen(session: Session, load: suspend () -> List<NotificationR
             ) {
                 // Only two tabs, the count written in the tab itself (owner 2026-12-10); no cards above the list.
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassChip(stringResource(R.string.notif_tab_all, all.size), !onlyNew, { onlyNew = false })
-                        GlassChip(stringResource(R.string.notif_tab_new, unread), onlyNew, { onlyNew = true })
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassChip(Money.digits(stringResource(R.string.notif_tab_all, all.size)), !onlyNew, { onlyNew = false })
+                        GlassChip(Money.digits(stringResource(R.string.notif_tab_new, unread)), onlyNew, { onlyNew = true })
+                        if (unread > 0) GlassChip(stringResource(R.string.notif_mark_all_read), false, { reads.readAll() })
                     }
                 }
                 if (rows.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_notifications") }
-                items(rows) { n -> NotificationCard(n, onOpen?.takeIf { n.target != null }?.let { open -> { open(n) } }) }
+                items(rows, key = { it.id }) { n -> NotificationCard(n, onOpen != null && n.target != null) { reads.open(n) } }
+            }
+            reads.opened?.let { n ->
+                NotificationDialog(n, onOpen?.takeIf { n.target != null }?.let { open -> { reads.close(); open(n) } }) { reads.close() }
             }
         }
     }
 }
 
+/** The phone's read state of a loaded notification list: taps and "Mark all read" show at once and are sent to the server. */
+class NotificationReads internal constructor(
+    val rows: List<NotificationRow>,
+    val opened: NotificationRow?,
+    val open: (NotificationRow) -> Unit,
+    val close: () -> Unit,
+    val readAll: () -> Unit,
+)
+
+@Composable
+fun rememberNotificationReads(
+    loaded: List<NotificationRow>,
+    markRead: suspend (String) -> Unit,
+    markAllRead: suspend () -> Unit,
+    onUnreadChanged: (Int) -> Unit,
+): NotificationReads {
+    val scope = rememberCoroutineScope()
+    var readNow by remember(loaded) { mutableStateOf(setOf<String>()) }
+    var allRead by remember(loaded) { mutableStateOf(false) }
+    var opened by remember(loaded) { mutableStateOf<NotificationRow?>(null) }
+    val rows = loaded.map { if (!it.read && (allRead || it.id in readNow)) it.copy(read = true) else it }
+    val unread = rows.count { !it.read }
+    LaunchedEffect(unread) { onUnreadChanged(unread) }
+    return NotificationReads(
+        rows = rows,
+        opened = opened,
+        open = { n ->
+            opened = n
+            if (!n.read) {
+                readNow = readNow + n.id
+                // A failed send is not shown: the dot comes back on the next load, nothing else is lost.
+                scope.launch { runCatching { markRead(n.id) } }
+            }
+        },
+        close = { opened = null },
+        readAll = {
+            allRead = true
+            scope.launch { runCatching { markAllRead() } }
+        },
+    )
+}
+
+/** The whole message of a notification, with a button to its page when it has one (CEO-030). */
+@Composable
+fun NotificationDialog(n: NotificationRow, onOpenPage: (() -> Unit)?, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(n.title.ifBlank { stringResource(R.string.notifications_title) }) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (n.body.isNotBlank()) Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                notificationTime(n)?.let { Text(it, fontSize = 12.sp, color = Ims.TextMuted, modifier = Modifier.padding(top = 8.dp)) }
+            }
+        },
+        confirmButton = {
+            if (onOpenPage != null) TextButton(onClick = onOpenPage) { Text(stringResource(R.string.notif_open_page), color = Ims.Ink, fontWeight = FontWeight.Bold) }
+            else TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Ims.Ink) }
+        },
+        dismissButton = if (onOpenPage != null) ({ TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Ims.TextMuted) } }) else null,
+        containerColor = Ims.Surface,
+    )
+}
+
+/** "2026-12-13 09:30" in the phone's digits. */
+fun notificationTime(n: NotificationRow): String? = n.createdAt?.let { Money.digits(it.take(16).replace('T', ' ')) }
+
 private val notificationTones = listOf(Pastel.Lime, Pastel.Sky, Pastel.Lavender, Pastel.Peach, Pastel.Mint)
 
 @Composable
-private fun NotificationCard(n: NotificationRow, onClick: (() -> Unit)? = null) {
+private fun NotificationCard(n: NotificationRow, hasPage: Boolean, onClick: () -> Unit) {
     // A gentle colour per message, so the list does not read as one grey block.
     val tone = if (n.read) Pastel.Neutral else notificationTones[Math.floorMod(n.id.hashCode(), notificationTones.size)]
-    // A notification with a target opens its page (CEO-008).
     BentoCard(Modifier.fillMaxWidth(), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             PastelBadge(if (n.read) Icons.Rounded.Notifications else Icons.Rounded.NotificationsActive, tone, 46.dp)
@@ -763,10 +848,10 @@ private fun NotificationCard(n: NotificationRow, onClick: (() -> Unit)? = null) 
                 if (n.title.isNotBlank() && n.body.isNotBlank()) {
                     Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
-                n.createdAt?.let { Text(it.take(16).replace('T', ' '), fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
+                notificationTime(n)?.let { Text(it, fontSize = 12.sp, color = Ims.TextMuted.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
-            if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
+            if (hasPage) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }

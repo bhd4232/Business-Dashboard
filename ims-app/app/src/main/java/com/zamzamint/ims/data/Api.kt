@@ -2139,6 +2139,13 @@ interface ImsApi {
     @GET("api/v1/app/office/notifications")
     suspend fun officeNotifications(): ItemList<NotificationRow>
 
+    // CEO-030: a tap marks one read; "Mark all read" marks them all.
+    @POST("api/v1/app/office/notifications/{id}/read")
+    suspend fun readNotification(@Path("id") id: String): OkMessage
+
+    @POST("api/v1/app/office/notifications/read-all")
+    suspend fun readAllNotifications(): OkMessage
+
     // Office phase 2
     @GET("api/v1/app/office/kyc")
     suspend fun kycList(): ItemList<KycRow>
@@ -3989,6 +3996,9 @@ data class WarehouseHome(
     @SerialName("open_lc_count") val openLcCount: Int = 0,
     @SerialName("stock_items_count") val stockItemsCount: Int = 0,
     @SerialName("low_stock_count") val lowStockCount: Int = 0,
+    // CEO-031: the low ones split; null from an older server, then only the low count is shown.
+    @SerialName("out_of_stock_count") val outOfStockCount: Int? = null,
+    @SerialName("running_low_count") val runningLowCount: Int? = null,
     @SerialName("active_shipments_count") val activeShipmentsCount: Int = 0,
     @SerialName("late_count") val lateCount: Int = 0,
     @SerialName("port_overdue_count") val portOverdueCount: Int = 0,

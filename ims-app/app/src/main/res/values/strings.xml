@@ -732,7 +732,7 @@
     <string name="website_store">Store website</string>
     <string name="website_nextjs">Main website</string>
     <string name="website_no_domain">No domain yet</string>
-    <string name="website_orders_today">Orders today</string>
+    <string name="website_orders_today">Website orders today</string>
     <string name="website_pending">Pending</string>
     <string name="website_today_amount">Today\'s website sales</string>
     <string name="website_switch_on_web">To switch a website on or off, use ERP → Site → Storefront Settings on the website.</string>
@@ -1049,7 +1049,7 @@
     <!-- Warehouse Command Center completion (2026-12-10) -->
     <string name="wh_all_companies">All</string>
     <string name="wh_companies_running">Running by company</string>
-    <string name="wh_company_running_count">%1$d running</string>
+    <string name="wh_company_running_count">%1$d on the way</string>
     <string name="wh_company_idle">No active</string>
     <string name="wh_filter_draft">Draft</string>
     <string name="wh_new_purchase">New purchase</string>
@@ -2041,4 +2041,10 @@
     <string name="wh_step_to_warehouse">To Warehouse</string>
     <string name="wh_step_warehouse_unload">Warehouse Unload</string>
     <string name="wh_step_received">Received</string>
+    <string name="notif_mark_all_read">Mark all read</string>
+    <string name="notif_open_page">Open page</string>
+    <string name="web_gallery_title">Gallery</string>
+    <string name="wh_door_out">%1$d out of stock</string>
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_body">You will need your password to sign in again.</string>
 </resources>

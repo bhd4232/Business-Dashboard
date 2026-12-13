@@ -207,7 +207,7 @@ fun StaffChip(text: String, selected: Boolean, count: Int? = null, onClick: () -
             Box(
                 Modifier.clip(CircleShape).background(if (selected) Color.White.copy(alpha = 0.18f) else Staff.Ink.copy(alpha = 0.07f))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
-            ) { Text(count.toString(), style = staffText(11.sp, FontWeight.Bold, if (selected) Color.White else Staff.Ink)) }
+            ) { Text(com.zamzamint.ims.data.Money.digits(count.toString()), style = staffText(11.sp, FontWeight.Bold, if (selected) Color.White else Staff.Ink)) }
         }
     }
 }
@@ -601,7 +601,7 @@ fun StaffPillNav(tabs: List<GlassTab>, current: String?, onSelect: (String) -> U
                                 Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(18.dp)
                                     .clip(CircleShape).background(Staff.LimeStrong).border(2.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(if (tab.badge > 9) "9+" else tab.badge.toString(), style = staffText(9.sp, FontWeight.Bold).copy(lineHeight = 9.sp)) }
+                            ) { Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), style = staffText(9.sp, FontWeight.Bold).copy(lineHeight = 9.sp)) }
                         }
                     }
                 }

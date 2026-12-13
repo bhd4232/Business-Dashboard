@@ -52,6 +52,7 @@ fun WebsiteScreen(
     onBack: () -> Unit,
     tools: List<WebTool> = emptyList(),
     onOpenTool: (WebTool) -> Unit = {},
+    onMoreTools: (() -> Unit)? = null,
 ) {
     // The overview needs settings.manage; website staff without it still get their tools (step 4).
     val overview = if (session.user.hasPermission("settings.manage")) load else null
@@ -62,7 +63,7 @@ fun WebsiteScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (tools.isEmpty()) EmptyBento(stringResource(R.string.website_none), "ill_website_store")
-                WebToolList(tools, onOpenTool)
+                WebToolList(tools, onOpenTool, onMoreTools)
                 Spacer(Modifier.height(pageBottom()))
             }
             return@PageFrame
@@ -83,12 +84,12 @@ fun WebsiteScreen(
                         label = stringResource(R.string.website_open_count, open, sites.size),
                         icon = Icons.Rounded.Storefront,
                         stats = listOf(
-                            BentoStat(data.companies.sumOf { it.ordersToday }.toString(), stringResource(R.string.website_orders_today), Icons.Rounded.ShoppingBag, Pastel.Mint),
-                            BentoStat(data.companies.sumOf { it.pendingOrders }.toString(), stringResource(R.string.website_pending), Icons.Rounded.HourglassTop, Pastel.Amber),
+                            BentoStat(Money.digits(data.companies.sumOf { it.ordersToday }.toString()), stringResource(R.string.website_orders_today), Icons.Rounded.ShoppingBag, Pastel.Mint),
+                            BentoStat(Money.digits(data.companies.sumOf { it.pendingOrders }.toString()), stringResource(R.string.website_pending), Icons.Rounded.HourglassTop, Pastel.Amber),
                         ),
                     )
                 }
-                WebToolList(tools, onOpenTool)
+                WebToolList(tools, onOpenTool, onMoreTools)
                 data.companies.filter { it.sites.isNotEmpty() }.forEach { co -> CompanyWebsiteCard(co) }
                 Text(
                     stringResource(R.string.website_switch_on_web),

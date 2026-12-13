@@ -36,6 +36,8 @@ Seeing `কনফার্ম` in the filter and `Confirmed` on the card right b
 
 ## Seen again
 
+- 2026-12-13 — `reports/2026-12-13-live-superadmin.md` (live Super Admin run: `কোম্পানি: 4` still English digit; `অ্যাপ ছাড়ুন` literal phrasing)
+
 ---
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)
@@ -45,3 +47,5 @@ Seeing `কনফার্ম` in the filter and `Confirmed` on the card right b
 - What changed:
 - Files:
 - How it was checked:
+
+2026-12-13 (Claude): Part done with `CEO-034`: Staff More company count, chip counts and bar badges use Bangla digits. The rest of this file is still open.

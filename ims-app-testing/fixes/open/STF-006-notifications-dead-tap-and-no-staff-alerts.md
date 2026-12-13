@@ -34,6 +34,8 @@ If tapping an alert does nothing and I never get notified about new orders or lo
 
 ## Seen again
 
+- 2026-12-13 — `reports/2026-12-13-live-superadmin.md` (live Super Admin run: 100/92 deploy/backup alerts, non-clickable)
+
 ---
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)
@@ -43,3 +45,5 @@ If tapping an alert does nothing and I never get notified about new orders or lo
 - What changed:
 - Files:
 - How it was checked:
+
+2026-12-13 (Claude): Part done with `CEO-030`: every notification now opens on tap, is marked read, "Mark all read", unread badge on the bar (Staff too). Still open: office alerts for new orders / low stock / courier / resellers — what to send and to whom is a business rule for the owner.
