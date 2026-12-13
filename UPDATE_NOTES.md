@@ -7,7 +7,7 @@
 - **Not in this change (owner, by hand):** delete the old artifacts (they keep their 90-day expiry) and set Settings → Actions → General → "Artifact and log retention" to 3 days.
 - **Verification:** the three workflow files parse as YAML; no test reads these files. No PHP or frontend file changed, so the test suite and `npm run build` were not run.
 
-Commit status: committed and pushed on `feature/actions-artifact-retention` (not on `main`).
+Commit status: committed on `feature/actions-artifact-retention` (PR #12), pushed to the branch and to `main` on the owner's word (2026-12-13).
 
 ## 2026-12-12 — live deploy stuck: half-applied storefront migrations finish on re-run
 
