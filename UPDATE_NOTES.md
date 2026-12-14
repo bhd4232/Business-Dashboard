@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
+
+- **Reason:** the owner asked (Bangla) to list every branch not on `main` and push the finished ones.
+- **Merged:** `feature/ims-app-ceo-033` (holds `feature/ims-app-ceo-028-034`, `claude/beautiful-ptolemy-ancqd7`, `feature/ims-app-website-switch-stock-details`, `feature/ims-app-ceo-inner-polish`, `feature/ims-app-combined-2026-12-13`), `claude/happy-goldberg-iowny6` (docs), `claude/hr-module-design-0resh3` (HR plan docs), through `feature/main-merge-2026-12-14`.
+- **Conflicts:** notes, docs, `lang/*.json` and app `strings.xml` keep both sides. `ims-app/.../ui/auth/AuthLook.kt` takes `main`'s new sign-in look (the CEO-034 date-card fix was for the old look, which `main` removed).
+- **Left out:**
+  - `claude/order-management-features-nafks7` (Steadfast courier fixes): its own 2 `LiveCourierAdaptersTest` tests fail on top of today's `main`.
+  - `feature/erp-pages-pilot`: another session is still working on it today.
+  - The older branches (2026-09-21 to 2026-12-05, `master`): conflicts in code files, need the owner to say whether they are still wanted.
+- **Verification:**
+  - `assembleDebug` and `testDebugUnitTest` pass.
+  - Full `php artisan test`: 5997 passed, 34 failed, 7 skipped. 32 of the 34 fail the same way on plain `origin/main` (Backup*, SesTracking, ImportPapers, Settle, ManagerImports, ProfitShareReport …). The other 2 were the courier branch, which was then left out; `LiveCourierAdaptersTest` passes without it.
+
+Commit status: committed and pushed on `feature/main-merge-2026-12-14` and fast-forwarded to `main` with the owner's approval.
+
 ## 2026-12-14 (latest) — IMS app: CEO-033 layout fixes
 
 - **Reason:** the owner said "Yes, fix CEO-033" (the P3 layout file from the 2026-12-13 live test).
