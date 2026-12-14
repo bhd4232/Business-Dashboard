@@ -453,6 +453,7 @@ Route::prefix('v1/app')
             Route::post('settle/{company}/{id}/report/preview', [MobileAppOfficeSettleController::class, 'preview'])->whereNumber(['company', 'id'])->middleware('throttle:120,1');
             Route::post('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'saveReport'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settle/{company}/{id}/share', [MobileAppOfficeSettleController::class, 'share'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/settlements/{id}/confirm', [MobileAppOfficeSettleController::class, 'confirmDraft'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settle/{company}/many', [MobileAppOfficeSettleController::class, 'settleMany'])->whereNumber('company')->middleware('throttle:30,1');
             Route::get('capital-returns', [MobileAppOfficeMoneyOutController::class, 'capitalReturns']);
             Route::post('capital-returns/{company}/pay', [MobileAppOfficeMoneyOutController::class, 'capitalPay'])->whereNumber('company')->middleware('throttle:20,1');

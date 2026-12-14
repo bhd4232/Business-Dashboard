@@ -127,6 +127,27 @@ Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `mai
 
 Commit status: merged into `claude/tender-volta-lo31ln` and pushed with the Warehouse papers work (not on `main`).
 
+## 2026-12-13 — IMS app: settlement confirm page (Executive Command Center)
+
+- **Reason:** the owner asked for the web's new settlement confirm form in the app's Executive Command Center too, "very beautiful and smooth".
+- **Server:** `OfficeSettleController` — preview returns each investor's line; share accepts the corrected report (saved and shared in one transaction); new `confirmDraft` (route `office/settle/{company}/settlements/{id}/confirm`) saves the report and calls `ProjectProfitShareService::confirmDraftFromReport()`. `ProfitShareReportService::save()` is now the one place a report is saved (web form, app save, app confirm). Settlement detail returns `project_id`.
+- **App:** `ui/pages/SettleConfirmScreen.kt` (new), `SettleScreens.kt` (Share opens the page; the old date dialog is gone), `MoneyOutScreens.kt` (draft Confirm opens the page when the server names the project), `MainActivity.kt` (two routes), `data/Api.kt` / `Repository.kt`, 23 `sconf_*` strings in `values` and `values-bn` (Bangla written by hand with the glossary's words — বিনিয়োগকারী, হিসাব নিষ্পত্তি, নিশ্চিত করুন).
+- **Look:** Soft Bento (DESIGN.md §9): lime hero card, three metric tiles, white cost cards with pastel badges and typed totals, investor rows with lime avatars, pinned frosted bar with one lime button; numbers glide (0.45 s), cards grow smoothly when a line is added, the loss note fades in.
+- **Verification:** `MobileAppSettleApiTest` 7 passed (two new); app compiled locally with a temporary SDK (result below); app unit test added. Not checked on a phone — no device in this session.
+
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0`; `origin/main` merged in and pushed to `main` (owner approved 2026-12-14). Verified 2026-12-14: full `php artisan test` 6021 passed, 2 skipped; app `compileDebugKotlin` OK, `ApiJsonMoneyOutTest` 5/5 passed; GitHub "Android (IMS App)" and "MySQL migrations" runs green. Not yet checked on a phone.
+
+## 2026-12-13 — Settlement confirm opens the profit share report
+
+- **Reason:** the owner confirmed a settlement, then voided it by mistake, and asked that pressing Confirm first open a form where the costs (machine price, unit price, freight, local expenses …) can be edited, with gross / net profit and each investor's profit worked out automatically.
+- **Change:** `ProfitReportForm` (new) is the report form with a live "Worked out for you" block. "Share profit with investors" (project page) and "Confirm Settlement" (draft settlement page) open it; confirming saves the report and settles from it (a draft is replaced by a fresh one from the report, same settlement date, via `ProjectProfitShareService::confirmDraftFromReport()`). "Profit share report" shows the same live figures.
+- **Not changed:** the split rules (`SettlementService`, `ProfitShareReportService`), void, and the rule that sharing waits for a saved report. The IMS app's own settle screens are unchanged.
+- **The voided settlement:** the project is back to "closed" with its report kept, so "Share profit with investors" on the project page now opens the form to correct and confirm it again.
+- **Bangla:** 14 new keys; the Bangla is mine and should be checked by the owner — Needs Bangla review: "Worked out for you", the two long confirm texts.
+- **Verification:** `ProfitShareReportTest` 11 passed (two new); settlement / group / payout / translation / ⓘ tests 367 passed; the modal form was rendered to HTML once in a scratch test (summary and investor lines present). Full suite: see the commit status.
+
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0`; `origin/main` merged in and pushed to `main` (owner approved 2026-12-14).
+
 ## 2026-12-13 — IMS app: sign-in pages follow the owner's Login / Register image
 
 - **Reason:** the owner gave a Login / Register image and asked for it to be the app's final sign-in UI, with colours and pictures changed to our theme, in a colour that does not give away any one side's look (CEO, Staff and Investor all see it). Prompts for the pictures were requested for Codex / GPT, with the place to put them.
@@ -149,7 +170,7 @@ Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main
 - **For existing broken accounts:** set the portal password once more (or send the invite) from the investor's page after deploy; the account then moves to the number on the record.
 - **Verification:** `php artisan test --filter=InvestorPortalTest` 30 passed (two new tests); full suite 6017 passed, 2 skipped. No new user-visible strings.
 
-Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`).
+Commit status: committed on `claude/blissful-wright-4c4jy0` and pushed to `main` (owner approved).
 
 ## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 

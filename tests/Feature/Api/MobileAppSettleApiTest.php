@@ -132,6 +132,67 @@ class MobileAppSettleApiTest extends TestCase
         $this->assertNull(ProjectSettlement::query()->withoutGlobalScopes()->where('project_id', $noReport->id)->first());
     }
 
+    public function test_the_confirm_page_shares_profit_from_the_report_as_corrected_there(): void
+    {
+        $alpha = $this->company('Alpha');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $ended = $this->project($alpha, 'Ended trade', 'running', endedDaysAgo: 2);
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/report", self::REPORT, $this->bearer($token))->assertOk();
+        $corrected = [...self::REPORT, 'selling_amount' => '150000', 'local_items' => [['label' => 'Transport', 'amount' => '10000']]];
+
+        // While typing, each investor's profit comes with the figures.
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/report/preview", $corrected, $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('figures.net', '40000.00')
+            ->assertJsonPath('figures.rate_per_lac', 16000)
+            ->assertJsonPath('lines.0.profit', '9600.00');
+
+        // A wrong figure refuses the whole step: nothing saved, nothing settled.
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/share", [...$corrected, 'selling_amount' => '-1', 'settled_on' => now()->toDateString()], $this->bearer($token))
+            ->assertStatus(422);
+        $this->assertSame(0, ProjectSettlement::query()->withoutGlobalScopes()->count());
+
+        $shared = $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/share", [...$corrected, 'settled_on' => now()->toDateString()], $this->bearer($token))
+            ->assertOk()->assertJsonPath('message', 'Profit shared with the investors');
+
+        $this->assertSame('150000.00', (string) ProjectProfitReport::query()->withoutGlobalScopes()->sole()->selling_amount);
+        $settlement = ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($shared->json('settlement_id'));
+        $this->assertSame('confirmed', $settlement->status);
+        $this->assertSame(40000.0, (float) $settlement->net_profit);
+        $this->assertSame(9600.0, (float) $settlement->payouts()->sum('profit_share_amount'));
+    }
+
+    public function test_a_draft_is_confirmed_from_the_report_as_corrected_on_the_confirm_page(): void
+    {
+        $alpha = $this->company('Alpha');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $project = $this->project($alpha, 'Draft trade', 'closed', endedDaysAgo: 10);
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$project->id}/report", self::REPORT, $this->bearer($token))->assertOk();
+        $made = $this->postJson("/api/v1/app/office/settle/{$alpha->id}/many", ['project_ids' => [$project->id], 'confirm' => false], $this->bearer($token))->assertOk();
+        $draft = ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($made->json('settlement_ids.0'));
+        $day = $draft->settled_at->toDateString();
+
+        $this->getJson("/api/v1/app/office/settlements/{$alpha->id}/{$draft->id}", $this->bearer($token))
+            ->assertOk()->assertJsonPath('project_id', $project->id)->assertJsonPath('can_confirm', true);
+
+        $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/settlements/{$draft->id}/confirm", self::REPORT, $this->bearer($accountant))->assertForbidden();
+
+        $confirmed = $this->postJson("/api/v1/app/office/settle/{$alpha->id}/settlements/{$draft->id}/confirm", [...self::REPORT, 'selling_amount' => '150000'], $this->bearer($token))
+            ->assertOk()->assertJsonPath('message', 'Settlement confirmed');
+
+        $settlement = ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($confirmed->json('settlement_id'));
+        $this->assertSame('confirmed', $settlement->status);
+        $this->assertSame(45000.0, (float) $settlement->net_profit);
+        $this->assertSame($day, $settlement->settled_at->toDateString(), 'the draft\'s date is kept');
+        $this->assertSame(1, ProjectSettlement::query()->withoutGlobalScopes()->where('project_id', $project->id)->count());
+
+        // A confirmed settlement is not reworked again.
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/settlements/{$settlement->id}/confirm", self::REPORT, $this->bearer($token))
+            ->assertStatus(422)->assertJsonPath('message', 'Only a draft settlement can be confirmed.');
+        $this->assertSame('150000.00', (string) $project->fresh()->profitReport->selling_amount);
+    }
+
     public function test_only_people_allowed_to_settle_may_and_other_companies_stay_closed(): void
     {
         $alpha = $this->company('Alpha');

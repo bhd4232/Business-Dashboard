@@ -1580,6 +1580,7 @@ data class SettlementDetail(
     @SerialName("loss_reason") val lossReason: String? = null,
     @SerialName("can_confirm") val canConfirm: Boolean = false,
     val payouts: List<SettlementPayoutRow> = emptyList(),
+    @SerialName("project_id") val projectId: Long = 0,
 )
 
 // ---- Settling a finished project from the phone (owner 2026-12-11) --------
@@ -1676,10 +1677,20 @@ data class ProfitReportDetail(
 )
 
 @Serializable
-data class FiguresReply(val ok: Boolean = true, val figures: ReportFigures = ReportFigures())
+data class FiguresReply(val ok: Boolean = true, val figures: ReportFigures = ReportFigures(), val lines: List<ReportLine> = emptyList())
 
 @Serializable
 data class ShareRequest(@SerialName("settled_on") val settledOn: String)
+
+/** "Share profit" from the confirm page (owner 2026-12-13): the report as corrected there, saved and shared in one step. */
+@Serializable
+data class ShareWithReportRequest(
+    @SerialName("settled_on") val settledOn: String,
+    @SerialName("machine_name") val machineName: String? = null,
+    @SerialName("purchase_items") val purchaseItems: List<ReportItem> = emptyList(),
+    @SerialName("selling_amount") val sellingAmount: String = "",
+    @SerialName("local_items") val localItems: List<ReportItem> = emptyList(),
+)
 
 @Serializable
 data class ShareReply(val ok: Boolean = true, val message: String? = null, @SerialName("settlement_id") val settlementId: Long? = null)
@@ -2238,6 +2249,12 @@ interface ImsApi {
 
     @POST("api/v1/app/office/settle/{company}/{id}/share")
     suspend fun shareProfit(@Path("company") company: Long, @Path("id") id: Long, @Body body: ShareRequest): ShareReply
+
+    @POST("api/v1/app/office/settle/{company}/{id}/share")
+    suspend fun shareProfitWithReport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ShareWithReportRequest): ShareReply
+
+    @POST("api/v1/app/office/settle/{company}/settlements/{id}/confirm")
+    suspend fun confirmDraftWithReport(@Path("company") company: Long, @Path("id") id: Long, @Body body: ProfitReportInput): ShareReply
 
     @POST("api/v1/app/office/settle/{company}/many")
     suspend fun settleMany(@Path("company") company: Long, @Body body: SettleManyRequest): SettleManyReply

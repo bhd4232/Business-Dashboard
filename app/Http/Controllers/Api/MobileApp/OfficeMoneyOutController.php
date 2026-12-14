@@ -445,6 +445,7 @@ class OfficeMoneyOutController extends OfficeRecordsController
         return [
             'id' => (int) $settlement->getKey(),
             'project' => (string) $settlement->project?->name,
+            'project_id' => (int) $settlement->project_id,
             'project_code' => $settlement->project?->project_code,
             'group_id' => $settlement->project?->group_id === null ? null : (int) $settlement->project->group_id,
             'net_profit' => $this->decimal($settlement->net_profit),

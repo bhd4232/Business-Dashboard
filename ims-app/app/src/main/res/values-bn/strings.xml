@@ -2081,6 +2081,31 @@
     <string name="investor_papers_title">%1$s-এর কাগজপত্র</string>
     <string name="stock_open_product">বিস্তারিত</string>
     <string name="website_change">বদলান</string>
+
+    <!-- Settlement confirm page (owner 2026-12-13) -->
+    <string name="sconf_title_share">লাভ ভাগ করুন</string>
+    <string name="sconf_title_draft">হিসাব নিষ্পত্তি নিশ্চিত করুন</string>
+    <string name="sconf_info">নিশ্চিত করার আগে সব খরচ দেখে নিন: মেশিনের দাম, ইউনিটের দাম, ফ্রেইট, দেশের ভেতরের খরচ আর বিক্রির টাকা এখানেই ঠিক করা যায়। মোট লাভ, নিট লাভ, বিনিয়োগকারীদের অংশ, প্রতি লাখে লাভ আর প্রত্যেক বিনিয়োগকারীর লাভ লেখার সাথে সাথে সার্ভার হিসাব করে দেয়। নিশ্চিত করলে এক ধাপেই রিপোর্ট সেভ হবে আর সেটা থেকে হিসাব নিষ্পত্তি হবে।</string>
+    <string name="sconf_costs">ক্রয়ের খরচ</string>
+    <string name="sconf_cost_hint">যেমন: মেশিনের দাম</string>
+    <string name="sconf_local_hint">যেমন: গুদামে ট্রাক ভাড়া</string>
+    <string name="sconf_selling_wrong">বিক্রির টাকা লিখুন (০ বা তার বেশি)।</string>
+    <string name="sconf_question_share">নিট লাভ %1$s। বিনিয়োগকারীরা পাবেন %2$s, %3$d জনের মধ্যে ভাগ হবে। রিপোর্ট সেভ হবে আর হিসাব নিষ্পত্তি নিশ্চিত হবে। এগোবেন?</string>
+    <string name="sconf_question_draft">নিট লাভ %1$s। বিনিয়োগকারীরা পাবেন %2$s, %3$d জনের মধ্যে ভাগ হবে। খসড়াটি এই রিপোর্ট থেকে আবার হিসাব হয়ে নিশ্চিত হবে। এগোবেন?</string>
+    <string name="sconf_draft_pill">খসড়া</string>
+    <string name="sconf_share_pill">ভাগ করার জন্য তৈরি</string>
+    <string name="sconf_investor_percent">বিনিয়োগকারী %1$s</string>
+    <string name="sconf_investors_get">বিনিয়োগকারীরা পাবেন (নিট লাভের %1$s)</string>
+    <string name="sconf_gross">মোট লাভ %1$s</string>
+    <string name="sconf_local_short">দেশের খরচ</string>
+    <string name="sconf_net">নিট %1$s</string>
+    <string name="sconf_investors">প্রত্যেক বিনিয়োগকারীর লাভ</string>
+    <string name="sconf_investors_wait">প্রত্যেকের লাভ দেখতে বিক্রির টাকা লিখুন।</string>
+    <string name="sconf_investors_none">এই প্রজেক্টে কোনো চালু বিনিয়োগ নেই।</string>
+    <string name="sconf_investor_line">বিনিয়োগ %1$s · %2$s লাখ</string>
+    <string name="sconf_bar_label">বিনিয়োগকারীরা পাবেন</string>
+    <string name="sconf_button_share">নিশ্চিত করে ভাগ করুন</string>
+    <string name="sconf_button_draft">নিশ্চিত করুন</string>
     <!-- Import papers: PI prices, bank request letter, e-mail, dates (owner 2026-12-13) -->
     <string name="wh_email_with">ই-মেইলে পাঠান</string>
     <string name="wh_pick_date">তারিখ বাছতে চাপুন</string>

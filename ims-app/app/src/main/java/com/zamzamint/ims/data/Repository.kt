@@ -669,6 +669,23 @@ class Repository(private val context: Context) {
     suspend fun previewProfitReport(session: Session, company: Long, id: Long, input: ProfitReportInput): ReportFigures =
         if (session.sample) SampleData.reportFigures else call { it.previewProfitReport(company, id, input) }.figures
 
+    /** The server's figures and each investor's line for a report still being typed (the confirm page); nothing is saved. */
+    suspend fun previewProfitReportFull(session: Session, company: Long, id: Long, input: ProfitReportInput): FiguresReply =
+        if (session.sample) FiguresReply(figures = SampleData.reportFigures, lines = SampleData.profitReport(id).lines)
+        else call { it.previewProfitReport(company, id, input) }
+
+    /** Confirm page: save the corrected report and share the profit from it, in one step. */
+    suspend fun shareProfitWithReport(session: Session, company: Long, id: Long, input: ProfitReportInput, settledOn: String): ShareReply {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        return call { it.shareProfitWithReport(company, id, ShareWithReportRequest(settledOn, input.machineName, input.purchaseItems, input.sellingAmount, input.localItems)) }
+    }
+
+    /** Confirm page of a draft settlement: save the corrected report, work the draft out again from it and confirm. */
+    suspend fun confirmDraftWithReport(session: Session, company: Long, settlement: Long, input: ProfitReportInput): ShareReply {
+        if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
+        return call { it.confirmDraftWithReport(company, settlement, input) }
+    }
+
     suspend fun saveProfitReport(session: Session, company: Long, id: Long, input: ProfitReportInput): String? =
         sampleGuard(session) { call { it.saveProfitReport(company, id, input) }.message }
 
