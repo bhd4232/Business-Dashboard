@@ -10,10 +10,10 @@
 - **Branch:** built on top of the merge of `feature/ims-app-ceo-028-034` and `claude/beautiful-ptolemy-ancqd7` (the Warehouse stock page comes from the latter). Merge conflicts: strings and notes kept from both sides; `SoftBento.kt` (`BentoSummary(statsInside)`) and the Investment overview chips in `GroupScreens.kt` taken from `claude/beautiful-ptolemy-ancqd7` hunk by hunk (its compact version of the same in-card figures).
 - **Verification:**
   - `./gradlew.bat assembleDebug` passes. On the phone (sample data, the live sign-in had expired): the Website "Change" button opens the sheet and switching to another company works; Warehouse → Stock → "Details" opens Solar Table Fan's detail page.
-  - Full `php artisan test` on `feature/ims-app-ceo-028-034`: 5997 passed, 17 failed, 7 skipped (failures include `SesTrackingTest` ErrorExceptions; the list is being checked against `main`).
+  - After merging `origin/main` (v2.165.5): `npm run build` and `./gradlew.bat assembleDebug testDebugUnitTest` pass. Full `php artisan test`: 5999 passed, 18 failed, 7 skipped. 17 are the same failures as before the merge, all needing tools this Windows machine lacks (mysql client / openssl for `Backup*`, `R2BackupTest`, `SesTrackingTest`; PDF / picture rendering for `OrderSummaryCardPdfTest`, `OrderVariationsTest`). The 18th, `InvestorPortalTest::a_changed_phone_moves_the_portal_sign_in_to_the_new_number`, came with `main` and fails the same way on plain `origin/main` on this machine, so it is not caused by this merge.
 - **Needs Bangla review:** `stock_open_product`, `website_change`.
 
-Commit status: committed and pushed on `feature/ims-app-website-switch-stock-details`; not on `main`.
+Commit status: pushed on `feature/ims-app-website-switch-stock-details` and merged to `main` with the owner's approval (2026-12-14), together with `feature/ims-app-ceo-028-034` and `claude/beautiful-ptolemy-ancqd7`.
 
 ## 2026-12-13 — IMS app: Website page redesign (owner, Bangla)
 
