@@ -15,7 +15,7 @@
 
 Commit status: committed and pushed on `feature/main-merge-2026-12-14` and fast-forwarded to `main` with the owner's approval.
 
-## 2026-12-14 (latest) — IMS app: CEO-033 layout fixes
+## 2026-12-14 — IMS app: CEO-033 layout fixes
 
 - **Reason:** the owner said "Yes, fix CEO-033" (the P3 layout file from the 2026-12-13 live test).
 - **Branch:** `feature/ims-app-ceo-033`, made from `feature/ims-app-combined-2026-12-13` because the 2026-12-13 polish there rewrote the same screens (More, Warehouse, Overview); building on the older `feature/ims-app-ceo-028-034` would have meant conflicts.
@@ -35,10 +35,11 @@ Commit status: committed and pushed on `feature/ims-app-ceo-033` (not on `main`)
 - **Branch:** built on top of the merge of `feature/ims-app-ceo-028-034` and `claude/beautiful-ptolemy-ancqd7` (the Warehouse stock page comes from the latter). Merge conflicts: strings and notes kept from both sides; `SoftBento.kt` (`BentoSummary(statsInside)`) and the Investment overview chips in `GroupScreens.kt` taken from `claude/beautiful-ptolemy-ancqd7` hunk by hunk (its compact version of the same in-card figures).
 - **Verification:**
   - `./gradlew.bat assembleDebug` passes. On the phone (sample data, the live sign-in had expired): the Website "Change" button opens the sheet and switching to another company works; Warehouse → Stock → "Details" opens Solar Table Fan's detail page.
-  - Full `php artisan test` on `feature/ims-app-ceo-028-034`: 5997 passed, 17 failed, 7 skipped (failures include `SesTrackingTest` ErrorExceptions; the list is being checked against `main`).
+  - After merging `origin/main` (up to the 2026-12-14 import-papers work): `npm run build` and `./gradlew.bat assembleDebug testDebugUnitTest` pass. Full `php artisan test` (worktree with its own `vendor`): 6008 passed, 17 failed, 7 skipped. The 17 all need tools this Windows machine lacks (mysql client / openssl for `Backup*`, `R2BackupTest`, `SesTrackingTest`; imagick for `OrderSummaryCardPdfTest`, `OrderVariationsTest`).
+  - Merge conflicts with `main`: notes, `lang/*.json` and app strings kept from both sides; `ui/auth/AuthLook.kt` takes `main`'s new Log in page (its footer cards, with the CEO-034 Bangla date card, were removed there on purpose).
 - **Needs Bangla review:** `stock_open_product`, `website_change`.
 
-Commit status: committed and pushed on `feature/ims-app-website-switch-stock-details`; not on `main`.
+Commit status: pushed on `feature/ims-app-website-switch-stock-details` and merged to `main` with the owner's approval (2026-12-14), together with `feature/ims-app-ceo-028-034` and `claude/beautiful-ptolemy-ancqd7`.
 
 ## 2026-12-13 — IMS app: Executive Command Center inner pages polished (owner, Bangla)
 
@@ -118,7 +119,7 @@ Commit status: committed and pushed on `feature/ims-app-ceo-028-034` (not on `ma
 - **Needs Bangla review:** none (all new app strings have hand-written Bangla).
 
 Commit status: committed and pushed on `claude/beautiful-ptolemy-ancqd7` (not on `main`).
-## 2026-12-14 (latest) — Import papers follow-up: web purchase page rule, Manager portal papers, two banks with "remember"
+## 2026-12-14 — Import papers follow-up: web purchase page rule, Manager portal papers, two banks with "remember"
 
 - **Reason:** the owner asked to finish the three items left open on 2026-12-13, and to keep only NCC Bank and Al-Arafah Islami Bank for the bank letter, with the branch typed and a "remember" tick so the system keeps it.
 - **What changed:**
@@ -210,7 +211,7 @@ Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main
 - **Verification:** `php artisan test --filter=InvestorPortalTest` 30 passed (two new tests); full suite 6017 passed, 2 skipped. No new user-visible strings.
 
 Commit status: committed on `claude/blissful-wright-4c4jy0` and pushed to `main` (owner approved).
-## 2026-12-13 (latest) — Cutover confirmed live; plan updated
+## 2026-12-13 — Cutover confirmed live; plan updated
 
 - **Reason:** Tony's check after ERP `2a169d9b`: the Noor test quote got `Q-2026-000010`, became Lead 2879 in company 3, the unfinished form was converted, and the staff app got the push. The live numbers that broke `nextReference()` were `Q-2026-000001-OLD` … `000006-OLD` (not time-based ones; same cause).
 - **Changed:** `docs/website-admin-move/PLAN.md` step 5 marked done (the old `/admin` panels stay until the owner says).
