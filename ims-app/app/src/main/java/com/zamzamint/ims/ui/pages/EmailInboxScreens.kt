@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import androidx.activity.compose.BackHandler
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -327,7 +328,7 @@ private fun MailChip(text: String, selected: Boolean, icon: ImageVector, onClick
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (selected) CeoIcons.Check else icon, contentDescription = null, tint = if (selected) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(16.dp))
+        Icon((if (selected) CeoIcons.Check else icon).ceoSized(16.dp), contentDescription = null, tint = if (selected) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 14.sp, color = Ims.Ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }

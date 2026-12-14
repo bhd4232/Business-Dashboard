@@ -287,7 +287,7 @@ fun PastelBadge(icon: ImageVector, tone: Pastel, size: Dp = 44.dp) {
             .border(1.dp, Color.White, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tone.fg, modifier = Modifier.size(size * 0.5f))
+        Icon(icon.ceoSized(size * 0.5f), contentDescription = null, tint = tone.fg, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -737,14 +737,14 @@ private fun InsideStat(s: BentoStat, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(22.dp).clip(CircleShape).background(s.tone.bg), contentAlignment = Alignment.Center) {
-                Icon(s.icon, contentDescription = null, tint = s.tone.fg, modifier = Modifier.size(13.dp))
+                Icon(s.icon.ceoSized(13.dp), contentDescription = null, tint = s.tone.fg, modifier = Modifier.size(13.dp))
             }
             Spacer(Modifier.width(6.dp))
             // A word value ("Awaiting docs") gets a smaller size than a number so it fits the box (CEO-033).
             Text(s.value, fontSize = if (' ' in s.value.trim()) 13.sp else 17.sp, lineHeight = if (' ' in s.value.trim()) 15.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (s.onClick != null) {
                 Spacer(Modifier.weight(1f))
-                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))
+                Icon(CeoIcons.KeyboardArrowRight.ceoSized(14.dp), contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))
             }
         }
         Spacer(Modifier.height(2.dp))

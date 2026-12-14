@@ -40,7 +40,7 @@ function toPath([tag, a]) {
 
 const entries = fs.readFileSync(path.join(here, 'ceo-icons.map'), 'utf8').split('\n')
   .map(l => l.replace(/#.*/, '').trim()).filter(Boolean)
-  .map(l => { const m = l.match(/^(\w+)\s*=\s*(\w+)(?:\s+(mirrored|-))?$/); if (!m) throw new Error(`bad line: ${l}`); return { name: m[1], huge: m[2], mode: m[3] ?? 'rounded' }; });
+  .map(l => { const m = l.match(/^(\w+)\s*=\s*(\w+)(?:\s+(mirrored|solid|-))?$/); if (!m) throw new Error(`bad line: ${l}`); return { name: m[1], huge: m[2], mode: m[3] ?? 'rounded' }; });
 const seen = new Set();
 for (const e of entries) { if (seen.has(e.name)) throw new Error(`duplicate ${e.name}`); seen.add(e.name); }
 
@@ -67,7 +67,8 @@ for (const e of entries) {
     const code = cap + join + w;
     return code === 'RR' ? kt(toPath(el)) : `${kt(code)}, ${kt(toPath(el))}`.replace(/^/, 'p(').replace(/$/, ')');
   });
-  lines.push(`    val ${e.name}: ImageVector by lazy { line("${e.name}", ${parts.join(', ')}) }`);
+  const builder = e.mode === 'solid' ? 'solid' : 'line';
+  lines.push(`    val ${e.name}: ImageVector by lazy { ${builder}("${e.name}", ${parts.join(', ')}) }`);
 }
 lines.push(`}`, ``);
 lines.push(`/**`);
