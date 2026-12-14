@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-14 — IMS app: investor KYC "Send" button stayed grey after scanning
+
+- **Reason:** the owner (Bangla) reported that in the ZamZam One app's investor KYC page no "continue" button comes after scanning the ID, and asked for all four proposed fixes.
+- **Causes found:** the button "যাচাইয়ের জন্য পাঠান" needs the NID front, back, a selfie, a 10–17 digit NID number and a date of birth typed exactly as `1990-01-31`. Many number pads have no "-" key, Bangla digits never matched the date check, and nothing said what was missing. The camera fallback also kept the photo's address only in `remember`, so a screen rebuild (turning the phone, low memory) dropped the photo.
+- **Changed:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/InvestorKycScreens.kt` (calendar date of birth, max = 18 years ago; Bangla digits → 0-9 in the NID number; "Still needed: …" line above the button; `rememberSaveable` for the camera's pending photo — this also covers the new-investor form, which shares the scanner), strings in `values` and `values-bn`, test `ims-app/app/src/test/java/com/zamzamint/ims/ui/pages/KycInputTest.kt`.
+- **Verification:** `./gradlew compileDebugKotlin testDebugUnitTest assembleDebug` pass (Android SDK installed in the session's scratch folder; `local.properties` not committed). App-only change, so the PHP suite was not run. Not seen on a phone or emulator in this session.
+- **Needs Bangla review:** `kyc_birth_date`, `kyc_pick_birth_date`, `kyc_selfie_short`, `kyc_still_needed`.
+
+Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on `main`).
+
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 
 - **Reason:** the owner asked (Bangla) to list every branch not on `main` and push the finished ones.

@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.app.Activity
+import android.app.DatePickerDialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
@@ -9,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,6 +81,10 @@ import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /*
  * Investor Portal phase 2 (docs/mobile-app/ARCHITECTURE.md I11, I6): KYC and
@@ -124,9 +133,20 @@ fun MyKycScreen(
             val scanBack = rememberCardScanner { back = it }
             val takeSelfie = rememberCameraShot { selfie = it }
 
-            val ready = front != null && back != null && selfie != null &&
-                (!item.needsNidNumber || nid.length in 10..17) &&
-                (!item.needsDateOfBirth || Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(dob))
+            // What still stops "Send for checking", named under the button so nobody is left guessing.
+            val lNid = stringResource(R.string.kyc_nid_number)
+            val lDob = stringResource(R.string.kyc_birth_date)
+            val lFront = stringResource(R.string.kyc_nid_front)
+            val lBack = stringResource(R.string.kyc_nid_back)
+            val lSelfie = stringResource(R.string.kyc_selfie_short)
+            val missing = buildList {
+                if (item.needsNidNumber && nid.length !in 10..17) add(lNid)
+                if (item.needsDateOfBirth && !isBirthDate(dob)) add(lDob)
+                if (front == null) add(lFront)
+                if (back == null) add(lBack)
+                if (selfie == null) add(lSelfie)
+            }
+            val ready = missing.isEmpty()
 
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -143,17 +163,25 @@ fun MyKycScreen(
                     NoteBento(stringResource(R.string.kyc_tip))
                     if (item.needsNidNumber) {
                         FormSection(stringResource(R.string.kyc_nid_number)) {
-                            PlainField(nid, { nid = it.filter(Char::isDigit).take(17) }, keyboard = KeyboardType.Number)
+                            // Bangla digits (০-৯) are turned into 0-9, so either keyboard works.
+                            PlainField(nid, { nid = asciiDigits(it).filter { c -> c in '0'..'9' }.take(17) }, keyboard = KeyboardType.Number)
                         }
                     }
                     if (item.needsDateOfBirth) {
-                        FormSection(stringResource(R.string.kyc_date_of_birth)) {
-                            PlainField(dob, { dob = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "1990-01-31", keyboard = KeyboardType.Number)
+                        FormSection(stringResource(R.string.kyc_birth_date)) {
+                            BirthDateField(dob) { dob = it }
                         }
                     }
                     PictureSlot(stringResource(R.string.kyc_nid_front), Icons.Rounded.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
                     PictureSlot(stringResource(R.string.kyc_nid_back), Icons.Rounded.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
                     PictureSlot(stringResource(R.string.kyc_selfie), Icons.Rounded.Face, selfie, stringResource(R.string.kyc_take_selfie), actions.busy, takeSelfie)
+                    if (missing.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.kyc_still_needed, missing.joinToString(", ")),
+                            style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     LimeActionButton(
                         stringResource(R.string.kyc_send),
                         onClick = {
@@ -209,6 +237,44 @@ private fun KycStatusCard(item: KycItem) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.kyc_not_accepted, it), style = MaterialTheme.typography.bodyMedium, color = Ims.Red)
         }
+    }
+}
+
+/** 0-9 for any digit the keyboard gives (Bangla ০-৯ included); everything else is kept as it is. */
+internal fun asciiDigits(text: String): String = buildString(text.length) {
+    text.forEach { c -> val d = Character.digit(c, 10); append(if (d >= 0) ('0' + d) else c) }
+}
+
+/** A date the server takes as a date of birth: year-month-day, a real day, 18 years old or more (the web form's rule). */
+internal fun isBirthDate(value: String): Boolean =
+    runCatching { LocalDate.parse(value) }.getOrNull()?.let { !it.isAfter(LocalDate.now().minusYears(18)) } == true
+
+/**
+ * Date of birth chosen from the calendar, never typed: many phone number pads have
+ * no "-" key, and a typed date in Bangla digits never matched. Sent as 1990-01-31.
+ */
+@Composable
+private fun BirthDateField(value: String, onChange: (String) -> Unit) {
+    val context = LocalContext.current
+    val day = runCatching { LocalDate.parse(value) }.getOrNull()
+    val shown = day?.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())) ?: ""
+    val latest = LocalDate.now().minusYears(18)
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = shown, onValueChange = {}, readOnly = true, singleLine = true,
+            placeholder = { Text(stringResource(R.string.kyc_pick_birth_date)) },
+            trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+            shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
+        )
+        // A clear layer on top takes the tap (a read-only field would swallow it).
+        Box(
+            Modifier.matchParentSize().clickable {
+                val start = day ?: latest.minusYears(12)
+                DatePickerDialog(context, { _, y, m, d -> onChange(LocalDate.of(y, m + 1, d).toString()) }, start.year, start.monthValue - 1, start.dayOfMonth)
+                    .apply { datePicker.maxDate = latest.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                    .show()
+            },
+        )
     }
 }
 
@@ -285,7 +351,9 @@ internal fun rememberCardScanner(onPicture: (Uri) -> Unit): () -> Unit {
 @Composable
 private fun rememberCameraShot(onPicture: (Uri) -> Unit): () -> Unit {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<Uri?>(null) }
+    // Saved, not only remembered: the camera app often makes Android rebuild this screen
+    // (turning the phone, little memory), and a forgotten address dropped the photo.
+    var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = pending
         if (ok && uri != null) onPicture(uri)
