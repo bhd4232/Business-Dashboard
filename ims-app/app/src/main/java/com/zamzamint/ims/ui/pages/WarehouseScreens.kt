@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import android.content.ActivityNotFoundException
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -446,7 +447,7 @@ private fun WhCompanyTab(
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (leading != null) {
-            Icon(leading, contentDescription = null, tint = if (selected) WhPalette.BotanicalDeep else Ims.TextMuted, modifier = Modifier.size(16.dp))
+            Icon(leading.ceoSized(16.dp), contentDescription = null, tint = if (selected) WhPalette.BotanicalDeep else Ims.TextMuted, modifier = Modifier.size(16.dp))
         }
         Text(
             name,
@@ -534,7 +535,7 @@ private fun WarehouseCompanySwitcher(
             ) {
                 Text(changeText, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.width(4.dp))
-                Icon(CeoIcons.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
+                Icon(CeoIcons.UnfoldMore.ceoSized(16.dp), contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -2168,7 +2169,7 @@ private fun WarehouseEditorialJourneyStepper(
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Spacer(Modifier.width(2.dp))
-                                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(16.dp))
+                                Icon(CeoIcons.KeyboardArrowRight.ceoSized(16.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(16.dp))
                             }
                         }
 

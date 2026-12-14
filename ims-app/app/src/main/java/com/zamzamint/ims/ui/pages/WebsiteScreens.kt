@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import androidx.compose.animation.animateColorAsState
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -243,7 +244,7 @@ private fun SiteStrip(co: CompanyWebsite) {
                 Modifier.clip(shape).background(Color.White).border(1.dp, Color(0xFFE9ECE4), shape).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (site.type == "nextjs") CeoIcons.Language else CeoIcons.Storefront, null, tint = Ims.TextMuted, modifier = Modifier.size(15.dp))
+                Icon((if (site.type == "nextjs") CeoIcons.Language else CeoIcons.Storefront).ceoSized(15.dp), null, tint = Ims.TextMuted, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(site.domain ?: stringResource(R.string.website_no_domain), fontSize = 13.sp, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
@@ -286,7 +287,7 @@ private fun ToolTile(icon: ImageVector, tone: Pastel, title: String, hint: Strin
             GradientIcon(icon, tone)
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFF3F5EF)), contentAlignment = Alignment.Center) {
-                Icon(CeoIcons.NorthEast, null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
+                Icon(CeoIcons.NorthEast.ceoSized(15.dp), null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
             }
         }
         Spacer(Modifier.height(14.dp))

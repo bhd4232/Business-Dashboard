@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.home
 
 import androidx.compose.foundation.Image
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -560,7 +561,7 @@ private fun MoneyTile(icon: ImageVector, tone: Pastel, label: String, value: Str
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(24.dp).clip(CircleShape).background(tone.bg), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = tone.fg, modifier = Modifier.size(14.dp))
+                Icon(icon.ceoSized(14.dp), contentDescription = null, tint = tone.fg, modifier = Modifier.size(14.dp))
             }
             Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)

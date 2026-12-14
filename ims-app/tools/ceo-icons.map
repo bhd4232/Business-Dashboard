@@ -2,12 +2,14 @@
 # Source: Hugeicons "stroke rounded" free set (MIT, ims-app/licenses/Hugeicons-MIT.txt), the style of the
 # owner's reference image (docs/mobile-app/references/ceo-more-options-reference.jpg).
 #
-#   Name = HugeiconsName [mirrored | -]
+#   Name = HugeiconsName [mirrored | solid | -]
 #
 # Name is the Material icon name the code used before, so `Icons.Rounded.Name` becomes `CeoIcons.Name`.
 # CeoIcons.Name shows the line icon on the CEO side (LocalCeoLook) and the old Icons.Rounded.Name
 # everywhere else (Staff, Manager, Investor). "mirrored" falls back to Icons.AutoMirrored.Rounded.Name;
-# "-" means a line icon only (CeoLine.Name, no fallback). After editing, run:
+# "solid" also fills the icon's closed shapes: the "on" half of a pair Material told apart by filled vs
+# outlined (Favorite = liked, FavoriteBorder = not liked). "-" means a line icon only (CeoLine.Name, no
+# fallback). After editing, run:
 #   node ims-app/tools/gen-ceo-icons.mjs
 Description = File02
 Payments = Money03
@@ -36,9 +38,11 @@ Notifications = Notification01
 Info = InformationCircle
 Flight = Airplane01
 Email = Mail01
-DynamicFeed = Layers01
+# DynamicFeed is the investor Feed; Layers01 is already Payout batches on the same Approvals list.
+DynamicFeed = News
 DocumentScanner = DocumentValidation
-CreditCard = CreditCard
+# CreditCard marks the NID card slots (KYC, Add investor): an identity card, not a bank card.
+CreditCard = IdentityCard
 Close = Cancel01
 CalendarMonth = Calendar03
 ArrowBack = ArrowLeft02 mirrored
@@ -77,14 +81,16 @@ RadioButtonUnchecked = Circle
 PictureAsPdf = Pdf02
 PhotoCamera = Camera01
 PhoneAndroid = SmartPhone01
-NotificationsActive = Notification02
+# NotificationsActive marks an unread notification: the bell with a dot (Notifications is the read one).
+NotificationsActive = BellDot
 MonitorHeart = Cardiogram02
 Menu = Menu01
-MarkEmailUnread = MailOpen01
+# MarkEmailUnread counts unread mail: an inbox with a dot (MailOpen01 meant "already read").
+MarkEmailUnread = InboxUnread
 Link = Link01
 Inbox = Inbox
 Handshake = Agreement02
-Favorite = Favourite
+Favorite = Favourite solid
 ErrorOutline = AlertCircle
 DoneAll = TickDouble02
 ContactPhone = ContactBook
@@ -94,7 +100,8 @@ ArrowForward = ArrowRight02 mirrored
 Apps = DashboardSquare02
 Apartment = Building06
 AlternateEmail = At
-TableChart = Table01
+# TableChart is the Google Sheets tool: a spreadsheet grid (Table01 is a piece of furniture).
+TableChart = GridTable
 SwapHoriz = ArrowDataTransferHorizontal
 Sms = Message01
 ShowChart = AnalyticsUp mirrored
@@ -140,7 +147,8 @@ BrokenImage = ImageNotFound01
 AttachFile = Attachment01
 AssignmentReturn = ReturnRequest
 Archive = Archive
-AllInbox = Archive02
+# AllInbox is "All mail" in the inbox drawer: stacked letters (Archive02 is a pair of folders).
+AllInbox = Mails
 # Line-only icons for the bar and the More page (no Material fallback).
 NavHome = Home04 -
 NavApprovals = TaskDone01 -

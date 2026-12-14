@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import android.content.Context
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -684,7 +685,7 @@ private fun OverviewStatusChip(icon: androidx.compose.ui.graphics.vector.ImageVe
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(if (selected) Color.White else tone.bg), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = if (selected) Ims.Ink else tone.fg, modifier = Modifier.size(16.dp))
+            Icon(icon.ceoSized(16.dp), contentDescription = null, tint = if (selected) Ims.Ink else tone.fg, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(8.dp))
         Text(Money.digits(text), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
