@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.166.1] - 2026-12-14
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **IMS Android app — website switch button and stock product details (owner, 2026-12-13).**
