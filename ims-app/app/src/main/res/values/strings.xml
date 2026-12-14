@@ -1473,6 +1473,11 @@
     <string name="settings_manage_profile">Manage profile</string>
     <string name="settings_password_security">Password &amp; security</string>
     <string name="settings_app_version">App version</string>
+    <string name="more_unit_waiting">waiting</string>
+    <string name="more_unit_new">new</string>
+    <string name="more_unit_total">total</string>
+    <string name="more_id">ID</string>
+    <string name="more_edit_profile">Edit profile</string>
     <!-- Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): wording of the web Trade Portal. -->
     <string name="mgr_title_a">Manager</string>
     <string name="mgr_title_b">portal</string>
