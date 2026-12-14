@@ -12,7 +12,17 @@
   - Docs: `docs/mobile-app/IMAGE-PROMPTS.md` (the two prompts, file names, where to put them, how to convert), `DESIGN.md` §11, `CONTEXT.md` (owner decision).
 - **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` passes (Android SDK 36 installed in the session). Not looked at on a phone or emulator: no emulator here, and a Robolectric screenshot could not be taken (Maven Central kept answering 429 for its native-graphics jar). The owner checks the look on the phone. No PHP / web code changed, so the PHP suite was not run.
 
-Commit status: committed and pushed on `claude/jolly-gates-3bsypa` (not on `main`).
+Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main` merged in and pushed to `main` (owner approved 2026-12-14).
+
+## 2026-12-13 — Investor portal: password set by staff, but the phone number would not sign in
+
+- **Reason:** the owner reported that an investor added in IMS, with a password set from the admin/office page, could not sign in with their number and that password.
+- **Root cause:** the portal sign-in (`investor_portal_accounts`) keeps its own copy of the phone. Editing the phone on the investor record did not change it, and "Set a portal password" found the account by investor id and saved the password on the account that still had the old number. Sign-in looks up by phone, so the real number was refused (web portal and IMS app alike). Reproduced in a test before the fix.
+- **Fix:** `app/Services/InvestorPortalAccountService.php` (`followPhoneChange()`, `phoneTakenByAnother()`, `claimAccount()` moves the phone), `app/Models/Investor.php` and `app/Models/ChannelPartner.php` (`updated` hook). A number already used by another account of the company is never taken over.
+- **For existing broken accounts:** set the portal password once more (or send the invite) from the investor's page after deploy; the account then moves to the number on the record.
+- **Verification:** `php artisan test --filter=InvestorPortalTest` 30 passed (two new tests); full suite 6017 passed, 2 skipped. No new user-visible strings.
+
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`).
 
 ## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
