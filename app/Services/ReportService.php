@@ -282,7 +282,7 @@ class ReportService
             ->map(fn (int $offset): Carbon => $start->copy()->addMonths($offset))
             ->mapWithKeys(fn (Carbon $month): array => [
                 $month->format('Y-m') => [
-                    'label' => $month->format('M Y'),
+                    'label' => $month->localFormat('M Y'),
                     'sales' => 0.0,
                     'purchases' => 0.0,
                 ],

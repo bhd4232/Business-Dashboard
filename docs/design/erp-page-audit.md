@@ -292,7 +292,8 @@ No page code is changed by this audit. The next implementation step is the share
   Money today, The last six months, Top performers, Customer health, Needs
   attention and Operations; empty groups disappear. The six-month chart is full
   width at 20rem. Dashboard widget and stat labels now pass through the
-  translation layer, so they read in Bangla. The Documentation page is a guide
+  translation layer, so they read in Bangla, as do the six-month chart's month
+  labels (2026-12-14). The Documentation page is a guide
   reader: a dark library band with search, a category rail of published guides
   with hover/focus and chevrons, and one warm article sheet; the rail becomes a
   chip list on tablet and phone. No count, filter, permission, route, money

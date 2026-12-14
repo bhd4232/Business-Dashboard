@@ -687,6 +687,16 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-14 — Bangla month labels on the six-month dashboard chart.** The
+  Admin Dashboard's Sales vs Purchases chart now prints its month labels in
+  the admin language: "জুলাই ২০২৬" … "ডিসেম্বর ২০২৬" in Bangla, with Bangla
+  digits, while English stays "Jul 2026" … "Dec 2026". The labels go through
+  `localFormat('M Y')` in `ReportService::monthlySalesAndPurchases()`; the
+  `Y-m` period key used to join sales and purchase sums is unchanged, so no
+  figure, series, query or permission moved. Reseller's profit chart already
+  used the same formatter. No new strings. 2 new tests (6 assertions);
+  screenshots before/after at 1440 and 390 plus the unchanged English chart
+  are in `docs/design/dashboard-bangla-chart/`.
 - **2026-12-14 — Trade portal batch.** The last portal keeps its phone-first
   home, bottom bar, cash book and navy sign-in, and fixes the reused surfaces
   around them: at 1024–1279px the page menu moves to a second row so “Setup” no
@@ -769,7 +779,7 @@ approved feature branch.
   Money today, The last six months, Top performers, Customer health, Needs
   attention and Operations; empty groups disappear and the chart is full width
   at 20rem. Widget and stat labels now translate, so the Bangla dashboard reads
-  in Bangla (month labels stay English). Documentation is a guide reader with
+  in Bangla; the chart's month labels followed on 2026-12-14. Documentation is a guide reader with
   a dark library band, search, a category rail with hover/focus/chevrons and a
   warm article sheet; the rail becomes chips on tablet and phone. No count,
   filter, permission, route, money definition or Tier A KPI changed. The
