@@ -183,7 +183,13 @@ object JoinLink {
 }
 
 @Serializable
-data class AuthResponse(val token: String, val user: AppUser, val message: String? = null)
+data class AuthResponse(
+    val token: String,
+    val user: AppUser,
+    val message: String? = null,
+    /** LoginGate's "known device" token; sent back as X-Device-Token on the next sign-in. */
+    @SerialName("device_token") val deviceToken: String? = null,
+)
 
 /** Which ways of getting a one-time code the ERP can use right now (investors only). */
 @Serializable
@@ -3980,10 +3986,17 @@ data class FeedCommentResponse(
     val comment: InvestorFeedComment? = null,
 )
 
+/** This phone, as the sign-in protection sees it: app version + model, a random id per install, and its known-device token. */
+class DeviceIdentity(val userAgent: String, val installId: String, val deviceToken: () -> String?)
+
 object ApiFactory {
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
 
-    fun create(baseUrl: String, token: () -> String?): ImsApi {
+    /**
+     * [device]: who this phone is when signing in (owner report 2026-12-14). Every copy of the app
+     * looked like one client to the server, so other people's wrong passwords locked everyone out.
+     */
+    fun create(baseUrl: String, device: DeviceIdentity? = null, token: () -> String?): ImsApi {
         val client = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -3992,6 +4005,11 @@ object ApiFactory {
                     .header("Accept", "application/json")
                     .header("Accept-Language", AppLanguage.activeTag)
                 token()?.let { b.header("Authorization", "Bearer $it") }
+                device?.let { d ->
+                    b.header("User-Agent", d.userAgent).header("X-App-Install", d.installId)
+                    // The known-device token goes only to the sign-in calls.
+                    if (chain.request().url.encodedPath.contains("/auth/")) d.deviceToken()?.let { b.header("X-Device-Token", it) }
+                }
                 val request = b.build()
                 val response = chain.proceed(request)
                 if (response.isSuccessful && request.method != "GET" && request.method != "HEAD" && request.method != "OPTIONS") {

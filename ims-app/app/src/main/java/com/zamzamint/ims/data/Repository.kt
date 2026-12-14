@@ -65,8 +65,17 @@ class Repository(private val context: Context) {
 
     @Volatile private var token: String? = null
 
+    // Kept apart from the session: signing out must not make this phone a stranger again.
+    private val devicePrefs = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+    private val installId: String = devicePrefs.getString("install_id", null)
+        ?: java.util.UUID.randomUUID().toString().also { devicePrefs.edit().putString("install_id", it).apply() }
+    @Volatile private var deviceToken: String? = devicePrefs.getString("device_token", null)
+
     private val api: ImsApi? = BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }
-        ?.let { ApiFactory.create(it) { token } }
+        ?.let {
+            val agent = "ZamZamOne/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+            ApiFactory.create(it, DeviceIdentity(agent, installId) { deviceToken }) { token }
+        }
 
     private val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
 
@@ -1436,6 +1445,10 @@ class Repository(private val context: Context) {
     }
 
     private suspend fun save(r: AuthResponse): Session {
+        r.deviceToken?.takeIf { it.isNotBlank() }?.let {
+            deviceToken = it
+            devicePrefs.edit().putString("device_token", it).apply()
+        }
         AppCache.clear()
         token = r.token
         storeToken(r.token)
@@ -1475,6 +1488,8 @@ class Repository(private val context: Context) {
             "invite_invalid" -> AppError.InviteInvalid
             else -> when {
                 e.code() == 401 -> AppError.SignedOut
+                // A plain "too many requests" (no reason given): wait as long as the server says.
+                e.code() == 429 -> AppError.TooMany(e.response()?.headers()?.get("Retry-After")?.toIntOrNull() ?: 60)
                 // A Laravel form check (e.g. the password rule) answers with its own, translated reason.
                 e.code() == 422 && body?.error == null && !body?.message.isNullOrBlank() -> AppError.Refused(body.message.orEmpty())
                 else -> AppError.Server(e.code())

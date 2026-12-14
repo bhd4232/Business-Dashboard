@@ -24,7 +24,7 @@
 
 | Method | Path | কাজ | ফেজ |
 |---|---|---|---|
-| POST | `auth/login` | {login, password, device_name} → {token, user{id,name,role,portal,…}}; `portal` = `manager` (শুধু `trade.*` রোল, Trade Portal company আছে — Manager portal), `owner` (Super Admin) বা `staff` (2026-12-11; `is_owner` আগের মতোই থাকে)। Manager শুধু `office/trade/*` খুলতে পারেন, অন্য সব office route-এ 403 `manager_portal_only` | ১ |
+| POST | `auth/login` | {login, password, device_name} → {token, device_token, user{id,name,role,portal,…}} (headers: `X-App-Install` per install, `X-Device-Token` = the last `device_token`; limiter `app-sign-in`, 429 `too_many_attempts` + `retry_after`, 2026-12-14); `portal` = `manager` (শুধু `trade.*` রোল, Trade Portal company আছে — Manager portal), `owner` (Super Admin) বা `staff` (2026-12-11; `is_owner` আগের মতোই থাকে)। Manager শুধু `office/trade/*` খুলতে পারেন, অন্য সব office route-এ 403 `manager_portal_only` | ১ |
 | GET | `auth/code-options` | {sms, email}: ERP এখন কোন পথে কোড পাঠাতে পারে ✅ | ১ |
 | POST | `auth/code/send` | {phone} → SMS-এ sign-in কোড (ফোন মিলুক বা না মিলুক, উত্তর একই) ✅ | ১ |
 | POST | `auth/code/verify` | {phone, code, device_name} → token ✅ | ১ |

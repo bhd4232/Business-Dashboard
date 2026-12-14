@@ -1,13 +1,22 @@
 # Update Notes
 
-## 2026-12-14 — IMS app: investor sign-in fails in the app (investigation, not fixed yet)
+## 2026-12-14 — IMS app: investor sign-in refused in the app (fixed)
 
 - **Reason:** the owner (Bangla): on the web portal the investor sign-in fails once and works the second time; in the app it never works, unless the web was signed in at the same time.
-- **Found so far (code reading only):** the app-login tests switch `LoginGate` off, so this path was never tested. Likely cause: LoginGate's challenge for an unknown device (after many failures on the phone number), which the web can pass with the CAPTCHA but the app cannot; a web success clears the counter, after which the app signs in. Two real gaps: the app login never gets a device-trust token (so the app is always an "unknown device"), and Laravel's own 429 from the route throttle reaches the app as a plain "server error".
-- **Added:** `tests/Feature/Api/InvestorAppSignInTest.php` (gate on, live-like set-up: business on the group's IMS domain).
-- **Verification:** not run. This container has PHP 8.3; the project needs 8.4. A PHP 8.4 build sits in the session's scratch folder; running it needs the owner's approval.
+- **Reproduced** in `tests/Feature/Api/InvestorAppSignInTest.php` with `LoginGate` on (the other app tests switch it off, so none of this was ever tested). A fresh sign-in works; three earlier-state cases failed:
+  1. 12 ordinary app calls from the same address, then the correct password → **429**. `throttle:10,1` on `auth/login` shared its key with the group's `throttle:120,1` (both `sha1(domain|ip)`), so the app's own traffic used up the sign-in limit; Laravel's bare 429 reached the app as "server error".
+  2. 4 wrong passwords by other app users, then the correct password → **422 "wrong password"**. Every copy of the app sends the same User-Agent, so LoginGate's fingerprint (agent + language + /24 network) made all app phones on a network one client, and "a client that only ever fails" is refused before the password is checked.
+  3. The app's sign-in returned **no `device_token`** (the website's API already does), so a phone was never a known device and every guess at the number from elsewhere could lock it out.
+- **Fixed:** named limiter `app-sign-in` (`AppServiceProvider`, routes `auth/login`, `auth/code/verify`); `AuthController` returns `device_token` and adds `X-App-Install` to the agent it gives LoginGate; the app sends `User-Agent`, `X-App-Install`, `X-Device-Token` (sign-in calls only) and maps a plain 429 to "wait N seconds".
+- **Not changed:** the web portal's own "fails once, works the second time". The web is judged per browser, so cause 2 can hit people on the same browser and network the same way, and LoginGate's CAPTCHA step reads as an error the first time. If it still happens after this release, the exact message shown the first time is needed.
+- **Verification:**
+  - `InvestorAppSignInTest` 9/9 pass (3 failed before the fix). Login-related tests (`LoginGateTest`, `LoginCaptchaTest`, `InvestorBusinessSwitchTest`, `MobileApp*`, `InvestorPortalTest`): 320 pass, 13 fail only because GD (`imagecreatetruecolor`) cannot load in this container (PHP 8.4 from the session's scratch folder; `libavif` missing).
+  - App: `./gradlew testDebugUnitTest assembleDebug` pass (new `ApiJsonTest.decodesSignInWithTheKnownDeviceToken`).
+  - Full `php artisan test`: still running when this was committed; the result follows in the next commit of this branch.
+  - Not tried on a phone against the live server.
+- **Needs Bangla review:** none (the 429 message reuses an existing key).
 
-Commit status: test committed and pushed on `claude/determined-mendel-5pelci`; the fix is not written yet.
+Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on `main`).
 
 ## 2026-12-14 — IMS app: investor KYC "Send" button stayed grey after scanning
 
