@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.166.0] - 2026-12-14
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS app Warehouse — the import's papers, done properly (owner request 2026-12-13).**
@@ -24,7 +28,6 @@
 - New column `purchases.bank_letter` (json, the letter's last choices). New endpoints `POST /api/v1/app/office/warehouse/imports/{company}/{purchase}/pi-details` and `…/bank-letter` (`purchasing.update`), and the Manager portal's `POST /api/v1/app/office/trade/imports/{company}/{purchase}/pi-details` and `…/bank-letter` (`trade.purchases`); `…/documents/pi?format=docx` on both; `importStore` takes `pi_number`, `pi_date`, `freight_usd`, `items.*.hs_code`. The import detail adds `needs_bank_copy`, `bank_letter`, `pi_number`, `pi_date`, `freight_usd`, `pi_total_usd`, `email_drafts`, and each item's `fob_unit_price_usd` / `hs_code`.
 - `ImportPapers::storePurchasePaper()` runs `BankCopyCheck` for `lc_copy` / `tt_copy` (app, web purchase page and save-from-mail alike). `ImportJourneyActions::advance()` refuses leaving `factory_pickup` without an LC / TT copy (CEO Warehouse and Manager portal, which share it); the web `ViewPurchase` "advanceStatus" action and `OfficeInventoryController::purchaseAdvance()` use the same `needsBankCopy()`. `BankRequestLetter` takes only `ncc` / `al_arafah`, fixes the bank's name from `BANKS`, stores `remember` in `purchases.bank_letter`, and `lastFor()` prefills only from letters made with it ticked; the letter payload adds `made` and each bank's `remembered`.
 - Tests: new `tests/Feature/Api/MobileAppImportPapersTest.php`; `PurchaseViewPageTest` (web factory-pickup rule), `MobileAppWarehouseJourneyTest` and `MobileAppManagerImportsTest` (new Manager portal PI / Word / letter case) updated for the step papers, the factory-pickup rule and the checked copies.
-
 ## [2.165.5] - 2026-12-13
 
 **Release type:** Patch/Fix Update
