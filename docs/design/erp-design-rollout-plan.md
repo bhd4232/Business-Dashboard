@@ -687,6 +687,18 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-14 — Portals start with IMS Office.** The first portal batch
+  repairs the phone list and record surfaces the office shares with the admin
+  resources: one card per record instead of the stacked table plus the phone
+  card, a two-up card grid at 1024–1399px where the full table clipped its last
+  columns and `⋯` action, compact icon-only identity tiles on investor, group
+  and project record heads, and a proper history card list for “Latest money
+  in” on the office home. Every filter, count, permission, route, money
+  definition and stored value is unchanged. The Investor portal was audited at
+  360/768/1024 across all signed-in pages and needed no code change. Build,
+  106 IMS tests, 12 list-page tests and translation parity pass. Screenshots at
+  1440/1280/1024/768/390, dark and Bangla are in
+  `docs/design/ims-office-pilot/`.
 - **2026-12-12 — Logs desktop lists compacted.** Follow-up to the
   Settings/System batch (owner feedback): every tab on Settings → Logs now uses
   the dense read-only ledger look — 38–56px rows, an identity tile with a

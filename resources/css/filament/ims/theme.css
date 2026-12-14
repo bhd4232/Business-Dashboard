@@ -1362,6 +1362,78 @@ html.ims-rail-hovered .ims-rail-label,
     }
 }
 
+/* Reused admin list resources (Investors, groups, projects, requests, drafts,
+   settlements, payouts) already carry a phone-card ViewColumn. The admin theme
+   hides the regular cells through a `.zz-list-page` body class the office panel
+   does not have, so on a phone the card was printed after the stacked columns
+   and every record appeared twice. Key the rule on the card column itself, so
+   it also covers relation-manager tables inside a record. */
+@media (max-width: 1399.98px) {
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > thead {
+        display: none;
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        padding: 0.75rem;
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr {
+        display: block;
+        width: 100%;
+        padding: 0.75rem;
+        border: 0;
+        border-radius: 1.25rem;
+        background-color: var(--ims-page);
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > td {
+        display: none !important;
+    }
+
+    /* Filament's stacked layout promotes the first cell (and the cell after the
+       selection checkbox) to the card title with `display: block !important`.
+       Hide those two explicitly, or the identity prints once above the card. */
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > td.fi-ta-cell:first-child:not(.fi-ta-cell-phone-card),
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > .fi-ta-selection-cell + td.fi-ta-cell:not(.fi-ta-cell-phone-card) {
+        display: none !important;
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > .fi-ta-cell-phone-card {
+        display: block !important;
+        padding: 0;
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > .fi-ta-cell-phone-card .fi-ta-cell-label {
+        display: none;
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block !important;
+        margin-top: 0.5rem;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ims-line);
+    }
+
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+/* Between the phone and a full 1400px table the same cards sit two per row,
+   so the narrower desktop never has to scroll a cut table sideways. */
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+    .fi-ta-table:has(> tbody > tr > .fi-ta-cell-phone-card) > tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
 /* Office home on phones and tablets: round quick buttons under the green card. */
 .ims-area-quick {
     grid-area: quick;
@@ -2001,6 +2073,12 @@ a.ims-todo-link:hover .ims-todo-label {
 }
 
 @media (max-width: 767.98px) {
+    .ims-table {
+        display: block;
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+
     .ims-table thead {
         position: absolute;
         width: 1px;
@@ -2009,17 +2087,25 @@ a.ims-todo-link:hover .ims-todo-label {
         clip: rect(0 0 0 0);
     }
 
-    .ims-table,
-    .ims-table tbody,
-    .ims-table tr,
-    .ims-table td {
-        display: block;
+    .ims-table tbody {
+        display: grid;
+        gap: 0.625rem;
         width: 100%;
     }
 
     .ims-table tr {
-        padding: 0.75rem 0;
-        border-bottom: 1px solid var(--ims-line);
+        display: grid;
+        grid-template-areas:
+            "who amount"
+            "where where"
+            "when status";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 0.75rem;
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid var(--ims-line);
+        border-radius: 1rem;
+        background-color: var(--ims-card);
     }
 
     .ims-table tbody tr:nth-child(even) td {
@@ -2027,23 +2113,57 @@ a.ims-todo-link:hover .ims-todo-label {
     }
 
     .ims-table td {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.25rem 0;
-        text-align: end;
-    }
-
-    .ims-table td::before {
-        content: attr(data-label);
-        font-size: 0.8125rem;
-        color: var(--ims-muted);
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        background-color: transparent;
         text-align: start;
     }
 
-    .ims-table td:first-child::before {
+    .ims-table td::before {
         content: none;
+    }
+
+    .ims-table td:nth-child(1) {
+        grid-area: who;
+    }
+
+    .ims-table td:nth-child(2) {
+        grid-area: when;
+        color: var(--ims-muted);
+        font-size: 0.8125rem;
+    }
+
+    .ims-table td:nth-child(3) {
+        grid-area: where;
+        color: var(--ims-muted);
+        font-size: 0.8125rem;
+        overflow-wrap: anywhere;
+    }
+
+    .ims-table td:nth-child(4) {
+        grid-area: status;
+        justify-self: end;
+    }
+
+    .ims-table td:nth-child(5) {
+        grid-area: amount;
+        justify-self: end;
+        text-align: end;
+    }
+
+    .ims-table .ims-person {
+        gap: 0.5rem;
+    }
+
+    .ims-table .ims-person-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .ims-table .ims-num {
+        font-size: 1rem;
     }
 }
 

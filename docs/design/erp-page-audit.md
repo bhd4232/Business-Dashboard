@@ -410,5 +410,16 @@ rows and section cards, not decorative KPIs.
 Media hub and the Settings landing page are already covered, so they are not in
 the 25. The Company, General and Documentation group is complete. Earlier waves
 (Tier A, CRM, Site, Shipping, Inventory, Investor, Reseller, Ads/AI, Finance)
-are recorded in their `docs/design/*-pilot/` folders. The portals (IMS Office,
-Investor, Reseller, Trade) remain outside this admin rollout.
+are recorded in their `docs/design/*-pilot/` folders.
+
+## Portal rollout
+
+The admin rollout is complete. The portals keep their own approved IMS v2 look
+instead of copying the admin ink rail, but the same phone-first rules apply.
+
+| Portal | Status | Notes |
+| --- | --- | --- |
+| IMS Office | First batch done 2026-12-14 | Home, all reused admin lists and relation managers, record heads, settings and companies. Notes and screenshots: `ims-office-pilot/`. |
+| Investor | Audited 2026-12-14 | All signed-in pages at 360/768/1024; no code changes needed. |
+| Reseller | Not started | Portal UI already has its own `portal-ui.css`; still to audit. |
+| Trade | Not started | Phone-first trade panel; still to audit. |

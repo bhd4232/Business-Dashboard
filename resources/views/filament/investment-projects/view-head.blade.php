@@ -16,7 +16,7 @@
 @endphp
 
 <div class="zz-pv zz-pd-head">
-    <div class="zz-pd-media zz-project-media">
+    <div class="zz-pd-media zz-project-media zz-pd-media-icon">
         <x-filament::icon icon="heroicon-o-briefcase" class="h-8 w-8" />
     </div>
     <div class="zz-pd-id">

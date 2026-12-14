@@ -938,6 +938,20 @@
         aspect-ratio: 4 / 3;
     }
 
+    /* Icon-only record types (investor, group, project) stay a compact tile
+       beside the identity instead of a full-width empty picture block. */
+    .zz-pd-head:has(.zz-pd-media-icon) {
+        grid-template-columns: 4rem minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .zz-pd-head:has(.zz-pd-media-icon) .zz-pd-media {
+        width: 4rem;
+        height: 4rem;
+        aspect-ratio: 1;
+        border-radius: 0.875rem;
+    }
+
     .zz-pd-id h2 {
         font-size: 1.25rem;
     }
