@@ -21,9 +21,13 @@ class ImportPapers
 {
     public const EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png'];
 
+    /** @var list<string> What the last checked bank copy matched (supplier, PI, amount), for the message. */
+    public array $lastMatched = [];
+
     public function __construct(
         protected CompanyStorageService $storage,
         protected ImportTrackerSync $trackers,
+        protected BankCopyCheck $bankCopyCheck,
     ) {}
 
     /** An uploaded paper of the journey; an LC copy moves the LC file to "LC opened". */
@@ -34,6 +38,9 @@ class ImportPapers
         if (! array_key_exists($kind, PurchaseAttachment::KINDS)) {
             throw ValidationException::withMessages(['kind' => __('Please choose what this paper is.')]);
         }
+
+        // The bank's LC / TT copy must read like one and name this import (owner 2026-12-13).
+        $this->lastMatched = $this->bankCopyCheck->check($company, $purchase, $kind, $ext, $bytes);
 
         $path = $this->storage->putPrivate($company, 'purchases/'.$purchase->getKey(), Str::uuid()->toString().'.'.$ext, $bytes);
 

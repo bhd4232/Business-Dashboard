@@ -1054,8 +1054,16 @@ class Repository(private val context: Context) {
     suspend fun downloadTradeImportPaper(session: Session, companyId: Long, id: Long, paper: WarehouseImportPaper): File =
         savePdfResponse(session, paper.filename.ifBlank { "purchase-$id-paper-${paper.id}.pdf" }) { it.tradeImportPaper(companyId, id, paper.id) }
 
-    suspend fun downloadTradeImportDocument(session: Session, companyId: Long, id: Long, type: String): File =
-        savePdfResponse(session, "purchase-$id-$type.pdf") { it.tradeImportDocument(companyId, id, type) }
+    suspend fun downloadTradeImportDocument(session: Session, companyId: Long, id: Long, type: String, format: String = "pdf"): File =
+        savePdfResponse(session, "purchase-$id-$type.$format") { it.tradeImportDocument(companyId, id, type, format.takeIf { f -> f != "pdf" }) }
+
+    /** Manager portal: the PI's own details (owner 2026-12-14, same as the CEO Warehouse). */
+    suspend fun saveTradeImportPiDetails(session: Session, companyId: Long, id: Long, body: PiDetailsRequest): TradeImport =
+        if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportPiDetails(companyId, id, body) })
+
+    /** Manager portal: the bank request letter (LC or TT), PDF or Word. */
+    suspend fun downloadTradeBankLetter(session: Session, companyId: Long, id: Long, body: BankLetterRequest): File =
+        savePdfResponse(session, "bank-letter-$id.${body.format}") { it.tradeImportBankLetter(companyId, id, body) }
 
     suspend fun tradeLcFiles(session: Session, companyId: Long?, stage: String, q: String, page: Int): TradeLcList =
         if (session.sample) SampleData.tradeLcFiles(companyId, stage, q)
@@ -1209,8 +1217,14 @@ class Repository(private val context: Context) {
         if (session.sample) throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
         else call { it.updateWarehouseImportLogistics(company, id, body) }
 
-    suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String): File =
-        savePdfResponse(session, "purchase-$id-$type.pdf") { it.downloadImportDocument(company, id, type) }
+    suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String, format: String = "pdf"): File =
+        savePdfResponse(session, "purchase-$id-$type.$format") { it.downloadImportDocument(company, id, type, format) }
+
+    suspend fun saveImportPiDetails(session: Session, company: Long, id: Long, body: PiDetailsRequest): WarehouseImportDetail =
+        if (session.sample) sampleRefused() else call { it.saveImportPiDetails(company, id, body) }
+
+    suspend fun downloadBankLetter(session: Session, company: Long, id: Long, body: BankLetterRequest): File =
+        savePdfResponse(session, "bank-letter-$id.${body.format}") { it.downloadBankLetter(company, id, body) }
 
     // ---- Import journey (owner 2026-12-10): sea / air, LC or TT, papers, new supplier / item ----
     private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(context.getString(com.zamzamint.ims.R.string.sample_no_change)))
