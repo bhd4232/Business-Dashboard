@@ -3,6 +3,7 @@
 ### Changed
 
 - **IMS Android app — Executive Command Center gets new line icons (owner, 2026-12-14).** The owner gave a "More Options" app image (`docs/mobile-app/references/ceo-more-options-reference.jpg`) and asked for its icon style across the whole CEO side. Every icon on the CEO pages (home, Approvals, Notifications, More, Investment, Warehouse, Website, Office and their inner pages) is now a thin, rounded line icon from the same family as the image (house with a line, heart with a pulse, four rounded squares). Colours are unchanged. The Staff, Manager and Investor sides keep their own icons.
+- **IMS Android app — new animated CEO bottom bar (owner, 2026-12-14).** Like the owner's image: four round white buttons in a frosted tray, no labels under them; the open tab is a dark circle with a lime icon that slides to the new tab when you tap one, the icon fades to lime as it arrives, and a tapped button springs back. The Approvals and Notifications counts stay as small lime bubbles. Only the CEO side; the Staff, Manager and Investor bars are unchanged (`ui/components/CeoNavBar.kt`).
 
 ### Technical Notes
 
