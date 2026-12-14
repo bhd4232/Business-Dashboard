@@ -1,13 +1,17 @@
 # Update Notes
 
-## 2026-12-14 — IMS app: CEO line icons, animated bar, More page in the owner's image style (in progress)
+## 2026-12-14 — IMS app: CEO line icons, animated bar, More page in the owner's image style
 
-- **Reason:** the owner (Bangla, with the "More Options" image, saved as `docs/mobile-app/references/ceo-more-options-reference.jpg`) asked for the Executive Command Center only: (1) its icons in the style of the image's three bar icons, everywhere on the CEO side; (2) the bottom bar stylish and animated like the image; (3) the More / profile section in the image's style, without changing colours, keeping the settings rows with their icons (not the plain-text list of the second phone). Staff and Investor are not changed.
-- **Step 1 (done): icons.** `ui/components/CeoLook.kt`, generated `ui/components/CeoIcons.kt`, `ims-app/tools/ceo-icons.map` + `gen-ceo-icons.mjs`, `ims-app/licenses/Hugeicons-MIT.txt`. `Icons.Rounded.X` → `CeoIcons.X` in `ui/pages/*`, `ui/home/HomeScreens.kt`, `ui/components/*`; `LocalCeoLook` in `MainActivity.kt`.
-- **Step 2 (done, agent "nav"): bottom bar.** New `ui/components/CeoNavBar.kt`; `MainActivity.kt` uses it when `ceoLook` (Manager keeps `GlassBottomBar`), `ownerTabs` use `CeoLine.Nav*`. `GlassBarHeight` stays 86dp. Robolectric frames show the slide, the colour change and the count pop.
-- **Verification so far:** `./gradlew :app:compileDebugKotlin` passes; More rendered with sample data through a temporary Robolectric screenshot test (not committed).
+- **Reason:** the owner (Bangla, with the "More Options" image, saved as `docs/mobile-app/references/ceo-more-options-reference.jpg`) asked for the Executive Command Center only: (1) its icons in the style of the image's three bar icons, everywhere on the CEO side; (2) the bottom bar stylish and animated like the image; (3) the More / profile section in the image's style, without changing colours, keeping the settings rows with their icons (not the plain-text list of the second phone). Staff and Investor are not changed. The owner asked for the work to be split over several agents: the lead did the icon foundation, then three agents worked in parallel worktrees (bar, More page, icon quality pass) and their branches were merged here.
+- **Icons:** `ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoOr`, `ceoIconSet`), generated `ui/components/CeoIcons.kt` (`CeoLine` / `CeoIcons` / `CeoIconSet`), `ui/components/CeoIconTuning.kt` (`solid()`, `ceoSized()`), `ims-app/tools/ceo-icons.map` + `gen-ceo-icons.mjs`, `ims-app/licenses/Hugeicons-MIT.txt`. Every `Icons.Rounded.X` in `ui/pages/*`, `ui/home/HomeScreens.kt`, `ui/components/*` became `CeoIcons.X`; `LocalCeoLook` is on in `MainActivity.kt` for an office user in Owner mode who is not a Manager. Quality pass: liked = filled heart, unread = bell with dot, Feed ≠ Payout batches, four wrong meanings fixed, heavier stroke for icons ≤ 16dp.
+- **Bar:** new `ui/components/CeoNavBar.kt` (round buttons in a frosted tray, sliding dark circle with a lime icon, counts as lime bubbles); `MainActivity.kt` uses it only on the CEO side, `ownerTabs` use `CeoLine.Nav*`. Manager keeps `GlassBottomBar`.
+- **More:** `MoreScreen` in `ui/pages/AccountScreens.kt` rebuilt (own header, profile card with big photo and info panel, 2×2 cards, the settings groups kept with icons); `MainActivity.kt` passes `pending`, `unread`, `onApprovals`, `loadProfile`. Strings `more_unit_waiting`, `more_unit_new`, `more_unit_total`, `more_id`, `more_edit_profile` in `values` and `values-bn`.
+- **Docs:** `docs/mobile-app/CONTEXT.md` (owner decision), `DESIGN.md` §12, `CLAUDE.md` (CEO icon rule).
+- **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` pass (50 tests). App strings: every key in both `values` and `values-bn`. Screens rendered with sample data through a temporary Robolectric screenshot test (not committed): More (English, Bangla, long Bangla name), the bar on each tab and mid-slide, CEO home and about 25 CEO inner pages; Staff-look renders of the shared pages are pixel-identical before and after. App-only change (no server code), so the PHP suite was not run. **Not checked on a phone.**
+- **Open for the owner:** the ID chip on More shows the account's number (0 in sample mode); App version appears both as a card and as a row; on the website tools Products/Stock and Blog/Content share icons, as before.
+- **Needs Bangla review:** `more_unit_waiting` (অপেক্ষায়).
 
-Commit status: in progress on `claude/optimistic-shannon-qr40uf`.
+Commit status: committed and pushed on `claude/optimistic-shannon-qr40uf` (not on `main`).
 
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 
