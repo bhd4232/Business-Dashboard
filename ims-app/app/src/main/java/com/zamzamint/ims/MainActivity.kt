@@ -1051,6 +1051,11 @@ fun ImsApp() {
                     onNotifications = { nav.goTab(Routes.Notifications, tabs.first().route) },
                     onCompanies = if (s.user.hasImsAccess) { { nav.navigate(Routes.AllCompanies) } } else null,
                     photo = myPhoto,
+                    // The image-style More page (owner 2026-12-14): bento figures and the profile rows.
+                    pending = pending,
+                    unread = unread,
+                    onApprovals = { nav.goTab(Routes.OfficeWork, tabs.first().route) },
+                    loadProfile = { repo.profile(s) },
                 )
             }
             composable(Routes.Profile) {
