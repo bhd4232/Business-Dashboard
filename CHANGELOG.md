@@ -4,6 +4,7 @@
 - IMS app, investor KYC page: the "Send for checking" button no longer stays grey with no reason given after the NID card is scanned. The date of birth is now chosen from a calendar (many phone number pads have no "-" key, and a date typed in Bangla digits never matched); NID numbers typed in Bangla digits are accepted; a "Still needed: …" line under the button names what is missing; and a photo taken with the phone camera (used when Google's scanner cannot run) is no longer lost when Android rebuilds the screen.
 
 ### Technical Notes
+- New test `tests/Feature/Api/InvestorAppSignInTest.php`: investor sign-in in the IMS app with the login protection (`LoginGate`) switched on, as on the live server (the other app tests switch it off). Written for the owner's report that the app never signs an investor in; not run yet (needs PHP 8.4).
 - `ims-app/.../ui/pages/InvestorKycScreens.kt`: `BirthDateField` (calendar, 18 years or older, as the server's rule), `asciiDigits()`, `isBirthDate()`, the camera's pending photo address kept with `rememberSaveable`. New strings `kyc_birth_date`, `kyc_pick_birth_date`, `kyc_selfie_short`, `kyc_still_needed` (EN + BN). Unit test `KycInputTest`.
 
 ## [2.166.1] - 2026-12-14

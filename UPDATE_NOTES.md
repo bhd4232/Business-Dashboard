@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-14 — IMS app: investor sign-in fails in the app (investigation, not fixed yet)
+
+- **Reason:** the owner (Bangla): on the web portal the investor sign-in fails once and works the second time; in the app it never works, unless the web was signed in at the same time.
+- **Found so far (code reading only):** the app-login tests switch `LoginGate` off, so this path was never tested. Likely cause: LoginGate's challenge for an unknown device (after many failures on the phone number), which the web can pass with the CAPTCHA but the app cannot; a web success clears the counter, after which the app signs in. Two real gaps: the app login never gets a device-trust token (so the app is always an "unknown device"), and Laravel's own 429 from the route throttle reaches the app as a plain "server error".
+- **Added:** `tests/Feature/Api/InvestorAppSignInTest.php` (gate on, live-like set-up: business on the group's IMS domain).
+- **Verification:** not run. This container has PHP 8.3; the project needs 8.4. A PHP 8.4 build sits in the session's scratch folder; running it needs the owner's approval.
+
+Commit status: test committed and pushed on `claude/determined-mendel-5pelci`; the fix is not written yet.
+
 ## 2026-12-14 — IMS app: investor KYC "Send" button stayed grey after scanning
 
 - **Reason:** the owner (Bangla) reported that in the ZamZam One app's investor KYC page no "continue" button comes after scanning the ID, and asked for all four proposed fixes.
