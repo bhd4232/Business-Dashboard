@@ -107,6 +107,7 @@ class DueResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-dues-table'])
             ->defaultSort('current_balance', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->where('current_balance', '>', 0))
             ->columns([
@@ -149,7 +150,9 @@ class DueResource extends Resource
                         $saved ? Notification::make()->title(__('Money received'))->success()->send() : $action->halt();
                     }),
             ])
-            ->emptyStateHeading(__('No customer owes you money.'));
+            ->emptyStateHeading(__('No customer owes you money.'))
+            ->emptyStateDescription(__('A due appears here when a challan is left partly unpaid, or when a buyer brings an old balance from the previous books.'))
+            ->emptyStateIcon('heroicon-o-banknotes');
     }
 
     public static function getPages(): array

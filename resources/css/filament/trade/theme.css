@@ -853,6 +853,7 @@
 .fi-panel-trade .fi-simple-layout:has(.trade-auth-side) {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     min-height: 100dvh;
     background-color: var(--trade-page);
 }
@@ -1339,18 +1340,22 @@
     }
 }
 
-/* Smaller laptops: the menu drops its icons to stay on one line. */
+/* Small laptops and tablets: the menu takes its own row under the brand, so
+   every page name (and the language switch) stays visible at 1024–1279px. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
-    .fi-panel-trade .fi-topbar-nav-groups .fi-topbar-item-icon {
-        display: none;
+    .fi-panel-trade .fi-topbar {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
     }
 
-    .fi-panel-trade .fi-topbar-item-btn {
-        padding-inline: 0.625rem;
+    .fi-panel-trade .fi-topbar-nav-groups {
+        order: 3;
+        flex: 1 0 100%;
+        justify-content: flex-start;
     }
 
-    .fi-panel-trade .fi-topbar-start {
-        max-width: 11rem;
+    .fi-panel-trade .fi-topbar-end {
+        order: 2;
     }
 }
 
@@ -1468,10 +1473,216 @@
     }
 }
 
+/* Every header action is already a visible button (they wrap); the duplicate
+   "page menu" hamburger only adds an unlabeled control beside them. */
+.fi-panel-trade .fi-header .fi-ac-icon-btn-group {
+    display: none;
+}
+
+/* Filament keeps a "0" over the filter funnel even when nothing is filtered;
+   the active filter chips above the table already say what is on. */
+.fi-panel-trade .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn {
+    display: none;
+}
+
+/* ---------- Desk lists: an ink rail, quiet rows, soft row actions ---------- */
+
+/* Not a generic Filament grid: small tracked labels on a cool rail, hairline
+   rows, an airy hover with the brand edge, and row actions as soft pills. */
+@media (min-width: 768px) {
+    .fi-panel-trade .trade-list-table .fi-ta-table > thead .fi-ta-header-cell {
+        padding: 0.6rem 1rem;
+        background-color: #f7f9fd;
+        border-bottom: 1px solid #e2e7f0;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-header-cell,
+    .fi-panel-trade .trade-list-table .fi-ta-header-cell button,
+    .fi-panel-trade .trade-list-table .fi-ta-header-cell span {
+        font-size: 0.65625rem;
+        font-weight: 700;
+        letter-spacing: 0.075em;
+        text-transform: uppercase;
+        color: #64708a;
+    }
+
+    html[lang='bn'] .fi-panel-trade .trade-list-table .fi-ta-header-cell,
+    html[lang='bn'] .fi-panel-trade .trade-list-table .fi-ta-header-cell button,
+    html[lang='bn'] .fi-panel-trade .trade-list-table .fi-ta-header-cell span {
+        font-size: 0.6875rem;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr {
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr.fi-clickable:hover,
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr.fi-clickable:focus-within {
+        background-color: #f5f8fd;
+        box-shadow: inset 3px 0 0 var(--trade-primary);
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr > .fi-ta-cell {
+        border-bottom-color: #edf0f6;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child {
+        box-shadow: inset 2px 0 0 color-mix(in oklab, var(--trade-primary) 45%, transparent);
+    }
+}
+
+/* Large screens: a small identity mark in the first cell, so the eye lands on
+   the buyer, item, LC or account before the figures. */
+@media (min-width: 1024px) {
+    .fi-panel-trade .trade-list-table .fi-ta-table > thead .fi-ta-header-cell:first-child,
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child {
+        padding-inline-start: 3.6rem;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child {
+        position: relative;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: 1rem;
+        top: 50%;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.625rem;
+        background-color: var(--trade-primary-soft);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 1.125rem;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    .fi-panel-trade .trade-sales-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-dues-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-stock-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-lc-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M12.75 3.03v.568c0 .334.148.65.405.864l1.068.89c.442.369.535 1.01.216 1.49l-.51.766a2.25 2.25 0 0 1-1.161.886l-.143.048a1.107 1.107 0 0 0-.57 1.664c.369.555.169 1.307-.427 1.605L9 13.125l.423 1.059a.956.956 0 0 1-1.652.928l-.679-.906a1.125 1.125 0 0 0-1.906.172L4.5 15.75l-.612.153M12.75 3.031a9 9 0 0 0-8.862 12.872M12.75 3.031a9 9 0 0 1 6.69 14.036m0 0-.177-.529A2.25 2.25 0 0 0 17.128 15H16.5l-.324-.324a1.453 1.453 0 0 0-2.328.377l-.036.073a1.586 1.586 0 0 1-.982.816l-.99.282c-.55.157-.894.702-.8 1.267l.073.438c.08.474.49.821.97.821.846 0 1.598.542 1.865 1.345l.215.643m5.276-3.67a9.012 9.012 0 0 1-5.276 3.67m0 0a9 9 0 0 1-10.275-4.835M15.75 9c0 .896-.393 1.7-1.016 2.25'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-goods-in-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-accounts-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3'/%3E%3C/svg%3E");
+    }
+
+    .fi-panel-trade .trade-serials-table .fi-ta-cell:first-child::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%2323417a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z'/%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z'/%3E%3C/svg%3E");
+    }
+
+    /* Row actions read as quiet buttons in the rail, not naked links. */
+    .fi-panel-trade .trade-list-table .fi-ta-actions {
+        gap: 0.35rem;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-actions .fi-ac-link-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 2rem;
+        padding-inline: 0.7rem;
+        border-radius: 999px;
+        background-color: var(--trade-page);
+        color: var(--trade-primary);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: inset 0 0 0 1px #e4e9f2;
+    }
+
+    .fi-panel-trade .trade-list-table .fi-ta-actions .fi-ac-link-action:hover,
+    .fi-panel-trade .trade-list-table .fi-ta-actions .fi-ac-link-action:focus-visible {
+        background-color: var(--trade-primary-soft);
+        color: var(--trade-primary);
+    }
+}
+
+/* Empty lists: a record icon and a reason, not a bare X; no empty header row. */
+.fi-panel-trade .fi-ta-ctn:has(.fi-ta-empty-state) .fi-ta-table > thead {
+    display: none;
+}
+
+.fi-panel-trade .fi-ta-empty-state {
+    padding-block: 2.25rem;
+}
+
+.fi-panel-trade .fi-ta-empty-state-icon-bg {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.875rem;
+    background-color: var(--trade-primary-soft);
+    color: var(--trade-primary);
+}
+
+.fi-panel-trade .fi-ta-empty-state-heading {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+}
+
+.fi-panel-trade .fi-ta-empty-state-description {
+    max-width: 26rem;
+    margin-inline: auto;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--trade-muted);
+}
+
 /* Lists on phones: one card per record — its first column as the title,
    the other columns as "name … value" lines, an arrow when the card opens
    the record. Filament stacks table rows below 640px. */
 @media (max-width: 639.98px) {
+    /* Pop-ups rise from the bottom like the rest of the phone app, instead of
+       sitting as a small centred box over the page. */
+    .fi-panel-trade .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn {
+        grid-template-rows: 1fr auto;
+        padding: 0;
+    }
+
+    .fi-panel-trade .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        align-self: end;
+        max-width: 100%;
+        max-height: 92dvh;
+        margin: 0;
+        overflow-y: auto;
+        border-radius: 1.25rem 1.25rem 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .fi-panel-trade .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window::before {
+        content: '';
+        display: block;
+        flex: none;
+        width: 2.5rem;
+        height: 0.25rem;
+        margin: 0.625rem auto 0;
+        border-radius: 0.125rem;
+        background-color: rgb(203 210 219);
+    }
+
+    .fi-panel-trade .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
+    .fi-panel-trade .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+        transform: translateY(100%);
+    }
+
     .fi-panel-trade .fi-ta-ctn:has(.fi-ta-table-stacked-on-mobile) {
         background-color: transparent;
         box-shadow: none;
@@ -1519,8 +1730,46 @@
         background-color: transparent;
     }
 
+    /* The sort controls sit as one quiet pill under the search box, not as a
+       full-width form with a stray "-" select. */
+    .fi-panel-trade .fi-ta-table-stacked-sorting {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0 0 0.75rem;
+    }
+
+    .fi-panel-trade .fi-ta-table-stacked-sorting label {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
     .fi-panel-trade .fi-ta-table-stacked-sorting .fi-input-wrp {
+        width: auto;
+        min-height: 2.5rem;
+        border-radius: 999px;
         background-color: var(--trade-card);
+    }
+
+    .fi-panel-trade .fi-ta-table-stacked-sorting .fi-input-wrp-label {
+        padding-inline-start: 0.75rem;
+        font-size: 0.8rem;
+        color: var(--trade-muted);
+    }
+
+    /* An empty list is its own card on a phone. */
+    .fi-panel-trade .fi-ta-ctn:has(.fi-ta-empty-state) {
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .fi-panel-trade .fi-ta-empty-state {
+        padding: 2.5rem 1.25rem;
+        border-radius: 1.375rem;
+        background-color: var(--trade-card);
+        box-shadow: var(--trade-shadow);
     }
 
     .fi-panel-trade .fi-ta-table-stacked-on-mobile > tbody {

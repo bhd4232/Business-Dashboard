@@ -212,6 +212,7 @@ class DeliveryChallanResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-sales-table'])
             ->defaultSort('id', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with('order'))
             ->columns([
@@ -238,7 +239,8 @@ class DeliveryChallanResource extends Resource
             ])
             ->recordActions([ViewAction::make()])
             ->emptyStateHeading(__('No challan yet'))
-            ->emptyStateDescription(__('Write your first Delivery Challan with the button above.'));
+            ->emptyStateDescription(__('Write your first Delivery Challan with the button above.'))
+            ->emptyStateIcon('heroicon-o-document-plus');
     }
 
     public static function getPages(): array

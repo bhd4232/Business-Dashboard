@@ -10059,5 +10059,7 @@
     "No payout accounts yet": "এখনো কোনো পেআউট অ্যাকাউন্ট নেই",
     "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.": "আপনার দোকানের আয় যে bKash, Nagad, Rocket বা ব্যাংক অ্যাকাউন্টে পাঠাতে চান সেটি যোগ করুন। উত্তোলনের অনুরোধে এটি স্বয়ংক্রিয়ভাবে বেছে নেওয়া হবে।",
     "Saved payout account": "সংরক্ষিত পেআউট অ্যাকাউন্ট",
-    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "স্টোর আপনার ব্যালেন্স থেকে জিরো-কন্ডিশন অর্ডারের পেমেন্ট করলে ভাউচারটি PDF ডাউনলোডসহ এখানে দেখা যাবে।"
+    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "স্টোর আপনার ব্যালেন্স থেকে জিরো-কন্ডিশন অর্ডারের পেমেন্ট করলে ভাউচারটি PDF ডাউনলোডসহ এখানে দেখা যাবে।",
+    "A due appears here when a challan is left partly unpaid, or when a buyer brings an old balance from the previous books.": "চালান আংশিক বাকি থাকলে, অথবা ক্রেতা আগের খাতা থেকে পুরনো ব্যালেন্স আনলে বাকি এখানে দেখা যায়।",
+    "Record what you bought from a supplier with the button above; it stays here until the goods arrive.": "উপরের বোতাম দিয়ে সরবরাহকারীর কাছ থেকে কেনা মালের হিসাব লিখুন; মাল বুঝে না পাওয়া পর্যন্ত এটি এখানে থাকবে।"
 }

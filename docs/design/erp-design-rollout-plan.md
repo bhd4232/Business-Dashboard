@@ -687,6 +687,19 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-14 — Trade portal batch.** The last portal keeps its phone-first
+  home, bottom bar, cash book and navy sign-in, and fixes the reused surfaces
+  around them: at 1024–1279px the page menu moves to a second row so “Setup” no
+  longer disappears under the language switch; Sales, Stock, Dues, LC files,
+  Goods in, Serial numbers and Accounts get the ink rail with an identity
+  mark, hairline rows, brand-edged hover and soft row-action pills; phone lists
+  get a compact sort pill and real empty cards (with new Bangla copy for Dues
+  and Goods in); the duplicate “page menu” hamburger and the “0” filter badge
+  are gone; action pop-ups are bottom sheets on a phone; the 768px sign-in band
+  is full width. Numbers, filters, permissions, routes and stored values are
+  unchanged. Build, 77 Trade tests (696 assertions), 2 translation-parity tests
+  and the combined 79-test run pass; 1440/1280/1024/768/390 and Bangla
+  screenshots are in `docs/design/trade-portal-pilot/`.
 - **2026-12-14 — Reseller portal batch.** The second portal batch keeps the
   portal's approved green shell and fixes the surfaces that reused a wide
   Filament table: Orders is now one card per order on a phone and two-up from

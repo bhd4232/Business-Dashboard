@@ -11,6 +11,7 @@ use App\Models\LcFile;
 use App\Models\Purchase;
 use App\Services\CompanyContext;
 use App\Services\LcFileService;
+use App\Support\BanglaDigits;
 use App\Support\ImsNumbers;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -231,12 +232,13 @@ class LcFileResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-lc-table'])
             ->defaultSort('id', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['purchase.supplier', 'purchase.items']))
             ->columns([
                 TextColumn::make('purchase.lc_number')->label(__('LC no.'))->placeholder(__('Not opened yet'))->searchable()->weight('bold'),
                 TextColumn::make('purchase.supplier.name')->label(__('Supplier'))->searchable()->wrap(),
-                TextColumn::make('value')->label(__('LC value (USD)'))->state(fn (LcFile $record): string => '$ '.\App\Support\BanglaDigits::numberFormat($record->lcValue(), 2)),
+                TextColumn::make('value')->label(__('LC value (USD)'))->state(fn (LcFile $record): string => '$ '.BanglaDigits::numberFormat($record->lcValue(), 2)),
                 TextColumn::make('stage')->label(__('Stage'))->badge()->formatStateUsing(fn (?string $state): string => LcFile::stageLabel($state))
                     ->color(fn (?string $state): string => $state === 'cleared' ? 'success' : 'info'),
                 TextColumn::make('doc_status')->label(__('Documents at the bank'))->badge()->formatStateUsing(fn (?string $state): string => LcFile::docStatusLabel($state))
@@ -251,7 +253,8 @@ class LcFileResource extends Resource
             ])
             ->recordActions([ViewAction::make()])
             ->emptyStateHeading(__('No LC file yet'))
-            ->emptyStateDescription(__('Enter the PI in Goods in, then open its LC file here.'));
+            ->emptyStateDescription(__('Enter the PI in Goods in, then open its LC file here.'))
+            ->emptyStateIcon('heroicon-o-globe-asia-australia');
     }
 
     public static function getPages(): array

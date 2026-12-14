@@ -10059,5 +10059,7 @@
     "No payout accounts yet": "No payout accounts yet",
     "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.": "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.",
     "Saved payout account": "Saved payout account",
-    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download."
+    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.",
+    "A due appears here when a challan is left partly unpaid, or when a buyer brings an old balance from the previous books.": "A due appears here when a challan is left partly unpaid, or when a buyer brings an old balance from the previous books.",
+    "Record what you bought from a supplier with the button above; it stays here until the goods arrive.": "Record what you bought from a supplier with the button above; it stays here until the goods arrive."
 }

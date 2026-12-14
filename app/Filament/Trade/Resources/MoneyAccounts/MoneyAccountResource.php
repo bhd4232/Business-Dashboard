@@ -99,6 +99,7 @@ class MoneyAccountResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-accounts-table'])
             ->defaultSort('name')
             ->columns([
                 TextColumn::make('name')->label(__('Account'))->searchable()->weight('bold'),
@@ -107,7 +108,8 @@ class MoneyAccountResource extends Resource
             ])
             ->recordActions([EditAction::make()])
             ->emptyStateHeading(__('No account yet'))
-            ->emptyStateDescription(__('Add your cash box and bank accounts first, with the money in each today.'));
+            ->emptyStateDescription(__('Add your cash box and bank accounts first, with the money in each today.'))
+            ->emptyStateIcon('heroicon-o-wallet');
     }
 
     public static function getPages(): array

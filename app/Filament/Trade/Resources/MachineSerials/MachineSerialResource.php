@@ -63,6 +63,7 @@ class MachineSerialResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-serials-table'])
             ->defaultSort('serial_number')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['product', 'purchase', 'challan']))
             ->columns([
@@ -85,7 +86,8 @@ class MachineSerialResource extends Resource
                     ),
             ])
             ->emptyStateHeading(__('No serial number yet'))
-            ->emptyStateDescription(__('Write serial numbers on an LC file (button "Serial numbers"); choose them on the challan when a machine is sold.'));
+            ->emptyStateDescription(__('Write serial numbers on an LC file (button "Serial numbers"); choose them on the challan when a machine is sold.'))
+            ->emptyStateIcon('heroicon-o-qr-code');
     }
 
     public static function getPages(): array

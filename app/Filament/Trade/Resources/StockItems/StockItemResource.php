@@ -94,6 +94,7 @@ class StockItemResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-stock-table'])
             ->defaultSort('name')
             // The ERP's "coming soon" purchase-cost placeholders (C&F, Duty…) are not goods.
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', '!=', Product::STATUS_COMING_SOON))
@@ -115,7 +116,8 @@ class StockItemResource extends Resource
                 EditAction::make(),
             ])
             ->emptyStateHeading(__('No item yet'))
-            ->emptyStateDescription(__('Add your machines and parts, or bring them in from a file (Menu → Bring in old data).'));
+            ->emptyStateDescription(__('Add your machines and parts, or bring them in from a file (Menu → Bring in old data).'))
+            ->emptyStateIcon('heroicon-o-archive-box');
     }
 
     public static function correctStockAction(): Action

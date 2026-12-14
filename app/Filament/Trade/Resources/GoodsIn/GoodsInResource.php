@@ -125,6 +125,7 @@ class GoodsInResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'trade-list-table trade-goods-in-table'])
             ->defaultSort('purchase_date', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['supplier', 'items.product'])->where('status', '!=', 'cancelled'))
             ->columns([
@@ -159,7 +160,9 @@ class GoodsInResource extends Resource
                             : $action->halt();
                     }),
             ])
-            ->emptyStateHeading(__('No purchase yet'));
+            ->emptyStateHeading(__('No purchase yet'))
+            ->emptyStateDescription(__('Record what you bought from a supplier with the button above; it stays here until the goods arrive.'))
+            ->emptyStateIcon('heroicon-o-truck');
     }
 
     public static function getPages(): array
