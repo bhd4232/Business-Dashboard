@@ -190,6 +190,8 @@ enum class CeoArea {
     Inbox, Drafts, Proposals, Settlements, Capital, Batches, Support, Updates, Feed, Invites, Companies,
     // "More work" on the clean home (owner 2026-12-10): E-mail, Add new investor, Feed.
     AddInvestor,
+    // Document Scanner (owner 2026-12-13): highlighted under the "More work" tiles.
+    Scanner,
 }
 
 @Composable
@@ -307,13 +309,16 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
-        if (tools.isNotEmpty()) {
-            Spacer(Modifier.height(22.dp))
-            Column(Modifier.padding(horizontal = 10.dp)) {
-                Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
-                Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(22.dp))
+        Column(Modifier.padding(horizontal = 10.dp)) {
+            Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
+            Spacer(Modifier.height(10.dp))
+            if (tools.isNotEmpty()) {
                 MoreWorkTiles(tools, onOpen)
+                Spacer(Modifier.height(14.dp))
             }
+            // Document Scanner under E-mail / New investor / Feed (owner 2026-12-13), highlighted.
+            com.zamzamint.ims.ui.pages.DocumentScannerHomeCard(onOpen = { onOpen(CeoArea.Scanner) })
         }
         Spacer(Modifier.height(24.dp))
     }

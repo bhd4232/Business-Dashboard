@@ -63,8 +63,10 @@ class ImportJourneyActions
 
     /** The papers that belong to a step of the journey (the app shows their buttons on that step). */
     public const STEP_PAPERS = [
-        Purchase::STATUS_CHINA_PURCHASED => ['pi', 'payment', 'lc_copy', 'tt_copy'],
-        Purchase::STATUS_FACTORY_PICKUP => ['factory_documents'],
+        // Bought: the PI, LC or TT, and the bank request letter made from the PI (owner 2026-12-13).
+        Purchase::STATUS_CHINA_PURCHASED => ['pi', 'payment', 'bank_letter', 'lc_copy', 'tt_copy'],
+        // Leaving the factory: the PI and letter again, and the bank's LC / TT copy is asked for here.
+        Purchase::STATUS_FACTORY_PICKUP => ['pi', 'bank_letter', 'lc_copy', 'tt_copy', 'factory_documents'],
         Purchase::STATUS_CHITTAGONG_ARRIVED => ['pl'],
         Purchase::STATUS_DHAKA_AIRPORT_ARRIVED => ['pl'],
     ];
@@ -100,6 +102,11 @@ class ImportJourneyActions
         }
 
         $record = Purchase::query()->findOrFail($purchase);
+
+        // Owner 2026-12-13: when the goods are loaded at the factory, the bank's LC or TT copy is asked for.
+        if ($status !== Purchase::STATUS_CANCELLED && $this->needsBankCopy($record)) {
+            return $this->refused(__('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'));
+        }
 
         try {
             $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null);
@@ -258,7 +265,7 @@ class ImportJourneyActions
     }
 
     /** The PI / CI / PL as a PDF (the ERP's own views). */
-    public function document(Company $company, int $purchase, string $type): Response
+    public function document(Company $company, int $purchase, string $type, string $format = 'pdf'): Response
     {
         if (! in_array($type, self::PURCHASE_DOC_TYPES, true)) {
             return $this->notFound();
@@ -273,6 +280,16 @@ class ImportJourneyActions
 
         $this->purchaseWorkflow->ensureDocumentNumber($record, $type);
 
+        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $record->purchase_number) ?: 'purchase';
+
+        // The PI also as a Word file (owner 2026-12-13), to change a line before it goes to the bank.
+        if ($format === 'docx' && $type === 'pi') {
+            return response(app(ProformaInvoiceDocx::class)->make($record->fresh(['company', 'supplier', 'items.product'])), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'Content-Disposition' => 'attachment; filename="'.$safeName.'-pi.docx"',
+            ]);
+        }
+
         $bytes = Pdf::loadView("purchases.documents.{$type}", [
             'purchase' => $record,
             'company' => $this->settings->profile($record->company),
@@ -282,11 +299,100 @@ class ImportJourneyActions
             'supplierSignaturePath' => $this->settings->documentImagePath($record->supplier?->signature_path, $record->company),
         ])->setPaper('a4')->output();
 
-        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $record->purchase_number) ?: 'purchase';
-
         return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$safeName.'-'.$type.'.pdf"',
+        ]);
+    }
+
+    /**
+     * The PI's own details (owner 2026-12-13): PI no. and date, freight, country of origin, and the
+     * USD price and HS code of each item. Without the USD prices the PI and the bank letter show 0.
+     */
+    public function piDetails(Request $request, Company $company, User $user, int $purchase, ImportPermissions $can): JsonResponse
+    {
+        try {
+            $data = $request->validate([
+                'pi_number' => ['nullable', 'string', 'max:255'],
+                'pi_date' => ['nullable', 'date'],
+                'freight_usd' => ['nullable', 'numeric', 'min:0'],
+                'country_of_origin' => ['nullable', 'string', 'max:255'],
+                'items' => ['nullable', 'array', 'max:100'],
+                'items.*.id' => ['required', 'integer'],
+                'items.*.fob_unit_price_usd' => ['nullable', 'numeric', 'min:0'],
+                'items.*.hs_code' => ['nullable', 'string', 'max:50'],
+            ]);
+        } catch (ValidationException $exception) {
+            return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the PI details.'));
+        }
+
+        $record = Purchase::query()->with('items')->findOrFail($purchase);
+        if ($record->status === Purchase::STATUS_CANCELLED) {
+            return $this->refused(__('Cancelled purchases cannot be updated.'));
+        }
+
+        DB::transaction(function () use ($record, $data): void {
+            $updates = [];
+            foreach (['pi_number', 'country_of_origin'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $updates[$field] = filled($data[$field]) ? trim((string) $data[$field]) : null;
+                }
+            }
+            if (array_key_exists('pi_date', $data)) {
+                $updates['pi_date'] = $data['pi_date'] ?: null;
+            }
+            if (array_key_exists('freight_usd', $data)) {
+                $updates['freight_usd'] = $data['freight_usd'] !== null && $data['freight_usd'] !== '' ? round((float) $data['freight_usd'], 2) : null;
+            }
+            if ($updates !== []) {
+                $record->forceFill($updates)->saveQuietly();
+            }
+
+            foreach ($data['items'] ?? [] as $row) {
+                $item = $record->items->firstWhere('id', (int) $row['id']);
+                if (! $item) {
+                    continue;
+                }
+                $item->forceFill([
+                    'fob_unit_price_usd' => isset($row['fob_unit_price_usd']) && $row['fob_unit_price_usd'] !== '' ? round((float) $row['fob_unit_price_usd'], 2) : null,
+                    'hs_code' => filled($row['hs_code'] ?? null) ? trim((string) $row['hs_code']) : null,
+                ])->saveQuietly();
+            }
+        });
+
+        return response()->json([
+            'ok' => true,
+            'message' => __('PI details saved.'),
+            ...$this->detailPayload($company, $user, $record->fresh()->load($this->detailRelations()), $can),
+        ]);
+    }
+
+    /** The bank request letter (LC opening / TT payment) as a PDF or Word file. */
+    public function bankLetter(Request $request, int $purchase): Response
+    {
+        $letters = app(BankRequestLetter::class);
+
+        try {
+            $data = $request->validate([...$letters->rules(), 'format' => ['nullable', 'string', Rule::in(BankRequestLetter::FORMATS)]]);
+        } catch (ValidationException $exception) {
+            return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Please check the letter fields.'));
+        }
+
+        $record = Purchase::query()->findOrFail($purchase);
+        if ($record->status === Purchase::STATUS_CANCELLED) {
+            return $this->refused(__('Cancelled purchases cannot be updated.'));
+        }
+
+        try {
+            [$bytes, $name, $mime] = $letters->make($record, $data, (string) ($data['format'] ?? 'pdf'));
+        } catch (ValidationException $exception) {
+            return $this->refused(collect($exception->errors())->flatten()->first() ?? __('The letter could not be made.'));
+        }
+
+        return response($bytes, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -351,14 +457,23 @@ class ImportJourneyActions
         }
         [$name, $mime, $bytes] = $read;
 
-        $this->papers->storePurchasePaper(
-            $company, (int) $user->getKey(), $record, (string) $data['kind'], $name, $mime, $bytes,
-            filled($data['label'] ?? null) ? trim((string) $data['label']) : null,
-        );
+        try {
+            $this->papers->storePurchasePaper(
+                $company, (int) $user->getKey(), $record, (string) $data['kind'], $name, $mime, $bytes,
+                filled($data['label'] ?? null) ? trim((string) $data['label']) : null,
+            );
+        } catch (ValidationException $exception) {
+            return $this->refused(collect($exception->errors())->flatten()->first() ?? __('The paper could not be saved.'));
+        }
+
+        $matched = $this->papers->lastMatched;
 
         return response()->json([
             'ok' => true,
-            'message' => __('Paper saved.'),
+            'message' => $matched !== []
+                ? __('Paper checked and saved. Found on it: :facts.', ['facts' => implode(', ', $matched)])
+                : __('Paper saved.'),
+            'checked' => $matched,
             ...$this->detailPayload($company, $user, $record->fresh()->load($this->detailRelations()), $can),
         ], 201);
     }
@@ -556,6 +671,9 @@ class ImportJourneyActions
             'can_edit_lc' => $showLc,
             'can_create_lc' => $lcFile === null && $tradeOpen && $status !== Purchase::STATUS_CANCELLED,
             'can_cancel' => $canCancel,
+            'needs_bank_copy' => $status === Purchase::STATUS_FACTORY_PICKUP
+                && ! $purchase->attachments->contains(fn (PurchaseAttachment $a): bool => in_array($a->kind, [PurchaseAttachment::KIND_LC_COPY, PurchaseAttachment::KIND_TT_COPY], true)),
+            'bank_letter' => app(BankRequestLetter::class)->payload($purchase),
             'next_status' => $nextKey !== null ? [
                 'key' => $nextKey,
                 'label' => __(Purchase::STATUSES[$nextKey] ?? ucfirst($nextKey)),
@@ -614,7 +732,14 @@ class ImportJourneyActions
                 'quantity' => (int) $item->quantity,
                 'unit_cost' => $this->decimal($item->unit_cost ?? 0),
                 'landed_unit_cost' => $this->decimal($item->landed_unit_cost ?? $item->unit_cost ?? 0),
+                'fob_unit_price_usd' => $item->fob_unit_price_usd !== null ? $this->decimal($item->fob_unit_price_usd) : null,
+                'hs_code' => $item->hs_code ?: $item->product?->hs_code,
             ])->values()->all(),
+            'pi_number' => $purchase->pi_number,
+            'pi_date' => $purchase->pi_date?->toDateString(),
+            'freight_usd' => $purchase->freight_usd !== null ? $this->decimal($purchase->freight_usd) : null,
+            'pi_total_usd' => $this->decimal($purchase->cfrTotalUsd()),
+            'email_drafts' => $this->emailDrafts($company, $purchase),
             'shipments' => $purchase->shipments->map(fn (Shipment $s): array => [
                 'id' => (int) $s->getKey(),
                 'tracking_number' => (string) $s->tracking_number,
@@ -663,6 +788,50 @@ class ImportJourneyActions
             (bool) preg_match('/\bT\/?T\b/i', $text) => 'tt',
             default => null,
         };
+    }
+
+    /**
+     * Ready-made e-mail text for each paper (English, like the papers): the app opens the phone's
+     * own mail app with it, and the person picks the account and the address there.
+     *
+     * @return array<string, array{subject: string, body: string}>
+     */
+    public function emailDrafts(Company $company, Purchase $purchase): array
+    {
+        $pi = $purchase->pi_number ?: $purchase->purchase_number;
+        $supplier = (string) ($purchase->supplier?->company_name ?: $purchase->supplier?->name);
+        $usd = number_format($purchase->cfrTotalUsd(), 2);
+        $sign = "\n\nRegards,\n".$company->name;
+
+        return [
+            'pi' => [
+                'subject' => "Proforma Invoice {$pi} - {$supplier}",
+                'body' => "Dear Sir,\n\nPlease find attached the Proforma Invoice {$pi} from {$supplier} for USD {$usd}.".$sign,
+            ],
+            'pl' => [
+                'subject' => 'Packing List '.($purchase->pl_number ?: $purchase->purchase_number)." - PI {$pi}",
+                'body' => "Dear Sir,\n\nPlease find attached the Packing List of our import against PI {$pi} ({$supplier}).".$sign,
+            ],
+            'ci' => [
+                'subject' => 'Commercial Invoice '.($purchase->ci_number ?: $purchase->purchase_number)." - PI {$pi}",
+                'body' => "Dear Sir,\n\nPlease find attached the Commercial Invoice of our import against PI {$pi} ({$supplier}).".$sign,
+            ],
+            'bank_letter_lc' => [
+                'subject' => "Request for Opening L/C against PI {$pi} for USD {$usd}",
+                'body' => "Muhtaram,\nAsslamu alaikum.\n\nPlease find attached our request letter for opening an L/C against PI {$pi} for USD {$usd} in favor of {$supplier}, with the Proforma Invoice.\n\nMa-assalam,\n".$company->name,
+            ],
+            'bank_letter_tt' => [
+                'subject' => "Request for TT Payment against PI {$pi} for USD {$usd}",
+                'body' => "Muhtaram,\nAsslamu alaikum.\n\nPlease find attached our request letter for the advance TT payment of USD {$usd} to {$supplier} against PI {$pi}, with the Proforma Invoice.\n\nMa-assalam,\n".$company->name,
+            ],
+        ];
+    }
+
+    /** At factory pickup, with no LC or TT copy saved yet, the next step waits for it. */
+    public function needsBankCopy(Purchase $purchase): bool
+    {
+        return $purchase->status === Purchase::STATUS_FACTORY_PICKUP
+            && ! $purchase->attachments()->whereIn('kind', [PurchaseAttachment::KIND_LC_COPY, PurchaseAttachment::KIND_TT_COPY])->exists();
     }
 
     public function documentMissingReason(Purchase $purchase, string $type): ?string

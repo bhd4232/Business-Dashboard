@@ -245,7 +245,7 @@ class MobileAppManagerImportsTest extends TestCase
             ->assertJsonPath('next_status.key', 'china_purchased')
             ->assertJsonPath('lc_file.id', $file->id)
             ->assertJsonPath('total_steps', 8)
-            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'lc_copy', 'tt_copy']);
+            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'bank_letter', 'lc_copy', 'tt_copy']);
 
         // A wrong step is refused with the workflow's reason.
         $this->postJson("{$base}/advance", ['status' => 'received'], $this->headers)->assertStatus(422)->assertJsonPath('error', 'refused');
@@ -255,9 +255,13 @@ class MobileAppManagerImportsTest extends TestCase
         $this->postJson("{$base}/transport-mode", ['transport_mode' => 'sea'], $this->headers)->assertOk();
         $this->postJson("{$base}/payment-terms", ['route' => 'lc'], $this->headers)->assertOk()->assertJsonPath('payment_method_summary', '100% LC at Sight');
 
-        foreach (['china_purchased', 'factory_pickup', 'china_port_shipped'] as $step) {
+        foreach (['china_purchased', 'factory_pickup'] as $step) {
             $this->postJson("{$base}/advance", ['status' => $step, 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', $step);
         }
+        // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
+        $this->postJson("{$base}/advance", ['status' => 'china_port_shipped'], $this->headers)->assertStatus(422);
+        $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', $this->bankPdf('MT700 Documentary Credit Beneficiary: HENGLI')), 'kind' => 'lc_copy'], $this->headers)->assertCreated();
+        $this->postJson("{$base}/advance", ['status' => 'china_port_shipped', 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', 'china_port_shipped');
         // One tap moved the LC stage, the shipment and the container (ImportTrackerSync).
         $this->assertSame('on_vessel', $file->fresh()->stage);
         $this->assertSame('in_transit', $shipment->fresh()->status);
@@ -286,6 +290,35 @@ class MobileAppManagerImportsTest extends TestCase
     }
 
     // ---- LC files -------------------------------------------------------------
+
+    public function test_the_manager_portal_saves_pi_details_and_makes_the_word_pi_and_the_bank_letter(): void
+    {
+        $id = $this->company->id;
+        $purchase = $this->in($this->company, fn (): Purchase => $this->purchase([['Knitting machine', 2, 100]]));
+        $base = "/api/v1/app/office/trade/imports/{$id}/{$purchase->id}";
+        $item = $purchase->items()->first();
+
+        $this->postJson("{$base}/pi-details", [
+            'pi_number' => 'HL-2026-07', 'pi_date' => '2026-12-12', 'freight_usd' => 100,
+            'items' => [['id' => $item->id, 'fob_unit_price_usd' => 450, 'hs_code' => '84471200']],
+        ], $this->headers)->assertOk()
+            ->assertJsonPath('message', __('PI details saved.'))
+            ->assertJsonPath('pi_number', 'HL-2026-07')
+            ->assertJsonPath('bank_letter.ready', true)
+            ->assertJsonPath('bank_letter.amount_usd', '1000.00')
+            ->assertJsonCount(2, 'bank_letter.banks')
+            ->assertJsonStructure(['paper_kinds', 'email_drafts' => ['pi', 'bank_letter_lc', 'bank_letter_tt']]);
+
+        $docx = $this->get("{$base}/documents/pi?format=docx", $this->headers)->assertOk();
+        $this->assertStringContainsString('wordprocessingml', (string) $docx->headers->get('Content-Type'));
+
+        $letter = ['route' => 'lc', 'bank' => 'ncc', 'bank_address' => "Gulshan Br.\nDhaka.", 'margin_percent' => 20, 'account_number' => '0123456789', 'remember' => true];
+        $pdf = $this->post("{$base}/bank-letter", $letter, $this->headers)->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
+        $this->post("{$base}/bank-letter", [...$letter, 'format' => 'docx'], $this->headers)->assertOk();
+        $this->postJson("{$base}/bank-letter", [...$letter, 'bank' => 'custom'], $this->headers)->assertStatus(422);
+        $this->assertSame('NCC Bank Ltd', $purchase->fresh()->bank_letter['bank_name']);
+    }
 
     public function test_lc_file_form_view_papers_scans_and_serials_follow_the_web(): void
     {
@@ -349,10 +382,10 @@ class MobileAppManagerImportsTest extends TestCase
         $scanId = (int) $this->post("{$base}/scans", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', '%PDF-1.4 lc'), 'label' => 'LC copy'], $this->headers)
             ->assertCreated()->assertJsonPath('attachments.0.label', 'LC copy')->json('attachments.0.id');
         $this->assertSame('%PDF-1.4 lc', $this->get("{$base}/scans/{$scanId}", $this->headers)->assertOk()->getContent());
-        $paperId = (int) $this->post("/api/v1/app/office/trade/imports/{$id}/{$purchase->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('tt.pdf', '%PDF-1.4 tt'), 'kind' => 'tt_copy'], $this->headers)
+        $paperId = (int) $this->post("/api/v1/app/office/trade/imports/{$id}/{$purchase->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('tt.pdf', $ttBytes = $this->bankPdf('SWIFT pacs.008 Creditor: HENGLI')), 'kind' => 'tt_copy'], $this->headers)
             ->assertCreated()->json('attachments.0.id');
         $this->getJson($base, $this->headers)->assertOk()->assertJsonPath('purchase_papers.0.id', $paperId);
-        $this->assertSame('%PDF-1.4 tt', $this->get("{$base}/purchase-papers/{$paperId}", $this->headers)->assertOk()->getContent());
+        $this->assertSame($ttBytes, $this->get("{$base}/purchase-papers/{$paperId}", $this->headers)->assertOk()->getContent());
 
         // Serial numbers on the LC file: never more than the purchase's quantity, never twice.
         $machineId = (int) $created->json('serial_items.0.product_id');
@@ -514,5 +547,11 @@ class MobileAppManagerImportsTest extends TestCase
     private function bearer(string $token): array
     {
         return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /** A small PDF with real text on it, like the bank's papers. */
+    private function bankPdf(string $text): string
+    {
+        return \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>'.e($text).'</p>')->output();
     }
 }

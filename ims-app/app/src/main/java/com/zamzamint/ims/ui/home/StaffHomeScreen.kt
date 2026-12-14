@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Business
@@ -115,6 +116,7 @@ enum class StaffArea {
     ImsProjects,
     ImsCompanies,
     Websites,
+    Scanner,
 }
 
 private data class ErpModuleTile(
@@ -348,6 +350,14 @@ fun StaffHomeScreen(
                     }
                 }
             }
+
+            // ---- document scanner (owner 2026-12-13): scan paper into a PDF, share or save it
+            StaffRow(
+                Icons.Outlined.DocumentScanner, Tint.Lime,
+                title = stringResource(R.string.scanner_title),
+                note = stringResource(R.string.scanner_home_note),
+                onClick = { onOpen(StaffArea.Scanner) },
+            )
 
             // ---- order stages chart
             val c = counts

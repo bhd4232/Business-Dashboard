@@ -78,6 +78,67 @@ Commit status: committed and pushed on `feature/ims-app-ceo-028-034` (not on `ma
 - **Needs Bangla review:** none (all new app strings have hand-written Bangla).
 
 Commit status: committed and pushed on `claude/beautiful-ptolemy-ancqd7` (not on `main`).
+## 2026-12-14 — Import papers follow-up: web purchase page rule, Manager portal papers, two banks with "remember"
+
+- **Reason:** the owner asked to finish the three items left open on 2026-12-13, and to keep only NCC Bank and Al-Arafah Islami Bank for the bank letter, with the branch typed and a "remember" tick so the system keeps it.
+- **What changed:**
+  - `app/Ims/Warehouse/BankRequestLetter.php`: banks `ncc` / `al_arafah` only ("custom" refused); the bank's name is fixed; `remember` (default on) is stored in `purchases.bank_letter`; a bank's branch, account and margin are prefilled only from a letter made with "remember" ticked; payload adds `made` and `remembered`.
+  - `app/Filament/Resources/Purchases/Pages/ViewPurchase.php`: at factory pickup with no LC / TT copy, the "Move to …" pop-up says to upload the copy first and has no Save button; the action refuses as well. `OfficeInventoryController::purchaseAdvance()` (older app purchase screen) follows the same rule.
+  - Manager portal: `OfficeTradeImportController::importPiDetails()` / `importBankLetter()`, `documents/pi?format=docx`, routes in `routes/api.php`. App `ui/manager/ManagerImportScreens.kt` (PI details, Word, E-mail, bank letter, "upload the copy first" banner, bank_letter in the step papers), `data/Api.kt`, `data/Repository.kt`; `PiDetailsDialog`, `BankLetterDialog`, `WhPdfOpener` made `internal` in `WarehouseScreens.kt` to be shared.
+  - App bank letter dialog: NCC / Al-Arafah toggle only, branch field, "Remember this branch, account and margin for the next letter" tick. Strings: `wh_bank_remember` added, `wh_bank_custom` and `wh_bank_name` removed, `wh_letter_need_bank` reworded (both languages).
+  - `lang/en.json` + `lang/bn.json`: one key (the web pop-up's "Use "Upload paper" …").
+  - Docs: `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`.
+- **Not done:** the app was not built (owner: not needed now); the Kotlin was reviewed by hand.
+- **Verification:** `php artisan test --filter="TranslationParity|ImsAppStringsParity|InfoTip|PurchaseViewPageTest|MobileApp(ImportPapers|WarehouseJourney|ManagerImports)|OfficeInventory"` 145 passed; full suite 6025 passed, 2 skipped.
+
+Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `main`).
+
+## 2026-12-13 — IMS app Warehouse: PI with USD prices, bank request letter (LC / TT), checked LC / TT copies, e-mail, calendar dates
+
+- **Reason:** the owner checked the Warehouse and found the papers unusable: a PI made from the app showed USD 0.00 (the form never asked the USD price, PI number or HS code), there was no request letter to the bank, any file was accepted as the LC / TT copy, papers could not be e-mailed, and dates had to be typed. The owner sent the company's LC and TT request letters (Al-Arafah Islami Bank, PI CBMA-HK-12122026, USD 16,323) and a swift / TT advice as samples.
+- **What changed:**
+  - `app/Ims/Warehouse/BankRequestLetter.php` + `resources/views/purchases/documents/bank-letter.blade.php`: LC or TT letter in the samples' wording; bank = NCC Bank, Al-Arafah Islami Bank or typed; PDF or Word; choices kept in `purchases.bank_letter` (migration `2026_12_13_100000_add_bank_letter_to_purchases.php`).
+  - `app/Ims/Warehouse/ProformaInvoiceDocx.php`: PI as Word. `app/Ims/Warehouse/BankCopyCheck.php`: LC / TT copy guard, called from `ImportPapers`.
+  - `ImportJourneyActions` (pi-details, bank-letter, docx, `needs_bank_copy`, `email_drafts`, factory-pickup rule, step papers), `OfficeWarehouseController` (new purchase PI fields, routes), `routes/api.php`.
+  - App: `ui/pages/WarehouseScreens.kt` (`WhDateField`, PI fields in the new purchase, `PiDetailsDialog`, `BankLetterDialog`, PDF / Word / E-mail / Share buttons, "upload the copy first"), `data/Api.kt`, `data/Repository.kt`, `MainActivity.kt`, strings in `values` + `values-bn`.
+  - Composer: `phpoffice/phpword`, `smalot/pdfparser`.
+  - Docs: `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (owner decision), `docs/mobile-app/WAREHOUSE-PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`.
+- **E-mail:** done with the phone's own mail app (the person picks the account there). No server mail setting or environment variable is needed, so nothing goes to the VPS agent for this.
+- **Photos of LC / TT copies** are read only when Smart Scan (Settings → Integrations → Smart Scan) is set up for the company; without it a photo is refused and the bank's PDF is asked for.
+- **Not done here:** the web purchase page's own Advance button keeps working without the LC / TT copy; the Manager portal's app screens do not show the letter / Word buttons yet (the server rule is shared). The app was not built or tried on a phone in this session (no Android SDK in the container); the Kotlin was reviewed by hand.
+- **Verification:** `php artisan test --filter="MobileAppImportPapersTest|MobileAppWarehouse|MobileAppManagerImports|TradeLcFile|InfoTip"` all passed; `TranslationParityTest` and `ImsAppStringsParityTest` pass. Full suite: 6023 passed, 2 skipped.
+- **Needs Bangla review:** none known; new app and server strings were written in simple Bangla.
+
+Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `main`). Full suite before commit: 6023 passed, 2 skipped.
+
+
+## 2026-12-13 — IMS app: Document Scanner on the CEO home and the Staff home
+
+- **Reason:** owner (Bangla): use Google's free document scanner; put it, highlighted, under E-mail / New investor / Feed in the Executive Command Center's "More work", and on the Staff portal; scan into a PDF, export it nicely, share to WhatsApp and other places, and a separate Save.
+- **Checked first:** ML Kit's scanner (`play-services-mlkit-document-scanner`) was already in the app, used only for the investor's NID photo (`InvestorKycScreens.kt`, one page, JPEG).
+- **Built:**
+  - `ui/pages/DocumentScannerScreen.kt`: opening the page starts the scanner (full mode, gallery import, 20 pages, PDF + JPEG). Result: page thumbnails, page count, editable file name, Share / WhatsApp / E-mail / Save / Scan again. The PDF is copied into `cache/documents/` and shared through the app's existing FileProvider (`<package>.files`); Save uses the system "Create document" picker.
+  - CEO home (`HomeScreens.kt`): `CeoArea.Scanner`; `DocumentScannerHomeCard` (lime highlight card with a white "Scan document" pill) under the More work tiles, shown to everyone.
+  - Staff home (`StaffHomeScreen.kt`): `StaffArea.Scanner` row after the modules.
+  - `MainActivity.kt`: route `scanner`.
+  - 16 new strings in `values/strings.xml` and `values-bn/strings.xml`.
+- **Verification:** no Android SDK in this cloud container, so the app was not built here; code was reviewed by hand. Build and try on a phone: `cd ims-app && ./gradlew assembleDebug`, then CEO home → More work → Document Scanner, and Staff home → Document Scanner.
+
+Commit status: merged into `claude/tender-volta-lo31ln` and pushed with the Warehouse papers work (not on `main`).
+
+## 2026-12-13 — IMS app: sign-in pages follow the owner's Login / Register image
+
+- **Reason:** the owner gave a Login / Register image and asked for it to be the app's final sign-in UI, with colours and pictures changed to our theme, in a colour that does not give away any one side's look (CEO, Staff and Investor all see it). Prompts for the pictures were requested for Codex / GPT, with the place to put them.
+- **Changed:**
+  - `ims-app/.../ui/auth/AuthLook.kt`: rewritten. Wave-edged hero photo with the logo (Log in), round back button + language pill (other pages), centred title with the 3D accent, light-grey fields, "Forgot password?" link, full-width navy pill, underlined links. Light status-bar icons over the photo only. The black name card, date card and glass card are gone.
+  - `AuthScreens.kt`: `AuthFrame(title, subtitle, hero, onBack)` on a white page; the Login uses it with `hero = true`. `CodeScreens.kt`, `JoinScreens.kt`: pass `onBack`; OTP boxes in the new look.
+  - `res/values*/strings.xml`: `login_title` is now "Welcome back" / "আবার স্বাগতম"; new `login_subtitle`, `action_log_in`; seven unused strings of the old look removed (both languages).
+  - `res/drawable-nodpi/auth_hero.webp` (1080×900, 33 KB), `auth_accent.webp` (512×512 transparent, 32 KB): the owner's final pictures (made by the owner's local agent from the prompts, sent in chat; sources in `docs/mobile-app/illustrations/source/`). `auth_backdrop.webp` removed.
+  - Final name and logo "ZamZam One" (owner, same day): white logo `res/drawable-nodpi/logo_zamzam_one_white.webp` (900×244, cut from the dark version) in the middle of the Log in photo; new string `brand_name` (both languages); the owner's three logo files in `docs/mobile-app/references/zamzam-one-*.jpg`. Then the app itself: `app_name` → "ZamZam One" / "জমজম ওয়ান"; launcher icon → black round Z on white (adaptive foreground PNG + white background vector, `ic_launcher_monochrome.png` replaces the old ZM vector and is also the notification small icon, legacy mipmaps, `docs/mobile-app/play-store-icon-512.png`). `assembleDebug` passes; the APK label reads ZamZam One.
+  - Docs: `docs/mobile-app/IMAGE-PROMPTS.md` (the two prompts, file names, where to put them, how to convert), `DESIGN.md` §11, `CONTEXT.md` (owner decision).
+- **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` passes (Android SDK 36 installed in the session). Not looked at on a phone or emulator: no emulator here, and a Robolectric screenshot could not be taken (Maven Central kept answering 429 for its native-graphics jar). The owner checks the look on the phone. No PHP / web code changed, so the PHP suite was not run.
+
+Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main` merged in and pushed to `main` (owner approved 2026-12-14).
 
 ## 2026-12-13 — Investor portal: password set by staff, but the phone number would not sign in
 
