@@ -176,3 +176,12 @@
 - ছবি দুটোর prompt আর কোথায় রাখতে হবে: `IMAGE-PROMPTS.md` → "Sign-in পেজের দুটো ছবি"। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`, `AuthFrame(hero = …)`)।
 
 **CEO More (2026-12-11):** উপরে profile কার্ড (ছবি, নাম, পদ), তারপর ধূসর ছোট শিরোনামসহ তিনটা সাদা group কার্ড — Account (Manage profile, Password & security, Notifications), Preferences (Language switch, Companies, View), Other (App version, Sign out) — প্রতিটা সারিতে pastel icon, ডানে মান আর তীর। কোণে চুপচাপ "Switch to Staff view" আগের মতোই।
+
+## ১২. CEO-র line icon, চলন্ত নিচের বার আর More পেজ — মালিকের "More Options" ছবি (মালিক, 2026-12-14)
+
+- **রেফারেন্স:** `references/ceo-more-options-reference.jpg` (বাঁয়ের ফোন)। শুধু Executive Command Center-এর জন্য; Staff, Manager আর Investor আগের মতো।
+- **Icon:** ছবির বারের তিনটা icon-এর পরিবার — Hugeicons "stroke rounded" (বিনা মূল্যে, MIT; `ims-app/licenses/Hugeicons-MIT.txt`)। সরু (1.5) গোল কিনারার রেখা, 24-এর grid। CEO-র প্রতিটা পেজের প্রতিটা ছোট icon এই পরিবারের। Code: `ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoIconSet`) আর generated `CeoIcons.kt` — `CeoLine.X` শুধু CEO-র জায়গায়, `CeoIcons.X` ভাগ করা পেজে (CEO-তে line icon, বাকিদের আগের icon)। নতুন icon: `ims-app/tools/ceo-icons.map`-এ এক লাইন, তারপর `node ims-app/tools/gen-ceo-icons.mjs`। হাতে `CeoIcons.kt` বদলানো যাবে না।
+- **নিচের বার:** ছবির মতো ফ্রস্টেড tray-এর মধ্যে গোল সাদা বোতাম, active-টা গাঢ় (`Ims.Ink`) গোল, ভেতরে lime icon; বদলালে গাঢ় গোলটা গড়িয়ে নতুন ট্যাবে যায়। রং আমাদের।
+- **More পেজ:** ছবির গঠন (বড় শিরোনাম + ডানে দুটো গোল বোতাম, বড় ছবিসহ profile কার্ড ও তথ্যের প্যানেল, ২-কলামের কার্ড), রং আমাদের (সাদা, ink, lime, pastel)। Settings-এর সারিগুলো icon সহ থাকে — দ্বিতীয় ফোনের শুধু-লেখার তালিকা নেওয়া হয়নি।
+- CEO-র চারটা 3D টাইল, তাদের ছবি আর hub মালিকের আগের ছবি অনুযায়ী যেমন আছে তেমন (§৯)।
+
