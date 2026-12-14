@@ -1,5 +1,64 @@
 # Update Notes
 
+## 2026-12-14 — Supplier report PDF in the dossier language
+
+The supplier report's PDF export now matches the on-screen Dossier workspace
+instead of the old landscape report document. The figures, calculations,
+filters, permission, route, filename and audit log did not change, and the PDF
+stays English because dompdf cannot shape Bengali text.
+
+What changed:
+- **Cover page**: company top bar (logo, generated date, currency), dark
+  supplier band with period/product filter, purchase-count chip, contact and
+  net profit; six-fact strip (sales, landed cost with purchase/import
+  breakdown, average sale price, short, damaged, payable); supplier details;
+  full "How the profit is worked out"; product rail with SKU, purchase count,
+  sold/in-stock meta and net profit plus an all-product unit summary;
+  purchase receipt records with date, full number, warehouse, eight receipt
+  figures, loss, costs after arrival and product lines; the FIFO/matching note.
+- **Product account pages**: one A4 page per product with initials tile, SKU,
+  purchase count and in-stock chip; units flow bar, legend, check line and
+  damage sources; price ladder and sales-source rows; product profit
+  statement; compact batch records showing all ten batch figures plus the full
+  nine-figure total strip; stock today with difference check and note.
+- **Removed wide tables**: the old 12-column summary, 13-column purchase
+  dates, 17-column products overview and 12-column product batch table are
+  gone; every figure is still present in the dossier sections.
+- Page orientation changes from A4 landscape to A4 portrait. No new
+  translation keys or CSS/JS assets.
+
+Important files:
+- `resources/views/reports/supplier-pdf.blade.php`
+- `app/Http/Controllers/Admin/SupplierReportPdfController.php`
+- `tests/Feature/SupplierReportTest.php`
+- `docs/design/supplier-report-pdf/`
+- `docs/design/erp-design-rollout-plan.md`, `docs/design/erp-page-audit.md`
+- `PROJECT_GUIDE.md`, `CHANGELOG.md`
+
+Verification:
+- `php artisan test tests/Feature/SupplierReportTest.php` — 18 passed,
+  134 assertions (2 new tests: dossier sections/no dense headings, and empty
+  supplier PDF).
+- Supplier report, purchasing report pilot, reports, download links,
+  translation parity, info-tip guard and dashboard chart language tests — 53
+  passed, 40,712 assertions.
+- Demo Lumina Supplies PDF rendered with Ghostscript to PNG and checked on the
+  cover, both product account pages and the single-product filtered export;
+  no clipped values or missing glyphs.
+- No CSS/JS changed, so `npm run build` was not run.
+
+Known limits:
+- PDF is always English (dompdf cannot shape Bengali); the screen report still
+  follows the admin language.
+- No printed page numbers.
+- Very long supplier histories can flow onto a second cover page, and a
+  product with many batches can spill to a continuation page without repeating
+  the product header.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-11 — Dashboard density pass
 
 The dashboard's cards, gaps and alert lists are smaller. The figures and their

@@ -322,7 +322,7 @@ class SupplierReportTest extends TestCase
         $this->assertSame(10, $page['stock_check']['difference']);
     }
 
-    public function test_pdf_has_a_cover_an_overview_and_one_page_for_each_product(): void
+    public function test_pdf_has_a_cover_and_one_account_page_for_each_product(): void
     {
         $user = User::factory()->create();
         $supplier = $this->supplier('Pages Traders');
@@ -337,8 +337,78 @@ class SupplierReportTest extends TestCase
         $response = $this->actingAs($user)->get(route('reports.supplier.pdf', ['supplier' => $supplier->id]));
 
         $response->assertOk();
-        // Cover, products overview, then one page for each of the 3 products.
-        $this->assertSame(5, preg_match_all('#/Type\s*/Page\b(?!s)#', $response->getContent()));
+        // The dossier cover (with the product index and purchase records), then
+        // one product account page for each of the 3 products.
+        $this->assertSame(4, preg_match_all('#/Type\s*/Page\b(?!s)#', $response->getContent()));
+    }
+
+    public function test_pdf_template_uses_the_dossier_sections_and_drops_the_dense_tables(): void
+    {
+        $user = User::factory()->create();
+        $supplier = $this->supplier('Dossier Traders');
+        $supplier->update([
+            'company_name' => 'Dossier Company',
+            'phone' => '01711112222',
+            'email' => 'dossier@example.com',
+            'address' => '12 Dossier Road, Dhaka',
+        ]);
+        $product = $this->product('Dossier Item');
+        $purchase = $this->purchase($supplier, '2026-09-01', ['misc' => 100, 'product_costs' => [
+            ['product_id' => $product->id, 'label' => 'Packaging cost', 'amount' => 200],
+        ]]);
+        $warehouse = Warehouse::query()->create([
+            'company_id' => $purchase->company_id,
+            'name' => 'Dossier Warehouse',
+            'code' => 'DOSSIER-1',
+        ]);
+        $purchase->update(['warehouse_id' => $warehouse->getKey()]);
+        $this->item($purchase, $product, 100, 10, short: 5, damaged: 5);
+        $this->sell($product, 40, 25, '2026-09-10', ['warehouse_id' => $warehouse->getKey()]);
+
+        $report = app(SupplierReportService::class)->build($supplier);
+        $html = view('reports.supplier-pdf', [
+            'report' => $report,
+            'company' => [
+                'name' => 'Dossier Company',
+                'currency' => 'BDT',
+                'date_format' => 'd M Y',
+                'logo_path' => null,
+            ],
+        ])->render();
+
+        foreach ([
+            'class="band"', 'class="facts"', 'Supplier details', 'How the profit is worked out',
+            'class="rail"', 'class="purchase"', 'Dossier Warehouse', 'Packaging cost',
+            'Product account', 'class="flow-bar"', 'Sold at these prices',
+            'Where the sales of this product came from', 'Profit on this product',
+            'Purchases of this product', 'Stock today', 'class="total-strip"',
+        ] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+
+        foreach (['Purchase dates', 'Products overview', 'Units account', 'class="layout"'] as $old) {
+            $this->assertStringNotContainsString($old, $html);
+        }
+    }
+
+    public function test_pdf_template_renders_an_empty_supplier_without_product_pages(): void
+    {
+        $supplier = $this->supplier('Empty Traders');
+
+        $report = app(SupplierReportService::class)->build($supplier);
+        $html = view('reports.supplier-pdf', [
+            'report' => $report,
+            'company' => [
+                'name' => 'Dossier Company',
+                'currency' => 'BDT',
+                'date_format' => 'd M Y',
+                'logo_path' => null,
+            ],
+        ])->render();
+
+        $this->assertStringContainsString('Empty Traders', $html);
+        $this->assertStringContainsString('No received purchases from this supplier match these filters.', $html);
+        $this->assertStringNotContainsString('class="page"', $html);
     }
 
     public function test_report_page_lists_every_product_and_opens_its_account(): void

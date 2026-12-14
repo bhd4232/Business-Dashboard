@@ -1238,6 +1238,8 @@ Each report is one `ReportDefinition` class (columns + rows) listed in `ReportRe
 The Reports page uses native Filament filter inputs, date presets, tabs, metric sections, a totals strip and a dynamic Filament table. Export buttons (CSV, Excel, Print, PDF) are table header actions and need `reports.export`; the Blade view contains no page-local CSS.
 - Reports page KPIs now use a compact two-column grid on phones, and dense report tables scroll horizontally rather than clipping; the Blade view remains page-local-CSS-free.
 
+Supplier report (`App\Filament\Pages\SupplierReport`, `App\Services\SupplierReportService`) uses the Dossier workspace: supplier band and six-fact strip, product/purchase rail and one product account at a time. Its PDF export (`SupplierReportPdfController`, `resources/views/reports/supplier-pdf.blade.php`) is an A4 portrait dossier — cover with supplier band, facts, supplier details, profit working, product rail and purchase receipts, then one product account page per product with units flow, prices/sales source, profit, batch records and stock check. The PDF is always English because dompdf cannot shape Bengali text; the screen report follows the admin language. Route, filename, filters, permission and audit log are unchanged.
+
 Available reports (`report_type`):
 
 - Sales: `sales`, `profit`, `customer-dues`

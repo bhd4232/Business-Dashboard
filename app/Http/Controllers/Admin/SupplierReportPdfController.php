@@ -57,6 +57,6 @@ class SupplierReportPdfController extends Controller
         return Pdf::loadView('reports.supplier-pdf', [
             'report' => $report,
             'company' => $settings->profile(),
-        ])->setPaper('a4', 'landscape')->download($filename);
+        ])->setPaper('a4', 'portrait')->download($filename);
     }
 }

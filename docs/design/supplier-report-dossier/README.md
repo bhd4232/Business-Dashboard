@@ -69,8 +69,9 @@ Counts, date and product filters, company scope, permissions, money
 definitions, the PDF route and its file name, the export audit log, purchase
 and receipt rules, and every Tier A KPI. No new KPI was invented; the rail
 shows the same per-product and per-purchase totals the service already built.
-The PDF template is still the separate report document and was not rebuilt in
-this pass.
+The PDF template stayed the separate report document in this pass; it was
+rebuilt in the dossier language on 2026-12-14 (see
+`docs/design/supplier-report-pdf/`).
 
 ## Responsive
 
@@ -128,5 +129,5 @@ compared directly.
 - The four report filters still take vertical space on a phone. They are
   compacted to two columns but remain open.
 - The receipt is report-local; it does not link to the purchase view page.
-- The PDF remains the old report document (cover, products overview, one page
-  per product) until the owner wants the PDF language revisited.
+- The PDF was rebuilt as a dossier on 2026-12-14 — see
+  `docs/design/supplier-report-pdf/`.

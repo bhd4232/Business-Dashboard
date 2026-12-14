@@ -333,8 +333,13 @@ No page code is changed by this audit. The next implementation step is the share
   the batch table is still present. No count, filter, permission, money
   definition, export, destination or Tier A KPI changed; the PDF template is
   unchanged. Notes and screenshots: `docs/design/supplier-report-dossier/`.
-  This supersedes the supplier-report part of the 2026-12-07 entry in
-  `docs/design/purchasing-atlas-pilot/`.
+  The PDF export followed into the same dossier language on 2026-12-14: A4
+  portrait cover (supplier band, facts, supplier details, profit working,
+  product rail, purchase receipts) and one product account page per product
+  with units flow, prices/sales source, profit, batch records and stock check;
+  the dense 11–13-column tables are gone and every figure remains
+  (`docs/design/supplier-report-pdf/`). This supersedes the supplier-report
+  part of the 2026-12-07 entry in `docs/design/purchasing-atlas-pilot/`.
 - **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
   Payments, Courier returns, Courier status logs, Courier webhook logs, Customer
   blacklists, Customer risk events, Customer risk profiles, Customer risk

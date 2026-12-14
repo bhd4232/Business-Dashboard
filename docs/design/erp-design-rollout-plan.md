@@ -687,6 +687,18 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-14 — Supplier report PDF joins the dossier language.** The PDF
+  export is now an A4 portrait dossier instead of the old landscape report:
+  a cover with the dark supplier band, six-fact strip, supplier details,
+  profit working, product rail with all-product totals, purchase receipt
+  records with their eight figures and product lines, and one product account
+  page per product (units flow, price ladder and sales source, profit
+  statement, batch records with the full total strip, stock today). The
+  12/13/17-column tables and 12-column batch table are gone; every figure
+  remains. PDF stays English (dompdf), with the same route, filename, filters,
+  permission, audit log and no new translation keys. 2 new tests; Supplier
+  report 18 tests (134 assertions), related run 53 passed (40,712
+  assertions); screenshots in `docs/design/supplier-report-pdf/`.
 - **2026-12-14 — Bangla month labels on the six-month dashboard chart.** The
   Admin Dashboard's Sales vs Purchases chart now prints its month labels in
   the admin language: "জুলাই ২০২৬" … "ডিসেম্বর ২০২৬" in Bangla, with Bangla
