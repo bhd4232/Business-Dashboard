@@ -50,6 +50,17 @@
 - `GET /api/v1/app/office/inventory/stock` takes `company_id` (a company the person does not belong to answers 404) and `category_id`, and returns `categories` (id, name, count of active products). `GET /api/v1/app/office/documents` rows carry `owner_type` (`investor` / `project` / `company`) and `owner_id`. Tests: `MobileAppInventoryApiTest::test_stock_list_keeps_to_one_company_and_filters_by_category`, `MobileAppOfficeInvestorManageTest`.
 - `BentoSummary(statsInside = true)` draws the small figures inside the lime card (used by Purchasing, Stock and Documents); every other page keeps the tiles under the card.
 
+## [2.165.5] - 2026-12-13
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Investor could not sign in with their phone number after staff set a portal password (2026-12-13).** The portal sign-in (`InvestorPortalAccount`) kept the phone number it was made with. When the phone on the investor's or channel partner's record was changed later, "Set a portal password" (and "Invite") put the new password on the account that still had the old number, so the person's real number plus the new password was refused on the portal and in the IMS app. Now editing the phone on the record moves the sign-in to the new number at once, and setting a password or sending an invite also moves an account left on an old number. If the new number already signs in for someone else, nothing is taken over and staff see "This phone number already signs in to the portal for someone else."
+
+### Technical Notes
+
+- `InvestorPortalAccountService::followPhoneChange()` (called from `Investor` / `ChannelPartner` `updated` when `phone` changed; audit `investor_portal.phone_changed`) and `claimAccount()` now align the account's phone with the holder's normalized phone, refusing a number another account of the same company uses. Tests: two new cases in `tests/Feature/InvestorPortalTest.php`.
 ## [2.165.4] - 2026-12-13
 
 **Release type:** Patch/Fix Update

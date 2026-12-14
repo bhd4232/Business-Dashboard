@@ -27,6 +27,13 @@ class ChannelPartner extends Model
 
     protected static function booted(): void
     {
+        // A new phone on the record moves the portal sign-in to it (InvestorPortalAccountService::followPhoneChange).
+        static::updated(function (self $partner): void {
+            if ($partner->wasChanged('phone')) {
+                app(\App\Services\InvestorPortalAccountService::class)->followPhoneChange($partner);
+            }
+        });
+
         // The NID / passport number is the partner ID, like investors.
         static::saving(function (self $partner): void {
             if ($partner->isDirty('nid_number') || ($partner->nid_number && ! $partner->nid_hash)) {

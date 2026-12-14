@@ -79,6 +79,16 @@ Commit status: committed and pushed on `feature/ims-app-ceo-028-034` (not on `ma
 
 Commit status: committed and pushed on `claude/beautiful-ptolemy-ancqd7` (not on `main`).
 
+## 2026-12-13 — Investor portal: password set by staff, but the phone number would not sign in
+
+- **Reason:** the owner reported that an investor added in IMS, with a password set from the admin/office page, could not sign in with their number and that password.
+- **Root cause:** the portal sign-in (`investor_portal_accounts`) keeps its own copy of the phone. Editing the phone on the investor record did not change it, and "Set a portal password" found the account by investor id and saved the password on the account that still had the old number. Sign-in looks up by phone, so the real number was refused (web portal and IMS app alike). Reproduced in a test before the fix.
+- **Fix:** `app/Services/InvestorPortalAccountService.php` (`followPhoneChange()`, `phoneTakenByAnother()`, `claimAccount()` moves the phone), `app/Models/Investor.php` and `app/Models/ChannelPartner.php` (`updated` hook). A number already used by another account of the company is never taken over.
+- **For existing broken accounts:** set the portal password once more (or send the invite) from the investor's page after deploy; the account then moves to the number on the record.
+- **Verification:** `php artisan test --filter=InvestorPortalTest` 30 passed (two new tests); full suite 6017 passed, 2 skipped. No new user-visible strings.
+
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`).
+
 ## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
 - **Reason:** after the deploy, every Noor website quote got an nginx 503 (Tasneem's got 201). The unfinished-form capture worked (FormLead 10), but no CRM Lead was made. The retry and logging on the website (`noorsolarweb` `af69f40`) showed the 503 was nginx HTML, not ERP JSON.
