@@ -12,7 +12,7 @@
 - **Verification:**
   - `InvestorAppSignInTest` 9/9 pass (3 failed before the fix). Login-related tests (`LoginGateTest`, `LoginCaptchaTest`, `InvestorBusinessSwitchTest`, `MobileApp*`, `InvestorPortalTest`): 320 pass, 13 fail only because GD (`imagecreatetruecolor`) cannot load in this container (PHP 8.4 from the session's scratch folder; `libavif` missing).
   - App: `./gradlew testDebugUnitTest assembleDebug` pass (new `ApiJsonTest.decodesSignInWithTheKnownDeviceToken`).
-  - Full `php artisan test`: still running when this was committed; the result follows in the next commit of this branch.
+  - Full `php artisan test`: 5928 passed, 109 failed, 8 skipped. Every failure needs the GD image extension, which cannot load in this container (`libavif` missing): `imagecreatetruecolor()` / "GD extension is not installed" in image, video, media, expense-scan and upload tests, and the order-card PDF / picture tests (`OrderSummaryCardPdfTest`, `OrderVariationsTest`, which also failed on the Windows machine for missing image tools). None touch sign-in.
   - Not tried on a phone against the live server.
 - **Needs Bangla review:** none (the 429 message reuses an existing key).
 
