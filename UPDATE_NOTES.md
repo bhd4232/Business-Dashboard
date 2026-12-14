@@ -195,6 +195,12 @@ Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main
 - **Verification:** `php artisan test --filter=InvestorPortalTest` 30 passed (two new tests); full suite 6017 passed, 2 skipped. No new user-visible strings.
 
 Commit status: committed on `claude/blissful-wright-4c4jy0` and pushed to `main` (owner approved).
+## 2026-12-13 (latest) — Cutover confirmed live; plan updated
+
+- **Reason:** Tony's check after ERP `2a169d9b`: the Noor test quote got `Q-2026-000010`, became Lead 2879 in company 3, the unfinished form was converted, and the staff app got the push. The live numbers that broke `nextReference()` were `Q-2026-000001-OLD` … `000006-OLD` (not time-based ones; same cause).
+- **Changed:** `docs/website-admin-move/PLAN.md` step 5 marked done (the old `/admin` panels stay until the owner says).
+
+Commit status: committed and pushed on `claude/happy-goldberg-iowny6` (documentation only; not on `main`).
 
 ## 2026-12-13 — Noor quotes 503 after the cutover: lead numbers ending in letters
 
