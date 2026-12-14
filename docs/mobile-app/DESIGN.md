@@ -166,8 +166,13 @@
 - **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
 - **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।
 
-## ১১. Sign-in পেজের লুক — মালিকের দেওয়া ছবির মতো (মালিক, 2026-12-11)
+## ১১. Sign-in পেজের লুক — মালিকের Login / Register ছবি (মালিক, 2026-12-13, চূড়ান্ত; 2026-12-11-এর glass কার্ড লুকের বদলে)
 
-সব sign-in পেজ (Log in, SMS code দিয়ে ঢোকা, পাসওয়ার্ড ভুলে গেলে, invite link দিয়ে join) একই লুকে: নরম ঝাপসা ছবির পটভূমি (`auth_backdrop.webp`, আমাদের নিজের বানানো), তার ওপর frosted glass কার্ড — বাঁয়ে হালকা "ZamZam_", ডানে "IMS", বড় হালকা শিরোনাম আর পাশে "Authorized" chip, গোল pill field (বাঁয়ে সাদা বৃত্তে icon; পাসওয়ার্ডের ভেতরে সাদা "I forgot" pill), আর একটাই কাজের বোতাম: কালো pill + গোল কালো তীর। কার্ডের নিচে দুটো কার্ড: কালো "ZamZam International" কার্ড আর সাদা তারিখ কার্ড (ধূসর panel-এ মাস ও বছর, গোলাপি বৃত্ত, কালো "বাংলা / English" বোতাম)। Urbanist font। এই পেজগুলো CEO / Staff / Investor সবার জন্য একই, তাই "কালো slab নয়" নিয়ম এখানে খাটে না — মালিক নিজে ছবিটা দিয়েছেন। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`)।
+সব sign-in পেজ মালিকের দেওয়া Login / Register ছবির মতো, সাদা পাতায়:
+
+- **Log in পেজ (ছবির Login):** উপরে ছবি (`auth_hero.webp`) — নিচের কিনারা ঢেউ (বাঁয়ে নিচু, ডানে উঁচু), মাঝখানে সাদা "ZamZam One" logo (চূড়ান্ত নাম ও logo, মালিক 2026-12-13; `logo_zamzam_one_white.webp`), ডান কোণে ছোট "বাংলা / English" pill। তারপর মাঝখানে মোটা navy "Welcome back", নিচে ধূসর "Log in to your account", ডানে ঢেউয়ের কিনারায় ছোট 3D জিনিস (`auth_accent.webp`, ছবির পাতার জায়গায়)। হালকা ধূসর field (12dp কোণ, বাঁয়ে ধূসর icon, পাসওয়ার্ডে চোখ), ডানদিকে "Forgot password?", পুরো চওড়া navy pill বোতাম "Log in"। নিচে "Authorized access only…" লেখা আর underline করা "Sign in with an SMS code"। মালিকের 2026-12-09 সিদ্ধান্তে app-এ নিজে account খোলা নেই, তাই ছবির "Signup" লাইন আর "Or sign in with Google / Facebook" বসানো হয়নি।
+- **বাকি পেজ (ছবির Register):** SMS code দিয়ে ঢোকা, পাসওয়ার্ড ভুলে গেলে, invite link দিয়ে join — উপরে বাঁয়ে গোল ধূসর back বোতাম, ডানে ভাষার pill; মাঝখানে শিরোনাম + ছোট লেখা, উপরে ডান কোণে একই 3D জিনিস; একই field আর বোতাম; নিচে underline করা "Back to sign in"।
+- **রং:** app logo থেকে — navy `#1B3263` (শিরোনাম, বোতাম), আকাশি নীল `#3D7BE0`, field `#F1F3F7`, পাতা সাদা। CEO-র lime বা Investor-এর আকাশ-glass ইচ্ছে করে নেওয়া হয়নি, যাতে sign-in পেজ দেখে কোনো একটা অংশের লুক মনে না হয় — তিন ধরনের user-ই এই পেজ দেখেন। Font Urbanist।
+- ছবি দুটোর prompt আর কোথায় রাখতে হবে: `IMAGE-PROMPTS.md` → "Sign-in পেজের দুটো ছবি"। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`, `AuthFrame(hero = …)`)।
 
 **CEO More (2026-12-11):** উপরে profile কার্ড (ছবি, নাম, পদ), তারপর ধূসর ছোট শিরোনামসহ তিনটা সাদা group কার্ড — Account (Manage profile, Password & security, Notifications), Preferences (Language switch, Companies, View), Other (App version, Sign out) — প্রতিটা সারিতে pastel icon, ডানে মান আর তীর। কোণে চুপচাপ "Switch to Staff view" আগের মতোই।

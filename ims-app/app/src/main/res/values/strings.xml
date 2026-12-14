@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ZamZam International</string>
+    <string name="app_name">ZamZam One</string>
 
     <!-- Single login screen for authorized personnel & registered partners (no public sign-up) -->
     <string name="welcome_title">ZamZam International</string>
@@ -1445,15 +1445,11 @@
     <string name="pshare_line_details">Details</string>
     <string name="pshare_remove_line">Remove line</string>
     <string name="pshare_add_line">Add a line</string>
-    <!-- Sign-in look (owner 2026-12-11) and the grouped More page -->
-    <string name="auth_brand">ZamZam_</string>
-    <string name="auth_corner">IMS</string>
-    <string name="login_title">Log in</string>
-    <string name="auth_chip_authorized">Authorized</string>
-    <string name="action_forgot_short">I forgot</string>
-    <string name="auth_black_title">ZamZam</string>
-    <string name="auth_black_subtitle">International</string>
-    <string name="auth_black_footer">Investment Office</string>
+    <!-- Sign-in look (owner 2026-12-13: Login / Register image) and the grouped More page -->
+    <string name="brand_name">ZamZam One</string>
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Log in to your account</string>
+    <string name="action_log_in">Log in</string>
     <string name="settings_group_account">Account</string>
     <string name="settings_group_preferences">Preferences</string>
     <string name="settings_group_other">Other</string>
