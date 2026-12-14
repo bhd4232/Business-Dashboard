@@ -8,7 +8,7 @@
 - **Look:** Soft Bento (DESIGN.md §9): lime hero card, three metric tiles, white cost cards with pastel badges and typed totals, investor rows with lime avatars, pinned frosted bar with one lime button; numbers glide (0.45 s), cards grow smoothly when a line is added, the loss note fades in.
 - **Verification:** `MobileAppSettleApiTest` 7 passed (two new); app compiled locally with a temporary SDK (result below); app unit test added. Not checked on a phone — no device in this session.
 
-Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`); app compile check: see the next note.
+Commit status: committed and pushed on `claude/blissful-wright-4c4jy0` (not on `main`). Verified 2026-12-14: full `php artisan test` 6021 passed, 2 skipped; app `compileDebugKotlin` OK, `ApiJsonMoneyOutTest` 5/5 passed; GitHub "Android (IMS App)" and "MySQL migrations" runs green. Not yet checked on a phone.
 
 ## 2026-12-13 — Settlement confirm opens the profit share report
 
