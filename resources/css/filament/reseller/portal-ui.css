@@ -2324,3 +2324,318 @@ html.rg-lock {
         padding: 0 0.625rem;
     }
 }
+
+/*
+ * Reseller portal design pass (2026-12-14): the header keeps its title legible
+ * beside a group of pinned buttons, Orders uses record cards until the full
+ * table fits, and the desk lists carry the same ink rail as the admin lists.
+ */
+
+/* A title never gets squeezed under a row of header buttons. When the pinned
+   buttons no longer fit beside it, they move to a row of their own. */
+@media (min-width: 1024px) {
+    .fi-header > :first-child {
+        min-width: max-content;
+    }
+
+    .fi-header.zz-header-has-pinned {
+        flex-wrap: wrap;
+        row-gap: 0.75rem;
+    }
+
+    .fi-header.zz-header-has-pinned > .fi-header-actions-ctn {
+        margin-inline-start: auto;
+    }
+}
+
+/*
+ * Orders below 1280px: one record card per order on a phone, two-up on a
+ * tablet. The wide table's last columns (profit and View) were cut off at
+ * 768–1279, so the card carries every figure there instead.
+ */
+@media (min-width: 768px) and (max-width: 1399.98px) {
+    .rp-orders-table .fi-ta-ctn {
+        background-color: transparent;
+        box-shadow: none;
+        overflow: visible;
+        border-radius: 0;
+        --tw-ring-shadow: 0 0 #0000;
+    }
+
+    .rp-orders-table .fi-ta-header-toolbar {
+        padding-inline: 0;
+        border-bottom: 0;
+    }
+
+    .rp-orders-table .fi-ta-table > thead {
+        display: none;
+    }
+
+    .rp-orders-table .fi-ta-table,
+    .rp-orders-table .fi-ta-table > tbody {
+        display: block;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 0.75rem;
+        padding-block: 0.75rem;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        position: relative;
+        border: 0;
+        border-radius: 0.875rem;
+        background-color: #fff;
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+        overflow: hidden;
+    }
+
+    .dark .rp-orders-table .fi-ta-table > tbody > tr {
+        background-color: rgb(255 255 255 / 0.04);
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell:not(.fi-ta-selection-cell) {
+        display: none;
+        padding: 0;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell.fi-ta-cell-card {
+        display: block;
+        grid-column: 1 / -1;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell.fi-ta-cell-card-parcel {
+        display: block;
+        grid-column: 1;
+        padding: 0 0.875rem 0.875rem;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        grid-column: 2;
+        position: static;
+        width: auto;
+        padding: 0 0.875rem 0.875rem 0;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) > .fi-ta-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell-card-parcel:not(:has(.rp-card-parcel)) {
+        display: none;
+    }
+
+    /* A card is a record row: it answers the pointer and shows its edge. */
+    .rp-orders-table .fi-ta-table > tbody > tr:hover {
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.12), 0 6px 18px rgb(17 24 39 / 0.08);
+    }
+
+    .rp-orders-table .fi-ta-table > tbody > tr:hover .rp-card-cell {
+        box-shadow: inset 3px 0 0 var(--primary-500);
+    }
+
+    .rp-orders-table .fi-ta-pagination {
+        padding-inline: 0;
+    }
+}
+
+/* Desk lists: an ink column rail, airy hairline rows and a warm hover with the
+   company's brand bar, so a reseller list never reads as a generic grid. */
+@media (min-width: 768px) {
+    .rp-list-table .fi-ta-table > thead .fi-ta-header-cell,
+    .rp-orders-table .fi-ta-table > thead .fi-ta-header-cell {
+        padding: 0.625rem 1rem;
+        background-color: #fbfaf7;
+        border-bottom: 1px solid #e7e4dd;
+    }
+
+    .rp-list-table .fi-ta-header-cell,
+    .rp-list-table .fi-ta-header-cell button,
+    .rp-list-table .fi-ta-header-cell span,
+    .rp-orders-table .fi-ta-header-cell,
+    .rp-orders-table .fi-ta-header-cell button,
+    .rp-orders-table .fi-ta-header-cell span {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.075em;
+        text-transform: uppercase;
+        color: #6b7280;
+    }
+
+    .dark .rp-list-table .fi-ta-table > thead .fi-ta-header-cell,
+    .dark .rp-orders-table .fi-ta-table > thead .fi-ta-header-cell {
+        background-color: rgb(255 255 255 / 0.03);
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .dark .rp-list-table .fi-ta-header-cell,
+    .dark .rp-orders-table .fi-ta-header-cell {
+        color: #9ca3af;
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr,
+    .rp-orders-table .fi-ta-table > tbody > tr {
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr:hover,
+    .rp-orders-table .fi-ta-table > tbody > tr:hover {
+        background-color: #fbf9f4;
+        box-shadow: inset 3px 0 0 var(--primary-500);
+    }
+
+    .dark .rp-list-table .fi-ta-table > tbody > tr:hover,
+    .dark .rp-orders-table .fi-ta-table > tbody > tr:hover {
+        background-color: rgb(255 255 255 / 0.05);
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child,
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell:first-child {
+        box-shadow: inset 2px 0 0 color-mix(in oklab, var(--primary-500) 55%, transparent);
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr > .fi-ta-cell,
+    .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell {
+        border-bottom-color: #eeeee9;
+    }
+
+    .dark .rp-list-table .fi-ta-table > tbody > tr > .fi-ta-cell,
+    .dark .rp-orders-table .fi-ta-table > tbody > tr > .fi-ta-cell {
+        border-bottom-color: rgb(255 255 255 / 0.08);
+    }
+
+    .rp-list-table .fi-ta-text-description,
+    .rp-orders-table .fi-ta-text-description {
+        margin-top: 0.1rem;
+        font-size: 0.75rem;
+        color: #7a8494;
+    }
+}
+
+/* Empty lists: one quiet card with a real icon and a reason, not a bare X. */
+.fi-ta-ctn:has(.fi-ta-empty-state) .fi-ta-table > thead {
+    display: none;
+}
+
+.fi-ta-empty-state {
+    padding-block: 2.25rem;
+}
+
+.fi-ta-empty-state-icon-bg {
+    width: 3rem;
+    height: 3rem;
+    margin-inline: auto;
+    border-radius: 0.875rem;
+    background-color: #f1f3f5;
+    color: #667085;
+}
+
+.dark .fi-ta-empty-state-icon-bg {
+    background-color: rgb(255 255 255 / 0.07);
+    color: #cbd5e1;
+}
+
+.fi-ta-empty-state-heading {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+}
+
+.fi-ta-empty-state-description {
+    max-width: 26rem;
+    margin-inline: auto;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #6b7280;
+}
+
+.rp-request-cell .rp-method-mark,
+.rp-account-method .rp-method-mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    font-size: 0.75rem;
+}
+
+/* A disabled button reads as disabled: quiet grey, not a washed-out brand colour. */
+.fi-btn.fi-disabled {
+    opacity: 1;
+    background-color: #e9edf3 !important;
+    color: #7a8494 !important;
+    box-shadow: none;
+}
+
+.fi-btn.fi-disabled .fi-icon {
+    color: #98a2b3;
+}
+
+.dark .fi-btn.fi-disabled {
+    background-color: rgb(255 255 255 / 0.06) !important;
+    color: #9ca3af !important;
+}
+
+/* Bangla column labels: no tracked uppercase spacing, and a touch larger. */
+html[lang='bn'] .rp-list-table .fi-ta-header-cell,
+html[lang='bn'] .rp-list-table .fi-ta-header-cell button,
+html[lang='bn'] .rp-list-table .fi-ta-header-cell span,
+html[lang='bn'] .rp-orders-table .fi-ta-header-cell,
+html[lang='bn'] .rp-orders-table .fi-ta-header-cell button,
+html[lang='bn'] .rp-orders-table .fi-ta-header-cell span {
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* A money figure stays on one line, even in a narrow 360px stat card. */
+.rp-stat-value {
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .rp-stat {
+        padding: 0.75rem;
+    }
+
+    .rp-stat-label {
+        font-size: 0.72rem;
+        line-height: 1.3;
+    }
+
+    .rp-stat-value {
+        font-size: 1.25rem;
+    }
+
+    .rp-stat-note {
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+}
+
+/* Dashboard stat cards: the figure stays on one line on a 360px phone. */
+.fi-wi-stats-overview-stat-value {
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .fi-wi-stats-overview-stat {
+        padding: 0.75rem;
+    }
+
+    .fi-wi-stats-overview-stat-label {
+        font-size: 0.72rem;
+        line-height: 1.3;
+    }
+
+    .fi-wi-stats-overview-stat-value {
+        font-size: 1.25rem;
+    }
+}

@@ -687,6 +687,20 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-14 — Reseller portal batch.** The second portal batch keeps the
+  portal's approved green shell and fixes the surfaces that reused a wide
+  Filament table: Orders is now one card per order on a phone and two-up from
+  768px, with the full seven-column desk table returning at 1400px instead of a
+  table that cut off My profit and View at 768–1024px. The page header keeps
+  its title width and moves pinned buttons to their own row when they do not
+  fit, so “Dashboard” is no longer covered at 1024px or on a 360px phone. The
+  desk lists (Orders, Earnings, Withdrawals, Vouchers, Payout accounts) carry
+  the admin ink rail with a brand edge, warm hover, method tiles for payout
+  rows and real empty cards; dashboard figures stay on one line at 360px.
+  Numbers, filters, permissions, routes, money definitions and stored values
+  are unchanged. 599 reseller tests (4,575 assertions), targeted portal tests
+  and translation parity pass; 1440/1280/1024/768/390, dark and Bangla
+  screenshots are in `docs/design/reseller-portal-pilot/`.
 - **2026-12-14 — Portals start with IMS Office.** The first portal batch
   repairs the phone list and record surfaces the office shares with the admin
   resources: one card per record instead of the stacked table plus the phone

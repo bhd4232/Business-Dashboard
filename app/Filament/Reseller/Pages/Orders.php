@@ -16,7 +16,6 @@ use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
 use App\Support\MoneyFormatter;
 use BackedEnum;
-use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
@@ -232,7 +231,7 @@ class Orders extends Page implements HasTable
         $currency = $this->reseller()->company?->currency ?: 'BDT';
 
         return $table
-            ->extraAttributes(['class' => 'rp-card-table'])
+            ->extraAttributes(['class' => 'rp-card-table rp-orders-table'])
             // The stage chips sit in the table's own header, so on a large screen they share its card.
             ->header(fn (): View => view('filament.reseller.partials.chips', [
                 'chips' => $this->stageChips(),
@@ -248,40 +247,39 @@ class Orders extends Page implements HasTable
                 ->withCount('items')
                 ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage)))
             ->columns([
-                // Phone: one card per order (the other columns show from the md breakpoint up).
+                // Below 1400px: one card per order, two-up from 768px (the full table from 1400px up).
                 ViewColumn::make('card')
                     ->label('')
                     ->view('filament.reseller.columns.order-card')
                     ->viewData(['currency' => $currency])
-                    ->hiddenFrom('md'),
+                    ->hiddenFrom('xl'),
 
                 // Phone: the parcel ID sits left of the buttons, on the card's last line.
                 ViewColumn::make('card_parcel')
                     ->label('')
                     ->view('filament.reseller.columns.order-card-parcel')
-                    ->hiddenFrom('md'),
+                    ->hiddenFrom('xl'),
 
                 TextColumn::make('order_number')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('Order'))
                     ->formatStateUsing(fn (string $state): string => '#'.$state)
+                    ->description(fn (Order $record): ?string => $record->order_date?->translatedFormat('j M Y'))
                     ->weight(FontWeight::SemiBold)
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('order_date')
-                    ->visibleFrom('md')
-                    ->label(__('Date'))
-                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
-                    ->sortable(),
-
                 TextColumn::make('customer.name')
-                    ->visibleFrom('md')
-                    ->label(__('Customer')),
+                    ->visibleFrom('xl')
+                    ->label(__('Customer'))
+                    ->description(fn (Order $record): ?string => $record->customer?->phone),
 
+                // The phone also stays a toggleable column for the desk's own
+                // column manager; the list shows it under the customer name.
                 TextColumn::make('customer.phone')
-                    ->visibleFrom('md')
-                    ->label(__('Phone')),
+                    ->visibleFrom('xl')
+                    ->label(__('Phone'))
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 // The buyer's address stays on the table's data (the detail sheet shows it) but not as a column on the boards.
                 TextColumn::make('customer.address')
@@ -289,32 +287,32 @@ class Orders extends Page implements HasTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('items_count')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('Items'))
                     ->counts('items')
                     ->alignEnd(),
 
                 TextColumn::make('total_amount')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('Sale amount'))
                     ->alignEnd()
                     // Own courier: the reseller's own sale (their retail prices), not what they pay the store.
                     ->state(fn (Order $record): string => MoneyFormatter::screenCurrency($record->buyerTotal(), $currency)),
 
                 ViewColumn::make('workflow_stage')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('Status'))
                     ->view('filament.reseller.columns.order-status'),
 
                 // Parcel ID with a button that copies the tracking link (own courier: the reseller's parcel ID, no link).
                 ViewColumn::make('reseller_parcel_id')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('Parcel ID'))
                     ->view('filament.reseller.columns.order-parcel')
                     ->searchable(),
 
                 ViewColumn::make('commission')
-                    ->visibleFrom('md')
+                    ->visibleFrom('xl')
                     ->label(__('My profit'))
                     ->alignEnd()
                     ->view('filament.reseller.columns.order-profit')
@@ -496,6 +494,9 @@ class Orders extends Page implements HasTable
             ->paginationPageOptions($this->loadMoreSteps())
             ->defaultPaginationPageOption(10)
             ->searchPlaceholder(__('Search order number...'))
+            ->emptyStateHeading(__('No orders yet'))
+            ->emptyStateDescription(__('Orders you place for your customers appear here with their delivery stage and your profit.'))
+            ->emptyStateIcon(Heroicon::OutlinedClipboardDocumentList)
             ->defaultSort('order_date', 'desc');
     }
 

@@ -10050,5 +10050,14 @@
     "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.": "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.",
     "date not available": "date not available",
     "rollback targets": "rollback targets",
-    ":count log available|:count logs available": ":count log available|:count logs available"
+    ":count log available|:count logs available": ":count log available|:count logs available",
+    "Orders you place for your customers appear here with their delivery stage and your profit.": "Orders you place for your customers appear here with their delivery stage and your profit.",
+    "Your profit from delivered orders appears here; pending profit becomes payable after delivery.": "Your profit from delivered orders appears here; pending profit becomes payable after delivery.",
+    "No earnings yet": "No earnings yet",
+    "No withdrawals yet": "No withdrawals yet",
+    "Request a withdrawal once your available balance reaches the minimum; every request, its status and reference stays here.": "Request a withdrawal once your available balance reaches the minimum; every request, its status and reference stays here.",
+    "No payout accounts yet": "No payout accounts yet",
+    "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.": "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.",
+    "Saved payout account": "Saved payout account",
+    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download."
 }

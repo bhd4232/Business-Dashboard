@@ -5,11 +5,11 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
 use App\Models\ResellerCommission;
+use App\Models\ResellerPayoutRequest;
+use App\Services\ResellerCommissionService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
-use App\Services\ResellerCommissionService;
-use App\Models\ResellerPayoutRequest;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
@@ -163,7 +163,7 @@ class Earnings extends Page implements HasTable
         $currency = $this->currency();
 
         return $table
-            ->extraAttributes(['class' => 'rp-card-table rp-no-phone-search'])
+            ->extraAttributes(['class' => 'rp-card-table rp-no-phone-search rp-list-table rp-earnings-table'])
             ->header(fn (): View => view('filament.reseller.partials.chips', [
                 'chips' => $this->statusChips(),
                 'active' => $this->activeStatus(),
@@ -188,13 +188,9 @@ class Earnings extends Page implements HasTable
                     ->visibleFrom('md')
                     ->label(__('Order'))
                     ->formatStateUsing(fn (?string $state): string => '#'.($state ?? '—'))
+                    ->description(fn (ResellerCommission $record): ?string => $record->created_at?->translatedFormat('j M Y'))
                     ->weight('semibold')
-                    ->searchable(),
-
-                TextColumn::make('created_at')
-                    ->visibleFrom('md')
-                    ->label(__('Date'))
-                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('sales_amount')
@@ -256,6 +252,9 @@ class Earnings extends Page implements HasTable
             ->paginationPageOptions($this->loadMoreSteps())
             ->defaultPaginationPageOption(10)
             ->searchPlaceholder(__('Search order number...'))
+            ->emptyStateHeading(__('No earnings yet'))
+            ->emptyStateDescription(__('Your profit from delivered orders appears here; pending profit becomes payable after delivery.'))
+            ->emptyStateIcon(Heroicon::OutlinedBanknotes)
             ->defaultSort('created_at', 'desc');
     }
 }

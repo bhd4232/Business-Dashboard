@@ -17,9 +17,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -166,7 +166,7 @@ class PayoutAccounts extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->extraAttributes(['class' => 'rp-card-table rp-actions-row'])
+            ->extraAttributes(['class' => 'rp-card-table rp-actions-row rp-list-table'])
             ->query(fn (): Builder => ResellerPayoutAccount::query()
                 ->where('customer_id', $this->reseller()->getKey()))
             ->columns([
@@ -176,10 +176,10 @@ class PayoutAccounts extends Page implements HasTable
                     ->view('filament.reseller.columns.account-card')
                     ->hiddenFrom('md'),
 
-                TextColumn::make('method')
+                ViewColumn::make('method')
                     ->visibleFrom('md')
                     ->label(__('Payment method'))
-                    ->formatStateUsing(fn (string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? $state)),
+                    ->view('filament.reseller.columns.payout-account-method-cell'),
 
                 TextColumn::make('account_details')
                     ->visibleFrom('md')
@@ -240,6 +240,9 @@ class PayoutAccounts extends Page implements HasTable
                     ->extraAttributes(['class' => 'rp-delete-btn'])
                     ->size(Size::Small),
             ])
+            ->emptyStateHeading(__('No payout accounts yet'))
+            ->emptyStateDescription(__('Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.'))
+            ->emptyStateIcon(Heroicon::OutlinedCreditCard)
             ->defaultSort('id');
     }
 }

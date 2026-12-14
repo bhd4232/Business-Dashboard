@@ -10050,5 +10050,14 @@
     "What changed in each release this user has acknowledged, plus the production update rules. The installed version and the endpoint are shown first; an unacknowledged deployment appears as an update to approve.": "এই ব্যবহারকারী যে রিলিজগুলো অনুমোদন করেছে সেগুলোর পরিবর্তন, সাথে প্রোডাকশন আপডেটের নিয়ম। ইনস্টল করা সংস্করণ ও এন্ডপয়েন্ট আগে দেখানো হয়; অননুমোদিত ডিপ্লয়মেন্ট অনুমোদনের অপেক্ষায় আপডেট হিসেবে দেখা যায়।",
     "date not available": "তারিখ পাওয়া যায়নি",
     "rollback targets": "রোলব্যাক লক্ষ্য",
-    ":count log available|:count logs available": ":countটি লগ পাওয়া যাচ্ছে"
+    ":count log available|:count logs available": ":countটি লগ পাওয়া যাচ্ছে",
+    "Orders you place for your customers appear here with their delivery stage and your profit.": "আপনার কাস্টমারের জন্য করা অর্ডারগুলো তাদের ডেলিভারি ধাপ ও আপনার লাভসহ এখানে দেখা যাবে।",
+    "Your profit from delivered orders appears here; pending profit becomes payable after delivery.": "ডেলিভারি হওয়া অর্ডারের লাভ এখানে দেখা যায়; অপেক্ষমাণ লাভ ডেলিভারির পর পরিশোধযোগ্য হয়।",
+    "No earnings yet": "এখনো কোনো আয় নেই",
+    "No withdrawals yet": "এখনো কোনো উত্তোলন নেই",
+    "Request a withdrawal once your available balance reaches the minimum; every request, its status and reference stays here.": "আপনার উপলব্ধ ব্যালেন্স সর্বনিম্ন সীমায় পৌঁছালে উত্তোলনের অনুরোধ করুন; প্রতিটি অনুরোধ, তার স্ট্যাটাস ও রেফারেন্স এখানে থাকবে।",
+    "No payout accounts yet": "এখনো কোনো পেআউট অ্যাকাউন্ট নেই",
+    "Add the bKash, Nagad, Rocket or bank account you want your shop earnings sent to. It is picked automatically when you request a withdrawal.": "আপনার দোকানের আয় যে bKash, Nagad, Rocket বা ব্যাংক অ্যাকাউন্টে পাঠাতে চান সেটি যোগ করুন। উত্তোলনের অনুরোধে এটি স্বয়ংক্রিয়ভাবে বেছে নেওয়া হবে।",
+    "Saved payout account": "সংরক্ষিত পেআউট অ্যাকাউন্ট",
+    "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "স্টোর আপনার ব্যালেন্স থেকে জিরো-কন্ডিশন অর্ডারের পেমেন্ট করলে ভাউচারটি PDF ডাউনলোডসহ এখানে দেখা যাবে।"
 }

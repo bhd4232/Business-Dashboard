@@ -72,17 +72,13 @@ class Vouchers extends Page implements HasTable
                     ->hiddenFrom('md'),
                 TextColumn::make('voucher_number')
                     ->label(__('Voucher'))
+                    ->description(fn (ResellerBalanceVoucher $record): ?string => $record->created_at?->translatedFormat('j M Y, g:i A'))
                     ->searchable()
                     ->weight('bold')
                     ->visibleFrom('md'),
                 TextColumn::make('order.order_number')
                     ->label(__('Order'))
                     ->searchable()
-                    ->visibleFrom('md'),
-                TextColumn::make('created_at')
-                    ->label(__('Date'))
-                    ->dateTime('d M Y, h:i A')
-                    ->sortable()
                     ->visibleFrom('md'),
                 TextColumn::make('product_amount')
                     ->label(__('Products'))
@@ -117,6 +113,8 @@ class Vouchers extends Page implements HasTable
             ])
             ->defaultSort('id', 'desc')
             ->emptyStateHeading(__('No vouchers yet'))
+            ->emptyStateDescription(__('When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.'))
+            ->emptyStateIcon(Heroicon::OutlinedReceiptPercent)
             ->paginated([10, 25, 50]);
     }
 }

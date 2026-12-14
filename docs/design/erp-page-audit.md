@@ -414,12 +414,12 @@ are recorded in their `docs/design/*-pilot/` folders.
 
 ## Portal rollout
 
-The admin rollout is complete. The portals keep their own approved IMS v2 look
-instead of copying the admin ink rail, but the same phone-first rules apply.
+The admin rollout is complete. The portals keep their own approved IMS v2 green
+shell, but the shared list and phone-first rules now apply inside it too.
 
 | Portal | Status | Notes |
 | --- | --- | --- |
 | IMS Office | First batch done 2026-12-14 | Home, all reused admin lists and relation managers, record heads, settings and companies. Notes and screenshots: `ims-office-pilot/`. |
 | Investor | Audited 2026-12-14 | All signed-in pages at 360/768/1024; no code changes needed. |
-| Reseller | Not started | Portal UI already has its own `portal-ui.css`; still to audit. |
+| Reseller | First batch done 2026-12-14 | Header wrap, Orders cards below 1400px, ink-rail desk lists, method tiles, real empty states and 360px stat figures. 599 reseller tests, dark/Bangla checked. Notes and screenshots: `reseller-portal-pilot/`. |
 | Trade | Not started | Phone-first trade panel; still to audit. |

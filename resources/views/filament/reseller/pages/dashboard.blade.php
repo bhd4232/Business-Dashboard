@@ -114,10 +114,11 @@
                                         {{-- Not touched yet: red, so it stands out --}}
                                         <x-filament::icon icon="heroicon-m-exclamation-circle" class="mt-0.5 h-6 w-6 shrink-0 text-danger-500" />
                                     @endif
-                                    <span class="min-w-0">
+                                    <span class="min-w-0 flex-1">
                                         <span @class(['block text-sm font-semibold', 'text-gray-400 line-through dark:text-gray-500' => $step['done']])>{{ $step['label'] }}</span>
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ $step['hint'] }}</span>
                                     </span>
+                                    <x-filament::icon icon="heroicon-m-chevron-right" class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
                                 </a>
                             </li>
                         @endforeach

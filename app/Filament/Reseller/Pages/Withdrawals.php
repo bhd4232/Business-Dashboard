@@ -236,22 +236,16 @@ class Withdrawals extends Page implements HasTable
                     ->viewData(['currency' => $currency])
                     ->hiddenFrom('md'),
 
-                TextColumn::make('created_at')
+                ViewColumn::make('request')
                     ->visibleFrom('md')
-                    ->label(__('Date'))
-                    ->date()
-                    ->sortable(),
+                    ->label(__('Request'))
+                    ->view('filament.reseller.columns.payout-request-cell'),
 
                 TextColumn::make('amount')
                     ->visibleFrom('md')
                     ->label(__('Amount'))
                     ->state(fn (ResellerPayoutRequest $record): string => MoneyFormatter::screenCurrency($record->amount, $currency))
                     ->sortable(),
-
-                TextColumn::make('method')
-                    ->visibleFrom('md')
-                    ->label(__('Payment method'))
-                    ->formatStateUsing(fn (string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? $state)),
 
                 TextColumn::make('account_details')
                     ->visibleFrom('md')
@@ -282,6 +276,9 @@ class Withdrawals extends Page implements HasTable
                     ->placeholder('—')
                     ->wrap(),
             ])
+            ->emptyStateHeading(__('No withdrawals yet'))
+            ->emptyStateDescription(__('Request a withdrawal once your available balance reaches the minimum; every request, its status and reference stays here.'))
+            ->emptyStateIcon(Heroicon::OutlinedArrowUpTray)
             ->defaultSort('created_at', 'desc');
     }
 }
