@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -74,7 +73,7 @@ import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,7 +81,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -258,7 +257,7 @@ internal fun rememberWhPdfOpener(): WhPdfOpener {
                                 try {
                                     context.startActivity(Intent.createChooser(send, emailTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                                 } catch (_: ActivityNotFoundException) {
-                                    Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                                    com.zamzamint.ims.ui.components.AppToast.info(noApp)
                                 }
                             }
                         }
@@ -279,7 +278,7 @@ internal fun rememberWhPdfOpener(): WhPdfOpener {
                             try {
                                 context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                             } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                                com.zamzamint.ims.ui.components.AppToast.info(noApp)
                             }
                         }
                         .onFailure { error = it }
@@ -299,7 +298,7 @@ internal fun rememberWhPdfOpener(): WhPdfOpener {
                             try {
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                                com.zamzamint.ims.ui.components.AppToast.info(noApp)
                             }
                         }
                         .onFailure { error = it }
@@ -311,6 +310,7 @@ internal fun rememberWhPdfOpener(): WhPdfOpener {
         ErrorDialog = {
             error?.let { err ->
                 AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
                     onDismissRequest = { error = null },
                     text = { Text(errorText(err)) },
                     confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(android.R.string.ok)) } },
@@ -539,7 +539,7 @@ private fun WarehouseCompanySwitcher(
     }
 
     if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White) {
+        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White, shape = com.zamzamint.ims.ui.components.ImsSheetShape, dragHandle = { com.zamzamint.ims.ui.components.ImsSheetHandle() }) {
             Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.wh_company_pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
                 Spacer(Modifier.height(4.dp))
@@ -1841,7 +1841,7 @@ fun WarehouseImportDetailScreen(
                             val saved = onUploadPaper(kind.key, name, mime, bytes, label)
                             uploadKind = null
                             reload++
-                            saved.message?.takeIf { it.isNotBlank() }?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                            saved.message?.takeIf { it.isNotBlank() }?.let { com.zamzamint.ims.ui.components.AppToast.show(it, long = true) }
                         },
                         onSignedOut = onSignedOut,
                     )
@@ -1850,6 +1850,7 @@ fun WarehouseImportDetailScreen(
 
             actionError?.let { err ->
                 AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
                     onDismissRequest = { actionError = null },
                     text = { Text(errorText(err)) },
                     confirmButton = { TextButton(onClick = { actionError = null }) { Text(stringResource(android.R.string.ok)) } },
@@ -3006,6 +3007,7 @@ private fun CancelImportDialog(
     var error by remember { mutableStateOf<Throwable?>(null) }
 
     AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.wh_cancel_confirm_title)) },
         text = {
@@ -3015,7 +3017,7 @@ private fun CancelImportDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            TextButton(danger = true, 
                 enabled = !busy,
                 onClick = {
                     busy = true
@@ -3029,7 +3031,7 @@ private fun CancelImportDialog(
                         busy = false
                     }
                 },
-            ) { Text(stringResource(R.string.wh_cancel_import), color = Ims.Red) }
+            ) { Text(stringResource(R.string.wh_cancel_import)) }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.wh_keep_it)) } },
     )

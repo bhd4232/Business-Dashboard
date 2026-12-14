@@ -19,7 +19,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,7 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -249,8 +249,8 @@ private fun SettleManyDialog(rows: List<FinishedProjectRow>, busy: Boolean, onDi
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(confirmNow) }, enabled = !busy && rows.isNotEmpty()) { Text(stringResource(R.string.settle_many_button), color = Ims.Ink) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        confirmButton = { TextButton(onClick = { onConfirm(confirmNow) }, enabled = !busy && rows.isNotEmpty()) { Text(stringResource(R.string.settle_many_button)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }

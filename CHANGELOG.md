@@ -1,5 +1,24 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — every pop-up in the app's own look (owner, 2026-12-14).** The owner said the small pop-ups (errors, "Update information", "Write your information" …) looked like plain default windows, in every section, not only one. Now every window of the app — Warehouse, Purchasing, Stock, Investment, Website, Orders, Approvals, Manager, Staff and Investor pages — is drawn by one shared window:
+  - a white card with soft round corners and a feather-light shadow, a round ✕ to close, a big clear title;
+  - a round icon that says what the window is about: red for an error, amber-red for delete / cancel for good, blue for the ⓘ help windows;
+  - two big, equal pill buttons at the bottom: lime for the main step, soft grey for Cancel, soft red for delete-type steps (48 dp, easy for the thumb);
+  - text boxes inside windows get the same soft round corners;
+  - the investor side keeps its own look in the window (black pill, Urbanist, the pink-orange petal glow).
+  - The grey Android "toast" messages ("Done", "Saved", "No app to open this" …) are now a floating white pill with a coloured icon (green tick, blue info, red error), above the bottom bar.
+  - Error messages are always plain words: some places showed the program's internal error name; a reason the server wraps in HTML is shown without the tags.
+  - The calendar date picker and the bottom sheets use the same white, round look.
+- **IMS Android app — website switch is white and shows each company's logo (owner, 2026-12-14).** Under Website → "Website work", the switch card and its sheet are now all white, and each company is shown with its own logo instead of initials (also on its sales card). The logo is the one already kept in the ERP (Companies → the company → Branding and Contact): set it there once and the app shows it every time; the phone keeps a copy, so it shows at once next time, even offline. Without a company logo the storefront's logo is used, and with neither the initials stay. The ⓘ in the sheet says where to add it.
+
+### Technical Notes
+
+- App: `ui/components/ImsDialog.kt` — `ImsAlertDialog` (same parameters as Material's `AlertDialog`, plus `tone: DialogTone` and `showClose`), `ImsTextButton` (in a dialog's button row it draws the pill; `danger = true` for the red one; elsewhere it is Material's `TextButton`), `AppToast` / `AppToastHost` (hosted in `MainActivity`), `ImsSheetShape` / `ImsSheetHandle`. Screens import them as `import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog` and `… ImsTextButton as TextButton`, so a new window gets the look by default; **do not import `androidx.compose.material3.AlertDialog` or `android.widget.Toast` in a screen**. `StaffActionPill` draws the dialog pill inside a dialog's button row. `errorText(context, e)` for toasts; `plainReason()` strips HTML from a server reason. System pop-ups: `Theme.ZamZamIMS.Dialog` (`res/values/themes.xml`, `drawable/dialog_round.xml`).
+- App: `ui/components/CompanyLogo.kt` (`CompanyLogo`, `LogoStore`: fetched once with no sign-in token, kept in the app's files, decoded to about 256 px). `CompanyWebsite.logoUrl`.
+- Server: `GET /api/v1/app/office/website` sends `logo_url` per company (`OfficeWebsiteController::logoUrl()`: the company's logo, else the primary storefront row's logo, as a full URL via `CompanyMedia::filamentPublicUrl()`, else null). Test: `MobileAppOfficeWebsiteTest::test_each_company_sends_its_erp_logo_for_the_website_switch`.
+
 ## [2.166.1] - 2026-12-14
 
 **Release type:** Patch/Fix Update

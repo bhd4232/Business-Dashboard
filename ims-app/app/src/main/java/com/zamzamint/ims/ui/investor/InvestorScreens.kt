@@ -62,7 +62,7 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Work
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -70,7 +70,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -322,13 +322,13 @@ private fun ReceiptDialog(title: String, amount: String, lines: List<Pair<String
                 explain?.let { Text(it, color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp, lineHeight = 18.sp) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.SemiBold) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fin_ok), fontWeight = FontWeight.SemiBold) } },
         dismissButton = {
             TextButton(onClick = {
                 val text = (listOf(brand, title, amount) + lines.filter { it.second.isNotBlank() }.map { "${it.first}: ${it.second}" } + listOfNotNull(explain)).joinToString("\n")
                 val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
                 context.startActivity(android.content.Intent.createChooser(send, shareLabel))
-            }) { Text(shareLabel, color = Fin.Ink) }
+            }) { Text(shareLabel) }
         },
     )
 }
@@ -1087,9 +1087,10 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
 
     error?.let { e ->
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = { error = null },
             text = { Text(if (session.sample) stringResource(R.string.fin_sample_no_file) else errorText(e), color = Fin.Ink, fontFamily = Urbanist) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink, fontWeight = FontWeight.SemiBold) } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.fin_ok), fontWeight = FontWeight.SemiBold) } },
             containerColor = Fin.White,
         )
     }

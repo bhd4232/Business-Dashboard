@@ -29,14 +29,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -186,7 +186,7 @@ fun MyFeedScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).clip(RoundedCornerShape(16.dp)),
                 )
             },
-            confirmButton = { TextButton(onClick = { previewImage = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
+            confirmButton = { TextButton(onClick = { previewImage = null }) { Text(stringResource(R.string.back)) } },
             containerColor = Ims.Surface,
         )
     }

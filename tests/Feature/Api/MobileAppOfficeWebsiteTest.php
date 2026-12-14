@@ -142,6 +142,30 @@ class MobileAppOfficeWebsiteTest extends TestCase
         $this->getJson('/api/v1/app/office/websites/content/blog_posts?company='.$a->id, $this->bearer($token))->assertOk();
     }
 
+    public function test_each_company_sends_its_erp_logo_for_the_website_switch(): void
+    {
+        $withLogo = $this->company('Logo Co', ['domain' => 'logo-shop.test']);
+        $withLogo->forceFill(['logo' => \App\Support\CompanyMedia::publicDirectory('company', $withLogo).'/brand.webp'])->saveQuietly();
+        $storeLogo = $this->company('Store Logo Co', ['domain' => 'store-logo-shop.test']);
+        app(CompanyContext::class)->within($storeLogo, fn () => StorefrontSetting::query()->create([
+            'company_id' => $storeLogo->id, 'site_type' => StorefrontSetting::SITE_NEXTJS, 'nextjs_site_enabled' => false,
+            'logo' => \App\Support\CompanyMedia::publicDirectory('storefront', $storeLogo).'/site-logo.webp',
+        ]));
+        $none = $this->company('Plain Co', ['domain' => 'plain-shop.test']);
+        $owner = $this->staffOf($withLogo, 'super_admin');
+
+        $byName = collect($this->getJson('/api/v1/app/office/website', $this->bearer($this->tokenFor($owner)))->assertOk()->json('companies'))->keyBy('company_name');
+
+        // The ERP's company logo, as a full address the phone can fetch.
+        $this->assertStringEndsWith('/brand.webp', (string) $byName['Logo Co']['logo_url']);
+        $this->assertNotFalse(filter_var($byName['Logo Co']['logo_url'], FILTER_VALIDATE_URL));
+        // No company logo: the storefront's logo.
+        $this->assertStringEndsWith('/site-logo.webp', (string) $byName['Store Logo Co']['logo_url']);
+        // Neither: null, the app shows the initials.
+        $this->assertNull($byName['Plain Co']['logo_url']);
+        $this->assertNotNull($none);
+    }
+
     private function company(string $name, array $extra = []): Company
     {
         return Company::query()->create(['name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'currency' => 'BDT', 'is_active' => true] + $extra);

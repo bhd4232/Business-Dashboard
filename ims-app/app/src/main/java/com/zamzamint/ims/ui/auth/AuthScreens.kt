@@ -64,21 +64,37 @@ import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
 
 @Composable
-fun errorText(e: Throwable): String = when (val err = (e as? AppException)?.error) {
-    AppError.NoServer -> stringResource(R.string.error_no_server)
-    AppError.BadCredentials -> stringResource(R.string.error_sign_in_failed)
-    AppError.TwoFactorRequired -> stringResource(R.string.error_two_factor_required)
-    AppError.TwoFactorInvalid -> stringResource(R.string.error_two_factor_invalid)
-    AppError.TwoFactorSetup -> stringResource(R.string.error_two_factor_setup)
-    AppError.NoOfficeAccess -> stringResource(R.string.error_no_office_access)
-    AppError.SignedOut -> stringResource(R.string.error_signed_out)
-    AppError.NoPermission -> stringResource(R.string.error_no_permission)
-    AppError.CodeInvalid -> stringResource(R.string.error_code_invalid)
-    is AppError.Refused -> err.message.ifBlank { stringResource(R.string.error_server, 422) }
-    is AppError.TooMany -> stringResource(R.string.error_too_many, err.seconds)
-    is AppError.Server -> stringResource(R.string.error_server, err.code)
-    else -> stringResource(R.string.error_network)
+fun errorText(e: Throwable): String {
+    // Read the configuration so the words follow a language switch.
+    androidx.compose.ui.platform.LocalConfiguration.current
+    return errorText(androidx.compose.ui.platform.LocalContext.current, e)
 }
+
+/** The same plain words as [errorText], for toasts and other places outside a composable. */
+fun errorText(context: android.content.Context, e: Throwable): String = when (val err = (e as? AppException)?.error) {
+    AppError.NoServer -> context.getString(R.string.error_no_server)
+    AppError.BadCredentials -> context.getString(R.string.error_sign_in_failed)
+    AppError.TwoFactorRequired -> context.getString(R.string.error_two_factor_required)
+    AppError.TwoFactorInvalid -> context.getString(R.string.error_two_factor_invalid)
+    AppError.TwoFactorSetup -> context.getString(R.string.error_two_factor_setup)
+    AppError.NoOfficeAccess -> context.getString(R.string.error_no_office_access)
+    AppError.SignedOut -> context.getString(R.string.error_signed_out)
+    AppError.NoPermission -> context.getString(R.string.error_no_permission)
+    AppError.CodeInvalid -> context.getString(R.string.error_code_invalid)
+    // The ERP's own reason, as plain words: any HTML a proxy or the server may wrap round it is taken out.
+    is AppError.Refused -> plainReason(err.message).ifBlank { context.getString(R.string.error_server, 422) }
+    is AppError.TooMany -> context.getString(R.string.error_too_many, err.seconds)
+    is AppError.Server -> context.getString(R.string.error_server, err.code)
+    else -> context.getString(R.string.error_network)
+}
+
+/** Tags and entities out, spaces tidied: a pop-up never shows raw HTML. */
+internal fun plainReason(raw: String): String = raw
+    .replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
+    .replace(Regex("<[^>]+>"), " ")
+    .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+    .replace(Regex("\\s+"), " ")
+    .trim()
 
 /**
  * Every sign-in page (owner 2026-12-13, AuthLook.kt), built like the owner's Login / Register

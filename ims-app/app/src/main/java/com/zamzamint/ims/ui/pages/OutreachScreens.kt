@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -23,13 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,7 +131,7 @@ internal fun PhotoPicker(photos: MutableList<Uri>, max: Int, enabled: Boolean) {
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         val room = max - photos.size
-        if (uris.size > room) Toast.makeText(context, context.getString(R.string.photos_max, max), Toast.LENGTH_SHORT).show()
+        if (uris.size > room) com.zamzamint.ims.ui.components.AppToast.info(context.getString(R.string.photos_max, max))
         uris.take(room).forEach { photos.add(it) }
     }
     Text(stringResource(R.string.photos_label, photos.size, max), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
@@ -281,14 +280,14 @@ private fun WriteUpdateDialog(projects: List<ProjectChoice>, maxPhotos: Int, bus
                     scope.launch {
                         val read = readPhotos(context, photos.toList())
                         reading = false
-                        if (read == null) Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                        if (read == null) com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         else onConfirm(p.companyId, NewUpdate(p.id, title, body, video, visible, read))
                     }
                 },
                 enabled = !busy && !reading && ok,
-            ) { Text(stringResource(R.string.save), color = Ims.Ink) }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -387,14 +386,14 @@ private fun WritePostDialog(companies: List<Choice>, kinds: List<Choice>, maxIma
                     scope.launch {
                         val read = readPhotos(context, photos.toList())
                         reading = false
-                        if (read == null) Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                        if (read == null) com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         else onConfirm(c, NewPost(kind, title, body, link, pinned, comments, read))
                     }
                 },
                 enabled = !busy && !reading && ok,
-            ) { Text(stringResource(R.string.feed_post), color = Ims.Ink) }
+            ) { Text(stringResource(R.string.feed_post)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -522,9 +521,9 @@ private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -
             TextButton(
                 onClick = { if (missing.isNotEmpty()) tried = true else company?.toLongOrNull()?.let { onConfirm(it, contact, name) } },
                 enabled = !busy,
-            ) { Text(stringResource(R.string.invite_make), color = Ims.Ink) }
+            ) { Text(stringResource(R.string.invite_make)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -550,12 +549,12 @@ private fun InviteMadeDialog(made: InviteMade, onClose: () -> Unit) {
                     })
                     TextButton(onClick = {
                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("invite", made.link))
-                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                        com.zamzamint.ims.ui.components.AppToast.show(copied)
                     }) { Text(stringResource(R.string.invite_copy), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close), color = Ims.Ink) } },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
         containerColor = Ims.Surface,
     )
 }

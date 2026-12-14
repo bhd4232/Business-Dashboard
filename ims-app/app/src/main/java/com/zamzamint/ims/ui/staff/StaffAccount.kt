@@ -1,6 +1,5 @@
 package com.zamzamint.ims.ui.staff
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +132,7 @@ fun StaffApprovalsScreen(
         "support" -> onSupport()
         "payouts" -> onSettlements()
         "capital_returns" -> onCapital()
-        else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
+        else -> com.zamzamint.ims.ui.components.AppToast.info(webOnly)
     }
 
     StaffPageFrame(session, stringResource(R.string.nav_approvals), stringResource(R.string.staff_approvals_b), onBack = null) {

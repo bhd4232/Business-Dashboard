@@ -613,6 +613,10 @@ fun StaffPillNav(tabs: List<GlassTab>, current: String?, onSelect: (String) -> U
 /** Tappable action pill on a card (Approve, Reject, Sync, Adjust …). [strong] = black pill. */
 @Composable
 fun StaffActionPill(text: String, tint: Tint = Tint.Lime, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    // In a dialog's button row it is the app's big dialog pill (ImsDialog.kt), like every other window.
+    if (com.zamzamint.ims.ui.components.inDialogButtonRow()) {
+        return com.zamzamint.ims.ui.components.DialogButtonPill(text, onClick, enabled, danger = tint == Tint.Rose)
+    }
     Box(
         Modifier
             .height(36.dp)

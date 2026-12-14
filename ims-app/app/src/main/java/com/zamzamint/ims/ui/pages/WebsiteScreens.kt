@@ -48,9 +48,11 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.data.WebsiteResponse
 import com.zamzamint.ims.data.WebsiteSite
 import com.zamzamint.ims.ui.components.BentoCard
+import com.zamzamint.ims.ui.components.CompanyLogo
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
 import com.zamzamint.ims.ui.components.EmptyBento
+import com.zamzamint.ims.ui.components.InfoTipButton
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
@@ -69,6 +71,7 @@ import com.zamzamint.ims.ui.theme.Ims
  * 3. the tools are a two-column grid of icon tiles;
  * 4. each website's sales are a clear card, the picked one first.
  * Read only: switching a site stays on the web (said in the ⓘ).
+ * Each company shows its own ERP logo (owner 2026-12-14, CompanyLogo).
  */
 @Composable
 fun WebsiteScreen(
@@ -142,8 +145,10 @@ fun WebsiteScreen(
 // ================================================================ website picker
 
 /**
- * The website switch (owner 2026-12-13, replaces the row of tabs): one card with the picked website
- * and a dark "Change" pill; tapping it opens a sheet with every website to pick another one.
+ * The website switch (owner 2026-12-13; all white with each company's logo, owner 2026-12-14):
+ * one white card with the picked company's logo, name and websites, and a soft "Change" pill;
+ * tapping it opens a white sheet with every company (logo, name, how many sites run) to pick one.
+ * The logo is the company's own from the ERP (Companies → "Branding and Contact"), set once there.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -154,63 +159,81 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(12.dp, shape, ambientColor = Ims.Lime.copy(alpha = 0.5f), spotColor = Ims.Lime.copy(alpha = 0.4f))
+            .shadow(10.dp, shape, ambientColor = Color(0x33202A18), spotColor = Color(0x26202A18))
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFFE6F9BC), Color(0xFFF7FDE9))))
-            .border(1.5.dp, Color.White, shape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFFEDEFEA), shape)
             .pressable { open = true }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SiteBadge(current, true, 48.dp)
+        CompanyLogo(current.companyName, current.logoUrl, 52.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.website_pick), fontSize = 12.sp, color = Color(0xFF4C7A00), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.website_pick), fontSize = 12.sp, color = Ims.TextMuted, fontWeight = FontWeight.SemiBold)
             Text(current.companyName, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(current.sites.mapNotNull { it.domain }.joinToString(" · ").ifBlank { stringResource(R.string.website_no_domain) }, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LiveDot(current)
+                Spacer(Modifier.width(5.dp))
+                Text(current.sites.mapNotNull { it.domain }.joinToString(" · ").ifBlank { stringResource(R.string.website_no_domain) }, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
+        Spacer(Modifier.width(8.dp))
         Row(
-            Modifier.clip(CircleShape).background(Ims.Ink).padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+            Modifier.clip(CircleShape).background(Color(0xFFF3F4F0)).border(1.dp, Color(0xFFE8EBE5), CircleShape).padding(start = 13.dp, end = 9.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.website_change), fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(17.dp))
+            Text(stringResource(R.string.website_change), fontSize = 14.sp, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.width(3.dp))
+            Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(17.dp))
         }
     }
     if (open) {
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White) {
-            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.website_pick), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                Spacer(Modifier.height(4.dp))
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { open = false },
+            containerColor = Color.White,
+            shape = com.zamzamint.ims.ui.components.ImsSheetShape,
+            dragHandle = { com.zamzamint.ims.ui.components.ImsSheetHandle() },
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.website_pick), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.website_logo_info))
+                }
+                Spacer(Modifier.height(2.dp))
                 companies.forEach { co ->
                     val on = co.companyId == current.companyId
-                    val rowShape = RoundedCornerShape(20.dp)
+                    val rowShape = RoundedCornerShape(22.dp)
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .clip(rowShape)
-                            .background(if (on) Color(0xFFE9F9C4) else Color(0xFFF6F8F6))
-                            .border(if (on) 1.5.dp else 1.dp, if (on) Ims.Lime else Color(0xFFE8ECE9), rowShape)
+                            .background(Color.White)
+                            .border(if (on) 1.5.dp else 1.dp, if (on) Ims.Lime else Color(0xFFECEFE9), rowShape)
                             .pressable { open = false; if (!on) onSelect(co.companyId) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SiteBadge(co, on, 40.dp)
+                        CompanyLogo(co.companyName, co.logoUrl, 46.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(co.companyName, fontSize = 15.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                val live = co.sites.count { it.live }
-                                Box(Modifier.size(7.dp).clip(CircleShape).background(if (live > 0) Color(0xFF3CC46B) else Ims.Red))
+                                LiveDot(co)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    listOf(stringResource(R.string.website_sites_running, live, co.sites.size)).plus(co.sites.mapNotNull { it.domain }).joinToString(" · "),
+                                    listOf(stringResource(R.string.website_sites_running, co.sites.count { it.live }, co.sites.size)).plus(co.sites.mapNotNull { it.domain }).joinToString(" · "),
                                     fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        if (on) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4C7A00), modifier = Modifier.size(24.dp))
+                        if (on) {
+                            Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.website_selected), tint = Ims.Ink, modifier = Modifier.size(17.dp))
+                            }
+                        } else {
+                            Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDDE1DA), CircleShape))
+                        }
                     }
                 }
             }
@@ -218,18 +241,10 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
     }
 }
 
-/** A website company's initials in a round badge (lime when it is the picked one). */
+/** Green when a website of the company is running now, red when none is. */
 @Composable
-private fun SiteBadge(co: CompanyWebsite, on: Boolean, size: androidx.compose.ui.unit.Dp) {
-    val initials = co.companyName.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "?" }
-    Box(
-        Modifier.size(size).clip(CircleShape)
-            .background(if (on) Brush.linearGradient(listOf(Ims.LimeBright, Color(0xFF7CC51E))) else Brush.linearGradient(listOf(Color.White, Color.White)))
-            .border(1.dp, if (on) Color.White else Color(0xFFE3EAE4), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(initials, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.36f).sp, color = if (on) Color.White else Ims.Ink)
-    }
+private fun LiveDot(co: CompanyWebsite) {
+    Box(Modifier.size(7.dp).clip(CircleShape).background(if (co.sites.any { it.live }) Color(0xFF3CC46B) else Ims.Red))
 }
 
 /** Under the picker: the picked company's websites as small chips (domain + whether it is running). */
@@ -320,6 +335,8 @@ private fun SalesCard(co: CompanyWebsite, isPicked: Boolean) {
         BentoCard(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    CompanyLogo(co.companyName, co.logoUrl, 34.dp)
+                    Spacer(Modifier.width(10.dp))
                     Text(co.companyName, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (isPicked) {
                         StatusPill(stringResource(R.string.website_selected), PillTone.Lime, compact = true)

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.Photo
 import androidx.compose.foundation.layout.PaddingValues

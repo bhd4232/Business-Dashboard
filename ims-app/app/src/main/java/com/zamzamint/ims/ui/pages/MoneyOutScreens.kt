@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -386,9 +386,9 @@ private fun PayBackDialog(
                     sending = PayBack(due.target, amount, date, account ?: 0, method.orEmpty(), reference, note)
                 },
                 enabled = !busy && !reading && ok,
-            ) { Text(stringResource(R.string.capital_pay_back), color = Ims.Ink) }
+            ) { Text(stringResource(R.string.capital_pay_back)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -535,8 +535,8 @@ private fun CompleteDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (Str
                 Muted(stringResource(R.string.batch_record_note))
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(reference, date) }, enabled = !busy && ok) { Text(stringResource(R.string.batch_record_paid), color = Ims.Ink) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        confirmButton = { TextButton(onClick = { onConfirm(reference, date) }, enabled = !busy && ok) { Text(stringResource(R.string.batch_record_paid)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }

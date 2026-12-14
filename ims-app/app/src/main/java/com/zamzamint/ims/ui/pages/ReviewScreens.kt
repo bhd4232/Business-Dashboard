@@ -1,7 +1,6 @@
 package com.zamzamint.ims.ui.pages
 
 import android.graphics.BitmapFactory
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.RadioButton
@@ -32,7 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,9 +104,10 @@ internal fun rememberActions() = remember { Actions() }
 internal fun ActionErrorDialog(actions: Actions) {
     actions.error?.let { e ->
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = { actions.error = null },
             text = { Text(errorText(e)) },
-            confirmButton = { TextButton(onClick = { actions.error = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
+            confirmButton = { TextButton(onClick = { actions.error = null }) { Text(stringResource(R.string.back)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -124,7 +124,7 @@ internal fun runner(actions: Actions, onDone: () -> Unit): (suspend () -> String
             scope.launch {
                 runCatching { block() }
                     .onSuccess { message ->
-                        Toast.makeText(context, message?.takeIf { it.isNotBlank() } ?: doneText, Toast.LENGTH_SHORT).show()
+                        com.zamzamint.ims.ui.components.AppToast.show(message?.takeIf { it.isNotBlank() } ?: doneText)
                         onDone()
                     }
                     .onFailure { actions.error = it }
@@ -140,8 +140,8 @@ internal fun ConfirmDialog(title: String, text: String, confirmText: String, bus
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = !busy) { Text(confirmText, color = Ims.Ink) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = !busy) { Text(confirmText) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -162,6 +162,7 @@ internal fun TextDialog(
     var text by remember { mutableStateOf("") }
     val tooShort = text.trim().length < minLength
     AlertDialog(
+        tone = if (danger) com.zamzamint.ims.ui.components.DialogTone.Danger else com.zamzamint.ims.ui.components.DialogTone.Plain,
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
         text = {
@@ -173,9 +174,9 @@ internal fun TextDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(text) }, enabled = !busy && !tooShort) { Text(confirmText, color = if (danger) Ims.Red else Ims.Ink) }
+            TextButton(onClick = { onConfirm(text) }, enabled = !busy && !tooShort, danger = danger) { Text(confirmText) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -564,10 +565,10 @@ private fun LossDialog(outcomes: List<com.zamzamint.ims.data.Choice>, busy: Bool
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(outcome.orEmpty(), reason) }, enabled = !busy && outcome != null && reason.isNotBlank()) {
-                Text(stringResource(R.string.proposal_accept), color = Ims.Ink)
+                Text(stringResource(R.string.proposal_accept))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -592,8 +593,8 @@ private fun ByHandDialog(currency: String, busy: Boolean, onDismiss: () -> Unit,
                 Text(stringResource(R.string.proposal_draft_note), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(amount) }, enabled = !busy && ok) { Text(stringResource(R.string.confirm), color = Ims.Ink) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        confirmButton = { TextButton(onClick = { onConfirm(amount) }, enabled = !busy && ok) { Text(stringResource(R.string.confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }

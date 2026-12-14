@@ -4,5 +4,23 @@
         <item name="android:windowBackground">@color/ims_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- The calendar and other system pop-ups in the app's colours (owner 2026-12-14). -->
+        <item name="android:datePickerDialogTheme">@style/Theme.ZamZamIMS.Dialog</item>
+        <item name="android:alertDialogTheme">@style/Theme.ZamZamIMS.Dialog</item>
+    </style>
+
+    <style name="Theme.ZamZamIMS.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/ims_lime_deep</item>
+        <item name="android:colorPrimary">@color/ims_ink</item>
+        <item name="android:colorControlActivated">@color/ims_lime_deep</item>
+        <item name="android:textColorPrimary">@color/ims_ink</item>
+        <item name="android:windowBackground">@drawable/dialog_round</item>
+        <item name="android:buttonBarButtonStyle">@style/Theme.ZamZamIMS.DialogButton</item>
+    </style>
+
+    <style name="Theme.ZamZamIMS.DialogButton" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textColor">@color/ims_ink</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 </resources>

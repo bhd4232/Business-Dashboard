@@ -3,7 +3,6 @@ package com.zamzamint.ims.ui.manager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -26,14 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -176,7 +175,7 @@ internal fun MgrTip(text: String) {
             shape = RoundedCornerShape(28.dp),
             title = { Text(stringResource(R.string.info_tip_title), style = staffText(17.sp, FontWeight.SemiBold)) },
             text = { Text(text, style = staffText(14.sp)) },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok), color = Staff.Ink) } },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok)) } },
         )
     }
 }
@@ -345,8 +344,7 @@ internal fun <T> MgrPickerDialog(title: String, options: List<T>, labelOf: (T) -
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.mgr_close), color = Staff.Ink) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.mgr_close)) } },
     )
 }
 
@@ -367,6 +365,8 @@ internal fun MgrDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
+        showClose = false,
+        tone = if (danger) com.zamzamint.ims.ui.components.DialogTone.Danger else com.zamzamint.ims.ui.components.DialogTone.Plain,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = staffText(18.sp, FontWeight.SemiBold), modifier = Modifier.weight(1f))
@@ -383,7 +383,7 @@ internal fun MgrDialog(
             if (busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp)
             else StaffActionPill(saveLabel, if (danger) Tint.Rose else Tint.Lime, strong = !danger, enabled = canSave, onClick = onSave)
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.mgr_close), color = Staff.Ink) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.mgr_close)) } },
     )
 }
 
@@ -423,7 +423,7 @@ internal fun rememberMgrAction(onSignedOut: () -> Unit): MgrAction {
 @Composable
 internal fun rememberToast(): (String?) -> Unit {
     val context = LocalContext.current
-    return remember { { text: String? -> if (!text.isNullOrBlank()) Toast.makeText(context, text, Toast.LENGTH_SHORT).show() } }
+    return remember { { text: String? -> if (!text.isNullOrBlank()) com.zamzamint.ims.ui.components.AppToast.show(text) } }
 }
 
 /** Opens a PDF the server made, or hands it to the Android share sheet (WhatsApp, e-mail…). */
@@ -457,7 +457,7 @@ internal fun rememberMgrPdf(onSignedOut: () -> Unit): MgrPdf {
                     try {
                         context.startActivity(intentFor(file, uri, mime))
                     } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                        com.zamzamint.ims.ui.components.AppToast.info(noApp)
                     }
                 }
                 .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
@@ -483,10 +483,11 @@ internal fun rememberMgrPdf(onSignedOut: () -> Unit): MgrPdf {
 internal fun MgrPdfError(pdf: MgrPdf) {
     pdf.error()?.let { err ->
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = pdf.clearError,
             containerColor = Color.White,
             text = { Text(errorText(err), style = staffText(14.sp)) },
-            confirmButton = { TextButton(onClick = pdf.clearError) { Text(stringResource(android.R.string.ok), color = Staff.Ink) } },
+            confirmButton = { TextButton(onClick = pdf.clearError) { Text(stringResource(android.R.string.ok)) } },
         )
     }
 }

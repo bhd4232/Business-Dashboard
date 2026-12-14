@@ -2,7 +2,6 @@ package com.zamzamint.ims.ui.staff
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,10 +44,10 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Warehouse
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -118,10 +117,10 @@ private class ActionRunner(
         setBusy(true)
         scope.launch {
             runCatching { action() }
-                .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); onDone() }
+                .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); onDone() }
                 .onFailure { e ->
                     if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut()
-                    else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+                    else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e))
                 }
             setBusy(false)
         }
@@ -568,7 +567,7 @@ private fun StaffComposeDialog(
                 }
             }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action), color = Staff.Ink) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) } },
     )
 }
 
@@ -807,7 +806,7 @@ private fun StaffAdjustDialog(
                 }
             }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action), color = Staff.Ink) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) } },
     )
 }
 
@@ -861,7 +860,7 @@ private fun StaffTransferDialog(
                 }
             }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action), color = Staff.Ink) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) } },
     )
 }
 

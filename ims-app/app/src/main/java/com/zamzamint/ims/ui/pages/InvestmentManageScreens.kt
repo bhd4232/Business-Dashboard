@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,13 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -202,7 +201,7 @@ fun InvestorsHubScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -358,7 +357,7 @@ fun InvestorFullScreen(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun InvestorPapersSheet(name: String, docs: List<DocumentRow>, opener: DocumentOpener, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ims.Surface) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ims.Surface, shape = com.zamzamint.ims.ui.components.ImsSheetShape, dragHandle = { com.zamzamint.ims.ui.components.ImsSheetHandle() }) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -654,7 +653,7 @@ internal fun rememberDocumentOpener(download: suspend (DocumentRow) -> File): Do
                             val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
                             val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
                             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(context, noApp, Toast.LENGTH_LONG).show() }
+                            try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { com.zamzamint.ims.ui.components.AppToast.info(noApp) }
                         }
                         .onFailure { error = it }
                     opening = null
@@ -665,6 +664,7 @@ internal fun rememberDocumentOpener(download: suspend (DocumentRow) -> File): Do
         ErrorDialog = {
             error?.let { e ->
                 AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
                     onDismissRequest = { error = null },
                     text = { Text(errorText(e)) },
                     confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(android.R.string.ok)) } },

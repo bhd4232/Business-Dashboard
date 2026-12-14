@@ -44,12 +44,12 @@ import androidx.compose.material.icons.rounded.FormatItalic
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.FormatUnderlined
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -193,8 +193,8 @@ fun RichMailEditor(state: RichEditorState, hint: String, modifier: Modifier = Mo
             onDismissRequest = { askLink = false },
             title = { Text(stringResource(R.string.email_link_title)) },
             text = { OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.email_link_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(enabled = url.isNotBlank(), onClick = { state.link(url.trim()); askLink = false }) { Text(stringResource(R.string.save), color = Ims.Ink) } },
-            dismissButton = { TextButton(onClick = { askLink = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+            confirmButton = { TextButton(enabled = url.isNotBlank(), onClick = { state.link(url.trim()); askLink = false }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { askLink = false }) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }

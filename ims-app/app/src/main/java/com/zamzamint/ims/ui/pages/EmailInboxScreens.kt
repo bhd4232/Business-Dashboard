@@ -867,7 +867,7 @@ private fun SaveToImportDialog(
         "other" to stringResource(R.string.wh_paper_other),
     )
 
-    androidx.compose.material3.AlertDialog(
+    com.zamzamint.ims.ui.components.ImsAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.mail_save_to_import)) },
         text = {
@@ -899,14 +899,14 @@ private fun SaveToImportDialog(
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(enabled = !busy && picked != null, onClick = {
-                val row = picked ?: return@TextButton
+            com.zamzamint.ims.ui.components.ImsTextButton(enabled = !busy && picked != null, onClick = {
+                val row = picked ?: return@ImsTextButton
                 busy = true
                 error = null
                 scope.launch {
                     runCatching { onSave(companyId, row.id, file.id, kind) }
                         .onSuccess {
-                            android.widget.Toast.makeText(context, context.getString(R.string.mail_saved_to_import, row.purchaseNumber), android.widget.Toast.LENGTH_LONG).show()
+                            com.zamzamint.ims.ui.components.AppToast.show(context.getString(R.string.mail_saved_to_import, row.purchaseNumber), long = true)
                             onDismiss()
                         }
                         .onFailure { if ((it as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = it }
@@ -914,6 +914,6 @@ private fun SaveToImportDialog(
                 }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { androidx.compose.material3.TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { com.zamzamint.ims.ui.components.ImsTextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

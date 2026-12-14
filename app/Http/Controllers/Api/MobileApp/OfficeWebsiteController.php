@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\MobileAppStaffAccess;
 use App\Services\ReportService;
+use App\Support\CompanyMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -34,6 +35,12 @@ use Throwable;
  * switched on is also asked over the internet whether it answers. `reachable`
  * is true / false (false too when it has no address), or null when the site is
  * switched off; the answer is kept for five minutes so the page stays fast.
+ *
+ * Logo (owner 2026-12-14): the website switch shows each company's own
+ * logo, the one already kept in the ERP — Companies → the company →
+ * "Branding and Contact" — so it is set once and stays. A company without
+ * one there falls back to its storefront's logo (Storefront Settings), and
+ * with neither the app shows the company's initials.
  *
  * Who may open it: the same people who may open Storefront Settings on the web
  * (User::canManageSettings()). Orders come from ReportService: website orders are
@@ -68,6 +75,7 @@ class OfficeWebsiteController extends Controller
                 return [
                     'company_id' => (int) $company->getKey(),
                     'company_name' => (string) $company->name,
+                    'logo_url' => self::logoUrl($company),
                     'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
                     'sites' => array_map(fn (array $site): array => $site + ['reachable' => $this->reachable($site)], self::sitesOf($company)),
                     'orders_today' => (int) (clone $today)->count(),
@@ -105,6 +113,25 @@ class OfficeWebsiteController extends Controller
         }
 
         return $sites;
+    }
+
+    /**
+     * The company's logo as a full address the phone can fetch: the ERP's
+     * company logo first, else the main storefront's logo, else null.
+     */
+    public static function logoUrl(Company $company): ?string
+    {
+        $url = filled($company->logo) ? CompanyMedia::filamentPublicUrl($company->logo, $company) : null;
+
+        if (blank($url) && Schema::hasTable('storefront_settings')) {
+            $site = StorefrontSetting::primaryFor((int) $company->getKey());
+
+            if ($site && filled($site->logo)) {
+                $url = CompanyMedia::filamentPublicUrl($site->logo, $site);
+            }
+        }
+
+        return filled($url) ? (string) $url : null;
     }
 
     /**

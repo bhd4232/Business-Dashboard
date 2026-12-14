@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-12-14 — IMS app: every pop-up in the app's look; white website switch with company logos (owner, Bangla)
+
+- **Reason:** the owner (Bangla, "a major job"): the pop-ups — error messages, "update / write your information" windows, small messages — look like plain default windows in every section (Warehouse, Purchasing, Stock, Investment …); make them much easier and friendly, in the app's theme. And on Website → "Website work" the company switch must be fully white and show each company's logo, from the logo the ERP already keeps per company.
+- **Branch:** `claude/dreamy-dijkstra-442lvz` (the session's branch).
+- **Changed (app):**
+  - New `ims-app/.../ui/components/ImsDialog.kt`: `ImsAlertDialog` (white 30 dp card, tone icon, ✕, big title, two equal pill buttons), `ImsTextButton` (pill in a dialog's button row, `danger = true` = soft red), `AppToast` + `AppToastHost`, `ImsSheetShape` / `ImsSheetHandle`.
+  - All 28 screen files with windows import `ImsAlertDialog as AlertDialog` and `ImsTextButton as TextButton` (79 windows); explicit text colours in the dialog buttons removed (the pill decides); red ones became `danger = true`. Error windows got `DialogTone.Error`, delete / sign-out / cancel-for-good windows `DialogTone.Danger`, the ⓘ windows `DialogTone.Info`. `MgrDialog` (Manager) and `TextDialog` follow `danger`; `StaffActionPill` draws the dialog pill inside a window.
+  - All 41 Android toasts → `AppToast` (success / info / error). Toasts that printed `e.message` (the program's internal error name) now print `errorText(context, e)`; `plainReason()` strips HTML from a server reason.
+  - Date picker / system pop-ups: `Theme.ZamZamIMS.Dialog` (`res/values/themes.xml`, `res/drawable/dialog_round.xml`, colour `ims_lime_deep`). Bottom sheets (Website, Warehouse, Investment) use the shared shape and handle.
+  - Website switch (`ui/pages/WebsiteScreens.kt`): white card, white sheet, `CompanyLogo` (new `ui/components/CompanyLogo.kt`, kept on the phone after the first fetch) instead of the initials badge; logo also on each sales card; ⓘ in the sheet says where the logo is set. `CompanyWebsite.logoUrl`. String `website_logo_info` (en + bn).
+- **Changed (server):** `OfficeWebsiteController` sends `logo_url` (company logo → primary storefront logo → null). Test added to `tests/Feature/Api/MobileAppOfficeWebsiteTest.php`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §12 (rules for windows, toasts, logos), `PROJECT_GUIDE.md`.
+- **Verification:**
+  - `./gradlew assembleDebug testDebugUnitTest` passes (Linux cloud session, Android SDK 36): every unit test, including the new `PlainReasonTest` (HTML out of server reasons) and `ApiJsonWebsiteLogoTest` (`logo_url`, older server without it).
+  - **Not run:** `php artisan test` — this container has PHP 8.3 and the project needs 8.4 (Composer stops on a PHP 8.4-only vendor file), and installing PHP 8.4 here was not allowed. `php -l` passes on the controller and the test. Run `php artisan test --filter=MobileAppOfficeWebsiteTest` and the full suite on a PHP 8.4 machine (or let CI run them) before merging to `main`.
+  - **Not checked on a phone:** no emulator here. Open a few windows (Warehouse → edit import, Stock adjust, an error, sign out) and Website → "Website work" → Change on the phone, and compare with `final-ceo-home-lime.webp`.
+- **Needs Bangla review:** `website_logo_info`.
+
+Commit status: committed and pushed on `claude/dreamy-dijkstra-442lvz` (not on `main`).
+
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 
 - **Reason:** the owner asked (Bangla) to list every branch not on `main` and push the finished ones.

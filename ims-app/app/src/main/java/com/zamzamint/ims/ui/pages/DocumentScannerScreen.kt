@@ -8,7 +8,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,7 +115,7 @@ fun DocumentScannerScreen(session: Session, onBack: () -> Unit) {
         {
             val activity = context.findHostActivity()
             if (activity == null) {
-                Toast.makeText(context, context.getString(R.string.scanner_unavailable), Toast.LENGTH_LONG).show()
+                com.zamzamint.ims.ui.components.AppToast.info(context.getString(R.string.scanner_unavailable))
             } else {
                 val options = GmsDocumentScannerOptions.Builder()
                     .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
@@ -126,7 +125,7 @@ fun DocumentScannerScreen(session: Session, onBack: () -> Unit) {
                     .build()
                 GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
                     .addOnSuccessListener { scanned.launch(IntentSenderRequest.Builder(it).build()) }
-                    .addOnFailureListener { Toast.makeText(context, context.getString(R.string.scanner_unavailable), Toast.LENGTH_LONG).show() }
+                    .addOnFailureListener { com.zamzamint.ims.ui.components.AppToast.info(context.getString(R.string.scanner_unavailable)) }
             }
         }
     }
@@ -144,7 +143,7 @@ fun DocumentScannerScreen(session: Session, onBack: () -> Unit) {
             val ok = runCatching {
                 context.contentResolver.openOutputStream(target)?.use { out -> File(path).inputStream().use { it.copyTo(out) } } != null
             }.getOrDefault(false)
-            Toast.makeText(context, context.getString(if (ok) R.string.scanner_saved else R.string.scanner_save_failed), Toast.LENGTH_SHORT).show()
+            com.zamzamint.ims.ui.components.AppToast.show(context.getString(if (ok) R.string.scanner_saved else R.string.scanner_save_failed), if (ok) com.zamzamint.ims.ui.components.ToastKind.Success else com.zamzamint.ims.ui.components.ToastKind.Error)
         }
     }
 
@@ -302,7 +301,7 @@ private fun shareNamedPdf(context: Context, path: String, fileName: String, targ
             else -> context.startActivity(chooser(send()))
         }
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, context.getString(R.string.scanner_no_app), Toast.LENGTH_LONG).show()
+        com.zamzamint.ims.ui.components.AppToast.info(context.getString(R.string.scanner_no_app))
     }
 }
 

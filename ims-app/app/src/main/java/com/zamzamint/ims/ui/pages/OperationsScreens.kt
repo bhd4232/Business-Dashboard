@@ -2,7 +2,6 @@ package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +29,7 @@ import com.zamzamint.ims.ui.components.BentoSummary
 import com.zamzamint.ims.ui.components.BentoStat
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -240,8 +239,8 @@ fun CourierScreen(
                                                     busy = true
                                                     scope.launch {
                                                         runCatching { onSync(b.companyId, b.id) }
-                                                            .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                            .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                         busy = false
                                                     }
                                                 })
@@ -334,8 +333,8 @@ fun CourierScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onCompleteReturn(r.companyId, r.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                     busy = false
                                                 }
                                             })
@@ -639,8 +638,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApproveReseller(r.companyId, r.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                     busy = false
                                                 }
                                             })
@@ -650,8 +649,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectReseller(r.companyId, r.id, "") }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                     busy = false
                                                 }
                                             })
@@ -693,8 +692,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onApprovePayout(p.companyId, p.id) }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                     busy = false
                                                 }
                                             })
@@ -704,8 +703,8 @@ fun ResellersScreen(
                                                 busy = true
                                                 scope.launch {
                                                     runCatching { onRejectPayout(p.companyId, p.id, "") }
-                                                        .onSuccess { msg -> Toast.makeText(context, msg ?: context.getString(R.string.ok_done), Toast.LENGTH_SHORT).show(); reload++ }
-                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else Toast.makeText(context, e.message ?: context.getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
+                                                        .onSuccess { msg -> com.zamzamint.ims.ui.components.AppToast.show(msg ?: context.getString(R.string.ok_done)); reload++ }
+                                                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else com.zamzamint.ims.ui.components.AppToast.error(com.zamzamint.ims.ui.auth.errorText(context, e)) }
                                                     busy = false
                                                 }
                                             })

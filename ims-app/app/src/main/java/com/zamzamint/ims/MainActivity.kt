@@ -22,9 +22,9 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -261,7 +261,13 @@ class MainActivity : ComponentActivity() {
         ImsPushService.createChannel(this)
         askNotificationPermission()
         PushRoute.take(intent)
-        setContent { ImsTheme { ImsApp() } }
+        setContent {
+            ImsTheme {
+                ImsApp()
+                // The app's own toast (ImsDialog.kt): a floating white pill above every page and window.
+                com.zamzamint.ims.ui.components.AppToastHost()
+            }
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -2284,11 +2290,12 @@ fun ImsApp() {
         }
         if (askingSignOut) {
             AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
                 onDismissRequest = { askingSignOut = false },
                 title = { Text(stringResource(R.string.sign_out_confirm_title)) },
                 text = { Text(stringResource(R.string.sign_out_confirm_body)) },
-                confirmButton = { TextButton(onClick = { askingSignOut = false; signOut() }) { Text(stringResource(R.string.sign_out), color = Ims.Red) } },
-                dismissButton = { TextButton(onClick = { askingSignOut = false }) { Text(stringResource(R.string.cancel), color = Ims.Ink) } },
+                confirmButton = { TextButton(danger = true, onClick = { askingSignOut = false; signOut() }) { Text(stringResource(R.string.sign_out)) } },
+                dismissButton = { TextButton(onClick = { askingSignOut = false }) { Text(stringResource(R.string.cancel)) } },
                 containerColor = Ims.Surface,
             )
         }

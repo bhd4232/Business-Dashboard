@@ -176,3 +176,16 @@
 - ছবি দুটোর prompt আর কোথায় রাখতে হবে: `IMAGE-PROMPTS.md` → "Sign-in পেজের দুটো ছবি"। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`, `AuthFrame(hero = …)`)।
 
 **CEO More (2026-12-11):** উপরে profile কার্ড (ছবি, নাম, পদ), তারপর ধূসর ছোট শিরোনামসহ তিনটা সাদা group কার্ড — Account (Manage profile, Password & security, Notifications), Preferences (Language switch, Companies, View), Other (App version, Sign out) — প্রতিটা সারিতে pastel icon, ডানে মান আর তীর। কোণে চুপচাপ "Switch to Staff view" আগের মতোই।
+
+## ১২. Pop-up, বার্তা আর ছোট উইন্ডো — সব এক লুকে (মালিক, 2026-12-14)
+
+> মালিক: ছোট pop-up বার্তাকেও গুরুত্ব দিয়ে ডিজাইন করতে হবে — শুধু একটা section না, প্রতিটা section-এ (Warehouse, Purchasing, Stock, Investment …)। খুব সহজ, বন্ধুসুলভ, থিম অনুযায়ী সুন্দর।
+
+- **সব উইন্ডো `ImsAlertDialog`** (`ui/components/ImsDialog.kt`): সাদা ৩০dp গোল কার্ড, পালকের মতো হালকা ছায়া, কোণে খুব হালকা lime আভা (investor-এ গোলাপি-কমলা পাপড়ি), ডানে গোল ✕, বড় পরিষ্কার শিরোনাম।
+- **উপরের গোল icon (`tone`)** বলে দেয় উইন্ডোটা কী নিয়ে: `Error` লাল, `Danger` (মুছে ফেলা / চিরতরে বাতিল) লাল সতর্কতা, `Info` (ⓘ) নীল, `Success` lime। সাধারণ ফর্মে icon নেই।
+- **নিচে দুইটা সমান বড় pill বোতাম** (৫০dp): প্রধান কাজ lime pill (investor-এ কালো pill, সাদা লেখা), বাতিল নরম ধূসর pill, মুছে ফেলার কাজ নরম লাল pill (`TextButton(danger = true)`)। বোতামের লেখায় নিজে রং দেবেন না, pill নিজেই রং ঠিক করে।
+- **ছোট বার্তা `AppToast`**: Android-এর ধূসর Toast নয়; নিচের বারের উপরে ভাসমান সাদা pill, বাঁয়ে রঙিন গোল icon (সবুজ টিক, নীল তথ্য, লাল ভুল)। `AppToast.show(...)` / `.info(...)` / `.error(...)`।
+- ভুলের বার্তা সবসময় সহজ ভাষায় (`errorText`), কখনো program-এর ভেতরের নাম বা HTML নয়।
+- Bottom sheet: সাদা, উপরে ৩২dp গোল, নরম ধূসর হাতল (`ImsSheetShape`, `ImsSheetHandle`)। ক্যালেন্ডারও একই সাদা গোল লুকে।
+- **নিয়ম:** screen-এ `androidx.compose.material3.AlertDialog` বা `android.widget.Toast` সরাসরি import করা যাবে না; `import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog` আর `… ImsTextButton as TextButton` ব্যবহার করুন।
+- **কোম্পানির লোগো (`CompanyLogo`)**: কোম্পানি বদলানোর জায়গায় নামের অক্ষরের বদলে কোম্পানির নিজের লোগো, ERP থেকে (Companies → Branding and Contact; না থাকলে storefront-এর লোগো, তাও না থাকলে নামের অক্ষর)। সাদা গোল-কোণা বাক্সে।

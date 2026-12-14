@@ -44,14 +44,14 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -591,7 +591,7 @@ fun InfoTip(text: String) {
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.fin_ok), color = Fin.Ink) } },
+            confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.fin_ok)) } },
             text = { Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp) },
             containerColor = Fin.White,
             shape = RoundedCornerShape(26.dp),

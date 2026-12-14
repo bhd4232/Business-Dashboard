@@ -1,7 +1,6 @@
 package com.zamzamint.ims.ui.pages
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,13 +36,13 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -205,7 +204,7 @@ private fun rememberActor(onSignedOut: () -> Unit, onDone: () -> Unit): Actor {
         scope.launch {
             runCatching { block() }
                 .onSuccess { message ->
-                    Toast.makeText(context, message?.takeIf { it.isNotBlank() } ?: doneText, Toast.LENGTH_SHORT).show()
+                    com.zamzamint.ims.ui.components.AppToast.show(message?.takeIf { it.isNotBlank() } ?: doneText)
                     onDone()
                 }
                 .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else actor.error = e }
@@ -225,9 +224,10 @@ private class Actor {
 private fun ActorError(actor: Actor) {
     actor.error?.let { e ->
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = { actor.error = null },
             text = { Text(errorText(e)) },
-            confirmButton = { TextButton(onClick = { actor.error = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
+            confirmButton = { TextButton(onClick = { actor.error = null }) { Text(stringResource(R.string.back)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -289,7 +289,7 @@ private fun leadTone(status: String) = when (status) {
 
 @Composable
 private fun DialogButtons(busy: Boolean, okText: String, okEnabled: Boolean = true, danger: Boolean = false, onOk: () -> Unit) =
-    TextButton(onClick = onOk, enabled = !busy && okEnabled) { Text(okText, color = if (danger) Ims.Red else Ims.Ink) }
+    TextButton(onClick = onOk, enabled = !busy && okEnabled, danger = danger) { Text(okText) }
 
 // ================================================================ leads
 
@@ -453,13 +453,14 @@ fun WebLeadScreen(
                     actor.go { logContact(WebContactRequest(channel, outcome, note.trim().ifBlank { null }, date.ifBlank { null })).message.also { contactOpen = false } }
                 }
             },
-            dismissButton = { TextButton(onClick = { contactOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { contactOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
     if (followOpen && lead != null) {
         var date by remember { mutableStateOf(lead.nextFollowUpAt?.take(10).orEmpty()) }
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
             onDismissRequest = { if (!actor.busy) followOpen = false },
             title = { Text(stringResource(R.string.web_follow_up)) },
             text = { FutureDateField(date, stringResource(R.string.web_next_follow_up)) { date = it } },
@@ -473,7 +474,7 @@ fun WebLeadScreen(
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { followOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { followOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -488,7 +489,7 @@ fun WebLeadScreen(
                     actor.go { setStatus(status).message.also { statusOpen = false } }
                 }
             },
-            dismissButton = { TextButton(onClick = { statusOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { statusOpen = false }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -564,7 +565,7 @@ fun WebFormsScreen(
                 }
             },
             confirmButton = { DialogButtons(actor.busy, stringResource(R.string.save), okEnabled = statuses.any { it.value == choice }) { actor.go { setStatus(f, choice, note).message.also { editing = null } } } },
-            dismissButton = { TextButton(onClick = { editing = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { editing = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -574,7 +575,7 @@ fun WebFormsScreen(
             title = { Text(stringResource(R.string.web_make_lead)) },
             text = { Text(stringResource(R.string.web_make_lead_q, f.name.ifBlank { f.phone.orEmpty() })) },
             confirmButton = { DialogButtons(actor.busy, stringResource(R.string.confirm)) { actor.go { convert(f).message.also { converting = null } } } },
-            dismissButton = { TextButton(onClick = { converting = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { converting = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -747,7 +748,7 @@ private fun StockRecordDialog(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onClose, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onClose, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -1066,14 +1067,14 @@ private fun ContentForm(
                     scope.launch {
                         val read = readPhotos(context, photos.toList())?.firstOrNull()
                         if (read == null) {
-                            Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                            com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         } else {
                             actor.go { picture(it0.long("company_id"), field, read).message.also { picking = null } }
                         }
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { picking = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { picking = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -1156,7 +1157,7 @@ private fun ArticleField(
                         uploadError = null
                         val read = readPhotos(context, photos.toList())?.firstOrNull()
                         if (read == null) {
-                            Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                            com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         } else {
                             runCatching { upload(read) }
                                 .onSuccess { url -> insert("![]($url)", lineStart = true); picking = false }
@@ -1166,7 +1167,7 @@ private fun ArticleField(
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { picking = false }, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { picking = false }, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -1177,6 +1178,7 @@ private fun ArticleField(
 private fun TypeNameDialog(name: String, actor: Actor, onClose: () -> Unit, onDelete: suspend (String) -> String?) {
     var typed by remember { mutableStateOf("") }
     AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
         onDismissRequest = { if (!actor.busy) onClose() },
         title = { Text(stringResource(R.string.web_delete)) },
         text = {
@@ -1188,7 +1190,7 @@ private fun TypeNameDialog(name: String, actor: Actor, onClose: () -> Unit, onDe
             }
         },
         confirmButton = { DialogButtons(actor.busy, stringResource(R.string.web_delete), okEnabled = typed.trim() == name.trim(), danger = true) { actor.go { onDelete(typed.trim()) } } },
-        dismissButton = { TextButton(onClick = onClose, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+        dismissButton = { TextButton(onClick = onClose, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
         containerColor = Ims.Surface,
     )
 }
@@ -1369,7 +1371,7 @@ fun WebSheetsScreen(
                     actor.go { val made = create(cid, WebNewSheetRequest(title.trim(), template, visibility)); adding = null; onOpen(made); null }
                 }
             },
-            dismissButton = { TextButton(onClick = { adding = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { adding = null }, enabled = !actor.busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }

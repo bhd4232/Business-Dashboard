@@ -2,7 +2,6 @@ package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,13 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -156,7 +155,7 @@ private fun WebProductForm(
         scope.launch {
             runCatching { block() }
                 .onSuccess { updated ->
-                    Toast.makeText(context, updated.message?.takeIf { it.isNotBlank() } ?: doneText, Toast.LENGTH_SHORT).show()
+                    com.zamzamint.ims.ui.components.AppToast.show(updated.message?.takeIf { it.isNotBlank() } ?: doneText)
                     onChanged(updated)
                     after()
                 }
@@ -285,12 +284,12 @@ private fun WebProductForm(
                 TextButton(onClick = {
                     scope.launch {
                         val read = readPhotos(context, photos.toList())?.firstOrNull()
-                        if (read == null) Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                        if (read == null) com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         else run({ gallery(read, null) }) { picking = false }
                     }
-                }, enabled = !busy && photos.isNotEmpty()) { Text(stringResource(R.string.save), color = Ims.Ink) }
+                }, enabled = !busy && photos.isNotEmpty()) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            dismissButton = { TextButton(onClick = { picking = false }, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }

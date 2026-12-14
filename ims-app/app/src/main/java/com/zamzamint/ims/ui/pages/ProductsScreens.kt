@@ -1,7 +1,6 @@
 package com.zamzamint.ims.ui.pages
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -26,7 +25,7 @@ import androidx.compose.material.icons.rounded.*
 import com.zamzamint.ims.ui.components.BentoSummary
 import com.zamzamint.ims.ui.components.BentoStat
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -418,7 +417,7 @@ fun CreateProductScreen(
                     scope.launch {
                         val read = if (photos.isEmpty()) emptyList() else readPhotos(context, photos.toList())
                         if (read == null) {
-                            Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                            com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                             busy = false
                             return@launch
                         }
@@ -538,7 +537,7 @@ private fun UploadProductPhotoDialog(
                 scope.launch {
                     val read = readPhotos(context, photos.toList())?.firstOrNull()
                     if (read == null) {
-                        Toast.makeText(context, unreadable, Toast.LENGTH_LONG).show()
+                        com.zamzamint.ims.ui.components.AppToast.info(unreadable)
                         busy = false
                         return@launch
                     }

@@ -17,10 +17,10 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,10 +141,11 @@ private fun DueReceive(session: Session, repo: Repository, companyId: Long, row:
     val o = options
     when {
         error != null -> AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = onDismiss,
             containerColor = Color.White,
             text = { Text(errorText(error!!), style = staffText(14.sp)) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok), color = Staff.Ink) } },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
         )
         o == null -> AlertDialog(
             onDismissRequest = onDismiss,

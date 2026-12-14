@@ -172,11 +172,12 @@ fun InfoTipButton(text: String, title: String? = null, size: Dp = 32.dp) {
     val open = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     GlassIconButton(Icons.Rounded.Info, stringResource(R.string.info_tip_title), { open.value = true }, size)
     if (open.value) {
-        androidx.compose.material3.AlertDialog(
+        com.zamzamint.ims.ui.components.ImsAlertDialog(
+            tone = DialogTone.Info,
             onDismissRequest = { open.value = false },
             title = { Text(title ?: stringResource(R.string.info_tip_title)) },
             text = { Text(text) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { open.value = false }) { Text(stringResource(android.R.string.ok)) } },
+            confirmButton = { com.zamzamint.ims.ui.components.ImsTextButton(onClick = { open.value = false }) { Text(stringResource(android.R.string.ok)) } },
         )
     }
 }

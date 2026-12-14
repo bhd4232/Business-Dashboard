@@ -5,7 +5,6 @@ import com.zamzamint.ims.ui.investor.LocalFinLook
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,13 +61,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Work
-import androidx.compose.material3.AlertDialog
+import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -367,7 +366,7 @@ fun OfficeWorkScreen(
         "support" -> onSupport()
         "payouts" -> onSettlements()
         "capital_returns" -> onCapital()
-        else -> Toast.makeText(context, webOnly, Toast.LENGTH_LONG).show()
+        else -> com.zamzamint.ims.ui.components.AppToast.info(webOnly)
     }
     // Which company tab is open; null = "All" (owner 2026-12-10).
     var tab by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -680,7 +679,7 @@ fun MoneyScreen(
         busy = true
         scope.launch {
             runCatching { block() }
-                .onSuccess { confirming = null; removing = null; reload++; Toast.makeText(context, doneText, Toast.LENGTH_SHORT).show() }
+                .onSuccess { confirming = null; removing = null; reload++; com.zamzamint.ims.ui.components.AppToast.show(doneText) }
                 .onFailure { error = it }
             busy = false
         }
@@ -718,8 +717,8 @@ fun MoneyScreen(
             onDismissRequest = { if (!busy) confirming = null },
             title = { Text(stringResource(R.string.money_received)) },
             text = { Text(stringResource(R.string.confirm_money_q, Money.full(m.amount, m.currency), m.investor)) },
-            confirmButton = { TextButton(onClick = { act { confirm(m) } }, enabled = !busy) { Text(stringResource(R.string.confirm), color = Ims.Ink) } },
-            dismissButton = { TextButton(onClick = { confirming = null }, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            confirmButton = { TextButton(onClick = { act { confirm(m) } }, enabled = !busy) { Text(stringResource(R.string.confirm)) } },
+            dismissButton = { TextButton(onClick = { confirming = null }, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -728,6 +727,7 @@ fun MoneyScreen(
         var reason by remember(m) { mutableStateOf("") }
         val tooShort = reason.trim().length < 5
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
             onDismissRequest = { if (!busy) removing = null },
             title = { Text(stringResource(R.string.remove)) },
             text = {
@@ -739,17 +739,18 @@ fun MoneyScreen(
                     if (reason.isNotEmpty() && tooShort) Text(stringResource(R.string.remove_reason_short), color = Ims.Red, style = MaterialTheme.typography.labelMedium)
                 }
             },
-            confirmButton = { TextButton(onClick = { act { remove(m, reason) } }, enabled = !busy && !tooShort) { Text(stringResource(R.string.remove), color = Ims.Red) } },
-            dismissButton = { TextButton(onClick = { removing = null }, enabled = !busy) { Text(stringResource(R.string.cancel), color = Ims.TextMuted) } },
+            confirmButton = { TextButton(danger = true, onClick = { act { remove(m, reason) } }, enabled = !busy && !tooShort) { Text(stringResource(R.string.remove)) } },
+            dismissButton = { TextButton(onClick = { removing = null }, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
             containerColor = Ims.Surface,
         )
     }
 
     error?.let { e ->
         AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Error,
             onDismissRequest = { error = null },
             text = { Text(errorText(e)) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.back), color = Ims.Ink) } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.back)) } },
             containerColor = Ims.Surface,
         )
     }
@@ -868,10 +869,10 @@ fun NotificationDialog(n: NotificationRow, onOpenPage: (() -> Unit)?, onDismiss:
             }
         },
         confirmButton = {
-            if (onOpenPage != null) TextButton(onClick = onOpenPage) { Text(stringResource(R.string.notif_open_page), color = Ims.Ink, fontWeight = FontWeight.Bold) }
-            else TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Ims.Ink) }
+            if (onOpenPage != null) TextButton(onClick = onOpenPage) { Text(stringResource(R.string.notif_open_page), fontWeight = FontWeight.Bold) }
+            else TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
-        dismissButton = if (onOpenPage != null) ({ TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Ims.TextMuted) } }) else null,
+        dismissButton = if (onOpenPage != null) ({ TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }) else null,
         containerColor = Ims.Surface,
     )
 }

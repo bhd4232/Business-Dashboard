@@ -3725,6 +3725,8 @@ data class WebsiteSite(
 data class CompanyWebsite(
     @SerialName("company_id") val companyId: Long,
     @SerialName("company_name") val companyName: String = "",
+    /** The company's logo from the ERP (owner 2026-12-14); null = none yet, the initials show. */
+    @SerialName("logo_url") val logoUrl: String? = null,
     val currency: String = "BDT",
     val sites: List<WebsiteSite> = emptyList(),
     @SerialName("orders_today") val ordersToday: Int = 0,

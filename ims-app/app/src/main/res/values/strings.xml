@@ -2184,4 +2184,5 @@
     <string name="scanner_save_failed">Could not save the PDF</string>
     <string name="scanner_no_app">No app on this phone can open this</string>
     <string name="scanner_unavailable">The scanner could not start on this phone. Update Google Play services and try again.</string>
+    <string name="website_logo_info">The logo is the company\'s own, from the ERP: Companies → the company → Branding and Contact. Add it there once and it shows here every time. A company without a logo shows its initials.</string>
 </resources>
