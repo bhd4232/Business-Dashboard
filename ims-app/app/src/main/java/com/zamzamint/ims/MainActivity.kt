@@ -13,10 +13,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
@@ -72,6 +68,8 @@ import com.zamzamint.ims.ui.auth.LoginScreen
 import com.zamzamint.ims.ui.components.GlassBarHeight
 import com.zamzamint.ims.ui.components.GlassBottomBar
 import com.zamzamint.ims.ui.components.LocalCeoLook
+import com.zamzamint.ims.ui.components.CeoLine
+import com.zamzamint.ims.ui.components.CeoNavBar
 import com.zamzamint.ims.ui.components.GlassTab
 import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LocalBarSpace
@@ -461,11 +459,12 @@ private object LiveSession {
     var officeMode: OfficeMode = OfficeMode.Owner
 }
 
+// Executive Command Center: the CEO line icons for its round-button bar (CeoNavBar, owner 2026-12-14).
 private val ownerTabs = listOf(
-    Tab(Routes.Ceo, R.string.nav_home, Icons.Rounded.Home),
-    Tab(Routes.OfficeWork, R.string.nav_approvals, Icons.Rounded.Checklist),
-    Tab(Routes.Notifications, R.string.nav_notifications, Icons.Rounded.Notifications),
-    Tab(Routes.More, R.string.nav_more, Icons.Rounded.Menu),
+    Tab(Routes.Ceo, R.string.nav_home, CeoLine.NavHome),
+    Tab(Routes.OfficeWork, R.string.nav_approvals, CeoLine.NavApprovals),
+    Tab(Routes.Notifications, R.string.nav_notifications, CeoLine.NavNotifications),
+    Tab(Routes.More, R.string.nav_more, CeoLine.NavMore),
 )
 
 // Staff side: line icons for the pill navbar (owner 2026-12-08, staff-design/STAFF-DESIGN-PLAN.md).
@@ -2301,6 +2300,9 @@ fun ImsApp() {
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, when (it.route) { Routes.OfficeWork -> pending; Routes.Notifications -> unread; else -> 0 }) }
             if (staffLook) {
                 StaffPillNav(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
+            } else if (ceoLook) {
+                // Executive Command Center (owner 2026-12-14): round buttons, the dark circle slides to the active tab.
+                CeoNavBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
             } else {
                 GlassBottomBar(glassTabs, route, { nav.goTab(it, tabs.first().route) }, Modifier.align(Alignment.BottomCenter))
             }
