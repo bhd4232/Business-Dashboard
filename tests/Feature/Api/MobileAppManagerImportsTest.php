@@ -291,6 +291,35 @@ class MobileAppManagerImportsTest extends TestCase
 
     // ---- LC files -------------------------------------------------------------
 
+    public function test_the_manager_portal_saves_pi_details_and_makes_the_word_pi_and_the_bank_letter(): void
+    {
+        $id = $this->company->id;
+        $purchase = $this->in($this->company, fn (): Purchase => $this->purchase([['Knitting machine', 2, 100]]));
+        $base = "/api/v1/app/office/trade/imports/{$id}/{$purchase->id}";
+        $item = $purchase->items()->first();
+
+        $this->postJson("{$base}/pi-details", [
+            'pi_number' => 'HL-2026-07', 'pi_date' => '2026-12-12', 'freight_usd' => 100,
+            'items' => [['id' => $item->id, 'fob_unit_price_usd' => 450, 'hs_code' => '84471200']],
+        ], $this->headers)->assertOk()
+            ->assertJsonPath('message', __('PI details saved.'))
+            ->assertJsonPath('pi_number', 'HL-2026-07')
+            ->assertJsonPath('bank_letter.ready', true)
+            ->assertJsonPath('bank_letter.amount_usd', '1000.00')
+            ->assertJsonCount(2, 'bank_letter.banks')
+            ->assertJsonStructure(['paper_kinds', 'email_drafts' => ['pi', 'bank_letter_lc', 'bank_letter_tt']]);
+
+        $docx = $this->get("{$base}/documents/pi?format=docx", $this->headers)->assertOk();
+        $this->assertStringContainsString('wordprocessingml', (string) $docx->headers->get('Content-Type'));
+
+        $letter = ['route' => 'lc', 'bank' => 'ncc', 'bank_address' => "Gulshan Br.\nDhaka.", 'margin_percent' => 20, 'account_number' => '0123456789', 'remember' => true];
+        $pdf = $this->post("{$base}/bank-letter", $letter, $this->headers)->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
+        $this->post("{$base}/bank-letter", [...$letter, 'format' => 'docx'], $this->headers)->assertOk();
+        $this->postJson("{$base}/bank-letter", [...$letter, 'bank' => 'custom'], $this->headers)->assertStatus(422);
+        $this->assertSame('NCC Bank Ltd', $purchase->fresh()->bank_letter['bank_name']);
+    }
+
     public function test_lc_file_form_view_papers_scans_and_serials_follow_the_web(): void
     {
         $id = $this->company->id;

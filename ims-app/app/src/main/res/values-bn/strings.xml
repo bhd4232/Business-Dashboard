@@ -2070,9 +2070,8 @@
     <string name="wh_bank_letter_bank">ব্যাংক</string>
     <string name="wh_bank_ncc">এনসিসি ব্যাংক</string>
     <string name="wh_bank_al_arafah">আল-আরাফাহ ব্যাংক</string>
-    <string name="wh_bank_custom">অন্য ব্যাংক</string>
-    <string name="wh_bank_name">ব্যাংকের নাম</string>
     <string name="wh_bank_branch">শাখা ও ঠিকানা</string>
+    <string name="wh_bank_remember">এই শাখা, অ্যাকাউন্ট ও মার্জিন পরের চিঠির জন্য মনে রাখুন</string>
     <string name="wh_letter_date">চিঠির তারিখ</string>
     <string name="wh_letter_goods">মালের নাম (বিষয়ে যাবে)</string>
     <string name="wh_account_name">আমাদের হিসাবের নাম</string>
@@ -2084,7 +2083,7 @@
     <string name="wh_letter_shipment_from">কোথা থেকে শিপমেন্ট</string>
     <string name="wh_letter_part_shipment">আংশিক শিপমেন্ট</string>
     <string name="wh_letter_transshipment">ট্রান্সশিপমেন্ট</string>
-    <string name="wh_letter_need_bank">ব্যাংকের নাম লিখুন (LC হলে মার্জিন %-ও)।</string>
+    <string name="wh_letter_need_bank">শাখার নাম লিখুন (LC হলে মার্জিন %-ও)।</string>
     <string name="wh_done">শেষ</string>
     <!-- Document Scanner (owner 2026-12-13) -->
     <string name="scanner_title">ডকুমেন্ট স্ক্যানার</string>

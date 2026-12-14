@@ -353,6 +353,8 @@ Route::prefix('v1/app')
                 Route::post('imports/{company}/{purchase}/logistics', [MobileAppOfficeTradeImportController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
                 Route::post('imports/{company}/{purchase}/transport-mode', [MobileAppOfficeTradeImportController::class, 'importTransportMode'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
                 Route::post('imports/{company}/{purchase}/payment-terms', [MobileAppOfficeTradeImportController::class, 'importPaymentTerms'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/pi-details', [MobileAppOfficeTradeImportController::class, 'importPiDetails'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+                Route::post('imports/{company}/{purchase}/bank-letter', [MobileAppOfficeTradeImportController::class, 'importBankLetter'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
                 Route::post('imports/{company}/{purchase}/attachments', [MobileAppOfficeTradeImportController::class, 'importPaperUpload'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
                 Route::get('imports/{company}/{purchase}/attachments/{attachment}', [MobileAppOfficeTradeImportController::class, 'importPaper'])->whereNumber(['company', 'purchase', 'attachment']);
                 Route::get('imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeTradeImportController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl'])->middleware('throttle:60,1');

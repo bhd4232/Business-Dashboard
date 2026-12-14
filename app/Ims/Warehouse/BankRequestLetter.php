@@ -21,16 +21,17 @@ use PhpOffice\PhpWord\Shared\Converter;
  * The letter to the bank made from an import's PI (owner 2026-12-13): "Request for Opening
  * Letter of Credit" when the import is paid by LC, "Request for Processing TT Payment" when it
  * is paid by TT. Wording as in the owner's two sample letters (Al-Arafah Islami Bank, 16 323 USD).
- * The bank is chosen when the letter is made: NCC Bank, Al-Arafah Islami Bank, or any other bank
- * typed by hand. Printed on the company's letterhead, as PDF or Word (.docx). The choices are
- * kept on the purchase (`purchases.bank_letter`), and a new letter to the same bank starts with
- * the branch, account and margin used last time in this company.
+ * The bank is one of two (owner 2026-12-14): NCC Bank or Al-Arafah Islami Bank — no other bank.
+ * The branch (address) is typed by hand, and a "Remember" tick keeps that branch, account and
+ * margin for the next letter to the same bank in this company. Printed on the company's
+ * letterhead, as PDF or Word (.docx). The choices are kept on the purchase
+ * (`purchases.bank_letter`).
  */
 class BankRequestLetter
 {
     public const ROUTES = ['lc', 'tt'];
 
-    /** The two banks the owner named; "custom" is any other bank typed by hand. */
+    /** The only two banks (owner 2026-12-14). The branch is typed by hand. */
     public const BANKS = [
         'ncc' => ['name' => 'NCC Bank Ltd', 'address' => ''],
         'al_arafah' => ['name' => 'Al-Arafah Islami Bank Ltd', 'address' => "New Elephant Road Br.\nDhaka."],
@@ -48,8 +49,9 @@ class BankRequestLetter
     {
         return [
             'route' => ['required', 'string', Rule::in(self::ROUTES)],
-            'bank' => ['required', 'string', Rule::in([...array_keys(self::BANKS), 'custom'])],
-            'bank_name' => ['required', 'string', 'max:150'],
+            'bank' => ['required', 'string', Rule::in(array_keys(self::BANKS))],
+            'bank_name' => ['nullable', 'string', 'max:150'],
+            'remember' => ['nullable', 'boolean'],
             'bank_address' => ['nullable', 'string', 'max:300'],
             'recipient' => ['nullable', 'string', 'max:150'],
             'letter_date' => ['nullable', 'date'],
@@ -79,16 +81,17 @@ class BankRequestLetter
         $amount = round($purchase->cfrTotalUsd(), 2);
 
         $banks = [];
-        foreach ([...array_keys(self::BANKS), 'custom'] as $key) {
+        foreach (array_keys(self::BANKS) as $key) {
             $last = $this->lastFor($purchase, $key);
             $banks[] = [
                 'key' => $key,
-                'name' => $last['bank_name'] ?? (self::BANKS[$key]['name'] ?? ''),
+                'name' => self::BANKS[$key]['name'],
                 'address' => $last['bank_address'] ?? (self::BANKS[$key]['address'] ?? ''),
                 'recipient' => $last['recipient'] ?? 'The Senior Vice President',
                 'account_name' => $last['account_name'] ?? ($purchase->company?->name ?? ''),
                 'account_number' => $last['account_number'] ?? '',
                 'margin_percent' => isset($last['margin_percent']) ? (string) $last['margin_percent'] : '',
+                'remembered' => $last !== [],
             ];
         }
 
@@ -97,10 +100,12 @@ class BankRequestLetter
             'banks' => $banks,
             'amount_usd' => number_format($amount, 2, '.', ''),
             'ready' => $amount > 0,
+            'made' => $saved !== [],
             'missing_reason' => $amount > 0 ? null : __('Add the USD price of each item first (PI details).'),
             // This purchase's own last letter first, else what the PI says.
             'defaults' => [
-                'bank' => $saved['bank'] ?? 'al_arafah',
+                'bank' => isset(self::BANKS[$saved['bank'] ?? '']) ? $saved['bank'] : 'al_arafah',
+                'remember' => (bool) ($saved['remember'] ?? true),
                 'letter_date' => now()->toDateString(),
                 'goods' => ($saved['goods'] ?? null) ?: $this->defaultGoods($purchase),
                 'hs_codes' => ($saved['hs_codes'] ?? null) ?: $this->defaultHsCodes($purchase),
@@ -138,6 +143,9 @@ class BankRequestLetter
         $clean = collect($data)->only(array_keys($this->rules()))
             ->map(fn ($v) => is_string($v) ? trim($v) : $v)
             ->all();
+        // The bank's own name is fixed; only the branch is typed.
+        $clean['bank_name'] = self::BANKS[$clean['bank']]['name'];
+        $clean['remember'] = (bool) ($clean['remember'] ?? true);
         $purchase->forceFill(['bank_letter' => $clean])->saveQuietly();
 
         $letter = $this->content($purchase, $clean);
@@ -348,7 +356,10 @@ class BankRequestLetter
         return is_file($path) && @getimagesize($path) !== false ? $path : null;
     }
 
-    /** The last letter this company made to that bank (from any purchase). */
+    /**
+     * This purchase's own letter to that bank, else the last one in this company that was made
+     * with "Remember" ticked (letters from before the tick existed count as remembered).
+     */
     protected function lastFor(Purchase $purchase, string $bank): array
     {
         $own = (array) ($purchase->bank_letter ?? []);
@@ -365,7 +376,7 @@ class BankRequestLetter
 
         foreach ($rows as $row) {
             $row = is_array($row) ? $row : (array) json_decode((string) $row, true);
-            if (($row['bank'] ?? null) === $bank) {
+            if (($row['bank'] ?? null) === $bank && ($row['remember'] ?? true)) {
                 return $row;
             }
         }

@@ -10783,5 +10783,6 @@
     "This does not look like an LC copy (no \"Documentary Credit\", \"Letter of Credit\" or MT700 on it). Please upload the bank's LC copy.": "This does not look like an LC copy (no \"Documentary Credit\", \"Letter of Credit\" or MT700 on it). Please upload the bank's LC copy.",
     "Upload the bank's LC or TT copy first. The goods leave the factory only after it is saved.": "Upload the bank's LC or TT copy first. The goods leave the factory only after it is saved.",
     "Write the LC margin %.": "Write the LC margin %.",
-    "supplier :name": "supplier :name"
+    "supplier :name": "supplier :name",
+    "Use \"Upload paper\" and choose \"LC copy from the bank\" or \"TT / swift copy\".": "Use \"Upload paper\" and choose \"LC copy from the bank\" or \"TT / swift copy\"."
 }

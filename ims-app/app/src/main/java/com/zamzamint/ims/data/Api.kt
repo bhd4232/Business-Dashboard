@@ -2650,7 +2650,14 @@ interface ImsApi {
 
     @Streaming
     @GET("api/v1/app/office/trade/imports/{company}/{id}/documents/{type}")
-    suspend fun tradeImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String): Response<ResponseBody>
+    suspend fun tradeImportDocument(@Path("company") company: Long, @Path("id") id: Long, @Path("type") type: String, @Query("format") format: String? = null): Response<ResponseBody>
+
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/pi-details")
+    suspend fun tradeImportPiDetails(@Path("company") company: Long, @Path("id") id: Long, @Body body: PiDetailsRequest): JsonObject
+
+    @Streaming
+    @POST("api/v1/app/office/trade/imports/{company}/{id}/bank-letter")
+    suspend fun tradeImportBankLetter(@Path("company") company: Long, @Path("id") id: Long, @Body body: BankLetterRequest): Response<ResponseBody>
 
     @GET("api/v1/app/office/trade/lc-files")
     suspend fun tradeLcFiles(@Query("company") companyId: Long?, @Query("stage") stage: String?, @Query("q") q: String?, @Query("page") page: Int): TradeLcList
@@ -4136,11 +4143,13 @@ data class BankLetterBank(
     @SerialName("account_name") val accountName: String = "",
     @SerialName("account_number") val accountNumber: String = "",
     @SerialName("margin_percent") val marginPercent: String = "",
+    val remembered: Boolean = false,
 )
 
 @Serializable
 data class BankLetterDefaults(
     val bank: String = "al_arafah",
+    val remember: Boolean = true,
     @SerialName("letter_date") val letterDate: String = "",
     val goods: String = "",
     @SerialName("hs_codes") val hsCodes: String = "",
@@ -4156,6 +4165,7 @@ data class BankLetterInfo(
     val banks: List<BankLetterBank> = emptyList(),
     @SerialName("amount_usd") val amountUsd: String = "0.00",
     val ready: Boolean = false,
+    val made: Boolean = false,
     @SerialName("missing_reason") val missingReason: String? = null,
     val defaults: BankLetterDefaults = BankLetterDefaults(),
 )
@@ -4164,7 +4174,7 @@ data class BankLetterInfo(
 data class BankLetterRequest(
     val route: String,
     val bank: String,
-    @SerialName("bank_name") val bankName: String,
+    @SerialName("bank_name") val bankName: String? = null,
     @SerialName("bank_address") val bankAddress: String? = null,
     val recipient: String? = null,
     @SerialName("letter_date") val letterDate: String? = null,
@@ -4178,6 +4188,7 @@ data class BankLetterRequest(
     @SerialName("part_shipment") val partShipment: String? = null,
     val transshipment: String? = null,
     val format: String = "pdf",
+    val remember: Boolean = true,
 )
 
 @Serializable

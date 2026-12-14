@@ -97,20 +97,34 @@ class MobileAppImportPapersTest extends TestCase
         $this->assertStringContainsString('0161020028833', $text);
         $this->assertStringContainsString('US Dollars Sixteen Thousand Three Hundred Twenty Three Only', $this->docxText($this->post("{$base}/bank-letter", [...$lc, 'format' => 'docx'], $h)->assertOk()->getContent()));
 
-        // TT to a bank typed by hand, as Word.
-        $tt = [...$lc, 'route' => 'tt', 'bank' => 'custom', 'bank_name' => 'Sample Bank PLC', 'bank_address' => 'Motijheel Br.', 'goods' => 'Stove Parts/Various items', 'format' => 'docx'];
+        // Only NCC and Al-Arafah; no other bank.
+        $this->postJson("{$base}/bank-letter", [...$lc, 'bank' => 'custom', 'bank_name' => 'Sample Bank PLC'], $h)->assertStatus(422);
+        $this->getJson($base, $h)->assertOk()->assertJsonCount(2, 'bank_letter.banks');
+
+        // TT to NCC with a branch typed by hand, as Word. The bank's name cannot be changed.
+        $tt = [...$lc, 'route' => 'tt', 'bank' => 'ncc', 'bank_name' => 'Sample Bank PLC', 'bank_address' => "Motijheel Br.\nDhaka.", 'goods' => 'Stove Parts/Various items', 'format' => 'docx', 'remember' => false];
         $res = $this->post("{$base}/bank-letter", $tt, $h)->assertOk();
         $xml = $this->docxText($res->getContent());
         $this->assertStringContainsString('Request for Processing TT Payment', $xml);
-        $this->assertStringContainsString('Sample Bank PLC', $xml);
+        $this->assertStringContainsString('NCC Bank Ltd', $xml);
+        $this->assertStringNotContainsString('Sample Bank PLC', $xml);
+        $this->assertStringContainsString('Motijheel Br.', $xml);
         $this->assertStringContainsString('Usd 16323.00', $xml);
         $this->assertStringContainsString('Stove Parts/Various items', $xml);
+        $this->assertSame('ncc', $purchase->fresh()->bank_letter['bank']);
+        $this->assertFalse($purchase->fresh()->bank_letter['remember']);
 
-        // The choices are kept, and the next import's letter to Al-Arafah starts with them.
-        $this->assertSame('custom', $purchase->fresh()->bank_letter['bank']);
+        // Without "Remember" the NCC branch is not offered on the next import.
         [, $next] = $this->import(priced: true, company: $company);
+        $nextUrl = "/api/v1/app/office/warehouse/imports/{$company->id}/{$next->id}";
+        $this->getJson($nextUrl, $h)->assertOk()
+            ->assertJsonPath('bank_letter.banks.0.address', '')
+            ->assertJsonPath('bank_letter.banks.0.remembered', false);
+
+        // With "Remember" ticked it is, and so is the Al-Arafah letter's account and margin.
+        $this->post("{$base}/bank-letter", [...$tt, 'remember' => true], $h)->assertOk();
         $this->postJson("{$base}/bank-letter", $lc, $h)->assertOk();
-        $this->getJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$next->id}", $h)->assertOk()
+        $this->getJson($nextUrl, $h)->assertOk()
             ->assertJsonPath('bank_letter.banks.1.account_number', '0161020028833')
             ->assertJsonPath('bank_letter.banks.1.margin_percent', '30');
     }

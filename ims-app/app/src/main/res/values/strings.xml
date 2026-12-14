@@ -2070,9 +2070,8 @@
     <string name="wh_bank_letter_bank">Bank</string>
     <string name="wh_bank_ncc">NCC Bank</string>
     <string name="wh_bank_al_arafah">Al-Arafah Bank</string>
-    <string name="wh_bank_custom">Other bank</string>
-    <string name="wh_bank_name">Bank name</string>
     <string name="wh_bank_branch">Branch and address</string>
+    <string name="wh_bank_remember">Remember this branch, account and margin for the next letter</string>
     <string name="wh_letter_date">Letter date</string>
     <string name="wh_letter_goods">Goods (for the subject)</string>
     <string name="wh_account_name">Our account name</string>
@@ -2084,7 +2083,7 @@
     <string name="wh_letter_shipment_from">Shipment from</string>
     <string name="wh_letter_part_shipment">Part shipment</string>
     <string name="wh_letter_transshipment">Transshipment</string>
-    <string name="wh_letter_need_bank">Write the bank name (and the margin % for LC).</string>
+    <string name="wh_letter_need_bank">Write the branch (and the margin % for LC).</string>
     <string name="wh_done">Done</string>
     <!-- Document Scanner (owner 2026-12-13) -->
     <string name="scanner_title">Document Scanner</string>

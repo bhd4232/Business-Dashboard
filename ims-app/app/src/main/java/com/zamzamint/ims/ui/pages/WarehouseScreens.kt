@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -208,7 +209,7 @@ private object WhPalette {
     val MapBorder = Color(0xFFDDE5E4)
 }
 
-private class WhPdfOpener(
+internal class WhPdfOpener(
     val open: (key: String, download: suspend () -> File) -> Unit,
     /** Android share sheet (WhatsApp, e-mail…) for the PI / PL (owner 2026-12-10). */
     val share: (key: String, download: suspend () -> File) -> Unit,
@@ -222,7 +223,7 @@ private class WhPdfOpener(
 )
 
 @Composable
-private fun rememberWhPdfOpener(): WhPdfOpener {
+internal fun rememberWhPdfOpener(): WhPdfOpener {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var opening by remember { mutableStateOf<String?>(null) }
@@ -4217,7 +4218,7 @@ private fun stepIcon(key: String, mode: String): ImageVector = when (key) {
  * and HS code of each item. Without the USD prices the PI and the bank letter would show 0.
  */
 @Composable
-private fun PiDetailsDialog(
+internal fun PiDetailsDialog(
     detail: WarehouseImportDetail,
     onDismiss: () -> Unit,
     onSave: suspend (PiDetailsRequest) -> Unit,
@@ -4302,11 +4303,11 @@ private fun PiDetailsDialog(
 
 /**
  * The letter to the bank made from the PI (owner 2026-12-13): LC opening or TT payment, to NCC
- * Bank, Al-Arafah Islami Bank or any other bank, as PDF or Word, and by e-mail. The bank's
- * branch, account and margin come filled in from the last letter to that bank.
+ * Bank or Al-Arafah Islami Bank only (owner 2026-12-14), as PDF or Word, and by e-mail. The
+ * branch is typed; with "Remember" ticked, the branch, account and margin come filled in next time.
  */
 @Composable
-private fun BankLetterDialog(
+internal fun BankLetterDialog(
     detail: WarehouseImportDetail,
     info: BankLetterInfo,
     pdfOpener: WhPdfOpener,
@@ -4317,7 +4318,6 @@ private fun BankLetterDialog(
     var route by remember { mutableStateOf(info.route.takeIf { it == "tt" } ?: "lc") }
     var bankKey by remember { mutableStateOf(d.bank) }
     fun bankOf(key: String) = info.banks.firstOrNull { it.key == key }
-    var bankName by remember { mutableStateOf(bankOf(d.bank)?.name.orEmpty()) }
     var address by remember { mutableStateOf(bankOf(d.bank)?.address.orEmpty()) }
     var recipient by remember { mutableStateOf(bankOf(d.bank)?.recipient ?: "The Senior Vice President") }
     var accountName by remember { mutableStateOf(bankOf(d.bank)?.accountName.orEmpty()) }
@@ -4331,11 +4331,12 @@ private fun BankLetterDialog(
     var partShipment by remember { mutableStateOf(d.partShipment) }
     var transshipment by remember { mutableStateOf(d.transshipment) }
     var more by remember { mutableStateOf(false) }
+    // "Remember this branch" (owner 2026-12-14): keeps branch, account and margin for the next letter.
+    var rememberBank by remember { mutableStateOf(d.remember) }
 
     fun pickBank(key: String) {
         bankKey = key
         bankOf(key)?.let { b ->
-            bankName = b.name
             address = b.address
             recipient = b.recipient.ifBlank { "The Senior Vice President" }
             accountName = b.accountName
@@ -4346,7 +4347,7 @@ private fun BankLetterDialog(
     fun request(format: String) = BankLetterRequest(
         route = route,
         bank = bankKey,
-        bankName = bankName.trim(),
+        bankName = bankOf(bankKey)?.name,
         bankAddress = address.trim().ifBlank { null },
         recipient = recipient.trim().ifBlank { null },
         letterDate = letterDate.ifBlank { null },
@@ -4360,8 +4361,9 @@ private fun BankLetterDialog(
         partShipment = partShipment.trim().ifBlank { null },
         transshipment = transshipment.trim().ifBlank { null },
         format = format,
+        remember = rememberBank,
     )
-    val ready = bankName.isNotBlank() && (route == "tt" || margin.isNotBlank())
+    val ready = address.isNotBlank() && (route == "tt" || margin.isNotBlank())
     val opening = pdfOpener.openingKey()?.startsWith("letter-") == true
 
     AlertDialog(
@@ -4379,10 +4381,15 @@ private fun BankLetterDialog(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoftChip(stringResource(R.string.wh_bank_ncc), bankKey == "ncc", onClick = { pickBank("ncc") })
                     SoftChip(stringResource(R.string.wh_bank_al_arafah), bankKey == "al_arafah", onClick = { pickBank("al_arafah") })
-                    SoftChip(stringResource(R.string.wh_bank_custom), bankKey == "custom", onClick = { pickBank("custom") })
                 }
-                OutlinedTextField(value = bankName, onValueChange = { bankName = it }, label = { Text(stringResource(R.string.wh_bank_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(stringResource(R.string.wh_bank_branch)) }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                Row(
+                    Modifier.fillMaxWidth().clickable { rememberBank = !rememberBank },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = rememberBank, onCheckedChange = { rememberBank = it })
+                    Text(stringResource(R.string.wh_bank_remember), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                }
                 WhDateField(stringResource(R.string.wh_letter_date), letterDate, { letterDate = it }, Modifier.fillMaxWidth(), optional = false)
                 if (route == "lc") {
                     OutlinedTextField(value = margin, onValueChange = { margin = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.wh_lc_margin)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())

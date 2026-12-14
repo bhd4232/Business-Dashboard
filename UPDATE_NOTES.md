@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-13 (latest) — IMS app Warehouse: PI with USD prices, bank request letter (LC / TT), checked LC / TT copies, e-mail, calendar dates
+## 2026-12-14 (latest) — Import papers follow-up: web purchase page rule, Manager portal papers, two banks with "remember"
+
+- **Reason:** the owner asked to finish the three items left open on 2026-12-13, and to keep only NCC Bank and Al-Arafah Islami Bank for the bank letter, with the branch typed and a "remember" tick so the system keeps it.
+- **What changed:**
+  - `app/Ims/Warehouse/BankRequestLetter.php`: banks `ncc` / `al_arafah` only ("custom" refused); the bank's name is fixed; `remember` (default on) is stored in `purchases.bank_letter`; a bank's branch, account and margin are prefilled only from a letter made with "remember" ticked; payload adds `made` and `remembered`.
+  - `app/Filament/Resources/Purchases/Pages/ViewPurchase.php`: at factory pickup with no LC / TT copy, the "Move to …" pop-up says to upload the copy first and has no Save button; the action refuses as well. `OfficeInventoryController::purchaseAdvance()` (older app purchase screen) follows the same rule.
+  - Manager portal: `OfficeTradeImportController::importPiDetails()` / `importBankLetter()`, `documents/pi?format=docx`, routes in `routes/api.php`. App `ui/manager/ManagerImportScreens.kt` (PI details, Word, E-mail, bank letter, "upload the copy first" banner, bank_letter in the step papers), `data/Api.kt`, `data/Repository.kt`; `PiDetailsDialog`, `BankLetterDialog`, `WhPdfOpener` made `internal` in `WarehouseScreens.kt` to be shared.
+  - App bank letter dialog: NCC / Al-Arafah toggle only, branch field, "Remember this branch, account and margin for the next letter" tick. Strings: `wh_bank_remember` added, `wh_bank_custom` and `wh_bank_name` removed, `wh_letter_need_bank` reworded (both languages).
+  - `lang/en.json` + `lang/bn.json`: one key (the web pop-up's "Use "Upload paper" …").
+  - Docs: `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`.
+- **Not done:** the app was not built (owner: not needed now); the Kotlin was reviewed by hand.
+- **Verification:** see the commit status line.
+
+## 2026-12-13 — IMS app Warehouse: PI with USD prices, bank request letter (LC / TT), checked LC / TT copies, e-mail, calendar dates
 
 - **Reason:** the owner checked the Warehouse and found the papers unusable: a PI made from the app showed USD 0.00 (the form never asked the USD price, PI number or HS code), there was no request letter to the bank, any file was accepted as the LC / TT copy, papers could not be e-mailed, and dates had to be typed. The owner sent the company's LC and TT request letters (Al-Arafah Islami Bank, PI CBMA-HK-12122026, USD 16,323) and a swift / TT advice as samples.
 - **What changed:**
