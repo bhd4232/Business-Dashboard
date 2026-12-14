@@ -539,6 +539,35 @@ Owner (Bangla): add a permission so that only people given it see a product's co
 - Tests: `ProductCostPricePermissionTest` (6); `ProductStatsOverviewTest` now signs in as a Super Admin.
 - Commit status: on the feature branch, not on `main` yet.
 ## 2026-12-11 — PayStation's "SUCCESSFUL" is read as a paid payment
+## 2026-12-12 (later) — HR plan updated with the owner's new decisions 16–22
+
+Reason — owner: decisions changed over the past days (lunch at own cost; extra advance deducted from salary; must enter within office time and not leave before it; leave only by application approved by management; corporate-level leave rules). Checked against the plan, then asked four questions.
+
+What changed in `13_HR_MODULE_PLAN.md`:
+- New decisions 16–22 in the table. Lunch: nothing to build. Extra advance: stays Phase 2, limit and approval decided there. Early leave: a separate term like late, with its own settings, flag (`is_early_leave`), payroll count and deduction line. Leave: the employee applies from their own login, and only approval makes it effective. Unapproved absence: left undecided by the owner, so `absent_deduction_enabled` stays off and nothing is deducted automatically.
+- Scope change: a small employee self-service for leave (apply, see status and balance, cancel a pending request) is now in Phase 1. Other self-service stays out. The panel is chosen at the start of step 3.
+- Attendance now has `is_late` / `is_early_leave` flags instead of a `late` status. `leave_types` gets optional corporate-rule fields (notice days, max consecutive days, half day, document after N days, eligible after N months), all empty by default. No leave numbers were invented.
+- New "খোলা বিষয়" list: the five things management still has to decide.
+
+Follow-up the same day — decision 23: employees without a login will get one (owner: "লগইনহীন কর্মীদের জন্যও লগইন খোলা হবে"). The plan now has a "কর্মীর লগইন" section: a "open login" action on the employee, username login for people without email, an employee-only account kept out of the admin / office / trade panels (today `User::canAccessPanel()` lets any active staff account into `/admin` unless its role is Trade-only), deactivation on exit, and `EmployeeLoginTest`. New open item: how the first password reaches the employee.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-12 (latest) — HR module design plan (`13_HR_MODULE_PLAN.md`)
+
+Reason — owner asked for an HR module design, answered 15 design questions, and then uploaded the plan after the earlier container (with the unsaved file) was replaced. This is the owner's uploaded copy with four leftovers fixed: a duplicate old scope-table fragment removed, `daily_wage` dropped from `employment_type` (monthly pay only), "শিফট" dropped from `hr.settings.manage`, and the pay step now says one Voucher per payment method.
+
+Documentation only: no code, migrations or lang keys. The three `hr_*` rules not yet decided by the owner (`salary_day_basis`, `prorate_joiners_leavers`, `allow_leave_beyond_balance`) are admin settings with no default.
+
+Important files: `13_HR_MODULE_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: documentation only; no tests affected. The 37 Filament asset files showing a file-mode change (644 → 755) in the working tree are from the new container, not this work, and are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-11 (latest) — PayStation's "SUCCESSFUL" is read as a paid payment
 
 Owner report (screenshot after the previous deploy): on Sumon Islam's Tk 70 payment, **Check payment and place order** now reached PayStation but answered "The gateway does not confirm this payment. The gateway reports the status "SUCCESSFUL" (Transaction found)." Rini Begum's row still shows the old "Invalid Merchant ID" text from before the header fix; it is rechecked the next time the job or the button runs.
 
