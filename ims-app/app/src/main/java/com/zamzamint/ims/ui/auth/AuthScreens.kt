@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -50,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import com.zamzamint.ims.ui.components.pressable
-import com.zamzamint.ims.ui.theme.FinTheme
 import com.zamzamint.ims.ui.theme.Urbanist
 import com.zamzamint.ims.BuildConfig
 import com.zamzamint.ims.R
@@ -81,30 +81,34 @@ fun errorText(e: Throwable): String = when (val err = (e as? AppException)?.erro
 }
 
 /**
- * Every sign-in page (owner 2026-12-11, AuthLook.kt): the blurred picture, the frosted glass
- * card with [title] (a lock [chip] beside it when given) and the form, then the black card and
- * the white date card below. Urbanist type inside, as on the investor side.
+ * Every sign-in page (owner 2026-12-13, AuthLook.kt), built like the owner's Login / Register
+ * image on a white page. [hero] = the Log in page: the photo with the wave and the logo on top.
+ * Otherwise the Register layout: a round back button ([onBack]) and the language switch on top.
+ * Then the centred [title] / [subtitle] with the 3D accent, and the form.
  */
 @Composable
-internal fun AuthFrame(title: String, subtitle: String, chip: String? = null, content: @Composable () -> Unit) {
-    FinTheme(enabled = true) {
-        CompositionLocalProvider(LocalAuthLook provides true) {
-            AuthBackdrop {
-                Column(
-                    Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-                ) {
-                    Spacer(Modifier.height(56.dp))
-                    GlassAuthCard(title, chip) {
-                        if (subtitle.isNotBlank()) {
-                            Text(subtitle, color = Auth.Muted, fontFamily = Urbanist, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 2.dp))
-                        }
-                        content()
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    AuthFooterCards()
-                    Spacer(Modifier.height(24.dp))
-                }
+internal fun AuthFrame(title: String, subtitle: String, hero: Boolean = false, onBack: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAuthLook provides true) {
+        Column(
+            Modifier.fillMaxSize().background(Auth.Page)
+                .then(if (hero) Modifier.navigationBarsPadding() else Modifier.safeDrawingPadding())
+                .imePadding().verticalScroll(rememberScrollState()),
+        ) {
+            if (hero) {
+                AuthHero()
+            } else {
+                Box(Modifier.padding(horizontal = 24.dp)) { AuthTopRow(onBack) }
+                Spacer(Modifier.height(12.dp))
             }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                AuthTitle(title, subtitle, onHero = hero)
+                Spacer(Modifier.height(if (hero) 10.dp else 6.dp))
+                content()
+            }
+            Spacer(Modifier.height(28.dp))
         }
     }
 }
@@ -210,18 +214,17 @@ fun LoginScreen(
         }
     }
 
-    // Owner decision 2026-12-09: single login page only (no public registration in the app);
-    // the "authorized only" words sit in the chip beside the title and under the fields.
-    AuthFrame(stringResource(R.string.login_title), "", chip = stringResource(R.string.auth_chip_authorized)) {
+    // Owner decision 2026-12-09 still holds: no public sign-up, so the image's "Signup" line
+    // becomes the "authorized only" note and the SMS-code sign-in link.
+    AuthFrame(stringResource(R.string.login_title), stringResource(R.string.login_subtitle), hero = true) {
         ImsField(login, { login = it; askCode = false }, stringResource(R.string.field_phone_or_email), KeyboardType.Email)
-        ImsField(password, { password = it }, stringResource(R.string.field_password), password = true, trailing = {
-            AuthWhitePill(stringResource(R.string.action_forgot_short), onForgot)
-        })
+        ImsField(password, { password = it }, stringResource(R.string.field_password), password = true)
+        AuthForgotLink(stringResource(R.string.action_forgot_password), onForgot)
         if (askCode) {
             ImsField(code, { v -> code = v.filter { it.isDigit() }.take(8) }, stringResource(R.string.field_two_factor_code), KeyboardType.NumberPassword)
         }
         ErrorLine(if (fillAll) stringResource(R.string.error_fill_all) else error?.let { errorText(it) })
-        AuthSubmit("", busy, ::submit, note = stringResource(R.string.login_authorized_note))
+        AuthSubmit(stringResource(R.string.action_log_in), busy, ::submit, note = stringResource(R.string.login_authorized_note))
         if (smsCodes) AuthLink(stringResource(R.string.action_sign_in_with_code), onCodeSignIn)
         if (BuildConfig.SAMPLE_MODE) {
             Text(stringResource(R.string.sample_mode_title), fontFamily = Urbanist, fontSize = 12.sp, color = Auth.Muted)
@@ -236,11 +239,11 @@ fun LoginScreen(
     }
 }
 
-/** Debug builds only: open the screens with example numbers (frosted pill, as in the glass card). */
+/** Debug builds only: open the screens with example numbers (light-grey pill, like the fields). */
 @Composable
 private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.heightIn(min = 40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)).pressable(onClick).padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier.heightIn(min = 40.dp).clip(CircleShape).background(Auth.Field).pressable(onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = Auth.Ink, fontFamily = Urbanist, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2) }
 }

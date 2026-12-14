@@ -99,7 +99,7 @@ fun JoinScreen(
         }
     }
 
-    AuthFrame(stringResource(R.string.join_title), info?.let { stringResource(R.string.join_subtitle, it.company) } ?: "") {
+    AuthFrame(stringResource(R.string.join_title), info?.let { stringResource(R.string.join_subtitle, it.company) } ?: "", onBack = onBack) {
         val i = info
         when {
             joinOff -> {

@@ -128,6 +128,8 @@ fun SettlementDetailScreen(
     markPaid: suspend (Long) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Opens the confirm page of a draft (its project's report with live figures), owner 2026-12-13. */
+    onConfirmWithReport: ((SettlementDetail) -> Unit)? = null,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
@@ -161,7 +163,12 @@ fun SettlementDetailScreen(
                             d.lossReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.reason_given, it), color = Ims.Red, style = MaterialTheme.typography.bodyMedium) }
                             if (d.canConfirm) {
                                 Muted(stringResource(R.string.settlement_confirm_note))
-                                Buttons { InkButton(stringResource(R.string.confirm), onClick = { confirming = true }, enabled = !actions.busy) }
+                                Buttons {
+                                    InkButton(stringResource(R.string.confirm), onClick = {
+                                        // A server that names the project opens the confirm page; an older one keeps the plain question.
+                                        if (onConfirmWithReport != null && d.projectId > 0) onConfirmWithReport(d) else confirming = true
+                                    }, enabled = !actions.busy)
+                                }
                             }
                         }
                     }

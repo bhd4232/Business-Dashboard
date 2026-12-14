@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">জমজম ইন্টারন্যাশনাল</string>
+    <string name="app_name">জমজম ওয়ান</string>
 
     <!-- Single login screen for authorized personnel & registered partners (no public sign-up) -->
     <string name="welcome_title">জমজম ইন্টারন্যাশনাল</string>
@@ -1074,7 +1074,7 @@
     <string name="wh_purchase_supplier">সাপ্লায়ার</string>
     <string name="wh_pick_supplier">সাপ্লায়ার বাছুন</string>
     <string name="wh_purchase_warehouse">গুদাম</string>
-    <string name="wh_purchase_date">ক্রয়ের তারিখ (YYYY-MM-DD)</string>
+    <string name="wh_purchase_date">ক্রয়ের তারিখ</string>
     <string name="wh_purchase_status">শুরুর অবস্থা</string>
     <string name="wh_purchase_items">পণ্য তালিকা</string>
     <string name="wh_add_product">পণ্য যোগ করুন</string>
@@ -1095,13 +1095,13 @@
     <string name="wh_edit_logistics_btn">বি/এল, জাহাজ, পৌঁছানোর তারিখ বদলান</string>
     <string name="wh_edit_logistics_title">শিপমেন্টের তথ্য বদলান</string>
     <string name="wh_carrier">ক্যারিয়ার</string>
-    <string name="wh_etd">ছাড়ার তারিখ (YYYY-MM-DD)</string>
-    <string name="wh_eta_hint">পৌঁছানোর তারিখ (YYYY-MM-DD)</string>
+    <string name="wh_etd">ছাড়ার তারিখ</string>
+    <string name="wh_eta_hint">পৌঁছানোর তারিখ</string>
     <string name="wh_new_lc">নতুন এলসি ফাইল</string>
     <string name="wh_lc_edit_btn">এলসি এডিট</string>
     <string name="wh_lc_edit_title">এলসি তথ্য বদলান</string>
     <string name="wh_lc_number_field">এলসি নম্বর</string>
-    <string name="wh_lc_date_field">এলসি তারিখ (YYYY-MM-DD)</string>
+    <string name="wh_lc_date_field">এলসি তারিখ</string>
     <string name="wh_lc_doc_status">ব্যাংকে কাগজের অবস্থা</string>
     <string name="wh_lc_stage">ধাপ</string>
     <string name="wh_lc_pick_purchase">ক্রয় (পিআই) বাছুন</string>
@@ -1462,15 +1462,11 @@
     <string name="pshare_line_details">বিবরণ</string>
     <string name="pshare_remove_line">লাইন মুছুন</string>
     <string name="pshare_add_line">লাইন যোগ করুন</string>
-    <!-- Sign-in look (owner 2026-12-11) and the grouped More page -->
-    <string name="auth_brand">ZamZam_</string>
-    <string name="auth_corner">IMS</string>
-    <string name="login_title">লগ ইন</string>
-    <string name="auth_chip_authorized">অনুমোদিত</string>
-    <string name="action_forgot_short">ভুলে গেছি</string>
-    <string name="auth_black_title">জমজম</string>
-    <string name="auth_black_subtitle">ইন্টারন্যাশনাল</string>
-    <string name="auth_black_footer">ইনভেস্টমেন্ট অফিস</string>
+    <!-- Sign-in look (owner 2026-12-13: Login / Register image) and the grouped More page -->
+    <string name="brand_name">জমজম ওয়ান</string>
+    <string name="login_title">আবার স্বাগতম</string>
+    <string name="login_subtitle">আপনার অ্যাকাউন্টে লগ ইন করুন</string>
+    <string name="action_log_in">লগ ইন</string>
     <string name="settings_group_account">অ্যাকাউন্ট</string>
     <string name="settings_group_preferences">সেটিংস</string>
     <string name="settings_group_other">অন্যান্য</string>
@@ -2102,4 +2098,90 @@
     <string name="investor_papers_title">%1$s-এর কাগজপত্র</string>
     <string name="stock_open_product">বিস্তারিত</string>
     <string name="website_change">বদলান</string>
+
+    <!-- Settlement confirm page (owner 2026-12-13) -->
+    <string name="sconf_title_share">লাভ ভাগ করুন</string>
+    <string name="sconf_title_draft">হিসাব নিষ্পত্তি নিশ্চিত করুন</string>
+    <string name="sconf_info">নিশ্চিত করার আগে সব খরচ দেখে নিন: মেশিনের দাম, ইউনিটের দাম, ফ্রেইট, দেশের ভেতরের খরচ আর বিক্রির টাকা এখানেই ঠিক করা যায়। মোট লাভ, নিট লাভ, বিনিয়োগকারীদের অংশ, প্রতি লাখে লাভ আর প্রত্যেক বিনিয়োগকারীর লাভ লেখার সাথে সাথে সার্ভার হিসাব করে দেয়। নিশ্চিত করলে এক ধাপেই রিপোর্ট সেভ হবে আর সেটা থেকে হিসাব নিষ্পত্তি হবে।</string>
+    <string name="sconf_costs">ক্রয়ের খরচ</string>
+    <string name="sconf_cost_hint">যেমন: মেশিনের দাম</string>
+    <string name="sconf_local_hint">যেমন: গুদামে ট্রাক ভাড়া</string>
+    <string name="sconf_selling_wrong">বিক্রির টাকা লিখুন (০ বা তার বেশি)।</string>
+    <string name="sconf_question_share">নিট লাভ %1$s। বিনিয়োগকারীরা পাবেন %2$s, %3$d জনের মধ্যে ভাগ হবে। রিপোর্ট সেভ হবে আর হিসাব নিষ্পত্তি নিশ্চিত হবে। এগোবেন?</string>
+    <string name="sconf_question_draft">নিট লাভ %1$s। বিনিয়োগকারীরা পাবেন %2$s, %3$d জনের মধ্যে ভাগ হবে। খসড়াটি এই রিপোর্ট থেকে আবার হিসাব হয়ে নিশ্চিত হবে। এগোবেন?</string>
+    <string name="sconf_draft_pill">খসড়া</string>
+    <string name="sconf_share_pill">ভাগ করার জন্য তৈরি</string>
+    <string name="sconf_investor_percent">বিনিয়োগকারী %1$s</string>
+    <string name="sconf_investors_get">বিনিয়োগকারীরা পাবেন (নিট লাভের %1$s)</string>
+    <string name="sconf_gross">মোট লাভ %1$s</string>
+    <string name="sconf_local_short">দেশের খরচ</string>
+    <string name="sconf_net">নিট %1$s</string>
+    <string name="sconf_investors">প্রত্যেক বিনিয়োগকারীর লাভ</string>
+    <string name="sconf_investors_wait">প্রত্যেকের লাভ দেখতে বিক্রির টাকা লিখুন।</string>
+    <string name="sconf_investors_none">এই প্রজেক্টে কোনো চালু বিনিয়োগ নেই।</string>
+    <string name="sconf_investor_line">বিনিয়োগ %1$s · %2$s লাখ</string>
+    <string name="sconf_bar_label">বিনিয়োগকারীরা পাবেন</string>
+    <string name="sconf_button_share">নিশ্চিত করে ভাগ করুন</string>
+    <string name="sconf_button_draft">নিশ্চিত করুন</string>
+    <!-- Import papers: PI prices, bank request letter, e-mail, dates (owner 2026-12-13) -->
+    <string name="wh_email_with">ই-মেইলে পাঠান</string>
+    <string name="wh_pick_date">তারিখ বাছতে চাপুন</string>
+    <string name="wh_clear_date">তারিখ মুছুন</string>
+    <string name="wh_item_usd_price">ফ্যাক্টরির দাম (USD)</string>
+    <string name="wh_item_hs_code">HS কোড</string>
+    <string name="wh_pi_section">ফ্যাক্টরির PI</string>
+    <string name="wh_pi_section_info">ফ্যাক্টরি তাদের PI-তে যে নম্বর লিখেছে সেটাই লিখুন। প্রতিটি পণ্যের USD দাম থেকে PI আর ব্যাংকের চিঠি তৈরি হয়।</string>
+    <string name="wh_pi_number">PI নম্বর</string>
+    <string name="wh_freight_usd">ভাড়া (USD)</string>
+    <string name="wh_country_of_origin">কোন দেশের মাল</string>
+    <string name="wh_needs_bank_copy">মাল গাড়িতে উঠছে। আগে ব্যাংকের LC বা TT কপি আপলোড করুন; সেভ হলে পরের ধাপ খুলবে।</string>
+    <string name="wh_needs_bank_copy_title">LC / TT কপি লাগবে</string>
+    <string name="wh_upload_now">এখনই আপলোড করুন</string>
+    <string name="wh_pi_no_usd">USD দাম দেওয়া নেই: দিন, তাহলে PI-তে ঠিক টাকা আসবে</string>
+    <string name="wh_pi_add_prices">PI-তে USD দাম দিন</string>
+    <string name="wh_pi_edit">PI-এর তথ্য (দাম, HS কোড)</string>
+    <string name="wh_bank_letter_title">ব্যাংকে আবেদনের চিঠি</string>
+    <string name="wh_bank_letter_sub">LC খোলা বা TT পাঠানোর চিঠি, PI থেকে তৈরি</string>
+    <string name="wh_bank_letter_make">ব্যাংকের চিঠি তৈরি করুন</string>
+    <string name="wh_btn_pdf">PDF</string>
+    <string name="wh_btn_word">Word</string>
+    <string name="wh_btn_email">ই-মেইল</string>
+    <string name="wh_pi_date">PI-এর তারিখ</string>
+    <string name="wh_pi_total">PI মোট: USD %1$s</string>
+    <string name="wh_bank_letter_for">টাকা যাবে</string>
+    <string name="wh_bank_letter_bank">ব্যাংক</string>
+    <string name="wh_bank_ncc">এনসিসি ব্যাংক</string>
+    <string name="wh_bank_al_arafah">আল-আরাফাহ ব্যাংক</string>
+    <string name="wh_bank_branch">শাখা ও ঠিকানা</string>
+    <string name="wh_bank_remember">এই শাখা, অ্যাকাউন্ট ও মার্জিন পরের চিঠির জন্য মনে রাখুন</string>
+    <string name="wh_letter_date">চিঠির তারিখ</string>
+    <string name="wh_letter_goods">মালের নাম (বিষয়ে যাবে)</string>
+    <string name="wh_account_name">আমাদের হিসাবের নাম</string>
+    <string name="wh_account_number">আমাদের হিসাব নম্বর</string>
+    <string name="wh_letter_hs_codes">HS কোডগুলো</string>
+    <string name="wh_letter_less">কম ঘর দেখান</string>
+    <string name="wh_letter_more">আরও ঘর (শিপমেন্ট, দেশ …)</string>
+    <string name="wh_letter_to">চিঠি কাকে (পদবি)</string>
+    <string name="wh_letter_shipment_from">কোথা থেকে শিপমেন্ট</string>
+    <string name="wh_letter_part_shipment">আংশিক শিপমেন্ট</string>
+    <string name="wh_letter_transshipment">ট্রান্সশিপমেন্ট</string>
+    <string name="wh_letter_need_bank">শাখার নাম লিখুন (LC হলে মার্জিন %-ও)।</string>
+    <string name="wh_done">শেষ</string>
+    <!-- Document Scanner (owner 2026-12-13) -->
+    <string name="scanner_title">ডকুমেন্ট স্ক্যানার</string>
+    <string name="scanner_home_note">কাগজ স্ক্যান করে PDF বানান, তারপর শেয়ার বা সেভ করুন</string>
+    <string name="scanner_intro">কাগজটা সমান জায়গায় রেখে স্ক্যান করুন। অনেক পাতা মিলে একটা PDF হবে।</string>
+    <string name="scanner_scan_btn">স্ক্যান করুন</string>
+    <string name="scanner_scan_again">আবার স্ক্যান</string>
+    <string name="scanner_ready">PDF তৈরি</string>
+    <string name="scanner_pages_n">%1$d পাতা</string>
+    <string name="scanner_file_name">ফাইলের নাম</string>
+    <string name="scanner_share">শেয়ার</string>
+    <string name="scanner_whatsapp">হোয়াটসঅ্যাপ</string>
+    <string name="scanner_email">ই-মেইল</string>
+    <string name="scanner_save">সেভ</string>
+    <string name="scanner_saved">PDF সেভ হয়েছে</string>
+    <string name="scanner_save_failed">PDF সেভ করা গেল না</string>
+    <string name="scanner_no_app">এই ফোনে এটা খোলার মতো কোনো অ্যাপ নেই</string>
+    <string name="scanner_unavailable">এই ফোনে স্ক্যানার চালু হলো না। Google Play services আপডেট করে আবার চেষ্টা করুন।</string>
 </resources>

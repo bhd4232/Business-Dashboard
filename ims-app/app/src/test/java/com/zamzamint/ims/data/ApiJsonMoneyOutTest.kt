@@ -17,6 +17,35 @@ class ApiJsonMoneyOutTest {
     }
 
     @Test
+    fun confirmPageDecodesLiveLinesAndProjectAndSendsTheReport() {
+        // Preview while typing: the figures and each investor's line (owner 2026-12-13).
+        val preview = json.decodeFromString<FiguresReply>(
+            """{"ok":true,"figures":{"net":"40000.00","pool":"16000.00","rate_per_lac":16000},
+              "lines":[{"investor_id":7,"name":"Rahim Uddin","amount":"60000.00","lakhs":0.6,"profit":"9600.00"}]}""",
+        )
+        assertEquals("40000.00", preview.figures.net)
+        assertEquals(16000, preview.figures.ratePerLac)
+        assertEquals("9600.00", preview.lines.single().profit)
+
+        // An older server sends no lines: still decodes.
+        assertTrue(json.decodeFromString<FiguresReply>("""{"ok":true,"figures":{}}""").lines.isEmpty())
+
+        // The settlement names its project, so a draft's Confirm can open the confirm page.
+        val detail = json.decodeFromString<SettlementDetail>("""{"company_id":1,"id":3,"project_id":12,"status":"draft","can_confirm":true}""")
+        assertEquals(12L, detail.projectId)
+
+        // "Share" sends the corrected report with the day, in the server's field names.
+        val body = json.encodeToString(
+            ShareWithReportRequest.serializer(),
+            ShareWithReportRequest("2026-12-13", null, listOf(ReportItem("Machine price", "90000")), "150000", emptyList()),
+        )
+        assertTrue(body.contains("\"settled_on\":\"2026-12-13\""))
+        assertTrue(body.contains("\"selling_amount\":\"150000\""))
+        assertTrue(body.contains("\"purchase_items\":[{\"label\":\"Machine price\",\"amount\":\"90000\"}]"))
+        assertFalse(body.contains("machine_name"))
+    }
+
+    @Test
     fun decodesSettlementRowIncludingNullSettledAt() {
         val payload = """
             {

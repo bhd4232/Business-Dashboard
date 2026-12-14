@@ -335,6 +335,15 @@ class OfficeInventoryController extends Controller
 
             $record = Purchase::query()->findOrFail($purchase);
 
+            // Owner 2026-12-13/14: the goods leave the factory only after the bank's LC or TT copy is saved.
+            if ($data['status'] !== Purchase::STATUS_CANCELLED && app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($record)) {
+                return response()->json([
+                    'ok' => false,
+                    'error' => 'refused',
+                    'message' => __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'),
+                ], 422);
+            }
+
             try {
                 $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null);
             } catch (ValidationException $exception) {

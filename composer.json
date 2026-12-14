@@ -18,7 +18,9 @@
         "league/flysystem-aws-s3-v3": "^3.25",
         "mpdf/mpdf": "^8.3",
         "openspout/openspout": "~4.28.5",
+        "phpoffice/phpword": "^1.4",
         "predis/predis": "*",
+        "smalot/pdfparser": "^2.15",
         "symfony/html-sanitizer": "^8.1",
         "zbateson/mail-mime-parser": "^4.0"
     },

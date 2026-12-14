@@ -4,7 +4,9 @@ namespace App\Services\Investment;
 
 use App\Models\InvestmentProject;
 use App\Models\ProjectSettlement;
+use App\Services\AuditLogService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -47,6 +49,48 @@ class ProjectProfitShareService
         $fromReport = app(ProfitShareReportService::class)->settlementInputs($project->refresh());
 
         $settlement = $this->settlements->calculateAndSettle($project, 0, $userId, manualNetProfit: $fromReport['net'] ?? $netProfit, settledOn: $settledOn, fixedRatePerLac: $fromReport['rate'] ?? null);
+
+        return $this->settlements->confirmSettlement($settlement, $userId);
+    }
+
+    /**
+     * Owner (2026-12-13): "Confirm Settlement" opens the profit share report
+     * first, so the figures can still be corrected. The draft is worked out
+     * again from the (just saved) report, on the draft's own settlement date,
+     * and confirmed. Only a draft with nothing paid; the split is
+     * SettlementService's, as always.
+     */
+    public function confirmDraftFromReport(ProjectSettlement $draft, int $userId): ProjectSettlement
+    {
+        $settlement = DB::transaction(function () use ($draft, $userId): ProjectSettlement {
+            $locked = ProjectSettlement::query()->whereKey($draft)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'draft' || $locked->hasPaidPayouts()) {
+                throw new RuntimeException(__('Only a draft settlement can be confirmed.'));
+            }
+
+            $project = $locked->project()->lockForUpdate()->firstOrFail();
+            $fromReport = app(ProfitShareReportService::class)->settlementInputs($project);
+
+            if ($fromReport === null) {
+                throw new RuntimeException(__('Save the profit share report first.'));
+            }
+
+            $settledOn = $locked->settled_at;
+            $before = $locked->only(['net_profit', 'investor_pool_amount', 'rate_per_lac']);
+
+            $locked->payouts()->delete();
+            $locked->channelPartnerPayouts()->delete();
+            $locked->documents()->delete();
+            $locked->delete();
+            $project->forceFill(['status' => 'closed'])->saveQuietly();
+
+            $fresh = $this->settlements->calculateAndSettle($project->refresh(), 0, $userId, manualNetProfit: $fromReport['net'], settledOn: $settledOn, fixedRatePerLac: $fromReport['rate']);
+
+            app(AuditLogService::class)->record('settlement_draft_reworked', $fresh, $before, $fresh->only(['net_profit', 'investor_pool_amount', 'rate_per_lac']) + ['old_settlement_id' => $draft->getKey()]);
+
+            return $fresh;
+        });
 
         return $this->settlements->confirmSettlement($settlement, $userId);
     }

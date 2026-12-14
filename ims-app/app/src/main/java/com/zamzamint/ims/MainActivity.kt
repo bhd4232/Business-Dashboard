@@ -82,6 +82,7 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.LocalCacheScope
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.WebCommentsScreen
 import com.zamzamint.ims.ui.pages.WebContentEditScreen
@@ -168,6 +169,8 @@ import com.zamzamint.ims.ui.pages.SettlementsScreen
 import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
 import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
+import com.zamzamint.ims.ui.pages.SettleConfirmScreen
+import com.zamzamint.ims.ui.pages.ConfirmMode
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
 import com.zamzamint.ims.ui.pages.CompaniesScreen
@@ -284,6 +287,8 @@ private object Routes {
     const val Forgot = "forgot-password"
     const val Ceo = "ceo"
     const val Staff = "staff"
+    // Document Scanner (owner 2026-12-13): CEO home "More work" and the Staff home.
+    const val Scanner = "scanner"
     // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
@@ -337,6 +342,8 @@ private object Routes {
     // Settling a finished project from the phone (owner 2026-12-11).
     const val Settle = "settle"
     const val SettleReport = "settle/{company}/{id}"
+    const val SettleConfirm = "settle/{company}/{id}/confirm"
+    const val SettleDraftConfirm = "settlements/{company}/{id}/confirm/{project}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
     const val BatchOne = "payout-batches/{company}/{id}"
@@ -797,6 +804,7 @@ fun ImsApp() {
                         CeoArea.Invites -> nav.navigate(Routes.Invites)
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
+                        CeoArea.Scanner -> nav.navigate(Routes.Scanner)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -852,6 +860,7 @@ fun ImsApp() {
                         StaffArea.EmailSms -> nav.navigate(Routes.EmailSms)
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                         StaffArea.Websites -> nav.navigate(Routes.Website)
+                        StaffArea.Scanner -> nav.navigate(Routes.Scanner)
                     }
                 }
             }
@@ -1123,7 +1132,7 @@ fun ImsApp() {
                 FinishedProjectsScreen(
                     s,
                     load = { repo.finishedProjects(s) },
-                    share = { row, day -> repo.shareProfit(s, row.companyId, row.id, day) },
+                    onShare = { r -> nav.navigate("settle/${r.companyId}/${r.id}/confirm") },
                     // One call per company: the web settles one company's projects at a time.
                     settleMany = { rows, confirm ->
                         rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
@@ -1144,8 +1153,46 @@ fun ImsApp() {
                     load = { repo.profitReport(s, company, id) },
                     preview = { input -> repo.previewProfitReport(s, company, id, input) },
                     save = { input -> repo.saveProfitReport(s, company, id, input) },
-                    share = { day -> repo.shareProfit(s, company, id, day) },
-                    onOpenSettlement = { settlement -> nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.SettleReport) { inclusive = true } } },
+                    onShare = { nav.navigate("settle/$company/$id/confirm") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // The confirm pages (owner 2026-12-13): the report can still be corrected, the figures follow live.
+            composable(Routes.SettleConfirm, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                SettleConfirmScreen(
+                    s,
+                    ConfirmMode.Share,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, id, input) },
+                    submit = { input, day -> repo.shareProfitWithReport(s, company, id, input, day) },
+                    onDone = { settlement ->
+                        if (settlement != null) nav.navigate("settlements/$company/$settlement") { popUpTo(Routes.Settle) }
+                        else nav.popBackStack()
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(
+                Routes.SettleDraftConfirm,
+                arguments = idArgs + navArgument("project") { type = NavType.LongType },
+            ) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                val project = e.arguments?.getLong("project") ?: 0L
+                SettleConfirmScreen(
+                    s,
+                    ConfirmMode.Draft,
+                    load = { repo.profitReport(s, company, project) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, project, input) },
+                    submit = { input, _ -> repo.confirmDraftWithReport(s, company, id, input) },
+                    onDone = { settlement ->
+                        // The draft is replaced by a new settlement: its old page goes too.
+                        nav.navigate("settlements/$company/${settlement ?: id}") { popUpTo(Routes.SettlementOne) { inclusive = true } }
+                    },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -1160,6 +1207,7 @@ fun ImsApp() {
                     markPaid = { payout -> repo.payoutPaid(s, company, id, payout) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onConfirmWithReport = { d -> nav.navigate("settlements/$company/$id/confirm/${d.projectId}") },
                 )
             }
             composable(Routes.Capital) {
@@ -1213,6 +1261,10 @@ fun ImsApp() {
                     onBack = back,
                     writeFor = e.arguments?.getLong("project"),
                 )
+            }
+            composable(Routes.Scanner) {
+                val s = session ?: return@composable
+                DocumentScannerScreen(s, onBack = back)
             }
             composable(Routes.Feed) {
                 val s = session ?: return@composable
@@ -2151,6 +2203,9 @@ fun ImsApp() {
                     onSetPayment = { r -> repo.setImportPaymentTerms(s, company, id, r) },
                     onUploadPaper = { kind, name, mime, bytes, label -> repo.uploadImportPaper(s, company, id, kind, name, mime, bytes, label) },
                     onDownloadPaper = { p -> repo.downloadImportPaper(s, company, id, p) },
+                    onDownloadDocx = { type -> repo.downloadImportDocument(s, company, id, type, "docx") },
+                    onSavePiDetails = { req -> repo.saveImportPiDetails(s, company, id, req) },
+                    onMakeBankLetter = { req -> repo.downloadBankLetter(s, company, id, req) },
                     onOpenLc = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId") },
                     onOpenLandedCost = { c, lcId -> nav.navigate("warehouse/lc-files/$c/$lcId/landed-cost") },
                     onSignedOut = ::signedOut,

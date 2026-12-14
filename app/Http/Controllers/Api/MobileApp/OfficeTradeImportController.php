@@ -239,10 +239,24 @@ class OfficeTradeImportController extends Controller
         return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company): Response => $this->journey->downloadPaper($company, $purchase, $attachment));
     }
 
-    /** GET office/trade/imports/{company}/{purchase}/documents/{pi|ci|pl}: the ERP's PI / CI / PL. */
+    /** GET office/trade/imports/{company}/{purchase}/documents/{pi|ci|pl}?format=docx: the ERP's PI / CI / PL (PI also as Word). */
     public function importDocument(Request $request, int $company, int $purchase, string $type): Response
     {
-        return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company): Response => $this->journey->document($company, $purchase, $type));
+        return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company): Response => $this->journey->document($company, $purchase, $type, (string) $request->query('format', 'pdf')));
+    }
+
+    /** POST office/trade/imports/{company}/{purchase}/pi-details: PI number/date, freight, each item's USD price and HS code. */
+    public function importPiDetails(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company, User $user): JsonResponse => $this->withGoodsIn(
+            $this->journey->piDetails($request, $company, $user, $purchase, ImportPermissions::trade()), $company, $user, $purchase,
+        ));
+    }
+
+    /** POST office/trade/imports/{company}/{purchase}/bank-letter: the bank request letter (LC or TT), PDF or Word. */
+    public function importBankLetter(Request $request, int $company, int $purchase): Response
+    {
+        return $this->inTradeCompany($request, $company, 'trade.purchases', fn (): Response => $this->journey->bankLetter($request, $purchase));
     }
 
     // ------------------------------------------------------------------ LC files

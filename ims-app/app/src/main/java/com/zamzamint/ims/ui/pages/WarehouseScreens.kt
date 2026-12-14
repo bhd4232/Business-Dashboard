@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Anchor
 import androidx.compose.material.icons.rounded.Business
@@ -72,6 +75,7 @@ import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -116,6 +120,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.zamzamint.ims.R
 import com.zamzamint.ims.data.AddLandedCostLineRequest
+import com.zamzamint.ims.data.BankLetterInfo
+import com.zamzamint.ims.data.BankLetterRequest
+import com.zamzamint.ims.data.EmailDraft
+import com.zamzamint.ims.data.PiDetailsItem
+import com.zamzamint.ims.data.PiDetailsRequest
 import com.zamzamint.ims.data.Choice
 import com.zamzamint.ims.data.CreateQuickProductRequest
 import com.zamzamint.ims.data.CreateQuickSupplierRequest
@@ -203,24 +212,61 @@ private object WhPalette {
     val MapBorder = Color(0xFFDDE5E4)
 }
 
-private class WhPdfOpener(
+internal class WhPdfOpener(
     val open: (key: String, download: suspend () -> File) -> Unit,
     /** Android share sheet (WhatsApp, e-mail…) for the PI / PL (owner 2026-12-10). */
     val share: (key: String, download: suspend () -> File) -> Unit,
+    /**
+     * The phone's own mail app with the paper attached and the text written (owner 2026-12-13);
+     * the person picks the account (Gmail, Outlook, work mail …) and the address there.
+     */
+    val email: (key: String, draft: EmailDraft?, download: suspend () -> File) -> Unit,
     val openingKey: () -> String?,
     val ErrorDialog: @Composable () -> Unit,
 )
 
 @Composable
-private fun rememberWhPdfOpener(): WhPdfOpener {
+internal fun rememberWhPdfOpener(): WhPdfOpener {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var opening by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val noApp = stringResource(R.string.no_app_to_open)
     val shareTitle = stringResource(R.string.wh_share_with)
+    val emailTitle = stringResource(R.string.wh_email_with)
 
     return WhPdfOpener(
+        email = { key, draft, download ->
+            if (opening == null) {
+                opening = key
+                scope.launch {
+                    runCatching { download() }
+                        .onSuccess { file ->
+                            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/pdf"
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType(mime)
+                                .putExtra(Intent.EXTRA_STREAM, uri)
+                                .putExtra(Intent.EXTRA_SUBJECT, draft?.subject.orEmpty())
+                                .putExtra(Intent.EXTRA_TEXT, draft?.body.orEmpty())
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            // Only mail apps: the selector limits the list to apps that open "mailto:".
+                            val mailOnly = Intent(send).apply { selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")) }
+                            try {
+                                context.startActivity(Intent.createChooser(mailOnly, emailTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                            } catch (_: ActivityNotFoundException) {
+                                try {
+                                    context.startActivity(Intent.createChooser(send, emailTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(context, noApp, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                        .onFailure { error = it }
+                    opening = null
+                }
+            }
+        },
         share = { key, download ->
             if (opening == null) {
                 opening = key
@@ -272,6 +318,45 @@ private fun rememberWhPdfOpener(): WhPdfOpener {
             }
         },
     )
+}
+
+/**
+ * A date is picked on a calendar, never typed (owner 2026-12-13: the CEO has no time for typing
+ * dates). Shows the date as "13 Dec 2026"; the value stays YYYY-MM-DD for the server.
+ */
+@Composable
+private fun WhDateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, optional: Boolean = true) {
+    val context = LocalContext.current
+    val day = runCatching { java.time.LocalDate.parse(value.trim()) }.getOrNull()
+    val shown = day?.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) ?: ""
+    Column(modifier) {
+        Box {
+            OutlinedTextField(
+                value = shown,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(label) },
+                placeholder = { Text(stringResource(R.string.wh_pick_date)) },
+                trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = WhPalette.BotanicalDeep) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Box(
+                Modifier.matchParentSize().clip(RoundedCornerShape(8.dp)).clickable {
+                    val start = day ?: java.time.LocalDate.now()
+                    android.app.DatePickerDialog(context, { _, y, m, d -> onChange(java.time.LocalDate.of(y, m + 1, d).toString()) }, start.year, start.monthValue - 1, start.dayOfMonth).show()
+                },
+            )
+        }
+        if (optional && day != null) {
+            Text(
+                stringResource(R.string.wh_clear_date),
+                style = MaterialTheme.typography.labelMedium,
+                color = Ims.TextMuted,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp).clickable { onChange("") },
+            )
+        }
+    }
 }
 
 @Composable
@@ -978,6 +1063,9 @@ private data class DraftPurchaseLine(
     val product: WarehouseProductOption,
     val quantity: String = "1",
     val unitCost: String = product.costPrice,
+    /** The factory's price in USD: the PI and the bank letter are made from it (owner 2026-12-13). */
+    val usdPrice: String = "",
+    val hsCode: String = "",
 )
 
 @Composable
@@ -1000,7 +1088,7 @@ fun WarehouseCreatePurchaseScreen(
         Loadable(load = { loadOptions(pickedCompanyId) }, onSignedOut = onSignedOut, reloadKey = pickedCompanyId ?: 0L) { opts ->
             var supplier by remember(opts.companyId) { mutableStateOf<WarehouseSupplierOption?>(opts.suppliers.firstOrNull()) }
             var warehouseId by remember(opts.companyId) { mutableStateOf(opts.defaultWarehouseId ?: opts.warehouses.firstOrNull()?.id) }
-            var purchaseDate by remember(opts.companyId) { mutableStateOf(opts.defaultPurchaseDate.ifBlank { "2026-12-10" }) }
+            var purchaseDate by remember(opts.companyId) { mutableStateOf(opts.defaultPurchaseDate.ifBlank { java.time.LocalDate.now().toString() }) }
             var status by remember(opts.companyId) { mutableStateOf(opts.statuses.firstOrNull { it.key == "china_purchased" }?.key ?: opts.statuses.firstOrNull()?.key ?: "china_purchased") }
             var lines by remember(opts.companyId) { mutableStateOf<List<DraftPurchaseLine>>(emptyList()) }
             var showOptional by remember { mutableStateOf(false) }
@@ -1008,6 +1096,9 @@ fun WarehouseCreatePurchaseScreen(
             var portDischarge by remember(opts.companyId) { mutableStateOf("") }
             var deliveryTerms by remember(opts.companyId) { mutableStateOf("") }
             var lcNumber by remember(opts.companyId) { mutableStateOf("") }
+            var piNumber by remember(opts.companyId) { mutableStateOf("") }
+            var freightUsd by remember(opts.companyId) { mutableStateOf("") }
+            var countryOfOrigin by remember(opts.companyId) { mutableStateOf("China") }
             var discount by remember(opts.companyId) { mutableStateOf("") }
             var vat by remember(opts.companyId) { mutableStateOf("") }
             var paidAmount by remember(opts.companyId) { mutableStateOf("") }
@@ -1071,13 +1162,17 @@ fun WarehouseCreatePurchaseScreen(
                                 }
                             }
 
-                            OutlinedTextField(
-                                value = purchaseDate,
-                                onValueChange = { purchaseDate = it },
-                                label = { Text(stringResource(R.string.wh_purchase_date)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            WhDateField(stringResource(R.string.wh_purchase_date), purchaseDate, { purchaseDate = it }, Modifier.fillMaxWidth(), optional = false)
+                            // The factory's PI number (as written on their PI); its date is the purchase date.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.wh_pi_section), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                                WhInfoTip(stringResource(R.string.wh_pi_section_info))
+                            }
+                            OutlinedTextField(value = piNumber, onValueChange = { piNumber = it }, label = { Text(stringResource(R.string.wh_pi_number)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(value = freightUsd, onValueChange = { freightUsd = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.wh_freight_usd)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                                OutlinedTextField(value = countryOfOrigin, onValueChange = { countryOfOrigin = it }, label = { Text(stringResource(R.string.wh_country_of_origin)) }, singleLine = true, modifier = Modifier.weight(1f))
+                            }
 
                             Text(stringResource(R.string.wh_purchase_status), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1157,6 +1252,24 @@ fun WarehouseCreatePurchaseScreen(
                                                 modifier = Modifier.weight(1.4f),
                                             )
                                         }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = line.usdPrice,
+                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(usdPrice = v.filter { ch -> ch.isDigit() || ch == '.' }) else l } },
+                                                label = { Text(stringResource(R.string.wh_item_usd_price)) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1.2f),
+                                            )
+                                            OutlinedTextField(
+                                                value = line.hsCode,
+                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(hsCode = v) else l } },
+                                                label = { Text(stringResource(R.string.wh_item_hs_code)) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1220,6 +1333,10 @@ fun WarehouseCreatePurchaseScreen(
                                             portOfLoading = portLoading.trim().takeIf { it.isNotBlank() },
                                             portOfDischarge = portDischarge.trim().takeIf { it.isNotBlank() },
                                             lcNumber = lcNumber.trim().takeIf { it.isNotBlank() },
+                                            piNumber = piNumber.trim().takeIf { it.isNotBlank() },
+                                            piDate = purchaseDate.trim().takeIf { piNumber.isNotBlank() },
+                                            freightUsd = freightUsd.trim().takeIf { it.isNotBlank() },
+                                            countryOfOrigin = countryOfOrigin.trim().takeIf { it.isNotBlank() },
                                             note = note.trim().takeIf { it.isNotBlank() },
                                             transportMode = transportMode.takeIf { opts.transportModes.isNotEmpty() },
                                             items = lines.map {
@@ -1227,6 +1344,8 @@ fun WarehouseCreatePurchaseScreen(
                                                     productId = it.product.id,
                                                     quantity = it.quantity.toIntOrNull() ?: 1,
                                                     unitCost = it.unitCost.trim().ifBlank { "0" },
+                                                    fobUnitPriceUsd = it.usdPrice.trim().takeIf { v -> v.isNotBlank() },
+                                                    hsCode = it.hsCode.trim().takeIf { v -> v.isNotBlank() },
                                                 )
                                             },
                                         ),
@@ -1489,8 +1608,16 @@ fun WarehouseImportDetailScreen(
     onSetPayment: (suspend (route: String) -> WarehouseImportDetail)? = null,
     onUploadPaper: (suspend (kind: String, filename: String, mime: String, bytes: ByteArray, label: String?) -> WarehouseImportDetail)? = null,
     onDownloadPaper: (suspend (WarehouseImportPaper) -> File)? = null,
+    // The PI's prices, the PI as Word and the bank request letter (owner 2026-12-13).
+    onDownloadDocx: (suspend (type: String) -> File)? = null,
+    onSavePiDetails: (suspend (PiDetailsRequest) -> WarehouseImportDetail)? = null,
+    onMakeBankLetter: (suspend (BankLetterRequest) -> File)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    var editPi by remember { mutableStateOf(false) }
+    var bankLetterOpen by remember { mutableStateOf(false) }
+    var needsCopyNotice by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var uploadKind by remember { mutableStateOf<Choice?>(null) }
     var actionBusy by remember { mutableStateOf(false) }
@@ -1593,6 +1720,9 @@ fun WarehouseImportDetailScreen(
                                                 onSetPayment = if (detail.canUpdate && onSetPayment != null) { r -> runAction { onSetPayment(r) } } else null,
                                                 onUpload = if (detail.canUpdate && onUploadPaper != null) { k -> uploadKind = k } else null,
                                                 onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
+                                                onDownloadDocx = onDownloadDocx,
+                                                onEditPi = if (detail.canUpdate && onSavePiDetails != null) { { editPi = true } } else null,
+                                                onOpenBankLetter = if (detail.canUpdate && onMakeBankLetter != null) { { bankLetterOpen = true } } else null,
                                             )
                                         },
                                     )
@@ -1649,7 +1779,7 @@ fun WarehouseImportDetailScreen(
                     WarehouseAdvancePillBar(
                         label = stringResource(R.string.wh_advance_to, shortStepLabel(next.key, next.label)),
                         icon = stepIcon(next.key, detail.transportMode),
-                        onClick = { confirmAdvance = next },
+                        onClick = { if (detail.needsBankCopy) needsCopyNotice = true else confirmAdvance = next },
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 12.dp),
                     )
                 }
@@ -1708,9 +1838,10 @@ fun WarehouseImportDetailScreen(
                         title = paperKindTitle(kind.key),
                         onDismiss = { uploadKind = null },
                         onUpload = { name, mime, bytes, label ->
-                            onUploadPaper(kind.key, name, mime, bytes, label)
+                            val saved = onUploadPaper(kind.key, name, mime, bytes, label)
                             uploadKind = null
                             reload++
+                            saved.message?.takeIf { it.isNotBlank() }?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                         },
                         onSignedOut = onSignedOut,
                     )
@@ -1723,6 +1854,49 @@ fun WarehouseImportDetailScreen(
                     text = { Text(errorText(err)) },
                     confirmButton = { TextButton(onClick = { actionError = null }) { Text(stringResource(android.R.string.ok)) } },
                 )
+            }
+
+            if (needsCopyNotice) {
+                AlertDialog(
+                    onDismissRequest = { needsCopyNotice = false },
+                    title = { Text(stringResource(R.string.wh_needs_bank_copy_title)) },
+                    text = { Text(stringResource(R.string.wh_needs_bank_copy)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            needsCopyNotice = false
+                            if (onUploadPaper != null && detail.canUpdate) uploadKind = Choice(if (detail.paymentRoute == "tt") "tt_copy" else "lc_copy", "")
+                        }) { Text(stringResource(R.string.wh_upload_now)) }
+                    },
+                    dismissButton = { TextButton(onClick = { needsCopyNotice = false }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
+
+            if (editPi && onSavePiDetails != null) {
+                PiDetailsDialog(
+                    detail = detail,
+                    onDismiss = { editPi = false },
+                    onSave = { req ->
+                        onSavePiDetails(req)
+                        editPi = false
+                        reload++
+                    },
+                    onSignedOut = onSignedOut,
+                )
+            }
+
+            if (bankLetterOpen && onMakeBankLetter != null) {
+                detail.bankLetter?.let { info ->
+                    BankLetterDialog(
+                        detail = detail,
+                        info = info,
+                        pdfOpener = pdfOpener,
+                        onMake = onMakeBankLetter,
+                        onDismiss = {
+                            bankLetterOpen = false
+                            reload++
+                        },
+                    )
+                }
             }
 
             // Cancel purchase confirmation dialog
@@ -2116,28 +2290,73 @@ private fun WarehouseStepPapersCard(
     onSetPayment: ((String) -> Unit)?,
     onUpload: ((Choice) -> Unit)?,
     onOpenPaper: ((WarehouseImportPaper) -> Unit)?,
+    onDownloadDocx: (suspend (type: String) -> File)? = null,
+    onEditPi: (() -> Unit)? = null,
+    onOpenBankLetter: (() -> Unit)? = null,
 ) {
     val route = detail.paymentRoute
     BentoCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.wh_step_papers_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink)
 
+            // Owner 2026-12-13: when the goods are loaded at the factory, the bank's LC / TT copy is asked for.
+            if (step.current && detail.needsBankCopy) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Pastel.Peach.bg).padding(12.dp)) {
+                    Text(stringResource(R.string.wh_needs_bank_copy), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Pastel.Peach.fg)
+                }
+            }
+
             step.papers.forEach { key ->
                 when (key) {
                     "pi", "pl" -> {
                         val doc = detail.documents.firstOrNull { it.type == key }
                         if (doc != null) {
-                            val opening = pdfOpener.openingKey() in setOf("doc-$key", "share-$key")
+                            val opening = pdfOpener.openingKey()?.endsWith("-$key") == true
+                            val noUsd = key == "pi" && (detail.piTotalUsd.toDoubleOrNull() ?: 0.0) <= 0.0
                             SoftListRow(
                                 icon = Icons.Rounded.Description,
-                                tone = if (doc.ready) Pastel.Lime else Pastel.Neutral,
+                                tone = if (doc.ready && !noUsd) Pastel.Lime else Pastel.Neutral,
                                 title = doc.title,
-                                subtitle = if (opening) stringResource(R.string.opening_document) else if (doc.ready) (doc.number ?: stringResource(R.string.wh_doc_ready)) else (doc.missingReason ?: ""),
+                                subtitle = when {
+                                    opening -> stringResource(R.string.opening_document)
+                                    !doc.ready -> doc.missingReason ?: ""
+                                    noUsd -> stringResource(R.string.wh_pi_no_usd)
+                                    key == "pi" -> listOfNotNull(doc.number, "USD " + detail.piTotalUsd).joinToString(" · ")
+                                    else -> doc.number ?: stringResource(R.string.wh_doc_ready)
+                                },
                                 onClick = { pdfOpener.open("doc-$key") { onDownloadDoc(key) } },
-                                trailing = if (doc.ready) {
-                                    { GlassIconButton(Icons.Rounded.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-$key") { onDownloadDoc(key) } }, size = 36.dp) }
-                                } else null,
                             )
+                            if (doc.ready) {
+                                WhPaperActions(
+                                    onPdf = { pdfOpener.open("doc-$key") { onDownloadDoc(key) } },
+                                    onWord = if (key == "pi" && onDownloadDocx != null) { { pdfOpener.open("word-$key") { onDownloadDocx(key) } } } else null,
+                                    onEmail = { pdfOpener.email("mail-$key", detail.emailDrafts[key]) { onDownloadDoc(key) } },
+                                    onShare = { pdfOpener.share("share-$key") { onDownloadDoc(key) } },
+                                )
+                            }
+                            if (key == "pi" && onEditPi != null) {
+                                TintPillButton(
+                                    text = stringResource(if (noUsd) R.string.wh_pi_add_prices else R.string.wh_pi_edit),
+                                    onClick = onEditPi,
+                                    tone = if (noUsd) Pastel.Peach else Pastel.Mint,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                    "bank_letter" -> {
+                        val info = detail.bankLetter
+                        if (info != null) {
+                            SoftListRow(
+                                icon = Icons.Rounded.AccountBalance,
+                                tone = if (info.ready) Pastel.Sky else Pastel.Neutral,
+                                title = stringResource(R.string.wh_bank_letter_title),
+                                subtitle = if (info.ready) stringResource(R.string.wh_bank_letter_sub) else (info.missingReason ?: ""),
+                                onClick = if (info.ready && onOpenBankLetter != null) onOpenBankLetter else null,
+                            )
+                            if (info.ready && onOpenBankLetter != null) {
+                                TintPillButton(text = stringResource(R.string.wh_bank_letter_make), onClick = onOpenBankLetter, tone = Pastel.Sky, modifier = Modifier.fillMaxWidth())
+                            }
                         }
                     }
                     "payment" -> {
@@ -2182,6 +2401,17 @@ private fun WarehouseStepPapersCard(
                 }
             }
         }
+    }
+}
+
+/** PDF · Word · E-mail · Share under a paper: big, plain buttons (owner 2026-12-13). */
+@Composable
+private fun WhPaperActions(onPdf: () -> Unit, onWord: (() -> Unit)?, onEmail: () -> Unit, onShare: () -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TintPillButton(text = stringResource(R.string.wh_btn_pdf), onClick = onPdf, tone = Pastel.Lime)
+        onWord?.let { TintPillButton(text = stringResource(R.string.wh_btn_word), onClick = it, tone = Pastel.Sky) }
+        TintPillButton(text = stringResource(R.string.wh_btn_email), onClick = onEmail, tone = Pastel.Peach)
+        TintPillButton(text = stringResource(R.string.wh_share), onClick = onShare, tone = Pastel.Mint)
     }
 }
 
@@ -2601,6 +2831,7 @@ private fun WarehouseDocsAndLcPanel(
                             compact = true,
                         )
                         if (doc.ready) {
+                            GlassIconButton(Icons.Rounded.Email, stringResource(R.string.wh_btn_email), onClick = { pdfOpener.email("mail-${doc.type}", detail.emailDrafts[doc.type]) { onDownloadDoc(doc.type) } }, size = 36.dp)
                             GlassIconButton(Icons.Rounded.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-${doc.type}") { onDownloadDoc(doc.type) } }, size = 36.dp)
                         }
                     }
@@ -2837,8 +3068,8 @@ private fun EditImportLogisticsDialog(
                 }
                 OutlinedTextField(value = containerNo, onValueChange = { containerNo = it }, label = { Text(stringResource(R.string.wh_lc_container)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = carrier, onValueChange = { carrier = it }, label = { Text(stringResource(R.string.wh_carrier)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = etd, onValueChange = { etd = it }, label = { Text(stringResource(R.string.wh_etd)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = eta, onValueChange = { eta = it }, label = { Text(stringResource(R.string.wh_eta_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_etd), etd, { etd = it }, Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_eta_hint), eta, { eta = it }, Modifier.fillMaxWidth())
                 OutlinedTextField(value = portLoading, onValueChange = { portLoading = it }, label = { Text(stringResource(R.string.wh_port_loading)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = portDischarge, onValueChange = { portDischarge = it }, label = { Text(stringResource(R.string.wh_port_discharge)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.wh_note_optional)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
@@ -3395,7 +3626,7 @@ private fun EditLcDialog(
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = lcBank, onValueChange = { lcBank = it }, label = { Text(stringResource(R.string.wh_lc_bank)) }, maxLines = 2, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = lcNumber, onValueChange = { lcNumber = it }, label = { Text(stringResource(R.string.wh_lc_number_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = lcDate, onValueChange = { lcDate = it }, label = { Text(stringResource(R.string.wh_lc_date_field)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_lc_date_field), lcDate, { lcDate = it }, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = lcValueUsd, onValueChange = { lcValueUsd = it }, label = { Text(stringResource(R.string.wh_lc_value)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1.3f))
                     OutlinedTextField(value = marginPct, onValueChange = { marginPct = it }, label = { Text(stringResource(R.string.wh_lc_margin)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(0.9f))
@@ -3404,8 +3635,8 @@ private fun EditLcDialog(
                 OutlinedTextField(value = carrier, onValueChange = { carrier = it }, label = { Text(stringResource(R.string.wh_carrier)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = blNumber, onValueChange = { blNumber = it }, label = { Text(stringResource(R.string.wh_lc_bl)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = containerNo, onValueChange = { containerNo = it }, label = { Text(stringResource(R.string.wh_lc_container)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = etd, onValueChange = { etd = it }, label = { Text(stringResource(R.string.wh_etd)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = eta, onValueChange = { eta = it }, label = { Text(stringResource(R.string.wh_eta_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_etd), etd, { etd = it }, Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_eta_hint), eta, { eta = it }, Modifier.fillMaxWidth())
 
                 if (lc.docStatusOptions.isNotEmpty()) {
                     Text(stringResource(R.string.wh_lc_doc_status), fontWeight = FontWeight.Bold, color = Ims.Ink)
@@ -4129,4 +4360,221 @@ private fun stepIcon(key: String, mode: String): ImageVector = when (key) {
     "warehouse_unloaded" -> Icons.Rounded.Warehouse
     "received" -> Icons.Rounded.CheckCircle
     else -> Icons.Rounded.DirectionsBoat
+}
+
+/**
+ * The PI's own details (owner 2026-12-13): the factory's PI number and date, and the USD price
+ * and HS code of each item. Without the USD prices the PI and the bank letter would show 0.
+ */
+@Composable
+internal fun PiDetailsDialog(
+    detail: WarehouseImportDetail,
+    onDismiss: () -> Unit,
+    onSave: suspend (PiDetailsRequest) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var piNumber by remember { mutableStateOf(detail.piNumber.orEmpty()) }
+    var piDate by remember { mutableStateOf(detail.piDate ?: detail.purchaseDate.orEmpty()) }
+    var freight by remember { mutableStateOf(detail.freightUsd?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }.orEmpty()) }
+    var origin by remember { mutableStateOf(detail.countryOfOrigin ?: "China") }
+    var prices by remember { mutableStateOf(detail.items.associate { it.id to (it.fobUnitPriceUsd?.takeIf { p -> (p.toDoubleOrNull() ?: 0.0) > 0.0 }.orEmpty()) }) }
+    var codes by remember { mutableStateOf(detail.items.associate { it.id to it.hsCode.orEmpty() }) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    val total = detail.items.sumOf { (prices[it.id]?.toDoubleOrNull() ?: 0.0) * it.quantity } + (freight.toDoubleOrNull() ?: 0.0)
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_pi_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = piNumber, onValueChange = { piNumber = it }, label = { Text(stringResource(R.string.wh_pi_number)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                WhDateField(stringResource(R.string.wh_pi_date), piDate, { piDate = it }, Modifier.fillMaxWidth())
+                detail.items.forEach { item ->
+                    Text("${item.name} × ${item.quantity}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = prices[item.id].orEmpty(),
+                            onValueChange = { v -> prices = prices + (item.id to v.filter { ch -> ch.isDigit() || ch == '.' }) },
+                            label = { Text(stringResource(R.string.wh_item_usd_price)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1.2f),
+                        )
+                        OutlinedTextField(
+                            value = codes[item.id].orEmpty(),
+                            onValueChange = { v -> codes = codes + (item.id to v) },
+                            label = { Text(stringResource(R.string.wh_item_hs_code)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = freight, onValueChange = { freight = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.wh_freight_usd)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = origin, onValueChange = { origin = it }, label = { Text(stringResource(R.string.wh_country_of_origin)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Text(stringResource(R.string.wh_pi_total, String.format(java.util.Locale.US, "%,.2f", total)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = WhPalette.BotanicalDeep)
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching {
+                            onSave(
+                                PiDetailsRequest(
+                                    piNumber = piNumber.trim().ifBlank { null },
+                                    piDate = piDate.trim().ifBlank { null },
+                                    freightUsd = freight.trim().ifBlank { null },
+                                    countryOfOrigin = origin.trim().ifBlank { null },
+                                    items = detail.items.map { PiDetailsItem(it.id, prices[it.id]?.trim()?.ifBlank { null }, codes[it.id]?.trim()?.ifBlank { null }) },
+                                ),
+                            )
+                        }.onFailure {
+                            if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                            else error = it
+                        }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
+ * The letter to the bank made from the PI (owner 2026-12-13): LC opening or TT payment, to NCC
+ * Bank or Al-Arafah Islami Bank only (owner 2026-12-14), as PDF or Word, and by e-mail. The
+ * branch is typed; with "Remember" ticked, the branch, account and margin come filled in next time.
+ */
+@Composable
+internal fun BankLetterDialog(
+    detail: WarehouseImportDetail,
+    info: BankLetterInfo,
+    pdfOpener: WhPdfOpener,
+    onMake: suspend (BankLetterRequest) -> File,
+    onDismiss: () -> Unit,
+) {
+    val d = info.defaults
+    var route by remember { mutableStateOf(info.route.takeIf { it == "tt" } ?: "lc") }
+    var bankKey by remember { mutableStateOf(d.bank) }
+    fun bankOf(key: String) = info.banks.firstOrNull { it.key == key }
+    var address by remember { mutableStateOf(bankOf(d.bank)?.address.orEmpty()) }
+    var recipient by remember { mutableStateOf(bankOf(d.bank)?.recipient ?: "The Senior Vice President") }
+    var accountName by remember { mutableStateOf(bankOf(d.bank)?.accountName.orEmpty()) }
+    var accountNumber by remember { mutableStateOf(bankOf(d.bank)?.accountNumber.orEmpty()) }
+    var margin by remember { mutableStateOf(bankOf(d.bank)?.marginPercent.orEmpty()) }
+    var letterDate by remember { mutableStateOf(d.letterDate.ifBlank { java.time.LocalDate.now().toString() }) }
+    var goods by remember { mutableStateOf(d.goods) }
+    var hsCodes by remember { mutableStateOf(d.hsCodes) }
+    var shipmentFrom by remember { mutableStateOf(d.shipmentFrom) }
+    var origin by remember { mutableStateOf(d.countryOfOrigin) }
+    var partShipment by remember { mutableStateOf(d.partShipment) }
+    var transshipment by remember { mutableStateOf(d.transshipment) }
+    var more by remember { mutableStateOf(false) }
+    // "Remember this branch" (owner 2026-12-14): keeps branch, account and margin for the next letter.
+    var rememberBank by remember { mutableStateOf(d.remember) }
+
+    fun pickBank(key: String) {
+        bankKey = key
+        bankOf(key)?.let { b ->
+            address = b.address
+            recipient = b.recipient.ifBlank { "The Senior Vice President" }
+            accountName = b.accountName
+            accountNumber = b.accountNumber
+            margin = b.marginPercent
+        }
+    }
+    fun request(format: String) = BankLetterRequest(
+        route = route,
+        bank = bankKey,
+        bankName = bankOf(bankKey)?.name,
+        bankAddress = address.trim().ifBlank { null },
+        recipient = recipient.trim().ifBlank { null },
+        letterDate = letterDate.ifBlank { null },
+        marginPercent = margin.trim().ifBlank { null },
+        accountName = accountName.trim().ifBlank { null },
+        accountNumber = accountNumber.trim().ifBlank { null },
+        goods = goods.trim().ifBlank { null },
+        hsCodes = hsCodes.trim().ifBlank { null },
+        shipmentFrom = shipmentFrom.trim().ifBlank { null },
+        countryOfOrigin = origin.trim().ifBlank { null },
+        partShipment = partShipment.trim().ifBlank { null },
+        transshipment = transshipment.trim().ifBlank { null },
+        format = format,
+        remember = rememberBank,
+    )
+    val ready = address.isNotBlank() && (route == "tt" || margin.isNotBlank())
+    val opening = pdfOpener.openingKey()?.startsWith("letter-") == true
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wh_bank_letter_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("USD " + info.amountUsd + " · " + (detail.piNumber ?: detail.purchaseNumber), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = WhPalette.BotanicalDeep)
+                Text(stringResource(R.string.wh_bank_letter_for), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftChip(stringResource(R.string.wh_route_lc), route == "lc", onClick = { route = "lc" })
+                    SoftChip(stringResource(R.string.wh_route_tt), route == "tt", onClick = { route = "tt" })
+                }
+                Text(stringResource(R.string.wh_bank_letter_bank), style = MaterialTheme.typography.labelLarge, color = Ims.Ink)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftChip(stringResource(R.string.wh_bank_ncc), bankKey == "ncc", onClick = { pickBank("ncc") })
+                    SoftChip(stringResource(R.string.wh_bank_al_arafah), bankKey == "al_arafah", onClick = { pickBank("al_arafah") })
+                }
+                OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(stringResource(R.string.wh_bank_branch)) }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                Row(
+                    Modifier.fillMaxWidth().clickable { rememberBank = !rememberBank },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = rememberBank, onCheckedChange = { rememberBank = it })
+                    Text(stringResource(R.string.wh_bank_remember), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                }
+                WhDateField(stringResource(R.string.wh_letter_date), letterDate, { letterDate = it }, Modifier.fillMaxWidth(), optional = false)
+                if (route == "lc") {
+                    OutlinedTextField(value = margin, onValueChange = { margin = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.wh_lc_margin)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                } else {
+                    OutlinedTextField(value = goods, onValueChange = { goods = it }, label = { Text(stringResource(R.string.wh_letter_goods)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(value = accountName, onValueChange = { accountName = it }, label = { Text(stringResource(R.string.wh_account_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = accountNumber, onValueChange = { accountNumber = it }, label = { Text(stringResource(R.string.wh_account_number)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = hsCodes, onValueChange = { hsCodes = it }, label = { Text(stringResource(R.string.wh_letter_hs_codes)) }, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                Text(
+                    stringResource(if (more) R.string.wh_letter_less else R.string.wh_letter_more),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = WhPalette.BotanicalDeep,
+                    modifier = Modifier.clickable { more = !more }.padding(vertical = 4.dp),
+                )
+                if (more) {
+                    OutlinedTextField(value = recipient, onValueChange = { recipient = it }, label = { Text(stringResource(R.string.wh_letter_to)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = shipmentFrom, onValueChange = { shipmentFrom = it }, label = { Text(stringResource(R.string.wh_letter_shipment_from)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = origin, onValueChange = { origin = it }, label = { Text(stringResource(R.string.wh_country_of_origin)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = partShipment, onValueChange = { partShipment = it }, label = { Text(stringResource(R.string.wh_letter_part_shipment)) }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = transshipment, onValueChange = { transshipment = it }, label = { Text(stringResource(R.string.wh_letter_transshipment)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                }
+                if (opening) Text(stringResource(R.string.opening_document), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                if (!ready) Text(stringResource(R.string.wh_letter_need_bank), style = MaterialTheme.typography.bodySmall, color = Pastel.Peach.fg)
+                if (ready) {
+                    WhPaperActions(
+                        onPdf = { pdfOpener.open("letter-pdf") { onMake(request("pdf")) } },
+                        onWord = { pdfOpener.open("letter-word") { onMake(request("docx")) } },
+                        onEmail = { pdfOpener.email("letter-mail", detail.emailDrafts["bank_letter_$route"]) { onMake(request("pdf")) } },
+                        onShare = { pdfOpener.share("letter-share") { onMake(request("pdf")) } },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.wh_done)) } },
+    )
 }

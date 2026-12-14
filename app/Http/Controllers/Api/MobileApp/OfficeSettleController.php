@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Models\Company;
 use App\Models\InvestmentProject;
 use App\Models\ProjectProfitReport;
+use App\Models\ProjectSettlement;
 use App\Services\Investment\GroupPendingSettlementService;
 use App\Services\Investment\ProfitShareReportService;
 use App\Services\Investment\ProjectProfitShareService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -88,13 +90,7 @@ class OfficeSettleController extends OfficeMoneyOutController
                     'local_items' => $this->itemsOut($report->local_items),
                 ] : null,
                 'figures' => $figures ? $this->figuresOut($figures) : null,
-                'lines' => $figures ? $service->lines($project, (int) $figures['rate_per_lac'])->map(fn (array $line): array => [
-                    'investor_id' => (int) $line['investor_id'],
-                    'name' => (string) $line['name'],
-                    'amount' => $this->decimal($line['amount']),
-                    'lakhs' => (float) $line['lakhs'],
-                    'profit' => $this->decimal($line['profit']),
-                ])->all() : [],
+                'lines' => $figures ? $this->linesOut($project, (int) $figures['rate_per_lac']) : [],
             ]);
         });
     }
@@ -113,7 +109,8 @@ class OfficeSettleController extends OfficeMoneyOutController
 
             $figures = app(ProfitShareReportService::class)->figures($project, new ProjectProfitReport($data));
 
-            return response()->json(['ok' => true, 'figures' => $this->figuresOut($figures)]);
+            // Each investor's profit at the typed rate, so the confirm page shows it while typing (owner 2026-12-13).
+            return response()->json(['ok' => true, 'figures' => $this->figuresOut($figures), 'lines' => $this->linesOut($project, (int) $figures['rate_per_lac'])]);
         });
     }
 
@@ -133,10 +130,7 @@ class OfficeSettleController extends OfficeMoneyOutController
                 return $this->refused($exception);
             }
 
-            ProjectProfitReport::query()->updateOrCreate(
-                ['project_id' => $project->getKey()],
-                ['company_id' => $project->company_id, ...$data],
-            );
+            app(ProfitShareReportService::class)->save($project, $data);
 
             return response()->json(['ok' => true, 'message' => __('Profit share report saved')]);
         });
@@ -153,11 +147,20 @@ class OfficeSettleController extends OfficeMoneyOutController
                 return $this->refusedWith(__('Choose the settlement day (today or earlier).'));
             }
 
-            // The profit comes from the report (the web's field is read-only once a report exists, and sharing needs one).
-            $net = (float) (app(ProfitShareReportService::class)->settlementInputs($project)['net'] ?? 0);
-
+            // Owner (2026-12-13): the confirm page sends the report as corrected there; it is saved
+            // and the profit shared from it in one step. An older app sends no report: the saved one is used.
             try {
-                $settlement = app(ProjectProfitShareService::class)->share($project, $net, (int) $this->user($request)->getKey(), Carbon::parse($day));
+                $typed = $request->has('selling_amount') ? $this->reportInput($request) : null;
+
+                $settlement = DB::transaction(function () use ($project, $typed, $request, $day): ProjectSettlement {
+                    if ($typed !== null) {
+                        app(ProfitShareReportService::class)->save($project, $typed);
+                    }
+
+                    $net = (float) (app(ProfitShareReportService::class)->settlementInputs($project->refresh())['net'] ?? 0);
+
+                    return app(ProjectProfitShareService::class)->share($project, $net, (int) $this->user($request)->getKey(), Carbon::parse($day));
+                });
             } catch (ValidationException $exception) {
                 return $this->refused($exception);
             } catch (RuntimeException $exception) {
@@ -165,6 +168,38 @@ class OfficeSettleController extends OfficeMoneyOutController
             }
 
             return response()->json(['ok' => true, 'message' => __('Profit shared with the investors'), 'settlement_id' => (int) $settlement->getKey()]);
+        });
+    }
+
+    /**
+     * Confirms a draft settlement from the report as corrected on the confirm page (owner
+     * 2026-12-13, as the web's "Confirm Settlement"): the report is saved, the draft worked
+     * out again from it on its own date, and confirmed.
+     */
+    public function confirmDraft(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'investments.settle', function () use ($request, $id): JsonResponse {
+            $draft = ProjectSettlement::query()->with('project')->findOrFail($id);
+
+            if ($draft->status !== 'draft' || $draft->project === null) {
+                return $this->refusedWith(__('Only a draft settlement can be confirmed.'));
+            }
+
+            try {
+                $typed = $this->reportInput($request);
+
+                $settlement = DB::transaction(function () use ($draft, $typed, $request): ProjectSettlement {
+                    app(ProfitShareReportService::class)->save($draft->project, $typed);
+
+                    return app(ProjectProfitShareService::class)->confirmDraftFromReport($draft, (int) $this->user($request)->getKey());
+                });
+            } catch (ValidationException $exception) {
+                return $this->refused($exception);
+            } catch (RuntimeException $exception) {
+                return $this->refusedWith(__($exception->getMessage()));
+            }
+
+            return response()->json(['ok' => true, 'message' => __('Settlement confirmed'), 'settlement_id' => (int) $settlement->getKey()]);
         });
     }
 
@@ -205,6 +240,18 @@ class OfficeSettleController extends OfficeMoneyOutController
                 'settlement_ids' => $made->map(fn ($settlement): int => (int) $settlement->getKey())->values()->all(),
             ]);
         });
+    }
+
+    /** @return list<array<string, mixed>> each investor's line of the project at this rate per lakh */
+    protected function linesOut(InvestmentProject $project, int $rate): array
+    {
+        return app(ProfitShareReportService::class)->lines($project, $rate)->map(fn (array $line): array => [
+            'investor_id' => (int) $line['investor_id'],
+            'name' => (string) $line['name'],
+            'amount' => $this->decimal($line['amount']),
+            'lakhs' => (float) $line['lakhs'],
+            'profit' => $this->decimal($line['profit']),
+        ])->values()->all();
     }
 
     /** @return array<string, mixed> */

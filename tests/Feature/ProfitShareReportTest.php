@@ -177,6 +177,73 @@ class ProfitShareReportTest extends TestCase
         $this->assertSame(180000.0, app(ProfitShareReportService::class)->figures($project->fresh(), $report)['net']);
     }
 
+    /** @return array<string, mixed> the project's report as the form sends it, with a new selling amount and freight */
+    private function editedForm(InvestmentProject $project, float $selling, float $freight): array
+    {
+        $report = $project->profitReport;
+
+        return [
+            'machine_name' => $report->machine_name,
+            'purchase_items' => collect($report->purchase_items)->map(fn (array $line): array => $line['label'] === 'Freight (MCC)' ? ['label' => $line['label'], 'amount' => $freight] : $line)->all(),
+            'selling_amount' => $selling,
+            'local_items' => $report->local_items,
+        ];
+    }
+
+    public function test_sharing_profit_opens_the_report_and_settles_from_the_corrected_figures(): void
+    {
+        [$project] = $this->projectWithInvestors();
+
+        $page = \Livewire\Livewire::test(\App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject::class, ['record' => $project->getKey()])
+            ->mountAction('shareProfit')
+            ->assertActionDataSet(['selling_amount' => '7050000.00']);
+
+        // The form works the profit and each investor's share out as figures are typed.
+        $edited = $this->editedForm($project, 7150000, 600000);
+        $expected = app(ProfitShareReportService::class)->figures($project, new ProjectProfitReport($edited));
+        $texts = collect(\App\Filament\Resources\InvestmentProjects\ProfitReportForm::summaryLines($project, $edited))->pluck('text');
+        $this->assertContains(__('Net profit: :amount (:percent)', ['amount' => \App\Support\ImsNumbers::money($expected['net']), 'percent' => \App\Support\ImsNumbers::percent($expected['net_percent'])]), $texts);
+        $this->assertContains(__(':name — invested :amount, profit :profit', ['name' => 'Mamunur', 'amount' => \App\Support\ImsNumbers::money(2500000), 'profit' => \App\Support\ImsNumbers::money(25 * $expected['rate_per_lac'])]), $texts);
+
+        $page->setActionData([...$edited, 'settled_on' => '2026-11-12'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $project = $project->fresh();
+        $figures = app(ProfitShareReportService::class)->figures($project, $project->profitReport);
+        $this->assertSame(7150000.0, (float) $project->profitReport->selling_amount);
+        $this->assertSame(600000.0, (float) collect($project->profitReport->purchase_items)->firstWhere('label', 'Freight (MCC)')['amount']);
+
+        $settlement = $project->settlement;
+        $this->assertSame('confirmed', $settlement->status);
+        $this->assertEqualsWithDelta($figures['net'], (float) $settlement->net_profit, 0.01);
+        $this->assertSame($figures['rate_per_lac'], (int) $settlement->rate_per_lac);
+    }
+
+    public function test_confirming_a_draft_opens_the_report_and_works_the_draft_out_again(): void
+    {
+        [$project] = $this->projectWithInvestors();
+        $inputs = app(ProfitShareReportService::class)->settlementInputs($project);
+        $draft = app(\App\Services\Investment\SettlementService::class)->calculateAndSettle($project, 0, $this->admin->id, manualNetProfit: $inputs['net'], settledOn: Carbon::parse('2026-11-10'), fixedRatePerLac: $inputs['rate']);
+
+        \Livewire\Livewire::test(\App\Filament\Resources\ProjectSettlements\Pages\ViewProjectSettlement::class, ['record' => $draft->getKey()])
+            ->callAction('confirm', data: $this->editedForm($project, 7250000, 583125))
+            ->assertHasNoActionErrors();
+
+        $project = $project->fresh();
+        $figures = app(ProfitShareReportService::class)->figures($project, $project->profitReport);
+        $settlement = $project->settlement;
+
+        $this->assertNull(\App\Models\ProjectSettlement::query()->find($draft->getKey()), 'the old draft is replaced');
+        $this->assertSame(1, \App\Models\ProjectSettlement::query()->where('project_id', $project->id)->count());
+        $this->assertSame('confirmed', $settlement->status);
+        $this->assertSame('2026-11-10', $settlement->settled_at->toDateString(), 'the draft\'s settlement date is kept');
+        $this->assertEqualsWithDelta($figures['net'], (float) $settlement->net_profit, 0.01);
+        $this->assertGreaterThan($inputs['net'], (float) $settlement->net_profit);
+        // Every investor's share is their lakhs × the new rate per lakh (45 lakh in all).
+        $this->assertEqualsWithDelta(45 * $figures['rate_per_lac'], (float) $settlement->payouts()->sum('profit_share_amount'), 0.01);
+    }
+
     public function test_the_settlement_button_shows_only_after_the_report_is_saved(): void
     {
         $group = InvestorGroup::query()->create(['company_id' => $this->company->id]);

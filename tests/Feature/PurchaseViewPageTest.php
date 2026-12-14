@@ -141,6 +141,30 @@ class PurchaseViewPageTest extends TestCase
         $this->assertSame(Purchase::STATUS_WAREHOUSE_UNLOADED, $this->purchase->fresh()->status);
     }
 
+    public function test_the_goods_leave_the_factory_only_after_the_bank_copy_is_saved(): void
+    {
+        $this->purchase->update(['status' => Purchase::STATUS_FACTORY_PICKUP]);
+        $message = __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.');
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->mountAction('advanceStatus')
+            ->tap(fn ($component) => $this->assertSame($message, $component->instance()->getMountedAction()->getModalHeading()));
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('advanceStatus')
+            ->assertNotified($message);
+        $this->assertSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
+
+        \App\Models\PurchaseAttachment::query()->create([
+            'company_id' => $this->purchase->company_id, 'purchase_id' => $this->purchase->id, 'kind' => 'tt_copy',
+            'filename' => 'swift.pdf', 'mime' => 'application/pdf', 'size' => 10, 'path' => 'purchase-papers/swift.pdf',
+        ]);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('advanceStatus');
+        $this->assertNotSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
+    }
+
     public function test_cancel_purchase_cancels_a_draft_and_keeps_its_shipments(): void
     {
         Shipment::query()->create(['purchase_id' => $this->purchase->id, 'tracking_number' => 'YT-1', 'status' => 'planned', 'transport_mode' => 'sea']);

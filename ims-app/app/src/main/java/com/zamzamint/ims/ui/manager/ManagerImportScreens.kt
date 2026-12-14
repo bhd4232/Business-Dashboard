@@ -83,6 +83,9 @@ import com.zamzamint.ims.data.TradeSupplierOption
 import com.zamzamint.ims.data.UpdateImportLogisticsRequest
 import com.zamzamint.ims.data.WarehouseFlowStep
 import com.zamzamint.ims.ui.auth.errorText
+import com.zamzamint.ims.ui.pages.BankLetterDialog
+import com.zamzamint.ims.ui.pages.PiDetailsDialog
+import com.zamzamint.ims.ui.pages.rememberWhPdfOpener
 import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.staff.CardHeader
@@ -431,12 +434,19 @@ private fun ImportBody(
     var arriving by remember { mutableStateOf(false) }
     var editingShipment by remember { mutableStateOf(false) }
     var uploadKind by remember { mutableStateOf<String?>(null) }
+    // PI details and the bank request letter (owner 2026-12-14: the same as the CEO Warehouse).
+    var editPi by remember { mutableStateOf(false) }
+    var letterOpen by remember { mutableStateOf(false) }
+    val mail = rememberWhPdfOpener()
     val changed: (TradeImport) -> Unit = { n -> onChanged(n); toast(n.extra.message) }
+    val copyKind = if (d.paymentRoute == "tt") "tt_copy" else "lc_copy"
+    fun email(type: String, get: suspend () -> java.io.File) = mail.email("mail-$type", d.emailDrafts[type], get)
     val canSeeLc = ManagerPages.canOpen(session.user, ManagerDest.LcFiles)
 
     fun paperTap(key: String) {
         val doc = d.documents.firstOrNull { it.type == key }
         when {
+            key == "bank_letter" -> if (d.canUpdate && d.bankLetter != null) letterOpen = true
             doc != null && doc.ready -> pdf.open { repo.downloadTradeImportDocument(session, d.companyId, d.id, key) }
             doc != null -> toast(doc.missingReason)
             x.paperKinds.any { it.key == key } && d.canUpdate -> uploadKind = key
@@ -461,6 +471,11 @@ private fun ImportBody(
         )
         if (d.late) Banner(stringResource(R.string.mgr_days_late, d.daysLate), Tint.Rose)
         if (d.portOverdue) Banner(stringResource(R.string.mgr_days_at_port, d.daysAtPort), Tint.Amber)
+        // At factory pickup the bank's LC or TT copy comes first (owner 2026-12-13).
+        if (d.needsBankCopy) {
+            Banner(stringResource(R.string.wh_needs_bank_copy), Tint.Amber)
+            if (d.canUpdate) StaffActionPill(stringResource(R.string.wh_upload_now), strong = true) { uploadKind = copyKind }
+        }
 
         // The page's buttons.
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -470,7 +485,9 @@ private fun ImportBody(
             if (x.canArrive) StaffActionPill(stringResource(R.string.mgr_goods_arrived), Tint.Mint) { arriving = true }
             if (d.canEditLogistics) StaffActionPill(stringResource(R.string.mgr_edit_shipment), Tint.Sky) { editingShipment = true }
             if (d.canUpdate) StaffActionPill(stringResource(R.string.mgr_upload_paper), Tint.Plain) { uploadKind = "" }
-            if (pdf.busy() || quick.busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            if (d.canUpdate) StaffActionPill(stringResource(R.string.wh_pi_edit), Tint.Mint) { editPi = true }
+            if (d.canUpdate && d.bankLetter != null) StaffActionPill(stringResource(R.string.wh_bank_letter_title), Tint.Sky) { letterOpen = true }
+            if (pdf.busy() || quick.busy || mail.openingKey() != null) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
         quick.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
 
@@ -518,8 +535,13 @@ private fun ImportBody(
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 d.documents.forEach { doc ->
-                    PaperRow(doc.title, doc.number, ready = doc.ready, missing = doc.missingReason) { share ->
-                        val get: suspend () -> java.io.File = { repo.downloadTradeImportDocument(session, d.companyId, d.id, doc.type) }
+                    val get: suspend () -> java.io.File = { repo.downloadTradeImportDocument(session, d.companyId, d.id, doc.type) }
+                    PaperRow(
+                        doc.title, doc.number, ready = doc.ready, missing = doc.missingReason,
+                        // The PI also as Word (owner 2026-12-13); every paper by e-mail from the phone's mail app.
+                        onWord = if (doc.type == "pi") { { pdf.open { repo.downloadTradeImportDocument(session, d.companyId, d.id, "pi", "docx") } } } else null,
+                        onEmail = { email(doc.type, get) },
+                    ) { share ->
                         if (share) pdf.share(get) else pdf.open(get)
                     }
                 }
@@ -618,6 +640,33 @@ private fun ImportBody(
         }
     }
     MgrPdfError(pdf)
+    mail.ErrorDialog()
+
+    if (editPi) {
+        PiDetailsDialog(
+            detail = d,
+            onDismiss = { editPi = false },
+            onSave = { body ->
+                changed(repo.saveTradeImportPiDetails(session, d.companyId, d.id, body))
+                editPi = false
+            },
+            onSignedOut = onSignedOut,
+        )
+    }
+    if (letterOpen) {
+        d.bankLetter?.let { info ->
+            BankLetterDialog(
+                detail = d,
+                info = info,
+                pdfOpener = mail,
+                onMake = { body -> repo.downloadTradeBankLetter(session, d.companyId, d.id, body) },
+                onDismiss = {
+                    letterOpen = false
+                    quick.run({ repo.tradeImport(session, d.companyId, d.id) }) { onChanged(it) }
+                },
+            )
+        }
+    }
 
     if (moving) {
         MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, onSignedOut, onDismiss = { moving = false }) { status, note ->
@@ -654,12 +703,14 @@ private fun paperLabel(key: String, kinds: List<Choice>): String = when (key) {
     "pl" -> stringResource(R.string.mgr_paper_pl)
     "ci" -> stringResource(R.string.mgr_paper_ci)
     "payment" -> stringResource(R.string.mgr_payment_route)
+    "bank_letter" -> stringResource(R.string.wh_bank_letter_title)
     else -> kinds.firstOrNull { it.key == key }?.label ?: key
 }
 
 private fun paperDone(key: String, t: TradeImport): Boolean = when (key) {
     "pi", "pl", "ci" -> t.detail.documents.firstOrNull { it.type == key }?.ready == true
     "payment" -> t.detail.paymentRoute != null
+    "bank_letter" -> t.detail.bankLetter?.made == true
     else -> t.detail.attachments.any { it.kind == key }
 }
 
@@ -738,7 +789,16 @@ internal fun MoneyRow(label: String, amount: String, strong: Boolean = false) {
 
 /** A paper: open and share when ready, else why not (in an ⓘ). */
 @Composable
-internal fun PaperRow(title: String, note: String?, ready: Boolean, missing: String?, icon: ImageVector = Icons.Outlined.Description, onGet: (share: Boolean) -> Unit) {
+internal fun PaperRow(
+    title: String,
+    note: String?,
+    ready: Boolean,
+    missing: String?,
+    icon: ImageVector = Icons.Outlined.Description,
+    onWord: (() -> Unit)? = null,
+    onEmail: (() -> Unit)? = null,
+    onGet: (share: Boolean) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Staff.PageSoft).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TintIcon(icon, if (ready) Tint.Sky else Tint.Plain, size = 34.dp, iconSize = 17.dp)
@@ -754,8 +814,10 @@ internal fun PaperRow(title: String, note: String?, ready: Boolean, missing: Str
         }
         if (ready) {
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StaffActionPill(stringResource(R.string.mgr_open), strong = true) { onGet(false) }
+                onWord?.let { StaffActionPill(stringResource(R.string.wh_btn_word), Tint.Mint) { it() } }
+                onEmail?.let { StaffActionPill(stringResource(R.string.wh_btn_email), Tint.Amber) { it() } }
                 StaffActionPill(stringResource(R.string.mgr_share), Tint.Sky) { onGet(true) }
             }
         }
