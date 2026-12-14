@@ -11,7 +11,9 @@
   - `lang/en.json` + `lang/bn.json`: one key (the web pop-up's "Use "Upload paper" …").
   - Docs: `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`.
 - **Not done:** the app was not built (owner: not needed now); the Kotlin was reviewed by hand.
-- **Verification:** see the commit status line.
+- **Verification:** `php artisan test --filter="TranslationParity|ImsAppStringsParity|InfoTip|PurchaseViewPageTest|MobileApp(ImportPapers|WarehouseJourney|ManagerImports)|OfficeInventory"` 145 passed; full suite 6025 passed, 2 skipped.
+
+Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `main`).
 
 ## 2026-12-13 — IMS app Warehouse: PI with USD prices, bank request letter (LC / TT), checked LC / TT copies, e-mail, calendar dates
 
