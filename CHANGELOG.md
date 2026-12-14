@@ -13,6 +13,11 @@
   - **Dates are picked on a calendar** everywhere in the Warehouse (purchase date, PI date, ETD, ETA, LC date, letter date) instead of being typed.
 - **IMS Android app — Document Scanner (owner request 2026-12-13).** Google's free ML Kit document scanner now has its own page: it finds the paper's edges, straightens and cleans each page (up to 20, from the camera or the gallery) and makes one PDF. After scanning the page shows the pages, a file name (`Scan-YYYYMMDD-HHMM`, editable) and big buttons: **Share** (any app), **WhatsApp** (WhatsApp, then WhatsApp Business, else the share list), **E-mail** (only the phone's mail apps, where the person picks the account), **Save** (to Downloads, Drive or anywhere, separate from sharing) and **Scan again**. Opened from a highlighted card under E-mail / New investor / Feed in the Executive Command Center's "More work", and from a row on the Staff home. Nothing is uploaded to the ERP. Code: `ims-app/.../ui/pages/DocumentScannerScreen.kt`, route `scanner` in `MainActivity.kt`; strings in `values` and `values-bn`.
 
+### Changed
+
+- **IMS Android app is now "ZamZam One" (owner, 2026-12-13).** The app's name on the phone is "ZamZam One" (Bangla: "জমজম ওয়ান") and its icon is the new black round "Z" mark on white, also used for the Android 13+ themed icon, the notification icon and the Play Store icon. Texts that name the company (ZamZam International) are unchanged.
+- **IMS Android app — new sign-in pages (owner image, 2026-12-13).** Log in, SMS-code sign-in, forgot password and invite join now follow the owner's Login / Register image on a white page: the Log in page has a photo with a wave edge and the app logo on top, a bold "Welcome back", light-grey fields, "Forgot password?" on the right and one full-width "Log in" button; the other pages have a round back button and a centred title. Colours come from the app logo (navy and sky blue) so the page does not look like the CEO, Staff or Investor side. The Bangla / English switch moved to a small pill at the top. The top photo carries the final "ZamZam One" logo in white. The two final pictures are in: a blue container-port photo at the top of Log in, and a blue glass globe with a navy arrow beside the title on every sign-in page.
+
 ### Technical Notes
 
 - New `App\Ims\Warehouse\BankRequestLetter` (LC / TT letter, PDF view `purchases/documents/bank-letter.blade.php`, Word via `phpoffice/phpword`), `ProformaInvoiceDocx` (PI as Word), `BankCopyCheck` (LC / TT copy guard, PDF text via `smalot/pdfparser`, photos via the Smart Scan vision model). New composer packages: `phpoffice/phpword` ^1.4, `smalot/pdfparser` ^2.15.
@@ -31,6 +36,7 @@
 ### Technical Notes
 
 - `InvestorPortalAccountService::followPhoneChange()` (called from `Investor` / `ChannelPartner` `updated` when `phone` changed; audit `investor_portal.phone_changed`) and `claimAccount()` now align the account's phone with the holder's normalized phone, refusing a number another account of the same company uses. Tests: two new cases in `tests/Feature/InvestorPortalTest.php`.
+
 ## [2.165.4] - 2026-12-13
 
 **Release type:** Patch/Fix Update

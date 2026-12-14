@@ -48,6 +48,20 @@ Commit status: committed and pushed on `claude/tender-volta-lo31ln` (not on `mai
 
 Commit status: merged into `claude/tender-volta-lo31ln` and pushed with the Warehouse papers work (not on `main`).
 
+## 2026-12-13 — IMS app: sign-in pages follow the owner's Login / Register image
+
+- **Reason:** the owner gave a Login / Register image and asked for it to be the app's final sign-in UI, with colours and pictures changed to our theme, in a colour that does not give away any one side's look (CEO, Staff and Investor all see it). Prompts for the pictures were requested for Codex / GPT, with the place to put them.
+- **Changed:**
+  - `ims-app/.../ui/auth/AuthLook.kt`: rewritten. Wave-edged hero photo with the logo (Log in), round back button + language pill (other pages), centred title with the 3D accent, light-grey fields, "Forgot password?" link, full-width navy pill, underlined links. Light status-bar icons over the photo only. The black name card, date card and glass card are gone.
+  - `AuthScreens.kt`: `AuthFrame(title, subtitle, hero, onBack)` on a white page; the Login uses it with `hero = true`. `CodeScreens.kt`, `JoinScreens.kt`: pass `onBack`; OTP boxes in the new look.
+  - `res/values*/strings.xml`: `login_title` is now "Welcome back" / "আবার স্বাগতম"; new `login_subtitle`, `action_log_in`; seven unused strings of the old look removed (both languages).
+  - `res/drawable-nodpi/auth_hero.webp` (1080×900, 33 KB), `auth_accent.webp` (512×512 transparent, 32 KB): the owner's final pictures (made by the owner's local agent from the prompts, sent in chat; sources in `docs/mobile-app/illustrations/source/`). `auth_backdrop.webp` removed.
+  - Final name and logo "ZamZam One" (owner, same day): white logo `res/drawable-nodpi/logo_zamzam_one_white.webp` (900×244, cut from the dark version) in the middle of the Log in photo; new string `brand_name` (both languages); the owner's three logo files in `docs/mobile-app/references/zamzam-one-*.jpg`. Then the app itself: `app_name` → "ZamZam One" / "জমজম ওয়ান"; launcher icon → black round Z on white (adaptive foreground PNG + white background vector, `ic_launcher_monochrome.png` replaces the old ZM vector and is also the notification small icon, legacy mipmaps, `docs/mobile-app/play-store-icon-512.png`). `assembleDebug` passes; the APK label reads ZamZam One.
+  - Docs: `docs/mobile-app/IMAGE-PROMPTS.md` (the two prompts, file names, where to put them, how to convert), `DESIGN.md` §11, `CONTEXT.md` (owner decision).
+- **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` passes (Android SDK 36 installed in the session). Not looked at on a phone or emulator: no emulator here, and a Robolectric screenshot could not be taken (Maven Central kept answering 429 for its native-graphics jar). The owner checks the look on the phone. No PHP / web code changed, so the PHP suite was not run.
+
+Commit status: committed and pushed on `claude/jolly-gates-3bsypa`; `origin/main` merged in and pushed to `main` (owner approved 2026-12-14).
+
 ## 2026-12-13 — Investor portal: password set by staff, but the phone number would not sign in
 
 - **Reason:** the owner reported that an investor added in IMS, with a password set from the admin/office page, could not sign in with their number and that password.
