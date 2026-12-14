@@ -740,7 +740,8 @@ private fun InsideStat(s: BentoStat, modifier: Modifier) {
                 Icon(s.icon, contentDescription = null, tint = s.tone.fg, modifier = Modifier.size(13.dp))
             }
             Spacer(Modifier.width(6.dp))
-            Text(s.value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            // A word value ("Awaiting docs") gets a smaller size than a number so it fits the box (CEO-033).
+            Text(s.value, fontSize = if (' ' in s.value.trim()) 13.sp else 17.sp, lineHeight = if (' ' in s.value.trim()) 15.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (s.onClick != null) {
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))

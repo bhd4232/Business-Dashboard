@@ -325,14 +325,9 @@ fun StaffMoreScreen(
                     Icons.Outlined.TaskAlt, lime = false, valueSize = 22.sp, modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
-            SectionHead(stringResource(R.string.profile_and_password))
-            StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = onProfile)
-            if (onNotifications != null) {
-                StaffRow(Icons.Outlined.Notifications, Tint.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), onClick = onNotifications)
-            }
-            StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
             if (onSwitchOfficeMode != null) {
                 // Quiet, unhighlighted corner switch (owner, 2026-12-08) — kept as quiet here.
+                // Above the rows (CEO-033): below Sign out it sat under the floating bar.
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
                     Row(
                         Modifier
@@ -352,6 +347,12 @@ fun StaffMoreScreen(
                     }
                 }
             }
+            SectionHead(stringResource(R.string.profile_and_password))
+            StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = onProfile)
+            if (onNotifications != null) {
+                StaffRow(Icons.Outlined.Notifications, Tint.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), onClick = onNotifications)
+            }
+            StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
         }
     }
 }

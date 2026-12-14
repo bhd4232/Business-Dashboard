@@ -600,6 +600,7 @@ private fun projectSpan(g: GroupRow, p: GroupProjectLine): Pair<LocalDate, Local
  * underneath (open the project or its group from there); tapping a group's name opens the group.
  * Every figure is the ERP's own (the Groups list); nothing is added up across currencies.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun InvestmentOverview(
     groups: List<GroupRow>,
@@ -639,7 +640,8 @@ internal fun InvestmentOverview(
         }
         // Status tabs with an icon and the count in words, e.g. "5 groups running" (owner 2026-12-13);
         // they replace the separate Running groups / Running projects tiles.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // CEO-033: the tabs wrap onto a second line instead of running off the right edge ("Clos…").
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverviewStatusChip(Icons.Rounded.Apps, stringResource(R.string.overview_chip_all, groups.size), Pastel.Neutral, status == null) { status = null }
             listOf(
                 Triple("running", R.string.overview_chip_running, Icons.Rounded.PlayCircle to Pastel.Lime),
@@ -684,7 +686,7 @@ private fun OverviewStatusChip(icon: androidx.compose.ui.graphics.vector.ImageVe
             Icon(icon, contentDescription = null, tint = if (selected) Ims.Ink else tone.fg, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
+        Text(Money.digits(text), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
     }
 }
 

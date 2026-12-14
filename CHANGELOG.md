@@ -25,6 +25,7 @@
 
 ### Fixed
 
+- **IMS Android app — layout fixes from the 2026-12-13 live test (`CEO-033`).** On More (CEO and Staff), the quiet "Switch to Staff view" / "Switch to Executive view" pill now sits above the last group instead of below Sign out, where the floating bar covered it. On Purchasing and Import Detail, the "+" and the "Advance to …" button stand on a strip in the page colour, so no count or paper name shows through underneath them. The phone's Back button leaves Import Detail like the arrow does. The Investment Overview status tabs wrap onto a second line instead of running off the screen ("Clos…"), with Bangla digits. A word value in a summary box (an LC's "Awaiting docs") gets a smaller size so it fits.
 - **IMS Android app — fixes from the 2026-12-13 live Super Admin test (`CEO-028`–`CEO-032`, `CEO-034`).**
   - **Profit Distribution, step 1 opened Payout batches (`CEO-028`).** The steps (1. Profit proposals, 2. Settlements, 3. Payout batches …) now come first on the page and never move. The group list used to sit above them and load late, pushing the rows down, so a tap aimed at step 1 landed on step 3.
   - **Investment Overview showed ৳0 on a running project (`CEO-029`).** The group list's timeline bars now carry each project's invested money, company share and target, so the card under a tapped bar shows the real amount (for example ৳20L for G5 · P2), as Groups and Project detail do.

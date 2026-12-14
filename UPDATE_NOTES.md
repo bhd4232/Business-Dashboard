@@ -1,6 +1,16 @@
 # Update Notes
 
-## 2026-12-13 (latest) — IMS app: website switch button, stock rows open the product (owner, Bangla)
+## 2026-12-14 (latest) — IMS app: CEO-033 layout fixes
+
+- **Reason:** the owner said "Yes, fix CEO-033" (the P3 layout file from the 2026-12-13 live test).
+- **Branch:** `feature/ims-app-ceo-033`, made from `feature/ims-app-combined-2026-12-13` because the 2026-12-13 polish there rewrote the same screens (More, Warehouse, Overview); building on the older `feature/ims-app-ceo-028-034` would have meant conflicts.
+- **Changed:** More switch pill above the last group (CEO + Staff); page-colour strip behind the Purchasing "+" and the Import Detail "Advance" pill; BackHandler on Import Detail; Overview status tabs wrap and use Bangla digits; word values in summary boxes fit. Details in `ims-app-testing/fixes/done/CEO-033-layout-overlaps-and-truncations.md`.
+- **Files:** `ims-app/.../ui/pages/{AccountScreens,WarehouseScreens,GroupScreens}.kt`, `ui/staff/StaffAccount.kt`, `ui/components/SoftBento.kt`.
+- **Verification:** `assembleDebug` and `testDebugUnitTest` pass. App-only change (no server code), so the PHP suite was not rerun. Not checked on the phone: it was in use.
+
+Commit status: committed and pushed on `feature/ims-app-ceo-033` (not on `main`).
+
+## 2026-12-13 — IMS app: website switch button, stock rows open the product (owner, Bangla)
 
 - **Reason:** owner checked the combined build (website redesign + `claude/beautiful-ptolemy-ancqd7`): (1) the website picker should be a toggle button that changes the website, not tabs; (2) products in Warehouse → Stock could not be opened — there was no product details page from there.
 - **Changed:**

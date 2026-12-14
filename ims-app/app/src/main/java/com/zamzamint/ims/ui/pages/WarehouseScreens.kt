@@ -504,9 +504,21 @@ private fun CompanyInitials(name: String, selected: Boolean, size: androidx.comp
     }
 }
 
-/** The "+" for a new purchase (owner 2026-12-10): bottom-right, above the floating bottom bar. */
+/**
+ * The "+" for a new purchase (owner 2026-12-10): bottom-right, above the floating bottom bar.
+ * It stands in its own strip in the page colour (CEO-033): the list scrolls behind the strip
+ * instead of under the button, so no row's count is ever covered. The lists end with enough
+ * room to scroll their last row above it.
+ */
 @Composable
 private fun BoxScope.WhAddFab(description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(LocalBarSpace.current + 94.dp)
+            .background(Brush.verticalGradient(0f to Ims.PageBottom.copy(alpha = 0f), 0.2f to Ims.PageBottom, 1f to Ims.PageBottom)),
+    )
     Box(
         Modifier
             .align(Alignment.BottomEnd)
@@ -1504,6 +1516,8 @@ fun WarehouseImportDetailScreen(
     var editLogistics by remember { mutableStateOf(false) }
     var openNewLc by remember { mutableStateOf(false) }
     val pdfOpener = rememberWhPdfOpener()
+    // CEO-033: the phone's Back leaves the page like the arrow does (on the tester's phone it did nothing here).
+    androidx.activity.compose.BackHandler { onBack() }
 
     WarehouseJourneyBackground {
         Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { detail ->
@@ -1623,6 +1637,15 @@ fun WarehouseImportDetailScreen(
                 // 4. Floating Bottom Advance Pill Bar (matching approved design)
                 if (hasFloatingBar) {
                     val next = detail.nextStatus!!
+                    // CEO-033: the pill stands on a strip in the page colour, so the step's papers
+                    // ("Proforma Invoice" …) scroll behind the strip instead of showing through under the pill.
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(96.dp)
+                            .background(Brush.verticalGradient(0f to Ims.PageBottom.copy(alpha = 0f), 0.22f to Ims.PageBottom, 1f to Ims.PageBottom)),
+                    )
                     WarehouseAdvancePillBar(
                         label = stringResource(R.string.wh_advance_to, shortStepLabel(next.key, next.label)),
                         icon = stepIcon(next.key, detail.transportMode),

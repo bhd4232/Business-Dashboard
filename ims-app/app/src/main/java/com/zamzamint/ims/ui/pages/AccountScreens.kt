@@ -163,15 +163,9 @@ fun MoreScreen(
                 )
             }
 
-            GroupLabel(stringResource(R.string.settings_group_other))
-            GroupCard {
-                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
-                GroupDivider()
-                SettingsRow(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
-            }
-
             if (onSwitchOfficeMode != null) {
-                // Quiet, unhighlighted corner switch (owner, 2026-12-08).
+                // Quiet, unhighlighted corner switch (owner, 2026-12-08). Above "Other" (CEO-033): below
+                // Sign out it sat under the floating bar until the page was scrolled.
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                     Row(
                         Modifier
@@ -192,6 +186,14 @@ fun MoreScreen(
                     }
                 }
             }
+
+            GroupLabel(stringResource(R.string.settings_group_other))
+            GroupCard {
+                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
+                GroupDivider()
+                SettingsRow(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
+            }
+
         }
     }
 }

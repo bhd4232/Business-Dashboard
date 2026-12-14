@@ -9,7 +9,7 @@
 | Found | 2026-12-13, report `reports/2026-12-13-live-superadmin.md`, section B, C, E, G |
 | Sign-in mode | Real |
 | Screenshot | `reports/shots/2026-12-13-live-superadmin/15-more.png`, `reports/shots/2026-12-13-live-superadmin/09c-purchasing.png`, `reports/shots/2026-12-13-live-superadmin/09e-import-detail.png` |
-| Status | open |
+| Status | fixed |
 
 ## What happened
 
@@ -43,8 +43,12 @@ Covered controls make the Staff view switcher hard to discover, and overlapping 
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)
 
-- Fixed on:
-- Branch / commit:
+- Fixed on: 2026-12-14
+- Branch / commit: `feature/ims-app-ceo-033` (made from `feature/ims-app-combined-2026-12-13`, which already holds the CEO-028 … CEO-034 fixes and the 2026-12-13 inner-page polish)
 - What changed:
-- Files:
-- How it was checked:
+  1. More (CEO and Staff): the quiet switch pill moved above the last group (CEO: above "Other"; Staff: above "Profile & password"), so it is seen without scrolling. The owner's quiet look is kept.
+  2. Purchasing: the "+" stands on a strip in the page colour; the list scrolls behind the strip, so the Imports count is never under the button.
+  3. Import Detail: the same strip behind "Advance to …"; the phone's Back now calls the same action as the arrow (an explicit BackHandler). The Back problem was not reproduced here (the phone was in use), so this is a safe guard rather than a found cause.
+  4. Truncations: Approvals ("past the 2-da…") and "No KYC or not accepted" were already fixed by the 2026-12-13 inner-page polish (two lines). The Overview status tabs wrap onto a second line (FlowRow) and use Bangla digits. LC Detail: a word value in a summary box ("Awaiting docs") uses 13 sp and may take two lines; numbers and money keep 17 sp.
+- Files: `ims-app/.../ui/pages/AccountScreens.kt`, `ui/staff/StaffAccount.kt`, `ui/pages/WarehouseScreens.kt`, `ui/pages/GroupScreens.kt`, `ui/components/SoftBento.kt`
+- How it was checked: `assembleDebug` and `testDebugUnitTest` pass. Not looked at on the phone (it was in use by someone else); worth a look in the next test run.
