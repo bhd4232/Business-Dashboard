@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Context
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,11 +165,11 @@ fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedO
                     BentoSummary(
                         value = Money.short(everyGroup.filter { it.status != "closed" }.fold(BigDecimal.ZERO) { a, g -> a + amount(g.activeDeposits) }.toPlainString(), currency),
                         label = stringResource(R.string.groups_money_label),
-                        icon = Icons.Rounded.Groups,
+                        icon = CeoIcons.Groups,
                         stats = listOf(
-                            BentoStat(everyGroup.count { it.status == "running" }.toString(), stringResource(R.string.group_running), Icons.Rounded.PlayCircle, Pastel.Lime) { pick("running") },
-                            BentoStat(everyGroup.count { it.status == "open" }.toString(), stringResource(R.string.group_open), Icons.Rounded.Savings, Pastel.Amber) { pick("open") },
-                            BentoStat(everyGroup.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), Icons.Rounded.Lock, Pastel.Neutral) { pick("closed") },
+                            BentoStat(everyGroup.count { it.status == "running" }.toString(), stringResource(R.string.group_running), CeoIcons.PlayCircle, Pastel.Lime) { pick("running") },
+                            BentoStat(everyGroup.count { it.status == "open" }.toString(), stringResource(R.string.group_open), CeoIcons.Savings, Pastel.Amber) { pick("open") },
+                            BentoStat(everyGroup.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), CeoIcons.Lock, Pastel.Neutral) { pick("closed") },
                         ),
                     )
                 }
@@ -215,7 +216,7 @@ private fun GroupCard(g: GroupRow, pinned: Boolean, onPin: () -> Unit, onOpen: (
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (pinned) Icons.Rounded.PushPin else Icons.Rounded.PushPin, stringResource(if (pinned) R.string.group_unpin else R.string.group_pin),
+                    if (pinned) CeoIcons.PushPin else CeoIcons.PushPin, stringResource(if (pinned) R.string.group_unpin else R.string.group_pin),
                     tint = if (pinned) Pastel.Lime.fg else Ims.TextMuted.copy(alpha = 0.55f), modifier = Modifier.size(19.dp),
                 )
             }
@@ -350,17 +351,17 @@ fun GroupDetailScreen(
                 BentoSummary(
                     value = Money.short(g.activeDeposits, g.currency),
                     label = listOf(g.name, stringResource(R.string.group_cycle_line, g.cycleMonths)).filter { it.isNotBlank() }.joinToString(" · "),
-                    icon = Icons.Rounded.Groups,
+                    icon = CeoIcons.Groups,
                     action = {
                         com.zamzamint.ims.ui.components.WhitePillButton(
                             stringResource(if (key in pinned) R.string.group_unpin else R.string.group_pin),
-                            { pinned = pins.toggle(key) }, icon = Icons.Rounded.PushPin,
+                            { pinned = pins.toggle(key) }, icon = CeoIcons.PushPin,
                         )
                     },
                     stats = listOf(
-                        BentoStat(g.activeMembers.toString(), stringResource(R.string.group_members_label), Icons.Rounded.Groups, Pastel.Mint),
-                        BentoStat(Money.short(g.currentProject?.companyContribution ?: "0", g.currency), stringResource(R.string.group_company_gave), Icons.Rounded.Business, Pastel.Peach),
-                        BentoStat(daysLeft(g.currentProject?.endDate)?.toString() ?: "—", stringResource(R.string.days_left_label), Icons.Rounded.HourglassTop, Pastel.Sky),
+                        BentoStat(g.activeMembers.toString(), stringResource(R.string.group_members_label), CeoIcons.Groups, Pastel.Mint),
+                        BentoStat(Money.short(g.currentProject?.companyContribution ?: "0", g.currency), stringResource(R.string.group_company_gave), CeoIcons.Business, Pastel.Peach),
+                        BentoStat(daysLeft(g.currentProject?.endDate)?.toString() ?: "—", stringResource(R.string.days_left_label), CeoIcons.HourglassTop, Pastel.Sky),
                     ),
                 )
                 g.cycleNote?.let { NoteBento(it) }
@@ -389,7 +390,7 @@ fun GroupDetailScreen(
 
                 BentoCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.Top) {
-                        PastelBadge(Icons.Rounded.Lock, Pastel.Amber, 36.dp)
+                        PastelBadge(CeoIcons.Lock, Pastel.Amber, 36.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.group_office_note), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -511,10 +512,10 @@ private fun MemberStatusDot(status: String?, leavesAfter: Int?) {
 @Composable
 private fun KycMark(status: String) {
     val (icon, tone) = when (status) {
-        "verified" -> Icons.Rounded.CheckCircle to Pastel.Mint
-        "pending" -> Icons.Rounded.HourglassTop to Pastel.Amber
-        "rejected" -> Icons.Rounded.Cancel to Pastel.Rose
-        else -> Icons.Rounded.RemoveCircleOutline to Pastel.Neutral
+        "verified" -> CeoIcons.CheckCircle to Pastel.Mint
+        "pending" -> CeoIcons.HourglassTop to Pastel.Amber
+        "rejected" -> CeoIcons.Cancel to Pastel.Rose
+        else -> CeoIcons.RemoveCircleOutline to Pastel.Neutral
     }
     Icon(icon, contentDescription = status, tint = tone.fg, modifier = Modifier.size(20.dp))
 }
@@ -642,11 +643,11 @@ internal fun InvestmentOverview(
         // they replace the separate Running groups / Running projects tiles.
         // CEO-033: the tabs wrap onto a second line instead of running off the right edge ("Clos…").
         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OverviewStatusChip(Icons.Rounded.Apps, stringResource(R.string.overview_chip_all, groups.size), Pastel.Neutral, status == null) { status = null }
+            OverviewStatusChip(CeoIcons.Apps, stringResource(R.string.overview_chip_all, groups.size), Pastel.Neutral, status == null) { status = null }
             listOf(
-                Triple("running", R.string.overview_chip_running, Icons.Rounded.PlayCircle to Pastel.Lime),
-                Triple("open", R.string.overview_chip_open, Icons.Rounded.Savings to Pastel.Amber),
-                Triple("closed", R.string.overview_chip_closed, Icons.Rounded.Lock to Pastel.Rose),
+                Triple("running", R.string.overview_chip_running, CeoIcons.PlayCircle to Pastel.Lime),
+                Triple("open", R.string.overview_chip_open, CeoIcons.Savings to Pastel.Amber),
+                Triple("closed", R.string.overview_chip_closed, CeoIcons.Lock to Pastel.Rose),
             ).forEach { (s, label, look) ->
                 OverviewStatusChip(look.first, stringResource(label, groups.count { it.status == s }), look.second, status == s) { status = if (status == s) null else s }
             }
@@ -710,7 +711,7 @@ private fun OverviewTimeline(
     // The months shown, with arrows to go back or ahead and a "Today" button once moved.
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(Pastel.Neutral.bg.copy(alpha = 0.6f)).pressable { onShift(-3) }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.overview_earlier), tint = Ims.Ink, modifier = Modifier.size(20.dp))
+            Icon(CeoIcons.ChevronLeft, stringResource(R.string.overview_earlier), tint = Ims.Ink, modifier = Modifier.size(20.dp))
         }
         Text(
             // CEO-034: dates in the phone's digits.
@@ -726,7 +727,7 @@ private fun OverviewTimeline(
             Spacer(Modifier.width(6.dp))
         }
         Box(Modifier.size(32.dp).clip(CircleShape).background(Pastel.Neutral.bg.copy(alpha = 0.6f)).pressable { onShift(3) }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.ChevronRight, stringResource(R.string.overview_later), tint = Ims.Ink, modifier = Modifier.size(20.dp))
+            Icon(CeoIcons.ChevronRight, stringResource(R.string.overview_later), tint = Ims.Ink, modifier = Modifier.size(20.dp))
         }
     }
     Spacer(Modifier.height(10.dp))

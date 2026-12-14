@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.ActivityNotFoundException
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -337,7 +338,7 @@ private fun WhDateField(label: String, value: String, onChange: (String) -> Unit
                 readOnly = true,
                 label = { Text(label) },
                 placeholder = { Text(stringResource(R.string.wh_pick_date)) },
-                trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = WhPalette.BotanicalDeep) },
+                trailingIcon = { Icon(CeoIcons.CalendarMonth, contentDescription = null, tint = WhPalette.BotanicalDeep) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -362,7 +363,7 @@ private fun WhDateField(label: String, value: String, onChange: (String) -> Unit
 @Composable
 private fun WhInfoTip(text: String) {
     var open by remember { mutableStateOf(false) }
-    GlassIconButton(Icons.Rounded.Info, stringResource(R.string.wh_info_title), onClick = { open = true }, size = 40.dp)
+    GlassIconButton(CeoIcons.Info, stringResource(R.string.wh_info_title), onClick = { open = true }, size = 40.dp)
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
@@ -407,7 +408,7 @@ private fun WarehouseCompanyStrip(
             count = totalRunning,
             selected = selectedCompanyId == null,
             faded = false,
-            leading = Icons.Rounded.Business,
+            leading = CeoIcons.Business,
         ) { onSelect(null) }
         companies.forEach { company ->
             val count = if (forLc) company.openLcCount else company.inTransitCount
@@ -533,7 +534,7 @@ private fun WarehouseCompanySwitcher(
             ) {
                 Text(changeText, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
+                Icon(CeoIcons.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -567,7 +568,7 @@ private fun WarehouseCompanySwitcher(
                                 style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1,
                             )
                         }
-                        if (selected) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = WhPalette.BotanicalMid, modifier = Modifier.size(24.dp))
+                        if (selected) Icon(CeoIcons.CheckCircle, contentDescription = null, tint = WhPalette.BotanicalMid, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -617,7 +618,7 @@ private fun BoxScope.WhAddFab(description: String, onClick: () -> Unit) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(CeoIcons.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
     }
 }
 
@@ -670,7 +671,7 @@ fun WarehouseCenterScreen(
                         title = stringResource(R.string.wh_door_stock),
                         line = stringResource(R.string.wh_door_stock_sub),
                         art = listOf("ill_stock", "ill_warehouse"),
-                        icon = Icons.Rounded.Inventory2,
+                        icon = CeoIcons.Inventory2,
                         glow = listOf(Color(0xFFEAF9F0), Color(0xFFF7FCF9)),
                         pills = {
                             StatusPill(stringResource(R.string.wh_door_items, home.stockItemsCount), PillTone.Lime, compact = true)
@@ -692,7 +693,7 @@ fun WarehouseCenterScreen(
                         title = stringResource(R.string.wh_door_purchasing),
                         line = stringResource(R.string.wh_door_purchasing_sub),
                         art = listOf("ill_purchasing", "ill_documents"),
-                        icon = Icons.Rounded.DirectionsBoat,
+                        icon = CeoIcons.DirectionsBoat,
                         glow = listOf(Color(0xFFEAF2FF), Color(0xFFF8FBFF)),
                         pills = {
                             StatusPill(stringResource(R.string.wh_door_on_way, home.inTransitCount), PillTone.Lime, compact = true)
@@ -804,16 +805,16 @@ fun WarehousePurchasingScreen(
                     BentoSummary(
                         value = home.inTransitCount.toString(),
                         label = stringResource(R.string.wh_in_transit),
-                        icon = Icons.Rounded.DirectionsBoat,
+                        icon = CeoIcons.DirectionsBoat,
                         modifier = Modifier.padding(top = 2.dp),
                         statsInside = true,
                         action = if (home.canImports) {
                             { WhitePillButton(stringResource(R.string.wh_tile_imports), { onOpenImports(selectedCompanyId) }) }
                         } else null,
                         stats = listOf(
-                            BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), Icons.Rounded.Anchor, Pastel.Amber, onClick = if (home.canImports) { { onOpenImports(selectedCompanyId) } } else null),
-                            BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), Icons.Rounded.AccountBalance, Pastel.Sky, onClick = if (home.canLc) { { onOpenLcFiles(selectedCompanyId) } } else null),
-                            BentoStat(home.activeShipmentsCount.toString(), stringResource(R.string.wh_tile_shipments), Icons.Rounded.LocalShipping, Pastel.Lavender, onClick = if (home.canShipments) { { onOpenShipments(selectedCompanyId) } } else null),
+                            BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), CeoIcons.Anchor, Pastel.Amber, onClick = if (home.canImports) { { onOpenImports(selectedCompanyId) } } else null),
+                            BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), CeoIcons.AccountBalance, Pastel.Sky, onClick = if (home.canLc) { { onOpenLcFiles(selectedCompanyId) } } else null),
+                            BentoStat(home.activeShipmentsCount.toString(), stringResource(R.string.wh_tile_shipments), CeoIcons.LocalShipping, Pastel.Lavender, onClick = if (home.canShipments) { { onOpenShipments(selectedCompanyId) } } else null),
                         ),
                     )
                 }
@@ -835,7 +836,7 @@ fun WarehousePurchasingScreen(
                 if (home.canImports) {
                     item {
                         SoftListRow(
-                            icon = Icons.Rounded.DirectionsBoat,
+                            icon = CeoIcons.DirectionsBoat,
                             tone = Pastel.Lime,
                             title = stringResource(R.string.wh_tile_imports),
                             subtitle = stringResource(R.string.wh_tile_imports_sub),
@@ -847,7 +848,7 @@ fun WarehousePurchasingScreen(
                 if (home.canLc) {
                     item {
                         SoftListRow(
-                            icon = Icons.Rounded.AccountBalance,
+                            icon = CeoIcons.AccountBalance,
                             tone = Pastel.Sky,
                             title = stringResource(R.string.wh_tile_lc),
                             subtitle = stringResource(R.string.wh_tile_lc_sub),
@@ -859,7 +860,7 @@ fun WarehousePurchasingScreen(
                 if (home.canShipments) {
                     item {
                         SoftListRow(
-                            icon = Icons.Rounded.LocalShipping,
+                            icon = CeoIcons.LocalShipping,
                             tone = Pastel.Lavender,
                             title = stringResource(R.string.wh_tile_shipments),
                             subtitle = stringResource(R.string.wh_tile_shipments_sub),
@@ -871,7 +872,7 @@ fun WarehousePurchasingScreen(
                 if (home.canSuppliers) {
                     item {
                         SoftListRow(
-                            icon = Icons.Rounded.Groups,
+                            icon = CeoIcons.Groups,
                             tone = Pastel.Peach,
                             title = stringResource(R.string.wh_tile_suppliers),
                             subtitle = stringResource(R.string.wh_tile_suppliers_sub),
@@ -894,7 +895,7 @@ fun WarehousePurchasingScreen(
 private fun ImportMoneyCard(home: WarehouseHome, onOpen: () -> Unit) {
     BentoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.Payments, Pastel.Lime, 44.dp)
+            PastelBadge(CeoIcons.Payments, Pastel.Lime, 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.wh_money_in_imports), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
@@ -926,7 +927,7 @@ private fun WarehouseImportPreviewCard(row: WarehouseImportRow, onClick: () -> U
     BentoCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PastelBadge(
-                icon = if (row.atPort) Icons.Rounded.Anchor else Icons.Rounded.DirectionsBoat,
+                icon = if (row.atPort) CeoIcons.Anchor else CeoIcons.DirectionsBoat,
                 tone = if (row.atPort) Pastel.Amber else Pastel.Lime,
                 size = 42.dp,
             )
@@ -1035,12 +1036,12 @@ fun WarehouseImportsScreen(
                         BentoSummary(
                             value = data.inTransitCount.toString(),
                             label = stringResource(R.string.wh_in_transit),
-                            icon = Icons.Rounded.DirectionsBoat,
+                            icon = CeoIcons.DirectionsBoat,
                             modifier = Modifier.padding(top = 4.dp),
                             stats = listOf(
-                                BentoStat(data.atPortCount.toString(), stringResource(R.string.wh_at_port), Icons.Rounded.Anchor, Pastel.Amber) { filter = "at_port" },
-                                BentoStat(data.receivedCount.toString(), stringResource(R.string.wh_filter_received), Icons.Rounded.CheckCircle, Pastel.Mint) { filter = "received" },
-                                BentoStat(data.totalCount.toString(), stringResource(R.string.wh_filter_all), Icons.Rounded.ReceiptLong, Pastel.Sky) { filter = "all" },
+                                BentoStat(data.atPortCount.toString(), stringResource(R.string.wh_at_port), CeoIcons.Anchor, Pastel.Amber) { filter = "at_port" },
+                                BentoStat(data.receivedCount.toString(), stringResource(R.string.wh_filter_received), CeoIcons.CheckCircle, Pastel.Mint) { filter = "received" },
+                                BentoStat(data.totalCount.toString(), stringResource(R.string.wh_filter_all), CeoIcons.ReceiptLong, Pastel.Sky) { filter = "all" },
                             ),
                         )
                     }
@@ -1146,7 +1147,7 @@ fun WarehouseCreatePurchaseScreen(
                                 }
                             }
                             SoftListRow(
-                                icon = Icons.Rounded.Store,
+                                icon = CeoIcons.Store,
                                 tone = Pastel.Peach,
                                 title = supplier?.name ?: stringResource(R.string.wh_pick_supplier),
                                 subtitle = listOfNotNull(supplier?.companyName, supplier?.phone).joinToString(" · "),
@@ -1231,7 +1232,7 @@ fun WarehouseCreatePurchaseScreen(
                                                 },
                                                 contentAlignment = Alignment.Center,
                                             ) {
-                                                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.wh_landed_remove_btn), tint = Pastel.Rose.fg, modifier = Modifier.size(18.dp))
+                                                Icon(CeoIcons.DeleteOutline, contentDescription = stringResource(R.string.wh_landed_remove_btn), tint = Pastel.Rose.fg, modifier = Modifier.size(18.dp))
                                             }
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1286,7 +1287,7 @@ fun WarehouseCreatePurchaseScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(stringResource(R.string.wh_purchase_optional), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+                                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
                             }
                             if (showOptional) {
                                 OutlinedTextField(value = portLoading, onValueChange = { portLoading = it }, label = { Text(stringResource(R.string.wh_port_loading)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1419,7 +1420,7 @@ fun WarehouseCreatePurchaseScreen(
                                             Text(p.name, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
                                             Text(listOfNotNull(p.sku, Money.full(p.costPrice, opts.currency)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
                                         }
-                                        Icon(Icons.Rounded.Add, contentDescription = null, tint = WhPalette.BotanicalMid)
+                                        Icon(CeoIcons.Add, contentDescription = null, tint = WhPalette.BotanicalMid)
                                     }
                                 }
                             }
@@ -1658,17 +1659,17 @@ fun WarehouseImportDetailScreen(
                         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
+                        GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack)
                         Spacer(Modifier.weight(1f))
                         if (session.sample) {
                             SampleBadge(stringResource(R.string.sample_badge))
                             Spacer(Modifier.width(8.dp))
                         }
                         if (detail.canEditLogistics) {
-                            GlassIconButton(Icons.Rounded.Edit, stringResource(R.string.wh_edit_logistics_btn), onClick = { editLogistics = true })
+                            GlassIconButton(CeoIcons.Edit, stringResource(R.string.wh_edit_logistics_btn), onClick = { editLogistics = true })
                             Spacer(Modifier.width(8.dp))
                         }
-                        GlassIconButton(Icons.Rounded.Description, stringResource(R.string.wh_tab_lc_docs), onClick = { selectedTab = 1 })
+                        GlassIconButton(CeoIcons.Description, stringResource(R.string.wh_tab_lc_docs), onClick = { selectedTab = 1 })
                     }
 
                     LazyColumn(
@@ -2006,7 +2007,7 @@ private fun WarehouseHeroProgressCard(detail: WarehouseImportDetail) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (detail.transportMode.equals("air", true)) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat,
+                        imageVector = if (detail.transportMode.equals("air", true)) CeoIcons.Flight else CeoIcons.DirectionsBoat,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(28.dp),
@@ -2167,7 +2168,7 @@ private fun WarehouseEditorialJourneyStepper(
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Spacer(Modifier.width(2.dp))
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(16.dp))
+                                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(16.dp))
                             }
                         }
 
@@ -2246,7 +2247,7 @@ private fun WarehouseEditorialJourneyStepper(
                         }
                     }
                     if (step.done) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = WhPalette.StageGreen.copy(alpha = 0.75f), modifier = Modifier.size(17.dp))
+                        Icon(CeoIcons.CheckCircle, contentDescription = null, tint = WhPalette.StageGreen.copy(alpha = 0.75f), modifier = Modifier.size(17.dp))
                     }
                 }
             }
@@ -2260,7 +2261,7 @@ private fun WarehouseModeCard(detail: WarehouseImportDetail, busy: Boolean, onCh
     val air = detail.transportMode.equals("air", true)
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(if (air) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat, if (air) Pastel.Sky else Pastel.Lime, 40.dp)
+            PastelBadge(if (air) CeoIcons.Flight else CeoIcons.DirectionsBoat, if (air) Pastel.Sky else Pastel.Lime, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.wh_shipped_by), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
@@ -2314,7 +2315,7 @@ private fun WarehouseStepPapersCard(
                             val opening = pdfOpener.openingKey()?.endsWith("-$key") == true
                             val noUsd = key == "pi" && (detail.piTotalUsd.toDoubleOrNull() ?: 0.0) <= 0.0
                             SoftListRow(
-                                icon = Icons.Rounded.Description,
+                                icon = CeoIcons.Description,
                                 tone = if (doc.ready && !noUsd) Pastel.Lime else Pastel.Neutral,
                                 title = doc.title,
                                 subtitle = when {
@@ -2348,7 +2349,7 @@ private fun WarehouseStepPapersCard(
                         val info = detail.bankLetter
                         if (info != null) {
                             SoftListRow(
-                                icon = Icons.Rounded.AccountBalance,
+                                icon = CeoIcons.AccountBalance,
                                 tone = if (info.ready) Pastel.Sky else Pastel.Neutral,
                                 title = stringResource(R.string.wh_bank_letter_title),
                                 subtitle = if (info.ready) stringResource(R.string.wh_bank_letter_sub) else (info.missingReason ?: ""),
@@ -2419,7 +2420,7 @@ private fun WhPaperActions(onPdf: () -> Unit, onWord: (() -> Unit)?, onEmail: ()
 private fun WhPaperRow(p: WarehouseImportPaper, pdfOpener: WhPdfOpener, onOpenPaper: ((WarehouseImportPaper) -> Unit)?) {
     val opening = pdfOpener.openingKey() == "paper-${p.id}"
     SoftListRow(
-        icon = if (p.mime.startsWith("image/")) Icons.Rounded.PhotoCamera else Icons.Rounded.UploadFile,
+        icon = if (p.mime.startsWith("image/")) CeoIcons.PhotoCamera else CeoIcons.UploadFile,
         tone = Pastel.Mint,
         title = p.label?.takeIf { it.isNotBlank() } ?: p.filename,
         subtitle = if (opening) stringResource(R.string.opening_document) else listOfNotNull(
@@ -2711,7 +2712,7 @@ private fun WarehouseAdvancePillBar(label: String, icon: ImageVector, onClick: (
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(Icons.Rounded.KeyboardDoubleArrowRight, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(24.dp))
+        Icon(CeoIcons.KeyboardDoubleArrowRight, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -2818,7 +2819,7 @@ private fun WarehouseDocsAndLcPanel(
         detail.documents.forEach { doc ->
             val opening = pdfOpener.openingKey() == "doc-${doc.type}"
             SoftListRow(
-                icon = Icons.Rounded.Description,
+                icon = CeoIcons.Description,
                 tone = if (doc.ready) Pastel.Lime else Pastel.Neutral,
                 title = doc.title,
                 subtitle = if (doc.ready) (doc.number ?: stringResource(R.string.wh_doc_ready)) else (doc.missingReason ?: ""),
@@ -2831,8 +2832,8 @@ private fun WarehouseDocsAndLcPanel(
                             compact = true,
                         )
                         if (doc.ready) {
-                            GlassIconButton(Icons.Rounded.Email, stringResource(R.string.wh_btn_email), onClick = { pdfOpener.email("mail-${doc.type}", detail.emailDrafts[doc.type]) { onDownloadDoc(doc.type) } }, size = 36.dp)
-                            GlassIconButton(Icons.Rounded.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-${doc.type}") { onDownloadDoc(doc.type) } }, size = 36.dp)
+                            GlassIconButton(CeoIcons.Email, stringResource(R.string.wh_btn_email), onClick = { pdfOpener.email("mail-${doc.type}", detail.emailDrafts[doc.type]) { onDownloadDoc(doc.type) } }, size = 36.dp)
+                            GlassIconButton(CeoIcons.Share, stringResource(R.string.wh_share), onClick = { pdfOpener.share("share-${doc.type}") { onDownloadDoc(doc.type) } }, size = 36.dp)
                         }
                     }
                 },
@@ -2854,7 +2855,7 @@ private fun WarehouseDocsAndLcPanel(
         if (lc != null) {
             BentoCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PastelBadge(Icons.Rounded.AccountBalance, Pastel.Sky, 42.dp)
+                    PastelBadge(CeoIcons.AccountBalance, Pastel.Sky, 42.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(lc.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened), fontWeight = FontWeight.Bold, color = Ims.Ink)
@@ -2895,7 +2896,7 @@ private fun WarehouseDocsAndLcPanel(
             SoftSection(stringResource(R.string.wh_tile_shipments))
             detail.shipments.forEach { s ->
                 SoftListRow(
-                    icon = Icons.Rounded.LocalShipping,
+                    icon = CeoIcons.LocalShipping,
                     tone = Pastel.Lavender,
                     title = s.trackingNumber,
                     subtitle = listOfNotNull(s.carrier, s.containerNumber, s.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
@@ -2916,7 +2917,7 @@ private fun WarehouseImportCostsPanel(
         if (lc != null && lc.canLandedCost) {
             BentoCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PastelBadge(Icons.Rounded.Calculate, Pastel.Lime, 44.dp)
+                    PastelBadge(CeoIcons.Calculate, Pastel.Lime, 44.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.wh_landed_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
@@ -3194,7 +3195,7 @@ fun WarehouseLcListScreen(
         info = stringResource(R.string.term_lc),
         action = {
             if (canCreate) {
-                GlassIconButton(Icons.Rounded.Add, stringResource(R.string.wh_new_lc), { showCreate = true })
+                GlassIconButton(CeoIcons.Add, stringResource(R.string.wh_new_lc), { showCreate = true })
             }
         },
     ) {
@@ -3219,21 +3220,21 @@ fun WarehouseLcListScreen(
                         BentoSummary(
                             value = data.openCount.toString(),
                             label = stringResource(R.string.wh_open_lc),
-                            icon = Icons.Rounded.AccountBalance,
+                            icon = CeoIcons.AccountBalance,
                             modifier = Modifier.padding(top = 4.dp),
                             action = if (data.canCreate) {
-                                { WhitePillButton(stringResource(R.string.wh_new_lc), { showCreate = true }, icon = Icons.Rounded.Add) }
+                                { WhitePillButton(stringResource(R.string.wh_new_lc), { showCreate = true }, icon = CeoIcons.Add) }
                             } else null,
                             stats = listOf(
-                                BentoStat(data.clearedCount.toString(), stringResource(R.string.wh_lc_cleared_count), Icons.Rounded.CheckCircle, Pastel.Mint),
-                                BentoStat(data.discrepancyCount.toString(), stringResource(R.string.wh_lc_discrepancy_count), Icons.Rounded.Info, Pastel.Rose),
+                                BentoStat(data.clearedCount.toString(), stringResource(R.string.wh_lc_cleared_count), CeoIcons.CheckCircle, Pastel.Mint),
+                                BentoStat(data.discrepancyCount.toString(), stringResource(R.string.wh_lc_discrepancy_count), CeoIcons.Info, Pastel.Rose),
                             ),
                         )
                     }
                     if (data.items.isEmpty()) item { SoftEmpty() }
                     items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                         SoftListRow(
-                            icon = Icons.Rounded.AccountBalance,
+                            icon = CeoIcons.AccountBalance,
                             tone = if (row.stage == "cleared") Pastel.Mint else Pastel.Sky,
                             title = row.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
                             subtitle = listOfNotNull(row.companyName.takeIf { it.isNotBlank() }, row.supplierName, Money.full(row.lcValueUsd, "USD"), row.stageLabel).joinToString(" · "),
@@ -3411,7 +3412,7 @@ fun WarehouseLcDetailScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 WhInfoTip(stringResource(R.string.wh_lc_web_info))
                 if (latestLc?.canEdit == true) {
-                    GlassIconButton(Icons.Rounded.Edit, stringResource(R.string.wh_lc_edit_btn), { editOpen = true }, size = 40.dp)
+                    GlassIconButton(CeoIcons.Edit, stringResource(R.string.wh_lc_edit_btn), { editOpen = true }, size = 40.dp)
                 }
             }
         },
@@ -3425,14 +3426,14 @@ fun WarehouseLcDetailScreen(
                     BentoSummary(
                         value = lc.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
                         label = listOfNotNull(lc.supplierName, lc.stageLabel).joinToString(" · "),
-                        icon = Icons.Rounded.AccountBalance,
+                        icon = CeoIcons.AccountBalance,
                         modifier = Modifier.padding(top = 4.dp),
                         action = lc.nextStage?.let { next ->
                             { WhitePillButton(stringResource(R.string.wh_lc_next_stage, next.label), { confirmNext = next }) }
                         },
                         stats = listOf(
-                            BentoStat(Money.full(lc.lcValueUsd, "USD"), stringResource(R.string.wh_lc_value), Icons.Rounded.Payments, Pastel.Lime),
-                            BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), Icons.Rounded.Description, Pastel.Sky),
+                            BentoStat(Money.full(lc.lcValueUsd, "USD"), stringResource(R.string.wh_lc_value), CeoIcons.Payments, Pastel.Lime),
+                            BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), CeoIcons.Description, Pastel.Sky),
                         ),
                     )
                 }
@@ -3506,7 +3507,7 @@ fun WarehouseLcDetailScreen(
                     items(lc.attachments, key = { "att-${it.id}" }) { att ->
                         val opening = pdfOpener.openingKey() == "att-${att.id}"
                         SoftListRow(
-                            icon = Icons.Rounded.UploadFile,
+                            icon = CeoIcons.UploadFile,
                             tone = Pastel.Sky,
                             title = att.label?.takeIf { it.isNotBlank() } ?: att.filename,
                             subtitle = listOfNotNull(att.filename.takeIf { !att.label.isNullOrBlank() }, att.uploadedBy, att.createdAt).joinToString(" · "),
@@ -3527,7 +3528,7 @@ fun WarehouseLcDetailScreen(
                 items(lc.papers, key = { it.key }) { paper ->
                     val opening = pdfOpener.openingKey() == "lc-${paper.key}"
                     SoftListRow(
-                        icon = Icons.Rounded.Description,
+                        icon = CeoIcons.Description,
                         tone = if (paper.ready) Pastel.Lime else Pastel.Amber,
                         title = paper.title,
                         subtitle = if (paper.ready) stringResource(R.string.wh_doc_ready) else stringResource(R.string.wh_lc_missing, paper.missing.joinToString(", ")),
@@ -3823,12 +3824,12 @@ fun WarehouseLandedCostScreen(
                     BentoSummary(
                         value = Money.full(sheet.total, sheet.currency),
                         label = listOfNotNull(sheet.lcNumber ?: sheet.purchaseNumber, sheet.supplierName).joinToString(" · "),
-                        icon = Icons.Rounded.Calculate,
+                        icon = CeoIcons.Calculate,
                         modifier = Modifier.padding(top = 4.dp),
-                        action = { WhitePillButton(stringResource(R.string.wh_landed_add_cost), { showAdd = true }, icon = Icons.Rounded.Add) },
+                        action = { WhitePillButton(stringResource(R.string.wh_landed_add_cost), { showAdd = true }, icon = CeoIcons.Add) },
                         stats = listOf(
-                            BentoStat(Money.full(sheet.goodsBdt, sheet.currency), stringResource(R.string.wh_landed_goods), Icons.Rounded.Store, Pastel.Sky),
-                            BentoStat(Money.full(sheet.costs, sheet.currency), stringResource(R.string.wh_landed_costs), Icons.Rounded.ReceiptLong, Pastel.Amber),
+                            BentoStat(Money.full(sheet.goodsBdt, sheet.currency), stringResource(R.string.wh_landed_goods), CeoIcons.Store, Pastel.Sky),
+                            BentoStat(Money.full(sheet.costs, sheet.currency), stringResource(R.string.wh_landed_costs), CeoIcons.ReceiptLong, Pastel.Amber),
                         ),
                     )
                 }
@@ -3837,7 +3838,7 @@ fun WarehouseLandedCostScreen(
                     item {
                         BentoCard(Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                PastelBadge(Icons.Rounded.CheckCircle, Pastel.Mint, 36.dp)
+                                PastelBadge(CeoIcons.CheckCircle, Pastel.Mint, 36.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Text(stringResource(R.string.wh_landed_applied_badge, sheet.appliedAt), color = Ims.Ink, fontWeight = FontWeight.SemiBold)
                             }
@@ -3852,7 +3853,7 @@ fun WarehouseLandedCostScreen(
                 } else {
                     items(sheet.lines, key = { it.id }) { line ->
                         SoftListRow(
-                            icon = Icons.Rounded.ReceiptLong,
+                            icon = CeoIcons.ReceiptLong,
                             tone = Pastel.Amber,
                             title = line.label,
                             // The amount leads the second line, so the cost's name has the whole width (CEO-022).
@@ -3863,7 +3864,7 @@ fun WarehouseLandedCostScreen(
                                         Modifier.size(34.dp).clip(CircleShape).background(Pastel.Rose.bg).pressable { deleteTarget = line },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.wh_landed_remove_btn), tint = Pastel.Rose.fg, modifier = Modifier.size(18.dp))
+                                        Icon(CeoIcons.DeleteOutline, contentDescription = stringResource(R.string.wh_landed_remove_btn), tint = Pastel.Rose.fg, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             },
@@ -3876,7 +3877,7 @@ fun WarehouseLandedCostScreen(
                     item { SoftSection(stringResource(R.string.wh_landed_items_share)) }
                     items(sheet.items, key = { it.product }) { item ->
                         SoftListRow(
-                            icon = Icons.Rounded.Inventory2,
+                            icon = CeoIcons.Inventory2,
                             tone = Pastel.Lime,
                             title = item.product,
                             subtitle = stringResource(R.string.wh_landed_unit_line, item.quantity, item.share, Money.full(item.landedUnit, sheet.currency)),
@@ -4080,10 +4081,10 @@ fun WarehouseShipmentsScreen(
                         BentoSummary(
                             value = data.activeShipmentsCount.toString(),
                             label = stringResource(R.string.wh_active_shipments),
-                            icon = Icons.Rounded.LocalShipping,
+                            icon = CeoIcons.LocalShipping,
                             modifier = Modifier.padding(top = 4.dp),
                             stats = listOf(
-                                BentoStat(data.activeContainersCount.toString(), stringResource(R.string.wh_active_containers), Icons.Rounded.Inventory2, Pastel.Sky) { tab = 1 },
+                                BentoStat(data.activeContainersCount.toString(), stringResource(R.string.wh_active_containers), CeoIcons.Inventory2, Pastel.Sky) { tab = 1 },
                             ),
                         )
                     }
@@ -4091,7 +4092,7 @@ fun WarehouseShipmentsScreen(
                         if (data.shipments.isEmpty()) item { SoftEmpty() }
                         items(data.shipments, key = { "s-${it.companyId}-${it.id}" }) { s ->
                             SoftListRow(
-                                icon = if (s.transportMode.equals("air", true)) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat,
+                                icon = if (s.transportMode.equals("air", true)) CeoIcons.Flight else CeoIcons.DirectionsBoat,
                                 tone = if (s.status == "received") Pastel.Mint else Pastel.Lime,
                                 title = s.trackingNumber,
                                 subtitle = listOfNotNull(s.purchaseNumber, s.carrier, s.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
@@ -4103,7 +4104,7 @@ fun WarehouseShipmentsScreen(
                         if (data.containers.isEmpty()) item { SoftEmpty() }
                         items(data.containers, key = { "c-${it.companyId}-${it.id}" }) { c ->
                             SoftListRow(
-                                icon = Icons.Rounded.Inventory2,
+                                icon = CeoIcons.Inventory2,
                                 tone = if (c.status == "released") Pastel.Mint else Pastel.Sky,
                                 title = c.containerNumber,
                                 subtitle = listOfNotNull(c.shippingLine, listOfNotNull(c.origin, c.destination).joinToString(" → ").takeIf { it.isNotBlank() }, c.estimatedArrival?.let { stringResource(R.string.wh_eta_short, it) }).joinToString(" · "),
@@ -4235,11 +4236,11 @@ fun WarehouseSuppliersScreen(
                         BentoSummary(
                             value = Money.full(data.totalPayable, data.suppliers.firstOrNull()?.currency ?: "BDT"),
                             label = stringResource(R.string.wh_total_payable),
-                            icon = Icons.Rounded.Groups,
+                            icon = CeoIcons.Groups,
                             modifier = Modifier.padding(top = 4.dp),
                             stats = listOf(
-                                BentoStat(data.supplierCount.toString(), stringResource(R.string.wh_suppliers_title), Icons.Rounded.Store, Pastel.Peach),
-                                BentoStat(data.payments.size.toString(), stringResource(R.string.wh_payments_tab), Icons.Rounded.Payments, Pastel.Mint) { tab = 1 },
+                                BentoStat(data.supplierCount.toString(), stringResource(R.string.wh_suppliers_title), CeoIcons.Store, Pastel.Peach),
+                                BentoStat(data.payments.size.toString(), stringResource(R.string.wh_payments_tab), CeoIcons.Payments, Pastel.Mint) { tab = 1 },
                             ),
                         )
                     }
@@ -4248,7 +4249,7 @@ fun WarehouseSuppliersScreen(
                         items(data.suppliers, key = { "sup-${it.companyId}-${it.id}" }) { sup ->
                             val hasDue = (sup.balance.toDoubleOrNull() ?: 0.0) > 0.0
                             SoftListRow(
-                                icon = Icons.Rounded.Store,
+                                icon = CeoIcons.Store,
                                 tone = if (hasDue) Pastel.Rose else Pastel.Mint,
                                 title = sup.name,
                                 subtitle = listOfNotNull(sup.companyLabel, sup.phone).joinToString(" · "),
@@ -4265,7 +4266,7 @@ fun WarehouseSuppliersScreen(
                         if (data.payments.isEmpty()) item { SoftEmpty() }
                         items(data.payments, key = { "pay-${it.companyId}-${it.id}" }) { p ->
                             SoftListRow(
-                                icon = Icons.Rounded.Payments,
+                                icon = CeoIcons.Payments,
                                 tone = Pastel.Mint,
                                 title = p.supplierName,
                                 subtitle = listOfNotNull(p.paymentNumber, p.method, p.paymentDate, p.reference).joinToString(" · "),
@@ -4350,16 +4351,17 @@ private fun shortStepLabel(key: String, fallback: String): String = when (key) {
 private fun compactPortName(raw: String): String =
     raw.trim().split(",").firstOrNull()?.trim()?.take(22).orEmpty().ifBlank { raw.take(22) }
 
+@Composable
 private fun stepIcon(key: String, mode: String): ImageVector = when (key) {
-    "china_purchased" -> Icons.Rounded.Store
-    "factory_pickup", "in_transit_to_warehouse" -> Icons.Rounded.LocalShipping
-    "china_port_shipped", "chittagong_arrived" -> if (mode.equals("air", true)) Icons.Rounded.Flight else Icons.Rounded.DirectionsBoat
-    "china_airport_shipped", "dhaka_airport_arrived" -> Icons.Rounded.Flight
-    "customs_cleared" -> Icons.Rounded.CheckCircle
-    "chittagong_unloaded" -> Icons.Rounded.Anchor
-    "warehouse_unloaded" -> Icons.Rounded.Warehouse
-    "received" -> Icons.Rounded.CheckCircle
-    else -> Icons.Rounded.DirectionsBoat
+    "china_purchased" -> CeoIcons.Store
+    "factory_pickup", "in_transit_to_warehouse" -> CeoIcons.LocalShipping
+    "china_port_shipped", "chittagong_arrived" -> if (mode.equals("air", true)) CeoIcons.Flight else CeoIcons.DirectionsBoat
+    "china_airport_shipped", "dhaka_airport_arrived" -> CeoIcons.Flight
+    "customs_cleared" -> CeoIcons.CheckCircle
+    "chittagong_unloaded" -> CeoIcons.Anchor
+    "warehouse_unloaded" -> CeoIcons.Warehouse
+    "received" -> CeoIcons.CheckCircle
+    else -> CeoIcons.DirectionsBoat
 }
 
 /**

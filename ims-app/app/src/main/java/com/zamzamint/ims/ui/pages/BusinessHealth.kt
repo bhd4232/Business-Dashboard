@@ -1,6 +1,8 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.foundation.background
+import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoIconSet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,7 +110,7 @@ fun HealthCard(home: CeoHome, onOpen: () -> Unit) {
     val health = home.health ?: return
     BentoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.MonitorHeart, pastelOf(health.status), 44.dp)
+            PastelBadge(CeoIcons.MonitorHeart, pastelOf(health.status), 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.health_title), style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold)
@@ -135,7 +137,7 @@ fun HealthCard(home: CeoHome, onOpen: () -> Unit) {
         salesLine(home.salesToday)?.let {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.PointOfSale, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
+                Icon(CeoIcons.PointOfSale, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.sales_today) + ": " + it, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 2)
             }
@@ -152,6 +154,7 @@ fun BusinessHealthScreen(session: Session, load: suspend () -> CeoHome, onSigned
     PageFrame(stringResource(R.string.health_title), session, onBack, info = stringResource(R.string.health_info)) {
         Loadable(load, onSignedOut) { home ->
             val health = home.health ?: com.zamzamint.ims.data.BusinessHealth()
+            val ic = ceoIconSet // icons for the side on screen (lists below are not @Composable)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
@@ -160,7 +163,7 @@ fun BusinessHealthScreen(session: Session, load: suspend () -> CeoHome, onSigned
                 item {
                     BentoCard(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastelBadge(Icons.Rounded.MonitorHeart, pastelOf(health.status), 52.dp)
+                            PastelBadge(CeoIcons.MonitorHeart, pastelOf(health.status), 52.dp)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(statusLabel(health.status), style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold)
@@ -170,10 +173,10 @@ fun BusinessHealthScreen(session: Session, load: suspend () -> CeoHome, onSigned
                     }
                 }
                 val areas = listOf(
-                    Triple("imports", R.string.health_area_imports, Icons.Rounded.DirectionsBoat),
-                    Triple("stock", R.string.health_area_stock, Icons.Rounded.Inventory2),
-                    Triple("approvals", R.string.health_area_approvals, Icons.Rounded.Checklist),
-                    Triple("capital", R.string.health_area_capital, Icons.Rounded.Savings),
+                    Triple("imports", R.string.health_area_imports, ic.DirectionsBoat),
+                    Triple("stock", R.string.health_area_stock, ic.Inventory2),
+                    Triple("approvals", R.string.health_area_approvals, ic.Checklist),
+                    Triple("capital", R.string.health_area_capital, ic.Savings),
                 ).filter { health.areas.containsKey(it.first) }
                 items(areas) { (key, label, icon) ->
                     val status = health.areas[key] ?: "green"

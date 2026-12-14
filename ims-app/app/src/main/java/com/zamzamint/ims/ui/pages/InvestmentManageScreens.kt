@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.ActivityNotFoundException
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
@@ -115,7 +116,7 @@ fun InvestorsHubScreen(
 
     PageFrame(
         stringResource(R.string.investors_title), session, onBack,
-        action = { GlassIconButton(Icons.Rounded.PersonAdd, stringResource(R.string.investor_add_title), { choosing = true }) },
+        action = { GlassIconButton(CeoIcons.PersonAdd, stringResource(R.string.investor_add_title), { choosing = true }) },
     ) {
         Loadable({ load(submitted) }, onSignedOut, reloadKey = submitted) { rows ->
             LazyColumn(
@@ -128,7 +129,7 @@ fun InvestorsHubScreen(
                         value = query,
                         onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
                         placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        leadingIcon = { Icon(CeoIcons.Search, contentDescription = null) },
                         singleLine = true,
                         // "Search" closes the keyboard so the matching person shows (CEO-012).
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
@@ -143,12 +144,12 @@ fun InvestorsHubScreen(
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.investors_total),
-                        icon = Icons.Rounded.Groups,
-                        action = { WhitePillButton(stringResource(R.string.investor_add_short), { choosing = true }, icon = Icons.Rounded.Add) },
+                        icon = CeoIcons.Groups,
+                        action = { WhitePillButton(stringResource(R.string.investor_add_short), { choosing = true }, icon = CeoIcons.Add) },
                         stats = listOf(
-                            BentoStat(rows.count { it.kycStatus == "verified" }.toString(), stringResource(R.string.kyc_verified_short), Icons.Rounded.VerifiedUser, Pastel.Mint),
-                            BentoStat(rows.count { it.kycStatus == "pending" }.toString(), stringResource(R.string.kyc_waiting_short), Icons.Rounded.HourglassTop, Pastel.Amber),
-                            BentoStat(rows.count { it.kycStatus == "not_submitted" || it.kycStatus == "rejected" }.toString(), stringResource(R.string.kyc_missing_short), Icons.Rounded.ErrorOutline, Pastel.Rose),
+                            BentoStat(rows.count { it.kycStatus == "verified" }.toString(), stringResource(R.string.kyc_verified_short), CeoIcons.VerifiedUser, Pastel.Mint),
+                            BentoStat(rows.count { it.kycStatus == "pending" }.toString(), stringResource(R.string.kyc_waiting_short), CeoIcons.HourglassTop, Pastel.Amber),
+                            BentoStat(rows.count { it.kycStatus == "not_submitted" || it.kycStatus == "rejected" }.toString(), stringResource(R.string.kyc_missing_short), CeoIcons.ErrorOutline, Pastel.Rose),
                         ),
                     )
                 }
@@ -187,14 +188,14 @@ fun InvestorsHubScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SoftListRow(
-                        Icons.Rounded.Send, Pastel.Sky, stringResource(R.string.investor_add_invite),
+                        CeoIcons.Send, Pastel.Sky, stringResource(R.string.investor_add_invite),
                         subtitle = stringResource(R.string.investor_add_invite_note),
                         subtitleLines = 3,
                         onClick = { choosing = false; onInvite() },
                     )
                     if (canAdd) {
                         SoftListRow(
-                            Icons.Rounded.PersonAdd, Pastel.Lime, stringResource(R.string.investor_add_office),
+                            CeoIcons.PersonAdd, Pastel.Lime, stringResource(R.string.investor_add_office),
                             subtitle = stringResource(R.string.investor_add_office_note),
                             subtitleLines = 3,
                             onClick = { choosing = false; onAdd() },
@@ -230,13 +231,13 @@ fun InvestorFullScreen(
                 BentoSummary(
                     value = Money.short(d.lifetimeInvested, d.currency),
                     label = "${d.name} · ${stringResource(R.string.lifetime_invested)}",
-                    icon = Icons.Rounded.Person,
+                    icon = CeoIcons.Person,
                     stats = listOf(
-                        BentoStat(Money.short(d.profitReceived, d.currency), stringResource(R.string.profit_received), Icons.Rounded.Savings, Pastel.Mint),
-                        BentoStat(d.investments.size.toString(), stringResource(R.string.investments_title), Icons.Rounded.Work, Pastel.Sky),
+                        BentoStat(Money.short(d.profitReceived, d.currency), stringResource(R.string.profit_received), CeoIcons.Savings, Pastel.Mint),
+                        BentoStat(d.investments.size.toString(), stringResource(R.string.investments_title), CeoIcons.Work, Pastel.Sky),
                         // Tap "Papers" to see this investor's papers at once (owner 2026-12-13).
                         BentoStat(
-                            d.documents.size.toString(), stringResource(R.string.tile_documents), Icons.Rounded.Description, Pastel.Lavender,
+                            d.documents.size.toString(), stringResource(R.string.tile_documents), CeoIcons.Description, Pastel.Lavender,
                             onClick = if (d.canManage) { { papersOf = d } } else null,
                         ),
                     ),
@@ -271,7 +272,7 @@ fun InvestorFullScreen(
                     SoftSection(stringResource(R.string.investor_bank_accounts))
                     d.payoutAccounts.forEach { a ->
                         SoftListRow(
-                            if (a.type == "mfs") Icons.Rounded.PhoneAndroid else Icons.Rounded.AccountBalance,
+                            if (a.type == "mfs") CeoIcons.PhoneAndroid else CeoIcons.AccountBalance,
                             when (a.status) { "approved" -> Pastel.Lime; "pending" -> Pastel.Amber; "rejected" -> Pastel.Rose; else -> Pastel.Neutral },
                             listOfNotNull(a.provider.ifBlank { null }, a.numberMasked).joinToString("  "),
                             subtitle = listOfNotNull(a.accountName, if (a.isDefault) stringResource(R.string.account_default) else null).joinToString(" · ").ifBlank { null },
@@ -287,7 +288,7 @@ fun InvestorFullScreen(
 
                 SoftSection(stringResource(R.string.my_kyc_title))
                 SoftListRow(
-                    Icons.Rounded.VerifiedUser,
+                    CeoIcons.VerifiedUser,
                     when (d.kycStatus) { "verified" -> Pastel.Lime; "pending" -> Pastel.Amber; "rejected" -> Pastel.Rose; else -> Pastel.Neutral },
                     stringResource(
                         when (d.kycStatus) {
@@ -315,7 +316,7 @@ fun InvestorFullScreen(
                     }
                     if (d.canManage) {
                         SoftListRow(
-                            Icons.Rounded.Groups, Pastel.Mint, stringResource(R.string.nominees_edit),
+                            CeoIcons.Groups, Pastel.Mint, stringResource(R.string.nominees_edit),
                             subtitle = stringResource(R.string.nominee_rules),
                             // The whole rule shows (owner screenshot 2026-12-13: it was cut after two lines).
                             subtitleLines = 5,
@@ -389,10 +390,11 @@ internal fun PersonInitials(name: String, size: androidx.compose.ui.unit.Dp) {
     }
 }
 
+@Composable
 private fun paperIcon(fileType: String?) = when (fileType?.lowercase()) {
-    "pdf" -> Icons.Rounded.PictureAsPdf
-    "jpg", "jpeg", "png", "webp", "heic" -> Icons.Rounded.Image
-    else -> Icons.Rounded.Description
+    "pdf" -> CeoIcons.PictureAsPdf
+    "jpg", "jpeg", "png", "webp", "heic" -> CeoIcons.Image
+    else -> CeoIcons.Description
 }
 
 /** One paper: its kind of file, its name and date, and an "Open" pill; the whole card opens it. */
@@ -449,7 +451,7 @@ internal fun PaperOwnerCard(owner: String, docs: List<DocumentRow>, opener: Docu
                         doc.createdAt?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1) }
                     }
                     if (opener.opening() == doc.id) Text(stringResource(R.string.opening_document), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
-                    else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.wh_door_open), tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                    else Icon(CeoIcons.KeyboardArrowRight, contentDescription = stringResource(R.string.wh_door_open), tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -487,10 +489,10 @@ fun ProjectFullScreen(
                 BentoSummary(
                     value = Money.short(p.invested, p.currency),
                     label = listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "),
-                    icon = Icons.Rounded.Work,
+                    icon = CeoIcons.Work,
                     stats = listOf(
-                        BentoStat(p.target?.let { Money.short(it, p.currency) } ?: "—", stringResource(R.string.target), Icons.Rounded.Flag, Pastel.Sky),
-                        BentoStat(maxOf(p.investorCount, p.investors.size).toString(), stringResource(R.string.investors_title), Icons.Rounded.Groups, Pastel.Mint),
+                        BentoStat(p.target?.let { Money.short(it, p.currency) } ?: "—", stringResource(R.string.target), CeoIcons.Flag, Pastel.Sky),
+                        BentoStat(maxOf(p.investorCount, p.investors.size).toString(), stringResource(R.string.investors_title), CeoIcons.Groups, Pastel.Mint),
                     ),
                 )
                 // The money as a 3D ring: the investors' money and the company's top-up (owner, 2026-12-08).
@@ -510,7 +512,7 @@ fun ProjectFullScreen(
                 }
                 if (p.groupId != null && onOpenGroup != null) {
                     SoftListRow(
-                        Icons.Rounded.Workspaces, Pastel.Mint, p.group ?: stringResource(R.string.groups_title),
+                        CeoIcons.Workspaces, Pastel.Mint, p.group ?: stringResource(R.string.groups_title),
                         subtitle = p.sequence?.let { stringResource(R.string.group_project_now, it) }, onClick = { onOpenGroup(p.companyId, p.groupId) },
                     )
                 }
@@ -523,14 +525,14 @@ fun ProjectFullScreen(
                         if (p.company.isNotBlank()) Line(stringResource(R.string.company_label), p.company)
                     }
                 }
-                SoftListRow(Icons.Rounded.Campaign, Pastel.Lime, stringResource(R.string.project_write_update), subtitle = stringResource(R.string.project_write_update_note), onClick = { onWriteUpdate(p.id) })
+                SoftListRow(CeoIcons.Campaign, Pastel.Lime, stringResource(R.string.project_write_update), subtitle = stringResource(R.string.project_write_update_note), onClick = { onWriteUpdate(p.id) })
 
                 SoftSection(stringResource(R.string.investors_title))
                 if (p.investors.isEmpty()) Muted(stringResource(R.string.empty_list))
                 p.investors.forEach { inv ->
                     BentoCard(Modifier.fillMaxWidth(), onClick = { onOpenInvestor(p.companyId, inv.investorId) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastelBadge(Icons.Rounded.Person, Pastel.Neutral, 40.dp)
+                            PastelBadge(CeoIcons.Person, Pastel.Neutral, 40.dp)
                             Spacer(Modifier.width(12.dp))
                             Title(inv.name)
                             Spacer(Modifier.weight(1f))
@@ -583,13 +585,13 @@ fun ProfitHubScreen(
             // proposals" landed on "3. Payout batches".
             SoftSection(stringResource(R.string.profit_steps))
             if (onSettle != null) {
-                SoftListRow(Icons.Rounded.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onSettle)
+                SoftListRow(CeoIcons.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onSettle)
             }
-            SoftListRow(Icons.Rounded.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
-            SoftListRow(Icons.Rounded.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
-            SoftListRow(Icons.Rounded.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)
-            SoftListRow(Icons.Rounded.Savings, Pastel.Amber, stringResource(R.string.profit_step_capital), subtitle = stringResource(R.string.profit_step_capital_note), onClick = onCapital)
-            SoftListRow(Icons.Rounded.AccountBalanceWallet, Pastel.Peach, stringResource(R.string.profit_step_money), subtitle = stringResource(R.string.profit_step_money_note), onClick = onMoney)
+            SoftListRow(CeoIcons.Lightbulb, Pastel.Lime, "1. " + stringResource(R.string.profit_step_proposals), subtitle = stringResource(R.string.profit_step_proposals_note), onClick = onProposals)
+            SoftListRow(CeoIcons.Calculate, Pastel.Sky, "2. " + stringResource(R.string.profit_step_settlements), subtitle = stringResource(R.string.profit_step_settlements_note), onClick = onSettlements)
+            SoftListRow(CeoIcons.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)
+            SoftListRow(CeoIcons.Savings, Pastel.Amber, stringResource(R.string.profit_step_capital), subtitle = stringResource(R.string.profit_step_capital_note), onClick = onCapital)
+            SoftListRow(CeoIcons.AccountBalanceWallet, Pastel.Peach, stringResource(R.string.profit_step_money), subtitle = stringResource(R.string.profit_step_money_note), onClick = onMoney)
             // Pick a group first, then its settlements (owner, 2026-12-08).
             if (loadGroups != null && loadSettlements != null) {
                 Loadable({ loadGroups() to loadSettlements() }, onSignedOut) { (groups, settlements) ->
@@ -602,10 +604,10 @@ fun ProfitHubScreen(
                             BentoSummary(
                                 value = Money.short(shown.filter { !it.isLoss }.fold(java.math.BigDecimal.ZERO) { a, r -> a + (r.investorPool.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) }.toPlainString(), picked.currency),
                                 label = stringResource(R.string.profit_group_pool, picked.code.ifBlank { picked.name }, trimShare(picked.investorSharePercent)),
-                                icon = Icons.Rounded.Payments,
+                                icon = CeoIcons.Payments,
                                 stats = listOf(
-                                    BentoStat(shown.count { it.status == "draft" }.toString(), stringResource(R.string.profit_to_check), Icons.Rounded.Calculate, Pastel.Amber),
-                                    BentoStat(shown.sumOf { it.pendingPayouts }.toString(), stringResource(R.string.profit_to_send), Icons.Rounded.Payments, Pastel.Lime),
+                                    BentoStat(shown.count { it.status == "draft" }.toString(), stringResource(R.string.profit_to_check), CeoIcons.Calculate, Pastel.Amber),
+                                    BentoStat(shown.sumOf { it.pendingPayouts }.toString(), stringResource(R.string.profit_to_send), CeoIcons.Payments, Pastel.Lime),
                                 ),
                             )
                         } else if (shown.isNotEmpty()) {
@@ -614,7 +616,7 @@ fun ProfitHubScreen(
                         if (picked != null && shown.isEmpty()) Muted(stringResource(R.string.profit_group_none))
                         shown.take(12).forEach { r ->
                             SoftListRow(
-                                Icons.Rounded.Calculate, if (r.status == "draft") Pastel.Amber else Pastel.Mint,
+                                CeoIcons.Calculate, if (r.status == "draft") Pastel.Amber else Pastel.Mint,
                                 listOfNotNull(r.projectCode, r.project.takeIf { it.isNotBlank() }).joinToString(" — "),
                                 subtitle = listOfNotNull(
                                     Money.full(r.netProfit, r.currency),
@@ -678,7 +680,7 @@ internal fun rememberDocumentOpener(download: suspend (DocumentRow) -> File): Do
 internal fun DocumentLine(doc: DocumentRow, opener: DocumentOpener) {
     BentoCard(Modifier.fillMaxWidth(), onClick = { opener.open(doc) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.Description, Pastel.Lavender, 40.dp)
+            PastelBadge(CeoIcons.Description, Pastel.Lavender, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(doc.label, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

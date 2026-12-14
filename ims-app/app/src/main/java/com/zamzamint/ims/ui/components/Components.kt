@@ -167,7 +167,7 @@ fun ScreenHeader(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                Icon(Icons.Rounded.Person, contentDescription = profileLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
+                Icon(CeoIcons.Person, contentDescription = profileLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
             }
         }
         Box(Modifier.padding(horizontal = 14.dp).width(1.5.dp).height(40.dp).background(Ims.Outline))
@@ -176,7 +176,7 @@ fun ScreenHeader(
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
         }
         IconButton(onClick = onSettings) {
-            Icon(Icons.Rounded.Settings, contentDescription = settingsLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
+            Icon(CeoIcons.Settings, contentDescription = settingsLabel, tint = Ims.Ink, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -283,7 +283,7 @@ fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             fontSize = if (compact) 15.sp else 16.sp, maxLines = 1,
         )
         Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = if (enabled) Ims.Lime else Ims.TextMuted)
+        Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = if (enabled) Ims.Lime else Ims.TextMuted)
     }
 }
 

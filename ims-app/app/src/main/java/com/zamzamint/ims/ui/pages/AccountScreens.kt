@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.foundation.background
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.rounded.Face
@@ -132,18 +133,18 @@ fun MoreScreen(
                         }
                     }
                     Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
+                        Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
                     }
                 }
             }
 
             GroupLabel(stringResource(R.string.settings_group_account))
             GroupCard {
-                SettingsRow(Icons.Rounded.Person, Pastel.Lavender, stringResource(R.string.settings_manage_profile), onClick = onProfile)
+                SettingsRow(CeoIcons.Person, Pastel.Lavender, stringResource(R.string.settings_manage_profile), onClick = onProfile)
                 GroupDivider()
-                SettingsRow(Icons.Rounded.Lock, Pastel.Mint, stringResource(R.string.settings_password_security), onClick = onProfile)
+                SettingsRow(CeoIcons.Lock, Pastel.Mint, stringResource(R.string.settings_password_security), onClick = onProfile)
                 GroupDivider()
-                SettingsRow(Icons.Rounded.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), onClick = onNotifications)
+                SettingsRow(CeoIcons.Notifications, Pastel.Peach, stringResource(R.string.nav_notifications), onClick = onNotifications)
             }
 
             GroupLabel(stringResource(R.string.settings_group_preferences))
@@ -153,12 +154,12 @@ fun MoreScreen(
                 // "1 Company" / "2 Companies"; opens the company boards (CEO-016).
                 val companyCount = user.companies.size.coerceAtLeast(1)
                 SettingsRow(
-                    Icons.Rounded.Apartment, Pastel.Sky, stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title),
+                    CeoIcons.Apartment, Pastel.Sky, stringResource(if (companyCount == 1) R.string.company_one else R.string.companies_title),
                     value = Money.digits(companyCount.toString()), onClick = onCompanies,
                 )
                 GroupDivider()
                 SettingsRow(
-                    Icons.Rounded.Dashboard, Pastel.Lime, stringResource(R.string.view_label),
+                    CeoIcons.Dashboard, Pastel.Lime, stringResource(R.string.view_label),
                     value = stringResource(if (user.role == AppRole.Investor) R.string.view_portal else if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
                 )
             }
@@ -176,7 +177,7 @@ fun MoreScreen(
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
+                        Icon(CeoIcons.SwapHoriz, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             stringResource(if (officeMode == OfficeMode.Owner) R.string.switch_to_staff_erp else R.string.switch_to_executive),
@@ -189,9 +190,9 @@ fun MoreScreen(
 
             GroupLabel(stringResource(R.string.settings_group_other))
             GroupCard {
-                SettingsRow(Icons.Rounded.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
+                SettingsRow(CeoIcons.Info, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
                 GroupDivider()
-                SettingsRow(Icons.AutoMirrored.Rounded.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
+                SettingsRow(CeoIcons.Logout, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
             }
 
         }
@@ -248,7 +249,7 @@ private fun SettingsRow(
         }
         if (onClick != null) {
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+            Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -265,7 +266,7 @@ private fun LanguageRow() {
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PastelBadge(Icons.Rounded.Language, Pastel.Lime, 36.dp)
+        PastelBadge(CeoIcons.Language, Pastel.Lime, 36.dp)
         Spacer(Modifier.width(12.dp))
         Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, modifier = Modifier.weight(1f))
         Row(Modifier.clip(CircleShape).background(Pastel.Neutral.bg).padding(3.dp)) {
@@ -334,8 +335,8 @@ fun ProfileScreen(
                 }
                 // Contact details as two soft Bento tiles.
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DetailTile(Icons.Rounded.Phone, Pastel.Mint, stringResource(R.string.field_phone), p.phone ?: "—", Modifier.weight(1f).fillMaxHeight())
-                    DetailTile(Icons.Rounded.Email, Pastel.Sky, stringResource(R.string.field_email), p.email?.replace("@", "@\u200B") ?: "—", Modifier.weight(1f).fillMaxHeight())
+                    DetailTile(CeoIcons.Phone, Pastel.Mint, stringResource(R.string.field_phone), p.phone ?: "—", Modifier.weight(1f).fillMaxHeight())
+                    DetailTile(CeoIcons.Email, Pastel.Sky, stringResource(R.string.field_email), p.email?.replace("@", "@\u200B") ?: "—", Modifier.weight(1f).fillMaxHeight())
                 }
                 PhotoCard(session, hasPhoto, setPhoto = { setPhoto(it); hasPhoto = true; photoVersion++ }, removePhoto = { removePhoto(); hasPhoto = false })
                 UsernameCard(session, p.username, saveUsername)
@@ -384,7 +385,7 @@ private fun PhotoCard(session: Session, hasPhoto: Boolean, setPhoto: suspend (Ph
     BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PastelBadge(Icons.Rounded.Face, Pastel.Mint, 40.dp)
+                PastelBadge(CeoIcons.Face, Pastel.Mint, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.photo_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
             }
@@ -430,7 +431,7 @@ private fun UsernameCard(session: Session, current: String?, save: suspend (Stri
     BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PastelBadge(Icons.Rounded.Person, Pastel.Sky, 40.dp)
+                PastelBadge(CeoIcons.Person, Pastel.Sky, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.username_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
                 if (!session.sample) com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.username_note), stringResource(R.string.username_title), 34.dp)
@@ -481,7 +482,7 @@ private fun PasswordCard(
     BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PastelBadge(Icons.Rounded.Lock, Pastel.Lavender, 40.dp)
+                PastelBadge(CeoIcons.Lock, Pastel.Lavender, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
             }

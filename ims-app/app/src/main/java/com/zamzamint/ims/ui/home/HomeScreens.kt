@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.home
 
 import androidx.compose.foundation.Image
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -244,12 +245,12 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
             Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
                     CommandTile(
-                        stringResource(R.string.tile_investment), TileGlyph.Investment, Icons.Rounded.Lock,
+                        stringResource(R.string.tile_investment), TileGlyph.Investment, CeoIcons.Lock,
                         onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_investment_safe",
                         awayFromHub = Alignment.Start, hubCorner = 2, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.66f, plateFrom = 0.42f,
                     ) { TileLimePill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), true) }
                     CommandTile(
-                        stringResource(R.string.tile_warehouse), TileGlyph.Warehouse, Icons.Rounded.Warehouse,
+                        stringResource(R.string.tile_warehouse), TileGlyph.Warehouse, CeoIcons.Warehouse,
                         onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_warehouse",
                         awayFromHub = Alignment.End, hubCorner = 3, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.8f, plateFrom = 0.42f,
                     ) {
@@ -272,7 +273,7 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
                     CommandTile(
-                        stringResource(R.string.tile_website), TileGlyph.Website, Icons.Rounded.Storefront,
+                        stringResource(R.string.tile_website), TileGlyph.Website, CeoIcons.Storefront,
                         onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_website_store",
                         awayFromHub = Alignment.Start, hubCorner = 1, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.7f,
                     ) {
@@ -283,7 +284,7 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
                         else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
                     }
                     CommandTile(
-                        stringResource(R.string.tile_office), TileGlyph.Office, Icons.Rounded.MeetingRoom,
+                        stringResource(R.string.tile_office), TileGlyph.Office, CeoIcons.MeetingRoom,
                         onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_office_room",
                         awayFromHub = Alignment.End, hubCorner = 0, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.72f,
                     ) {
@@ -369,10 +370,11 @@ private data class MoreWorkTile(val area: CeoArea, val title: Int, val icon: Ima
  * permission the server checks): the inbox needs crm.view, a new investor investments.manage,
  * the feed ims.feed.write or ims.feed.moderate.
  */
+@Composable
 private fun moreWorkTiles(user: com.zamzamint.ims.data.AppUser): List<MoreWorkTile> = listOfNotNull(
-    MoreWorkTile(CeoArea.Inbox, R.string.home_tile_email, Icons.Rounded.Email, Pastel.Sky).takeIf { user.hasPermission("crm.view") },
-    MoreWorkTile(CeoArea.AddInvestor, R.string.home_tile_add_investor, Icons.Rounded.PersonAdd, Pastel.Lime).takeIf { user.hasPermission("investments.manage") },
-    MoreWorkTile(CeoArea.Feed, R.string.feed_title, Icons.Rounded.DynamicFeed, Pastel.Lavender)
+    MoreWorkTile(CeoArea.Inbox, R.string.home_tile_email, CeoIcons.Email, Pastel.Sky).takeIf { user.hasPermission("crm.view") },
+    MoreWorkTile(CeoArea.AddInvestor, R.string.home_tile_add_investor, CeoIcons.PersonAdd, Pastel.Lime).takeIf { user.hasPermission("investments.manage") },
+    MoreWorkTile(CeoArea.Feed, R.string.feed_title, CeoIcons.DynamicFeed, Pastel.Lavender)
         .takeIf { user.hasPermission("ims.feed.write") || user.hasPermission("ims.feed.moderate") },
 )
 
@@ -438,12 +440,12 @@ private fun InvestmentBody(
         // Documents & agreements are a small icon now (owner, 2026-12-08): groups and investors come first.
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // Back at the top as on every inner page (CEO-024).
-            GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack, size = 40.dp)
+            GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 40.dp)
             Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.investment_money_title), style = MaterialTheme.typography.titleMedium, color = Ims.TextMuted, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.tile_documents), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
             Spacer(Modifier.width(8.dp))
-            GlassIconButton(Icons.Rounded.Description, stringResource(R.string.tile_documents_agreements), { onOpen(InvestmentArea.Documents) }, size = 40.dp)
+            GlassIconButton(CeoIcons.Description, stringResource(R.string.tile_documents_agreements), { onOpen(InvestmentArea.Documents) }, size = 40.dp)
         }
         // The money card first, small and compact (owner 2026-12-13), in taka only (owner 2026-12-11).
         (data.totals.firstOrNull { it.currency == "BDT" } ?: data.totals.firstOrNull())?.let { t ->
@@ -457,17 +459,17 @@ private fun InvestmentBody(
             Spacer(Modifier.height(16.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiniTile(stringResource(R.string.groups_title), Icons.Rounded.Workspaces, Modifier.weight(1f), { onOpen(InvestmentArea.Groups) }, "ill_my_projects") {}
-            MiniTile(stringResource(R.string.tile_investors), Icons.Rounded.Groups, Modifier.weight(1f), { onOpen(InvestmentArea.Investors) }, "ill_investors_people") {}
+            MiniTile(stringResource(R.string.groups_title), CeoIcons.Workspaces, Modifier.weight(1f), { onOpen(InvestmentArea.Groups) }, "ill_my_projects") {}
+            MiniTile(stringResource(R.string.tile_investors), CeoIcons.Groups, Modifier.weight(1f), { onOpen(InvestmentArea.Investors) }, "ill_investors_people") {}
         }
         Spacer(Modifier.height(12.dp))
         com.zamzamint.ims.ui.components.SoftListRow(
-            Icons.Rounded.Payments, Pastel.Lime, stringResource(R.string.tile_profit_distribution),
+            CeoIcons.Payments, Pastel.Lime, stringResource(R.string.tile_profit_distribution),
             subtitle = stringResource(R.string.investment_profit_note), onClick = { onOpen(InvestmentArea.Profit) },
         )
         Spacer(Modifier.height(10.dp))
         com.zamzamint.ims.ui.components.SoftListRow(
-            Icons.Rounded.Work, Pastel.Sky, stringResource(R.string.projects_all),
+            CeoIcons.Work, Pastel.Sky, stringResource(R.string.projects_all),
             subtitle = stringResource(R.string.projects_all_note), onClick = { onOpen(InvestmentArea.Projects) },
         )
         if (data.companies.size > 1) {
@@ -479,7 +481,7 @@ private fun InvestmentBody(
                     data.companies.forEach { c ->
                         // A company opens its own board with what is waiting (CEO-016).
                         Row(Modifier.fillMaxWidth().pressable { onOpen(InvestmentArea.Companies) }, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Business, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(22.dp))
+                            Icon(CeoIcons.Business, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -487,7 +489,7 @@ private fun InvestmentBody(
                                 if (c.currency == "BDT") Text(Money.full(c.capitalAtWork, c.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                             }
                             if (c.waiting > 0) StatusPill(stringResource(R.string.waiting_count, c.waiting), PillTone.Amber)
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+                            Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
                         }
                     }
                 }
@@ -524,7 +526,7 @@ private fun CapitalCard(t: com.zamzamint.ims.data.CurrencyTotals, onOpen: (Inves
                     }
                     Text(Money.full(t.capitalAtWork, t.currency), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IllustrationPuck(Icons.Rounded.Lock, size = 52.dp, art = "ill_investment_safe")
+                IllustrationPuck(CeoIcons.Lock, size = 52.dp, art = "ill_investment_safe")
             }
             if (invested.signum() > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -536,12 +538,12 @@ private fun CapitalCard(t: com.zamzamint.ims.data.CurrencyTotals, onOpen: (Inves
                 }
             }
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoneyTile(Icons.Rounded.Savings, Pastel.Lime, stringResource(R.string.total_invested), Money.short(t.invested, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Projects) }
-                MoneyTile(Icons.Rounded.AccountBalanceWallet, Pastel.Sky, stringResource(R.string.received_this_month), Money.short(t.receivedThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight(), null)
+                MoneyTile(CeoIcons.Savings, Pastel.Lime, stringResource(R.string.total_invested), Money.short(t.invested, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Projects) }
+                MoneyTile(CeoIcons.AccountBalanceWallet, Pastel.Sky, stringResource(R.string.received_this_month), Money.short(t.receivedThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight(), null)
             }
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoneyTile(Icons.Rounded.Payments, Pastel.Lime, stringResource(R.string.profit_paid_this_month), Money.short(t.profitPaidThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
-                MoneyTile(Icons.Rounded.Checklist, Pastel.Amber, stringResource(R.string.payouts_due), Money.short(t.payoutsDue, t.currency), stringResource(R.string.payouts_due_count, t.payoutsDueCount), Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
+                MoneyTile(CeoIcons.Payments, Pastel.Lime, stringResource(R.string.profit_paid_this_month), Money.short(t.profitPaidThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
+                MoneyTile(CeoIcons.Checklist, Pastel.Amber, stringResource(R.string.payouts_due), Money.short(t.payoutsDue, t.currency), stringResource(R.string.payouts_due_count, t.payoutsDueCount), Modifier.weight(1f).fillMaxHeight()) { onOpen(InvestmentArea.Profit) }
             }
         }
     }
@@ -608,7 +610,7 @@ fun InvestorHomeScreen(session: Session, load: suspend () -> InvestorHome, onSig
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                GlassIconButton(Icons.Rounded.Settings, stringResource(R.string.settings), { onOpen(InvestorArea.Settings) })
+                GlassIconButton(CeoIcons.Settings, stringResource(R.string.settings), { onOpen(InvestorArea.Settings) })
             }
             if (session.sample) {
                 Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
@@ -630,16 +632,16 @@ private data class InvestorGridTile(
 @Composable
 private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
     val tiles = listOf(
-        InvestorGridTile(InvestorArea.Projects, R.string.tile_my_projects, Icons.Rounded.Work, Pastel.Lime, stringResource(R.string.active_count, home.activeProjects), PillTone.Lime),
-        InvestorGridTile(InvestorArea.ProfitHistory, R.string.tile_profit_history, Icons.AutoMirrored.Rounded.TrendingUp, Pastel.Mint, stringResource(R.string.last_paid), PillTone.Amber),
-        InvestorGridTile(InvestorArea.Feed, R.string.feed_title, Icons.Rounded.DynamicFeed, Pastel.Peach),
-        InvestorGridTile(InvestorArea.Requests, R.string.my_requests_title, Icons.Rounded.Forum, Pastel.Sky, stringResource(R.string.request_new), PillTone.Lime),
-        InvestorGridTile(InvestorArea.Documents, R.string.tile_documents, Icons.Rounded.Description, Pastel.Lavender, stringResource(R.string.download), PillTone.Neutral),
-        InvestorGridTile(InvestorArea.Agreements, R.string.home_tile_agreements, Icons.Rounded.FactCheck, Pastel.Amber),
-        InvestorGridTile(InvestorArea.Kyc, R.string.home_tile_kyc, Icons.Rounded.VerifiedUser, Pastel.Mint),
-        InvestorGridTile(InvestorArea.Support, R.string.my_support_title, Icons.Rounded.SupportAgent, Pastel.Sky),
-        InvestorGridTile(InvestorArea.Businesses, R.string.my_businesses_title, Icons.Rounded.Business, Pastel.Lavender),
-        InvestorGridTile(InvestorArea.Account, R.string.my_account_title, Icons.Rounded.Badge, Pastel.Neutral),
+        InvestorGridTile(InvestorArea.Projects, R.string.tile_my_projects, CeoIcons.Work, Pastel.Lime, stringResource(R.string.active_count, home.activeProjects), PillTone.Lime),
+        InvestorGridTile(InvestorArea.ProfitHistory, R.string.tile_profit_history, CeoIcons.TrendingUp, Pastel.Mint, stringResource(R.string.last_paid), PillTone.Amber),
+        InvestorGridTile(InvestorArea.Feed, R.string.feed_title, CeoIcons.DynamicFeed, Pastel.Peach),
+        InvestorGridTile(InvestorArea.Requests, R.string.my_requests_title, CeoIcons.Forum, Pastel.Sky, stringResource(R.string.request_new), PillTone.Lime),
+        InvestorGridTile(InvestorArea.Documents, R.string.tile_documents, CeoIcons.Description, Pastel.Lavender, stringResource(R.string.download), PillTone.Neutral),
+        InvestorGridTile(InvestorArea.Agreements, R.string.home_tile_agreements, CeoIcons.FactCheck, Pastel.Amber),
+        InvestorGridTile(InvestorArea.Kyc, R.string.home_tile_kyc, CeoIcons.VerifiedUser, Pastel.Mint),
+        InvestorGridTile(InvestorArea.Support, R.string.my_support_title, CeoIcons.SupportAgent, Pastel.Sky),
+        InvestorGridTile(InvestorArea.Businesses, R.string.my_businesses_title, CeoIcons.Business, Pastel.Lavender),
+        InvestorGridTile(InvestorArea.Account, R.string.my_account_title, CeoIcons.Badge, Pastel.Neutral),
     )
 
     Column(
@@ -693,7 +695,7 @@ private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
                 label = stringResource(R.string.profit_received),
                 value = "+" + Money.full(home.profitReceived, home.currency),
                 valueColor = Ims.LimeDeep,
-                icon = Icons.AutoMirrored.Rounded.ShowChart,
+                icon = CeoIcons.ShowChart,
                 tone = Pastel.Mint,
                 onClick = { onOpen(InvestorArea.ProfitHistory) },
                 modifier = Modifier.weight(1f),
@@ -702,7 +704,7 @@ private fun InvestorBody(home: InvestorHome, onOpen: (InvestorArea) -> Unit) {
                 label = stringResource(R.string.profit_pending),
                 value = Money.full(home.profitPending, home.currency),
                 valueColor = Ims.Ink,
-                icon = Icons.Rounded.AccountBalanceWallet,
+                icon = CeoIcons.AccountBalanceWallet,
                 tone = Pastel.Amber,
                 onClick = { onOpen(InvestorArea.ProfitHistory) },
                 modifier = Modifier.weight(1f),
@@ -751,7 +753,7 @@ private fun InvestorBentoTile(tile: InvestorGridTile, onClick: () -> Unit, modif
     BentoCard(modifier, onClick = onClick, padding = PaddingValues(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             PastelBadge(tile.icon, tile.tone, 42.dp)
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+            Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(12.dp))
         Text(

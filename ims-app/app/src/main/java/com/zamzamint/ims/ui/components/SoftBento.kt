@@ -170,7 +170,7 @@ fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit
 @Composable
 fun InfoTipButton(text: String, title: String? = null, size: Dp = 32.dp) {
     val open = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    GlassIconButton(Icons.Rounded.Info, stringResource(R.string.info_tip_title), { open.value = true }, size)
+    GlassIconButton(CeoIcons.Info, stringResource(R.string.info_tip_title), { open.value = true }, size)
     if (open.value) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open.value = false },
@@ -232,7 +232,7 @@ fun LimeHighlightCard(
 
 /** Crisp white pill button that sits inside a highlight card (or anywhere a soft action is needed). */
 @Composable
-fun WhitePillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = Icons.AutoMirrored.Rounded.ArrowForward, enabled: Boolean = true) {
+fun WhitePillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = CeoIcons.ArrowForward, enabled: Boolean = true) {
     if (LocalFinLook.current) return FinLookWhitePill(text, onClick, modifier, icon, enabled)
     if (LocalStaffLook.current) return StaffLookWhitePill(text, onClick, modifier, icon, enabled)
     Row(
@@ -378,7 +378,7 @@ fun SoftListRow(
             }
             if (onClick != null) {
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
+                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted)
             }
         }
     }
@@ -451,7 +451,7 @@ fun LimeAvatar(name: String, size: Dp = 72.dp, icon: ImageVector? = null, photo:
         if (photo != null) {
             androidx.compose.foundation.Image(photo, contentDescription = name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
         } else if (icon != null || initial == null) {
-            Icon(icon ?: Icons.Rounded.Face, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(size * 0.5f))
+            Icon(icon ?: CeoIcons.Face, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(size * 0.5f))
         } else {
             Text(initial.toString(), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
         }
@@ -591,7 +591,7 @@ fun SoftSearchField(value: String, onValueChange: (String) -> Unit, hint: String
         value = value,
         onValueChange = onValueChange,
         placeholder = { Text(hint, color = Ims.TextMuted) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Ims.Ink.copy(alpha = 0.7f)) },
+        leadingIcon = { Icon(CeoIcons.Search, contentDescription = null, tint = Ims.Ink.copy(alpha = 0.7f)) },
         singleLine = true,
         shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
@@ -623,7 +623,7 @@ fun NewPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
+        Icon(CeoIcons.Add, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(text.removePrefix("+").trim(), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1)
     }
@@ -648,7 +648,7 @@ fun LimeActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
     ) {
         Text(text, color = if (enabled) Ims.Ink else Ims.TextMuted, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 14.sp else 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(6.dp))
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = if (enabled) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(18.dp))
+        Icon(CeoIcons.ArrowForward, contentDescription = null, tint = if (enabled) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -744,7 +744,7 @@ private fun InsideStat(s: BentoStat, modifier: Modifier) {
             Text(s.value, fontSize = if (' ' in s.value.trim()) 13.sp else 17.sp, lineHeight = if (' ' in s.value.trim()) 15.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (s.onClick != null) {
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))
+                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(14.dp))
             }
         }
         Spacer(Modifier.height(2.dp))

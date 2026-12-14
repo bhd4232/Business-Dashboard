@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
@@ -172,12 +173,12 @@ fun OrdersScreen(
                             BentoSummary(
                                 value = data.counts.all.toString(),
                                 label = stringResource(R.string.bento_orders_total),
-                                icon = Icons.Rounded.ShoppingBag,
+                                icon = CeoIcons.ShoppingBag,
                                 modifier = Modifier.padding(top = 4.dp),
                                 stats = listOf(
-                                    BentoStat(data.counts.confirmed.toString(), stringResource(R.string.stat_confirmed), Icons.Rounded.CheckCircle, Pastel.Mint) { status = "confirmed" },
-                                    BentoStat(data.counts.shipping.toString(), stringResource(R.string.stat_shipping), Icons.Rounded.LocalShipping, Pastel.Sky) { status = "shipping" },
-                                    BentoStat(data.counts.completed.toString(), stringResource(R.string.stat_completed), Icons.Rounded.DoneAll, Pastel.Lavender) { status = "completed" },
+                                    BentoStat(data.counts.confirmed.toString(), stringResource(R.string.stat_confirmed), CeoIcons.CheckCircle, Pastel.Mint) { status = "confirmed" },
+                                    BentoStat(data.counts.shipping.toString(), stringResource(R.string.stat_shipping), CeoIcons.LocalShipping, Pastel.Sky) { status = "shipping" },
+                                    BentoStat(data.counts.completed.toString(), stringResource(R.string.stat_completed), CeoIcons.DoneAll, Pastel.Lavender) { status = "completed" },
                                 ),
                             )
                         }
@@ -323,7 +324,7 @@ fun OrderDetailScreen(
                 order.courier?.let { c ->
                     FlatCard {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.LocalShipping, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
+                            Icon(CeoIcons.LocalShipping, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
                             Text(stringResource(R.string.order_courier_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
                         }
                         Text(
@@ -430,7 +431,7 @@ fun OrderDetailScreen(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
+                        Icon(CeoIcons.PictureAsPdf, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.order_share_pdf), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
                     }
@@ -521,11 +522,11 @@ fun CustomersScreen(
                             BentoSummary(
                                 value = items.size.toString(),
                                 label = stringResource(R.string.customers_title),
-                                icon = Icons.Rounded.Groups,
+                                icon = CeoIcons.Groups,
                                 modifier = Modifier.padding(top = 4.dp),
                                 stats = listOf(
-                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), Icons.Rounded.Payments, Pastel.Rose),
-                                    BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), Icons.Rounded.ShoppingBag, Pastel.Sky),
+                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), CeoIcons.Payments, Pastel.Rose),
+                                    BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), CeoIcons.ShoppingBag, Pastel.Sky),
                                 ),
                             )
                         }
@@ -751,7 +752,7 @@ fun CreateOrderScreen(
                         value = productQuery,
                         onValueChange = { productQuery = it },
                         placeholder = { Text(stringResource(R.string.order_search_product)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        leadingIcon = { Icon(CeoIcons.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -777,7 +778,7 @@ fun CreateOrderScreen(
                                     cart + CartLine(p.id, null, p.name, price, 1)
                                 }
                             }) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, tint = Ims.Ink)
+                                Icon(CeoIcons.Add, contentDescription = null, tint = Ims.Ink)
                             }
                         }
                     }
@@ -793,11 +794,11 @@ fun CreateOrderScreen(
                                 IconButton(onClick = {
                                     cart = if (line.quantity <= 1) cart.filterIndexed { i, _ -> i != idx }
                                     else cart.mapIndexed { i, l -> if (i == idx) l.copy(quantity = l.quantity - 1) else l }
-                                }) { Icon(Icons.Rounded.Remove, contentDescription = null) }
+                                }) { Icon(CeoIcons.Remove, contentDescription = null) }
                                 Text("${line.quantity}", style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
                                 IconButton(onClick = {
                                     cart = cart.mapIndexed { i, l -> if (i == idx) l.copy(quantity = l.quantity + 1) else l }
-                                }) { Icon(Icons.Rounded.Add, contentDescription = null) }
+                                }) { Icon(CeoIcons.Add, contentDescription = null) }
                             }
                         }
                     }

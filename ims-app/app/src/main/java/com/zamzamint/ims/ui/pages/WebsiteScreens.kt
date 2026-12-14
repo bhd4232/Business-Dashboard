@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.animation.animateColorAsState
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -114,11 +115,11 @@ fun WebsiteScreen(
                     BentoSummary(
                         value = stringResource(if (live > 0) R.string.online else R.string.offline),
                         label = stringResource(R.string.website_live_count, live, sites.size),
-                        icon = Icons.Rounded.Storefront,
+                        icon = CeoIcons.Storefront,
                         statsInside = true,
                         stats = listOf(
-                            BentoStat(Money.digits(data.companies.sumOf { it.ordersToday }.toString()), stringResource(R.string.website_orders_today), Icons.Rounded.ShoppingBag, Pastel.Mint),
-                            BentoStat(Money.digits(data.companies.sumOf { it.pendingOrders }.toString()), stringResource(R.string.website_pending), Icons.Rounded.HourglassTop, Pastel.Amber),
+                            BentoStat(Money.digits(data.companies.sumOf { it.ordersToday }.toString()), stringResource(R.string.website_orders_today), CeoIcons.ShoppingBag, Pastel.Mint),
+                            BentoStat(Money.digits(data.companies.sumOf { it.pendingOrders }.toString()), stringResource(R.string.website_pending), CeoIcons.HourglassTop, Pastel.Amber),
                         ),
                     )
                 }
@@ -175,7 +176,7 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
         ) {
             Text(stringResource(R.string.website_change), fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(17.dp))
+            Icon(CeoIcons.UnfoldMore, contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(17.dp))
         }
     }
     if (open) {
@@ -210,7 +211,7 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
                                 )
                             }
                         }
-                        if (on) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4C7A00), modifier = Modifier.size(24.dp))
+                        if (on) Icon(CeoIcons.CheckCircle, contentDescription = null, tint = Color(0xFF4C7A00), modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -242,7 +243,7 @@ private fun SiteStrip(co: CompanyWebsite) {
                 Modifier.clip(shape).background(Color.White).border(1.dp, Color(0xFFE9ECE4), shape).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (site.type == "nextjs") Icons.Rounded.Language else Icons.Rounded.Storefront, null, tint = Ims.TextMuted, modifier = Modifier.size(15.dp))
+                Icon(if (site.type == "nextjs") CeoIcons.Language else CeoIcons.Storefront, null, tint = Ims.TextMuted, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(site.domain ?: stringResource(R.string.website_no_domain), fontSize = 13.sp, color = Ims.Ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
@@ -269,7 +270,7 @@ internal fun WebToolGrid(tools: List<WebTool>, onOpen: (WebTool) -> Unit, onMore
     if (withTitle) SoftSection(stringResource(R.string.web_work))
     data class Cell(val icon: ImageVector, val tone: Pastel, val title: String, val hint: String, val onClick: () -> Unit)
     val cells = main.map { tool -> Cell(tool.icon, tool.tone, stringResource(tool.title), stringResource(tool.hint)) { onOpen(tool) } } +
-        if (hasMore && onMore != null) listOf(Cell(Icons.Rounded.GridView, Pastel.Neutral, stringResource(R.string.web_more), stringResource(R.string.web_hint_more), onMore)) else emptyList()
+        if (hasMore && onMore != null) listOf(Cell(CeoIcons.GridView, Pastel.Neutral, stringResource(R.string.web_more), stringResource(R.string.web_hint_more), onMore)) else emptyList()
     cells.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             pair.forEach { c -> ToolTile(c.icon, c.tone, c.title, c.hint, Modifier.weight(1f), c.onClick) }
@@ -285,7 +286,7 @@ private fun ToolTile(icon: ImageVector, tone: Pastel, title: String, hint: Strin
             GradientIcon(icon, tone)
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFF3F5EF)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.NorthEast, null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
+                Icon(CeoIcons.NorthEast, null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -341,7 +342,7 @@ private fun SalesCard(co: CompanyWebsite, isPicked: Boolean) {
                     }
                 }
                 SalesFigure(
-                    Icons.Rounded.HourglassTop, Pastel.Amber, Money.full(co.pendingAmount, co.currency),
+                    CeoIcons.HourglassTop, Pastel.Amber, Money.full(co.pendingAmount, co.currency),
                     stringResource(R.string.website_pending) + " · " + stringResource(R.string.website_orders_n, co.pendingOrders), Modifier.fillMaxWidth(),
                 )
                 co.sites.forEach { SiteRow(it) }
@@ -366,7 +367,7 @@ private fun SalesFigure(icon: ImageVector, tone: Pastel, value: String, label: S
 @Composable
 private fun SiteRow(site: WebsiteSite) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PastelBadge(if (site.type == "nextjs") Icons.Rounded.Language else Icons.Rounded.Storefront, if (site.live) Pastel.Lime else if (site.online) Pastel.Rose else Pastel.Neutral, size = 36.dp)
+        PastelBadge(if (site.type == "nextjs") CeoIcons.Language else CeoIcons.Storefront, if (site.live) Pastel.Lime else if (site.online) Pastel.Rose else Pastel.Neutral, size = 36.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(

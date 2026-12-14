@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.net.Uri
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -167,18 +168,18 @@ fun AddInvestorScreen(
                 if (isCompany) {
                     FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) }
                     FormSection(req(lTin)) { PlainField(tin, { tin = it.take(40) }) }
-                    PictureSlot(stringResource(R.string.paper_trade_licence), Icons.Rounded.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence)
-                    PictureSlot(stringResource(R.string.paper_tin), Icons.Rounded.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin)
+                    PictureSlot(stringResource(R.string.paper_trade_licence), CeoIcons.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence)
+                    PictureSlot(stringResource(R.string.paper_tin), CeoIcons.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin)
                     SoftSection(stringResource(R.string.investor_rep_title))
                     FormSection(req(lRepName)) { PlainField(repName, { repName = it }) }
                     FormSection(req(lRepDesignation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) }
                     FormSection(req(lRepNid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) }
                     FormSection(req(lRepPhone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
-                    PictureSlot(stringResource(R.string.paper_rep_nid), Icons.Rounded.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid)
+                    PictureSlot(stringResource(R.string.paper_rep_nid), CeoIcons.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid)
                 } else {
                     FormSection(req(lNid)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }) }
-                    PictureSlot(stringResource(R.string.kyc_nid_front), Icons.Rounded.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
-                    PictureSlot(stringResource(R.string.kyc_nid_back), Icons.Rounded.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
+                    PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
+                    PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
                     FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
                     FormSection(stringResource(R.string.kyc_date_of_birth)) { PlainField(dob, { dob = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "1990-01-31", keyboard = KeyboardType.Number) }
                 }
@@ -304,7 +305,7 @@ internal fun NomineeEditor(rows: SnapshotStateList<NomineeInput>, max: Int) {
             StatusPill(stringResource(R.string.nominee_total, trimNumber(total)), if (abs(total - 100) <= 0.001) PillTone.Lime else PillTone.Red)
         }
         if (rows.size < max) {
-            WhitePillButton(stringResource(R.string.nominee_add), { rows.add(NomineeInput(name = "", sharePercent = if (rows.isEmpty()) 100.0 else 0.0)) }, icon = Icons.Rounded.Add)
+            WhitePillButton(stringResource(R.string.nominee_add), { rows.add(NomineeInput(name = "", sharePercent = if (rows.isEmpty()) 100.0 else 0.0)) }, icon = CeoIcons.Add)
         }
     }
 }

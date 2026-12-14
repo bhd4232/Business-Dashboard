@@ -25,8 +25,8 @@ fun PhoneActions(phone: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val open: (Intent) -> Unit = { intent -> runCatching { context.startActivity(intent) } }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassIconButton(Icons.Rounded.Call, stringResource(R.string.call), { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }, 40.dp)
-        GlassIconButton(Icons.Rounded.Chat, stringResource(R.string.whatsapp), {
+        GlassIconButton(CeoIcons.Call, stringResource(R.string.call), { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }, 40.dp)
+        GlassIconButton(CeoIcons.Chat, stringResource(R.string.whatsapp), {
             val digits = number.trimStart('+').let { if (it.startsWith("01")) "88$it" else it }
             open(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")))
         }, 40.dp)

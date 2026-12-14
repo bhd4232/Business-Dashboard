@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.animation.AnimatedVisibility
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -223,7 +224,7 @@ private fun ConfirmBody(
             ProjectHeader(d, mode)
             HeroFigures(figures, d.currency, working)
             CostCard(
-                title = stringResource(R.string.sconf_costs), icon = Icons.Rounded.Inventory2, tone = Pastel.Peach,
+                title = stringResource(R.string.sconf_costs), icon = CeoIcons.Inventory2, tone = Pastel.Peach,
                 total = purchase.typedTotal(), currency = d.currency, lines = purchase, busy = busy,
                 hint = stringResource(R.string.sconf_cost_hint),
             ) {
@@ -234,7 +235,7 @@ private fun ConfirmBody(
                 )
             }
             BentoCard(Modifier.fillMaxWidth()) {
-                CardHeading(stringResource(R.string.pshare_selling), Icons.Rounded.Sell, Pastel.Mint, value = null)
+                CardHeading(stringResource(R.string.pshare_selling), CeoIcons.Sell, Pastel.Mint, value = null)
                 Spacer(Modifier.height(10.dp))
                 MoneyField(selling) { selling = it }
                 AnimatedVisibility(selling.isNotBlank() && !sellingOk) {
@@ -242,14 +243,14 @@ private fun ConfirmBody(
                 }
             }
             CostCard(
-                title = stringResource(R.string.pshare_local), icon = Icons.Rounded.LocalShipping, tone = Pastel.Sky,
+                title = stringResource(R.string.pshare_local), icon = CeoIcons.LocalShipping, tone = Pastel.Sky,
                 total = local.typedTotal(), currency = d.currency, lines = local, busy = busy,
                 hint = stringResource(R.string.sconf_local_hint),
             )
             InvestorsCard(lines, d.currency, figures)
             if (mode == ConfirmMode.Share) {
                 BentoCard(Modifier.fillMaxWidth()) {
-                    CardHeading(stringResource(R.string.settle_day), Icons.Rounded.Event, Pastel.Lavender, value = null)
+                    CardHeading(stringResource(R.string.settle_day), CeoIcons.Event, Pastel.Lavender, value = null)
                     Spacer(Modifier.height(10.dp))
                     DateField(day) { day = it }
                 }
@@ -306,7 +307,7 @@ private fun HeroFigures(f: ReportFigures?, currency: String, working: Boolean) {
                     )
                     Crossfade(working, label = "working") { busy ->
                         if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Ims.Ink, strokeWidth = 2.dp)
-                        else PastelBadge(Icons.Rounded.Calculate, Pastel.Lime, 32.dp)
+                        else PastelBadge(CeoIcons.Calculate, Pastel.Lime, 32.dp)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -320,9 +321,9 @@ private fun HeroFigures(f: ReportFigures?, currency: String, working: Boolean) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricTile(Money.short(glide(f?.gross), currency), stringResource(R.string.sconf_gross, pct(f?.grossPercent ?: 0.0)), Icons.AutoMirrored.Rounded.TrendingUp, Pastel.Mint, Modifier.weight(1f), inline = false)
-            MetricTile(Money.short(glide(f?.localTotal), currency), stringResource(R.string.sconf_local_short), Icons.Rounded.LocalShipping, Pastel.Sky, Modifier.weight(1f), inline = false)
-            MetricTile(Money.short(glide(f?.net), currency), stringResource(R.string.sconf_net, pct(f?.netPercent ?: 0.0)), Icons.Rounded.Calculate, if (isNegative(f?.net)) Pastel.Rose else Pastel.Lime, Modifier.weight(1f), inline = false)
+            MetricTile(Money.short(glide(f?.gross), currency), stringResource(R.string.sconf_gross, pct(f?.grossPercent ?: 0.0)), CeoIcons.TrendingUp, Pastel.Mint, Modifier.weight(1f), inline = false)
+            MetricTile(Money.short(glide(f?.localTotal), currency), stringResource(R.string.sconf_local_short), CeoIcons.LocalShipping, Pastel.Sky, Modifier.weight(1f), inline = false)
+            MetricTile(Money.short(glide(f?.net), currency), stringResource(R.string.sconf_net, pct(f?.netPercent ?: 0.0)), CeoIcons.Calculate, if (isNegative(f?.net)) Pastel.Rose else Pastel.Lime, Modifier.weight(1f), inline = false)
         }
         AnimatedVisibility(isNegative(f?.net), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             NoteBento(stringResource(R.string.pshare_loss, Money.full(f?.loss ?: "0", currency)))
@@ -388,7 +389,7 @@ private fun CostCard(
                     shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { lines.removeAt(index) }, enabled = !busy) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pshare_remove_line), tint = Ims.TextMuted)
+                    Icon(CeoIcons.Close, contentDescription = stringResource(R.string.pshare_remove_line), tint = Ims.TextMuted)
                 }
             }
         }
@@ -403,7 +404,7 @@ private fun CostCard(
 @Composable
 private fun InvestorsCard(lines: List<ReportLine>, currency: String, f: ReportFigures?) {
     BentoCard(Modifier.fillMaxWidth().animateContentSize()) {
-        CardHeading(stringResource(R.string.sconf_investors), Icons.Rounded.Groups, Pastel.Lavender, value = lines.size.toString())
+        CardHeading(stringResource(R.string.sconf_investors), CeoIcons.Groups, Pastel.Lavender, value = lines.size.toString())
         if (lines.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Muted(stringResource(if (f == null) R.string.sconf_investors_wait else R.string.sconf_investors_none), maxLines = 3)

@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -125,11 +126,11 @@ fun ReportsScreen(
                         BentoSummary(
                             value = Money.short(co.periodSales, co.currency),
                             label = "${co.companyName} · ${stringResource(R.string.report_period_sales)}",
-                            icon = Icons.Rounded.TrendingUp,
+                            icon = CeoIcons.TrendingUp,
                             stats = listOf(
-                                BentoStat(Money.short(co.salesToday, co.currency), stringResource(R.string.stat_sales), Icons.Rounded.ShoppingBag, Pastel.Mint),
-                                BentoStat(Money.short(co.collectionsToday, co.currency), stringResource(R.string.stat_collected), Icons.Rounded.Savings, Pastel.Sky),
-                                BentoStat(Money.short(co.expensesToday, co.currency), stringResource(R.string.stat_spent), Icons.Rounded.Receipt, Pastel.Peach),
+                                BentoStat(Money.short(co.salesToday, co.currency), stringResource(R.string.stat_sales), CeoIcons.ShoppingBag, Pastel.Mint),
+                                BentoStat(Money.short(co.collectionsToday, co.currency), stringResource(R.string.stat_collected), CeoIcons.Savings, Pastel.Sky),
+                                BentoStat(Money.short(co.expensesToday, co.currency), stringResource(R.string.stat_spent), CeoIcons.Receipt, Pastel.Peach),
                             ),
                         )
                         OpsCard {
@@ -213,11 +214,11 @@ fun CourierScreen(
                                     BentoSummary(
                                         value = items.size.toString(),
                                         label = stringResource(R.string.courier_tab_bookings),
-                                        icon = Icons.Rounded.LocalShipping,
+                                        icon = CeoIcons.LocalShipping,
                                         modifier = Modifier.padding(top = 4.dp),
                                         stats = listOf(
-                                            BentoStat(items.count { !it.trackingId.isNullOrBlank() }.toString(), stringResource(R.string.stat_tracked), Icons.Rounded.QrCode2, Pastel.Sky),
-                                            BentoStat(items.map { it.provider }.filter { it.isNotBlank() }.distinct().size.toString(), stringResource(R.string.stat_providers), Icons.Rounded.Business, Pastel.Lavender),
+                                            BentoStat(items.count { !it.trackingId.isNullOrBlank() }.toString(), stringResource(R.string.stat_tracked), CeoIcons.QrCode2, Pastel.Sky),
+                                            BentoStat(items.map { it.provider }.filter { it.isNotBlank() }.distinct().size.toString(), stringResource(R.string.stat_providers), CeoIcons.Business, Pastel.Lavender),
                                         ),
                                     )
                                 }
@@ -232,7 +233,7 @@ fun CourierScreen(
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Text("${stringResource(R.string.courier_cod_label)}: ${Money.full(b.codAmount, b.currency)}", style = MaterialTheme.typography.titleSmall, color = Ims.Ink, modifier = Modifier.weight(1f))
                                             b.recipientPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                                RoundIconAction(Icons.Rounded.Call, null, { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) })
+                                                RoundIconAction(CeoIcons.Call, null, { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) })
                                                 Spacer(Modifier.width(8.dp))
                                             }
                                             if (b.canSync) {
@@ -314,10 +315,10 @@ fun CourierScreen(
                                     BentoSummary(
                                         value = items.size.toString(),
                                         label = stringResource(R.string.courier_tab_returns),
-                                        icon = Icons.Rounded.AssignmentReturn,
+                                        icon = CeoIcons.AssignmentReturn,
                                         modifier = Modifier.padding(top = 4.dp),
                                         stats = listOf(
-                                            BentoStat(items.count { it.canComplete }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
+                                            BentoStat(items.count { it.canComplete }.toString(), stringResource(R.string.stat_waiting), CeoIcons.HourglassTop, Pastel.Amber),
                                         ),
                                     )
                                 }
@@ -388,10 +389,10 @@ fun EmailSmsScreen(
                         BentoSummary(
                             value = sms.sentToday.toString(),
                             label = stringResource(R.string.stat_sms_sent_today),
-                            icon = Icons.Rounded.Sms,
+                            icon = CeoIcons.Sms,
                             stats = listOf(
-                                BentoStat(sms.failedToday.toString(), stringResource(R.string.stat_failed), Icons.Rounded.ErrorOutline, if (sms.failedToday > 0) Pastel.Rose else Pastel.Mint),
-                                BentoStat(sms.broadcasts.size.toString(), stringResource(R.string.sms_broadcasts_title), Icons.Rounded.Campaign, Pastel.Lavender),
+                                BentoStat(sms.failedToday.toString(), stringResource(R.string.stat_failed), CeoIcons.ErrorOutline, if (sms.failedToday > 0) Pastel.Rose else Pastel.Mint),
+                                BentoStat(sms.broadcasts.size.toString(), stringResource(R.string.sms_broadcasts_title), CeoIcons.Campaign, Pastel.Lavender),
                             ),
                         )
                         if (sms.broadcasts.isNotEmpty()) {
@@ -427,11 +428,11 @@ fun EmailSmsScreen(
                                 BentoSummary(
                                     value = data.items.size.toString(),
                                     label = stringResource(R.string.stat_threads),
-                                    icon = Icons.Rounded.Email,
+                                    icon = CeoIcons.Email,
                                     modifier = Modifier.padding(top = 4.dp),
                                     stats = listOf(
-                                        BentoStat(data.unreadTotal.toString(), stringResource(R.string.stat_unread), Icons.Rounded.MarkEmailUnread, Pastel.Rose),
-                                        BentoStat(data.mailboxes.size.toString(), stringResource(R.string.stat_mailboxes), Icons.Rounded.Inbox, Pastel.Sky),
+                                        BentoStat(data.unreadTotal.toString(), stringResource(R.string.stat_unread), CeoIcons.MarkEmailUnread, Pastel.Rose),
+                                        BentoStat(data.mailboxes.size.toString(), stringResource(R.string.stat_mailboxes), CeoIcons.Inbox, Pastel.Sky),
                                     ),
                                 )
                             }
@@ -611,11 +612,11 @@ fun ResellersScreen(
                                 BentoSummary(
                                     value = items.size.toString(),
                                     label = stringResource(R.string.erp_resellers),
-                                    icon = Icons.Rounded.Storefront,
+                                    icon = CeoIcons.Storefront,
                                     modifier = Modifier.padding(top = 4.dp),
                                     stats = listOf(
-                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
-                                        BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), Icons.Rounded.ShoppingBag, Pastel.Sky),
+                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), CeoIcons.HourglassTop, Pastel.Amber),
+                                        BentoStat(items.sumOf { it.ordersCount }.toString(), stringResource(R.string.orders_title), CeoIcons.ShoppingBag, Pastel.Sky),
                                     ),
                                 )
                             }
@@ -671,10 +672,10 @@ fun ResellersScreen(
                                 BentoSummary(
                                     value = items.size.toString(),
                                     label = stringResource(R.string.stat_payouts),
-                                    icon = Icons.Rounded.Payments,
+                                    icon = CeoIcons.Payments,
                                     modifier = Modifier.padding(top = 4.dp),
                                     stats = listOf(
-                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
+                                        BentoStat(items.count { it.canApprove }.toString(), stringResource(R.string.stat_waiting), CeoIcons.HourglassTop, Pastel.Amber),
                                     ),
                                 )
                             }

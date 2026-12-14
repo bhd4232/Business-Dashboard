@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — Executive Command Center gets new line icons (owner, 2026-12-14).** The owner gave a "More Options" app image (`docs/mobile-app/references/ceo-more-options-reference.jpg`) and asked for its icon style across the whole CEO side. Every icon on the CEO pages (home, Approvals, Notifications, More, Investment, Warehouse, Website, Office and their inner pages) is now a thin, rounded line icon from the same family as the image (house with a line, heart with a pulse, four rounded squares). Colours are unchanged. The Staff, Manager and Investor sides keep their own icons.
+
+### Technical Notes
+
+- New `ims-app/.../ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoOr`, `ceoIconSet`, the line-icon builder) and the generated `CeoIcons.kt` (`CeoLine.X` = the line icon; `CeoIcons.X` = the line icon only while `LocalCeoLook` is on, else the earlier `Icons.Rounded.X`; `CeoIconSet` for enums and lists). `MainActivity` turns `LocalCeoLook` on with the same rule as the CEO bar (office user, Owner mode, not a Manager). The icon list is `ims-app/tools/ceo-icons.map`; run `node ims-app/tools/gen-ceo-icons.mjs` after changing it. Icon shapes: Hugeicons free "stroke rounded" set 4.5.0, MIT (`ims-app/licenses/Hugeicons-MIT.txt`).
+
 ## [2.166.1] - 2026-12-14
 
 **Release type:** Patch/Fix Update

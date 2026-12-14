@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.net.Uri
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -126,12 +127,12 @@ fun ProductsScreen(
                 BentoSummary(
                     value = Money.digits(all.size.toString()),
                     label = category?.name ?: stringResource(R.string.products_title),
-                    icon = Icons.Rounded.Inventory2,
+                    icon = CeoIcons.Inventory2,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     statsInside = true,
                     stats = listOf(
-                        BentoStat(Money.digits(all.count { it.isLowStock }.toString()), stringResource(R.string.stat_low_stock), Icons.Rounded.WarningAmber, Pastel.Rose) { filter = "low" },
-                        BentoStat(Money.digits(all.count { it.isActive }.toString()), stringResource(R.string.stat_active), Icons.Rounded.CheckCircle, Pastel.Mint) { filter = "all" },
+                        BentoStat(Money.digits(all.count { it.isLowStock }.toString()), stringResource(R.string.stat_low_stock), CeoIcons.WarningAmber, Pastel.Rose) { filter = "low" },
+                        BentoStat(Money.digits(all.count { it.isActive }.toString()), stringResource(R.string.stat_active), CeoIcons.CheckCircle, Pastel.Mint) { filter = "all" },
                     ),
                 )
             }
@@ -165,7 +166,7 @@ fun ProductsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.material3.Icon(Icons.Rounded.Category, null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                    androidx.compose.material3.Icon(CeoIcons.Category, null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
                     com.zamzamint.ims.ui.components.SoftChip(stringResource(R.string.categories_title) + " · " + stringResource(R.string.web_filter_all), category == null, { category = null })
                     counted.forEach { (c, n) ->
                         val company = if (many) session.user.companies.firstOrNull { it.id == c.companyId }?.name else null

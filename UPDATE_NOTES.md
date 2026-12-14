@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-14 — IMS app: CEO line icons, animated bar, More page in the owner's image style (in progress)
+
+- **Reason:** the owner (Bangla, with the "More Options" image, saved as `docs/mobile-app/references/ceo-more-options-reference.jpg`) asked for the Executive Command Center only: (1) its icons in the style of the image's three bar icons, everywhere on the CEO side; (2) the bottom bar stylish and animated like the image; (3) the More / profile section in the image's style, without changing colours, keeping the settings rows with their icons (not the plain-text list of the second phone). Staff and Investor are not changed.
+- **Step 1 (done): icons.** `ui/components/CeoLook.kt`, generated `ui/components/CeoIcons.kt`, `ims-app/tools/ceo-icons.map` + `gen-ceo-icons.mjs`, `ims-app/licenses/Hugeicons-MIT.txt`. `Icons.Rounded.X` → `CeoIcons.X` in `ui/pages/*`, `ui/home/HomeScreens.kt`, `ui/components/*`; `LocalCeoLook` in `MainActivity.kt`.
+- **Verification so far:** `./gradlew :app:compileDebugKotlin` passes; More rendered with sample data through a temporary Robolectric screenshot test (not committed).
+
+Commit status: in progress on `claude/optimistic-shannon-qr40uf`.
+
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 
 - **Reason:** the owner asked (Bangla) to list every branch not on `main` and push the finished ones.

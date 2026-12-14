@@ -71,6 +71,7 @@ import com.zamzamint.ims.ui.auth.ForgotPasswordScreen
 import com.zamzamint.ims.ui.auth.LoginScreen
 import com.zamzamint.ims.ui.components.GlassBarHeight
 import com.zamzamint.ims.ui.components.GlassBottomBar
+import com.zamzamint.ims.ui.components.LocalCeoLook
 import com.zamzamint.ims.ui.components.GlassTab
 import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LocalBarSpace
@@ -675,6 +676,8 @@ fun ImsApp() {
     // Investor side: its own "Clean Minimal Fintech" look (owner 2026-12-09, DESIGN.md "Investor side").
     // FinTheme + LocalFinLook make every page an investor reaches draw in it; the bar sits under the page.
     val investor = session?.user?.role == AppRole.Investor
+    // Executive Command Center (owner 2026-12-14): its own line icons (CeoIcons) — the same rule as ownerTabs.
+    val ceoLook = session?.user?.let { u -> u.role == AppRole.Office && !u.isManager && officeMode == OfficeMode.Owner && u.canOpenExecutive } == true
 
     // Investor Home: the summary, the newest statement lines and the unread count in one load.
     suspend fun investorDashboard(s: Session): InvestorDashboard = coroutineScope {
@@ -723,6 +726,7 @@ fun ImsApp() {
       CompositionLocalProvider(
           LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp,
           LocalFinLook provides investor,
+          LocalCeoLook provides ceoLook,
           LocalCacheScope provides cacheScope,
       ) {
       Box(Modifier.fillMaxSize()) {

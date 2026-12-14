@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -120,11 +121,11 @@ fun MyFeedScreen(
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.feed_title),
-                        icon = Icons.Rounded.DynamicFeed,
+                        icon = CeoIcons.DynamicFeed,
                         modifier = Modifier.padding(top = 4.dp),
                         stats = listOf(
-                            BentoStat(rows.count { it.isPinned }.toString(), stringResource(R.string.feed_pinned), Icons.Rounded.PushPin, Pastel.Amber),
-                            BentoStat(rows.sumOf { it.likesCount }.toString(), stringResource(R.string.feed_likes), Icons.Rounded.Favorite, Pastel.Rose),
+                            BentoStat(rows.count { it.isPinned }.toString(), stringResource(R.string.feed_pinned), CeoIcons.PushPin, Pastel.Amber),
+                            BentoStat(rows.sumOf { it.likesCount }.toString(), stringResource(R.string.feed_likes), CeoIcons.Favorite, Pastel.Rose),
                         ),
                     )
                 }
@@ -209,9 +210,9 @@ private fun FeedPostCard(
 ) {
     val context = LocalContext.current
     val (kindIcon, kindTone) = when (post.kind) {
-        "news" -> Icons.Rounded.Campaign to Pastel.Peach
-        "link" -> Icons.Rounded.Link to Pastel.Sky
-        else -> Icons.Rounded.DynamicFeed to Pastel.Lime
+        "news" -> CeoIcons.Campaign to Pastel.Peach
+        "link" -> CeoIcons.Link to Pastel.Sky
+        else -> CeoIcons.DynamicFeed to Pastel.Lime
     }
 
     BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
@@ -262,7 +263,7 @@ private fun FeedPostCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(16.dp))
+                Icon(CeoIcons.OpenInNew, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(16.dp))
                 Text(
                     stringResource(R.string.feed_open_link),
                     color = Pastel.Sky.fg,
@@ -309,7 +310,7 @@ private fun FeedPostCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    if (post.likedByMe) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (post.likedByMe) CeoIcons.Favorite else CeoIcons.FavoriteBorder,
                     contentDescription = stringResource(if (post.likedByMe) R.string.feed_liked else R.string.feed_like),
                     tint = likeFg,
                     modifier = Modifier.size(18.dp),
@@ -368,7 +369,7 @@ private fun FeedPostCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    Icons.Rounded.DeleteOutline,
+                                    CeoIcons.DeleteOutline,
                                     contentDescription = stringResource(R.string.feed_delete),
                                     tint = Pastel.Rose.fg,
                                     modifier = Modifier.size(18.dp),
@@ -404,7 +405,7 @@ private fun FeedPostCard(
                     modifier = Modifier.weight(1f),
                 )
                 RoundIconAction(
-                    icon = Icons.AutoMirrored.Rounded.Send,
+                    icon = CeoIcons.Send,
                     description = stringResource(R.string.feed_send),
                     onClick = { if (!busy && draft.isNotBlank()) onSendComment() },
                     tone = if (draft.isNotBlank() && !busy) Pastel.Lime else Pastel.Neutral,
@@ -450,7 +451,7 @@ private fun FeedImageThumb(
                     modifier = Modifier.fillMaxSize().pressable { onPreview(bmp) },
                 )
             }
-            else -> Icon(Icons.Rounded.BrokenImage, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(28.dp))
+            else -> Icon(CeoIcons.BrokenImage, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(28.dp))
         }
     }
 }
