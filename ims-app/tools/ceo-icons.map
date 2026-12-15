@@ -1,0 +1,171 @@
+# CEO line icons (Executive Command Center only) — owner 2026-12-14.
+# Source: Hugeicons "stroke rounded" free set (MIT, ims-app/licenses/Hugeicons-MIT.txt), the style of the
+# owner's reference image (docs/mobile-app/references/ceo-more-options-reference.jpg).
+#
+#   Name = HugeiconsName [mirrored | solid | -]
+#
+# Name is the Material icon name the code used before, so `Icons.Rounded.Name` becomes `CeoIcons.Name`.
+# CeoIcons.Name shows the line icon on the CEO side (LocalCeoLook) and the old Icons.Rounded.Name
+# everywhere else (Staff, Manager, Investor). "mirrored" falls back to Icons.AutoMirrored.Rounded.Name;
+# "solid" also fills the icon's closed shapes: the "on" half of a pair Material told apart by filled vs
+# outlined (Favorite = liked, FavoriteBorder = not liked). "-" means a line icon only (CeoLine.Name, no
+# fallback). After editing, run:
+#   node ims-app/tools/gen-ceo-icons.mjs
+Description = File02
+Payments = Money03
+CheckCircle = CheckmarkCircle02
+KeyboardArrowRight = ArrowRight01 mirrored
+Groups = UserGroup
+Add = Add01
+AccountBalance = Bank
+Savings = PiggyBank
+LocalShipping = DeliveryTruck01
+Inventory2 = PackageOpen
+DirectionsBoat = CargoShip
+Calculate = Calculator01
+HourglassTop = Hourglass
+Business = Building03
+Person = User
+Lock = SquareLock02
+Work = Briefcase01
+Store = Store01
+Forum = Message02
+Article = News01
+VerifiedUser = SecurityCheck
+Storefront = Store04
+ShoppingBag = ShoppingBag02
+Notifications = Notification01
+Info = InformationCircle
+Flight = Airplane01
+Email = Mail01
+# DynamicFeed is the investor Feed; Layers01 is already Payout batches on the same Approvals list.
+DynamicFeed = News
+DocumentScanner = DocumentValidation
+# CreditCard marks the NID card slots (KYC, Add investor): an identity card, not a bank card.
+CreditCard = IdentityCard
+Close = Cancel01
+CalendarMonth = Calendar03
+ArrowBack = ArrowLeft02 mirrored
+TaskAlt = TaskDone01
+SupportAgent = CustomerSupport
+Send = Sent mirrored
+Search = Search01
+PushPin = Pin
+PersonAdd = UserAdd01
+Home = Home04
+GridView = DashboardSquare01
+Checklist = CheckList
+Call = Call02
+Anchor = Anchor
+Warehouse = Warehouse
+TrendingUp = ChartIncrease mirrored
+Settings = Settings01
+ReceiptLong = Invoice03
+PlayCircle = PlayCircle
+Lightbulb = Idea01
+Language = Globe02
+Face = Smile
+EditNote = NoteEdit
+Edit = PencilEdit02
+DeleteOutline = Delete02
+Campaign = Megaphone01
+Badge = IdentityCard
+AccountBalanceWallet = Wallet01
+Workspaces = Hierarchy
+WarningAmber = Alert02
+Warning = Alert02
+UploadFile = FileUpload
+UnfoldMore = ArrowUpDown
+Share = Share08
+RadioButtonUnchecked = Circle
+PictureAsPdf = Pdf02
+PhotoCamera = Camera01
+PhoneAndroid = SmartPhone01
+# NotificationsActive marks an unread notification: the bell with a dot (Notifications is the read one).
+NotificationsActive = BellDot
+MonitorHeart = Cardiogram02
+Menu = Menu01
+# MarkEmailUnread counts unread mail: an inbox with a dot (MailOpen01 meant "already read").
+MarkEmailUnread = InboxUnread
+Link = Link01
+Inbox = Inbox
+Handshake = Agreement02
+Favorite = Favourite solid
+ErrorOutline = AlertCircle
+DoneAll = TickDouble02
+ContactPhone = ContactBook
+ChevronRight = ArrowRight01
+Cancel = CancelCircle
+ArrowForward = ArrowRight02 mirrored
+Apps = DashboardSquare02
+Apartment = Building06
+AlternateEmail = At
+# TableChart is the Google Sheets tool: a spreadsheet grid (Table01 is a piece of furniture).
+TableChart = GridTable
+SwapHoriz = ArrowDataTransferHorizontal
+Sms = Message01
+ShowChart = AnalyticsUp mirrored
+ShoppingCart = ShoppingCart01
+Sell = Tag01
+SaveAlt = Download04
+Report = AlertDiamond
+Reply = MailReply01 mirrored
+RemoveCircleOutline = RemoveCircle
+Remove = Remove01
+Refresh = Refresh
+Receipt = Invoice01
+QrCode2 = QrCode
+PointOfSale = Cashier
+PhotoLibrary = Album02
+Phone = Call
+OpenInNew = LinkSquare02 mirrored
+NoteAdd = FileAdd
+NorthEast = ArrowUpRight01
+MeetingRoom = Door01
+Logout = Logout03 mirrored
+Layers = Layers01
+KeyboardDoubleArrowRight = ArrowRightDouble
+Image = Image01
+FormatUnderlined = TextUnderline
+FormatListBulleted = LeftToRightListBullet
+FormatItalic = TextItalic
+FormatBold = TextBold
+Flag = Flag02
+FilterAlt = FilterHorizontal
+FavoriteBorder = Favourite
+FactCheck = TaskDaily01
+Event = Calendar01
+Download = Download04
+Delete = Delete02
+Dashboard = DashboardSquare02
+Comment = Comment01
+ChevronLeft = ArrowLeft01
+Check = Tick02
+Chat = BubbleChat
+Category = DashboardSquare03
+BrokenImage = ImageNotFound01
+AttachFile = Attachment01
+AssignmentReturn = ReturnRequest
+Archive = Archive
+# AllInbox is "All mail" in the inbox drawer: stacked letters (Archive02 is a pair of folders).
+AllInbox = Mails
+# Line-only icons for the bar and the More page (no Material fallback).
+NavHome = Home04 -
+NavApprovals = TaskDone01 -
+NavNotifications = Notification01 -
+NavMore = DashboardSquare01 -
+HeartPulse = Cardiogram02 -
+Scan = Scan -
+Upload = Upload04 -
+PencilEdit = PencilEdit01 -
+ArrowUpRight = ArrowUpRight01 -
+UserCircle = UserCircle -
+Security = SecurityLock -
+Globe = Globe02 -
+Building = Building06 -
+Dashboard2 = DashboardSquare02 -
+InfoCircle = InformationCircle -
+Logout2 = Logout03 -
+SwapHorizontal = ArrowDataTransferHorizontal -
+Mail = Mail01 -
+Call2 = Call02 -

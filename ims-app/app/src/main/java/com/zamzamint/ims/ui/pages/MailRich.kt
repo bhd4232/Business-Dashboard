@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Context
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -158,11 +159,11 @@ fun RichMailEditor(state: RichEditorState, hint: String, modifier: Modifier = Mo
         modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, Ims.Outline, RoundedCornerShape(20.dp)),
     ) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormatButton(Icons.Rounded.FormatBold, stringResource(R.string.fmt_bold)) { state.toggleStyle({ StyleSpan(Typeface.BOLD) }) { it is StyleSpan && it.style == Typeface.BOLD } }
-            FormatButton(Icons.Rounded.FormatItalic, stringResource(R.string.fmt_italic)) { state.toggleStyle({ StyleSpan(Typeface.ITALIC) }) { it is StyleSpan && it.style == Typeface.ITALIC } }
-            FormatButton(Icons.Rounded.FormatUnderlined, stringResource(R.string.fmt_underline)) { state.toggleStyle({ UnderlineSpan() }) { it is UnderlineSpan } }
-            FormatButton(Icons.Rounded.FormatListBulleted, stringResource(R.string.fmt_list)) { state.toggleList() }
-            FormatButton(Icons.Rounded.Link, stringResource(R.string.email_link_title)) { askLink = true }
+            FormatButton(CeoIcons.FormatBold, stringResource(R.string.fmt_bold)) { state.toggleStyle({ StyleSpan(Typeface.BOLD) }) { it is StyleSpan && it.style == Typeface.BOLD } }
+            FormatButton(CeoIcons.FormatItalic, stringResource(R.string.fmt_italic)) { state.toggleStyle({ StyleSpan(Typeface.ITALIC) }) { it is StyleSpan && it.style == Typeface.ITALIC } }
+            FormatButton(CeoIcons.FormatUnderlined, stringResource(R.string.fmt_underline)) { state.toggleStyle({ UnderlineSpan() }) { it is UnderlineSpan } }
+            FormatButton(CeoIcons.FormatListBulleted, stringResource(R.string.fmt_list)) { state.toggleList() }
+            FormatButton(CeoIcons.Link, stringResource(R.string.email_link_title)) { askLink = true }
         }
         Box(Modifier.fillMaxWidth().background(Ims.Outline).padding(top = 1.dp))
         AndroidView(
@@ -256,19 +257,19 @@ fun MailAttachments(files: List<MailFile>, onChange: (List<MailFile>) -> Unit, o
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Pastel.Sky.bg).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Description, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(18.dp))
+                Icon(CeoIcons.Description, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(f.name, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(sizeLabel(f.bytes.size.toLong()), style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted)
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = Ims.Ink, modifier = Modifier.size(20.dp).pressable { onChange(files.filterIndexed { j, _ -> j != i }) })
+                Icon(CeoIcons.Close, contentDescription = stringResource(R.string.close), tint = Ims.Ink, modifier = Modifier.size(20.dp).pressable { onChange(files.filterIndexed { j, _ -> j != i }) })
             }
         }
         Row(
             Modifier.clip(CircleShape).background(Pastel.Neutral.bg).pressable { pick.launch("*/*") }.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.AttachFile, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
+            Icon(CeoIcons.AttachFile, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.email_attach), style = MaterialTheme.typography.labelLarge, color = Ims.Ink, fontWeight = FontWeight.SemiBold)
         }

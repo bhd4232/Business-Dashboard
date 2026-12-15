@@ -2,6 +2,7 @@ package com.zamzamint.ims.ui.pages
 
 import android.app.Activity
 import android.app.DatePickerDialog
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
@@ -172,9 +173,9 @@ fun MyKycScreen(
                             BirthDateField(dob) { dob = it }
                         }
                     }
-                    PictureSlot(stringResource(R.string.kyc_nid_front), Icons.Rounded.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
-                    PictureSlot(stringResource(R.string.kyc_nid_back), Icons.Rounded.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
-                    PictureSlot(stringResource(R.string.kyc_selfie), Icons.Rounded.Face, selfie, stringResource(R.string.kyc_take_selfie), actions.busy, takeSelfie)
+                    PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
+                    PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
+                    PictureSlot(stringResource(R.string.kyc_selfie), CeoIcons.Face, selfie, stringResource(R.string.kyc_take_selfie), actions.busy, takeSelfie)
                     if (missing.isNotEmpty()) {
                         Text(
                             stringResource(R.string.kyc_still_needed, missing.joinToString(", ")),
@@ -213,7 +214,7 @@ private fun KycStatusCard(item: KycItem) {
     }
     BentoCard(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(if (item.status == "verified") Icons.Rounded.VerifiedUser else Icons.Rounded.Badge, tone, 44.dp)
+            PastelBadge(if (item.status == "verified") CeoIcons.VerifiedUser else CeoIcons.Badge, tone, 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Title(stringResource(R.string.kyc_your_kyc))
@@ -398,10 +399,10 @@ fun MyAgreementsScreen(
                         BentoSummary(
                             value = d.waiting.size.toString(),
                             label = stringResource(R.string.agreements_waiting),
-                            icon = Icons.Rounded.Description,
+                            icon = CeoIcons.Description,
                             modifier = Modifier.padding(top = 4.dp),
                             stats = listOf(
-                                BentoStat(d.accepted.size.toString(), stringResource(R.string.agreements_accepted), Icons.Rounded.TaskAlt, Pastel.Lime),
+                                BentoStat(d.accepted.size.toString(), stringResource(R.string.agreements_accepted), CeoIcons.TaskAlt, Pastel.Lime),
                             ),
                         )
                     }
@@ -409,7 +410,7 @@ fun MyAgreementsScreen(
                     items(d.waiting, key = { "w-${it.companyId}-${it.id}" }) { a ->
                         BentoCard(Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                PastelBadge(Icons.Rounded.Description, Pastel.Peach, 42.dp)
+                                PastelBadge(CeoIcons.Description, Pastel.Peach, 42.dp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Title(a.title)
@@ -452,7 +453,7 @@ private fun AcceptedCard(a: AgreementRow, many: Boolean) {
     var open by rememberSaveable(a.companyId, a.id) { mutableStateOf(false) }
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.TaskAlt, Pastel.Lime, 42.dp)
+            PastelBadge(CeoIcons.TaskAlt, Pastel.Lime, 42.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Title(a.title)

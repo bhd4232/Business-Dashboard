@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.app.Activity
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -157,19 +158,19 @@ fun DocumentScannerScreen(session: Session, onBack: () -> Unit) {
                 LimeHighlightCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(84.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.DocumentScanner, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(46.dp))
+                            Icon(CeoIcons.DocumentScanner, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(46.dp))
                         }
                         Spacer(Modifier.height(14.dp))
                         Text(stringResource(R.string.scanner_intro), style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(16.dp))
-                        WhitePillButton(stringResource(R.string.scanner_scan_btn), onClick = startScan, icon = Icons.Rounded.DocumentScanner)
+                        WhitePillButton(stringResource(R.string.scanner_scan_btn), onClick = startScan, icon = CeoIcons.DocumentScanner)
                     }
                 }
             } else {
                 // The scanned pages and the PDF's name.
                 BentoCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PastelBadge(Icons.Rounded.DocumentScanner, Pastel.Lime, 48.dp)
+                        PastelBadge(CeoIcons.DocumentScanner, Pastel.Lime, 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.scanner_ready), style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold)
@@ -194,22 +195,22 @@ fun DocumentScannerScreen(session: Session, onBack: () -> Unit) {
 
                 val fileName = (name.trim().ifBlank { defaultScanName() }) + ".pdf"
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BigAction(Icons.Rounded.Share, stringResource(R.string.scanner_share), Pastel.Sky, Modifier.weight(1f)) {
+                    BigAction(CeoIcons.Share, stringResource(R.string.scanner_share), Pastel.Sky, Modifier.weight(1f)) {
                         shareNamedPdf(context, path, fileName, null)
                     }
-                    BigAction(Icons.Rounded.Forum, stringResource(R.string.scanner_whatsapp), Pastel.Mint, Modifier.weight(1f)) {
+                    BigAction(CeoIcons.Forum, stringResource(R.string.scanner_whatsapp), Pastel.Mint, Modifier.weight(1f)) {
                         shareNamedPdf(context, path, fileName, "whatsapp")
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BigAction(Icons.Rounded.Email, stringResource(R.string.scanner_email), Pastel.Lavender, Modifier.weight(1f)) {
+                    BigAction(CeoIcons.Email, stringResource(R.string.scanner_email), Pastel.Lavender, Modifier.weight(1f)) {
                         shareNamedPdf(context, path, fileName, "email")
                     }
-                    BigAction(Icons.Rounded.SaveAlt, stringResource(R.string.scanner_save), Pastel.Lime, Modifier.weight(1f)) {
+                    BigAction(CeoIcons.SaveAlt, stringResource(R.string.scanner_save), Pastel.Lime, Modifier.weight(1f)) {
                         saver.launch(fileName)
                     }
                 }
-                BigAction(Icons.Rounded.Refresh, stringResource(R.string.scanner_scan_again), Pastel.Peach, Modifier.fillMaxWidth(), onClick = startScan)
+                BigAction(CeoIcons.Refresh, stringResource(R.string.scanner_scan_again), Pastel.Peach, Modifier.fillMaxWidth(), onClick = startScan)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -317,14 +318,14 @@ fun DocumentScannerHomeCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     LimeHighlightCard(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.DocumentScanner, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(30.dp))
+                Icon(CeoIcons.DocumentScanner, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(30.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.scanner_title), style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.scanner_home_note), style = MaterialTheme.typography.bodySmall, color = Ims.Ink.copy(alpha = 0.7f))
                 Spacer(Modifier.height(10.dp))
-                WhitePillButton(stringResource(R.string.scanner_scan_btn), onClick = onOpen, icon = Icons.Rounded.DocumentScanner)
+                WhitePillButton(stringResource(R.string.scanner_scan_btn), onClick = onOpen, icon = CeoIcons.DocumentScanner)
             }
         }
     }

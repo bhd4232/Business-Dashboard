@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,7 +89,7 @@ private fun percent(value: Double) = if (value % 1.0 == 0.0) value.toLong().toSt
 /** The way into settling from Proposals and Settlements. */
 @Composable
 internal fun SettleLinkRow(onClick: () -> Unit) {
-    com.zamzamint.ims.ui.components.SoftListRow(Icons.Rounded.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onClick)
+    com.zamzamint.ims.ui.components.SoftListRow(CeoIcons.Calculate, Pastel.Lime, stringResource(R.string.settle_title), subtitle = stringResource(R.string.settle_hub_note), onClick = onClick)
 }
 
 // ================================================================ Finished projects
@@ -124,12 +125,12 @@ fun FinishedProjectsScreen(
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.settle_summary),
-                        icon = Icons.Rounded.Calculate,
+                        icon = CeoIcons.Calculate,
                         art = "ill_profit_coins",
                         action = { WhitePillButton(stringResource(R.string.settle_open_proposals), onClick = onProposals) },
                         stats = listOf(
-                            BentoStat(waiting.toString(), stringResource(R.string.settle_need_report), Icons.Rounded.EditNote, Pastel.Amber),
-                            BentoStat(ready.toString(), stringResource(R.string.settle_ready), Icons.Rounded.Payments, Pastel.Mint),
+                            BentoStat(waiting.toString(), stringResource(R.string.settle_need_report), CeoIcons.EditNote, Pastel.Amber),
+                            BentoStat(ready.toString(), stringResource(R.string.settle_ready), CeoIcons.Payments, Pastel.Mint),
                         ),
                     )
                     NoteBento(stringResource(R.string.settle_steps_note))
@@ -160,7 +161,7 @@ fun FinishedProjectsScreen(
 private fun SettleManyBar(count: Int, enabled: Boolean, onClick: () -> Unit) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.DoneAll, Pastel.Lime, 40.dp)
+            PastelBadge(CeoIcons.DoneAll, Pastel.Lime, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.settle_many_title), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
@@ -393,11 +394,11 @@ private fun FiguresCard(f: ReportFigures?, currency: String, working: Boolean) {
     BentoSummary(
         value = Money.full(f.ratePerLac.toString(), currency),
         label = stringResource(R.string.pshare_rate_label, percent(f.investorPercent)),
-        icon = Icons.Rounded.Payments,
+        icon = CeoIcons.Payments,
         stats = listOf(
-            BentoStat(Money.short(f.net, currency), stringResource(R.string.net_profit), Icons.Rounded.Calculate, if ((f.net.toBigDecimalOrNull()?.signum() ?: 0) < 0) Pastel.Rose else Pastel.Mint),
-            BentoStat(Money.short(f.pool, currency), stringResource(R.string.pshare_pool), Icons.Rounded.Payments, Pastel.Lime),
-            BentoStat(percent(f.yearlyPercent), stringResource(R.string.pshare_yearly), Icons.Rounded.Description, Pastel.Sky),
+            BentoStat(Money.short(f.net, currency), stringResource(R.string.net_profit), CeoIcons.Calculate, if ((f.net.toBigDecimalOrNull()?.signum() ?: 0) < 0) Pastel.Rose else Pastel.Mint),
+            BentoStat(Money.short(f.pool, currency), stringResource(R.string.pshare_pool), CeoIcons.Payments, Pastel.Lime),
+            BentoStat(percent(f.yearlyPercent), stringResource(R.string.pshare_yearly), CeoIcons.Description, Pastel.Sky),
         ),
     )
     BentoCard(Modifier.fillMaxWidth()) {
@@ -436,13 +437,13 @@ private fun LinesEditor(title: String, note: String, lines: SnapshotStateList<Ed
                 shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { lines.removeAt(index) }, enabled = !busy) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pshare_remove_line), tint = Ims.TextMuted)
+                Icon(CeoIcons.Close, contentDescription = stringResource(R.string.pshare_remove_line), tint = Ims.TextMuted)
             }
         }
     }
     if (lines.size < 50) {
         TextButton(onClick = { lines.add(EditLine("", "")) }, enabled = !busy) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = Ims.Ink)
+            Icon(CeoIcons.Add, contentDescription = null, tint = Ims.Ink)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.pshare_add_line), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
         }

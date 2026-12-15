@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.material.icons.rounded.CalendarMonth
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,11 +81,11 @@ fun MyBusinessesScreen(session: Session, load: suspend () -> List<BusinessRow>, 
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.my_businesses_title),
-                        icon = Icons.Rounded.Business,
+                        icon = CeoIcons.Business,
                         modifier = Modifier.padding(top = 4.dp),
                         stats = listOf(
-                            BentoStat(rows.count { it.investor }.toString(), stringResource(R.string.business_as_investor), Icons.Rounded.Savings, Pastel.Mint),
-                            BentoStat(rows.count { it.partner }.toString(), stringResource(R.string.business_as_partner), Icons.Rounded.Handshake, Pastel.Lavender),
+                            BentoStat(rows.count { it.investor }.toString(), stringResource(R.string.business_as_investor), CeoIcons.Savings, Pastel.Mint),
+                            BentoStat(rows.count { it.partner }.toString(), stringResource(R.string.business_as_partner), CeoIcons.Handshake, Pastel.Lavender),
                         ),
                     )
                 }
@@ -100,7 +101,7 @@ fun MyBusinessesScreen(session: Session, load: suspend () -> List<BusinessRow>, 
 private fun BusinessCard(b: BusinessRow) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(Icons.Rounded.Business, if (b.current) Pastel.Lime else Pastel.Sky, 44.dp)
+            PastelBadge(CeoIcons.Business, if (b.current) Pastel.Lime else Pastel.Sky, 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(b.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
@@ -141,12 +142,12 @@ fun MyRequestsScreen(
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.my_requests_title),
-                        icon = Icons.Rounded.Forum,
+                        icon = CeoIcons.Forum,
                         modifier = Modifier.padding(top = 4.dp),
                         stats = listOf(
-                            BentoStat(rows.count { it.status == "pending" }.toString(), stringResource(R.string.stat_waiting), Icons.Rounded.HourglassTop, Pastel.Amber),
-                            BentoStat(rows.count { it.status == "approved" }.toString(), stringResource(R.string.request_approved), Icons.Rounded.CheckCircle, Pastel.Mint),
-                            BentoStat(rows.count { it.status == "rejected" }.toString(), stringResource(R.string.request_rejected), Icons.Rounded.Cancel, Pastel.Rose),
+                            BentoStat(rows.count { it.status == "pending" }.toString(), stringResource(R.string.stat_waiting), CeoIcons.HourglassTop, Pastel.Amber),
+                            BentoStat(rows.count { it.status == "approved" }.toString(), stringResource(R.string.request_approved), CeoIcons.CheckCircle, Pastel.Mint),
+                            BentoStat(rows.count { it.status == "rejected" }.toString(), stringResource(R.string.request_rejected), CeoIcons.Cancel, Pastel.Rose),
                         ),
                     )
                 }
@@ -340,7 +341,7 @@ internal fun PickList(choices: List<Choice>, selected: String, onPick: (String) 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(c.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = Ims.Ink, modifier = Modifier.weight(1f))
                     Icon(
-                        if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        if (on) CeoIcons.CheckCircle else CeoIcons.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (on) Ims.LimeDeep else Ims.TextMuted,
                         modifier = Modifier.size(22.dp),
@@ -382,7 +383,7 @@ internal fun DateField(value: String, onChange: (String) -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = shown, onValueChange = {}, readOnly = true, singleLine = true,
-            trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+            trailingIcon = { Icon(CeoIcons.CalendarMonth, contentDescription = null) },
             shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
         )
         // A clear layer on top takes the tap (a read-only field would swallow it).
@@ -412,7 +413,7 @@ internal fun PlainField(value: String, onChange: (String) -> Unit, hint: String?
 internal fun NoteBento(text: String) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
-            PastelBadge(Icons.Rounded.Info, Pastel.Sky, 36.dp)
+            PastelBadge(CeoIcons.Info, Pastel.Sky, 36.dp)
             Spacer(Modifier.width(10.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, modifier = Modifier.weight(1f))
         }

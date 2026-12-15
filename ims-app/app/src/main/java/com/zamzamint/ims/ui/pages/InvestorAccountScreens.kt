@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,11 +81,11 @@ fun MySupportScreen(
                     BentoSummary(
                         value = rows.size.toString(),
                         label = stringResource(R.string.my_support_title),
-                        icon = Icons.Rounded.SupportAgent,
+                        icon = CeoIcons.SupportAgent,
                         modifier = Modifier.padding(top = 4.dp),
                         stats = listOf(
-                            BentoStat(rows.count { it.unread }.toString(), stringResource(R.string.stat_unread), Icons.Rounded.MarkEmailUnread, Pastel.Rose),
-                            BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.support_open), Icons.Rounded.Forum, Pastel.Mint),
+                            BentoStat(rows.count { it.unread }.toString(), stringResource(R.string.stat_unread), CeoIcons.MarkEmailUnread, Pastel.Rose),
+                            BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.support_open), CeoIcons.Forum, Pastel.Mint),
                         ),
                     )
                 }
@@ -93,7 +94,7 @@ fun MySupportScreen(
                 items(rows, key = { "${it.companyId}-${it.id}" }) { t ->
                     BentoCard(Modifier.fillMaxWidth(), onClick = { onOpen(t) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastelBadge(Icons.Rounded.Forum, if (t.unread) Pastel.Lime else Pastel.Sky, 42.dp)
+                            PastelBadge(CeoIcons.Forum, if (t.unread) Pastel.Lime else Pastel.Sky, 42.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Title(t.subject)
@@ -193,11 +194,11 @@ fun MyAccountScreen(
                     BentoSummary(
                         value = d.name,
                         label = d.phone.orEmpty(),
-                        icon = Icons.Rounded.Person,
+                        icon = CeoIcons.Person,
                         modifier = Modifier.padding(top = 4.dp),
                         stats = listOf(
-                            BentoStat(d.paymentAccounts.size.toString(), stringResource(R.string.payment_accounts_title), Icons.Rounded.AccountBalance, Pastel.Sky),
-                            BentoStat(d.nominees.size.toString(), stringResource(R.string.nominees_title), Icons.Rounded.Groups, Pastel.Lavender),
+                            BentoStat(d.paymentAccounts.size.toString(), stringResource(R.string.payment_accounts_title), CeoIcons.AccountBalance, Pastel.Sky),
+                            BentoStat(d.nominees.size.toString(), stringResource(R.string.nominees_title), CeoIcons.Groups, Pastel.Lavender),
                         ),
                     )
                 }
@@ -223,8 +224,8 @@ fun MyAccountScreen(
                 item { NoteBento(stringResource(R.string.my_account_change_note)) }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AccountLinkTile(stringResource(R.string.my_kyc_title), Icons.Rounded.Badge, Pastel.Sky, Modifier.weight(1f), onKyc)
-                        AccountLinkTile(stringResource(R.string.agreements_title), Icons.Rounded.Description, Pastel.Peach, Modifier.weight(1f), onAgreements)
+                        AccountLinkTile(stringResource(R.string.my_kyc_title), CeoIcons.Badge, Pastel.Sky, Modifier.weight(1f), onKyc)
+                        AccountLinkTile(stringResource(R.string.agreements_title), CeoIcons.Description, Pastel.Peach, Modifier.weight(1f), onAgreements)
                     }
                 }
 
@@ -234,7 +235,7 @@ fun MyAccountScreen(
                     items(d.nominees) { n ->
                         BentoCard(Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                PastelBadge(Icons.Rounded.Person, Pastel.Lavender, 40.dp)
+                                PastelBadge(CeoIcons.Person, Pastel.Lavender, 40.dp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Title(n.name)
@@ -274,7 +275,7 @@ private fun AccountLinkTile(text: String, icon: androidx.compose.ui.graphics.vec
 private fun PaymentAccountCard(a: PaymentAccountRow, showCompany: Boolean) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(if (a.type == "mfs") Icons.Rounded.PhoneAndroid else Icons.Rounded.AccountBalance, if (a.isDefault) Pastel.Lime else Pastel.Sky, 42.dp)
+            PastelBadge(if (a.type == "mfs") CeoIcons.PhoneAndroid else CeoIcons.AccountBalance, if (a.isDefault) Pastel.Lime else Pastel.Sky, 42.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Title(a.display)

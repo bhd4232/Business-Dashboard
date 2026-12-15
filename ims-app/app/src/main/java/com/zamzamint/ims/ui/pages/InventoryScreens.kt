@@ -1,6 +1,7 @@
 package com.zamzamint.ims.ui.pages
 
 import android.content.Intent
+import com.zamzamint.ims.ui.components.CeoIcons
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -170,20 +171,20 @@ fun InventoryScreen(
                                 BentoSummary(
                                     value = data.inStockCount.toString(),
                                     label = stringResource(R.string.stat_in_stock),
-                                    icon = Icons.Rounded.Warehouse,
+                                    icon = CeoIcons.Warehouse,
                                     modifier = Modifier.padding(top = 4.dp),
                                     statsInside = true,
                                     stats = listOf(
                                         BentoStat(
                                             data.lowStockCount.toString(),
                                             stringResource(if (lowOnly) R.string.stock_low_showing else R.string.stat_low_stock),
-                                            if (lowOnly) Icons.Rounded.FilterAlt else Icons.Rounded.WarningAmber,
+                                            if (lowOnly) CeoIcons.FilterAlt else CeoIcons.WarningAmber,
                                             Pastel.Rose,
                                         ) { lowOnly = !lowOnly },
                                         BentoStat(
                                             if (pickedWarehouse != null) "1" else data.warehouses.size.toString(),
                                             pickedWarehouse?.name ?: stringResource(R.string.stat_warehouses),
-                                            Icons.Rounded.Store,
+                                            CeoIcons.Store,
                                             Pastel.Sky,
                                             onClick = if (data.warehouses.size > 1 || pickedWarehouse != null) { { pickWarehouse = true } } else null,
                                         ),
@@ -293,7 +294,7 @@ private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit,
                 )
                 if (onOpen != null) {
                     Spacer(Modifier.width(6.dp))
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, contentDescription = stringResource(R.string.stock_open_product), tint = Ims.TextMuted)
+                    androidx.compose.material3.Icon(CeoIcons.ChevronRight, contentDescription = stringResource(R.string.stock_open_product), tint = Ims.TextMuted)
                 }
             }
             if (row.canUpdate || onOpen != null) {
@@ -345,11 +346,11 @@ fun PurchasesScreen(
                             BentoSummary(
                                 value = items.size.toString(),
                                 label = stringResource(R.string.purchases_title),
-                                icon = Icons.Rounded.ShoppingCart,
+                                icon = CeoIcons.ShoppingCart,
                                 modifier = Modifier.padding(top = 4.dp),
                                 stats = listOf(
-                                    BentoStat(items.count { it.inTransit }.toString(), stringResource(R.string.stat_in_transit), Icons.Rounded.LocalShipping, Pastel.Sky),
-                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), Icons.Rounded.Payments, Pastel.Rose),
+                                    BentoStat(items.count { it.inTransit }.toString(), stringResource(R.string.stat_in_transit), CeoIcons.LocalShipping, Pastel.Sky),
+                                    BentoStat(items.count { (it.dueAmount.toDoubleOrNull() ?: 0.0) > 0.0 }.toString(), stringResource(R.string.stat_with_due), CeoIcons.Payments, Pastel.Rose),
                                 ),
                             )
                         }
@@ -433,7 +434,7 @@ fun PurchaseDetailScreen(
                     p.flow.forEach { step ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(
-                                if (step.done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                if (step.done) CeoIcons.CheckCircle else CeoIcons.RadioButtonUnchecked,
                                 contentDescription = null,
                                 tint = if (step.done) Ims.Ink else Ims.TextMuted,
                                 modifier = Modifier.size(18.dp),
@@ -522,11 +523,11 @@ fun SuppliersScreen(
                             BentoSummary(
                                 value = items.size.toString(),
                                 label = stringResource(R.string.suppliers_title),
-                                icon = Icons.Rounded.Handshake,
+                                icon = CeoIcons.Handshake,
                                 modifier = Modifier.padding(top = 4.dp),
                                 stats = listOf(
-                                    BentoStat(items.count { (it.balance.toDoubleOrNull() ?: 0.0) != 0.0 }.toString(), stringResource(R.string.stat_with_balance), Icons.Rounded.Payments, Pastel.Amber),
-                                    BentoStat(items.count { !it.phone.isNullOrBlank() }.toString(), stringResource(R.string.stat_with_phone), Icons.Rounded.Call, Pastel.Mint),
+                                    BentoStat(items.count { (it.balance.toDoubleOrNull() ?: 0.0) != 0.0 }.toString(), stringResource(R.string.stat_with_balance), CeoIcons.Payments, Pastel.Amber),
+                                    BentoStat(items.count { !it.phone.isNullOrBlank() }.toString(), stringResource(R.string.stat_with_phone), CeoIcons.Call, Pastel.Mint),
                                 ),
                             )
                         }
@@ -551,7 +552,7 @@ fun SuppliersScreen(
                                         }
                                     }
                                     row.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                        RoundIconAction(Icons.Rounded.Call, null, {
+                                        RoundIconAction(CeoIcons.Call, null, {
                                             context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
                                         })
                                     }

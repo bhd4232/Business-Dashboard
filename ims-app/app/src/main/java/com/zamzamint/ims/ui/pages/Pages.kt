@@ -1,6 +1,8 @@
 package com.zamzamint.ims.ui.pages
 
 import com.zamzamint.ims.ui.investor.FinLookFrame
+import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoIconSet
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -181,7 +183,7 @@ fun PageFrame(
             ) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.CenterStart) {
                     // A tab of the bottom bar has no back arrow (onBack = null).
-                    if (onBack != null) GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack)
+                    if (onBack != null) GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack)
                 }
                 Text(
                     title, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
@@ -235,7 +237,7 @@ internal fun RowCard(onClick: (() -> Unit)? = null, content: @Composable () -> U
             if (onClick != null) {
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Pastel.Lime.bg), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
+                    Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.Ink)
                 }
             }
         }
@@ -379,6 +381,7 @@ fun OfficeWorkScreen(
             val items = (if (selected == null) home.todo else companies.first { it.companyId == selected }.items).filter { it.count > 0 }
             val total = items.sumOf { it.count }
             val sla = home.health?.approvalSlaDays ?: 2
+            val ic = ceoIconSet // icons for the side on screen (lists below are not @Composable)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
@@ -410,16 +413,16 @@ fun OfficeWorkScreen(
                 }
                 item { SoftSection(stringResource(R.string.more_office_work)) }
                 val more = listOf(
-                    OfficeTool(R.string.drafts_title, R.string.office_hint_drafts, Icons.Rounded.NoteAdd, Pastel.Sky, onDrafts),
-                    OfficeTool(R.string.proposals_title, R.string.office_hint_proposals, Icons.Rounded.Lightbulb, Pastel.Lavender, onProposals),
-                    OfficeTool(R.string.settlements_title, R.string.office_hint_settlements, Icons.Rounded.AccountBalance, Pastel.Lime, onSettlements),
-                    OfficeTool(R.string.capital_title, R.string.office_hint_capital, Icons.Rounded.Savings, Pastel.Amber, onCapital),
-                    OfficeTool(R.string.batches_title, R.string.office_hint_batches, Icons.Rounded.Layers, Pastel.Mint, onBatches),
-                    OfficeTool(R.string.support_title, R.string.office_hint_support, Icons.Rounded.SupportAgent, Pastel.Sky, onSupport),
-                    OfficeTool(R.string.project_updates_title, R.string.office_hint_updates, Icons.Rounded.PhotoCamera, Pastel.Peach, onUpdates),
-                    OfficeTool(R.string.feed_title, R.string.office_hint_feed, Icons.Rounded.DynamicFeed, Pastel.Lavender, onFeed),
-                    OfficeTool(R.string.invites_title, R.string.office_hint_invites, Icons.Rounded.PersonAdd, Pastel.Mint, onInvites),
-                    OfficeTool(R.string.all_companies_title, R.string.office_hint_companies, Icons.Rounded.Apartment, Pastel.Neutral, onCompanies),
+                    OfficeTool(R.string.drafts_title, R.string.office_hint_drafts, ic.NoteAdd, Pastel.Sky, onDrafts),
+                    OfficeTool(R.string.proposals_title, R.string.office_hint_proposals, ic.Lightbulb, Pastel.Lavender, onProposals),
+                    OfficeTool(R.string.settlements_title, R.string.office_hint_settlements, ic.AccountBalance, Pastel.Lime, onSettlements),
+                    OfficeTool(R.string.capital_title, R.string.office_hint_capital, ic.Savings, Pastel.Amber, onCapital),
+                    OfficeTool(R.string.batches_title, R.string.office_hint_batches, ic.Layers, Pastel.Mint, onBatches),
+                    OfficeTool(R.string.support_title, R.string.office_hint_support, ic.SupportAgent, Pastel.Sky, onSupport),
+                    OfficeTool(R.string.project_updates_title, R.string.office_hint_updates, ic.PhotoCamera, Pastel.Peach, onUpdates),
+                    OfficeTool(R.string.feed_title, R.string.office_hint_feed, ic.DynamicFeed, Pastel.Lavender, onFeed),
+                    OfficeTool(R.string.invites_title, R.string.office_hint_invites, ic.PersonAdd, Pastel.Mint, onInvites),
+                    OfficeTool(R.string.all_companies_title, R.string.office_hint_companies, ic.Apartment, Pastel.Neutral, onCompanies),
                 )
                 // The office tools left the CEO home (owner 2026-12-10); every one of them stays reachable here.
                 // One list (owner 2026-12-10: no tile grid here), each row with a one-line hint so ten rows do not look the same.
@@ -481,7 +484,7 @@ private fun ApprovalRow(item: TodoItem, slaDays: Int, onClick: () -> Unit) {
                 Text(Money.digits(if (item.count > 99) "99+" else item.count.toString()), color = if (overdue) Color.White else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
             }
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+            Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -504,15 +507,16 @@ fun todoLabel(item: TodoItem): String = when (item.key) {
 }
 
 /** Icon and pastel for each Office-work line (the web's to-do keys). */
+@Composable
 private fun todoLook(key: String): Pair<ImageVector, Pastel> = when (key) {
-    "pending_money" -> Icons.Rounded.Payments to Pastel.Lime
-    "kyc" -> Icons.Rounded.VerifiedUser to Pastel.Mint
-    "proposals" -> Icons.Rounded.Lightbulb to Pastel.Lavender
-    "support" -> Icons.Rounded.SupportAgent to Pastel.Sky
-    "requests" -> Icons.Rounded.Forum to Pastel.Peach
-    "payouts" -> Icons.Rounded.AccountBalance to Pastel.Lime
-    "capital_returns" -> Icons.Rounded.Savings to Pastel.Amber
-    else -> Icons.Rounded.Checklist to Pastel.Neutral
+    "pending_money" -> CeoIcons.Payments to Pastel.Lime
+    "kyc" -> CeoIcons.VerifiedUser to Pastel.Mint
+    "proposals" -> CeoIcons.Lightbulb to Pastel.Lavender
+    "support" -> CeoIcons.SupportAgent to Pastel.Sky
+    "requests" -> CeoIcons.Forum to Pastel.Peach
+    "payouts" -> CeoIcons.AccountBalance to Pastel.Lime
+    "capital_returns" -> CeoIcons.Savings to Pastel.Amber
+    else -> CeoIcons.Checklist to Pastel.Neutral
 }
 
 /** O3 Investors, with search by name or phone. */
@@ -525,7 +529,7 @@ fun InvestorsScreen(session: Session, load: suspend (String) -> List<InvestorRow
             value = query,
             onValueChange = { query = it; if (it.isBlank() || it.length >= 2) submitted = it },
             placeholder = { Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            leadingIcon = { Icon(CeoIcons.Search, contentDescription = null) },
             singleLine = true,
             shape = RoundedCornerShape(22.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ims.Ink, unfocusedContainerColor = Ims.Surface, focusedContainerColor = Ims.Surface),
@@ -590,7 +594,7 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
     val add = onAdd?.takeIf { session.user.hasPermission("investments.manage") }
     PageFrame(
         stringResource(R.string.projects_title), session, onBack, art = if (add == null) "ill_my_projects" else null,
-        action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(Icons.Rounded.Add, stringResource(R.string.project_add), it) } },
+        action = add?.let { { com.zamzamint.ims.ui.components.GlassIconButton(CeoIcons.Add, stringResource(R.string.project_add), it) } },
     ) {
         Loadable(load, onSignedOut) { rows ->
             CardList(rows.filter(::matches), header = {
@@ -598,12 +602,12 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
                 BentoSummary(
                     value = rows.size.toString(),
                     label = stringResource(R.string.projects_title),
-                    icon = Icons.Rounded.Work,
-                    action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = Icons.Rounded.Add) } },
+                    icon = CeoIcons.Work,
+                    action = add?.let { { com.zamzamint.ims.ui.components.WhitePillButton(stringResource(R.string.project_add), it, icon = CeoIcons.Add) } },
                     stats = listOf(
-                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), Icons.Rounded.PlayCircle, Pastel.Lime) { pick("running") },
-                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), Icons.Rounded.Savings, Pastel.Amber) { pick("open") },
-                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), Icons.Rounded.TaskAlt, Pastel.Neutral) { pick("finished") },
+                        BentoStat(rows.count { it.status == "running" }.toString(), stringResource(R.string.proj_running), CeoIcons.PlayCircle, Pastel.Lime) { pick("running") },
+                        BentoStat(rows.count { it.status == "open" }.toString(), stringResource(R.string.proj_open), CeoIcons.Savings, Pastel.Amber) { pick("open") },
+                        BentoStat(rows.count { it.status == "closed" || it.status == "settled" }.toString(), stringResource(R.string.proj_finished), CeoIcons.TaskAlt, Pastel.Neutral) { pick("finished") },
                     ),
                 )
                 Spacer(Modifier.height(10.dp))
@@ -926,7 +930,7 @@ private fun NotificationCard(n: NotificationRow, hasPage: Boolean, onClick: () -
     val tone = if (n.read) Pastel.Neutral else notificationTones[Math.floorMod(n.id.hashCode(), notificationTones.size)]
     BentoCard(Modifier.fillMaxWidth(), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            PastelBadge(if (n.read) Icons.Rounded.Notifications else Icons.Rounded.NotificationsActive, tone, 46.dp)
+            PastelBadge(if (n.read) CeoIcons.Notifications else CeoIcons.NotificationsActive, tone, 46.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(n.title.ifBlank { n.body }, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -937,7 +941,7 @@ private fun NotificationCard(n: NotificationRow, hasPage: Boolean, onClick: () -
                 (notificationWhen(n) ?: notificationTime(n))?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ims.TextMuted.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp)) }
             }
             if (!n.read) Box(Modifier.padding(start = 8.dp, top = 4.dp).size(10.dp).clip(CircleShape).background(Ims.Green))
-            if (hasPage) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
+            if (hasPage) Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -1102,7 +1106,7 @@ fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, dow
             if (!grouped) {
                 CardList(rows, header = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description)
+                        BentoSummary(value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = CeoIcons.Description)
                         if (searchable) {
                             SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))
                             DocumentKindChips(all, kind) { kind = it }
@@ -1126,10 +1130,10 @@ fun DocumentsScreen(session: Session, load: suspend () -> List<DocumentRow>, dow
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         BentoSummary(
-                            value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = Icons.Rounded.Description, statsInside = true,
+                            value = rows.size.toString(), label = stringResource(R.string.tile_documents), icon = CeoIcons.Description, statsInside = true,
                             stats = listOf(
-                                BentoStat(rows.filter { it.ownerType == "investor" }.distinctBy { "${it.companyId}-${it.ownerId ?: it.about}" }.size.toString(), stringResource(R.string.tile_investors), Icons.Rounded.Groups, Pastel.Lavender),
-                                BentoStat(rows.count { it.ownerType == "project" }.toString(), stringResource(R.string.projects_title), Icons.Rounded.Work, Pastel.Sky),
+                                BentoStat(rows.filter { it.ownerType == "investor" }.distinctBy { "${it.companyId}-${it.ownerId ?: it.about}" }.size.toString(), stringResource(R.string.tile_investors), CeoIcons.Groups, Pastel.Lavender),
+                                BentoStat(rows.count { it.ownerType == "project" }.toString(), stringResource(R.string.projects_title), CeoIcons.Work, Pastel.Sky),
                             ),
                         )
                         SoftSearchField(query, { query = it }, stringResource(R.string.documents_search))

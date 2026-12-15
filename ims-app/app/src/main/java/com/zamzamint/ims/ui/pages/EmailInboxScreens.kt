@@ -1,6 +1,8 @@
 package com.zamzamint.ims.ui.pages
 
 import androidx.activity.compose.BackHandler
+import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -114,12 +116,13 @@ import kotlinx.coroutines.launch
 private val MailBar = Color(0xFFF0F2EE)
 private val MailLine = Color(0xFFECEEE9)
 
-private val folders = listOf(
-    Triple("inbox", R.string.email_tab_inbox, Icons.Rounded.Inbox),
-    Triple("sent", R.string.email_tab_sent, Icons.AutoMirrored.Rounded.Send),
-    Triple("archived", R.string.email_tab_archived, Icons.Rounded.Archive),
-    Triple("spam", R.string.email_tab_spam, Icons.Rounded.Report),
-    Triple("trash", R.string.email_tab_trash, Icons.Rounded.Delete),
+private val folders: List<Triple<String, Int, ImageVector>>
+    @Composable get() = listOf(
+    Triple("inbox", R.string.email_tab_inbox, CeoIcons.Inbox),
+    Triple("sent", R.string.email_tab_sent, CeoIcons.Send),
+    Triple("archived", R.string.email_tab_archived, CeoIcons.Archive),
+    Triple("spam", R.string.email_tab_spam, CeoIcons.Report),
+    Triple("trash", R.string.email_tab_trash, CeoIcons.Delete),
 )
 
 @Composable
@@ -219,8 +222,8 @@ fun EmailInboxScreen(
                                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        MailChip(stringResource(R.string.inbox_all_companies), company == null, Icons.Rounded.Apps) { company = null; box = null }
-                                        companies.forEach { c -> MailChip(c.companyName, company == c.companyId, Icons.Rounded.Business) { company = c.companyId; box = null } }
+                                        MailChip(stringResource(R.string.inbox_all_companies), company == null, CeoIcons.Apps) { company = null; box = null }
+                                        companies.forEach { c -> MailChip(c.companyName, company == c.companyId, CeoIcons.Business) { company = c.companyId; box = null } }
                                     }
                                 }
                             }
@@ -276,14 +279,14 @@ private fun MailSearchBar(value: String, onValueChange: (String) -> Unit, onSear
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack, size = 42.dp)
+        GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 42.dp)
         Spacer(Modifier.width(10.dp))
         Row(
             Modifier.weight(1f).height(54.dp).clip(CircleShape).background(MailBar).padding(start = 4.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(44.dp).clip(CircleShape).pressable(onMenu), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.inbox_menu), tint = Ims.Ink, modifier = Modifier.size(24.dp))
+                Icon(CeoIcons.Menu, contentDescription = stringResource(R.string.inbox_menu), tint = Ims.Ink, modifier = Modifier.size(24.dp))
             }
             BasicTextField(
                 value = value,
@@ -303,7 +306,7 @@ private fun MailSearchBar(value: String, onValueChange: (String) -> Unit, onSear
             )
             if (value.isNotEmpty()) {
                 Box(Modifier.size(36.dp).clip(CircleShape).pressable { onValueChange(""); onSearch() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                    Icon(CeoIcons.Close, contentDescription = stringResource(R.string.close), tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
                 }
             }
             Box(
@@ -325,7 +328,7 @@ private fun MailChip(text: String, selected: Boolean, icon: ImageVector, onClick
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (selected) Icons.Rounded.Check else icon, contentDescription = null, tint = if (selected) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(16.dp))
+        Icon((if (selected) CeoIcons.Check else icon).ceoSized(16.dp), contentDescription = null, tint = if (selected) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 14.sp, color = Ims.Ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
@@ -344,7 +347,7 @@ private fun ComposeFab(expanded: Boolean, onClick: () -> Unit, modifier: Modifie
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.inbox_compose), tint = Ims.Ink, modifier = Modifier.size(22.dp))
+        Icon(CeoIcons.Edit, contentDescription = stringResource(R.string.inbox_compose), tint = Ims.Ink, modifier = Modifier.size(22.dp))
         AnimatedVisibility(expanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
             Text(stringResource(R.string.inbox_compose), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.padding(start = 10.dp))
         }
@@ -400,7 +403,7 @@ private fun MailDrawer(
                 label = { Text(stringResource(R.string.inbox_all_boxes), fontWeight = if (box == null) FontWeight.Bold else FontWeight.Medium) },
                 selected = box == null,
                 onClick = { onBox(null) },
-                icon = { Icon(Icons.Rounded.AllInbox, contentDescription = null) },
+                icon = { Icon(CeoIcons.AllInbox, contentDescription = null) },
                 colors = itemColors,
                 modifier = Modifier.height(48.dp),
             )
@@ -415,7 +418,7 @@ private fun MailDrawer(
                     },
                     selected = box == m.id,
                     onClick = { onBox(m.id) },
-                    icon = { Icon(Icons.Rounded.AlternateEmail, contentDescription = null) },
+                    icon = { Icon(CeoIcons.AlternateEmail, contentDescription = null) },
                     badge = if (unread > 0) { { Text(unread.toString(), fontWeight = FontWeight.Bold, fontSize = 13.sp) } } else null,
                     colors = itemColors,
                     modifier = Modifier.height(56.dp),
@@ -428,7 +431,7 @@ private fun MailDrawer(
             DrawerLabel(stringResource(R.string.inbox_alerts))
             alertBoxes.forEach { m ->
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+                    Icon(CeoIcons.NotificationsActive, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.inbox_notify), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -583,7 +586,7 @@ fun EmailConversationScreen(
     SoftBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack, size = 42.dp)
+                GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 42.dp)
             }
             if (session.sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
             Loadable(load, onSignedOut, reloadKey = reload) { t ->
@@ -635,7 +638,7 @@ fun EmailConversationScreen(
                                         .pressable { writing = true }.padding(horizontal = 22.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Reply, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
+                                    Icon(CeoIcons.Reply, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.inbox_reply), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
                                 }
@@ -718,7 +721,7 @@ private fun MessageBlock(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Pastel.Sky.bg), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Description, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(20.dp))
+                            Icon(CeoIcons.Description, contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -728,13 +731,13 @@ private fun MessageBlock(
                         val paperLike = f.filename.substringAfterLast('.', "").lowercase() in setOf("pdf", "jpg", "jpeg", "png")
                         if (!mine && paperLike && onSaveToImport != null) {
                             Icon(
-                                Icons.Rounded.Inventory2, contentDescription = stringResource(R.string.mail_save_to_import), tint = Pastel.Lime.fg,
+                                CeoIcons.Inventory2, contentDescription = stringResource(R.string.mail_save_to_import), tint = Pastel.Lime.fg,
                                 modifier = Modifier.size(34.dp).clip(CircleShape).background(Pastel.Lime.bg).pressable { onSaveToImport(f) }.padding(7.dp),
                             )
                             Spacer(Modifier.width(6.dp))
                         }
                         Icon(
-                            Icons.Rounded.Download, contentDescription = stringResource(R.string.email_attachments), tint = Ims.Ink,
+                            CeoIcons.Download, contentDescription = stringResource(R.string.email_attachments), tint = Ims.Ink,
                             modifier = Modifier.size(34.dp).clip(CircleShape).background(MailBar).padding(7.dp),
                         )
                     }
@@ -754,7 +757,7 @@ private fun SendPill(enabled: Boolean, onClick: () -> Unit) {
     ) {
         Text(stringResource(R.string.email_send_btn), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (enabled) Ims.Ink else Ims.TextMuted)
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, tint = if (enabled) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(18.dp))
+        Icon(CeoIcons.Send, contentDescription = null, tint = if (enabled) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -790,7 +793,7 @@ private fun ComposeMailDialog(
         Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).pressable { if (!busy) onDismiss() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cancel), tint = Ims.Ink, modifier = Modifier.size(24.dp))
+                    Icon(CeoIcons.Close, contentDescription = stringResource(R.string.cancel), tint = Ims.Ink, modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.inbox_compose), fontSize = 20.sp, color = Ims.Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -810,7 +813,7 @@ private fun ComposeMailDialog(
                     Text(stringResource(R.string.inbox_from), fontSize = 15.sp, color = Ims.TextMuted, modifier = Modifier.width(86.dp).padding(top = 8.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            mailboxes.forEach { m -> MailChip(m.name, from?.id == m.id, Icons.Rounded.AlternateEmail) { from = m } }
+                            mailboxes.forEach { m -> MailChip(m.name, from?.id == m.id, CeoIcons.AlternateEmail) { from = m } }
                         }
                         from?.let { Text(listOf(it.address, it.companyName).filter { s -> s.isNotBlank() }.joinToString(" · "), fontSize = 13.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }

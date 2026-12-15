@@ -11,7 +11,7 @@
   - Date picker / system pop-ups: `Theme.ZamZamIMS.Dialog` (`res/values/themes.xml`, `res/drawable/dialog_round.xml`, colour `ims_lime_deep`). Bottom sheets (Website, Warehouse, Investment) use the shared shape and handle.
   - Website switch (`ui/pages/WebsiteScreens.kt`): white card, white sheet, `CompanyLogo` (new `ui/components/CompanyLogo.kt`, kept on the phone after the first fetch) instead of the initials badge; logo also on each sales card; ⓘ in the sheet says where the logo is set. `CompanyWebsite.logoUrl`. String `website_logo_info` (en + bn).
 - **Changed (server):** `OfficeWebsiteController` sends `logo_url` (company logo → primary storefront logo → null). Test added to `tests/Feature/Api/MobileAppOfficeWebsiteTest.php`.
-- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §12 (rules for windows, toasts, logos), `PROJECT_GUIDE.md`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §13 (rules for windows, toasts, logos), `PROJECT_GUIDE.md`.
 - **Verification:**
   - `./gradlew assembleDebug testDebugUnitTest` passes (Linux cloud session, Android SDK 36): every unit test, including the new `PlainReasonTest` (HTML out of server reasons) and `ApiJsonWebsiteLogoTest` (`logo_url`, older server without it).
   - **Not run:** `php artisan test` — this container has PHP 8.3 and the project needs 8.4 (Composer stops on a PHP 8.4-only vendor file), and installing PHP 8.4 here was not allowed. `php -l` passes on the controller and the test. Run `php artisan test --filter=MobileAppOfficeWebsiteTest` and the full suite on a PHP 8.4 machine (or let CI run them) before merging to `main`.
@@ -47,6 +47,19 @@ Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on
 - **Needs Bangla review:** `kyc_birth_date`, `kyc_pick_birth_date`, `kyc_selfie_short`, `kyc_still_needed`.
 
 Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on `main`).
+
+## 2026-12-14 — IMS app: CEO line icons, animated bar, More page in the owner's image style
+
+- **Reason:** the owner (Bangla, with the "More Options" image, saved as `docs/mobile-app/references/ceo-more-options-reference.jpg`) asked for the Executive Command Center only: (1) its icons in the style of the image's three bar icons, everywhere on the CEO side; (2) the bottom bar stylish and animated like the image; (3) the More / profile section in the image's style, without changing colours, keeping the settings rows with their icons (not the plain-text list of the second phone). Staff and Investor are not changed. The owner asked for the work to be split over several agents: the lead did the icon foundation, then three agents worked in parallel worktrees (bar, More page, icon quality pass) and their branches were merged here.
+- **Icons:** `ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoOr`, `ceoIconSet`), generated `ui/components/CeoIcons.kt` (`CeoLine` / `CeoIcons` / `CeoIconSet`), `ui/components/CeoIconTuning.kt` (`solid()`, `ceoSized()`), `ims-app/tools/ceo-icons.map` + `gen-ceo-icons.mjs`, `ims-app/licenses/Hugeicons-MIT.txt`. Every `Icons.Rounded.X` in `ui/pages/*`, `ui/home/HomeScreens.kt`, `ui/components/*` became `CeoIcons.X`; `LocalCeoLook` is on in `MainActivity.kt` for an office user in Owner mode who is not a Manager. Quality pass: liked = filled heart, unread = bell with dot, Feed ≠ Payout batches, four wrong meanings fixed, heavier stroke for icons ≤ 16dp.
+- **Bar:** new `ui/components/CeoNavBar.kt` (round buttons in a frosted tray, sliding dark circle with a lime icon, counts as lime bubbles); `MainActivity.kt` uses it only on the CEO side, `ownerTabs` use `CeoLine.Nav*`. Manager keeps `GlassBottomBar`.
+- **More:** `MoreScreen` in `ui/pages/AccountScreens.kt` rebuilt (own header, profile card with big photo and info panel, 2×2 cards, the settings groups kept with icons); `MainActivity.kt` passes `pending`, `unread`, `onApprovals`, `loadProfile`. Strings `more_unit_waiting`, `more_unit_new`, `more_unit_total`, `more_id`, `more_edit_profile` in `values` and `values-bn`.
+- **Docs:** `docs/mobile-app/CONTEXT.md` (owner decision), `DESIGN.md` §12, `CLAUDE.md` (CEO icon rule).
+- **Verification:** `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` pass (50 tests). App strings: every key in both `values` and `values-bn`. Screens rendered with sample data through a temporary Robolectric screenshot test (not committed): More (English, Bangla, long Bangla name), the bar on each tab and mid-slide, CEO home and about 25 CEO inner pages; Staff-look renders of the shared pages are pixel-identical before and after. App-only change (no server code), so the PHP suite was not run. **Not checked on a phone.**
+- **Open for the owner:** the ID chip on More shows the account's number (0 in sample mode); App version appears both as a card and as a row; on the website tools Products/Stock and Blog/Content share icons, as before.
+- **Needs Bangla review:** `more_unit_waiting` (অপেক্ষায়).
+
+Commit status: committed and pushed on `claude/optimistic-shannon-qr40uf` (not on `main`).
 
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 

@@ -1,6 +1,9 @@
 package com.zamzamint.ims.ui.pages
 
 import android.net.Uri
+import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.CeoIconSet
+import com.zamzamint.ims.ui.components.ceoIconSet
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -144,18 +147,21 @@ import kotlinx.serialization.json.put
  * The website tools, each shown only to someone with the web's permission for it. The owner's three main ones
  * (2026-12-12: products, blog posts, the leads / contact messages, and the gallery) come first; the rest sit under "More".
  */
-enum class WebTool(val route: String, val title: Int, val icon: ImageVector, val tone: Pastel, val main: Boolean = false, val hint: Int = R.string.web_hint_more) {
-    Products("products", R.string.web_products, Icons.Rounded.Inventory2, Pastel.Mint, main = true, hint = R.string.web_hint_products),
-    Blog("web/content/blog_posts", R.string.web_blog, Icons.Rounded.Article, Pastel.Lavender, main = true, hint = R.string.web_hint_blog),
-    Leads("web/leads", R.string.web_leads, Icons.Rounded.ContactPhone, Pastel.Sky, main = true, hint = R.string.web_hint_leads),
+enum class WebTool(val route: String, val title: Int, private val pick: CeoIconSet.() -> ImageVector, val tone: Pastel, val main: Boolean = false, val hint: Int = R.string.web_hint_more) {
+    Products("products", R.string.web_products, { Inventory2 }, Pastel.Mint, main = true, hint = R.string.web_hint_products),
+    Blog("web/content/blog_posts", R.string.web_blog, { Article }, Pastel.Lavender, main = true, hint = R.string.web_hint_blog),
+    Leads("web/leads", R.string.web_leads, { ContactPhone }, Pastel.Sky, main = true, hint = R.string.web_hint_leads),
     // Tasneem's gallery of installations is kept as Projects in the ERP (tasneem-mapping.md): one picture or video each.
-    Gallery("web/content/projects", R.string.web_gallery, Icons.Rounded.PhotoLibrary, Pastel.Peach, main = true, hint = R.string.web_hint_gallery),
-    Forms("web/forms", R.string.web_forms, Icons.Rounded.EditNote, Pastel.Peach),
-    Stock("web/stock", R.string.web_stock, Icons.Rounded.Inventory2, Pastel.Mint),
-    Comments("web/comments", R.string.web_comments, Icons.Rounded.Comment, Pastel.Sky),
-    Content("web/content", R.string.web_content, Icons.Rounded.Article, Pastel.Lavender),
-    Settings("web/settings", R.string.web_settings, Icons.Rounded.Settings, Pastel.Neutral),
-    Sheets("web/sheets", R.string.web_sheets, Icons.Rounded.TableChart, Pastel.Amber);
+    Gallery("web/content/projects", R.string.web_gallery, { PhotoLibrary }, Pastel.Peach, main = true, hint = R.string.web_hint_gallery),
+    Forms("web/forms", R.string.web_forms, { EditNote }, Pastel.Peach),
+    Stock("web/stock", R.string.web_stock, { Inventory2 }, Pastel.Mint),
+    Comments("web/comments", R.string.web_comments, { Comment }, Pastel.Sky),
+    Content("web/content", R.string.web_content, { Article }, Pastel.Lavender),
+    Settings("web/settings", R.string.web_settings, { Settings }, Pastel.Neutral),
+    Sheets("web/sheets", R.string.web_sheets, { TableChart }, Pastel.Amber);
+
+    /** The CEO line icon on the CEO side, the earlier icon for Staff. */
+    val icon: ImageVector @Composable get() = ceoIconSet.pick()
 
     fun allowed(user: AppUser): Boolean = when (this) {
         Leads, Forms -> user.hasPermission("crm.view")
@@ -250,7 +256,7 @@ private fun FutureDateField(value: String, label: String, onChange: (String) -> 
     Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = shown, onValueChange = {}, readOnly = true, singleLine = true, label = { Text(label) },
-            trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+            trailingIcon = { Icon(CeoIcons.CalendarMonth, contentDescription = null) },
             shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
         )
         Box(
@@ -308,11 +314,11 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
                     BentoSummary(
                         value = Money.digits(all.items.size.toString()),
                         label = stringResource(R.string.web_leads_total),
-                        icon = Icons.Rounded.ContactPhone,
+                        icon = CeoIcons.ContactPhone,
                         statsInside = true,
                         stats = listOf(
-                            BentoStat(Money.digits(all.items.count { it.followUpDue }.toString()), stringResource(R.string.web_filter_follow_up_due), Icons.Rounded.CalendarMonth, Pastel.Amber) { filter = "follow_up_due" },
-                            BentoStat(Money.digits(all.items.count { it.lastContactedAt == null && it.status in setOf("new", "contacted", "quoted") }.toString()), stringResource(R.string.web_filter_not_contacted), Icons.Rounded.Warning, Pastel.Peach) { filter = "not_contacted" },
+                            BentoStat(Money.digits(all.items.count { it.followUpDue }.toString()), stringResource(R.string.web_filter_follow_up_due), CeoIcons.CalendarMonth, Pastel.Amber) { filter = "follow_up_due" },
+                            BentoStat(Money.digits(all.items.count { it.lastContactedAt == null && it.status in setOf("new", "contacted", "quoted") }.toString()), stringResource(R.string.web_filter_not_contacted), CeoIcons.Warning, Pastel.Peach) { filter = "not_contacted" },
                         ),
                     )
                 }
@@ -611,10 +617,10 @@ fun WebStockScreen(
                     BentoSummary(
                         value = Money.full(s.today.amount.toString(), co.currency),
                         label = stringResource(R.string.web_stock_today, s.today.count),
-                        icon = Icons.Rounded.Inventory2,
+                        icon = CeoIcons.Inventory2,
                         stats = listOf(
-                            BentoStat(Money.short(s.month.amount.toString(), co.currency), stringResource(R.string.web_stock_month), Icons.Rounded.CalendarMonth, Pastel.Mint),
-                            BentoStat(s.lowStockCount.toString(), stringResource(R.string.web_stock_low), Icons.Rounded.Warning, if (s.lowStockCount > 0) Pastel.Peach else Pastel.Neutral),
+                            BentoStat(Money.short(s.month.amount.toString(), co.currency), stringResource(R.string.web_stock_month), CeoIcons.CalendarMonth, Pastel.Mint),
+                            BentoStat(s.lowStockCount.toString(), stringResource(R.string.web_stock_low), CeoIcons.Warning, if (s.lowStockCount > 0) Pastel.Peach else Pastel.Neutral),
                         ),
                     )
                     s.month.profit?.let { Line(stringResource(R.string.web_stock_profit), Money.full(it.toString(), co.currency)) }
@@ -807,7 +813,7 @@ fun WebContentTypesScreen(session: Session, load: suspend () -> WebContentTypes,
     PageFrame(stringResource(R.string.web_content), session, onBack, info = stringResource(R.string.web_content_info)) {
         Loadable(load, onSignedOut) { data ->
             CardList(data.types) { t ->
-                SoftListRow(icon = Icons.Rounded.Article, tone = Pastel.Lavender, title = t.label, onClick = { onOpen(t) })
+                SoftListRow(icon = CeoIcons.Article, tone = Pastel.Lavender, title = t.label, onClick = { onOpen(t) })
             }
         }
     }
@@ -888,12 +894,12 @@ private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit
             BentoSummary(
                 value = Money.digits(items.size.toString()),
                 label = stringResource(R.string.web_blog),
-                icon = Icons.Rounded.Article,
+                icon = CeoIcons.Article,
                 modifier = Modifier.padding(top = 4.dp),
                 statsInside = true,
                 stats = listOf(
-                    BentoStat(Money.digits(items.count { it.flag("is_published") }.toString()), stringResource(R.string.web_blog_published), Icons.Rounded.Article, Pastel.Mint),
-                    BentoStat(Money.digits(items.count { !it.flag("is_published") }.toString()), stringResource(R.string.web_blog_drafts), Icons.Rounded.EditNote, Pastel.Amber),
+                    BentoStat(Money.digits(items.count { it.flag("is_published") }.toString()), stringResource(R.string.web_blog_published), CeoIcons.Article, Pastel.Mint),
+                    BentoStat(Money.digits(items.count { !it.flag("is_published") }.toString()), stringResource(R.string.web_blog_drafts), CeoIcons.EditNote, Pastel.Amber),
                 ),
             )
         }
@@ -913,7 +919,7 @@ private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit
         shown.forEach { (name, posts) ->
             item(key = "h-$name") {
                 Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PastelBadge(Icons.Rounded.Article, if (name == none) Pastel.Neutral else Pastel.Lavender, 30.dp)
+                    PastelBadge(CeoIcons.Article, if (name == none) Pastel.Neutral else Pastel.Lavender, 30.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
                     StatusPill(Money.digits(posts.size.toString()), PillTone.Neutral, compact = true)

@@ -1477,6 +1477,11 @@
     <string name="settings_manage_profile">প্রোফাইল দেখুন</string>
     <string name="settings_password_security">পাসওয়ার্ড ও নিরাপত্তা</string>
     <string name="settings_app_version">অ্যাপের সংস্করণ</string>
+    <string name="more_unit_waiting">অপেক্ষায়</string>
+    <string name="more_unit_new">নতুন</string>
+    <string name="more_unit_total">মোট</string>
+    <string name="more_id">আইডি</string>
+    <string name="more_edit_profile">প্রোফাইল সম্পাদনা</string>
     <!-- Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): wording of the web Trade Portal. -->
     <string name="mgr_title_a">ম্যানেজার</string>
     <string name="mgr_title_b">পোর্টাল</string>
