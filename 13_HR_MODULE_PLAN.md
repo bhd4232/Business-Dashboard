@@ -9,8 +9,15 @@
 > তাই ফাইলটা নতুন করে সাজানো হয়েছে। আগের সব সিদ্ধান্ত ও বিষয়বস্তু রাখা হয়েছে। নতুন যা যোগ হয়েছে:
 > - অংশ ১১: প্রতিটা ধাপের আলাদা কার্ড। প্রতিটা কার্ডে আছে লক্ষ্য, আগে কী লাগবে, কোন সিদ্ধান্ত বাকি থাকলে ধাপ আটকে যাবে, কোন ফাইল, কোন টেস্ট, কখন "শেষ" বলা যাবে আর commit-এর চেকলিস্ট।
 > - অংশ ১০: আসল কোড পড়ে যাচাই করা তথ্য।
-> - অংশ ৮.৩: হিসাবের তিনটা ফাঁদ, যেগুলো আগের প্ল্যানে ধরা পড়েনি।
+> - অংশ ৮: হিসাবের যে ঝুঁকিগুলো আগের প্ল্যানে ধরা পড়েনি (পরের সংশোধনে অংশটা নতুন করে লেখা হয়েছে, নিচে দেখুন)।
 > - আগের লেখার কয়েকটা অসঙ্গতি ঠিক করা হয়েছে (পরিশিষ্ট খ)।
+>
+> **২০২৬-১২-১৮ (পরের সংশোধন) — হিসাব আর ফাইন্যান্সের গভীর বিশ্লেষণ:** owner বলেছেন পুরো বিষয়টা ফাইন্যান্সের সাথে সরাসরি জড়িত,
+> তাই হিসাবের দিকটা আরো গভীরভাবে দেখতে হবে, যাতে কোনো খুঁত না থাকে। এই সংশোধনে:
+> - অংশ ৭ নতুন করে লেখা হয়েছে। প্রতিটা অঙ্কের সূত্র, রাউন্ডিংয়ের নিয়ম আর কোড দিয়ে যাচাই করা উদাহরণ আছে।
+> - অংশ ৮ নতুন করে লেখা হয়েছে। বিদ্যমান ফাইন্যান্স কোড (Expense, ledger, OrderPayment, লাভ-ক্ষতি) পড়ে দেখা গেছে, আগের সংস্করণের `expense_reclass` প্রস্তাব এই কোডে কাজ করত না।
+>   তার বদলে এসেছে "নগদ-নিরপেক্ষ জোড়া এন্ট্রি"। সাথে প্রতিটা ঘটনার এন্ট্রি টেবিল আর মেলানোর নিয়ম।
+> - পরিশিষ্ট গ-তে সব খুঁতের তালিকা আছে। প্রতিটা খুঁত কী ছিল, তার ঝুঁকি কী, আর এখন কী করা হয়েছে।
 
 ---
 
@@ -22,8 +29,8 @@
 4. [স্কোপ — কোন Phase-এ কী](#৪-স্কোপ--কোন-phase-এ-কী)
 5. [ডেটা মডেল](#৫-ডেটা-মডেল)
 6. [ফিচারের নকশা](#৬-ফিচারের-নকশা) (লগইন, ছুটি, আগে বের হওয়া, payslip, স্টাফের কেনাকাটা, ভ্রমণ, কর্মীর পক্ষে খরচ)
-7. [Payroll হিসাব ও Payroll Run](#৭-payroll-হিসাব-ও-payroll-run)
-8. [টাকার হিসাবের নিয়ম ও ফাঁদ](#৮-টাকার-হিসাবের-নিয়ম-ও-ফাঁদ)
+7. [বেতনের হিসাব — সূত্র, নিয়ম আর উদাহরণ](#৭-বেতনের-হিসাব--সূত্র-নিয়ম-আর-উদাহরণ)
+8. [ফাইন্যান্সের সাথে সংযোগ — প্রতিটা ঘটনার হিসাব](#৮-ফাইন্যান্সের-সাথে-সংযোগ--প্রতিটা-ঘটনার-হিসাব)
 9. [Permissions, UI, Jobs, Audit](#৯-permissions-ui-jobs-audit)
 10. [কোডে যাচাই করা তথ্য](#১০-কোডে-যাচাই-করা-তথ্য-২০২৬-১২-১৮)
 11. [ধাপে ধাপে ইমপ্লিমেন্টেশন (ফেজ ও ধাপের কার্ড)](#১১-ধাপে-ধাপে-ইমপ্লিমেন্টেশন)
@@ -32,13 +39,14 @@
 14. [ঝুঁকি ও সিদ্ধান্ত](#১৪-ঝুঁকি-ও-সিদ্ধান্ত)
 - [পরিশিষ্ট ক — কর্পোরেট সুবিধার তালিকা](#পরিশিষ্ট-ক--কর্পোরেট-সুবিধার-তালিকা-সিদ্ধান্ত-২৭)
 - [পরিশিষ্ট খ — এই সংস্করণে ঠিক করা অসঙ্গতি](#পরিশিষ্ট-খ--এই-সংস্করণে-ঠিক-করা-অসঙ্গতি)
+- [পরিশিষ্ট গ — হিসাব ও ফাইন্যান্সের খুঁতের তালিকা](#পরিশিষ্ট-গ--হিসাব-ও-ফাইন্যান্সের-খুঁতের-তালিকা-২০২৬-১২-১৮-পরের-সংশোধন)
 
 ---
 
 ## ১. মডিউলের উদ্দেশ্য ও মূল নীতি
 
 প্রতিটা কোম্পানির কর্মীদের তথ্য, হাজিরা, ছুটি, বেতন, অগ্রিম, স্টাফের কেনাকাটা, ভ্রমণের খরচ আর কর্মীর পক্ষে খরচ এক জায়গায় রাখা।
-বেতন দেওয়াটা বিদ্যমান **Voucher → Fund Source → Expense** হিসাবের ভেতর দিয়ে যাবে। এতে বেতনের খরচ আলাদা খাতায়
+বেতন দেওয়াটা বিদ্যমান **Voucher → টাকার Account → Expense** হিসাবের ভেতর দিয়ে যাবে। এতে বেতনের খরচ আলাদা খাতায়
 না থেকে কোম্পানির আসল হিসাবে ঢুকবে।
 
 ```txt
@@ -46,7 +54,7 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 → হাজিরা (প্রতিদিন, হাতে এন্ট্রি) + ছুটির আবেদন (কর্মীর লগইনে) / অনুমোদন (ম্যানেজমেন্ট)
 → মাস শেষে Payroll Run (draft) — হাজিরা, ছুটি, অগ্রিম, কেনাকাটা, খরচ থেকে হিসাব
 → রিভিউ → অনুমোদন (lock)
-→ বেতন প্রদান = প্রতি মাধ্যমে একটা Debit Voucher (business_expense) → যার যার Fund Source থেকে টাকা বের হয়
+→ বেতন প্রদান = payment batch: নগদে যা যায় তার Debit Voucher (business_expense) + নগদহীন অংশের জোড়া এন্ট্রি (অংশ ৮.৩)
 → Expense (category: বেতন) + TransactionLedger — বিদ্যমান হিসাব অপরিবর্তিত থাকে
 → Payslip (প্রিন্ট/PDF, বাংলা + ইংরেজি), কর্মী নিজের লগইনে দেখেন
 ```
@@ -54,7 +62,7 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 **মূল নীতি:**
 
 1. **বিদ্যমান হিসাব আবার লেখা হবে না।** টাকা বের হওয়া বা ঢোকা মানে একটা `Voucher`। Voucher-এর verify/approve flow,
-   Fund Source-এর balance, Expense আর TransactionLedger যেভাবে চলছে সেভাবেই চলবে। Voucher প্ল্যানের তিনটা নিয়ম এখানেও মানা হবে:
+   Account-এর balance, Expense আর TransactionLedger যেভাবে চলছে সেভাবেই চলবে। Voucher প্ল্যানের তিনটা নিয়ম এখানেও মানা হবে:
    - Rule 1: মালামাল কেনা খরচ নয়।
    - Rule 2: বেতন খরচ।
    - Rule 5: টাকার কোনো রেকর্ড hard delete হবে না, ভুল হলে উল্টো এন্ট্রি দিয়ে ঠিক করা হবে।
@@ -88,7 +96,7 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 | ৮ | সরকারি ছুটি | **সরকারি তালিকা + সম্পাদনা** | admin সরকারি ছুটির তালিকা CSV থেকে import করবেন, তারপর দরকারমতো বদলাবেন। কোডে কোনো তালিকা থাকবে না |
 | ৯ | উৎসব বোনাস | **সেটিং + টগল** | বছরে কয়টা বোনাস, কত টাকা, কত মাস চাকরি হলে পাবে — সব সেটিংয়ে |
 | ১০ | অগ্রিম/লোন | **ক্ষেত্রবিশেষে দেওয়া হয় — অপশন থাকবে** | অগ্রিম ফিচার টগলসহ থাকবে। প্রতিটা অগ্রিমে ঠিক করা যাবে এককালীন কাটা হবে নাকি কিস্তিতে |
-| ১১ | পেমেন্ট মাধ্যম | **নগদ, ব্যাংক, মোবাইল ব্যাংকিং** | তিনটাই থাকবে। প্রতিটা মাধ্যমের জন্য আলাদা Voucher আর আলাদা Fund Source |
+| ১১ | পেমেন্ট মাধ্যম | **নগদ, ব্যাংক, মোবাইল ব্যাংকিং** | তিনটাই থাকবে। প্রতিটা মাধ্যমের জন্য আলাদা payment batch আর আলাদা টাকার Account (অংশ ৭.১২) |
 | ১২ | হাজিরা | **Admin/Manager হাতে এন্ট্রি দেবেন** | শুধু panel-এর মাসিক গ্রিড। মোবাইল check-in বা মেশিন Phase 4-এর আগে নয় |
 | ১৩ | TDS / PF | **সেটিং + টগল** | দুটোর আলাদা টগল আর হার সেটিংয়ে |
 | ১৪ | বিক্রয় কমিশন | **সেটিং + টগল** | Order ডেটা থেকে কমিশন, নিয়ম সেটিংয়ে (Phase 3) |
@@ -126,28 +134,29 @@ Employee প্রোফাইল (কোম্পানিভিত্তিক
 | গ্রুপ | ফিল্ড | যোগ হবে |
 |---|---|:---:|
 | অফিস সময় | `office_start_time`, `office_end_time`, `weekly_off_days` (json) | ধাপ ১.১ |
-| মাসের দিন গণনা | `salary_day_basis`: calendar_days \| working_days \| fixed_days (+ `fixed_days_count`) → অনুপস্থিতি বা বিনা বেতনে ছুটির জন্য এক দিনের বেতন = gross ÷ এই দিন | ধাপ ১.১ |
-| আনুপাতিক বেতন | `prorate_joiners_leavers` (bool) — মাসের মাঝে যোগ দিলে বা চলে গেলে | ধাপ ১.১ |
-| টাকার রাউন্ডিং | `net_rounding`: খালি (রাউন্ড হবে না) \| nearest_1 \| nearest_10 ইত্যাদি — owner বাছবেন (অংশ ৮.২) | ধাপ ১.১ |
+| মাসের দিন গণনা | `salary_day_basis`: calendar_days \| working_days \| fixed_days (+ `fixed_days_count`); fixed হলে `fixed_days_join_mode`: deduct_absent_days \| pay_present_days — সূত্র আর উদাহরণ অংশ ৭.৩–৭.৪ (D12) | ধাপ ১.১ |
+| আনুপাতিক বেতন | ~~`prorate_joiners_leavers`~~ — **বাদ দেওয়ার প্রস্তাব** (অংশ ৭.৪ নিয়ম ঘ, D12)। যোগদান বা চলে যাওয়ার মাসে হিসাব সবসময় আনুপাতিক | — |
+| টাকার রাউন্ডিং | `net_rounding`: খালি (রাউন্ড হবে না) \| nearest_1 \| nearest_10 ইত্যাদি — owner বাছবেন (অংশ ৭.৯) | ধাপ ১.১ |
 | অনুমোদন | `allow_self_approval` (bool — যিনি run তৈরি করেছেন তিনি নিজে অনুমোদন করতে পারবেন কি না), `leave_approver_mode`: reporting_manager_only \| any_with_permission (C1) | ধাপ ১.১ |
 | ছুটি | `allow_leave_beyond_balance` (bool) — ব্যালান্সের বেশি চাইলে বিনা বেতনে ধরা, নাকি আটকানো | ধাপ ১.৩ |
 | Late | `late_enabled`, `late_grace_minutes`, `late_deduction_enabled`, `late_count_per_day_deduction` (যেমন "N-টা late = ১ দিনের বেতন") | ধাপ ১.৪ |
 | আগে বের হওয়া | `early_leave_enabled`, `early_leave_grace_minutes`, `early_leave_deduction_enabled`, `early_leave_count_per_day_deduction` | ধাপ ১.৪ |
 | অনুপস্থিতি | `absent_deduction_enabled` — আবেদন ছাড়া বা অনুমোদনের আগে অনুপস্থিতির কাটা (সিদ্ধান্ত ২২: বন্ধ থাকবে, ম্যানেজমেন্ট ঠিক করলে চালু হবে) | ধাপ ১.৪ |
-| হিসাব | `salary_expense_category_id`, `voucher_mode`: pending_review \| auto_approve, `default_fund_source_cash_id`, `default_fund_source_bank_id`, `default_fund_source_mobile_id` | ধাপ ১.৭ |
+| হিসাব | `salary_expense_category_id`, `voucher_mode`: pending_review \| auto_approve, `default_account_cash_id`, `default_account_bank_id`, `default_account_mobile_id` (টাকার **Account**, Fund Source নয়: Voucher-এ `account_id` বাধ্যতামূলক আর Fund Source-এর admin পাতা বন্ধ; প্রতিটা batch-এ বদলানো যায়)। `hr_noncash_account_id` — নগদহীন জোড়া এন্ট্রির আলাদা সমন্বয় অ্যাকাউন্ট (অংশ ৮.৩, D11); খালি থাকলে নগদহীন অংশ আছে এমন batch তৈরি হবে না | ধাপ ১.৭, ২.০ |
 | payslip | `payslip_visible_from`: approved \| paid | ধাপ ১.৮ |
 | অগ্রিম | `advance_enabled`, `advance_max_amount` (nullable), `advance_max_installments` (nullable) | ধাপ ২.১ |
 | বকেয়া কাটার সীমা | `staff_dues_max_deduction_percent` (nullable) — এক মাসে বেতনের সর্বোচ্চ কত শতাংশ কাটা যাবে। অগ্রিম, স্টাফের কেনাকাটা, কর্মীর পক্ষে খরচ আর ভ্রমণের বাকি অগ্রিম সব মিলিয়ে একটাই সীমা | ধাপ ২.১ |
 | কর্মীর পক্ষে খরচ | `charge_enabled`, `charge_decide_before_payment` (bool), `charge_dispute_enabled`, `charge_split_enabled` | ধাপ ২.২ |
 | স্টাফের কেনাকাটা | `staff_purchase_enabled`, `staff_purchase_recorded_at`: order_created \| order_confirmed \| order_delivered, `staff_purchase_price_basis`: selling_price \| cost_price \| discount_percent (+ `staff_purchase_discount_percent`) | ধাপ ২.৩ |
-| ওভারটাইম | `overtime_enabled`, `overtime_rate_type`: per_hour_fixed \| gross_multiplier, `overtime_rate_value`, `overtime_hour_divisor` (gross ÷ ? = এক ঘণ্টার বেতন) | ধাপ ২.৪ |
-| উৎসব বোনাস | `bonus_enabled`, `bonus_percent_of_gross`, `bonus_min_service_months` (বোনাসের নাম আর মাস প্রতিবার payroll run-এ বাছাই হবে) | ধাপ ২.৪ |
-| TDS | `tds_enabled`, `tds_mode`: fixed_per_employee \| percent, `tds_percent` | ধাপ ২.৪ |
-| PF | `pf_enabled`, `pf_employee_percent`, `pf_employer_percent` | ধাপ ২.৪ |
+| ওভারটাইম | `overtime_enabled`, `overtime_rate_type`: per_hour_fixed \| gross_multiplier, `overtime_rate_value`, `overtime_hour_divisor` (gross ÷ ? = এক ঘণ্টার বেতন), `overtime_rounding_minutes` (nullable), `overtime_expense_category_id` (nullable — খালি হলে বেতনের category) | ধাপ ২.৪ |
+| উৎসব বোনাস | `bonus_enabled`, `bonus_percent_of_gross`, `bonus_min_service_months`, `bonus_expense_category_id` (nullable) (বোনাসের নাম আর তারিখ প্রতিবার run-এ বাছাই হবে, `hr_bonus_events`) | ধাপ ২.৪ |
+| TDS | `tds_enabled`, `tds_mode`: fixed_per_employee \| percent, `tds_percent` — D11/D16-এর আগে চালু করা যাবে না | ধাপ ২.৪ |
+| PF | `pf_enabled`, `pf_base` (D16), `pf_employee_percent`, `pf_employer_percent`, `pf_employer_expense_category_id` — D11/D16-এর আগে চালু করা যাবে না | ধাপ ২.৪ |
+| বকেয়া মওকুফ | `staff_dues_writeoff_category_id` | ধাপ ২.৫ |
 | ভ্রমণ ও খরচ | `trip_module_enabled`, `trip_advance_enabled`, `trip_receipt_required` (none \| all \| above_threshold) + `trip_receipt_threshold`, `per_diem_enabled`, `mileage_enabled` + `mileage_rate_per_km`, `expense_limit_per_day` / `expense_limit_per_trip` (nullable), `trip_unsettled_deduct_after_days` (nullable) | ধাপ ২.৬ |
 | কমিশন | `commission_enabled` (নিয়মের বিস্তারিত Phase 3-এ owner-এর সাথে ঠিক হবে) | ধাপ ৩.৪ |
 
-> `salary_day_basis`, `prorate_joiners_leavers`, `allow_leave_beyond_balance` আর `net_rounding` নিয়ে owner এখনো কিছু বলেননি।
+> `salary_day_basis`, `fixed_days_join_mode`, `allow_leave_beyond_balance` আর `net_rounding` নিয়ে owner এখনো কিছু বলেননি।
 > তাই এগুলো সেটিং হিসেবে থাকবে, admin নিজে বেছে নেবেন। admin বাছাই না করা পর্যন্ত payroll run তৈরি করা যাবে না
 > (অংশ ১১, ধাপ ১.৬-এর "আটকানোর শর্ত")।
 
@@ -206,7 +215,7 @@ Company ─┬─ HrSetting (কোম্পানিতে একটা)
          │                                      EmployeeCharge | OfficialTrip | PayrollItem
          ├─ HrHoliday
          └─ PayrollRun ──< PayrollItem (প্রতি কর্মী একটা) ──< PayrollItemLine (আয়/কাটার প্রতিটা লাইন)
-                  └──< payroll_run_vouchers >── Voucher (প্রতি payment method একটা)
+                  └──< PayrollPayment (batch: মাধ্যম + Account) ──> Voucher (নগদ) + Voucher (hr_noncash_settlement)
 ```
 
 ### ৫.২ Phase 1-এর টেবিল
@@ -261,6 +270,8 @@ check_in_at, check_out_at (nullable), worked_minutes
 overtime_minutes (ধাপ ২.৪-এ যোগ), work_mode (ধাপ ২.৬-এ যোগ: office, field; ধাপ ৩.১-এ wfh)
 source enum: manual    (owner: শুধু হাতে এন্ট্রি; Phase 4-এ নতুন মান যোগ হবে)
 leave_request_id (nullable — অনুমোদিত ছুটি থেকে বসলে)
+leave_portion (decimal 2,1: 0.5 বা 1.0), is_paid_leave (bool)  ← নতুন: অর্ধদিনের ছুটি আর বেতনসহ/বিনা বেতনের ভাগ আলাদা করে রাখতে
+   (অর্ধদিন ছুটি = status half_day + leave_portion 0.5; অনুমোদন ছাড়া half_day = ০.৫ অনুপস্থিত, অংশ ৭.৫)
 recorded_by, note
 unique(employee_id, date)
 ```
@@ -282,6 +293,7 @@ unique(employee_id, date)
 **`leave_requests`**
 ```txt
 id, company_id, employee_id, leave_type_id, from_date, to_date, days (decimal 4,1 — অর্ধদিন সাপোর্ট)
+paid_days, unpaid_days (decimal 4,1 — নতুন: অনুমোদনের সময় ব্যালান্স দেখে ভাগ; paid_days + unpaid_days = days)
 reason, status enum: pending, approved, rejected, cancelled
 requested_by (কর্মীর নিজের User), reviewed_by, reviewed_at, review_note, attachment_path (nullable)
 ```
@@ -290,19 +302,25 @@ requested_by (কর্মীর নিজের User), reviewed_by, reviewed_at
 - কর্মী নিজের `pending` আবেদন বাতিল করতে পারবেন।
 - কেউ নিজের আবেদন নিজে অনুমোদন করতে পারবেন না। এটা সবসময় নিষেধ, `allow_self_approval` টগল এখানে খাটে না।
 - অনুমোদন হলে দুটো কাজ একই transaction-এ হবে: ওই দিনগুলোর `attendance_records` `leave` স্ট্যাটাসে বসবে, আর `leave_balances.used_days` বাড়বে।
+- ব্যালান্সের বেশি চাইলে (`allow_leave_beyond_balance` চালু থাকলে) আগের দিনগুলো বেতনসহ, পরের দিনগুলো বিনা বেতনে ধরা হবে। প্রতিটা দিনের `is_paid_leave` সেই অনুযায়ী বসবে। `is_paid = false` ধরনের ছুটির সব দিন বিনা বেতনে।
+- `leave_balances`-এ `used_days` বাড়বে শুধু বেতনসহ দিন দিয়ে। বিনা বেতনের দিন ব্যালান্স থেকে কমে না।
+- বছরের মাঝে যোগ দেওয়া কর্মী পুরো বছরের ছুটি পাবেন, নাকি আনুপাতিক, তা D2-এর অংশ (`leave_types.prorate_quota_for_joiners`, nullable)।
 - **বছর পার হওয়া ছুটি** (যেমন ৩০ ডিসেম্বর থেকে ৩ জানুয়ারি): প্রতিটা বছরের দিন সেই বছরের ব্যালান্স থেকে কাটা হবে।
   নতুন বছরের ব্যালান্স তখনো তৈরি না হয়ে থাকলে অনুমোদনের সময় তৈরি হবে।
 - একই কর্মীর একই দিনে দুটো `pending`/`approved` আবেদন থাকতে পারবে না।
+- **যে মাসের payroll run approved বা তার পরের অবস্থায়, সেই মাসের কোনো দিন** নিয়ে ছুটি অনুমোদন বা অনুমোদিত ছুটি বাতিল করা যাবে না।
+  আগে run reopen করতে হবে (৭.১১)। নইলে হাজিরা বদলাবে, কিন্তু বেতন পুরনো হিসাবেই থেকে যাবে।
 
 **`payroll_runs`**
 ```txt
 id, company_id, payroll_number (PR-2026-09), period_year, period_month, period_start, period_end
-status enum: draft, approved, paid, cancelled
+run_type enum: regular, supplementary, bonus   ← নতুন (অংশ ৭.১১)
+status enum: draft, approved, partially_paid, paid, cancelled
 total_gross, total_deductions, total_net
 settings_snapshot (json — হিসাবের সময় যে HR Settings ছিল; approve-এর পর আর বদলায় না)
 prepared_by, approved_by, approved_at, paid_at, reopen_reason (nullable)
-active_period_key (nullable, generated: status ≠ cancelled হলে "company-year-month", নইলে null)
-unique(active_period_key)  → এক মাসে একটাই সক্রিয় run; বাতিল run-এর পর আবার তৈরি করা যায়
+active_period_key (nullable: run_type = regular আর status ≠ cancelled হলে "company-year-month", নইলে null)
+unique(active_period_key)  → এক মাসে একটাই সক্রিয় regular run; বাতিল run-এর পর আবার তৈরি করা যায়
 ```
 > "বাতিল run বাদে unique" সরাসরি MySQL-এ হয় না। তাই এই nullable কলামে unique দেওয়া হবে। MySQL আর SQLite দুটোতেই
 > একাধিক `NULL` চলে, তাই বাতিল run-এ কলামটা খালি থাকলে কোনো সমস্যা হবে না।
@@ -313,25 +331,39 @@ id, company_id, payroll_run_id, employee_id, salary_structure_id (যে কা�
 working_days, present_days, absent_days, leave_days_paid, leave_days_unpaid, late_count, early_leave_count
 gross_amount, total_earnings, total_deductions, net_amount, rounding_adjustment
 payment_method (হিসাবের সময়ের ছবি), paid_at (nullable), note
-unique(payroll_run_id, employee_id)
+earnings_after_reducers, statutory_withheld, recoveries, employer_contribution   ← নতুন: অংশ ৮.৫-এর মেলানোর জন্য
+payroll_payment_id (nullable — কোন batch-এ টাকা গেছে; অংশ ৭.১২), is_held, held_reason (ধাপ ২.৫)
+active_period_key (nullable: regular/supplementary run-এ "employee-year-month", বাতিল হলে null; bonus run-এ null)
+unique(payroll_run_id, employee_id), unique(active_period_key)  → এক কর্মী এক মাসে একবারই বেতন
 ```
 
 **`payroll_item_lines`** — প্রতিটা আয় বা কাটা আলাদা লাইনে থাকে, তাই payslip-এ পুরো হিসাব দেখা যায়
 ```txt
 id, company_id, payroll_item_id, type enum: earning, deduction
-code   earning:   salary, overtime, bonus, commission, arrears, adjustment_plus
-       deduction: unpaid_absence, unpaid_leave, late, early_leave,          ← "আয় কমানো" (অংশ ৮.৩)
+type enum-এ নতুন মান: employer_contribution (মালিকের PF — net-এ প্রভাব নেই, অংশ ৭.৭)
+code   earning:   salary, overtime, bonus, commission, arrears, adjustment_plus, rounding
+       deduction: unpaid_absence, unpaid_leave, late, early_leave,          ← "আয় কমানো" (অংশ ৭.৫)
                   tds, pf,                                                 ← "আটকে রাখা" (সরকার/তহবিলের পাওনা)
                   advance_recovery, staff_purchase, staff_charge,          ← "পাওনা আদায়"
-                  trip_advance_recovery, adjustment_minus
-label, amount, sort_order
+                  trip_advance_recovery, overpayment_recovery, adjustment_minus
+       employer_contribution: pf_employer
+label, quantity (দিন/একক/মিনিট — payslip-এ সূত্র দেখাতে), rate_basis (B), amount, sort_order
 source_type/source_id (nullable morph — EmployeeAdvance, EmployeeCharge, OfficialTrip, Order)
 meta (json, nullable — payslip-এর পণ্যের তালিকা ইত্যাদির ছবি)
 ```
 > code-এর তালিকা `App\Models\Hr\PayrollItemLine::CODES`-এ একটা জায়গায় থাকবে। প্রতিটা code-এর সাথে থাকবে তার "ধরন"
 > (আয় কমানো, আটকে রাখা, নাকি পাওনা আদায়)। Phase 1-এ শুধু salary, unpaid_*, late, early_leave আর adjustment code ব্যবহার হবে।
 
-**`payroll_run_vouchers`** — `id, company_id, payroll_run_id, voucher_id, payment_method, amount` · unique(payroll_run_id, payment_method)
+**`payroll_payments`** (batch — আগের `payroll_run_vouchers`-এর বদলে, অংশ ৭.১২)
+```txt
+id, company_id, payroll_run_id, payment_method, account_id
+net_amount (= বেতন Voucher), noncash_amount (= T + R + P)
+salary_voucher_id, noncash_voucher_id (nullable — noncash_amount ০ হলে নেই)
+status enum: pending, approved, voided
+created_by, approved_at, void_reason
+```
+নিয়ম: batch তৈরির সময় item-গুলো `lockForUpdate` করা হয়। যে item-এর `payroll_payment_id` আগে থেকে আছে, সেটা batch-এ ঢোকে না।
+batch voided হলে তার item-গুলোর `payroll_payment_id` খালি হয়।
 
 ### ৫.৩ Phase 2-এর টেবিল
 
@@ -344,7 +376,8 @@ approved_by, voucher_id (অগ্রিম দেওয়ার Debit Voucher)
 ```
 > **Voucher-এর transaction_type:** বিদ্যমান তালিকায় (`Voucher::TRANSACTION_TYPES`) কর্মীকে অগ্রিম দেওয়ার কোনো ধরন নেই।
 > অগ্রিম খরচ নয়, এটা কর্মীর কাছে অফিসের পাওনা। তাই নতুন ধরন `employee_advance` যোগ হবে, আর সেটা `NON_EXPENSE_TRANSACTION_TYPES`-এও থাকবে।
-> **সাথে `VoucherService::applyAccountingEffect()`-এ এর জন্য একটা `match` শাখা যোগ করতে হবে** (`bookAccountLedger($voucher, 'out')`)।
+> **সাথে `VoucherService::applyAccountingEffect()`-এ এর জন্য একটা `match` শাখা যোগ করতে হবে** (debit হলে `out`, credit হলে `in`; debit-এ আগে `projectedBalanceAfterOutflow()` যাচাই)।
+> আরও দুটো নতুন ধরন আসবে: `hr_noncash_settlement` আর `hr_statutory_remittance` (অংশ ৮.৩–৮.৪)।
 > নইলে Voucher approve হলেও টাকা বের হওয়ার হিসাব কোথাও বসবে না (অংশ ১০, তথ্য ১)।
 > ভ্রমণের অগ্রিম আর "আগে টাকা, পরে সিদ্ধান্ত"-এর খরচও এই ধরন ব্যবহার করবে।
 
@@ -355,11 +388,11 @@ kind enum: purchase, purchase_reversed, purchase_recovered,
            advance_given, advance_recovered,
            trip_advance_given, trip_advance_settled, trip_advance_recovered,
            charge_on_behalf, charge_recovered, charge_reversed,
-           cash_repaid, adjustment
+           cash_repaid, refund_paid, overpayment, written_off, adjustment
 direction enum: debit (কর্মীর কাছে পাওনা বাড়ে), credit (কমে)
 amount decimal(14,2)
 source_type/source_id (morph — Order, EmployeeAdvance, EmployeeCharge, OfficialTrip, PayrollItem, Voucher)
-payroll_run_id (nullable — কোন run-এ কাটা হয়েছে), reverses_entry_id (nullable — উল্টো এন্ট্রি হলে কোনটার)
+payroll_run_id (nullable — কোন run-এ কাটা হয়েছে), payroll_item_line_id (nullable), reverses_entry_id (nullable — উল্টো এন্ট্রি হলে কোনটার)
 note, created_by
 ```
 - এন্ট্রি কখনো মোছা বা বদলানো হয় না। ভুল হলে উল্টো এন্ট্রি দেওয়া হয় (Rule 5)।
@@ -380,12 +413,16 @@ disputed_at, dispute_note, dispute_resolved_by, dispute_resolved_at
 
 **`orders`-এ নতুন ঘর (বিদ্যমান টেবিল):** `buyer_type` (customer | staff, পুরনো সব অর্ডারে `customer`), `employee_id` (nullable)।
 
+**`hr_statutory_payments`** (ধাপ ২.৪) — `id, company_id, kind (tds, pf_employee, pf_employer), period_year, period_month, amount, voucher_id` — সরকার বা তহবিলে জমার হিসাব (অংশ ৮.৮)।
+
+**`hr_bonus_events`** (ধাপ ২.৪) — `id, company_id, name, bonus_date, payroll_run_id` · unique(company_id, name, bonus_date) — একই উৎসবের বোনাস দুইবার নয়।
+
 **অন্যান্য Phase 2 টেবিল** (বিস্তারিত ঘর ওই ধাপের কার্ডে):
 
 | ধাপ | টেবিল | কাজ |
 |---|---|---|
 | ২.৫ | `employee_exits` | চাকরি ছাড়ার কারণ, শেষ কর্মদিবস, চেকলিস্ট, চূড়ান্ত হিসাবের ছবি (C4) |
-| ২.৫ | `payroll_items`-এ `is_held`, `held_reason`, `released_in_run_id` | বেতন আটকে রাখা আর বকেয়ার লাইন (O13) |
+| ২.৫ | `payroll_items`-এ `is_held`, `held_reason` | বেতন আটকে রাখা (O13)। ছাড়ার পর একই run-এর পরের batch-এ টাকা যায়, নতুন লাইন বা খরচ হয় না (অংশ ৭.১২) |
 | ২.৬ | `official_trips`, `trip_expense_items`, `trip_settlements` | অফিসের কাজে ভ্রমণ, বিলসহ খরচ, মিটানো (O14, সিদ্ধান্ত ২৯) |
 | ২.৬ | `hr_per_diem_rates` | পদবিভিত্তিক দৈনিক ভাতা (টগল চালু থাকলে) |
 
@@ -509,10 +546,15 @@ disputed_at, dispute_note, dispute_resolved_by, dispute_resolved_at
   customer risk, গ্রাহক স্টেটমেন্ট আর Meta/বিপণন ইভেন্ট। এগুলোর query-তে `buyer_type = customer` শর্ত বসবে।
   **কোন কোন query বদলাতে হবে, তার তালিকা ধাপ ২.৩-এর প্রথম কাজ** (`Order` আর `customer_id` ব্যবহারের সব জায়গা খুঁজে)।
 - বিক্রয় রিপোর্টে স্টাফের বিক্রি মোট বিক্রির ভেতরেই থাকবে, তবে আলাদা সারিতে চেনা যাবে। স্টক কমা বিদ্যমান অর্ডারের নিয়মেই হবে।
+- স্টাফের অর্ডারে `customer_id` খালি থাকবে। কোডে গ্রাহকের বকেয়া (`customers.current_balance`) আর ড্যাশবোর্ডের "Customer Due" শুধু `customer_id` দিয়ে অর্ডার গোনে (অংশ ১০, তথ্য ২০)।
+  তাই স্টাফের বকেয়া সেখানে নিজে থেকেই ঢুকবে না। তবে যেসব রিপোর্ট সরাসরি `orders.due_amount` যোগ করে, সেগুলো ধাপ ২.৩-এর তালিকায় যাচাই হবে।
+- যে স্টাফ-অর্ডারের বকেয়া খাতায় আছে, সেটা স্থায়ীভাবে মোছা (force delete) যাবে না (`LinkedRecordsGuard`)।
+  কারণ: অর্ডার স্থায়ীভাবে মুছলে কোড তার `OrderPayment`-এর ledger-ও মুছে ফেলে, তাতে বেতনের হিসাব আর খাতা মিলবে না।
 
 **৩. বেতনে অটো কাটা:** payroll run তৈরির সময় খাতার **অনাদায়ী বকেয়া** নিজে থেকে কাটার লাইন হয়ে যায় (`staff_purchase`)।
 - এক মাসে কাটার সীমা `staff_dues_max_deduction_percent`। সীমার পরে যা বাকি থাকে, সেটা পরের মাসে যায়।
-  net কখনো ঋণাত্মক হয় না। কোন বকেয়া আগে কাটা হবে, তার ক্রম অংশ ৭.২-এ।
+  net কখনো ঋণাত্মক হয় না। কোন বকেয়া আগে কাটা হবে, তার ক্রম অংশ ৭.৮-এ। একই ধরনের মধ্যে সবচেয়ে পুরনো অর্ডার আগে (FIFO)।
+- টাকা দেওয়ার সময় আদায় হওয়া অঙ্ক সেই অর্ডারগুলোতে `OrderPayment` হয়ে বসে, যাতে অর্ডারের `due_amount` খাতার সাথে মেলে (অংশ ৮.৪, #১১)।
 - payroll **approve** হলে খাতায় আদায় (credit) বসে। draft অবস্থায় বসে না। reopen হলে ওই আদায় উল্টো এন্ট্রিতে ফেরত যায়।
 - চাকরি ছাড়ার সময় অনাদায়ী বকেয়া চূড়ান্ত হিসাবে (C4) কাটা হয়।
 
@@ -547,7 +589,7 @@ disputed_at, dispute_note, dispute_resolved_by, dispute_resolved_at
      **বিদ্যমান `bookExpense()` একটা Voucher থেকে একটাই Expense বানায়, একটাই category দিয়ে** (অংশ ১০, তথ্য ৩)।
      তাই প্রতিটা খরচের ধরনের জন্য আলাদা Voucher হবে।
    - **অগ্রিম থাকলে:** খরচ হয়েছে অগ্রিমের টাকা থেকে, আর সেই টাকা আগেই নগদ থেকে বের হয়েছে।
-     এখানে নতুন করে নগদ কমানো যাবে না। তাই ব্যবহৃত অগ্রিম খরচে রূপান্তর করতে "নগদ ছাড়া খরচ" পদ্ধতি লাগবে (অংশ ৮.৩, ফাঁদ ২)।
+     এখানে নতুন করে নগদ কমানো যাবে না। তাই ব্যবহৃত অগ্রিম খরচে রূপান্তর হবে নগদ-নিরপেক্ষ জোড়া এন্ট্রি দিয়ে (অংশ ৮.৩, ৮.৪ #৯)।
    - **নেতিবাচক হলে (অগ্রিম বেশি ছিল):** কর্মী বাকি টাকা ফেরত দেন (খাতায় `cash_repaid`, সাথে credit Voucher)।
      অথবা সেটিং অনুযায়ী পরের বেতন থেকে কাটা হয়।
    - Expense বসে তখনই, যখন খরচ অনুমোদিত হয়ে মিটানো হয়। অগ্রিম দেওয়ার সময় বসে না।
@@ -588,8 +630,8 @@ disputed_at, dispute_note, dispute_resolved_by, dispute_resolved_at
   এতে হিসাব সবচেয়ে সোজা, পরে কিছু উল্টাতে হয় না। **ধাপ ২.২-এ শুধু এই পথ বানানো হবে।**
 - **জরুরি: আগে টাকা, পরে সিদ্ধান্ত:** অফিস আগে টাকা দেয় (`employee_advance`), খরচ থাকে `pending_decision` অবস্থায়।
   পরে অফিস বহন করার সিদ্ধান্ত হলে টাকাটা খরচে রূপান্তর করতে হয়, **নগদ আবার না কমিয়ে।**
-  বিদ্যমান কোডে এমন কোনো উপায় নেই: আরেকটা `business_expense` Voucher দিলে নগদ দুইবার কমে যাবে (অংশ ১০, তথ্য ১)।
-  তাই "নগদ ছাড়া খরচ" পদ্ধতি (অংশ ৮.৩, ফাঁদ ২) তৈরি হলে এই পথ আসবে। ততদিন সেটিংটা লুকানো থাকবে।
+  আরেকটা `business_expense` Voucher দিলে নগদ দুইবার কমে যেত। তাই এটা হবে নগদ-নিরপেক্ষ জোড়া এন্ট্রি দিয়ে (অংশ ৮.৪, #৭)।
+  এই পথ আসবে ধাপ ২.০-এর পরে, আর ততদিন সেটিংটা লুকানো থাকবে।
 - `pending_decision` অবস্থায় বেতন থেকে কিছু কাটা হয় না, আর এটা অফিসের খরচেও ধরা হয় না।
 
 **সীমা:** স্টাফের কেনাকাটা, অগ্রিম আর এই খরচ সব মিলিয়ে একটাই মাসিক কাটার সীমা (`staff_dues_max_deduction_percent`)।
@@ -604,140 +646,381 @@ disputed_at, dispute_note, dispute_resolved_by, dispute_resolved_at
 
 ---
 
-## ৭. Payroll হিসাব ও Payroll Run
+## ৭. বেতনের হিসাব — সূত্র, নিয়ম আর উদাহরণ
 
-### ৭.১ হিসাবের ধারা (`App\Services\Hr\PayrollCalculator`)
+> **২০২৬-১২-১৮ (পরের সংশোধন):** owner বলেছেন হিসাবের অংশটা আরো গভীরভাবে দেখতে, যাতে কোনো খুঁত না থাকে।
+> তাই এই অংশে প্রতিটা অঙ্ক কীভাবে কষা হবে, তার সূত্র দেওয়া আছে, আর প্রতিটা সূত্রের পাশে কোড দিয়ে যাচাই করা উদাহরণ।
+> এই উদাহরণগুলোর ফলই টেস্টে নির্দিষ্ট সংখ্যা হিসেবে ধরা হবে (`PayrollGoldenNumbersTest`)।
+> উদাহরণের মাসগুলো হলো ২০২৬ সালের সেপ্টেম্বর (৩০ দিন, ৪টা শুক্রবার: ৪, ১১, ১৮, ২৫) আর ২০২৭ সালের ফেব্রুয়ারি (২৮ দিন)।
+> উদাহরণে সাপ্তাহিক ছুটি ধরা হয়েছে শুক্রবার, আর কোনো সরকারি ছুটি ধরা হয়নি। আসল মান admin দেবেন।
+> **"প্রস্তাব"** লেখা নিয়ম owner নিশ্চিত না করা পর্যন্ত কোডে বসানো হবে না (অংশ ১২)।
 
-এটা একটা **pure service**। ইনপুট: কর্মী, মাস, ওই মাসের হাজিরা/ছুটি/খাতার ডেটা, আর HR Settings-এর snapshot।
-আউটপুট: লাইনগুলোর তালিকা। এটা নিজে DB-তে কিছু লেখে না, তাই আলাদা করে unit test করা যায়।
-**টাকার হিসাব পয়সায় (integer) হবে।** float ব্যবহার করা যাবে না। DB-তে লেখার সময় টাকায় রূপান্তর হবে।
+### ৭.১ টাকা কষার মৌলিক নিয়ম (সব হিসাবে প্রযোজ্য)
 
-```txt
-১. মাসের শুরুতে যে Salary Structure কার্যকর ছিল, তার gross নেওয়া
-   (মাসের মাঝে বেতন বাড়লে: কার্যকর তারিখ থেকে দিনভিত্তিক ভাগ, salary_day_basis অনুযায়ী)
-২. মাসের মাঝে যোগ দিলে বা চলে গেলে: prorate_joiners_leavers চালু থাকলে আনুপাতিক বেতন
-৩. হাজিরা থেকে দিনের হিসাব: উপস্থিত / অনুপস্থিত / বেতনসহ ছুটি / বিনা বেতনে ছুটি / ছুটির দিন / সাপ্তাহিক ছুটি
-   (কোনো দিনের হাজিরা না থাকলে "এন্ট্রি নেই" ধরা হবে, অনুপস্থিত নয়। run তৈরির সময় এর সতর্কবার্তা দেখাবে)
-৪. আয়ের লাইন: salary [+ overtime, bonus, commission, arrears — টগল চালু থাকলে]
-৫. "আয় কমানো" কাটা: অনুমোদিত বিনা বেতনের ছুটি (gross ÷ salary_day_basis × দিন)
-   [+ অনুপস্থিতি — শুধু absent_deduction_enabled চালু থাকলে; এখন বন্ধ, সিদ্ধান্ত ২২]
-   [+ late, আগে বের হওয়া — টগল চালু থাকলে]
-৬. "আটকে রাখা" কাটা: TDS, PF (টগল চালু থাকলে)
-৭. "পাওনা আদায়" কাটা: অগ্রিমের কিস্তি, কর্মীর পক্ষে খরচ, স্টাফের কেনাকাটা, ভ্রমণের বাকি অগ্রিম
-   (মাসিক সীমা আর ৭.২-এর ক্রম মেনে)
-৮. হাতে দেওয়া adjustment লাইন (কারণ বাধ্যতামূলক; শুধু draft অবস্থায়, hr.payroll.prepare থাকলে)
-৯. net = earnings − deductions; net_rounding সেট থাকলে রাউন্ড করে পার্থক্য rounding_adjustment-এ রাখা
-```
+1. **float নিষেধ।** সব হিসাব হবে `Brick\Math\BigDecimal` দিয়ে। এই লাইব্রেরি Laravel-এর সাথে আগে থেকেই আছে।
+   রাউন্ডিং `HALF_UP`, অর্থাৎ ০.০০৫ হলে উপরে যাবে। DB-তে সংরক্ষণ হবে `decimal(14,2)`।
+2. **দৈনিক হার আগে রাউন্ড করে গুণ করা নিষেধ।** প্রতিটা লাইন কষা হবে এক সূত্রে: `round(বেতন × দিন ÷ ভিত্তি, 2)`।
+   - উদাহরণ E3: বেতন ২৫,০০০, ৩১ দিনের মাস, ৭ দিন বিনা বেতনে ছুটি।
+   - সঠিক: ২৫,০০০ × ৭ ÷ ৩১ = **৫,৬৪৫.১৬**
+   - ভুল: হার আগে রাউন্ড করলে ৮০৬.৪৫ × ৭ = ৫,৬৪৫.১৫
+   - একই ভুল হারে পুরো মাস হিসাব করলে ৮০৬.৪৫ × ৩১ = ২৪,৯৯৯.৯৫, অর্থাৎ পুরো বেতনের চেয়ে ৫ পয়সা কম।
+3. **একই ধরনের কাটা এক লাইনে।** যেমন মাসের সব বিনা বেতনের ছুটি একটা লাইনে, মোট দিন দিয়ে। তাহলে রাউন্ডিং একবারই হবে।
+   - উদাহরণ: বেতন ২০,০০০, ৩০ দিনের ভিত্তি, ২ দিন। এক লাইনে ১,৩৩৩.৩৩। দুই লাইনে ভাগ করলে ৬৬৬.৬৭ + ৬৬৬.৬৭ = ১,৩৩৩.৩৪।
+   - তবে বেতন মাসের মাঝে বদলালে প্রতিটা বেতনের অংশের জন্য আলাদা লাইন হবে।
+4. **লাইন রাউন্ড হয়ে সংরক্ষিত থাকে, আর মোট = লাইনগুলোর যোগফল।** payslip-এর যোগ তাই সবসময় মিলবে। মোট আলাদা করে কষা হবে না।
+5. **তারিখ বাংলাদেশ সময়ে** (`HrClock`, Asia/Dhaka)।
 
-যে নিয়মের সেটিং খালি, সেটা **বন্ধ** থাকে। কোনো নিয়মের ডিফল্ট মান বসানো হবে না।
+### ৭.২ মাসের প্রতিটা দিন কোন শ্রেণির
 
-### ৭.২ কাটার ক্রম আর net ঋণাত্মক হওয়া ঠেকানো — **প্রস্তাব, owner নিশ্চিত করবেন (D10)**
+payroll হিসাব শুরু হয় প্রতিটা কর্মীর মাসের প্রতিটা দিনকে একটা শ্রেণিতে ফেলে। একটা দিনে একাধিক জিনিস মিললে উপরের সারিটা আগে খাটবে।
 
-আগের প্ল্যানে বলা ছিল "net কখনো ঋণাত্মক হবে না, বাকিটা পরের মাসে যাবে"। কিন্তু **কোনটা আগে কাটা হবে আর কোনটা পিছিয়ে যাবে**, সেটা বলা ছিল না।
-প্রস্তাবিত ক্রম:
-
-| ক্রম | কাটা | কম পড়লে কী হবে |
+| ক্রম | শ্রেণি | কখন |
 |:---:|---|---|
-| ১ | "আয় কমানো" (বিনা বেতনে ছুটি, অনুপস্থিতি, late, আগে বের হওয়া) | এগুলো আয় কমায়, তাই সবসময় কাটা হবে। এগুলোতেই net শূন্যের নিচে গেলে net = ০ হবে, আর সতর্কবার্তা দেখাবে |
-| ২ | TDS, তারপর PF | আইনের পাওনা, তাই "পাওনা আদায়"-এর আগে কাটা হবে |
-| ৩ | অগ্রিমের কিস্তি | মাসিক সীমায় না কুলালে বাকিটা পরের মাসে |
-| ৪ | কর্মীর পক্ষে খরচ | একই |
-| ৫ | স্টাফের কেনাকাটা | একই |
-| ৬ | ভ্রমণের বাকি অগ্রিম | একই |
+| ১ | **চাকরিতে নেই** | যোগদানের আগের দিন, বা `exit_date`-এর পরের দিন |
+| ২ | **অনুমোদিত ছুটি** (বেতনসহ বা বিনা বেতনে; অর্ধদিন হলে ০.৫) | `leave_requests.status = approved`। ছুটির মাঝের সাপ্তাহিক বা সরকারি ছুটি গোনা হয় শুধু `count_non_working_days` চালু থাকলে, নইলে সেগুলো ৩ বা ৪ নম্বর সারিতে যায় |
+| ৩ | **সরকারি ছুটি** | `hr_holidays`, `is_paid = true` |
+| ৪ | **সাপ্তাহিক ছুটি** | `weekly_off_days` |
+| ৫ | **বাইরে ডিউটি** | অনুমোদিত ভ্রমণ (`work_mode = field`)। উপস্থিত হিসেবে গোনা হয় |
+| ৬ | **হাজিরা অনুযায়ী** | present, half_day, absent |
+| ৭ | **হাজিরা নেই** | কর্মদিবসে কোনো row নেই |
 
-"পাওনা আদায়" (৩–৬) কাটা হবে দুই সীমার মধ্যে যেটা ছোট, সেটা পর্যন্ত। প্রথম সীমা: `staff_dues_max_deduction_percent` × (আয় − "আয় কমানো")। দ্বিতীয় সীমা: বাকি net।
-যা পিছিয়ে যায়, সেটা খাতায় বকেয়া হিসেবেই থেকে যায়। পরের মাসে আপনা থেকে আবার কাটার চেষ্টা হয়।
+**"হাজিরা নেই" দিনের নিয়ম (নতুন, কঠোর):** এমন একটা দিন থাকলেও run **অনুমোদন করা যাবে না**।
+run তৈরি করা যাবে, কিন্তু কোন কর্মীর কোন দিন বাকি, তার তালিকা দেখাবে। সিস্টেম নিজে থেকে কোনো অনুমান করবে না।
+আগের প্ল্যানে "সতর্কবার্তা দিয়ে চলবে" লেখা ছিল। তাতে কেউ খেয়াল না করলে বেতন ভুল হতে পারত, তাই নিয়মটা কঠোর করা হলো।
 
-### ৭.৩ Payroll Run-এর ধাপ (state machine)
+### ৭.৩ ভিত্তি (B) — এক দিনের বেতন কত
 
+| `salary_day_basis` | B (ভাগ করার সংখ্যা) | কোন দিনগুলো "গোনা" হয় | এক দিনের বেতন |
+|---|---|---|---|
+| calendar_days | মাসের মোট দিন D (২৮–৩১) | সব দিন | বেতন ÷ D |
+| working_days | ওই মাসের কর্মদিবস W = D − সাপ্তাহিক ছুটি − সরকারি ছুটি (কোম্পানির সবার জন্য একই) | শুধু কর্মদিবস | বেতন ÷ W |
+| fixed_days | `fixed_days_count` F (যেমন ৩০) | সব দিন | বেতন ÷ F |
+
+উদাহরণ E1: বেতন ৩০,০০০, সেপ্টেম্বর ২০২৬, ২ দিন বিনা বেতনে ছুটি।
+
+| ভিত্তি | কাটা | হাতে |
+|---|---:|---:|
+| calendar (D = ৩০) | ২,০০০.০০ | ২৮,০০০.০০ |
+| working (W = ২৬) | ২,৩০৭.৬৯ | ২৭,৬৯২.৩১ |
+| fixed (F = ৩০) | ২,০০০.০০ | ২৮,০০০.০০ |
+
+> কোন ভিত্তিতে কর্মীর জন্য কত পার্থক্য হয়, owner এই টেবিল দেখে বেছে নেবেন (D12)।
+> working_days ভিত্তিতে সরকারি ছুটি বেশি এমন মাসে এক দিনের বেতন বেড়ে যায়, তাই কাটাও বেশি হয়।
+
+### ৭.৪ মাসের প্রাপ্য — যোগদান, চলে যাওয়া, মাঝপথে বেতন বদল
+
+**নিয়ম ক (সব ভিত্তিতে):** কর্মী পুরো মাস চাকরিতে থাকলে আর বেতন একটাই থাকলে মাসের প্রাপ্য = **ঠিক মোট বেতন**।
+৩১ দিন, ২৮ দিন বা fixed ৩০ — কোনো ক্ষেত্রেই এর এক পয়সাও কম বা বেশি হবে না।
+
+**নিয়ম খ — মাসের মাঝে বেতন বদল:** মাসটা বেতনের অংশে ভাগ হবে। প্রতিটা অংশের ওজন:
+- calendar আর fixed ভিত্তিতে: ক্যালেন্ডার দিন ÷ D।
+- working ভিত্তিতে: কর্মদিবস ÷ W।
+
+fixed ভিত্তিতেও ওজন হিসেবে D ব্যবহার হবে, যাতে ভাগগুলো যোগ করলে ঠিক পুরো মাস হয়। কিন্তু কাটার দৈনিক হার হবে বেতন ÷ F।
+- উদাহরণ: ১–১৫ সেপ্টেম্বর ৩০,০০০, ১৬ সেপ্টেম্বর থেকে ৩৩,০০০।
+  - calendar: ৩০,০০০ × ১৫/৩০ + ৩৩,০০০ × ১৫/৩০ = **৩১,৫০০.০০**।
+  - working: ১৩/২৬ + ১৩/২৬ ভাগে একই ফল, ৩১,৫০০.০০।
+
+**নিয়ম গ — মাসের মাঝে যোগদান বা চলে যাওয়া:**
+- calendar ভিত্তি: চাকরিতে থাকা দিন ÷ D।
+- working ভিত্তি: চাকরিতে থাকা কর্মদিবস ÷ W।
+  - উদাহরণ E2: ১৬ সেপ্টেম্বর যোগদান। চাকরিতে ১৫ দিন, তার মধ্যে কর্মদিবস ১৩।
+  - calendar হিসাবে ৩০,০০০ × ১৫/৩০ = ১৫,০০০.০০। working হিসাবে ৩০,০০০ × ১৩/২৬ = ১৫,০০০.০০।
+- fixed ভিত্তিতে ২৮ দিনের মাসে ফল দুই রকম হয়। **owner-কে একটা বাছতে হবে (D12):**
+
+  | উপায় | ফেব্রুয়ারি ২০২৭, ১৫ তারিখে যোগদান (চাকরিতে ১৪ দিন), বেতন ৩০,০০০ |
+  |---|---:|
+  | calendar ভিত্তি (তুলনার জন্য) | ১৫,০০০.০০ |
+  | fixed ৩০ — "না থাকা দিন বাদ": ৩০,০০০ − ১৪ × ১,০০০ | ১৬,০০০.০০ |
+  | fixed ৩০ — "থাকা দিন গুণ": ১৪ × ১,০০০ | ১৪,০০০.০০ |
+
+**নিয়ম ঘ — `prorate_joiners_leavers` টগল তুলে দেওয়ার প্রস্তাব:** টগল বন্ধ মানে ২৫ তারিখে যোগ দিলেও পুরো মাসের বেতন। এটা প্রায় নিশ্চিতভাবে ভুল ফল দেবে।
+তাই প্রস্তাব হলো টগলটা বাদ দেওয়া। যোগদান বা চলে যাওয়ার মাসে হিসাব সবসময় আনুপাতিক হবে, শুধু উপায়টা ভিত্তির ওপর নির্ভর করবে (D12)।
+
+**নিয়ম ঙ — নিচের সীমা:** সব "আয় কমানো" কাটা মিলিয়ে মাসের প্রাপ্যের বেশি হতে পারবে না, তাই প্রাপ্য কখনো ঋণাত্মক হবে না।
+আর কর্মী পুরো মাস চাকরিতে থেকেও একটা দিনও উপস্থিত না থাকলে, বা বেতনসহ ছুটিতে না থাকলে, প্রাপ্য হবে ০। এটা প্রস্তাব (D12)।
+কারণ: fixed ৩০ ভিত্তিতে ফেব্রুয়ারিতে ২০টা কর্মদিবস অনুপস্থিত থাকলেও শুধু সাপ্তাহিক ছুটির দিনগুলোর জন্য বেতন থেকে যেত।
+
+### ৭.৫ "আয় কমানো" কাটা
+
+| লাইন | সূত্র | নোট |
+|---|---|---|
+| `unpaid_leave` | round(বেতন × বিনা বেতনের ছুটির দিন ÷ B, 2) | ব্যালান্সের বেশি নেওয়া দিন বিনা বেতনে যায় (`allow_leave_beyond_balance`)। আবেদনটা তখন বেতনসহ আর বিনা বেতনের দিনে ভাগ হয়ে সংরক্ষিত থাকে (অংশ ৫.২) |
+| `unpaid_absence` | round(বেতন × অনুপস্থিত দিন ÷ B, 2) | শুধু `absent_deduction_enabled` চালু থাকলে (D1)। অনুমোদন ছাড়া অর্ধদিন মানে ০.৫ অনুপস্থিত, এটাও একই নিয়মে |
+| `late` | একক = ⌊late-এর সংখ্যা ÷ N⌋; কাটা = round(বেতন × একক ÷ B, 2) | N = `late_count_per_day_deduction`। ভাগের বাকি **পরের মাসে যায় না** (প্রস্তাব, D13)। যেমন N = ৩ আর ৭টা late হলে একক ২, বাকি ১টা বাদ |
+| `early_leave` | late-এর মতোই, নিজের N দিয়ে | late আর আগে বের হওয়া কখনো একসাথে গোনা হবে না |
+
+- কোন বেতন ধরা হবে: যে দিনের কাটা, সেই দিনে কার্যকর বেতন। late আর আগে বের হওয়ার একক নির্দিষ্ট দিনের নয়, তাই সেখানে মাসের শেষ দিনে কার্যকর বেতন ধরা হবে।
+- B হবে ৭.৩-এর টেবিল অনুযায়ী। working ভিত্তিতে শুধু কর্মদিবসের ছুটি বা অনুপস্থিতি গোনা হয়।
+
+### ৭.৬ আয় বাড়ানো লাইন
+
+| লাইন | সূত্র | নোট |
+|---|---|---|
+| `overtime` | gross_multiplier হলে: round(বেতন ÷ `overtime_hour_divisor` × মিনিট ÷ ৬০ × `overtime_rate_value`, 2)। per_hour_fixed হলে: round(হার × মিনিট ÷ ৬০, 2) | মিনিটকে কোন এককে রাউন্ড করা হবে, তা নতুন সেটিং `overtime_rounding_minutes` (খালি = ঠিক যত মিনিট)। **আইন:** শ্রম আইনে ওভারটাইমের হার basic বেতনের ওপর। আমাদের কাঠামোয় basic নেই (সিদ্ধান্ত ২), তাই হার কোন ভিত্তিতে হবে, তা হিসাবরক্ষক নিশ্চিত করবেন (D16) |
+| `bonus` | round(বোনাসের তারিখে কার্যকর বেতন × `bonus_percent_of_gross` ÷ ১০০, 2) | যোগ্যতা: বোনাসের তারিখে চাকরির মাস ≥ `bonus_min_service_months`। একই উৎসবের বোনাস একজন কর্মী দুইবার পাবেন না (`hr_bonus_events`-এ unique)। চাকরির মেয়াদ কম হলে আনুপাতিক বোনাস হবে কি না — D15 |
+| `commission` | Phase 3 | স্টাফের নিজের কেনাকাটা গোনা হবে না। ফেরত আসা অর্ডারের কমিশন উল্টানো হবে |
+| `arrears` | আগের মাসের বেতন পরে বাড়লে (O10): বাড়তি বেতন দিয়ে সেই মাস আবার কষা হবে, ওই মাসের সংরক্ষিত হাজিরা দিয়ে। পার্থক্যটাই এই লাইন | Phase 3। **আটকে রাখা বেতন এই লাইনে আসে না** (৭.১২) |
+| `adjustment_plus` / `adjustment_minus` | হাতে দেওয়া অঙ্ক | কারণ বাধ্যতামূলক। শুধু draft অবস্থায়, `hr.payroll.prepare` থাকলে |
+| `rounding` | net রাউন্ড করার পার্থক্য (৭.৯) | এটা বেতনের খরচের অংশ |
+
+### ৭.৭ "আটকে রাখা" কাটা — TDS, PF
+
+| লাইন | সূত্র | নোট |
+|---|---|---|
+| `tds` | `fixed_per_employee`: কর্মীর `tds_fixed_amount`। `percent`: round(প্রাপ্য × হার ÷ ১০০, 2) | বাংলাদেশের আয়কর ধাপে ধাপে বাড়ে (slab), তাই সমান শতাংশে সঠিক ফল আসে না। **সুপারিশ:** হিসাবরক্ষক বছরের কর হিসাব করে প্রতি কর্মীর মাসিক অঙ্ক বসাবেন (fixed_per_employee)। TDS হাতে-পাওয়া টাকার বেশি হলে যতটা পাওয়া যায় ততটাই কাটা হবে, বাকিটা পরের মাসে যাবে না, সতর্কবার্তা দেখাবে (প্রস্তাব, D16) |
+| `pf` (কর্মীর অংশ) | round(ভিত্তি × `pf_employee_percent` ÷ ১০০, 2) | ভিত্তি কী (মোট বেতন, নাকি অন্য কিছু), তা হিসাবরক্ষক নিশ্চিত করবেন (D16) |
+| PF (মালিকের অংশ) | round(ভিত্তি × `pf_employer_percent` ÷ ১০০, 2) | **আগের প্ল্যানে বাদ পড়েছিল।** এটা কর্মীর বেতন থেকে কাটা নয়। এটা কোম্পানির বাড়তি খরচ, আর সাথে PF তহবিলের কাছে দায়। payslip-এ তথ্য হিসেবে দেখায়, net-এ প্রভাব নেই। লাইনের ধরন `employer_contribution` |
+
+### ৭.৮ "পাওনা আদায়" — ক্রম, সীমা, পরের মাসে যাওয়া (প্রস্তাব, D10)
+
+1. **সীমা** = round(`staff_dues_max_deduction_percent` × (আয় − "আয় কমানো") ÷ ১০০, 2)। সেটিং খালি থাকলে কোনো শতাংশ-সীমা নেই।
+2. **হাতে থাকা** = আয় − "আয় কমানো" − "আটকে রাখা"।
+3. মোট আদায় = সীমা আর হাতে থাকার মধ্যে যেটা ছোট, তার বেশি হবে না।
+4. **ক্রম:** অগ্রিমের কিস্তি → কর্মীর পক্ষে খরচ → স্টাফের কেনাকাটা → ভ্রমণের বাকি অগ্রিম।
+   প্রতিটা ধরনের ভেতরে **সবচেয়ে পুরনোটা আগে** (FIFO)। কেনাকাটার ক্ষেত্রে এটা জরুরি, কারণ এই ক্রম অনুযায়ীই কোন অর্ডারের বকেয়া শোধ হলো, তা ঠিক হয় (অংশ ৮.৪)।
+5. **কিস্তি:** এক মাসে কাটা হবে কিস্তির অঙ্ক আর বাকি পাওনার মধ্যে যেটা ছোট। শেষ কিস্তি তাই কম হতে পারে।
+   কখনো পাওনার বেশি কাটা হবে না। সীমার কারণে কোনো মাসে কিস্তি না কাটলে পুরো সময়সূচি এক মাস পিছিয়ে যাবে।
+6. যা কাটা হলো না, সেটা খাতায় বকেয়া হিসেবে থেকে যায়। পরের মাসে আবার একই নিয়মে কাটার চেষ্টা হয়।
+7. **আপত্তি থাকা খরচ** (`disputed_at` আছে, মীমাংসা হয়নি) আদায়ের তালিকায় আসে না।
+8. **কোন বকেয়া ধরা হবে:** হিসাবের সময় খাতায় যে বাকি আছে, শুধু সেটা, আর শুধু `entry_date ≤ মাসের শেষ দিন` এমন এন্ট্রি।
+   approve-এর পরে ঢোকানো পুরনো তারিখের কেনাকাটা পরের মাসে ধরা পড়বে। payslip-এর "আগের বকেয়া"-তে সেটা দেখাবে।
+
+### ৭.৯ net আর রাউন্ডিং
+
+- net = আয় − "আয় কমানো" − "আটকে রাখা" − "পাওনা আদায়"। এটা কখনো ০-এর নিচে নামবে না (৭.৪ নিয়ম ঙ আর ৭.৮ নিশ্চিত করে)।
+- `net_rounding` সেট থাকলে net রাউন্ড হবে। পার্থক্যটা `rounding` লাইনে যাবে, যোগ বা বিয়োগ হিসেবে।
+- রাউন্ডিংয়ের পার্থক্য **বেতনের খরচের অংশ।** কারণ এটা আসলেই নগদে দেওয়া বা না-দেওয়া টাকা।
+
+### ৭.১০ একটা পুরো উদাহরণ (কোড দিয়ে যাচাই করা)
+
+কর্মী "ক"-এর তথ্য:
+- মোট বেতন ২০,০০০, calendar ভিত্তি, সেপ্টেম্বর (৩০ দিন)।
+- ১ দিন বিনা বেতনে ছুটি।
+- ৪টা late, N = ৩।
+- TDS fixed ৫০০।
+- বকেয়া আছে তিনটা: অগ্রিমের কিস্তি ২,০০০; কর্মীর পক্ষে খরচ ১,০০০; স্টাফের কেনাকাটা ৩,০০০।
+- কাটার সীমা ২৫%। `net_rounding` = nearest_1।
+
+| ধাপ | লাইন | অঙ্ক |
+|---|---|---:|
+| আয় | salary | ২০,০০০.০০ |
+| আয় কমানো | unpaid_leave (২০,০০০ × ১ ÷ ৩০) | − ৬৬৬.৬৭ |
+| আয় কমানো | late (⌊৪÷৩⌋ = ১ একক) | − ৬৬৬.৬৭ |
+| | **আয় − আয় কমানো** | **১৮,৬৬৬.৬৬** |
+| আটকে রাখা | tds | − ৫০০.০০ |
+| সীমা | ২৫% × ১৮,৬৬৬.৬৬ | ৪,৬৬৬.৬৭ |
+| পাওনা আদায় | advance_recovery | − ২,০০০.০০ |
+| পাওনা আদায় | staff_charge | − ১,০০০.০০ |
+| পাওনা আদায় | staff_purchase (৩,০০০-এর মধ্যে; ১,৩৩৩.৩৩ পরের মাসে যাবে) | − ১,৬৬৬.৬৭ |
+| | net (রাউন্ডের আগে) | ১৩,৪৯৯.৯৯ |
+| রাউন্ডিং | rounding | + ০.০১ |
+| | **হাতে পাবেন (net)** | **১৩,৫০০.০০** |
+
+হিসাবের বইয়ে এর ফল (অংশ ৮.৪ অনুযায়ী):
+- নগদ বের হবে ১৩,৫০০.০০।
+- নগদ না নড়িয়ে বসবে ৫,১৬৬.৬৭। এর মধ্যে TDS ৫০০ আর আদায় ৪,৬৬৬.৬৭।
+- বেতনের মোট খরচ = ১৩,৫০০.০০ + ৫,১৬৬.৬৭ = **১৮,৬৬৬.৬৭**। এটা আয় − "আয় কমানো" (১৮,৬৬৬.৬৬) আর রাউন্ডিং (০.০১)-এর যোগফলের সাথে মেলে।
+
+### ৭.১১ Payroll Run — ধরন, অবস্থা আর ক্রমের নিয়ম
+
+**run-এর ধরন (`run_type`)** — নতুন:
+
+| ধরন | কাজ |
+|---|---|
+| `regular` | মাসের নিয়মিত বেতন। প্রতি কোম্পানিতে প্রতি মাসে একটাই সক্রিয় (`active_period_key`) |
+| `supplementary` | একই মাসে বাদ পড়া কর্মী, অথবা চাকরি ছাড়ার চূড়ান্ত হিসাব (C4)। শুধু সেই কর্মীদের নিয়ে, যাঁদের ওই মাসের অন্য কোনো সক্রিয় run-এ item নেই |
+| `bonus` | উৎসব বোনাস আলাদা সময়ে দেওয়া হলে (যেমন ঈদের আগে)। শুধু bonus লাইন থাকবে। এতে পাওনা আদায় আর TDS হবে কি না — D15 |
+
+**এক কর্মীর এক মাসে একটাই বেতন:** `payroll_items`-এ `active_period_key` থাকবে (employee + বছর + মাস + regular/supplementary; বাতিল হলে খালি)।
+এতে একই কর্মী একই মাসে দুইবার বেতন পাবেন না। bonus run এই নিয়মের বাইরে।
+
+**অবস্থা:**
 ```txt
-draft ──(Recalculate: যতবার খুশি; settings_snapshot নতুন করে নেয়)──> draft
+draft ──Recalculate──> draft
 draft ──approve [hr.payroll.approve]──> approved
-        (সব item lock; খাতায় আদায়ের এন্ট্রি বসে; এরপর হাজিরা বা ছুটি বদলালে এই run-এ প্রভাব পড়বে না)
-approved ──pay [hr.payroll.pay + প্রতি মাধ্যমের Fund Source]──> (Voucher তৈরি) ──সব Voucher approved──> paid
+        শর্ত: "হাজিরা নেই" দিন শূন্য; আগের মাসের regular run approved বা তার পরের অবস্থায়;
+              allow_self_approval মানা; settings_snapshot জমা।
+        কাজ: খাতায় আদায়ের credit বসে (সংরক্ষণ — যাতে পরের মাসে একই বকেয়া আবার কাটা না হয়)।
+approved ──প্রথম payment batch──> partially_paid ──সব item paid (আটকানো বাদে)──> paid
 approved ──reopen [hr.payroll.approve, কারণ বাধ্যতামূলক]──> draft
-        (শুধু Voucher তৈরির আগে; খাতার আদায় উল্টো এন্ট্রিতে ফেরত যায়; audit log)
-draft/approved ──cancel──> cancelled
-        (Voucher তৈরি হয়ে গেলে cancel করা যাবে না; আগে Voucher-এর নিজস্ব cancel/reject নিয়ম মানতে হবে)
+        শর্ত: কোনো pending বা approved payment batch নেই (voided batch চলবে), আর পরের মাসের কোনো সক্রিয় run নেই।
+        কাজ: খাতার আদায় উল্টো এন্ট্রিতে ফেরত যায়।
+draft/approved ──cancel──> cancelled   (একই শর্ত: কোনো pending বা approved batch নেই)
 ```
 
-**Approve-এর পরে হাজিরা আটকানো:** কোনো মাসের run `approved` বা `paid` হলে সেই মাসের `attendance_records` আর `leave_requests` বদলানো যাবে না।
-বদলাতে হলে আগে run reopen করতে হবে।
+- **ক্রম:** অক্টোবরের run approve হবে না, যদি সেপ্টেম্বরের regular run তখনো draft থাকে।
+  কোম্পানিতে HR চালুর প্রথম মাসের জন্য এই নিয়ম খাটবে না।
+- **paid হওয়ার পর ভুল ধরা পড়লে:** paid run কখনো বদলানো হবে না। সংশোধন হবে পরের মাসের run-এ, `adjustment_plus` বা `adjustment_minus` লাইন দিয়ে।
+  লাইনে মূল run-এর নম্বর আর কারণ থাকবে।
+  বেশি দেওয়া টাকা খাতায় `overpayment` (debit) হয়ে পাওনা আদায়ের নিয়মে কাটা হবে। কম দেওয়া টাকা `adjustment_plus`।
 
-### ৭.৪ Pay ধাপে কী হয় (`App\Services\Hr\PayrollPaymentService`)
+### ৭.১২ টাকা দেওয়া — payment batch (আগের "প্রতি মাধ্যমে একটা Voucher" নিয়ম বদলানো হলো)
 
-পুরো কাজটা একটা DB transaction-এ হবে। শুরুতেই `PayrollRun::query()->lockForUpdate()` দিয়ে run আটকে নেওয়া হবে।
-এই প্যাটার্ন `GroupDepositCorrectionService`-এ আগে থেকেই আছে।
+**আগের নকশার সমস্যা:**
+- প্রতিটা মাধ্যমের পুরো টাকা একটাই Voucher-এ যেত।
+- বিদ্যমান `Expense` মডেল অ্যাকাউন্টে টাকা কম থাকলে খরচ বসাতে দেয় না ("would make the account balance negative")।
+  ফলে নগদে পুরো টাকা না থাকলে পুরো মাসের বেতন আটকে যেত।
+- আটকে রাখা বেতন (O13) পরে আলাদা করে দেওয়ার কোনো উপায় ছিল না।
 
-1. **দুইবার pay আটকানো:** run-এর status `approved` না হলে, অথবা `payroll_run_vouchers`-এ আগে থেকে row থাকলে, কাজ থেমে যাবে।
-   pivot-এ unique(payroll_run_id, payment_method) থাকায় দুটো একসাথে চাপ পড়লেও দ্বিতীয়টা ব্যর্থ হবে।
-2. প্রতিটা payment method (নগদ, ব্যাংক, মোবাইল ব্যাংকিং)-এর মোট net-এর জন্য বিদ্যমান `VoucherService::submit()` দিয়ে একটা Voucher তৈরি হবে।
-   Voucher-এর ঘর: type=`debit`, transaction_type=`business_expense`, `expense_category_id` = HR Settings-এর বেতনের category,
-   ওই মাধ্যমের `fund_source_id`, reference = payroll_number।
-   Voucher `pending` অবস্থায় তৈরি হয়ে বিদ্যমান verify/approve flow দিয়ে যাবে।
-   `voucher_mode = auto_approve` হলে সাথে সাথে verify আর approve হবে। তখন যিনি pay করছেন, তাঁর Voucher অনুমোদনের অধিকার থাকতে হবে।
-3. Voucher approve হলে বিদ্যমান `bookExpense()` Expense তৈরি করবে।
-4. শেষ Voucher approve হলে run `paid` হবে। এটা হবে Voucher-এর status বদলের observer বা listener দিয়ে।
-   Voucher reject বা cancel হলে run `approved`-এ থেকে যাবে, আর ওই মাধ্যমের pivot row উল্টো চিহ্নিত হবে, যাতে নতুন Voucher দেওয়া যায়।
-5. যে মাধ্যমের Fund Source সেট নেই, সেই মাধ্যমের কর্মী থাকলে pay শুরুই হবে না। পরিষ্কার বার্তা দেখাবে।
-
-> **নিয়ম (সিদ্ধান্ত ১১):** নগদ, ব্যাংক আর মোবাইল ব্যাংকিং — প্রতিটা মাধ্যমের কর্মীদের মোট টাকার জন্য আলাদা Voucher হবে,
-> যার যার Fund Source থেকে। কারণ প্রতিটা Fund Source-এর balance আলাদা।
+**নতুন নকশা — `payroll_payments` (batch):**
+- একটা batch = একটা run + একটা মাধ্যম + একটা অ্যাকাউন্ট + বাছাই করা কয়েকজন কর্মী (ডিফল্ট সবাই, আটকানোরা বাদে)।
+- একটা run-এ যত খুশি batch করা যায়। নগদ কম থাকলে আজ কয়েকজন, কাল বাকিরা।
+- প্রতিটা item একটাই সক্রিয় batch-এ থাকতে পারে (`payroll_items.payroll_payment_id`)।
+  batch তৈরির সময় `lockForUpdate` দিয়ে item-গুলো আটকে এই ঘর বসানো হয়। তাই একই কর্মীকে দুইবার টাকা দেওয়া অসম্ভব।
+- batch-এর Voucher reject বা cancel হলে batch বাতিল হয়, item-গুলো আবার খালি হয়ে যায়, আর নতুন batch-এ দেওয়া যায়।
+  এটা শুধু Voucher approve হওয়ার আগে সম্ভব। কোডে approved Voucher বাতিলের কোনো পথ নেই (অংশ ১০, তথ্য ২১)।
+  তাই approve-এর পরে ভুল ধরা পড়লে সংশোধন হবে শুধু পরের মাসের adjustment দিয়ে (৭.১১)।
+- **আটকে রাখা বেতন (O13):** item-এ `is_held` থাকলে batch-এ ঢোকে না। ছাড়ার পর পরের কোনো batch-এ যায়, **একই run-এর মধ্যে।**
+  তাই `arrears` লাইন বা নতুন খরচ লাগে না, আর খরচ দুইবার বসার ঝুঁকিও নেই।
+- batch approve হলে কী কী হিসাবে বসে, তা অংশ ৮.৪-এ।
 
 ---
 
-## ৮. টাকার হিসাবের নিয়ম ও ফাঁদ
+## ৮. ফাইন্যান্সের সাথে সংযোগ — প্রতিটা ঘটনার হিসাব
 
-### ৮.১ কোন জিনিস কোন Voucher ধরনে
+### ৮.১ বিদ্যমান ফাইন্যান্স সিস্টেম কীভাবে চলে (কোড থেকে যাচাই করা)
 
-| ঘটনা | Voucher | Expense বসে? | কর্মীর খাতা |
-|---|---|:---:|---|
-| বেতন প্রদান (net) | debit, `business_expense` | হ্যাঁ (বেতন) | — |
-| বেতনের অগ্রিম দেওয়া | debit, `employee_advance` (নতুন) | না | `advance_given` (debit) |
-| ভ্রমণের অগ্রিম দেওয়া | debit, `employee_advance` | না | `trip_advance_given` (debit) |
-| ভ্রমণের খরচ ফেরত (অগ্রিমের বাইরে) | debit, `business_expense` (প্রতি খরচের ধরনে একটা) | হ্যাঁ | — |
-| কর্মীর পক্ষে খরচ — অফিসের অংশ | debit, `business_expense` | হ্যাঁ | — |
-| কর্মীর পক্ষে খরচ — কর্মীর অংশ | debit, `employee_advance` | না | `charge_on_behalf` (debit) |
-| কর্মী নগদে বকেয়া ফেরত দিলেন | credit, `employee_advance` (ফেরত) | না | `cash_repaid` (credit) |
-| স্টাফের কেনাকাটা | কোনো Voucher নয় (বিক্রয় অর্ডারের হিসাবেই থাকে) | না | `purchase` (debit) |
-| বেতন থেকে আদায় | আলাদা Voucher নয় (নিচে ফাঁদ ১) | — | `*_recovered` (credit) |
+| বিষয় | কোডে যা আছে |
+|---|---|
+| টাকার অ্যাকাউন্ট | `Account`: নগদ, ব্যাংক, মোবাইল ব্যাংকিং (হাতে বানানো)। Inventory, Customer Due আর Shipment হলো সিস্টেমের হিসাব-অ্যাকাউন্ট। balance = opening + ledger-এর ঢোকা − বের হওয়া (`syncCurrentBalance`) |
+| ledger | `TransactionLedger`: প্রতিটা row একটা অ্যাকাউন্টে টাকা ঢোকা (`in`) বা বের হওয়া (`out`) |
+| খরচ | `Expense`। **সংরক্ষণ হলেই নিজে থেকে ওই অ্যাকাউন্টে `out` ledger বসায়** (`syncLedger`)। অ্যাকাউন্টের balance ঋণাত্মক হলে সংরক্ষণ আটকায়। মুছলে ledger-ও মুছে যায় |
+| Voucher | approve হলে `applyAccountingEffect()` চলে। `business_expense` হলে একটা Expense (একটা category, তারিখ = approve-এর দিন)। কিছু ধরনে শুধু ledger (`owner_withdrawal`, `refund`, `other`, ...)। অচেনা ধরনে কিছুই বসে না |
+| অর্ডারের টাকা | `OrderPayment`: অ্যাকাউন্ট দিলে ওই অ্যাকাউন্টে `in` ledger বসায়, আর অর্ডারের `due_amount` কমায়। অ্যাকাউন্ট না দিলে শুধু বকেয়া কমায়, কোনো ledger বসে না। নগদহীন টাকা নেওয়ার নজির আগে থেকে আছে: reseller balance (`METHOD_RESELLER_BALANCE`) |
+| লাভ-ক্ষতি | বিক্রি − খরচ মূল্য, আর খরচ আসে `Expense` টেবিল থেকে, `expense_date` অনুযায়ী (`ReportService`) |
+| বিনিয়োগকারীর লাভ | `ProfitShareReportService` চলে হাতে দেওয়া local খরচের ঘর থেকে। `Expense` টেবিল থেকে নিজে থেকে কিছু নেয় না |
 
-### ৮.২ রাউন্ডিং
+**এর ফল:** এই সিস্টেম **নগদভিত্তিক।** এখানে একটা খরচ বসা মানেই কোনো অ্যাকাউন্ট থেকে টাকা কমা।
+অ্যাকাউন্ট থেকে টাকা না কমিয়ে খরচ বসানোর কোনো উপায় এখন নেই।
 
-- সব হিসাব পয়সায় হবে। প্রতিটা লাইন আলাদাভাবে দুই দশমিকে রাউন্ড হবে (half-up), তারপর যোগ হবে।
-  এতে payslip-এর লাইনগুলোর যোগফল সবসময় মোটের সাথে মিলবে।
-- `net_rounding` সেট থাকলে শুধু net রাউন্ড হবে, আর পার্থক্যটা `rounding_adjustment`-এ থাকবে। খালি থাকলে কোনো রাউন্ড হবে না।
+### ৮.২ আগের প্রস্তাবের ভুল (প্রথম পুনর্বিন্যাসের `expense_reclass`)
 
-### ৮.৩ হিসাবের তিনটা ফাঁদ (২০২৬-১২-১৮-এ ধরা পড়েছে) — **হিসাবরক্ষকের সাথে ঠিক করতে হবে (D11)**
+আগের সংস্করণে বলা হয়েছিল, নতুন Voucher ধরন `expense_reclass` "Expense বানাবে, কিন্তু কোনো অ্যাকাউন্টের balance কমাবে না"।
+**বর্তমান কোডে এটা সম্ভব নয়।** Expense তৈরি হলেই `syncLedger()` অ্যাকাউন্ট থেকে টাকা কমায়।
+এটা করতে হলে বিদ্যমান Expense মডেলে "নগদহীন খরচ" নামে নতুন জিনিস আনতে হতো। তাতে সব রিপোর্ট, Trash আর restore-এর নিয়ম নড়ে যেত।
+তাই প্রস্তাবটা বাতিল করা হলো। নিচের সমাধান বিদ্যমান নিয়ম না বদলেই কাজ করে।
 
-**ফাঁদ ১ — বেতনের খরচ কম দেখানো।** বিদ্যমান `bookExpense()` Voucher-এর পুরো অঙ্ককে Expense বানায়।
-বেতনের Voucher-এর অঙ্ক = net। কিন্তু net থেকে অগ্রিম, কেনাকাটা, TDS আর PF কাটা গেছে।
+### ৮.৩ সমাধান: "নগদ-নিরপেক্ষ জোড়া এন্ট্রি" — নতুন Voucher ধরন `hr_noncash_settlement`
 
-উদাহরণ: gross ২০,০০০। অগ্রিমের কিস্তি ২,০০০। net ১৮,০০০।
-- বেতনের খরচ বসবে ১৮,০০০, অথচ আসল খরচ ২০,০০০।
-- অগ্রিমের ২,০০০ আগেই নগদ থেকে বেরিয়েছে, কিন্তু কখনো খরচে রূপান্তর হবে না।
+যে টাকা নগদে আসে না বা যায় না, অথচ হিসাবে বসাতে হবে (যেমন বেতন থেকে অগ্রিম আদায়), তার জন্য **একই অ্যাকাউন্টে একই অঙ্কের এক জোড়া এন্ট্রি:**
+- **ঢোকা (`in`):** পাওনা বা দায়ের নিষ্পত্তি। যেমন অগ্রিম আদায়, অর্ডারের বকেয়া শোধ (`OrderPayment`), TDS আটকে রাখা।
+- **বের হওয়া (`out`):** সেই অঙ্কের `Expense`, ঠিক category-তে।
 
-ফলে কোম্পানির খরচ চিরকাল ২,০০০ কম দেখাবে। TDS আর PF-এর ক্ষেত্রেও একই সমস্যা, বাড়তি একটা জিনিসসহ: ওই টাকা সরকার বা তহবিলের পাওনা, আর সেটা কোথাও দায় হিসেবে বসছে না।
+দুটো মিলিয়ে অ্যাকাউন্টের balance বদলায় না, কিন্তু খরচ ঠিক অঙ্কে বসে, আর পাওনা বা দায় ঠিকমতো নিষ্পত্তি হয়।
+হিসাবরক্ষণে এটাকে বলে gross-up বা contra entry।
 
-- **সঠিক নিয়ম:** বেতনের খরচ = আয় − "আয় কমানো" কাটা। নগদ বের হয় শুধু net।
-  পার্থক্যটা ("আটকে রাখা" আর "পাওনা আদায়") নগদ না নড়িয়ে খরচে বসাতে হবে, আর সাথে সাথে কর্মীর পাওনা বা সরকারের দায়ের সাথে মেলাতে হবে।
-- **Phase 1-এ এই সমস্যা নেই:** Phase 1-এ শুধু "আয় কমানো" কাটা থাকে। তাই সেখানে net আর খরচ সমান।
-  **ধাপ ২.১-এর কোড শুরুর আগে এটা ঠিক করতেই হবে।** এটা আটকানোর শর্ত।
+- এই জোড়া সবসময় একটা Voucher-এর মাধ্যমে বসবে। নতুন transaction_type `hr_noncash_settlement`, আর তার নিজের `applyAccountingEffect()` শাখা থাকবে।
+  এতে মূল নীতি ১ ("সব টাকার কাজ Voucher দিয়ে") ঠিক থাকে, আর অনুমোদনের ইতিহাসও থাকে।
+- শাখাটা আগে সব `in` বসাবে, তারপর `out`। তাই Expense-এর "balance ঋণাত্মক" যাচাই কখনো আটকাবে না।
+- এই Voucher-এর রসিদে বড় করে লেখা থাকবে **"নগদ লেনদেন নেই"**। share বা "টাকা দিন" action এতে থাকবে না,
+  যাতে কেউ ভুল করে এই অঙ্ক নগদে দিয়ে না ফেলেন।
+- এর ledger row-এর `type` হবে `hr_noncash`, আর অ্যাকাউন্টের রিপোর্টে এগুলো আলাদা ফিল্টারে দেখা যাবে।
+- `NON_EXPENSE_TRANSACTION_TYPES`-এ যোগ হবে না, কারণ এর একটা অংশ আসলেই খরচ।
+- **জোড়া কোন অ্যাকাউন্টে বসবে (প্রস্তাব, D11):** একটা আলাদা সমন্বয় অ্যাকাউন্ট C (`hr_noncash_account_id`)। যেমন "বেতন সমন্বয় (নগদহীন)", opening ০।
+  - কারণ: জোড়াটা নগদ বা ব্যাংকের অ্যাকাউন্টে বসলে ব্যাংক স্টেটমেন্টের সাথে মেলানোর সময় এমন in/out দেখাবে, যা ব্যাংকে কখনো ঘটেনি।
+    অ্যাকাউন্টের ড্রিলডাউন আর ledger রিপোর্টেও এগুলো আসল লেনদেনের সাথে মিশে যাবে।
+  - C-র balance সবসময় ০ থাকে। তাই কেউ ভুল করে C থেকে খরচ বসাতে চাইলে Expense-এর "balance ঋণাত্মক" যাচাই আটকাবে।
+  - C অন্য ফর্মের অ্যাকাউন্ট বাছাইয়ে দেখাবে না (Account-এ নতুন চিহ্ন `is_hr_clearing`, ধাপ ২.০)।
+  - কোন অ্যাকাউন্টে জোড়া বসে, তাতে মোট নগদ বা মোট খরচ বদলায় না, কারণ জোড়ার মোট প্রভাব ০। পার্থক্য শুধু রিপোর্ট পরিষ্কার থাকা।
 
-**ফাঁদ ২ — নগদ দুইবার কমা।** `employee_advance` Voucher-এ নগদ একবার বের হয় (`bookAccountLedger(..., 'out')`)।
-পরে সেই টাকা অফিসের খরচ বলে ঠিক হলে কেউ আরেকটা `business_expense` Voucher দিলে নগদ আবার কমবে।
-এটা ঘটতে পারে তিন জায়গায়: "আগে টাকা, পরে সিদ্ধান্ত"-এর খরচ, ভ্রমণের অগ্রিম থেকে করা খরচ, আর ফাঁদ ১।
+**এক জায়গায় সব ব্যবহার:** একই ধরন পাঁচ ধরনের কাজে লাগবে —
+- বেতন থেকে আদায় আর TDS/PF আটকে রাখা
+- মালিকের PF অংশ
+- "আগে টাকা, পরে সিদ্ধান্ত"-এর খরচ অফিসের ওপর ধরা
+- ভ্রমণের অগ্রিম থেকে করা খরচ
+- কর্মীর বকেয়া মওকুফ (write-off)
 
-**তিন ফাঁদের একটাই সমাধান: একটা "নগদ ছাড়া খরচ" (non-cash expense posting) পদ্ধতি।** দুটো পথ আছে:
-- (ক) নতুন Voucher transaction_type `expense_reclass`। এটা Expense বানাবে, কিন্তু কোনো Fund Source বা Account-এর balance কমাবে না।
-  verify আর approve বিদ্যমান flow-তেই হবে, তাই অনুমোদন আর audit বিদ্যমান ব্যবস্থাতেই থাকবে। **সুপারিশ এটা।**
-- (খ) HR service সরাসরি Expense তৈরি করবে। এটা মূল নীতি ১ ("শুধু Voucher দিয়ে") ভাঙে, তাই সুপারিশ নয়।
+### ৮.৪ প্রতিটা ঘটনার এন্ট্রি (A = যে অ্যাকাউন্ট দিয়ে নগদ যায়; C = নগদহীন জোড়ার সমন্বয় অ্যাকাউন্ট, ৮.৩)
 
-TDS আর PF-এর দায় কোথায় বসবে (আলাদা Account, নাকি শুধু রিপোর্ট), সেটাও হিসাবরক্ষক বলবেন।
-ততদিন TDS/PF-এর টগল চালু করা যাবে না।
+| # | ঘটনা | Voucher | অ্যাকাউন্টে | Expense | কর্মীর খাতা | অন্য |
+|---|---|---|---|---|---|---|
+| ১ | বেতনের batch (net N) | debit `business_expense`, N, category বেতন | A: out N | N (বেতন) | — | batch → paid |
+| ২ | ওই batch-এর নগদহীন অংশ: আটকে রাখা T + আদায় R + মালিকের PF P | `hr_noncash_settlement`, T + R + P। batch-এর Voucher approve হলে **সাথে সাথে, একই DB transaction-এ** তৈরি ও approve হয়, অনুমোদনকারী একই ব্যক্তি। এই অংশ ব্যর্থ হলে বেতনের Voucher-এর approve-ও ফেরত যায় | C: in — প্রতিটা আদায় আলাদা row (অগ্রিম, খরচ, ভ্রমণ, কেনাকাটা) + আটকে রাখা T (TDS ও কর্মীর PF) + মালিকের PF P; তারপর out — Expense। কেনাকাটার অর্ডারে সাথে অ্যাকাউন্টহীন `OrderPayment` (FIFO, নিচের নোট) | T + R → বেতন; P → "PF (মালিকের অংশ)" category | approve-এর সময় আগেই credit বসানো আছে (৭.১১) | সরকার/তহবিলের দায় বাড়ে T + PF |
+| ৩ | বেতনের অগ্রিম দেওয়া | debit `employee_advance` (নতুন) | A: out | না | `advance_given` debit | approve-এর আগে balance যাচাই (নিচে নোট) |
+| ৪ | কর্মী নগদে বকেয়া ফেরত দিলেন | credit `employee_advance` (verify → approve) | A: in | না | `cash_repaid` credit | — |
+| ৫ | কর্মীর পক্ষে খরচ, অফিস বহন করবে (আগে সিদ্ধান্ত) | debit `business_expense` | A: out | হ্যাঁ, বাছাই করা category | — | — |
+| ৬ | কর্মীর পক্ষে খরচ, কর্মী বহন করবেন (আগে সিদ্ধান্ত) | debit `employee_advance` | A: out | না | `charge_on_behalf` debit | — |
+| ৭ | আগে টাকা দেওয়া হয়েছিল, পরে অফিস বহনের সিদ্ধান্ত | `hr_noncash_settlement` (মানুষ অনুমোদন দেবেন) | C: in (পাওনা নিষ্পত্তি) + out | হ্যাঁ | `charge_reversed` credit | — |
+| ৮ | ভ্রমণের অগ্রিম | debit `employee_advance` | A: out | না | `trip_advance_given` debit | — |
+| ৯ | ভ্রমণ মিটানো: অনুমোদিত খরচ E, অগ্রিম A₀ | min(E, A₀): প্রতিটা খরচের ধরনে `hr_noncash_settlement`; E > A₀ হলে বাকিটা প্রতিটা ধরনে debit `business_expense` | নগদহীন অংশে C: in + out; বাড়তি অংশে A: out | E, ধরন অনুযায়ী | `trip_advance_settled` credit, min(E, A₀) | A₀ > E হলে বাকিটা পাওনা থাকে (#৪ বা বেতন থেকে আদায়) |
+| ১০ | স্টাফের কেনাকাটা | কোনো Voucher নয়, অর্ডারের নিজস্ব হিসাব | — | — | `purchase` debit | অর্ডার: বিক্রি আর মজুদ স্বাভাবিক নিয়মে, `due_amount` থাকে |
+| ১১ | বেতন থেকে কেনাকাটা আদায় | #২-এর অংশ | C: in (Voucher-এর নিজের ledger row) | #২-এর অংশ | (আগেই credit) | অর্ডারে অ্যাকাউন্টহীন `OrderPayment` (method `payroll_deduction`), `due_amount` কমে |
+| ১২ | স্টাফের অর্ডার ফেরত বা বাতিল | — | — | — | `purchase_reversed` credit | আদায়ের আগে হলে বকেয়া কমে। আদায়ের পরে হলে ফেরতের টাকা বিদ্যমান অর্ডার-refund flow দিয়ে যাবে (refund Voucher), আর খাতায় `refund_paid` debit বসবে। একটাই পথ, বেতনের মধ্যে নয় (প্রস্তাব) |
+| ১৩ | কর্মীর বকেয়া মওকুফ (চলে যাওয়ার পর আদায় অসম্ভব) | `hr_noncash_settlement`, মানুষ অনুমোদন দেবেন, `hr.dues.writeoff` লাগবে | C: in + out | হ্যাঁ, "কর্মীর বকেয়া মওকুফ" category | `written_off` credit | — |
+| ১৪ | TDS/PF সরকার বা তহবিলে জমা | debit `hr_statutory_remittance` (নতুন) | A: out | **না** (খরচ আগেই #১, #২-এ বসেছে) | — | দায় কমে। `hr_statutory_payments` টেবিলে মাস আর ধরন |
+| ১৫ | বোনাস run-এর batch | #১-এর মতো, category `bonus_expense_category_id` (খালি থাকলে বেতনের category) | A: out | হ্যাঁ | — | — |
 
-**ফাঁদ ৩ — খরচের ধরন একটাই।** `bookExpense()` একটা Voucher থেকে একটাই Expense বানায়, একটাই category দিয়ে।
-ভ্রমণের মিটানো বা ভাগ করা খরচে একাধিক ধরন থাকলে প্রতিটা ধরনের জন্য আলাদা Voucher লাগবে। প্ল্যানে এটা ধরে নেওয়া হয়েছে।
+> **নোট — ledger-only Voucher-এ balance যাচাই:** `bookAccountLedger()` (যেমন `owner_withdrawal` বা `other`) অ্যাকাউন্টের balance ঋণাত্মক হলেও আটকায় না।
+> শুধু `Expense` আটকায়। নতুন `employee_advance` আর `hr_statutory_remittance` শাখায় `projectedBalanceAfterOutflow()` দিয়ে যাচাই যোগ হবে।
+> বিদ্যমান ধরনগুলোর এই ফাঁক HR-এর বাইরের বিষয়, আলাদা কাজ হিসেবে owner-কে জানানো হলো।
+>
+> **নোট — কেনাকাটার আদায়ে `OrderPayment`-এ অ্যাকাউন্ট দেওয়া হবে না কেন:** কোডে দুটো বাধা আছে।
+> - `OrderPayment`-এ অ্যাকাউন্ট দিলে method নিজে থেকে অ্যাকাউন্টের ধরন (নগদ বা ব্যাংক) হয়ে যায়। তাতে অর্ডারে লেখা থাকত "নগদে শোধ", যা সত্য নয়।
+> - অর্ডার স্থায়ীভাবে মুছলে (`forceDeleting`) কোড `OrderPayment`-এর ledger মুছে দেয়, কিন্তু Voucher-এর Expense থেকে যায়। তাতে অ্যাকাউন্টে টাকা কম দেখাত।
+>
+> তাই `OrderPayment` বসবে অ্যাকাউন্ট ছাড়া, নতুন method `payroll_deduction` দিয়ে। এটা reseller balance-এর বিদ্যমান নজিরের মতো, শুধু অর্ডারের বকেয়া কমায়।
+> জোড়ার `in` row বসাবে Voucher নিজে, আর সেটা Voucher-এর মতোই সুরক্ষিত (৮.৭)।
+> এমন `OrderPayment` হাতে সম্পাদনা বা মোছা যাবে না (`payroll_item_line_id` থাকলে আটকানো)।
+
+### ৮.৫ মেলানোর নিয়ম (invariants) — টেস্টে আর একটা রিপোর্টে প্রতিদিন যাচাই
+
+1. **প্রতিটা batch:** বেতন Voucher (N) + নগদহীন Voucher (T + R + P) = Σ(আয় − "আয় কমানো" + rounding) + ΣP, ওই batch-এর item-গুলোর।
+2. **নগদহীন Voucher:** ঢোকার যোগফল = বের হওয়ার যোগফল। অ্যাকাউন্টের balance-এ মোট প্রভাব ০।
+3. **অ্যাকাউন্ট A-তে batch-এর মোট প্রভাব:** − N। **C-র balance সবসময় ০।**
+4. **একটা run-এর বেতনের মোট খরচ** (বেতন category-তে বসা Expense, যে তারিখেই বসুক) = ওই run-এর সব paid item-এর Σ(আয় − "আয় কমানো" + rounding)।
+   মালিকের PF আলাদা category-তে। মাস ধরে নয়, run ধরে মেলানো হবে, কারণ Expense-এর তারিখ টাকা দেওয়ার দিন (৮.৬)।
+5. **কর্মীর খাতা:** বকেয়া = Σdebit − Σcredit ≥ ০। ঋণাত্মক শুধু #১২-এর অবস্থায় সাময়িকভাবে হতে পারে, আর তখন রিপোর্টে লাল চিহ্ন দেখাবে।
+6. **স্টাফের অর্ডার:** খাতায় সেই অর্ডারের বকেয়া + "approve হয়েছে কিন্তু এখনো টাকা দেওয়া হয়নি" এমন item-এ ওই অর্ডারের আদায় = অর্ডারের `due_amount`।
+   (খাতায় আদায় বসে run approve-এর সময়, আর `OrderPayment` বসে টাকা দেওয়ার সময়। মাঝের সময়টুকু এই নিয়মে ধরা আছে।)
+7. **দায়:** TDS/PF দায় = Σ আটকে রাখা − Σ জমা ≥ ০।
+8. **নগদহীন অংশের সমান:** প্রতিটা paid item-এর আটকে রাখা + আদায় = ওই item-এর জন্য নগদহীন Voucher-এ বসা in।
+
+**approve আর টাকা দেওয়ার মাঝের সময় (নতুন নিয়ম):**
+- run approve হলে খাতায় আদায় বসে, কিন্তু Expense আর `OrderPayment` বসে টাকা দেওয়ার সময়। এই ফাঁকে কিছু বদলালে হিসাব ভাঙবে। তাই:
+- যে স্টাফ-অর্ডারের আদায় এমন কোনো item-এ আছে, যেটা approved কিন্তু paid নয়, সেই অর্ডার বাতিল, ফেরত বা সম্পাদনা করা যাবে না।
+  বার্তা দেখাবে: "আগে payroll run reopen করুন, অথবা বেতন দেওয়া পর্যন্ত অপেক্ষা করুন"।
+- একইভাবে ওই আদায়ের অগ্রিম বা খরচ সম্পাদনা বা মওকুফ করা যাবে না।
+- আটকে রাখা (`is_held`) item কর্মী চাকরি ছাড়ার পরেও আটকে থাকতে পারবে না। চূড়ান্ত হিসাব (ধাপ ২.৫) approve-এর আগে আগের সব আটকানো item ছাড়তে আর দিতে হবে।
+  নইলে খাতায় আদায় দেখাবে, অথচ খরচ আর অর্ডারের শোধ কখনো বসবে না।
+
+`App\Services\Hr\PayrollReconciliation` এই নিয়মগুলো যাচাই করবে। কোনো নিয়ম না মিললে Super Admin-কে Deploy Error Logs-এ জানাবে, যেভাবে প্রজেক্টের error isolation নিয়মে বলা আছে।
+
+### ৮.৬ খরচ কোন মাসে বসে
+
+- বিদ্যমান সিস্টেমে Expense-এর তারিখ = Voucher approve-এর দিন (`bookExpense()` → `now()`)।
+  তাই সেপ্টেম্বরের বেতন ৫ অক্টোবর দিলে লাভ-ক্ষতির হিসাবে সেটা **অক্টোবরের খরচ** হিসেবে দেখাবে। পুরো সিস্টেম এভাবেই নগদভিত্তিক চলে।
+- **প্রস্তাব (D14):** এই নিয়ম বদলানো হবে না, কারণ বিদ্যমান সব রিপোর্ট এর ওপর দাঁড়িয়ে। HR রিপোর্টে আলাদা একটা "বেতনের খরচ — কোন মাসের কাজ" (accrual) দৃশ্য থাকবে।
+  owner চাইলে পরে বেতনের Voucher-এর Expense তারিখ মাসের শেষ দিন করা যায়, কিন্তু সেটা `VoucherService` বদলানো, আলাদা সিদ্ধান্ত।
+- **সময়ের ফাঁদ:** অ্যাপ UTC-তে চলে। তাই বাংলাদেশ সময় রাত ১২টা থেকে সকাল ৬টার মধ্যে approve করলে Expense-এর তারিখ আগের দিনের পড়ে।
+  মাসের ১ তারিখ ভোরে approve করলে খরচ আগের মাসে পড়বে। এটা পুরো অ্যাপের বিষয়, HR-এর জন্য রিপোর্টে নোট থাকবে।
+
+### ৮.৭ payroll-এর টাকার রেকর্ড বদলানো বা মোছা আটকানো
+
+বর্তমান কোডে তিনটা ফাঁক আছে:
+- `ExpenseResource`-এ যাঁর মুছে ফেলার অধিকার আছে, তিনি Expense সম্পাদনা বা Trash করতে পারেন।
+- Expense মুছলে তার ledger-ও মুছে যায়।
+- `VoucherService::update()` Voucher-এর অবস্থা যাচাই করে না।
+
+ফলে কেউ বেতনের Expense মুছলে অ্যাকাউন্টে টাকা ফেরত দেখাবে, অথচ কর্মী টাকা পেয়ে গেছেন। এটা আটকাতে:
+- HR-এর তৈরি Voucher আর তার Expense `LinkedRecordsGuard::LINKS`-এ যুক্ত হবে। এগুলো সম্পাদনা, Trash বা মোছা যাবে না।
+- Voucher-এর Edit action HR-এর Voucher-এ লুকানো থাকবে। server-side-এও আটকানো হবে।
+- সংশোধন হবে শুধু ৭.১১-এর পথে (পরের মাসের adjustment)।
+
+### ৮.৮ সরকার আর তহবিলের দায় (TDS, PF)
+
+- আটকে রাখা TDS আর PF কোম্পানির টাকা নয়, অন্যের পাওনা। তাই HR-এ একটা "দায়" রিপোর্ট থাকবে: ধরন × মাস অনুযায়ী আটকে রাখা, জমা দেওয়া আর বাকি।
+- জমার Voucher (`hr_statutory_remittance`) খরচ নয়। খরচ আগেই বেতনের সাথে বসেছে।
+- **PF তহবিলের ধরন (D16):**
+  - বাইরের কোনো স্বীকৃত তহবিলে জমা হলে উপরের নিয়মই খাটবে।
+  - কোম্পানি নিজে তহবিল রাখলে টাকাটা কর্মীদের কাছে দীর্ঘমেয়াদি দায়, চাকরি ছাড়ার সময় ফেরত দিতে হয়। তখন চূড়ান্ত হিসাবে (C4) একটা `pf_refund` লাইন লাগবে।
+  - হিসাবরক্ষক ঠিক না করা পর্যন্ত PF-এর টগল চালু করা যাবে না।
+
+### ৮.৯ বিনিয়োগকারীর লাভের হিসাব
+
+বিনিয়োগকারীদের লাভের হিসাব হাতে দেওয়া local খরচ থেকে হয়, `Expense` টেবিল থেকে নয়। তাই HR-এর বেতনের খরচ নিজে থেকে বিনিয়োগকারীর লাভ কমাবে না।
+কোনো প্রকল্পে কর্মীর বেতন ধরতে হলে সেটা আগের মতোই প্রকল্পের রিপোর্টে হাতে বসাতে হবে।
+এটা ইচ্ছাকৃত। এতে বিনিয়োগের হিসাব নিজে থেকে বদলাবে না।
 
 ---
 
@@ -764,6 +1047,8 @@ hr.trips.approve           — ভ্রমণ অনুরোধ ও খরচ 
 hr.trips.pay               — ভ্রমণের অগ্রিম ও খরচ মিটানো (Voucher তৈরি)
 hr.staff_sales             — বিক্রয়ের ফর্মে "স্টাফ" ক্রেতা বাছাই
 hr.ledger.view             — স্টাফের হিসাবের খাতা দেখা
+hr.dues.writeoff           — কর্মীর বকেয়া মওকুফ (৮.৪ #১৩; নিজের নামের বকেয়ায় নিষেধ)
+hr.statutory.remit         — TDS/PF সরকার বা তহবিলে জমার Voucher (৮.৪ #১৪)
 hr.settings.manage         — HR Settings, ছুটির ধরন, ছুটির দিন, বিভাগ, পদবি
 ```
 
@@ -785,7 +1070,7 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 | HR Settings | Page | অংশ ৩-এর ফিল্ড, ভাগ করা section-এ। প্রতিটা ঐচ্ছিক section-এর মাথায় টগল; বন্ধ থাকলে ফিল্ড লুকানো | ১.২ থেকে বাড়বে |
 | Leave Requests + ছুটির ক্যালেন্ডার | Resource + Page | pending ব্যাজ (`HasGuardedNavigationBadge`), Approve/Reject (কারণসহ), একই দিনে কতজন ছুটিতে | ১.৩ |
 | Attendance | Custom Page | **মাসিক গ্রিড** (সারি = কর্মী, কলাম = তারিখ); "আজকের হাজিরা" বাল্ক মোড; late আর আগে বের হওয়ার চিহ্ন আপনা থেকে বসে | ১.৪ |
-| Payroll | Resource | run তৈরি → item টেবিল (inline adjustment) → Approve → Pay (Fund Source modal)। প্রতিটা item-এ "Payslip"। বেতন প্রদানের শিট (C5) | ১.৬–১.৭ |
+| Payroll | Resource | run তৈরি (ধরন: regular/supplementary/bonus) → item টেবিল (inline adjustment, প্রতিটা লাইনের সূত্র দেখা যায়) → Approve → payment batch (মাধ্যম, Account আর কর্মী বাছাই; Account-এর balance দেখায়)। প্রতিটা item-এ "Payslip"। বেতন প্রদানের শিট (C5)। মেলানোর রিপোর্ট (অংশ ৮.৫) | ১.৬–১.৭ |
 | Advances, Charges, Staff Ledger, Trips, Exits | Resources | Phase 2 | ২.x |
 | **`/employee` panel** | আলাদা panel | আমার ছুটি, আমার payslip, (Phase 2) আমার হিসাব, আমার ভ্রমণ ও খরচ | ১.২ থেকে |
 
@@ -830,16 +1115,27 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 
 | # | কী দেখা হয়েছে | কী পাওয়া গেছে | প্ল্যানে প্রভাব |
 |---|---|---|---|
-| ১ | `app/Services/VoucherService.php` → `applyAccountingEffect()` | `match` দিয়ে প্রতিটা transaction_type-এর হিসাব বসে। অচেনা ধরন হলে `default => null`, মানে কিছুই বসে না। `business_expense` → `bookExpense()`, `other` → ledger | নতুন `employee_advance`-এর জন্য শাখা যোগ করতেই হবে (ধাপ ২.১)। আরেকটা `business_expense` দিলে নগদ আবার কমে (ফাঁদ ২) |
+| ১ | `app/Services/VoucherService.php` → `applyAccountingEffect()` | `match` দিয়ে প্রতিটা transaction_type-এর হিসাব বসে। অচেনা ধরন হলে `default => null`, মানে কিছুই বসে না। `business_expense` → `bookExpense()`, `other` → ledger | নতুন তিন ধরনের (`employee_advance`, `hr_noncash_settlement`, `hr_statutory_remittance`) প্রতিটার শাখা যোগ করতেই হবে (ধাপ ২.০)। আরেকটা `business_expense` দিলে নগদ আবার কমে (অংশ ৮.২–৮.৩) |
 | ২ | `users` migration, `App\Filament\Auth\AdminLogin` | `users.email` বাধ্যতামূলক ও unique। username দিলে আগে User-এর email খোঁজা হয়, তারপর email দিয়ে লগইন | ইমেইলহীন কর্মীর পথ ঠিক করতে হবে (D9, ধাপ ১.২) |
-| ৩ | `VoucherService::bookExpense()` | একটা Voucher থেকে একটা Expense, Voucher-এর একটা `expense_category_id` দিয়ে, তারিখ `now()` | প্রতিটা খরচের ধরনে আলাদা Voucher (ফাঁদ ৩) |
+| ৩ | `VoucherService::bookExpense()` | একটা Voucher থেকে একটা Expense, Voucher-এর একটা `expense_category_id` দিয়ে, তারিখ `now()` | প্রতিটা খরচের ধরনে আলাদা Voucher (অংশ ৮.৪, #৯) |
 | ৪ | `app/Models/FundSource.php` → `balance()` | Account-যুক্ত উৎস (নগদ, ব্যাংক, মোবাইল) Account-এর ledger থেকে balance পড়ে; অন্যগুলো approved Voucher থেকে | Pay ধাপে আলাদা balance আপডেট লাগবে না, বিদ্যমান flow-ই যথেষ্ট |
 | ৫ | `User::canAccessPanel()` | `admin` panel-এ `isTradePortalOnly()` ছাড়া সব সক্রিয় User ঢুকতে পারে। `office` panel `ImsOfficeCompanies::mayEnter()` দিয়ে, `trade` panel `TradePortalCompanies` দিয়ে | `isEmployeeSelfServiceOnly()` লাগবে (ধাপ ১.২) |
 | ৬ | `config/app.php` | timezone `UTC` | `HrClock` দিয়ে সবসময় `Asia/Dhaka` (মূল নীতি ৭) |
 | ৭ | `composer.json` | `barryvdh/laravel-dompdf`, `mpdf/mpdf` দুটোই আছে | নতুন PDF প্যাকেজ লাগবে না |
-| ৮ | `GroupDepositCorrectionService` | টাকার কাজে `lockForUpdate()` প্যাটার্ন আগে থেকে আছে | Pay-তে একই প্যাটার্ন (৭.৪) |
+| ৮ | `GroupDepositCorrectionService` | টাকার কাজে `lockForUpdate()` প্যাটার্ন আগে থেকে আছে | payment batch-এ একই প্যাটার্ন (৭.১২) |
 | ৯ | `User::ROLE_PERMISSIONS` (প্রায় লাইন ২০৮), permission label (প্রায় লাইন ৩২৩), `User::MODEL_MODULES` (প্রায় লাইন ৪১২) | permission আর Delete Gate কোথায় যোগ হবে | ধাপ ১.১, প্রতিটা নতুন মডেল |
 | ১০ | `docs/codebase-map/` | HR-এর কোনো ফাইল নেই | ধাপ ১.১-এ নতুন `docs/codebase-map/hr.md` তৈরি হবে, আর `CODEBASE_MAP.md`-এ লিংক যোগ হবে |
+| ১১ | `app/Models/Expense.php` | সংরক্ষণ হলেই `syncLedger()` অ্যাকাউন্টে `out` বসায়; balance ঋণাত্মক হলে আটকায়; মুছলে ledger-ও মোছে | "নগদহীন খরচ" সম্ভব নয় → `expense_reclass` বাতিল, জোড়া এন্ট্রি (অংশ ৮.২–৮.৩)। নগদ কম থাকলে Voucher approve আটকাবে → payment batch (৭.১২) |
+| ১২ | `app/Models/OrderPayment.php` | অ্যাকাউন্ট দিলে `in` ledger আর অর্ডারের `due_amount` কমায়; অ্যাকাউন্ট না দিলে শুধু বকেয়া কমায় (reseller balance-এর নজির); অ্যাকাউন্টের ধরন থেকে method ঠিক হয় | বেতন থেকে কেনাকাটা আদায়ে `OrderPayment` বসবে অ্যাকাউন্ট ছাড়া (method `payroll_deduction`); জোড়ার `in` বসাবে Voucher নিজে (৮.৪ #১১ ও নোট) |
+| ১৩ | `app/Models/TransactionLedger.php`, `Account::syncCurrentBalance()` | ledger-এর amount ০-এর বেশি হতে হয়; balance = opening + in − out | জোড়া এন্ট্রির দুই অংশই ধনাত্মক অঙ্কে, উল্টো দিকে |
+| ১৪ | `VoucherService::bookAccountLedger()` | ledger-only ধরনে (owner_withdrawal, other ...) balance ঋণাত্মক হলেও আটকায় না | নতুন HR ধরনে `projectedBalanceAfterOutflow()` যাচাই (৮.৪ নোট) |
+| ১৫ | `ExpenseResource::canDelete()`, `VoucherService::update()` | যাঁর মুছে ফেলার অধিকার আছে, তিনি Expense মুছতে বা সম্পাদনা করতে পারেন; Voucher update-এ অবস্থার যাচাই নেই | HR-এর Voucher আর Expense guard করতে হবে (৮.৭) |
+| ১৬ | `ReportService::profitForExport()`, `expensesQuery()` | লাভ-ক্ষতিতে খরচ `expense_date` দিয়ে আসে, যা approve-এর দিন (UTC) | খরচ টাকা দেওয়ার মাসে বসে (৮.৬, D14) |
+| ১৭ | `ProfitShareReportService` | বিনিয়োগকারীর লাভ হাতে দেওয়া local খরচ থেকে, Expense টেবিল থেকে নয় | HR-এর খরচ নিজে থেকে বিনিয়োগকারীর লাভে ঢোকে না (৮.৯) |
+| ১৮ | `orders.due_amount` | প্রায় ৪০টা ফাইলে ব্যবহার হয় (রিপোর্ট, SMS, ইমেইল, WhatsApp কার্ড, মোবাইল API, risk) | ধাপ ২.৩-এর "প্রথম কাজ"-এর তালিকা এই ফাইলগুলো থেকে শুরু হবে |
+| ১৯ | `composer.lock` | `brick/math` আছে (Laravel-এর dependency) | টাকার হিসাব `BigDecimal` দিয়ে (৭.১) |
+| ২০ | `Customer::syncCurrentBalance()`, `AccountBalanceService::customerDue()` | গ্রাহকের বকেয়া = ওই `customer_id`-এর অর্ডারের `due_amount`; ড্যাশবোর্ডের Customer Due = `customers.current_balance`-এর যোগ। `orders.customer_id` nullable | স্টাফের অর্ডারে `customer_id` খালি, তাই গ্রাহকের বকেয়ায় নিজে থেকে ঢোকে না (৬.৫) |
+| ২১ | `VoucherService::reject()`, `cancel()`; `Order::forceDeleting` | reject শুধু approve-এর আগে, cancel শুধু pending-এ; approved Voucher বাতিলের পথ নেই। অর্ডার force delete হলে তার `OrderPayment`-এর ledger মুছে যায় | ভুল সংশোধন শুধু পরের মাসের adjustment-এ (৭.১১, ৭.১২); কেনাকাটার আদায়ে অ্যাকাউন্টহীন `OrderPayment` (৮.৪ নোট) |
 
 ---
 
@@ -1051,11 +1347,16 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 - `App\Services\Hr\PayrollCalculator`
 - `App\Services\Hr\Payroll\PayrollInput` (DTO: কর্মী, মাস, হাজিরার সারাংশ, ছুটি, salary structure-এর তালিকা, settings snapshot)
 - `PayrollResult` (লাইনের তালিকা আর মোট)
-- টাকার হিসাব পয়সায়, অংশ ৮.২-এর রাউন্ডিং নিয়মে।
+- টাকার হিসাব অংশ ৭.১-এর নিয়মে (`BigDecimal`, HALF_UP, দৈনিক হার আগে রাউন্ড নয়, এক ধরনের কাটা এক লাইনে)।
+- দিনের শ্রেণি (৭.২), ভিত্তি (৭.৩), মাসের প্রাপ্য (৭.৪), কাটা (৭.৫) আর নিচের সীমা — প্রতিটা আলাদা ছোট class-এ, যাতে আলাদা করে টেস্ট করা যায়।
 
 **টেস্ট (`PayrollCalculatorTest`):**
 - পুরো মাস
-- মাসের মাঝে যোগ দেওয়া বা চলে যাওয়া (prorate চালু ও বন্ধ)
+- **`PayrollGoldenNumbersTest`:** অংশ ৭-এর প্রতিটা উদাহরণ (E1, E2, E3, বেতন বদল, ফেব্রুয়ারির fixed-৩০, ৭.১০-এর পুরো উদাহরণ) ঠিক একই সংখ্যা দেয়
+- মাসের মাঝে যোগ দেওয়া বা চলে যাওয়া (তিন ভিত্তিতে, fixed-এর দুই উপায়ে)
+- পুরো মাস থাকলে ২৮, ২৯, ৩০, ৩১ দিনের মাসে এবং সব ভিত্তিতে প্রাপ্য ঠিক মোট বেতন
+- "আয় কমানো" কাটা প্রাপ্যের বেশি হয় না; একটাও উপস্থিত দিন না থাকলে প্রাপ্য ০ (D12 নিশ্চিত হলে)
+- অর্ধদিনের ছুটি, অনুমোদন ছাড়া অর্ধদিন, বেতনসহ ও বিনা বেতনে ভাগ হওয়া ছুটি
 - মাসের মাঝে বেতন বৃদ্ধি
 - বিনা বেতনে ছুটি
 - তিনটা `salary_day_basis`
@@ -1076,17 +1377,18 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 **লক্ষ্য:** মাসের run তৈরি করা, পর্যালোচনা, adjustment আর অনুমোদন।
 
 **আগে লাগবে:** ধাপ ১.৫।
-**আটকানোর শর্ত:** run তৈরির আগে HR Settings-এ `salary_day_basis` আর `prorate_joiners_leavers` বাছাই করা থাকতে হবে। নইলে পরিষ্কার বার্তা দেখাবে।
+**আটকানোর শর্ত:** run তৈরির আগে HR Settings-এ `salary_day_basis` (আর fixed হলে `fixed_days_join_mode`) বাছাই করা থাকতে হবে। নইলে পরিষ্কার বার্তা দেখাবে।
+**আটকানোর সিদ্ধান্ত:** D12 (ভিত্তির সূত্র, নিচের সীমা, prorate টগল বাদ), D13 (late-এর বাকি)।
 
-**Migrations:** `payroll_runs` (`settings_snapshot`, `active_period_key`), `payroll_items`, `payroll_item_lines`।
+**Migrations:** `payroll_runs` (`run_type`, `settings_snapshot`, `active_period_key`), `payroll_items` (`active_period_key`, মেলানোর ঘর), `payroll_item_lines` (`quantity`, `rate_basis`)।
 
 **Services:** `App\Services\Hr\PayrollRunService`। কাজগুলো:
-- `create(year, month)`: সক্রিয় কর্মী নিয়ে প্রতিজনের জন্য `PayrollCalculator` চালায়। যে কর্মীর হাজিরা অসম্পূর্ণ, তাঁর জন্য সতর্কবার্তা দেয়।
+- `create(year, month, type)`: ওই মাসে যে কয়দিনই চাকরিতে ছিলেন এমন সব কর্মী নিয়ে প্রতিজনের জন্য `PayrollCalculator` চালায়। "হাজিরা নেই" দিনের তালিকা দেখায় (৭.২)।
 - `recalculate`
 - `addAdjustment`
-- `approve`: `allow_self_approval` যাচাই করে। খাতার কাজ এখনো নেই।
-- `reopen`: কারণ বাধ্যতামূলক।
-- `cancel`
+- `approve`: ৭.১১-এর সব শর্ত যাচাই করে: "হাজিরা নেই" দিন শূন্য, আগের মাসের run approve হয়েছে, `allow_self_approval`। খাতার কাজ এখনো নেই (Phase 2)।
+- `reopen`: কারণ বাধ্যতামূলক; শুধু কোনো pending বা approved batch না থাকলে আর পরের মাসের সক্রিয় run না থাকলে।
+- `cancel`: একই শর্তে।
 
 প্রতিটা অবস্থা বদল audit log-এ যায়।
 
@@ -1101,6 +1403,9 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
   - এক মাসে দুইটা সক্রিয় run হয় না, কিন্তু বাতিলের পরে নতুন run হয়
   - নিজের run নিজে অনুমোদন (টগল বন্ধ থাকলে) আটকায়
   - সেটিং বাছাই ছাড়া run তৈরি হয় না
+  - "হাজিরা নেই" দিন থাকলে approve হয় না
+  - অক্টোবরের run সেপ্টেম্বরের আগে approve হয় না; পরের মাসের run থাকলে reopen হয় না
+  - একই কর্মীর একই মাসে regular আর supplementary দুই run-এ item হয় না
 - `PayrollSnapshotTest`: approve-এর পরে সেটিং বদলালে run বদলায় না।
 - `HrPermissionTest`
 
@@ -1113,30 +1418,41 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 **লক্ষ্য:** অনুমোদিত run-এর টাকা Voucher দিয়ে দেওয়া, আর বিদ্যমান হিসাবে বসানো।
 
 **আগে লাগবে:** ধাপ ১.৬।
-**আটকানোর শর্ত:** HR Settings-এ বেতনের Expense Category আর প্রতিটা ব্যবহৃত মাধ্যমের Fund Source সেট থাকতে হবে।
+**আটকানোর শর্ত:** HR Settings-এ বেতনের Expense Category সেট থাকতে হবে। batch তৈরির সময় একটা টাকার Account বাছাই করতে হবে (ডিফল্ট আসে সেটিং থেকে)।
+**আটকানোর সিদ্ধান্ত:** D14 (খরচ কোন মাসে বসবে)। উত্তর না এলে বিদ্যমান নগদভিত্তিক নিয়মই চলবে।
 
 **Migrations:**
-- `payroll_run_vouchers` (unique(payroll_run_id, payment_method))
+- `payroll_payments` (অংশ ৫.২)
+- `payroll_items.payroll_payment_id`
 - `hr_settings`-এ হিসাবের ঘর
 
 **Services:**
-- `App\Services\Hr\PayrollPaymentService` (অংশ ৭.৪): `lockForUpdate`, দুইবার pay আটকানো, প্রতি মাধ্যমে `VoucherService::submit()`, `voucher_mode` মানা।
-- Voucher-এর status বদলের listener: সব Voucher approved হলে run `paid` হবে; reject বা cancel হলে pivot ফেরত যাবে।
+- `App\Services\Hr\PayrollPaymentService` (অংশ ৭.১২):
+  - `createBatch(run, method, account, items)`: item-গুলো `lockForUpdate` করে আগে থেকে batch-এ আছে কি না যাচাই করে।
+    তারপর `VoucherService::submit()` দিয়ে net-এর Voucher তৈরি করে, আর `voucher_mode` মানে।
+  - Phase 1-এ নগদহীন অংশ সবসময় ০, কারণ আটকে রাখা বা আদায় নেই। তাই শুধু একটা Voucher হবে।
+- Voucher-এর status বদলের listener:
+  - listener queue-তে চলবে না। Voucher approve-এর একই DB transaction-এ চলবে, যাতে কোনো ধাপ ব্যর্থ হলে পুরো approve ফেরত যায়।
+  - approve হলে batch `approved` হয়, item-গুলো paid হয়, আর run `partially_paid` বা `paid` হয়।
+  - reject বা cancel হলে batch `voided` হয়, আর item-গুলো আবার খালি হয়।
+- HR-এর Voucher আর তার Expense `LinkedRecordsGuard`-এ যুক্ত হয়। সম্পাদনা, Trash বা মোছা যাবে না (৮.৭)।
+- `PayrollReconciliation` (৮.৫): Phase 1-এ নিয়ম ১, ৩ আর ৪।
 
 **Filament:**
-- Pay action (প্রতিটা মাধ্যমের Fund Source আর তার balance দেখাবে)।
+- Pay action: মাধ্যম, Account আর কর্মী বাছাই। Account-এর বর্তমান balance আর batch-এর মোট পাশাপাশি দেখায়। balance কম হলে আগেই সতর্ক করে।
 - বেতন প্রদানের শিট (C5): নগদ, ব্যাংক আর মোবাইল ব্যাংকিংয়ের আলাদা তালিকা, CSV আর প্রিন্ট।
 - ড্যাশবোর্ড উইজেট (`GuardsWidgetRendering`)।
 
 **টেস্ট (`PayrollPaymentVoucherTest`):**
-- প্রতিটা মাধ্যমে একটা Voucher, ঠিক অঙ্ক, ঠিক Fund Source আর transaction_type।
-- approve হলে বেতনের category-তে Expense বসে, আর Fund Source-এর balance net পরিমাণ কমে।
-- দুইবার pay চাপলেও দ্বিতীয়বার Voucher তৈরি হয় না।
-- Fund Source না থাকলে pay হয় না।
-- Voucher reject হলে run `paid` হয় না, আর আবার pay করা যায়।
-- অন্য কোম্পানির Fund Source বাছা যায় না।
+- batch-এর Voucher-এ ঠিক অঙ্ক, ঠিক Account, transaction_type আর category বসে।
+- approve হলে বেতনের category-তে Expense বসে, আর Account-এর balance ঠিক net পরিমাণ কমে।
+- একই item দুই batch-এ যায় না, দুটো request একসাথে এলেও না।
+- নগদ কম থাকলে Voucher approve আটকায়, run-এর বাকি item অক্ষত থাকে, অর্ধেক কর্মী নিয়ে batch করা যায়।
+- Voucher reject হলে batch voided হয়, আর ওই কর্মীদের আবার দেওয়া যায়।
+- HR-এর Expense মোছা বা সম্পাদনা করা যায় না।
+- অন্য কোম্পানির Account বাছা যায় না।
 
-**শেষ হয়েছে কখন:** run → pay → Voucher approve → run `paid`। Fund Source-এর রিপোর্টে বেতন দেখা যায়।
+**শেষ হয়েছে কখন:** run → batch → Voucher approve → run `paid`। Account-এর ledger আর খরচের রিপোর্টে বেতন দেখা যায়। মেলানোর রিপোর্ট সবুজ।
 
 **ঝুঁকি:** `auto_approve` মোডে Voucher-এর verify আর approve-এর নিজস্ব permission পাশ কাটানো যাবে না।
 যিনি pay করছেন, তাঁর ওই অধিকার না থাকলে Voucher `pending`-এ থাকবে।
@@ -1171,7 +1487,8 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 
 - [ ] ধাপ ১.১–১.৮-এর সব চেকলিস্ট পূরণ হয়েছে, আর পুরো টেস্ট suite সফল।
 - [ ] owner অন্তত একটা কোম্পানিতে demo ডেটায় একটা পুরো মাস হাতে চালিয়ে দেখেছেন (কর্মী → ছুটি → হাজিরা → run → pay → payslip)।
-- [ ] **D11 (হিসাবের ফাঁদ) হিসাবরক্ষকের সাথে মীমাংসা হয়েছে।** "নগদ ছাড়া খরচ" পদ্ধতি বাছাই হয়েছে। এটা ছাড়া ধাপ ২.১ শুরু হবে না।
+- [ ] **D11 হিসাবরক্ষকের সাথে মীমাংসা হয়েছে।** নগদ-নিরপেক্ষ জোড়া এন্ট্রির নকশা (অংশ ৮.৩–৮.৪) তিনি দেখে অনুমোদন দিয়েছেন। এটা ছাড়া ধাপ ২.০ শুরু হবে না।
+- [ ] হিসাবরক্ষক Phase 1-এর এক মাসের বেতনের খরচ, Account-এর balance আর payslip হাতে মিলিয়ে দেখেছেন।
 - [ ] D3 (অগ্রিমের সীমা ও অনুমোদন) আর D10 (কাটার ক্রম) owner নিশ্চিত করেছেন।
 - [ ] `main`-এ নেওয়ার জন্য owner-এর স্পষ্ট অনুমতি নেওয়া হয়েছে (যদি তিনি Phase 1 আলাদা করে চালু করতে চান)।
 
@@ -1179,24 +1496,30 @@ label "HR" / "মানবসম্পদ", icon `Heroicon::OutlinedUserGroup`, 
 
 ### Phase 2 — হিসাব ও কর্মীর খাতা
 
-#### ধাপ ২.০ — "নগদ ছাড়া খরচ" পদ্ধতি (D11-এর ফল)
+#### ধাপ ২.০ — Voucher-এর নতুন তিন ধরন (D11-এর ফল)
 
-**লক্ষ্য:** অংশ ৮.৩-এর ফাঁদগুলো বন্ধ করা। এর পরেই অগ্রিম, খরচ আর কেনাকাটার কাটা নিরাপদে আসতে পারবে।
+**লক্ষ্য:** অংশ ৮.৩–৮.৪-এর এন্ট্রিগুলো সম্ভব করা। এর পরেই অগ্রিম, খরচ আর কেনাকাটার কাটা নিরাপদে আসতে পারবে।
 
 **আগে লাগবে:** Phase 1 gate।
 **আটকানোর সিদ্ধান্ত:** D11।
 
-**কাজ (সুপারিশ (ক) বাছাই হলে):**
-- নতুন Voucher transaction_type `expense_reclass` + `applyAccountingEffect()`-এ শাখা: শুধু Expense বসাবে, কোনো Account বা Fund Source-এর balance বদলাবে না।
-- নতুন ধরন `employee_advance` + `NON_EXPENSE_TRANSACTION_TYPES` + `applyAccountingEffect()`-এ `bookAccountLedger(..., 'out')`, আর credit হলে `'in'`।
+**কাজ:**
+- `employee_advance` — `NON_EXPENSE_TRANSACTION_TYPES`-এ। শাখা: debit হলে আগে balance যাচাই, তারপর `out`। credit হলে `in`।
+- `hr_noncash_settlement` — Voucher-এর সাথে "লাইনের তালিকা" লাগে (কোন in, কোন category-তে কত out)। তাই নতুন `voucher_noncash_lines` টেবিল আসবে (voucher_id, direction, kind, amount, expense_category_id, source morph)।
+  শাখা: আগে সব in বসায় (C অ্যাকাউন্টে নিজের ledger row; কেনাকাটার জন্য সাথে অ্যাকাউন্টহীন `OrderPayment`, method `payroll_deduction`), তারপর out (`Expense`)। in-এর মোট আর out-এর মোট সমান না হলে approve আটকায়।
+- `accounts.is_hr_clearing` চিহ্ন আর `hr_noncash_account_id` সেটিং। চিহ্নিত অ্যাকাউন্ট অন্য ফর্মের অ্যাকাউন্ট বাছাইয়ে দেখায় না (৮.৩)।
+- `OrderPayment::METHOD_PAYROLL_DEDUCTION`। এমন payment হাতে সম্পাদনা বা মোছা যায় না।
+  রসিদে "নগদ লেনদেন নেই" দেখায়। share আর Edit action থাকে না।
+- `hr_statutory_remittance` — `NON_EXPENSE_TRANSACTION_TYPES`-এ। শাখা: balance যাচাই, তারপর `out`।
 - বিদ্যমান Voucher রিপোর্ট আর ড্যাশবোর্ডে এই দুই ধরন ঠিক জায়গায় দেখাচ্ছে কি না, তা যাচাই।
 
 **ছুঁয়ে যাওয়া মডিউল:** Accounts/Finance। `docs/codebase-map/accounts-finance.md` আপডেট হবে।
 Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড়ে তার সাথে মিলিয়ে নিতে হবে।
 
 **টেস্ট:**
-- `ExpenseReclassVoucherTest`: Expense বসে, নগদ বা ব্যাংকের balance বদলায় না।
-- `EmployeeAdvanceVoucherTest`: নগদ কমে, Expense বসে না; credit হলে নগদ বাড়ে।
+- `NoncashSettlementVoucherTest`: Expense ঠিক category-তে ঠিক অঙ্কে বসে; Account-এর balance এক পয়সাও বদলায় না; in আর out না মিললে approve হয় না; balance শূন্য থাকা Account-এও কাজ করে (in আগে বসে বলে); রসিদে "নগদ লেনদেন নেই"।
+- `EmployeeAdvanceVoucherTest`: নগদ কমে, Expense বসে না; balance কম থাকলে আটকায়; credit হলে নগদ বাড়ে।
+- `StatutoryRemittanceVoucherTest`: নগদ কমে, Expense বসে না।
 - বিদ্যমান সব Voucher টেস্ট আগের মতো সফল।
 
 **শেষ হয়েছে কখন:** উপরের টেস্ট সফল, আর Voucher-এর বিদ্যমান কোনো আচরণ বদলায়নি।
@@ -1216,9 +1539,11 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 **Services:**
 - `App\Services\Hr\EmployeeLedger`: এন্ট্রি দেয়, উল্টো এন্ট্রি দেয়, বকেয়া হিসাব করে (query দিয়ে)।
 - `EmployeeAdvanceService`: request → approve → issue (`employee_advance` Voucher) → `advance_given`।
-- `PayrollCalculator`-এ "পাওনা আদায়" আর ৭.২-এর ক্রম যোগ হবে।
-- `PayrollRunService::approve`-এ খাতায় আদায় (credit) বসবে; `reopen`-এ উল্টো এন্ট্রি।
-- **Pay-এর সময় ফাঁদ ১-এর সমাধান:** "আটকে রাখা" আর "পাওনা আদায়"-এর মোটের জন্য একটা `expense_reclass` Voucher হবে, যাতে বেতনের খরচ = আয় − "আয় কমানো" হয়।
+- `PayrollCalculator`-এ "পাওনা আদায়" আর ৭.৮-এর সীমা, ক্রম আর FIFO যোগ হবে।
+- `PayrollRunService::approve`-এ খাতায় আদায় (credit) বসবে, লাইনের সাথে যুক্ত হয়ে (`payroll_item_line_id`); `reopen`/`cancel`-এ উল্টো এন্ট্রি।
+- `PayrollPaymentService`: batch approve হলে নগদহীন অংশের `hr_noncash_settlement` Voucher তৈরি ও approve হয় (অংশ ৮.৪, #২)।
+  বেতনের খরচ তখন = আয় − "আয় কমানো" + rounding।
+- `PayrollReconciliation`-এ নিয়ম ২ আর ৫।
 
 **Filament:**
 - `EmployeeAdvanceResource`
@@ -1228,7 +1553,8 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 **টেস্ট:**
 - `EmployeeAdvanceTest`
 - `StaffDeductionPayrollTest`: সীমা, ক্রম, net ঋণাত্মক হয় না; approve-এ আদায় বসে, reopen-এ ফেরত যায়।
-- `SalaryExpenseEqualsGrossTest`: অগ্রিম কাটার মাসে বেতনের মোট Expense = আয় − "আয় কমানো", আর নগদ কমে শুধু net।
+- `SalaryExpenseEqualsGrossTest`: অংশ ৭.১০-এর উদাহরণে Expense মোট ১৮,৬৬৬.৬৭, নগদ কমে ১৩,৫০০.০০, অগ্রিমের বাকি কমে ২,০০০।
+- `PayrollReconciliationTest`: অংশ ৮.৫-এর প্রতিটা নিয়ম ইচ্ছা করে ভাঙলে ধরা পড়ে।
 
 **শেষ হয়েছে কখন:** একটা অগ্রিম দেওয়া থেকে তিন কিস্তিতে কাটা পর্যন্ত খাতা, Expense আর নগদ সব মেলে।
 
@@ -1245,12 +1571,13 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 - `record`
 - `decide`: কারণ বাধ্যতামূলক, নিজের নামের খরচে নিষেধ।
 - `pay`: অফিসের অংশ `business_expense`, কর্মীর অংশ `employee_advance` আর খাতায় `charge_on_behalf`।
+- `charge_decide_before_payment` বন্ধ থাকলে "আগে টাকা": পুরোটা `employee_advance`। পরে অফিস বহনের সিদ্ধান্ত হলে `hr_noncash_settlement` (৮.৪ #৭)।
 - `dispute`, `resolveDispute`।
 - payroll-এ `staff_charge` লাইন।
 
 **Filament:** `EmployeeChargeResource` (অমীমাংসিত ব্যাজসহ), `/employee`-এ আপত্তির বোতাম।
 
-**টেস্ট (`StaffChargeTest`):** অংশ ১৩-এর তালিকা। "আগে টাকা, পরে সিদ্ধান্ত" পথ এখনো চালু করা যায় না — এটাও টেস্টে থাকবে।
+**টেস্ট (`StaffChargeTest`):** অংশ ১৩-এর তালিকা, সাথে: "আগে টাকা, পরে সিদ্ধান্ত"-এ মোট নগদ শুধু একবার কমে, আর অফিসের অংশ ঠিক category-তে Expense হয়।
 
 ---
 
@@ -1269,7 +1596,12 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 - `OrderForm`-এ বাছাই আর server-side যাচাই (`hr.staff_sales`)।
 - অর্ডারের status বদলের listener → খাতায় `purchase` বা `purchase_reversed` (দুইবার বসবে না)।
 - তালিকার প্রতিটা গ্রাহক-query-তে `buyer_type = customer` শর্ত।
-- payroll-এ `staff_purchase` লাইন আর `meta`-তে পণ্যের ছবি।
+- payroll-এ `staff_purchase` লাইন (FIFO, কোন অর্ডার থেকে কত, তা `meta`-তে) আর পণ্যের ছবি।
+- batch approve হলে নগদহীন Voucher-এর in অংশের সাথে প্রতিটা অর্ডারে অ্যাকাউন্টহীন `OrderPayment` বসে (method `payroll_deduction`, নোট: "বেতন থেকে আদায়, payroll নম্বর"; ৮.৪-এর নোট)।
+- approved কিন্তু unpaid item-এ যে অর্ডারের আদায় আছে, সেটা বাতিল, ফেরত বা সম্পাদনা আটকানো (৮.৫)। খাতায় বকেয়া আছে এমন অর্ডার force delete আটকানো।
+- আদায়ের পরে অর্ডার ফেরত হলে বিদ্যমান refund flow দিয়ে টাকা ফেরত যায়, খাতায় `refund_paid` (৮.৪ #১২)।
+- অর্ডার বদলালে (দাম বা পরিমাণ) খাতা মেলানো হয়: পুরনো এন্ট্রির উল্টো এন্ট্রি, তারপর নতুন এন্ট্রি। মেলানোর নিয়ম ৬।
+- স্টাফের অর্ডারে গ্রাহকের SMS, ইমেইল আর WhatsApp কার্ড যাবে না (customer নেই)। এটাও তালিকায় যাচাই হবে।
 - payslip-এ "আপনার হিসাব" অংশ।
 
 **টেস্ট:**
@@ -1285,16 +1617,18 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 #### ধাপ ২.৪ — ওভারটাইম, উৎসব বোনাস, TDS/PF
 
 **আগে লাগবে:** ধাপ ২.১।
-**আটকানোর সিদ্ধান্ত:** প্রতিটার হার owner দেবেন। TDS আর PF-এর দায় কোথায় বসবে, সেটা D11-এ ঠিক না হলে **TDS/PF-এর টগল চালু করা যাবে না** (সেটিং পাতায় ⓘ দিয়ে কারণ দেখাবে)।
+**আটকানোর সিদ্ধান্ত:** প্রতিটার হার owner দেবেন। D15 (বোনাস), D16 (OT-এর ভিত্তি, TDS-এর পদ্ধতি, PF-এর ভিত্তি আর তহবিলের ধরন)। D16 না হলে **TDS/PF-এর টগল চালু করা যাবে না** (সেটিং পাতায় ⓘ দিয়ে কারণ দেখাবে)।
 
-**Migrations:** `attendance_records.overtime_minutes`, `employee_salary_structures.tds_fixed_amount`, `hr_settings`-এর ঘর।
+**Migrations:** `attendance_records.overtime_minutes`, `employee_salary_structures.tds_fixed_amount`, `hr_bonus_events`, `hr_statutory_payments`, `hr_settings`-এর ঘর।
 
 **কাজ:**
 - গ্রিডে OT-এর ঘর (টগল চালু থাকলে)।
-- run তৈরির সময় বোনাসের নাম আর মাস বাছাই।
-- `PayrollCalculator`-এ লাইন যোগ।
+- বোনাস: regular run-এ অথবা আলাদা `bonus` run-এ; `hr_bonus_events` দিয়ে দুইবার আটকানো; category সেটিং অনুযায়ী।
+- `PayrollCalculator`-এ লাইন যোগ (৭.৬–৭.৭), মালিকের PF `employer_contribution` লাইনে।
+- নগদহীন Voucher-এ TDS/PF-এর in অংশ আর মালিকের PF-এর Expense (৮.৪ #২)।
+- সরকার বা তহবিলে জমা: `hr_statutory_remittance` Voucher + `hr_statutory_payments`; দায়ের রিপোর্ট (৮.৮)।
 
-**টেস্ট:** প্রতিটার টগল বন্ধ থাকলে কোনো প্রভাব নেই; চালু থাকলে ঠিক অঙ্ক; বোনাসের যোগ্যতা (চাকরির মাস)।
+**টেস্ট:** প্রতিটার টগল বন্ধ থাকলে কোনো প্রভাব নেই; চালু থাকলে ঠিক অঙ্ক; বোনাসের যোগ্যতা (চাকরির মাস); একই উৎসবের বোনাস দুইবার হয় না; TDS হাতে-পাওয়া টাকার বেশি কাটা হয় না; মালিকের PF net বদলায় না কিন্তু Expense আর দায় বাড়ায়; জমার Voucher Expense বসায় না; দায় = আটকে রাখা − জমা।
 
 ---
 
@@ -1304,12 +1638,20 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 **আটকানোর সিদ্ধান্ত:** চূড়ান্ত হিসাবের নিয়ম (নোটিশ পিরিয়ড, ছুটি ভাঙানো ইত্যাদি) ম্যানেজমেন্ট দেবেন।
 
 **কাজ:**
-- `employee_exits` টেবিল আর exit wizard: কারণ, শেষ কর্মদিবস, চেকলিস্ট, চূড়ান্ত হিসাবের ছবি, Voucher দিয়ে প্রদান, User নিষ্ক্রিয়।
-- `payroll_items.is_held`: আটকানো কর্মীর টাকা Voucher-এ যায় না। পরের run-এ `arrears` লাইনে ছেড়ে দেওয়া হয়।
+- `employee_exits` টেবিল আর exit wizard: কারণ, শেষ কর্মদিবস, চেকলিস্ট, User নিষ্ক্রিয়।
+- **চূড়ান্ত হিসাব = ওই মাসের একটা `supplementary` run, শুধু ওই কর্মীকে নিয়ে** (৭.১১)। এতে একই হিসাব, অনুমোদন আর batch-এর পথ ব্যবহার হয়, আলাদা কোনো টাকার পথ লাগে না।
+  - অতিরিক্ত লাইন (নোটিশের টাকা, ছুটি ভাঙানো, গ্র্যাচুইটি) owner-এর নিয়ম পেলে আসবে।
+  - সব বকেয়া এই run-এ কাটা হয়। এখানে মাসিক সীমা খাটবে কি না, তা D15-এর অংশ।
+- বকেয়া চূড়ান্ত পাওনার চেয়ে বেশি হলে বাকিটা খাতায় থাকে। তখন দুই পথ: কর্মী নগদে ফেরত দেন (৮.৪ #৪), অথবা `hr.dues.writeoff` থাকা কেউ মওকুফ করেন (৮.৪ #১৩)।
+- `payroll_items.is_held`: আটকানো item batch-এ ঢোকে না। ছাড়ার পর একই run-এর পরের batch-এ টাকা যায় (৭.১২)। `arrears` লাইন বা নতুন খরচ হয় না।
+- চূড়ান্ত হিসাবের run approve হবে না, যতক্ষণ ওই কর্মীর আগের কোনো মাসের item আটকানো থাকে। আগে সেগুলো ছেড়ে দিতে হবে (৮.৫)।
+- মওকুফে নিজের নামের বকেয়া নিজে মওকুফ করা যাবে না।
 
 **টেস্ট:**
 - `EmployeeExitSettlementTest`
-- `HeldSalaryTest`: আটকানো টাকা দুইবার দেওয়া হয় না।
+- `HeldSalaryTest`: আটকানো টাকা দুইবার দেওয়া হয় না, আর খরচ দুইবার বসে না; ছাড়ার পর একই run-এর batch-এ যায়।
+- `DuesWriteOffTest`: মওকুফে নগদ বদলায় না, Expense বসে, খাতা শূন্য হয়, permission ছাড়া করা যায় না, নিজের বকেয়া নিজে মওকুফ করা যায় না।
+- `EmployeeExitSettlementTest`-এ: আগের মাসের আটকানো item থাকলে চূড়ান্ত হিসাব approve হয় না।
 
 ---
 
@@ -1325,7 +1667,11 @@ Voucher প্ল্যান (`05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md`) পড�
 - issueAdvance: `employee_advance` Voucher।
 - submitExpenses।
 - reviewLines।
-- settle: প্রতিটা খরচের ধরনে আলাদা Voucher; ব্যবহৃত অগ্রিমের জন্য `expense_reclass`; অগ্রিম বেশি হলে বাকিটা খাতায়।
+- settle (৮.৪ #৯):
+  - ব্যবহৃত অগ্রিম min(E, A₀): প্রতিটা খরচের ধরনে `hr_noncash_settlement`।
+  - বাড়তি খরচ: প্রতিটা ধরনে `business_expense`।
+  - অগ্রিম বেশি হলে বাকিটা খাতায় থাকে।
+  - অগ্রিম কোন ধরনের খরচে কত গেল, তার ভাগ হবে অনুমোদিত সারির তারিখের ক্রমে (FIFO), যাতে প্রতিবার একই ফল আসে।
 
 **Command:** `hr:trips:overdue-advances`।
 
@@ -1406,8 +1752,13 @@ Phase 3-এর প্রতিটা অপশন শুরুর আগে ও�
 | D7 | **payslip কখন থেকে দেখা যাবে:** approved, নাকি paid | owner | ধাপ ১.৮ (আংশিক) | admin বাছাই না করা পর্যন্ত কর্মী payslip দেখবেন না |
 | D8 | **কর্মী কোন panel-এ ঢুকবেন:** নতুন `/employee` (সুপারিশ), `/office`, নাকি অ্যাপ | owner | ধাপ ১.২ | ধাপ ১.২ শুরু হবে না |
 | D9 | **ইমেইলহীন কর্মীর লগইন আর প্রথম পাসওয়ার্ড:** ভেতরের `.invalid` ঠিকানা (সুপারিশ), নাকি অন্য পথ; পাসওয়ার্ড admin হাতে দেবেন, নাকি SMS বা ইমেইলে reset লিংক | owner | ধাপ ১.২ | ধাপ ১.২ শুরু হবে না |
-| D10 | **কাটার ক্রম** (অংশ ৭.২-এর প্রস্তাব) | owner | ধাপ ২.১ | ধাপ ২.১ শুরু হবে না |
-| D11 | **হিসাবের তিন ফাঁদ** (অংশ ৮.৩): "নগদ ছাড়া খরচ"-এর পথ; TDS/PF-এর দায় কোথায় বসবে | owner + হিসাবরক্ষক | ধাপ ২.০ থেকে পুরো Phase 2 | Phase 2 শুরু হবে না |
+| D10 | **পাওনা আদায়ের ক্রম আর সীমা** (অংশ ৭.৮-এর প্রস্তাব): অগ্রিম → কর্মীর পক্ষে খরচ → কেনাকাটা → ভ্রমণ, প্রতিটায় পুরনোটা আগে; সীমা (আয় − "আয় কমানো")-এর শতাংশ; কিস্তি কাটা না গেলে সময়সূচি এক মাস পেছানো | owner | ধাপ ২.১ | ধাপ ২.১ শুরু হবে না |
+| D11 | **নগদ-নিরপেক্ষ জোড়া এন্ট্রির নকশা** (অংশ ৮.৩–৮.৫): হিসাবরক্ষক নকশাটা মেনে নেবেন কি না; জোড়া আলাদা সমন্বয় অ্যাকাউন্ট C-তে বসবে (সুপারিশ), নাকি টাকা দেওয়ার অ্যাকাউন্টেই; TDS/PF-এর দায় দেখানোর উপায় (৮.৮) | owner + হিসাবরক্ষক | ধাপ ২.০ থেকে পুরো Phase 2 | Phase 2 শুরু হবে না |
+| D12 | **বেতন কষার মূল নিয়ম** (অংশ ৭.৩, ৭.৪, ৭.৯): (ক) `salary_day_basis` — calendar, working নাকি fixed (E1-এর টেবিল দেখে); (খ) fixed ভিত্তিতে যোগদানের মাসের উপায় — "না থাকা দিন বাদ" নাকি "থাকা দিন গুণ" (ফেব্রুয়ারির টেবিল); (গ) `prorate_joiners_leavers` টগল তুলে দেওয়া, অর্থাৎ যোগদান বা চলে যাওয়ার মাসে সবসময় আনুপাতিক; (ঘ) একটাও বেতনসহ দিন না থাকলে প্রাপ্য ০; (ঙ) `net_rounding` — nearest হলে net কখনো কখনো নিচে নামে (যেমন ১৩,৫০০.৪০ → ১৩,৫০০), তাই শুধু উপরে রাউন্ড হবে, নাকি nearest | owner | ধাপ ১.৫ | ধাপ ১.৫ শুরু হবে না। (খ) শুধু fixed বাছলে লাগবে |
+| D13 | **late আর আগে বের হওয়ার ভাগশেষ:** ⌊সংখ্যা ÷ N⌋-এর বাকি পরের মাসে যাবে না (প্রস্তাব, ৭.৫) | ম্যানেজমেন্ট | কোনোটা না (D4-এর সাথে) | প্রস্তাবটাই চলবে না; late কাটা বন্ধ থাকবে যতক্ষণ D4 না আসে |
+| D14 | **বেতনের খরচ কোন মাসে দেখাবে** (৮.৬): বিদ্যমান নগদভিত্তিক নিয়ম (টাকা দেওয়ার দিন) থাকবে, সাথে HR রিপোর্টে "কোন মাসের কাজ" দৃশ্য (সুপারিশ); নাকি Expense-এর তারিখ মাসের শেষ দিন | owner + হিসাবরক্ষক | কোনোটা না | বিদ্যমান নিয়মই চলবে |
+| D15 | **বোনাস** (৭.৬, ৭.১১): আলাদা bonus run হবে কি না; চাকরির মেয়াদ কম হলে আনুপাতিক কি না; bonus run-এ পাওনা আদায় আর TDS হবে কি না; চূড়ান্ত হিসাবে প্রাপ্য বোনাস | owner | ধাপ ২.৪-এর বোনাস অংশ | বোনাস টগল চালু করা যাবে না |
+| D16 | **আইনের সাথে মেলানো** (৭.৬, ৭.৭, ৮.৮): ওভারটাইমের হার কোন বেতনের ওপর (আইনে basic, আমাদের আছে শুধু মোট বেতন); TDS পদ্ধতি (প্রতি কর্মীর নির্দিষ্ট মাসিক অঙ্ক — সুপারিশ, নাকি শতাংশ); PF-এর ভিত্তি; PF তহবিল বাইরের স্বীকৃত তহবিল নাকি কোম্পানির নিজের | হিসাবরক্ষক | ধাপ ২.৪ | ওভারটাইম, TDS আর PF-এর টগল চালু করা যাবে না |
 
 ---
 
@@ -1428,16 +1779,19 @@ demo ডেটায় কখনো হাত দেওয়া হবে ন�
 | `LeaveRequestTest`, `EmployeeLeaveSelfServiceTest`, `LeaveYearBoundaryTest`, `LeaveNonWorkingDaysTest`, `LeaveBalanceRolloverTest` | ১.৩ | অনুমোদনে হাজিরা আর ব্যালান্স একসাথে বদলায়; pending-এ কিছু বদলায় না; নিয়ম ভাঙলে আটকায়; নিজের আবেদন নিজে অনুমোদন করা যায় না; বছর পার হওয়া ছুটি; rollover |
 | `EarlyLeaveTest`, `LateMarkTest`, `AttendanceLockTest`, `AttendanceGridPerformanceTest` | ১.৪ | টগল বন্ধে চিহ্ন নেই; grace-এর পরে চিহ্ন; একই দিনে দুটো আলাদা; approved মাস আটকানো; query-এর সংখ্যা স্থির |
 | `PayrollCalculatorTest` | ১.৫+ | অংশ ১১-এর ধাপ ১.৫-এর তালিকা; Phase 2-এ ক্রম ও সীমা |
-| `PayrollRunWorkflowTest`, `PayrollSnapshotTest` | ১.৬ | অবস্থা বদল; approved অবস্থায় হাজিরা বদলালে item বদলায় না; এক মাসে একটা সক্রিয় run; snapshot |
-| `PayrollPaymentVoucherTest` | ১.৭ | প্রতি মাধ্যমে Voucher; Expense আর balance মেলে; দুইবার pay হয় না; reject হলে আবার pay করা যায় |
+| `PayrollGoldenNumbersTest` | ১.৫+ | অংশ ৭-এর প্রতিটা উদাহরণের সংখ্যা হুবহু: E1 (২,০০০.০০ / ২,৩০৭.৬৯), E2 (১৫,০০০.০০), E3 (৫,৬৪৫.১৬), বেতন বদল (৩১,৫০০.০০), ফেব্রুয়ারি (১৫,০০০ / ১৬,০০০ / ১৪,০০০), পুরো উদাহরণ (net ১৩,৫০০.০০, খরচ ১৮,৬৬৬.৬৭); ২৮–৩১ দিনের প্রতিটা মাসে পুরো মাস = ঠিক মোট বেতন; প্রাপ্য কখনো ঋণাত্মক নয় |
+| `LeavePaidUnpaidSplitTest` | ১.৩ | ব্যালান্সের বেশি নিলে বেতনসহ আর বিনা বেতনের দিনে ভাগ; `used_days` শুধু বেতনসহ দিনে বাড়ে; approved run-এর মাসে ছুটি অনুমোদন বা বাতিল আটকায় |
+| `PayrollRunWorkflowTest`, `PayrollSnapshotTest` | ১.৬ | অবস্থা বদল; approved অবস্থায় হাজিরা বদলালে item বদলায় না; এক মাসে একটা সক্রিয় run; এক কর্মীর এক মাসে একটাই item (regular + supplementary); "হাজিরা নেই" দিন থাকলে approve আটকায়; আগের মাস draft থাকলে approve আটকায়; pending/approved batch থাকলে reopen আটকায়; snapshot |
+| `PayrollPaymentVoucherTest`, `PayrollPaymentBatchTest` | ১.৭ | batch-এ ঠিক অঙ্ক আর Account; একই item দুই batch-এ যায় না (একসাথে দুটো request এলেও); নগদ কম থাকলে অর্ধেক কর্মী নিয়ে batch; reject হলে batch voided আর আবার দেওয়া যায়; আটকানো item batch-এ ঢোকে না, ছাড়ার পর একই run-এর batch-এ যায়; HR-এর Voucher আর Expense মোছা বা সম্পাদনা যায় না; listener-এর কোনো ধাপ ব্যর্থ হলে পুরো approve ফেরত যায় |
+| `PayrollReconciliationTest` | ১.৭, ২.১+ | অংশ ৮.৫-এর ৮টা নিয়ম; ইচ্ছা করে একটা ভাঙলে রিপোর্ট লাল হয় আর Deploy Error Logs-এ যায় |
 | `EmployeePayslipTest` | ১.৮ | শুধু নিজের payslip; প্রতিটায় শুধু ওই মাস; draft দেখা যায় না; `payslip_visible_from` |
 | `AbsentNotDeductedByDefaultTest` | ১.৫ | `absent_deduction_enabled` বন্ধ থাকলে absent দিনে কিছু কাটে না |
-| `ExpenseReclassVoucherTest`, `EmployeeAdvanceVoucherTest` | ২.০ | নগদ ছাড়া খরচ; অগ্রিমে নগদ কমে কিন্তু Expense বসে না |
-| `EmployeeAdvanceTest`, `StaffDeductionPayrollTest`, `SalaryExpenseEqualsGrossTest` | ২.১ | কিস্তি; সীমা; ক্রম; approve-এ আদায় বসে, reopen-এ ফেরত যায়; খরচ = আয় − "আয় কমানো" |
+| `NoncashSettlementVoucherTest`, `EmployeeAdvanceVoucherTest`, `StatutoryRemittanceVoucherTest` | ২.০ | জোড়ায় Expense ঠিক category-তে বসে, অ্যাকাউন্টের balance এক পয়সাও বদলায় না, C-র balance ০ থাকে; in আর out না মিললে approve হয় না; অগ্রিমে নগদ কমে কিন্তু Expense বসে না; balance কম থাকলে অগ্রিম আর জমার Voucher আটকায়; জমায় Expense বসে না; `payroll_deduction` OrderPayment-এ কোনো ledger বসে না |
+| `EmployeeAdvanceTest`, `StaffDeductionPayrollTest`, `SalaryExpenseEqualsGrossTest` | ২.১ | কিস্তি; সীমা; ক্রম; শেষ কিস্তি পাওনার বেশি নয়; approve-এ আদায় বসে, reopen-এ ফেরত যায়; খরচ = আয় − "আয় কমানো" + rounding (১৮,৬৬৬.৬৭); নগদে যায় শুধু net (১৩,৫০০) |
 | `StaffChargeTest` | ২.২ | অফিস বহন করলে Expense, কর্মী বহন করলে খাতায় বকেয়া ও `staff_charge`; ভাগ; pending অবস্থায় কিছু কাটে না; নিজের খরচে নিজে সিদ্ধান্ত নিষেধ; কারণ বাধ্যতামূলক; আপত্তি; সীমা; অন্য কোম্পানির খরচ দেখা যায় না |
-| `StaffPurchaseTest`, `StaffOrderExcludedFromCustomerViewsTest` | ২.৩ | খাতায় বকেয়া; গ্রাহকের প্রতিটা তালিকা আর রিপোর্ট থেকে বাদ; `hr.staff_sales` ছাড়া বাছা যায় না; বাতিলে উল্টো এন্ট্রি; দুইবার বসে না; payslip-এর পণ্যের ছবি বদলায় না |
-| `OvertimeBonusTdsPfTest` | ২.৪ | টগল আর হার; D11-এর আগে TDS/PF চালু করা যায় না |
-| `EmployeeExitSettlementTest`, `HeldSalaryTest` | ২.৫ | চূড়ান্ত হিসাব; আটকানো টাকা দুইবার দেওয়া হয় না |
+| `StaffPurchaseTest`, `StaffOrderExcludedFromCustomerViewsTest`, `StaffOrderPendingRecoveryLockTest` | ২.৩ | approved-unpaid item-এ আদায় থাকা অর্ডার বাতিল বা সম্পাদনা আটকায়; বকেয়া থাকা অর্ডার force delete আটকায়; আদায়ের `OrderPayment`-এ অ্যাকাউন্ট নেই আর `due_amount` খাতার সাথে মেলে;  খাতায় বকেয়া; গ্রাহকের প্রতিটা তালিকা আর রিপোর্ট থেকে বাদ; `hr.staff_sales` ছাড়া বাছা যায় না; বাতিলে উল্টো এন্ট্রি; দুইবার বসে না; payslip-এর পণ্যের ছবি বদলায় না |
+| `OvertimeBonusTdsPfTest` | ২.৪ | টগল আর হার; D16-এর আগে ওভারটাইম, TDS আর PF চালু করা যায় না; মালিকের PF আলাদা category-তে খরচ আর দায়; TDS হাতে-পাওয়া টাকার বেশি হয় না; একই উৎসবের বোনাস দুইবার নয় |
+| `EmployeeExitSettlementTest`, `HeldSalaryTest`, `DuesWriteOffTest` | ২.৫ | চূড়ান্ত হিসাব; আটকানো টাকা দুইবার দেওয়া হয় না, খরচও দুইবার বসে না; চূড়ান্ত হিসাবের আগে আগের আটকানো item ছাড়তে হয়; মওকুফে `hr.dues.writeoff` লাগে, নিজের বকেয়া নিজে মওকুফ নিষেধ, খরচ মওকুফের category-তে |
 | `TripExpenseTest` | ২.৬ | অনুমোদনের আগে খরচ জমা চলে না; `field` চিহ্ন; অগ্রিম `employee_advance`; মিটানোর অঙ্ক = অনুমোদিত − অগ্রিম; প্রতি ধরনে Expense; নগদ দুইবার কমে না; বিলের নিয়ম; অন্য কোম্পানির ভ্রমণ দেখা যায় না |
 | `HrReportsTest` | ২.৭ | রিপোর্টের মোট খাতা আর Expense-এর সাথে মেলে |
 | `TranslationParityTest`, `InfoTipGuardTest`, `ModuleGuardTest`, `MigrationIdentifierLengthTest` | প্রতিটা | প্রজেক্টের সাধারণ নিয়ম |
@@ -1454,9 +1808,16 @@ demo ডেটায় কখনো হাত দেওয়া হবে ন�
 | বেতন বাড়ানো | নতুন `employee_salary_structures` row যোগ হয়। পুরনো payslip পুরনো কাঠামো দেখায় |
 | Payroll-এর নিয়ম | সব কোম্পানিভিত্তিক সেটিং, ঐচ্ছিক ফিচারে টগল। খালি সেটিং মানে নিয়ম বন্ধ, কোনো ডিফল্ট নেই। approve-এর সময় settings snapshot রাখা হয় |
 | বেতনের কাঠামো | শুধু মোট বেতন, শুধু মাসিক (owner)। পরে ভাগ লাগলে `payroll_item_lines` বদলাতে হবে না |
-| হিসাবের সংযোগ | শুধু Voucher দিয়ে। Expense বা Ledger সরাসরি লেখা হবে না। নতুন দুই ধরন: `employee_advance`, `expense_reclass` |
-| বেতনের খরচ কম দেখানো, নগদ দুইবার কমা | অংশ ৮.৩। Phase 2 শুরুর আগে হিসাবরক্ষকের সাথে মীমাংসা (D11) |
-| দুইবার বেতন দেওয়া | `lockForUpdate` + pivot-এ unique (অংশ ৭.৪) |
+| হিসাবের সংযোগ | শুধু Voucher দিয়ে। Expense বা Ledger সরাসরি লেখা হবে না। নতুন তিন ধরন: `employee_advance`, `hr_noncash_settlement`, `hr_statutory_remittance` (ধাপ ২.০)। আগের `expense_reclass` বাতিল, কারণ বর্তমান কোডে Expense মানেই অ্যাকাউন্ট থেকে টাকা কমা (৮.২) |
+| বেতনের খরচ কম দেখানো, নগদ দুইবার কমা | নগদ-নিরপেক্ষ জোড়া এন্ট্রি (৮.৩–৮.৪) আর মেলানোর ৮টা নিয়ম (৮.৫)। Phase 2 শুরুর আগে হিসাবরক্ষকের সাথে মীমাংসা (D11) |
+| দুইবার বেতন দেওয়া | item-এ `active_period_key` (এক কর্মীর এক মাসে একটাই বেতন) + batch তৈরিতে `lockForUpdate` আর `payroll_payment_id` (৭.১১, ৭.১২) |
+| অ্যাকাউন্টে নগদ কম থাকায় পুরো মাসের বেতন আটকে যাওয়া | payment batch: যাঁদের দেওয়া যায় তাঁদের আজ, বাকিদের পরে (৭.১২) |
+| কেউ বেতনের Expense বা Voucher মুছে বা বদলে দিলে অ্যাকাউন্টে টাকা ফেরত দেখানো | `LinkedRecordsGuard` আর server-side আটকানো (৮.৭) |
+| UTC-র কারণে ভোরের approve আগের দিনে বা আগের মাসে পড়া | পুরো অ্যাপের বিষয়। HR রিপোর্টে নোট, আর run ধরে মেলানো, মাস ধরে নয় (৮.৫ নিয়ম ৪, ৮.৬) |
+| বেতনের খরচ টাকা দেওয়ার মাসে দেখানো (নগদভিত্তিক) | বিদ্যমান নিয়ম রাখা; HR রিপোর্টে "কোন মাসের কাজ" দৃশ্য (D14) |
+| ব্যাংক স্টেটমেন্টের সাথে মেলানোয় নগদহীন in/out দেখা দেওয়া | জোড়া আলাদা সমন্বয় অ্যাকাউন্ট C-তে (৮.৩, D11) |
+| approve আর টাকা দেওয়ার মাঝে অর্ডার বা অগ্রিম বদলে হিসাব ভাঙা | ওই সময়ে বদলানো আটকানো (৮.৫) |
+| দশমিকের ভুলে পয়সা এদিক-ওদিক | `BigDecimal`, HALF_UP, হার আগে রাউন্ড না করা, এক ধরনের কাটা এক লাইনে, নির্দিষ্ট সংখ্যার টেস্ট (৭.১, `PayrollGoldenNumbersTest`) |
 | অনুমোদনের পরে হাজিরা সংশোধন | আটকানো। দরকার হলে reopen, audit log-সহ |
 | সময় ও তারিখ | অ্যাপ UTC-তে চলে। HR সবসময় `HrClock` দিয়ে `Asia/Dhaka`-তে |
 | স্টাফের অর্ডার গ্রাহকের রিপোর্টে ঢুকে পড়া | ধাপ ২.৩-এর প্রথম কাজ: সব গ্রাহক-query-এর তালিকা, আর প্রতিটার জন্য টেস্ট |
@@ -1533,15 +1894,89 @@ Owner (২০২৬-১২-১৫): কর্পোরেট লেভেলে 
 | সিদ্ধান্তের টেবিলে ২৩ নম্বর ২২-এর আগে ছিল | ক্রম ঠিক করা হয়েছে |
 | `payroll_item_lines.code`-এ `staff_charge` আর ভ্রমণের অগ্রিম আদায় ছিল না | যোগ হয়েছে, আর প্রতিটা code-এর ধরন (আয় কমানো, আটকে রাখা, পাওনা আদায়) দেওয়া হয়েছে |
 | ER চিত্রে কর্মীর পক্ষে খরচ আর ভ্রমণ ছিল না; খাতার source morph-এ `EmployeeCharge` আর `OfficialTrip` ছিল না | যোগ হয়েছে |
-| net ঋণাত্মক হলে কোন কাটা আগে, তা বলা ছিল না | অংশ ৭.২-এ প্রস্তাব (D10) |
+| net ঋণাত্মক হলে কোন কাটা আগে, তা বলা ছিল না | অংশ ৭.৮-এ প্রস্তাব (D10) |
 | approve-এর পরে সেটিং বদলালে কী হবে, তা বলা ছিল না | `settings_snapshot` |
-| রাউন্ডিংয়ের নিয়ম ছিল না | অংশ ৮.২, `net_rounding` |
-| দুইবার pay আটকানোর উপায় ছিল না | `lockForUpdate` আর unique pivot |
+| রাউন্ডিংয়ের নিয়ম ছিল না | অংশ ৭.১ আর ৭.৯, `net_rounding` |
+| দুইবার pay আটকানোর উপায় ছিল না | `lockForUpdate` আর unique pivot (পরের সংশোধনে payment batch দিয়ে বদলানো, ৭.১২) |
 | "বাতিল run বাদে unique" MySQL-এ সরাসরি হয় না | `active_period_key` কলাম |
 | বছর পার হওয়া ছুটি, ছুটির মাঝে ছুটির দিন, timezone | অংশ ৫.২ আর মূল নীতি ৭ |
 | `employee_advance` ধরন যোগ করলেই চলবে ধরা হয়েছিল | `applyAccountingEffect()`-এ শাখাও লাগবে (অংশ ১০, তথ্য ১) |
-| বেতনের Expense = net ধরা ছিল | ফাঁদ ১ (অংশ ৮.৩) |
-| "আগে টাকা, পরে সিদ্ধান্ত"-এ নগদ দুইবার কমার ঝুঁকি "পরে দেখা হবে" বলা ছিল | ফাঁদ ২। "নগদ ছাড়া খরচ" পদ্ধতি তৈরি না হলে এই পথ বন্ধ থাকবে |
+| বেতনের Expense = net ধরা ছিল | খরচ = আয় − "আয় কমানো"। পরের সংশোধনে নগদ-নিরপেক্ষ জোড়া দিয়ে সমাধান (৮.৩–৮.৪) |
+| "আগে টাকা, পরে সিদ্ধান্ত"-এ নগদ দুইবার কমার ঝুঁকি "পরে দেখা হবে" বলা ছিল | এই সংস্করণে `expense_reclass` প্রস্তাব করা হয়েছিল। পরের সংশোধনে দেখা গেল সেটা কোডে কাজ করে না; এখন নগদ-নিরপেক্ষ জোড়া (৮.৪ #৭) |
 | কর্মীর panel "ধাপ ৩-এর শুরুতে" ঠিক হবে বলা ছিল | ধাপ ১.২-এর আগে লাগবে (D8), সুপারিশসহ |
 | `employee_ledger_entries.balance_after` | বাদ। বকেয়া সবসময় query থেকে হিসাব হবে |
 | অগ্রিম অনুমোদনের permission ছিল না | `hr.advances.manage` |
+
+---
+
+## পরিশিষ্ট গ — হিসাব ও ফাইন্যান্সের খুঁতের তালিকা (২০২৬-১২-১৮, পরের সংশোধন)
+
+owner বলেছেন: "আরো ডিপলি প্ল্যানটা দেখো, যাতে কোনো ধরনের খুঁত না থাকে… বিশেষ করে ক্যালকুলেশনের বিষয়… ফাইন্যান্সের সাথে ডিরেক্ট কানেক্টেড।"
+তাই আগের প্ল্যান বিদ্যমান ফাইন্যান্স কোডের সাথে লাইন ধরে মেলানো হয়েছে (Voucher, Expense, ledger, OrderPayment, Customer, লাভ-ক্ষতি, বিনিয়োগকারীর লাভ)।
+প্রতিটা অঙ্কের উদাহরণ কোড দিয়ে কষে যাচাই করা হয়েছে। যা পাওয়া গেছে:
+
+### গ.১ ফাইন্যান্সের সাথে সংযোগের খুঁত
+
+| # | খুঁত | না ধরলে কী হতো | এখন কী |
+|---|---|---|---|
+| F1 | আগের প্রস্তাব `expense_reclass` ("খরচ বসবে, নগদ কমবে না") বর্তমান কোডে অসম্ভব। Expense সংরক্ষণ হলেই অ্যাকাউন্টে `out` বসে | কোড লেখার সময় আটকে যেত, অথবা কেউ Expense মডেল বদলে পুরো অ্যাপের রিপোর্ট নড়িয়ে দিত | নগদ-নিরপেক্ষ জোড়া, নতুন ধরন `hr_noncash_settlement` (৮.২–৮.৩) |
+| F2 | বেতনের খরচ = net ধরলে অগ্রিম, কেনাকাটা বা TDS কাটা অংশ কখনো খরচে আসে না | লাভ-ক্ষতিতে বেতনের খরচ কম, লাভ বেশি দেখাত | খরচ = আয় − "আয় কমানো" + rounding; নগদহীন অংশ জোড়ায় (৮.৪ #২) |
+| F3 | প্রতি মাধ্যমে একটাই Voucher। Expense অ্যাকাউন্টে টাকা কম থাকলে সংরক্ষণ আটকায় | নগদে পুরো টাকা না থাকলে পুরো মাসের বেতন আটকে যেত | payment batch (৭.১২) |
+| F4 | আটকে রাখা বেতন পরে `arrears` হিসেবে দেওয়ার কথা ছিল | একই বেতনের খরচ দুইবার বসত | আটকানো item একই run-এর পরের batch-এ যায় (৭.১২) |
+| F5 | বেতনের Expense আর Voucher মোছা বা সম্পাদনা করা যেত। Expense মুছলে ledger-ও মোছে | কর্মী টাকা পেয়ে গেলেও অ্যাকাউন্টে টাকা ফেরত দেখাত | `LinkedRecordsGuard` আর server-side আটকানো (৮.৭) |
+| F6 | ledger-only Voucher (`bookAccountLedger`) balance যাচাই করে না | অগ্রিম বা TDS জমায় অ্যাকাউন্ট ঋণাত্মক হয়ে যেত | নতুন তিন ধরনে balance যাচাই; বিদ্যমান ধরনের ফাঁক owner-কে আলাদা করে জানানো হলো (৮.৪ নোট) |
+| F7 | মালিকের PF অংশ প্ল্যানে ছিলই না | কোম্পানির খরচ আর তহবিলের দায় দুটোই কম দেখাত | `employer_contribution` লাইন, আলাদা category, দায়ের রিপোর্ট (৭.৭, ৮.৮) |
+| F8 | TDS/PF আটকে রাখা টাকা সরকার বা তহবিলে জমার পথ ছিল না | জমার সময় দ্বিতীয়বার খরচ বসত, অথবা দায় কোথাও দেখা যেত না | `hr_statutory_remittance` (খরচ নয়), `hr_statutory_payments`, দায়ের রিপোর্ট (৮.৪ #১৪, ৮.৮) |
+| F9 | কেনাকাটার আদায়ে `OrderPayment`-এ অ্যাকাউন্ট দিলে অর্ডারে "নগদে শোধ" লেখা হয়; অর্ডার force delete হলে তার ledger মুছে যায় | অর্ডারে ভুল তথ্য; force delete-এ অ্যাকাউন্টে টাকা কম দেখাত | অ্যাকাউন্টহীন `OrderPayment` (`payroll_deduction`), জোড়ার in Voucher নিজে বসায়; বকেয়া থাকা অর্ডারের force delete আটকানো (৮.৪ নোট, ৬.৫) |
+| F10 | নগদহীন জোড়া নগদ বা ব্যাংকের অ্যাকাউন্টে বসলে ব্যাংক স্টেটমেন্টে নেই এমন in/out দেখায় | ব্যাংক মেলানো কঠিন হতো | আলাদা সমন্বয় অ্যাকাউন্ট C (৮.৩, D11) |
+| F11 | run approve-এ খাতায় আদায় বসে, কিন্তু খরচ আর অর্ডারের শোধ বসে টাকা দেওয়ার সময়। মাঝে অর্ডার বাতিল হলে আদায় দুইবার credit হতো | কর্মীর খাতা ঋণাত্মক, আর বাতিল অর্ডারে শোধ বসত | মাঝের সময়ে অর্ডার, অগ্রিম আর খরচ বদলানো আটকানো; মেলানোর নিয়ম ৬ এই সময়টা ধরে (৮.৫) |
+| F12 | চলে যাওয়া কর্মীর আটকানো item চিরকাল আটকে থাকতে পারত | খাতায় আদায় দেখাত, অথচ খরচ কখনো বসত না | চূড়ান্ত হিসাবের আগে সব আটকানো item ছাড়তে হবে (৮.৫) |
+| F13 | বেতনের Voucher approve আর নগদহীন Voucher আলাদা ধাপে হলে মাঝপথে ব্যর্থ হতে পারত | নগদ বের হয়ে যেত, কিন্তু আদায় আর TDS-এর খরচ বসত না | একই DB transaction, queue ছাড়া listener (৮.৪ #২, ধাপ ১.৭) |
+| F14 | approved Voucher বাতিল করার পথ কোডে নেই, অথচ প্ল্যানে "reject হলে আবার দেওয়া যায়" সব অবস্থায় ধরা ছিল | approve-এর পরের ভুল ঠিক করার পথ থাকত না | reject বা cancel শুধু approve-এর আগে; তার পরে সংশোধন পরের মাসের adjustment-এ (৭.১২) |
+| F15 | Expense-এর তারিখ approve-এর দিন, UTC-তে। মাস ধরে বেতনের খরচ মেলালে ভুল ধরা পড়ত | ১ তারিখ ভোরের approve আগের মাসে পড়ত; সেপ্টেম্বরের বেতন অক্টোবরে দেখাত | run ধরে মেলানো; HR রিপোর্টে "কোন মাসের কাজ" দৃশ্য (৮.৫ নিয়ম ৪, ৮.৬, D14) |
+| F16 | HR Settings-এ টাকার উৎস ছিল Fund Source। কোডে Voucher-এ `account_id` বাধ্যতামূলক আর Fund Source-এর admin পাতা বন্ধ | সেটিং কাজে লাগত না | `default_account_*_id` (অংশ ৩) |
+| F17 | স্টাফের অর্ডার গ্রাহকের বকেয়ায় ঢুকবে কি না অনিশ্চিত ছিল | ড্যাশবোর্ডের Customer Due বেড়ে যেত | `customer_id` খালি; কোডে গ্রাহকের বকেয়া শুধু `customer_id` দিয়ে গোনে (অংশ ১০, তথ্য ২০) |
+| F18 | বেতনের খরচ বিনিয়োগকারীর লাভ কমাবে কি না বলা ছিল না | — | কোডে বিনিয়োগকারীর লাভ `Expense` টেবিল থেকে নেয় না, তাই প্রভাব নেই (৮.৯) |
+
+### গ.২ বেতন কষার খুঁত
+
+| # | খুঁত | না ধরলে কী হতো | এখন কী |
+|---|---|---|---|
+| C1 | দৈনিক হার আগে রাউন্ড করে গুণ | ২৫,০০০ বেতনে ৩১ দিনের মাসে পুরো মাস ২৪,৯৯৯.৯৫ হতো | `round(বেতন × দিন ÷ ভিত্তি, 2)`, `BigDecimal` (৭.১) |
+| C2 | একই ধরনের কাটা কয়েক লাইনে | ২ দিনের কাটা ১,৩৩৩.৩৩-এর বদলে ১,৩৩৩.৩৪ | এক ধরনের কাটা এক লাইনে (৭.১) |
+| C3 | `prorate_joiners_leavers` বন্ধ থাকলে ২৫ তারিখে যোগ দিলেও পুরো মাসের বেতন | বড় অঙ্কের বাড়তি বেতন | টগল তুলে দেওয়ার প্রস্তাব (৭.৪ নিয়ম ঘ, D12) |
+| C4 | fixed ৩০ ভিত্তিতে ফেব্রুয়ারিতে যোগদানের মাসে দুই উপায়ে দুই ফল (১৬,০০০ বনাম ১৪,০০০) | একই কর্মীর বেতন কোডের মর্জিমতো হতো | owner বাছবেন (`fixed_days_join_mode`, D12) |
+| C5 | fixed ভিত্তিতে পুরো মাস অনুপস্থিত থাকলেও ছুটির দিনের বেতন থেকে যেত; কাটা প্রাপ্যের বেশি হলে ঋণাত্মক | অনুপস্থিত কর্মী টাকা পেতেন, বা ঋণাত্মক বেতন | নিচের সীমা: প্রাপ্য কখনো ঋণাত্মক নয়, বেতনসহ দিন না থাকলে ০ (৭.৪ নিয়ম ঙ) |
+| C6 | মাসের মাঝে বেতন বদলালে কোন হারে হিসাব, বলা ছিল না | মনগড়া ফল | অংশে ভাগ, প্রতিটার নিজের ওজন (৭.৪ নিয়ম খ, ৩১,৫০০.০০-এর উদাহরণ) |
+| C7 | কোনো দিনের হাজিরা না থাকলে শুধু সতর্কবার্তা | কেউ খেয়াল না করলে বেতন ভুল | "হাজিরা নেই" দিন থাকলে approve হবে না (৭.২) |
+| C8 | ব্যালান্সের বেশি ছুটি পুরোটাই বেতনসহ বা পুরোটাই বিনা বেতনে ধরা হতো | ভুল কাটা, ভুল ব্যালান্স | আবেদন বেতনসহ আর বিনা বেতনের দিনে ভাগ (`paid_days`, `unpaid_days`) |
+| C9 | approved মাসে ছুটি অনুমোদন বা বাতিল করা যেত | হাজিরা বদলাত, বেতন পুরনো থাকত | আগে run reopen (অংশ ৫.২) |
+| C10 | late-এর ভাগশেষ কী হবে, বলা ছিল না | কোডার নিজের মতো ধরে নিতেন | ভাগশেষ বাদ, প্রস্তাব (D13) |
+| C11 | কাটার সীমা কিসের ওপর, আর সীমায় না কুলালে কিস্তির কী হবে, বলা ছিল না | net ঋণাত্মক, বা পাওনার বেশি কাটা | সীমা = (আয় − "আয় কমানো")-এর শতাংশ, হাতে থাকার বেশি নয়; শেষ কিস্তি পাওনার বেশি নয়; সময়সূচি পেছায় (৭.৮) |
+| C12 | একই বকেয়া দুই run-এ কাটার ঝুঁকি | কর্মীর কাছ থেকে দুইবার কাটা | approve-এ খাতায় আদায় বসে; আগের মাস draft থাকলে পরের মাস approve হয় না; পরের মাস থাকলে reopen হয় না (৭.১১) |
+| C13 | একই কর্মী একই মাসে regular আর supplementary দুই run-এ | দুইবার বেতন | item-এ `active_period_key` (৭.১১) |
+| C14 | TDS-এর সমান শতাংশ | বাংলাদেশের ধাপে ধাপে করে ভুল অঙ্ক | প্রতি কর্মীর নির্দিষ্ট মাসিক অঙ্ক সুপারিশ (৭.৭, D16) |
+| C15 | আইনে ওভারটাইম basic বেতনের ওপর, আমাদের আছে শুধু মোট বেতন | আইনের চেয়ে কম বা বেশি ওভারটাইম | হিসাবরক্ষক ভিত্তি ঠিক করবেন (D16) |
+| C16 | `net_rounding` nearest হলে net কখনো কখনো কমে যায় | কর্মী অর্জিত টাকার চেয়ে কিছু পয়সা কম পান | রাউন্ডিংয়ের পার্থক্য আলাদা লাইনে, খরচের অংশ; শুধু উপরে রাউন্ড হবে কি না owner বাছবেন (D12) |
+
+### গ.৩ কোড দিয়ে যাচাই করা সংখ্যা (টেস্টে হুবহু ধরা হবে)
+
+| উদাহরণ | ফল |
+|---|---|
+| E1: ৩০,০০০, সেপ্টেম্বর ২০২৬, ২ দিন বিনা বেতনে | calendar ২,০০০.০০; working (W = ২৬) ২,৩০৭.৬৯; fixed ৩০ ২,০০০.০০ |
+| E2: ১৬ সেপ্টেম্বর যোগদান, ৩০,০০০ | calendar আর working দুটোতেই ১৫,০০০.০০ |
+| E3: ২৫,০০০, ৩১ দিন, ৭ দিন | ৫,৬৪৫.১৬ (ভুল পথে ৫,৬৪৫.১৫) |
+| মাঝপথে বেতন বদল ৩০,০০০ → ৩৩,০০০ (১৬ তারিখ) | ৩১,৫০০.০০ |
+| ফেব্রুয়ারি ২০২৭, ১৫ তারিখে যোগদান, ৩০,০০০ | calendar ১৫,০০০; fixed "না থাকা দিন বাদ" ১৬,০০০; fixed "থাকা দিন গুণ" ১৪,০০০ |
+| পুরো উদাহরণ (৭.১০) | net ১৩,৫০০.০০ (রাউন্ডিং +০.০১); নগদহীন ৫,১৬৬.৬৭; বেতনের মোট খরচ ১৮,৬৬৬.৬৭; পরের মাসে যাবে ১,৩৩৩.৩৩ |
+
+### গ.৪ owner আর হিসাবরক্ষকের কাছ থেকে যা লাগবে
+
+- **owner:** D10 (আদায়ের ক্রম ও সীমা), D12 (বেতন কষার মূল নিয়ম, রাউন্ডিংসহ), D15 (বোনাস)।
+- **ম্যানেজমেন্ট:** D13 (late-এর ভাগশেষ)।
+- **owner আর হিসাবরক্ষক একসাথে:** D11 (জোড়া এন্ট্রির নকশা আর সমন্বয় অ্যাকাউন্ট), D14 (খরচ কোন মাসে)।
+- **হিসাবরক্ষক:** D16 (ওভারটাইমের ভিত্তি, TDS পদ্ধতি, PF-এর ভিত্তি আর তহবিলের ধরন)।
+- **HR-এর বাইরের বিষয়, আলাদা কাজ হিসেবে জানানো হলো:**
+  - বিদ্যমান ledger-only Voucher (`owner_withdrawal`, `other`, ...) অ্যাকাউন্ট ঋণাত্মক হলেও আটকায় না।
+  - `VoucherService::update()` Voucher-এর অবস্থা যাচাই করে না।
+  - Expense-এর তারিখ UTC-তে বসে।

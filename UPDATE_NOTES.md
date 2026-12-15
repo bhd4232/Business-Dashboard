@@ -1,6 +1,49 @@
 # Update Notes
 
-## 2026-12-18 (latest) — HR plan reorganised phase by phase, step by step
+## 2026-12-18 (later, latest) — HR plan: deep check of calculations and the finance link
+
+Reason — owner: "look at the plan more deeply so there is no flaw or problem, especially in the calculations; this is part of finance and directly connected to it, so analyse it deeply and give me the final output."
+
+What changed in `13_HR_MODULE_PLAN.md` (checked line by line against `VoucherService`, `Expense`, `TransactionLedger`, `OrderPayment`, `Order`, `Customer`, `AccountBalanceService`, `ReportService` and `ProfitShareReportService`):
+- Section 7 (salary calculation) is rewritten:
+  - Every formula is written out: day classes, the three day bases, pro-rating, mid-month raises, reducers, earnings, TDS/PF with the employer share, the recovery order and cap, net and rounding, run types and states, and payment batches.
+  - Every example is verified in code (BigDecimal, half-up rounding). Examples: 2,000.00 / 2,307.69 for two unpaid days, 5,645.16 for seven days of a 31-day month, 31,500.00 for a mid-month raise, and a full payslip with net 13,500.00 and salary expense 18,666.67.
+- Section 8 (finance link) is rewritten:
+  - How the existing finance code works.
+  - Why `expense_reclass` cannot work: an Expense always takes money out of an account.
+  - The replacement: a cash-neutral pair through the new Voucher type `hr_noncash_settlement`, posted on a separate clearing account.
+  - A posting table for 15 events.
+  - Eight reconciliation rules.
+  - Which month an expense lands in (cash basis; UTC caveat).
+  - A guard against editing or deleting payroll Vouchers and Expenses.
+  - TDS/PF liabilities and paying them in.
+  - No effect on investor profit.
+- Further flaws found and fixed:
+  - Recovering staff purchases through an `OrderPayment` with an account → account-less `payroll_deduction`.
+  - The window between run approval and payment → orders, advances and charges are locked during it.
+  - Held items of a leaving employee must be released first.
+  - Payment approval and the non-cash posting run in one transaction.
+  - An approved Voucher cannot be cancelled in code → corrections go through the next month.
+  - Leave cannot change in a month whose run is approved.
+  - Reconciliation is done per run, not per month.
+- Other changes:
+  - Settings now use accounts instead of fund sources, and gain new fields.
+  - New permissions `hr.dues.writeoff` and `hr.statutory.remit`.
+  - New tests: golden numbers, reconciliation, payment batches, the three voucher types, the leave split, write-off and the pending-recovery lock.
+  - Updated step cards, risks and code facts 11–21.
+- New open decisions:
+  - D12: pay basis, the fixed-basis joining mode, removing the pro-rating toggle, the zero floor and rounding.
+  - D13: the late remainder.
+  - D14: the expense month.
+  - D15: bonus.
+  - D16: overtime basis, TDS method and PF, with the accountant.
+- New appendix গ lists every flaw, its risk and its fix, the verified numbers, and who must decide what.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-18 — HR plan reorganised phase by phase, step by step
 
 Reason — owner: "arrange this plan more deeply so that no mistakes happen; step by step, phase by phase."
 
