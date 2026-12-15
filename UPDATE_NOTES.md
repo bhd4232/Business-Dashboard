@@ -1,6 +1,53 @@
 # Update Notes
 
-## 2026-12-17 (latest) — HR plan: costs the office pays on a staff member's behalf (decision 30)
+## 2026-12-18 (latest) — HR plan reorganised phase by phase, step by step
+
+Reason — owner: "arrange this plan more deeply so that no mistakes happen; step by step, phase by phase."
+
+What changed in `13_HR_MODULE_PLAN.md` (rewritten; every earlier decision and feature kept):
+- A table of contents was added.
+- Each build step now has a card: goal, prerequisites, the owner decisions that block it, migrations, models, services, screens, tests, done criteria and risks. Steps are numbered 1.1–1.8, 2.0–2.7, 3.1–3.4, 4.1–4.4, 5.1 and 6.1.
+- A shared checklist (definition of done) applies to every step, and each phase ends with a gate.
+- Open decisions D1–D11 are listed with the step each one blocks and what happens if no answer comes.
+- Facts checked in the code are recorded:
+  - `VoucherService::applyAccountingEffect()` books nothing for an unknown type, so `employee_advance` needs its own branch.
+  - `users.email` is required, and a username login resolves to an e-mail. Employees without e-mail therefore need an agreed path; an internal `.invalid` address is proposed.
+  - `bookExpense()` creates one Expense per Voucher, with one category.
+  - The app timezone is UTC, so HR goes through an `HrClock` in Asia/Dhaka.
+  - `canAccessPanel()` lets every active staff user into `/admin`.
+  - dompdf and mpdf are both installed.
+- Three accounting traps are written down, to settle with the accountant before Phase 2:
+  - Salary expense would be booked at net instead of gross.
+  - Cash would drop twice when an advance later becomes an expense.
+  - Each Voucher carries only one expense category.
+
+  A "non-cash expense" Voucher type (`expense_reclass`) is proposed as the fix, as new step 2.0.
+- New design points:
+  - A deduction order for when net pay runs short (a proposal; the owner confirms).
+  - Money is calculated in paisa, with an optional `net_rounding` setting.
+  - Each payroll run keeps a `settings_snapshot`.
+  - A second payment is blocked (`lockForUpdate` and a unique pivot).
+  - One active run per month, enforced on MySQL through an `active_period_key` column.
+  - Leave across a year end is split between the two years' balances, and an optional sandwich rule decides whether holidays inside a leave count.
+  - A new permission, `hr.advances.manage`.
+  - The ledger no longer stores a running balance.
+  - The pay-first path for staff charges stays closed until the non-cash method exists.
+  - A recommended employee panel: a small new `/employee` panel.
+- Inconsistencies fixed:
+  - The stale status date.
+  - The per-commit owner approval line, which predates the current CLAUDE.md commit policy.
+  - The "not all employees log in" lines, which contradicted decision 23.
+  - The order of decisions 22 and 23.
+  - Missing payroll line codes.
+  - The ER diagram, which lacked charges and trips.
+
+  Appendix খ lists every fix.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-17 — HR plan: costs the office pays on a staff member's behalf (decision 30)
 
 Reason — owner: when the office spends money for a staff member, the office bears it if it allows, otherwise it is deducted from the staff member's salary; asked to confirm the rule and show how to build it better.
 
