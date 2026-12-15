@@ -50,3 +50,6 @@ fun uriEncode(text: String): String {
     }
     return sb.toString()
 }
+
+/** True only on the web, in Safari on an iPhone / iPad, while the app is not yet on the Home Screen. */
+expect fun installHintWanted(): Boolean

@@ -40,6 +40,10 @@
     <script>
         // Hides the white start screen once the app has drawn its first page (called by main.kt).
         window.zzAppReady = function () {
+            // Saves the app on the phone for a fast next start (sw.js); after the first page, so it never slows this one.
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(function () { /* development folder: no sw.js */ });
+            }
             var s = document.getElementById('zz-splash');
             if (!s) return;
             requestAnimationFrame(function () {

@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.platform.Strings
 import com.zamzamint.ims.ui.components.AppToastHost
+import com.zamzamint.ims.ui.components.InstallHintHost
+import com.zamzamint.ims.ui.components.ReadyFileHost
 import com.zamzamint.ims.ui.theme.ImsTheme
 
 /**
@@ -29,5 +31,9 @@ fun AppRoot() {
         ImsApp()
         // The app's own toast (ImsDialog.kt): a floating white pill above every page and window.
         AppToastHost()
+        // On an iPhone's Safari only: how to put the app on the Home Screen (InstallHint.kt).
+        InstallHintHost()
+        // Web on iPhone only: "<file> is ready — Share / Open" when Safari wanted a fresh tap (ReadyFile.kt).
+        ReadyFileHost()
     }
 }

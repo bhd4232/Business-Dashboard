@@ -2196,4 +2196,13 @@
     <string name="scanner_no_app">No app on this phone can open this</string>
     <string name="scanner_unavailable">The scanner could not start on this phone. Update Google Play services and try again.</string>
     <string name="website_logo_info">The logo is the company\'s own, from the ERP: Companies → the company → Branding and Contact. Add it there once and it shows here every time. A company without a logo shows its initials.</string>
+    <!-- Web app on iPhone: "Add to Home Screen" guide (WEB-IPHONE-PLAN.md) -->
+    <string name="install_hint_title">Install ZamZam One on this iPhone</string>
+    <string name="install_hint_step_share">Tap the Share button in Safari</string>
+    <string name="install_hint_step_add">Choose “Add to Home Screen”</string>
+    <string name="install_hint_after">Then open ZamZam One from your Home Screen. It opens full screen, like an app.</string>
+    <string name="install_hint_close">Close</string>
+    <string name="file_ready">%1$s is ready</string>
+    <string name="file_ready_share">Share</string>
+    <string name="file_ready_open">Open</string>
 </resources>

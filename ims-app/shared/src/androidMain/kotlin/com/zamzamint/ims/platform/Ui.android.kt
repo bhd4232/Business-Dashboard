@@ -80,3 +80,5 @@ private fun decodeLogo(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitm
 
 private fun sha1(text: String): String =
     java.security.MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+
+actual fun installHintWanted(): Boolean = false

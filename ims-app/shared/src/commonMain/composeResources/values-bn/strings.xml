@@ -2196,4 +2196,13 @@
     <string name="scanner_no_app">এই ফোনে এটা খোলার মতো কোনো অ্যাপ নেই</string>
     <string name="scanner_unavailable">এই ফোনে স্ক্যানার চালু হলো না। Google Play services আপডেট করে আবার চেষ্টা করুন।</string>
     <string name="website_logo_info">লোগোটা কোম্পানির নিজের, ERP থেকে আসে: Companies → কোম্পানি → Branding and Contact। ওখানে একবার যোগ করলেই এখানে সবসময় দেখাবে। লোগো না থাকলে কোম্পানির নামের প্রথম অক্ষর দেখায়।</string>
+    <!-- Web app on iPhone: "Add to Home Screen" guide (WEB-IPHONE-PLAN.md) -->
+    <string name="install_hint_title">এই iPhone-এ জমজম ওয়ান ইনস্টল করুন</string>
+    <string name="install_hint_step_share">Safari-র শেয়ার বোতামে চাপুন</string>
+    <string name="install_hint_step_add">“Add to Home Screen” (হোম স্ক্রিনে যোগ করুন) বেছে নিন</string>
+    <string name="install_hint_after">তারপর হোম স্ক্রিন থেকে জমজম ওয়ান খুলুন। অ্যাপের মতোই পুরো স্ক্রিনে খুলবে।</string>
+    <string name="install_hint_close">বন্ধ করুন</string>
+    <string name="file_ready">%1$s তৈরি হয়েছে</string>
+    <string name="file_ready_share">শেয়ার</string>
+    <string name="file_ready_open">খুলুন</string>
 </resources>

@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // The whole app (screens, API, data, theme) for Android AND the web (iPhone "Add to Home Screen").
@@ -143,7 +144,22 @@ fun Sync.webApp(compileTask: String, folder: String) {
     from(tasks.named(compileTask)) { exclude("**/*.map") }
     from(tasks.named("processSkikoRuntimeForKWasm"))
     from(tasks.named("wasmJsProcessResources"))
+    exclude("META-INF/**")
     into(layout.buildDirectory.dir("webApp/$folder"))
+    // The service worker (src/wasmJsMain/web/sw.js) gets the list of files and a fingerprint of them all,
+    // so every change to the app gives a new version that phones pick up on their next open.
+    val template = file("src/wasmJsMain/web/sw.js")
+    inputs.file(template)
+    doLast {
+        val root = destinationDir
+        val files = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted().toList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        files.forEach { digest.update(it.toByteArray()); digest.update(root.resolve(it).readBytes()) }
+        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val list = (listOf("./") + files).joinToString(",\n    ", "[\n    ", "\n]") { "'$it'" }
+        root.resolve("sw.js").writeText(template.readText().replace("'__VERSION__'", "'$version'").replace("const FILES = __FILES__;", "const FILES = $list;"))
+        root.resolve("version.txt").writeText(version + "\n")
+    }
 }
 tasks.register<Sync>("webAppDevelopment") {
     description = "The web app, unoptimized, in build/webApp/development."

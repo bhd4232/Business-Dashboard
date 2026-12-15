@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-15 (b) — IMS web app for iPhone: fine-tuning (owner, Bangla)
+
+- **Reason:** the owner: "fine-tune it further"; address for now = the ERP's domain with a path like `/android-app` ("or this type"), to be moved to another domain later. Chosen: **`/zamzam-one/`**, because `/android-app/download/…` already serves the old ERP app's APK. The web app uses only relative addresses and calls the API on the same origin, so it works under any path. The owner also asked to resume by schedule at 10:30 (set: 2026-12-15 22:30 Asia/Dhaka).
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - Service worker `shared/src/wasmJsMain/web/sw.js`; the webApp build writes the file list and a fingerprint of all files into `sw.js` and `version.txt`, so every change is a new version. App files come from the saved copy, the page from the network first; the ERP API (`/api/…`) is outside its folder. Registered by `index.html` after the first page is drawn.
+  - `ui/components/InstallHint.kt` ("Add to Home Screen" card, iPhone / iPad Safari only, `installHintWanted()` expect; closed state kept in `Prefs` `web_app`), strings `install_hint_*` (en + bn).
+  - `platform/ReadyFile.kt` + `ui/components/ReadyFileHost.kt`: when Safari blocks share (`NotAllowedError`) or a new tab after a download, a "<file> is ready — Share / Open" pill; its tap runs the share / open inside the tap. Strings `file_ready*` (en + bn).
+  - `META-INF` no longer copied into the web folder.
+- **Verification:** `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. Chromium with an iPhone Safari user agent at 393×852: the install card shows; second open is served by the service worker (21 files) and is ready in about 1.2 s. Typing into the sign-in fields and the sign-in request (Ktor POST) work; the error message shows.
+- **Needs Bangla review:** `install_hint_*`, `file_ready*`.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
 ## 2026-12-15 — IMS app (ZamZam One) on iPhone as a web app: shared Android + web code (phase 1)
 
 - **Reason:** the owner (Bangla): iPhone users should install **the actual Android app** from Safari / Chrome ("Add to Home Screen"); the old web panels do not count. No rewrite, pixel-perfect icons and proportions, one update for both, smooth on the latest iPhones, light animations welcome. Plan and progress: `docs/mobile-app/WEB-IPHONE-PLAN.md`; decision in `docs/mobile-app/CONTEXT.md`.

@@ -131,16 +131,24 @@ private fun jsOpenTab(url: String): Boolean = js("!!window.open(url, '_blank')")
 private fun jsCanShareFile(data: Uint8Array, name: String, mime: String): Boolean = js(
     "(function(){try{var f=new File([data], name, {type: mime});return !!(navigator.canShare && navigator.canShare({files:[f]}));}catch(e){return false;}})()",
 )
-private fun jsShareFile(data: Uint8Array, name: String, mime: String, title: String?, text: String?): Promise<JsAny?> = js(
-    "(function(){var f=new File([data], name, {type: mime});var d={files:[f]};if(title)d.title=title;if(text)d.text=text;return navigator.share(d);})()",
+/** Resolves "ok", "cancel" (the person closed the share sheet) or "blocked" (Safari wanted a fresh tap). */
+private fun jsShareFile(data: Uint8Array, name: String, mime: String, title: String?, text: String?): Promise<JsString> = js(
+    "(function(){try{var f=new File([data], name, {type: mime});var d={files:[f]};if(title)d.title=title;if(text)d.text=text;" +
+        "return navigator.share(d).then(function(){return 'ok';},function(e){return (e&&e.name==='NotAllowedError')?'blocked':'cancel';});}" +
+        "catch(e){return Promise.resolve('blocked');}})()",
 )
 
 actual suspend fun openFile(bytes: ByteArray, fileName: String, mime: String): Boolean {
     val url = jsBlobUrl(bytes.toUint8Array(), mime)
     // PDFs and pictures open in Safari's own viewer (with its Share button); other files download.
     val viewable = mime == "application/pdf" || mime.startsWith("image/") || mime.startsWith("text/")
-    val opened = viewable && jsOpenTab(url)
-    if (!opened) jsDownload(url, fileName)
+    if (viewable && !jsOpenTab(url)) {
+        // Safari blocked the new tab (no fresh tap): offer it, and the next tap opens it.
+        ReadyFile.offer(fileName, ReadyFile.Kind.Open) { if (!jsOpenTab(url)) jsDownload(url, fileName) }
+        jsRevokeLater(url)
+        return true
+    }
+    if (!viewable) jsDownload(url, fileName)
     jsRevokeLater(url)
     return true
 }
@@ -148,7 +156,10 @@ actual suspend fun openFile(bytes: ByteArray, fileName: String, mime: String): B
 actual suspend fun shareFile(bytes: ByteArray, fileName: String, mime: String, title: String?, text: String?): Boolean {
     val data = bytes.toUint8Array()
     if (jsCanShareFile(data, fileName, mime)) {
-        return runCatching { jsShareFile(data, fileName, mime, title, text).await<JsAny?>(); true }.getOrDefault(true)
+        val result = runCatching { jsShareFile(data, fileName, mime, title, text).await<JsString>().toString() }.getOrDefault("cancel")
+        // Safari wanted a fresh tap: "<file> is ready — Share"; that tap opens the share sheet.
+        if (result == "blocked") ReadyFile.offer(fileName, ReadyFile.Kind.Share) { jsShareFile(data, fileName, mime, title, text) }
+        return true
     }
     return saveFile(bytes, fileName, mime)
 }

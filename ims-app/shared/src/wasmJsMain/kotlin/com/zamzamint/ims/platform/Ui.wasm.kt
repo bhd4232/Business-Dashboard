@@ -35,3 +35,11 @@ actual suspend fun loadLogo(url: String): androidx.compose.ui.graphics.ImageBitm
     // Logos are small; anything over 4 MB is not a logo.
     if (bytes.size > 4 * 1024 * 1024) null else bytes.toImageBitmap()
 }.getOrNull()
+
+@OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+private fun jsIosBrowserNotInstalled(): Boolean = js(
+    "(function(){var u=navigator.userAgent||'';var ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);" +
+        "var installed=navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);return ios&&!installed;})()"
+)
+
+actual fun installHintWanted(): Boolean = jsIosBrowserNotInstalled()
