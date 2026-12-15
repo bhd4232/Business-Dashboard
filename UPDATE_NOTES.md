@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-17 (latest) — HR plan: costs the office pays on a staff member's behalf (decision 30)
+
+Reason — owner: when the office spends money for a staff member, the office bears it if it allows, otherwise it is deducted from the staff member's salary; asked to confirm the rule and show how to build it better.
+
+What changed in `13_HR_MODULE_PLAN.md`: a new section "কর্মীর পক্ষে অফিসের খরচ" and decision 30. Each such cost becomes a record (`employee_charges`) with a status (waiting for decision, office bears, employee bears, split) and a required reason. The office's part is booked as a normal expense through a Voucher; the employee's part is NOT an expense but a debt on the staff ledger, deducted automatically in payroll (new ledger kinds and payroll line `staff_charge`). Additions beyond the owner's rule: the employee is notified and sees it on the payslip, an optional objection step, optional split, a pay-first path for urgent cases (the money stays an unsettled receivable until the decision, then is reclassified with reversing entries, never edits), one shared monthly deduction cap for staff purchases, advances and these costs, and a legal caution about salary deductions for the owner to confirm. New settings, permissions (`hr.charges.create`, `hr.charges.decide`), table, build step 9ক, `StaffChargeTest` and open items. The cap setting was renamed `staff_dues_max_deduction_percent`. One technical point to verify in the existing Voucher / Expense code: that reclassifying an already paid cost does not reduce cash twice.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-16 (latest) — HR plan: work trips paid by the office (decision 29)
 
 Reason — owner: when a staff member has to go to different places for office work, the office bears the cost; how will this be maintained?
