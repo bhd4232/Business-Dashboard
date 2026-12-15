@@ -89,4 +89,4 @@ jobs:
         with:
           name: ims-app-debug-apk
           path: ims-app/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 3
+          retention-days: 1
