@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-15 (c) — IMS web app for iPhone: browser back like Android (scheduled run)
+
+- **Reason:** the owner's scheduled resume (22:30 Asia/Dhaka) to keep fine-tuning per `docs/mobile-app/WEB-IPHONE-PLAN.md` Phase 3.
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - `platform/Ui.kt` expect `BindBrowserBack(nav)` (Android: nothing; Android has its own back), called once in `ImsApp.kt` after the nav controller is made.
+  - `wasmJsMain/.../platform/Ui.wasm.kt`: Compose's `bindToBrowserNavigation` was tried first and dropped — it moves by address, so back from Home went to the sign-in route while signed in. Instead: while the app has somewhere to go back to (an open `PlatformBackHandler` — full-screen viewer, e-mail drawer — or a previous page), one guard history entry is kept; the browser's back pops it, the newest enabled `PlatformBackHandler` runs, else the nav stack pops one page (Android's rule). On the first page with nothing open there is no guard, so back leaves the app, as on Android.
+  - `index.html`: an address hash left by the earlier attempt (`#login` …) is cleared at start.
+- **Verification:** `:shared:webAppDevelopment`, `:app:compileDebugKotlin` and `:shared:testAndroidHostTest` pass. Chromium at 393×852: sample CEO → More → browser back → CEO Home (screenshot checked); back again leaves the page instead of opening sign-in.
+- **Not built (needs the owner):** Phase 4, serving `/zamzam-one/` from the ERP. Proposal in the plan's progress log. Server PHP cannot be tested in this session (PHP 8.3 here; the project needs 8.4), so no untested server code was written.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
 ## 2026-12-15 (b) — IMS web app for iPhone: fine-tuning (owner, Bangla)
 
 - **Reason:** the owner: "fine-tune it further"; address for now = the ERP's domain with a path like `/android-app` ("or this type"), to be moved to another domain later. Chosen: **`/zamzam-one/`**, because `/android-app/download/…` already serves the old ERP app's APK. The web app uses only relative addresses and calls the API on the same origin, so it works under any path. The owner also asked to resume by schedule at 10:30 (set: 2026-12-15 22:30 Asia/Dhaka).

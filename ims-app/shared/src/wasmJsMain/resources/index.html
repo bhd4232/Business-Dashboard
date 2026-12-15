@@ -40,6 +40,9 @@
         #zz-splash.done { opacity: 0; pointer-events: none; }
     </style>
     <script>
+        // The address shows the open page (browser back); a reload or a saved link always starts the app
+        // from its start page, which checks the sign-in first.
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
         // Hides the white start screen once the app has drawn its first page (called by main.kt).
         window.zzAppReady = function () {
             // Saves the app on the phone for a fast next start (sw.js); after the first page, so it never slows this one.

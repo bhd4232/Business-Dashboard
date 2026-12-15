@@ -479,6 +479,8 @@ fun ImsApp() {
     // so the next page got a 401 and signed the person out (wiping the saved sign-in).
     val repo = remember { LiveSession.repo ?: Repository().also { LiveSession.repo = it } }
     val nav = rememberNavController()
+    // Web only: the browser's back button / back swipe goes back a page, as Android's back does.
+    com.zamzamint.ims.platform.BindBrowserBack(nav)
     // Kept in memory across a rebuild of the screen (language change), so a sample or signed-in
     // person stays on the page they were on instead of going back to sign-in (CEO-011).
     var session by remember { mutableStateOf(LiveSession.session) }

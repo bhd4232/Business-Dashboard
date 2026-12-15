@@ -53,3 +53,7 @@ fun uriEncode(text: String): String {
 
 /** True only on the web, in Safari on an iPhone / iPad, while the app is not yet on the Home Screen. */
 expect fun installHintWanted(): Boolean
+
+/** Web: ties the app's pages to the browser history (back button, Safari's back swipe). Android: nothing (BackHandler does it). */
+@Composable
+expect fun BindBrowserBack(nav: androidx.navigation.NavHostController)
