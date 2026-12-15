@@ -210,6 +210,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Quotation requests from the Next.js site's quote form: counted per VISITOR (client_ip),
         // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
+        // IMS app sign-in (password or SMS code): 10 a minute per address, on a counter of its own.
+        // The route group's general limit is keyed the same way, so on a shared counter ordinary app
+        // traffic used up the sign-in limit and a correct password got a bare 429 (owner report 2026-12-14).
+        // The answer is the app's own "wait" reply, so the app can say how long.
+        RateLimiter::for('app-sign-in', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('app-sign-in:'.$request->path().':'.$request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'ok' => false,
+                'error' => 'too_many_attempts',
+                'retry_after' => (int) ($headers['Retry-After'] ?? 60),
+                'message' => __('Too many login attempts. Please try again in :seconds seconds.', ['seconds' => (int) ($headers['Retry-After'] ?? 60)]),
+            ], 429, $headers)));
+
         RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
             'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));

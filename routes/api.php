@@ -151,13 +151,13 @@ Route::prefix('v1/purchase-import')
 Route::prefix('v1/app')
     ->middleware(['throttle:120,1', ForceJsonResponse::class])
     ->group(function (): void {
-        Route::post('auth/login', [MobileAppAuthController::class, 'login'])->middleware('throttle:10,1');
+        Route::post('auth/login', [MobileAppAuthController::class, 'login'])->middleware('throttle:app-sign-in');
         // Investor one-time codes: sign in by SMS code, forgot password (docs/mobile-app/TRD.md §2).
         // The group's throttle counts on the same key, so 6 here is about 3 sends a minute;
         // a repeat within a minute re-uses the code already sent anyway.
         Route::get('auth/code-options', [MobileAppCodeController::class, 'options']);
         Route::post('auth/code/send', [MobileAppCodeController::class, 'sendSignInCode'])->middleware('throttle:6,1');
-        Route::post('auth/code/verify', [MobileAppCodeController::class, 'signInWithCode'])->middleware('throttle:10,1');
+        Route::post('auth/code/verify', [MobileAppCodeController::class, 'signInWithCode'])->middleware('throttle:app-sign-in');
         Route::post('auth/password/send', [MobileAppCodeController::class, 'sendResetCode'])->middleware('throttle:6,1');
         Route::post('auth/password/reset', [MobileAppCodeController::class, 'resetPassword'])->middleware('throttle:10,1');
 

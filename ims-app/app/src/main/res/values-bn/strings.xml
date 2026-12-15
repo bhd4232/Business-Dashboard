@@ -733,6 +733,10 @@
     <string name="kyc_not_accepted">গৃহীত হয়নি: %1$s</string>
     <string name="kyc_picture_ready">তৈরি</string>
     <string name="kyc_picture_missing">এখনো তোলা হয়নি</string>
+    <string name="kyc_birth_date">জন্ম তারিখ</string>
+    <string name="kyc_pick_birth_date">তারিখ বাছাই করতে চাপুন</string>
+    <string name="kyc_selfie_short">সেলফি</string>
+    <string name="kyc_still_needed">এখনো বাকি: %1$s</string>
     <string name="agreements_title">চুক্তি</string>
     <string name="agreements_waiting">আপনার সম্মতির অপেক্ষায়</string>
     <string name="agreements_accepted">সম্মত হয়েছেন</string>

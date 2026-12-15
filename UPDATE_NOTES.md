@@ -20,6 +20,34 @@
 
 Commit status: committed and pushed on `claude/dreamy-dijkstra-442lvz` (not on `main`).
 
+## 2026-12-14 — IMS app: investor sign-in refused in the app (fixed)
+
+- **Reason:** the owner (Bangla): on the web portal the investor sign-in fails once and works the second time; in the app it never works, unless the web was signed in at the same time.
+- **Reproduced** in `tests/Feature/Api/InvestorAppSignInTest.php` with `LoginGate` on (the other app tests switch it off, so none of this was ever tested). A fresh sign-in works; three earlier-state cases failed:
+  1. 12 ordinary app calls from the same address, then the correct password → **429**. `throttle:10,1` on `auth/login` shared its key with the group's `throttle:120,1` (both `sha1(domain|ip)`), so the app's own traffic used up the sign-in limit; Laravel's bare 429 reached the app as "server error".
+  2. 4 wrong passwords by other app users, then the correct password → **422 "wrong password"**. Every copy of the app sends the same User-Agent, so LoginGate's fingerprint (agent + language + /24 network) made all app phones on a network one client, and "a client that only ever fails" is refused before the password is checked.
+  3. The app's sign-in returned **no `device_token`** (the website's API already does), so a phone was never a known device and every guess at the number from elsewhere could lock it out.
+- **Fixed:** named limiter `app-sign-in` (`AppServiceProvider`, routes `auth/login`, `auth/code/verify`); `AuthController` returns `device_token` and adds `X-App-Install` to the agent it gives LoginGate; the app sends `User-Agent`, `X-App-Install`, `X-Device-Token` (sign-in calls only) and maps a plain 429 to "wait N seconds".
+- **Not changed:** the web portal's own "fails once, works the second time". The web is judged per browser, so cause 2 can hit people on the same browser and network the same way, and LoginGate's CAPTCHA step reads as an error the first time. If it still happens after this release, the exact message shown the first time is needed.
+- **Verification:**
+  - `InvestorAppSignInTest` 9/9 pass (3 failed before the fix). Login-related tests (`LoginGateTest`, `LoginCaptchaTest`, `InvestorBusinessSwitchTest`, `MobileApp*`, `InvestorPortalTest`): 320 pass, 13 fail only because GD (`imagecreatetruecolor`) cannot load in this container (PHP 8.4 from the session's scratch folder; `libavif` missing).
+  - App: `./gradlew testDebugUnitTest assembleDebug` pass (new `ApiJsonTest.decodesSignInWithTheKnownDeviceToken`).
+  - Full `php artisan test`: 5928 passed, 109 failed, 8 skipped. Every failure needs the GD image extension, which cannot load in this container (`libavif` missing): `imagecreatetruecolor()` / "GD extension is not installed" in image, video, media, expense-scan and upload tests, and the order-card PDF / picture tests (`OrderSummaryCardPdfTest`, `OrderVariationsTest`, which also failed on the Windows machine for missing image tools). None touch sign-in.
+  - Not tried on a phone against the live server.
+- **Needs Bangla review:** none (the 429 message reuses an existing key).
+
+Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on `main`).
+
+## 2026-12-14 — IMS app: investor KYC "Send" button stayed grey after scanning
+
+- **Reason:** the owner (Bangla) reported that in the ZamZam One app's investor KYC page no "continue" button comes after scanning the ID, and asked for all four proposed fixes.
+- **Causes found:** the button "যাচাইয়ের জন্য পাঠান" needs the NID front, back, a selfie, a 10–17 digit NID number and a date of birth typed exactly as `1990-01-31`. Many number pads have no "-" key, Bangla digits never matched the date check, and nothing said what was missing. The camera fallback also kept the photo's address only in `remember`, so a screen rebuild (turning the phone, low memory) dropped the photo.
+- **Changed:** `ims-app/app/src/main/java/com/zamzamint/ims/ui/pages/InvestorKycScreens.kt` (calendar date of birth, max = 18 years ago; Bangla digits → 0-9 in the NID number; "Still needed: …" line above the button; `rememberSaveable` for the camera's pending photo — this also covers the new-investor form, which shares the scanner), strings in `values` and `values-bn`, test `ims-app/app/src/test/java/com/zamzamint/ims/ui/pages/KycInputTest.kt`.
+- **Verification:** `./gradlew compileDebugKotlin testDebugUnitTest assembleDebug` pass (Android SDK installed in the session's scratch folder; `local.properties` not committed). App-only change, so the PHP suite was not run. Not seen on a phone or emulator in this session.
+- **Needs Bangla review:** `kyc_birth_date`, `kyc_pick_birth_date`, `kyc_selfie_short`, `kyc_still_needed`.
+
+Commit status: committed and pushed on `claude/determined-mendel-5pelci` (not on `main`).
+
 ## 2026-12-14 — Merge to `main`: IMS app work of 2026-12-13/14 + two docs branches
 
 - **Reason:** the owner asked (Bangla) to list every branch not on `main` and push the finished ones.

@@ -256,4 +256,15 @@ class ApiJsonTest {
         assertEquals(15L, row.id)
         assertEquals("12000.00", row.amount)
     }
+
+    @Test
+    fun decodesSignInWithTheKnownDeviceToken() {
+        val payload = """{"ok": true, "token": "abc", "device_token": "v1.7.1765.sig", "user": {"id": 7, "name": "Rahim", "role": "investor"}}"""
+        val r = ApiFactory.json.decodeFromString<AuthResponse>(payload)
+        assertEquals("v1.7.1765.sig", r.deviceToken)
+
+        // Older servers send no device token: still a sign-in.
+        val old = ApiFactory.json.decodeFromString<AuthResponse>("""{"ok": true, "token": "abc", "user": {"id": 7, "name": "Rahim", "role": "investor"}}""")
+        assertNull(old.deviceToken)
+    }
 }

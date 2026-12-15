@@ -733,6 +733,10 @@
     <string name="kyc_not_accepted">Not accepted: %1$s</string>
     <string name="kyc_picture_ready">Ready</string>
     <string name="kyc_picture_missing">Not taken yet</string>
+    <string name="kyc_birth_date">Date of birth</string>
+    <string name="kyc_pick_birth_date">Tap to choose the date</string>
+    <string name="kyc_selfie_short">Selfie</string>
+    <string name="kyc_still_needed">Still needed: %1$s</string>
     <string name="agreements_title">Agreements</string>
     <string name="agreements_waiting">Waiting for you to accept</string>
     <string name="agreements_accepted">Accepted</string>
