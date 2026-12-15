@@ -136,7 +136,7 @@ class Requests extends Page implements HasTable
                     TextInput::make('reinvest_amount')
                         ->label(__('Amount to reinvest'))
                         ->numeric()->minValue(1)->prefix($currency)->required()
-                        ->visible(fn (Get $get): bool => $get('type') === InvestorRequest::TYPE_REINVEST && $get('election') === 'partial_reinvest'),
+                        ->visible(fn (Get $get): bool => $get('type') === InvestorRequest::TYPE_REINVEST && in_array($get('election'), ['partial_reinvest', 'partial_keep'], true)),
 
                     Textarea::make('message')
                         ->label(fn (Get $get): string => $get('type') === InvestorRequest::TYPE_SUPPORT ? __('Your question') : __('Note (optional)'))

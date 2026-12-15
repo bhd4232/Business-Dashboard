@@ -10196,5 +10196,10 @@
     "needed :ordered, in stock :available": "needed :ordered, in stock :available",
     "Add what was given.": "Add what was given.",
     "The sample could not be saved": "The sample could not be saved",
-    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently."
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.",
+    "Keep Profit in the Group (Full)": "Keep Profit in the Group (Full)",
+    "Keep Profit in the Group (Partial)": "Keep Profit in the Group (Partial)",
+    "Profit can be kept only in a running group.": "Profit can be kept only in a running group.",
+    "The amount kept cannot be more than the profit of the payout.": "The amount kept cannot be more than the profit of the payout.",
+    "This investor has no member deposit in the group.": "This investor has no member deposit in the group."
 }

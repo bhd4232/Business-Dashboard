@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-15 — Keep the profit in the group
+
+Owner: an investor who does not withdraw the cycle's profit keeps it in the group; it joins their capital and goes into the next project, growing each cycle. Decisions: the cycle timing stays as it is (no waiting for settlement); default stays "withdraw", an investor or staff chooses **Keep Profit in the Group** (full or partial) on the payout.
+Done: two new elections, `CycleElectionService::recordKeep()` (member found from the project's snapshot row; the next project's copy grows at once if it already started), kept amount off the payout voucher / notice, `InvestorGroupMember::keptProfit()` counted in `CapitalCalculator::forMember()` (so `snapshotMembers()` carries it), portal request and admin form options.
+Verification: `KeepProfitInGroupTest` (3).
+Needs Bangla review: 5 new keys ("Keep Profit in the Group (Full)" …). No migration.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main` (waiting for the owner's go-ahead).
+
 ## 2026-11-28 (later) — Investor import: bank account columns
 
 Owner asked whether the import can match bank account details (the INV 1 sheet has A/C Name, Bank, Branch, A/C Number, Routing). It could not: the five columns were "ignored". Answer chosen by the owner: **approved at once**. Done: `config/investor_import.php` aliases + sample CSV, `investor_drafts.bank_*` columns (migration `2026_11_28_110000_add_bank_account_to_investor_drafts`), `InvestorDraft::bankIssues()` (all five or none; 9-digit routing) in `blockingIssues()`, `InvestorImportService` (routing padded to 9 digits with a note, Excel-rounded account numbers flagged, notes for an existing investor, account made in `confirm()`), `InvestorBankAccountService::addImported()` / `hasAccountNumber()` / `defaultAccount()` and `approve($account, $by, $makeDefault)`, a **Bank account** section and toggleable columns on the draft review, "Import" as a source label on the Payment accounts tab.
