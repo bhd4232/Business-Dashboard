@@ -10,3 +10,4 @@ local.properties
 captures/
 keystore.properties
 google-services.json
+release.env

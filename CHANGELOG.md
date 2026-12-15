@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
+- `ims-app/release.ps1` builds a signed release APK and publishes it as the next release (2, 3, 4 …) with `gh`. The signing key and passwords are read from `ims-app/release.env`, which is never committed (template: `release.env.example`).
+
+### Technical Notes
+
+- `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/Business-Dashboard`).
+- New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
+- The GitHub API answers only for public repositories without a token, so phones see updates only once the releases live in a public repository (set `UPDATE_REPO`).
+
 ## [2.166.2] - 2026-12-15
 
 **Release type:** Patch/Fix Update

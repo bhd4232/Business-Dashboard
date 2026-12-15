@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.AnimatedContentTransitionScope
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -260,6 +261,13 @@ class MainActivity : ComponentActivity() {
         ImsPushService.createChannel(this)
         askNotificationPermission()
         PushRoute.take(intent)
+        // Self-update from GitHub Releases (Updater.kt). Release builds only: a debug build is signed with the
+        // debug key and could not install a release APK over itself. runCatching: no error ever crashes the app.
+        if (!BuildConfig.DEBUG) {
+            lifecycleScope.launch {
+                runCatching { Updater.checkForUpdate(this@MainActivity) }
+            }
+        }
         setContent {
             ImsTheme {
                 ImsApp()

@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-15 — IMS app: self-update from GitHub Releases
+
+- **Reason:** the owner asked for a self-update for the sideloaded APK through GitHub Releases: env-based release signing, an in-app updater, a `release.ps1`, secrets git-ignored.
+- **Branch:** `feature/ims-app-self-update`.
+- **Files:** `ims-app/app/build.gradle.kts`, `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt` (new), `MainActivity.kt` (starts the check in release builds, inside `runCatching`), `AndroidManifest.xml` (`REQUEST_INSTALL_PACKAGES`; `INTERNET` was already there), `res/xml/file_paths.xml`, `res/values{,-bn}/strings.xml`, `ims-app/release.ps1`, `ims-app/release.env.example`, `.gitignore` + `ims-app/.gitignore` (`release.env`, `*.jks`).
+- **Choices:** the existing FileProvider (`<applicationId>.files`) is reused for the APK instead of a second one at `.provider` (two providers of the same class cannot sit in one manifest). The updater runs only in release builds (a debug-signed app cannot install a release-signed APK). `release.ps1` lives in `ims-app/`, next to `gradlew.bat`.
+- **Open:** `bhd4232/Business-Dashboard` is private, so phones cannot read its releases; the releases need a public repository (set `UPDATE_REPO` in `release.env`) — owner to decide. No release keystore exists yet.
+- **Verification:** `gradlew assembleDebug` and `compileReleaseKotlin` pass; `release.ps1` parses. Not run: a real release (no keystore), not checked on a phone. No PHP code changed, so `php artisan test` was not run.
+- **Needs Bangla review:** `update_download_title`.
+
+Commit status: committed and pushed on `feature/ims-app-self-update` (not on `main`).
+
 ## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
 
 - **Reason:** the owner (Bangla): push this work to `main`, and also merge the other agents' IMS app (ZamZam One) work that is not on `main` yet.
