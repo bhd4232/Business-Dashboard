@@ -145,11 +145,11 @@ class MobileAppOfficeWebsiteTest extends TestCase
     public function test_each_company_sends_its_erp_logo_for_the_website_switch(): void
     {
         $withLogo = $this->company('Logo Co', ['domain' => 'logo-shop.test']);
-        $withLogo->forceFill(['logo' => \App\Support\CompanyMedia::publicDirectory('company', $withLogo).'/brand.webp'])->saveQuietly();
+        $withLogo->forceFill(['logo' => app(\App\Services\CompanyStorageService::class)->publicDirectory($withLogo, 'company').'/brand.webp'])->saveQuietly();
         $storeLogo = $this->company('Store Logo Co', ['domain' => 'store-logo-shop.test']);
         app(CompanyContext::class)->within($storeLogo, fn () => StorefrontSetting::query()->create([
             'company_id' => $storeLogo->id, 'site_type' => StorefrontSetting::SITE_NEXTJS, 'nextjs_site_enabled' => false,
-            'logo' => \App\Support\CompanyMedia::publicDirectory('storefront', $storeLogo).'/site-logo.webp',
+            'logo' => app(\App\Services\CompanyStorageService::class)->publicDirectory($storeLogo, 'storefront').'/site-logo.webp',
         ]));
         $none = $this->company('Plain Co', ['domain' => 'plain-shop.test']);
         $owner = $this->staffOf($withLogo, 'super_admin');
