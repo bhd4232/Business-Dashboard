@@ -29,6 +29,7 @@
         $filterSummary = implode(' · ', $filterSupplierName
             ? array_filter([$filterSupplierName, $filterProductName, $this->periodLabel()], fn ($part) => filled($part))
             : [__('Select a supplier')]);
+        $railLimit = 4;
     @endphp
 
     <div class="zz-srd-page">
@@ -243,8 +244,12 @@
                 </div>
             @else
                 <div class="zz-srd-shell">
-                    <aside class="zz-srd-rail">
-                        <div class="zz-srd-rail-group">
+                    <aside
+                        class="zz-srd-rail"
+                        x-data="{ productsOpen: false, purchasesOpen: false }"
+                        x-bind:class="{ 'is-products-open': productsOpen, 'is-purchases-open': purchasesOpen }"
+                    >
+                        <div class="zz-srd-rail-group zz-srd-rail-products">
                             <div class="zz-srd-rail-head">
                                 <span>{{ __('Products') }}</span>
                                 <span>{{ $this->number(count($report['products'])) }}</span>
@@ -252,7 +257,7 @@
                             @foreach ($report['products'] as $row)
                                 <button
                                     type="button"
-                                    class="zz-srd-pick {{ ! $showPurchase && $activeProductId === $row['product_id'] ? 'is-on' : '' }}"
+                                    class="zz-srd-pick {{ ! $showPurchase && $activeProductId === $row['product_id'] ? 'is-on' : '' }} {{ $loop->index >= $railLimit ? 'is-extra' : '' }}"
                                     wire:key="srd-product-{{ $row['product_id'] }}"
                                     wire:click="selectProduct({{ $row['product_id'] }})"
                                     aria-pressed="{{ ! $showPurchase && $activeProductId === $row['product_id'] ? 'true' : 'false' }}"
@@ -269,11 +274,24 @@
                                     <span class="zz-srd-chev" aria-hidden="true">›</span>
                                 </button>
                             @endforeach
+                            @if (count($report['products']) > $railLimit)
+                                <button
+                                    type="button"
+                                    class="zz-srd-more"
+                                    x-on:click="productsOpen = ! productsOpen"
+                                    x-bind:class="{ 'is-open': productsOpen }"
+                                    aria-expanded="false"
+                                    x-bind:aria-expanded="productsOpen ? 'true' : 'false'"
+                                >
+                                    <span x-text="productsOpen ? @js(__('Show fewer')) : @js(__('Show all :count products', ['count' => $this->number(count($report['products']))]))">{{ __('Show all :count products', ['count' => $this->number(count($report['products']))]) }}</span>
+                                    <span class="zz-srd-chev" aria-hidden="true">⌄</span>
+                                </button>
+                            @endif
                         </div>
 
                         <div class="zz-srd-rail-sep"></div>
 
-                        <div class="zz-srd-rail-group">
+                        <div class="zz-srd-rail-group zz-srd-rail-purchases">
                             <div class="zz-srd-rail-head">
                                 <span>{{ __('Purchases') }}</span>
                                 <span>{{ $this->number(count($report['purchases'])) }}</span>
@@ -286,7 +304,7 @@
                             @foreach ($report['purchases'] as $row)
                                 <button
                                     type="button"
-                                    class="zz-srd-purch {{ $showPurchase && $activePurchase['purchase_id'] === $row['purchase_id'] ? 'is-on' : '' }}"
+                                    class="zz-srd-purch {{ $showPurchase && $activePurchase['purchase_id'] === $row['purchase_id'] ? 'is-on' : '' }} {{ $loop->index >= $railLimit ? 'is-extra' : '' }}"
                                     wire:key="srd-purchase-{{ $row['purchase_id'] }}"
                                     wire:click="selectPurchase({{ $row['purchase_id'] }})"
                                     aria-pressed="{{ $showPurchase && $activePurchase['purchase_id'] === $row['purchase_id'] ? 'true' : 'false' }}"
@@ -302,6 +320,19 @@
                                     <small>{{ __('Billed') }} {{ $this->number($row['ordered']) }} · {{ __('Landed') }} {{ $this->money($row['landed_cost']) }}</small>
                                 </button>
                             @endforeach
+                            @if (count($report['purchases']) > $railLimit)
+                                <button
+                                    type="button"
+                                    class="zz-srd-more"
+                                    x-on:click="purchasesOpen = ! purchasesOpen"
+                                    x-bind:class="{ 'is-open': purchasesOpen }"
+                                    aria-expanded="false"
+                                    x-bind:aria-expanded="purchasesOpen ? 'true' : 'false'"
+                                >
+                                    <span x-text="purchasesOpen ? @js(__('Show fewer')) : @js(__('Show all :count purchases', ['count' => $this->number(count($report['purchases']))]))">{{ __('Show all :count purchases', ['count' => $this->number(count($report['purchases']))]) }}</span>
+                                    <span class="zz-srd-chev" aria-hidden="true">⌄</span>
+                                </button>
+                            @endif
                         </div>
                     </aside>
 
@@ -328,9 +359,20 @@
                                             </p>
                                         </div>
                                     </div>
-                                    <div class="zz-srd-receipt-net">
-                                        <span>{{ __('Net profit') }}</span>
-                                        <b>{{ $this->money($activePurchase['net_profit']) }}</b>
+                                    <div class="zz-srd-receipt-side">
+                                        <div class="zz-srd-receipt-net">
+                                            <span>{{ __('Net profit') }}</span>
+                                            <b>{{ $this->money($activePurchase['net_profit']) }}</b>
+                                        </div>
+                                        @if ($this->canOpenPurchase())
+                                            <a
+                                                class="zz-srd-open"
+                                                href="{{ \App\Filament\Resources\Purchases\PurchaseResource::getUrl('view', ['record' => $activePurchase['purchase_id']]) }}"
+                                            >
+                                                {{ __('Open purchase') }}
+                                                <span aria-hidden="true">›</span>
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
 

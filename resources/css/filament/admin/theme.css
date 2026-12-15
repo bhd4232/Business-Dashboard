@@ -27896,6 +27896,10 @@ a.zz-ai-tool-card:hover {
     font-variant-numeric: tabular-nums;
 }
 
+.zz-srd-more {
+    display: none;
+}
+
 .zz-srd-rail-sep {
     height: 1px;
     margin: 0.35rem 0.25rem;
@@ -28471,6 +28475,40 @@ a.zz-ai-tool-card:hover {
     max-width: 48rem;
 }
 
+.zz-srd-receipt-side {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem;
+}
+
+.zz-srd-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.28rem 0.5rem;
+    border: 1px solid var(--rpt-line);
+    border-radius: 999px;
+    background: var(--rpt-surface);
+    color: var(--rpt-ink);
+    font-size: 0.58rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.zz-srd-open:hover {
+    background: var(--rpt-hover);
+}
+
+.zz-srd-open:focus-visible {
+    outline: 2px solid var(--company-color, #b45309);
+    outline-offset: 2px;
+}
+
 .zz-srd-receipt-net {
     flex: none;
     text-align: right;
@@ -28752,8 +28790,60 @@ a.zz-ai-tool-card:hover {
         flex-wrap: wrap;
     }
 
+    .zz-srd-receipt-side {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .zz-srd-receipt-side .zz-srd-receipt-net {
+        text-align: left;
+    }
+
     .zz-srd-rail {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-srd-rail:not(.is-products-open) .zz-srd-rail-products .zz-srd-pick.is-extra:not(.is-on),
+    .zz-srd-rail:not(.is-purchases-open) .zz-srd-rail-purchases .zz-srd-purch.is-extra:not(.is-on) {
+        display: none;
+    }
+
+    .zz-srd-more {
+        display: inline-flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        gap: 0.3rem;
+        margin-top: 0.15rem;
+        padding: 0.45rem 0.6rem;
+        border: 1px dashed var(--rpt-line);
+        border-radius: 0.55rem;
+        background: transparent;
+        color: var(--rpt-muted);
+        font: inherit;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+    }
+
+    .zz-srd-more:hover {
+        background: var(--rpt-hover);
+        color: var(--rpt-ink);
+    }
+
+    .zz-srd-more:focus-visible {
+        outline: 2px solid var(--company-color, #b45309);
+        outline-offset: 1px;
+    }
+
+    .zz-srd-more .zz-srd-chev {
+        transition: transform 0.15s ease;
+    }
+
+    .zz-srd-more.is-open .zz-srd-chev {
+        transform: rotate(180deg);
     }
 
     .zz-srd-rail-group:first-of-type {

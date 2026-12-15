@@ -350,6 +350,24 @@ No page code is changed by this audit. The next implementation step is the share
   same four fields in two columns. No supplier selected starts open, the panel
   stays open across Livewire updates, and desktop/tablet keep the always-open
   card. No filter, query, count, permission or translation key changed.
+- **2026-12-15 — Supplier report dossier links and long rails.** The report
+  keeps filters, the open product account (`account`) and the open receipt
+  (`receipt`) in the URL; account/receipt changes push history so browser
+  Back/Forward move between them, reload/share keeps the place, and an unknown
+  id falls back to the first product. The receipt header links to the purchase
+  view when the user may open purchases (`purchasing.view`). Below 768px both
+  rail groups cap at four records with Show all products/purchases and Show
+  fewer controls; the selected record stays visible when collapsed, while
+  tablet/desktop keep the full rail. Four new labels are translated in both
+  languages; counts, queries, filters, permissions, calculations and PDF
+  routes are unchanged. Tests: SupplierReportTest 22 (165), combined 30 (226),
+  related 65 (40,785); notes and screenshots in
+  `docs/design/supplier-report-dossier/`.
+- **2026-12-15 — SMS dashboard count explanation restored.** The Settings
+  follow-up puts the original SMS-log/sent/refused explanation back inside the
+  ⓘ tooltip beside the period selector (the hero had absorbed it as visible
+  text); `BladePagesInfoTipTest` is green again and `--filter=InfoTip` runs 109
+  passed (653 assertions). No settings, query or layout rule changed.
 - **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
   Payments, Courier returns, Courier status logs, Courier webhook logs, Customer
   blacklists, Customer risk events, Customer risk profiles, Customer risk
@@ -414,19 +432,19 @@ No page code is changed by this audit. The next implementation step is the share
   Tier A KPI changed. Notes and screenshots:
   `docs/design/purchasing-atlas-pilot/`.
 
-## Remaining after the Company/General/Documentation batch (25 pages)
+## Admin batches — complete
 
-Settings/System is the last admin block. Tier C pages get compact filter-first
-rows and section cards, not decorative KPIs.
-
-| Batch | Count | Pages |
-| --- | --- | --- |
-| Settings/System | 25 | Users, User roles, Login security; Audit logs, Email log, SMS log, SMS dashboard, Logs, Deployment errors, Mobile crash reports; Backups, R2 backups, Cloud storage, Deployment settings, App versions, Release notes; Integrations, Image providers, Video providers, Smart scan, Prompt enhancer, Product setup, Push notifications, Order WhatsApp card, Documentation articles. |
-
-Media hub and the Settings landing page are already covered, so they are not in
-the 25. The Company, General and Documentation group is complete. Earlier waves
-(Tier A, CRM, Site, Shipping, Inventory, Investor, Reseller, Ads/AI, Finance)
-are recorded in their `docs/design/*-pilot/` folders.
+The Settings/System batch (25 pages) was the last admin block and was finished
+on 2026-12-12 (commits 635d4e29, b38e2118; notes and screenshots:
+`docs/design/settings-system-pilot/`): Users, User roles, Login security; Audit
+logs, Email log, SMS log, SMS dashboard, Logs, Deployment errors, Mobile crash
+reports; Backups, R2 backups, Cloud storage, Deployment settings, App versions,
+Release notes; Integrations, Image providers, Video providers, Smart scan,
+Prompt enhancer, Product setup, Push notifications, Order WhatsApp card,
+Documentation articles. Media hub and the Settings landing page were already
+covered separately. Earlier waves (Tier A, CRM, Site, Shipping, Inventory,
+Investor, Reseller, Ads/AI, Finance) are recorded in their
+`docs/design/*-pilot/` folders, and the portal rollout is complete below.
 
 ## Portal rollout
 

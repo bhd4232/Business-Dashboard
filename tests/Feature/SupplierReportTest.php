@@ -467,6 +467,78 @@ class SupplierReportTest extends TestCase
             ->assertSee('x-text="open ?', false);
     }
 
+    public function test_account_and_receipt_are_deep_linked_in_the_url(): void
+    {
+        $user = User::factory()->create();
+        $supplier = $this->supplier('Link Traders');
+        $purchase = $this->purchase($supplier, '2026-09-01');
+        $one = $this->product('Link One');
+        $two = $this->product('Link Two');
+        $this->item($purchase, $one, 10, 10);
+        $this->item($purchase, $two, 10, 10);
+
+        $this->actingAs($user)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id.'&account='.$two->id)
+            ->assertOk()
+            ->assertSee('id="product-'.$two->id.'"', false)
+            ->assertDontSee('id="product-'.$one->id.'"', false);
+
+        $this->actingAs($user)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id.'&account='.$two->id.'&receipt='.$purchase->id)
+            ->assertOk()
+            ->assertSee('id="zz-srd-receipt-title"', false)
+            ->assertSee($purchase->purchase_number)
+            ->assertSee('Open purchase')
+            ->assertSee(\App\Filament\Resources\Purchases\PurchaseResource::getUrl('view', ['record' => $purchase]), false);
+
+        // A stale or foreign account id falls back to the first product.
+        $this->actingAs($user)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id.'&account=999999')
+            ->assertOk()
+            ->assertSee('id="product-'.$one->id.'"', false);
+    }
+
+    public function test_open_purchase_link_needs_purchase_view_permission(): void
+    {
+        $sales = User::factory()->create(['role' => 'sales_staff']);
+        $supplier = $this->supplier('Link Permission Traders');
+        $purchase = $this->purchase($supplier, '2026-09-01');
+        $product = $this->product('Permission Item');
+        $this->item($purchase, $product, 10, 10);
+
+        $this->actingAs($sales)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id.'&receipt='.$purchase->id)
+            ->assertOk()
+            ->assertSee($purchase->purchase_number)
+            ->assertDontSee('Open purchase');
+    }
+
+    public function test_long_rails_cap_at_four_on_phones_and_offer_show_all(): void
+    {
+        $user = User::factory()->create();
+        $supplier = $this->supplier('Long Rail Traders');
+        $products = [];
+
+        for ($i = 1; $i <= 6; $i++) {
+            $products[] = $product = $this->product('Rail Product '.$i);
+            $purchase = $this->purchase($supplier, '2026-09-0'.$i);
+            $this->item($purchase, $product, 10, 10);
+        }
+
+        $html = $this->actingAs($user)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id)
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(6, preg_match_all('/class="zz-srd-pick\s/', $html));
+        $this->assertSame(6, preg_match_all('/class="zz-srd-purch\s/', $html));
+        $this->assertSame(4, substr_count($html, 'is-extra'));
+        $this->assertStringContainsString('zz-srd-more', $html);
+        $this->assertStringContainsString('Show all 6 products', $html);
+        $this->assertStringContainsString('Show all 6 purchases', $html);
+        $this->assertStringContainsString('is-purchases-open', $html);
+    }
+
     public function test_purchase_form_renders_with_loss_and_cost_fields(): void
     {
         $this->actingAs(User::factory()->create());

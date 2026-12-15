@@ -687,6 +687,25 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-15 — Supplier report dossier links and long rails.** Filters, the
+  open product account (`account`) and the open receipt (`receipt`) now live in
+  the URL: reload and shared links reopen the same place, account/receipt
+  changes push browser history (Back/Forward work), filter changes replace the
+  query and clear the selection, and unknown ids fall back to the first
+  product. The receipt header adds an Open purchase link to the purchase view
+  for users with `purchasing.view` (hidden for report-only roles). Below 768px
+  each rail group caps at four records with Show all products/purchases and Show
+  fewer; the active record stays visible while collapsed, and tablet/desktop
+  keep the full rail. Four new labels in en+bn. Tests: SupplierReportTest 22
+  (165), combined 30 (226), related 65 (40,785), `--filter=InfoTip` 109 (653);
+  `npm run build`; updated and new light/dark/Bangla screenshots in
+  `docs/design/supplier-report-dossier/`.
+- **2026-12-15 — SMS dashboard count explanation restored to ⓘ.** The Settings
+  hero had replaced the original tooltip with visible subtitle text; the
+  original explanation is back inside the ⓘ next to the period selector,
+  keeping the hero description. `BladePagesInfoTipTest` is green again (8
+  passed, 18 assertions) and the InfoTip filter runs 109 passed. No settings,
+  query or layout rule changed.
 - **2026-12-15 — Supplier report phone filters collapse.** Below 768px the
   supplier report filter card is now a compact disclosure row: Report Filters
   eyebrow, current selection summary (supplier, chosen product, period) and a

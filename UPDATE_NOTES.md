@@ -1,5 +1,66 @@
 # Update Notes
 
+## 2026-12-15 — Supplier report dossier links, purchase link and long phone rails
+
+The supplier report now keeps its place in the URL and makes long phone rails
+manageable, without changing any report figure, filter, permission or PDF
+behaviour.
+
+What changed:
+- **URL state**: `supplier`, `product`, `date_from` and `date_to` are bound to
+  the query string (empty values are omitted), and the open product account is
+  `account=<product id>` while the open receipt is `receipt=<purchase id>`.
+  Account/receipt changes push browser history so Back/Forward move between
+  them; reload and shared links keep the place. Filter changes replace the
+  query and clear the selection. Unknown/stale ids fall back to the first
+  product.
+- **Open purchase**: the receipt header links to the purchase view page when
+  the user has `purchasing.view`; the link is hidden for report-only roles.
+- **Long phone rails**: below 768px each rail group shows four records and a
+  "Show all :count products" / "Show all :count purchases" control that expands
+  to the full group and changes to "Show fewer". The active product or receipt
+  always stays visible; tablet/desktop keep the full rail.
+- Four new labels translated in English and Bangla: Open purchase, Show all
+  :count products, Show all :count purchases, Show fewer.
+- **SMS dashboard follow-up**: the original SMS count explanation is back in
+  the ⓘ tooltip beside the period selector (the Settings hero had absorbed it
+  as visible text), fixing the failing `BladePagesInfoTipTest` data set.
+
+Important files:
+- `app/Filament/Pages/SupplierReport.php`
+- `resources/views/filament/pages/supplier-report.blade.php`
+- `resources/views/filament/pages/sms-dashboard.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/SupplierReportTest.php`
+- `docs/design/supplier-report-dossier/` (README + updated and new screenshots)
+- `docs/design/erp-design-rollout-plan.md`, `docs/design/erp-page-audit.md`
+- `PROJECT_GUIDE.md`, `CHANGELOG.md`
+
+Verification:
+- `php artisan test tests/Feature/PurchasingReportsPilotTest.php
+  tests/Feature/SupplierReportTest.php` — 30 passed, 226 assertions
+  (SupplierReportTest 22 passed, 165 assertions; 3 new tests cover URL deep
+  links/fallback, the permission-gated Open purchase link and the phone rail
+  cap + Show all markup).
+- Related suite (supplier report, purchasing report pilot, reports, download
+  links, translation parity, info-tip guard/test, dashboard chart language) —
+  65 passed, 40,785 assertions.
+- `php artisan test --filter=InfoTip` — 109 passed, 653 assertions (the SMS
+  dashboard tooltip failure is fixed); `BladePagesInfoTipTest` — 8 passed.
+- Playwright: deep links reopen account/receipt, reload keeps the choice,
+  browser Back/Forward move between products, filter changes update the URL and
+  clear the selection; long-rail sample caps both groups at 4, expands/collapses
+  and keeps the active record visible; 390px has no horizontal overflow in
+  light, dark and Bangla; desktop 1440 and tablet 768 keep full rails.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Screenshots in `docs/design/supplier-report-dossier/screenshots/` (Lumina
+  sample refreshed; Northwind 7/7 sample added for the long-rail shots).
+
+Commit status:
+- Local commits on `feature/erp-pages-pilot`; pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-15 — Supplier report phone filters collapse
 
 Below 768px the supplier report filter card now collapses to a compact summary

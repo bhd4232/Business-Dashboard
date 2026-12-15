@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Reports as ReportsCluster;
+use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\SupplierReportService;
 use App\Support\MoneyFormatter;
@@ -11,6 +12,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 
 /**
  * Supplier-wise report: purchase dates, landed cost, sales, damaged and short
@@ -27,18 +29,24 @@ class SupplierReport extends Page
 
     protected string $view = 'filament.pages.supplier-report';
 
+    #[Url(as: 'supplier', except: '')]
     public string $supplierId = '';
 
+    #[Url(as: 'product', except: '')]
     public string $productId = '';
 
+    #[Url(as: 'date_from', except: '')]
     public string $dateFrom = '';
 
+    #[Url(as: 'date_to', except: '')]
     public string $dateTo = '';
 
     /** The product whose account the workspace shows; null falls back to the first. */
+    #[Url(as: 'account', except: null, history: true)]
     public ?int $selectedProductId = null;
 
     /** A purchase opened in the workspace; null shows the product account. */
+    #[Url(as: 'receipt', except: null, history: true)]
     public ?int $selectedPurchaseId = null;
 
     public static function getNavigationLabel(): string
@@ -65,11 +73,6 @@ class SupplierReport extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-
-        $this->supplierId = (string) request('supplier', '');
-        $this->productId = (string) request('product', '');
-        $this->dateFrom = (string) request('date_from', '');
-        $this->dateTo = (string) request('date_to', '');
     }
 
     public function updatedSupplierId(): void
@@ -168,6 +171,12 @@ class SupplierReport extends Page
         }
 
         return ($from?->localFormat('d M') ?? '—').' – '.($to?->localFormat('d M Y') ?? '—');
+    }
+
+    /** Receipt links to the purchase view only when the user may open purchases. */
+    public function canOpenPurchase(): bool
+    {
+        return Auth::user()?->canPerformModelAbility('view', Purchase::class) ?? false;
     }
 
     public function money(float|int|string|null $amount): string

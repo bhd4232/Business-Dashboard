@@ -10061,5 +10061,9 @@
     "Saved payout account": "সংরক্ষিত পেআউট অ্যাকাউন্ট",
     "When the store pays one of your zero-condition orders from your balance, the voucher appears here with its PDF download.": "স্টোর আপনার ব্যালেন্স থেকে জিরো-কন্ডিশন অর্ডারের পেমেন্ট করলে ভাউচারটি PDF ডাউনলোডসহ এখানে দেখা যাবে।",
     "A due appears here when a challan is left partly unpaid, or when a buyer brings an old balance from the previous books.": "চালান আংশিক বাকি থাকলে, অথবা ক্রেতা আগের খাতা থেকে পুরনো ব্যালেন্স আনলে বাকি এখানে দেখা যায়।",
-    "Record what you bought from a supplier with the button above; it stays here until the goods arrive.": "উপরের বোতাম দিয়ে সরবরাহকারীর কাছ থেকে কেনা মালের হিসাব লিখুন; মাল বুঝে না পাওয়া পর্যন্ত এটি এখানে থাকবে।"
+    "Record what you bought from a supplier with the button above; it stays here until the goods arrive.": "উপরের বোতাম দিয়ে সরবরাহকারীর কাছ থেকে কেনা মালের হিসাব লিখুন; মাল বুঝে না পাওয়া পর্যন্ত এটি এখানে থাকবে।",
+    "Open purchase": "ক্রয় খুলুন",
+    "Show all :count products": "সব :count প্রোডাক্ট দেখান",
+    "Show all :count purchases": "সব :count ক্রয় দেখান",
+    "Show fewer": "কম দেখান"
 }
