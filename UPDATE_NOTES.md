@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
+
+- **Reason:** the owner (Bangla): push this work to `main`, and also merge the other agents' IMS app (ZamZam One) work that is not on `main` yet.
+- **Branch:** `feature/main-merge-2026-12-15` = `claude/dreamy-dijkstra-442lvz` (pop-ups, website logos) + `claude/determined-mendel-5pelci` (app sign-in fix, KYC send button) + `claude/optimistic-shannon-qr40uf` (CEO line icons, animated bar, More page). Each brought in with a normal merge; `main` (`b00c7a04`) has not moved since these branches started.
+- **Left out on purpose:** `feature/ims-app-ci`, `feature/ims-app-icon`, `feature/ims-app-money-tests` (2026-12-08; their app CI workflow, launcher icon and Money tests are already on `main`), `feature/ims-app-phone-preview` (2026-12-11 glass sign-in, replaced on `main` by the 2026-12-13 sign-in look). Not app work: `feature/erp-pages-pilot` (another session), `claude/order-management-features-nafks7` (courier).
+- **Conflicts:** notes kept from every side (the `[Unreleased]` sections folded into one Changed / Fixed / Technical Notes). `DESIGN.md`: both added a §12 — the CEO icons section stays §12, the pop-ups section is now §13 (references updated). App code: `InvestorKycScreens.kt` takes the new `CeoIcons` and keeps the "Still needed" line; `ProductsScreens.kt` / `WebsiteWorkScreens.kt` keep the `CeoIcons` imports without Android `Toast` (replaced by `AppToast`); `WebsiteScreens.kt` keeps the owner's white website switch, drawn with the new `CeoIcons`. No new plain Material window or Android toast came in.
+- **Also:** `OfficeWebsiteController::logoUrl()` now answers null instead of failing when a stored logo cannot be resolved, so the Website page always opens.
+- **Verification:** `assembleDebug` + `testDebugUnitTest` pass on the merged tree. `php artisan test` not run here (this container has PHP 8.3, the project needs 8.4).
+
+Commit status: committed and pushed on `feature/main-merge-2026-12-15`; not on `main` yet (waits for the PHP test suite).
+
 ## 2026-12-14 — IMS app: every pop-up in the app's look; white website switch with company logos (owner, Bangla)
 
 - **Reason:** the owner (Bangla, "a major job"): the pop-ups — error messages, "update / write your information" windows, small messages — look like plain default windows in every section (Warehouse, Purchasing, Stock, Investment …); make them much easier and friendly, in the app's theme. And on Website → "Website work" the company switch must be fully white and show each company's logo, from the logo the ERP already keeps per company.

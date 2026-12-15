@@ -121,14 +121,20 @@ class OfficeWebsiteController extends Controller
      */
     public static function logoUrl(Company $company): ?string
     {
-        $url = filled($company->logo) ? CompanyMedia::filamentPublicUrl($company->logo, $company) : null;
+        // A logo that cannot be resolved (wrong folder, no storage key, storage down)
+        // only means "no logo": the app shows the initials, the page still opens.
+        try {
+            $url = filled($company->logo) ? CompanyMedia::filamentPublicUrl($company->logo, $company) : null;
 
-        if (blank($url) && Schema::hasTable('storefront_settings')) {
-            $site = StorefrontSetting::primaryFor((int) $company->getKey());
+            if (blank($url) && Schema::hasTable('storefront_settings')) {
+                $site = StorefrontSetting::primaryFor((int) $company->getKey());
 
-            if ($site && filled($site->logo)) {
-                $url = CompanyMedia::filamentPublicUrl($site->logo, $site);
+                if ($site && filled($site->logo)) {
+                    $url = CompanyMedia::filamentPublicUrl($site->logo, $site);
+                }
             }
+        } catch (Throwable) {
+            return null;
         }
 
         return filled($url) ? (string) $url : null;
