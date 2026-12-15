@@ -498,13 +498,14 @@ private val staffErpTabs = listOf(
     Tab(Routes.More, R.string.nav_more, Icons.Outlined.GridView),
 )
 
-// Investor bottom bar (owner, 2026-12-10, investor-glass-reference.png): five equal tabs —
-// Home, Analytics, Projects, Activity, Settings — the active one filled black (FinBottomBar).
+// Investor bottom bar (owner, 2026-12-10, investor-glass-reference.png): five equal tabs, the
+// active one filled black (FinBottomBar). Feed came into the bar (owner 2026-12-15) in the middle;
+// Activity (the full statement) moved to Home's menu and the transactions sheet, with a back button.
 private val investorBar = listOf(
     FinTab(Routes.Investor, R.string.nav_home, FinIcons.Home, FinIcons.HomeFill),
     FinTab(Routes.InvestorAnalytics, R.string.inv_analytics, FinIcons.Chart, FinIcons.ChartFill),
+    FinTab(Routes.MyFeed, R.string.feed_title, FinIcons.Feed, FinIcons.FeedFill),
     FinTab(Routes.MyProjects, R.string.projects_title, FinIcons.Cards, FinIcons.CardsFill),
-    FinTab(Routes.Statement, R.string.inv_activity, FinIcons.Activity, FinIcons.ActivityFill),
     // "More", not "Settings": Documents, KYC, Agreements and Support live there (INV-008).
     FinTab(Routes.More, R.string.nav_more, FinIcons.Setting, FinIcons.SettingFill),
 )
@@ -2087,7 +2088,8 @@ fun ImsApp() {
                     onComment = { post, body -> repo.addFeedComment(s, post.companyId, post.id, body) },
                     onDeleteComment = { company, comment -> repo.deleteFeedComment(s, company, comment) },
                     onSignedOut = ::signedOut,
-                    onBack = back,
+                    // A tab of the investor bar (owner 2026-12-15): no back arrow.
+                    onBack = null,
                 )
             }
             composable(Routes.MyBusinesses) {
@@ -2118,8 +2120,8 @@ fun ImsApp() {
             }
             composable(Routes.Statement) {
                 val s = session ?: return@composable
-                // The Activity tab of the investor bar: no back arrow.
-                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = null, unread = unread, onOpen = { nav.openInvestor(it) }, loadSummary = { repo.investorHome(s) })
+                // Activity, opened from Home's menu or the transactions sheet (owner 2026-12-15: no longer a tab).
+                InvestorStatementScreen(s, load = { repo.statement(s) }, onSignedOut = ::signedOut, onBack = back, unread = unread, onOpen = { nav.openInvestor(it) }, loadSummary = { repo.investorHome(s) })
             }
             composable(Routes.Documents) {
                 val s = session ?: return@composable
@@ -2330,7 +2332,7 @@ private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
     InvestorDest.Home -> goTab(Routes.Investor, Routes.Investor)
     InvestorDest.Analytics -> goTab(Routes.InvestorAnalytics, Routes.Investor)
     InvestorDest.Projects -> goTab(Routes.MyProjects, Routes.Investor)
-    InvestorDest.Statement -> goTab(Routes.Statement, Routes.Investor)
+    InvestorDest.Statement -> navigate(Routes.Statement)
     InvestorDest.Notifications -> navigate(Routes.Notifications)
     InvestorDest.NewRequest -> navigate(Routes.NewRequest)
     InvestorDest.AskQuestion -> navigate(Routes.MySupportNew)
@@ -2338,7 +2340,7 @@ private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
     InvestorDest.Payouts -> navigate(Routes.Payouts)
     InvestorDest.Documents -> navigate(Routes.Documents)
     InvestorDest.Profile -> navigate(Routes.Profile)
-    InvestorDest.Feed -> navigate(Routes.MyFeed)
+    InvestorDest.Feed -> goTab(Routes.MyFeed, Routes.Investor)
     InvestorDest.Requests -> navigate(Routes.MyRequests)
     InvestorDest.Agreements -> navigate(Routes.MyAgreements)
     InvestorDest.Kyc -> navigate(Routes.MyKyc)

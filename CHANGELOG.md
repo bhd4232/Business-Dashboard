@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS Android app — Warehouse company switch shows each company's logo (owner, 2026-12-15).** In the Executive Command Center's Warehouse, the company button now looks and works like the Website switch: a white card with the chosen company's logo, its name and what is running, and a soft "Change" button that opens a white list of every company, each with its own logo. The logo changes with the company you pick. It is the same logo the Website page shows, kept in the ERP (Companies → the company → Branding and Contact); a company without one shows its initials. The ⓘ in the list says where to add it.
+- **IMS Android app — new investor: NID pictures can be scanned or uploaded (owner, 2026-12-15).** In "Add new investor", every card picture (NID front and back; for a company the trade licence, TIN and representative's NID) now has two buttons: **Scan** (Google's document scanner, as before) and **Upload image** (a picture already on the phone).
+- **IMS Android app — nominee NID pictures (owner, 2026-12-15).** Each nominee in "Add new investor" now takes the nominee's NID front and back, scanned or uploaded, the same as the investor's. They are saved as the web's "Nominee NID / Passport copy" papers, each labelled with the nominee's name and side.
+- **IMS Android app — investor portal home menu, Feed in the bottom bar (owner, 2026-12-15).** The investor home has a new **Menu** card with eight pages as a grid: Profit history, Documents, Feed, Support, Transactions, Requests, Agreements and KYC. **Feed** is now a tab in the middle of the bottom bar (Home · Analytics · Feed · Projects · More). The full transactions list (Activity) left the bar to make room: it opens from the Menu, from the home's Transactions sheet and from More, now with a back button.
+
+### Technical Notes
+
+- Server: `GET /api/v1/app/office/warehouse/home` (and the imports / LC lists' company rows) send `logo_url` per company, from `OfficeWebsiteController::logoUrl()`. `POST /api/v1/app/office/investors/{company}` takes `nominee_nid_files[]` (category `nominee_nid`, a person only) with `nominee_nid_labels[]` stored in the paper's `label`. Test: `MobileAppOfficeInvestorManageTest::test_nominee_nid_copies_are_saved_as_nominee_papers_with_the_nominees_name`.
+- App: `PictureSlot(onUpload = …)` shows Scan + Upload image pills; `rememberImagePicker()` (the phone's picker, the picture copied into the app's cache at once) in `ui/pages/InvestorKycScreens.kt`. `NomineeEditor(pictures = NomineePictures())` adds the nominee NID slots (one scanner and one picker for all cards). `NewInvestor.nomineeNidPictures` / `nomineeNidLabels`. `WarehouseCompanySummary.logoUrl`; `WarehouseCompanySwitcher` draws `CompanyLogo`. Investor: `HomeMenu` in `ui/investor/InvestorScreens.kt`, `FinIcons.FeedFill`, `TabHeader(onBack = …)`, `MyFeedScreen(onBack = null)` as a tab. New strings `kyc_scan_again`, `kyc_upload_image`, `inv_menu_title`, `inv_menu_kyc` (EN + BN).
+
 ## [2.166.2] - 2026-12-15
 
 **Release type:** Patch/Fix Update

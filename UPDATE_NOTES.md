@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-12-15 — IMS app: Warehouse company logos, NID scan or upload (investor + nominees), investor home menu and Feed tab (owner, Bangla)
+
+- **Reason:** the owner (Bangla): (1) the Executive Command Center's Warehouse company selection should work like the Website switch, with each company's logo changing with the choice; (2) "Add new investor": beside the NID front / back *Scan*, an *Upload image* option, and the same for each nominee's NID (the ERP's investor form already has the "Nominee NID / Passport copy" paper); (3) the investor portal's home gets a grid menu of its features (profit history, documents, feed, support …) and Feed goes into the bottom bar. "Only update; push to `main` when I say."
+- **Branch:** `claude/brave-sagan-4pwsuc` (the session's branch). Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` — every company row (`warehouse/home`, imports list, LC list) sends `logo_url` (`OfficeWebsiteController::logoUrl()`, the Website page's logo rule).
+  - `app/Http/Controllers/Api/MobileApp/OfficeInvestorManageController.php` — `store()` takes `nominee_nid_files[]` (saved as `nominee_nid` papers, a person only) and `nominee_nid_labels[]` (into the paper's `label`).
+  - Test `tests/Feature/Api/MobileAppOfficeInvestorManageTest.php::test_nominee_nid_copies_are_saved_as_nominee_papers_with_the_nominees_name`.
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/pages/WarehouseScreens.kt` — `WarehouseCompanySwitcher` redrawn like the Website switch (white card, `CompanyLogo`, soft "Change" pill, white sheet with logos and an ⓘ); the old `CompanyInitials` badge removed. `data/Api.kt` `WarehouseCompanySummary.logoUrl`.
+  - `ui/pages/InvestorKycScreens.kt` — `PictureSlot(onUpload = …)` (Scan + Upload image pills; without `onUpload` it is unchanged, so the investor's own KYC page keeps its look), `rememberImagePicker()`.
+  - `ui/pages/InvestmentFormScreens.kt` — Upload on every picture of "Add new investor"; `NomineePictures` + `NomineeEditor(pictures)` give each nominee NID front / back; `NewInvestor.nomineeNidPictures` / `nomineeNidLabels`, sent by `data/Repository.kt::addInvestor`.
+  - `ui/investor/InvestorScreens.kt` — `HomeMenu` (8 pages, 4 to a row) on Home; Activity's `TabHeader` gets a back button. `ui/investor/FinComponents.kt` `TabHeader(onBack)`, `ui/investor/FinIcons.kt` `FeedFill`, `ui/pages/InvestorFeedScreens.kt` `onBack` nullable. `MainActivity.kt` — investor bar Home · Analytics · Feed · Projects · More; Feed opens as a tab, Activity on top with back.
+  - Strings (EN + BN): `kyc_scan_again`, `kyc_upload_image`, `inv_menu_title`, `inv_menu_kyc`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §10 (menu, bar), `PROJECT_GUIDE.md`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` passes (Linux cloud session, Android SDK 36); `php -l` passes on both controllers and the test. `assembleDebug` + `testDebugUnitTest` and `php artisan test` (PHP 8.4.28 installed here) are running; results follow in the next commit.
+- **Not checked on a phone:** no emulator here. Check Warehouse → Change, Investment → Add new investor (Scan / Upload image, nominee pictures) and the investor Home / Feed tab on the phone.
+- **Needs Bangla review:** `kyc_scan_again` (আবার স্ক্যান), `kyc_upload_image` (ছবি আপলোড), `inv_menu_title` (মেনু), `inv_menu_kyc` (কেওয়াইসি).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
+
 ## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
 
 - **Reason:** the owner (Bangla): push this work to `main`, and also merge the other agents' IMS app (ZamZam One) work that is not on `main` yet.

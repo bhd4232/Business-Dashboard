@@ -58,6 +58,7 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.zamzamint.ims.R
+import kotlinx.coroutines.launch
 import com.zamzamint.ims.data.AgreementList
 import com.zamzamint.ims.data.AgreementRow
 import com.zamzamint.ims.data.AppError
@@ -77,6 +78,7 @@ import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftEmpty
 import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
@@ -279,9 +281,21 @@ private fun BirthDateField(value: String, onChange: (String) -> Unit) {
     }
 }
 
-/** One of the three pictures: a small preview once taken, and the button to take (or take again). */
+/**
+ * One of the pictures: a small preview once taken, and the button to take (or take again).
+ * With [onUpload] (owner 2026-12-15) the card has two buttons under it: "Scan" (Google's
+ * scanner) and "Upload image" (a photo already on the phone), so a card can be added by hand too.
+ */
 @Composable
-internal fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, uri: Uri?, action: String, busy: Boolean, onTake: () -> Unit) {
+internal fun PictureSlot(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    uri: Uri?,
+    action: String,
+    busy: Boolean,
+    onTake: () -> Unit,
+    onUpload: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val preview by produceState<ImageBitmap?>(null, uri) { value = uri?.let { thumbnail(context, it) } }
     BentoCard(Modifier.fillMaxWidth()) {
@@ -297,11 +311,51 @@ internal fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vecto
                 Title(title)
                 if (uri != null) StatusPill(stringResource(R.string.kyc_picture_ready), PillTone.Lime, compact = true) else Muted(stringResource(R.string.kyc_picture_missing))
             }
-            TextButton(onClick = onTake, enabled = !busy) {
-                Text(if (uri == null) action else stringResource(R.string.kyc_again), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+            if (onUpload == null) {
+                TextButton(onClick = onTake, enabled = !busy) {
+                    Text(if (uri == null) action else stringResource(R.string.kyc_again), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        if (onUpload != null) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TintPillButton(
+                    if (uri == null) action else stringResource(R.string.kyc_scan_again),
+                    onTake, Modifier.weight(1f), tone = Pastel.Lime, strong = true, enabled = !busy,
+                )
+                TintPillButton(stringResource(R.string.kyc_upload_image), onUpload, Modifier.weight(1f), tone = Pastel.Sky, enabled = !busy)
             }
         }
     }
+}
+
+/**
+ * A picture already on the phone (gallery, Files, Drive): the phone's own picker. The picture is
+ * copied into the app's private cache at once, so it is still there when the form is sent even if
+ * the other app's permission has ended by then.
+ */
+@Composable
+internal fun rememberImagePicker(onPicture: (Uri) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latest by androidx.compose.runtime.rememberUpdatedState(onPicture)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
+        if (picked != null) {
+            scope.launch {
+                val copy = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = File(context.cacheDir, "photos").apply { mkdirs() }
+                        val file = File(dir, "upload-${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(picked)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return@runCatching null
+                        FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                    }.getOrNull()
+                }
+                latest(copy ?: picked)
+            }
+        }
+    }
+    return remember(launcher) { { launcher.launch("image/*") } }
 }
 
 private suspend fun thumbnail(context: Context, uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {

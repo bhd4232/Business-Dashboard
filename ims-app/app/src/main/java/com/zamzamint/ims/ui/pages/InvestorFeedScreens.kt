@@ -98,7 +98,8 @@ fun MyFeedScreen(
     onComment: suspend (InvestorFeedPost, String) -> String?,
     onDeleteComment: suspend (Long, Long) -> String?,
     onSignedOut: () -> Unit,
-    onBack: () -> Unit,
+    /** Null when Feed is opened as a tab of the investor bar (owner 2026-12-15). */
+    onBack: (() -> Unit)?,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }

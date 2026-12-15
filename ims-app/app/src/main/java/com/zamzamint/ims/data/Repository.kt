@@ -962,12 +962,13 @@ class Repository(private val context: Context) {
                 add("guardian_name", form.guardianName)
                 add("date_of_birth", form.dateOfBirth)
                 if (form.nominees.isNotEmpty()) put("nominees", ApiFactory.json.encodeToString(kotlinx.serialization.builtins.ListSerializer(NomineeInput.serializer()), form.nominees).toRequestBody(text))
+                form.nomineeNidLabels.forEachIndexed { i, label -> put("nominee_nid_labels[$i]", label.toRequestBody(text)) }
             }
         }
         val parts = if (form.isCompany) {
             photoParts("trade_licence_files[]", form.tradeLicencePictures) + photoParts("tin_files[]", form.tinPictures) + photoParts("representative_nid_files[]", form.representativeNidPictures)
         } else {
-            photoParts("nid_files[]", form.nidPictures)
+            photoParts("nid_files[]", form.nidPictures) + photoParts("nominee_nid_files[]", form.nomineeNidPictures)
         }
         call { it.addInvestor(form.companyId, fields, parts) }.message
     }

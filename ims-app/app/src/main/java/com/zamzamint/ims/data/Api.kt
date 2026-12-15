@@ -1198,6 +1198,9 @@ data class NewInvestor(
     val tinPictures: List<Photo> = emptyList(),
     val representativeNidPictures: List<Photo> = emptyList(),
     val nominees: List<NomineeInput> = emptyList(),
+    /** The nominees' NID pictures (owner 2026-12-15), each with a label saying whose it is ("Rahima — NID front"). */
+    val nomineeNidPictures: List<Photo> = emptyList(),
+    val nomineeNidLabels: List<String> = emptyList(),
 )
 
 /** ERP → Investments → Projects → New, the fields the phone sends. */
@@ -4075,6 +4078,8 @@ data class WarehouseCompanySummary(
     @SerialName("running_count") val runningCount: Int = 0,
     @SerialName("open_lc_count") val openLcCount: Int = 0,
     @SerialName("has_trade_portal") val hasTradePortal: Boolean = false,
+    /** The company's own logo (ERP → Companies → Branding and Contact), as on the Website switch. */
+    @SerialName("logo_url") val logoUrl: String? = null,
 )
 
 @Serializable

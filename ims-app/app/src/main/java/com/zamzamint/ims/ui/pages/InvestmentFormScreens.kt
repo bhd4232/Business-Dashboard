@@ -95,6 +95,7 @@ fun AddInvestorScreen(
             var front by rememberSaveable { mutableStateOf<Uri?>(null) }
             var back by rememberSaveable { mutableStateOf<Uri?>(null) }
             val nominees = remember { mutableStateListOf<NomineeInput>() }
+            val nomineePics = remember { NomineePictures() }
             // A company
             var licence by rememberSaveable { mutableStateOf("") }
             var tin by rememberSaveable { mutableStateOf("") }
@@ -111,6 +112,12 @@ fun AddInvestorScreen(
             val scanLicence = rememberCardScanner { licencePic = it }
             val scanTin = rememberCardScanner { tinPic = it }
             val scanRepNid = rememberCardScanner { repNidPic = it }
+            // Each card can also be a picture already on the phone (owner 2026-12-15).
+            val pickFront = rememberImagePicker { front = it }
+            val pickBack = rememberImagePicker { back = it }
+            val pickLicence = rememberImagePicker { licencePic = it }
+            val pickTin = rememberImagePicker { tinPic = it }
+            val pickRepNid = rememberImagePicker { repNidPic = it }
 
             val isCompany = type == "company"
             val dobOk = dob.isBlank() || DateShape.matches(dob)
@@ -147,6 +154,8 @@ fun AddInvestorScreen(
                 }
             }
             fun req(label: String) = "$label *"
+            val sideFront = stringResource(R.string.kyc_nid_front)
+            val sideBack = stringResource(R.string.kyc_nid_back)
 
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -168,18 +177,18 @@ fun AddInvestorScreen(
                 if (isCompany) {
                     FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) }
                     FormSection(req(lTin)) { PlainField(tin, { tin = it.take(40) }) }
-                    PictureSlot(stringResource(R.string.paper_trade_licence), CeoIcons.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence)
-                    PictureSlot(stringResource(R.string.paper_tin), CeoIcons.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin)
+                    PictureSlot(stringResource(R.string.paper_trade_licence), CeoIcons.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence, pickLicence)
+                    PictureSlot(stringResource(R.string.paper_tin), CeoIcons.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin, pickTin)
                     SoftSection(stringResource(R.string.investor_rep_title))
                     FormSection(req(lRepName)) { PlainField(repName, { repName = it }) }
                     FormSection(req(lRepDesignation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) }
                     FormSection(req(lRepNid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) }
                     FormSection(req(lRepPhone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
-                    PictureSlot(stringResource(R.string.paper_rep_nid), CeoIcons.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid)
+                    PictureSlot(stringResource(R.string.paper_rep_nid), CeoIcons.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid, pickRepNid)
                 } else {
                     FormSection(req(lNid)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }) }
-                    PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
-                    PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
+                    PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront, pickFront)
+                    PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack, pickBack)
                     FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
                     FormSection(stringResource(R.string.kyc_date_of_birth)) { PlainField(dob, { dob = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "1990-01-31", keyboard = KeyboardType.Number) }
                 }
@@ -189,7 +198,7 @@ fun AddInvestorScreen(
 
                 if (!isCompany) {
                     SoftSection(stringResource(R.string.investor_nominees))
-                    NomineeEditor(nominees, options.maxNominees)
+                    NomineeEditor(nominees, options.maxNominees, nomineePics)
                 }
 
                 if (tried && missing.isNotEmpty()) {
@@ -200,6 +209,13 @@ fun AddInvestorScreen(
                     onClick = {
                         if (missing.isNotEmpty()) { tried = true; return@LimeActionButton }
                         run {
+                            // Every nominee row has a name by now (nomineesOk); each picture says whose it is.
+                            val nomineeShots = nominees.flatMapIndexed { i, n ->
+                                listOfNotNull(
+                                    nomineePics.front(i)?.let { "${n.name.trim()} — $sideFront" to it },
+                                    nomineePics.back(i)?.let { "${n.name.trim()} — $sideBack" to it },
+                                )
+                            }
                             suspend fun read(uris: List<Uri?>) = uris.filterNotNull().let { list ->
                                 if (list.isEmpty()) emptyList() else readPhotos(context, list)
                                     ?: throw AppException(AppError.Refused(context.getString(R.string.photo_unreadable)))
@@ -216,6 +232,8 @@ fun AddInvestorScreen(
                                     tinPictures = if (isCompany) read(listOf(tinPic)) else emptyList(),
                                     representativeNidPictures = if (isCompany) read(listOf(repNidPic)) else emptyList(),
                                     nominees = if (isCompany) emptyList() else cleanNominees(nominees),
+                                    nomineeNidPictures = if (isCompany) emptyList() else read(nomineeShots.map { it.second }),
+                                    nomineeNidLabels = if (isCompany) emptyList() else nomineeShots.map { it.first },
                                 ),
                             )
                         }
@@ -270,9 +288,41 @@ fun EditNomineesScreen(
     ActionErrorDialog(actions)
 }
 
-/** One card per nominee: name, relation, phone, NID, address and (with more than one) the share. */
+/**
+ * The NID pictures of each nominee, side by side with the nominee rows (a new investor only;
+ * owner 2026-12-15). Kept apart from [NomineeInput], which is what the server's nominee list takes.
+ */
+internal class NomineePictures {
+    private val fronts = mutableStateListOf<Uri?>()
+    private val backs = mutableStateListOf<Uri?>()
+
+    fun front(i: Int): Uri? = fronts.getOrNull(i)
+    fun back(i: Int): Uri? = backs.getOrNull(i)
+
+    fun set(i: Int, back: Boolean, uri: Uri) {
+        val list = if (back) backs else fronts
+        while (list.size <= i) list.add(null)
+        list[i] = uri
+    }
+
+    fun removeAt(i: Int) {
+        if (i < fronts.size) fronts.removeAt(i)
+        if (i < backs.size) backs.removeAt(i)
+    }
+}
+
+/**
+ * One card per nominee: name, relation, phone, NID, address and (with more than one) the share.
+ * With [pictures] each card also takes the nominee's NID front and back, scanned or uploaded
+ * (saved as the web's "Nominee NID / Passport copy" papers).
+ */
 @Composable
-internal fun NomineeEditor(rows: SnapshotStateList<NomineeInput>, max: Int) {
+internal fun NomineeEditor(rows: SnapshotStateList<NomineeInput>, max: Int, pictures: NomineePictures? = null) {
+    // One scanner and one picker for every nominee card: [target] says which picture they fill (row * 2, +1 = back).
+    var target by rememberSaveable { mutableStateOf(-1) }
+    val place: (Uri) -> Unit = { uri -> if (target >= 0) pictures?.set(target / 2, target % 2 == 1, uri) }
+    val scan = rememberCardScanner(place)
+    val pick = rememberImagePicker(place)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (rows.isEmpty()) Muted(stringResource(R.string.nominees_none))
         rows.forEachIndexed { i, n ->
@@ -280,12 +330,16 @@ internal fun NomineeEditor(rows: SnapshotStateList<NomineeInput>, max: Int) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.nominee_number, i + 1), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
-                        TintPillButton(stringResource(R.string.nominee_remove), { rows.removeAt(i) }, tone = com.zamzamint.ims.ui.components.Pastel.Rose)
+                        TintPillButton(stringResource(R.string.nominee_remove), { rows.removeAt(i); pictures?.removeAt(i) }, tone = com.zamzamint.ims.ui.components.Pastel.Rose)
                     }
                     FormSection(stringResource(R.string.investor_field_name)) { PlainField(n.name, { rows[i] = n.copy(name = it.take(255)) }) }
                     FormSection(stringResource(R.string.nominee_relation)) { PlainField(n.relation.orEmpty(), { rows[i] = n.copy(relation = it.take(100)) }) }
                     FormSection(stringResource(R.string.investor_field_phone)) { PlainField(n.phone.orEmpty(), { rows[i] = n.copy(phone = phoneOnly(it)) }, keyboard = KeyboardType.Phone) }
                     FormSection(stringResource(R.string.kyc_nid_number)) { PlainField(n.nid.orEmpty(), { rows[i] = n.copy(nid = it.filter { c -> c.isLetterOrDigit() }.take(40)) }) }
+                    if (pictures != null) {
+                        PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, pictures.front(i), stringResource(R.string.kyc_scan), false, { target = i * 2; scan() }, { target = i * 2; pick() })
+                        PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, pictures.back(i), stringResource(R.string.kyc_scan), false, { target = i * 2 + 1; scan() }, { target = i * 2 + 1; pick() })
+                    }
                     FormSection(stringResource(R.string.investor_field_address)) { PlainField(n.address.orEmpty(), { rows[i] = n.copy(address = it.take(500)) }) }
                     if (rows.size > 1) {
                         FormSection(stringResource(R.string.nominee_share)) {

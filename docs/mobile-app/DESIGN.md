@@ -161,7 +161,8 @@
 - **Projects (ছবির ৩য় "Cards" স্ক্রিন):** ডানে সাদা ছোট pill "New request" (ছবির "Order a card")। প্রজেক্টগুলো glass কার্ডের স্তূপ: সামনেরটায় কোম্পানি, অবস্থা, তারিখ, নাম, কোড (ছবির কার্ড নম্বর / VISA-র জায়গায়); পেছনেরগুলোর শুধু ওপরের লাইন দেখা যায়, চাপলে সামনে আসে (spring animation)। তিনটা গোল সাদা বোতাম Details / Profit / Documents (ছবির Show PIN / Card Details / Freeze Card), কালো pill "Open project" (ছবির Add to Apple Wallet), সাদা pill "Ask about this project" (ছবির Activate Card)।
 - **Activity:** পুরো statement — glass search, chip (সব / টাকা এসেছে / টাকা গেছে), সাদা sheet-এ দিনভিত্তিক সারি।
 - **Settings:** প্রোফাইল glass কার্ড, মেনু কার্ড, সেবা, ভাষা, পাসওয়ার্ড, সাইন আউট।
-- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · Projects · Activity · Settings। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
+- **Home-এর Menu (মালিক, 2026-12-15):** quick-action সারির নিচে glass কার্ডে "মেনু" — চার কলামের grid, প্রতিটা ঘরে সাদা গোল icon আর নিচে নাম: লাভের হিসাব, কাগজপত্র, ফিড, সাপোর্ট, লেনদেন, অনুরোধ, চুক্তি, কেওয়াইসি (`HomeMenu`)।
+- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · **Feed** · Projects · More (মালিক 2026-12-15: Feed মাঝখানে; Activity bar থেকে সরে Menu / Transactions sheet / More থেকে খোলে, back বোতাম সহ)। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
 - **Animation:** কার্ড পাশে সরে, sheet নিচ থেকে fade করে ওঠে, chart-এর দাগ বড় হয় / রেখা আঁকা হয়, স্তূপের কার্ড spring-এ জায়গা বদলায়।
 - **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
 - **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।

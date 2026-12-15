@@ -724,6 +724,8 @@
     <string name="kyc_scan">Scan</string>
     <string name="kyc_take_selfie">Take</string>
     <string name="kyc_again">Again</string>
+    <string name="kyc_scan_again">Scan again</string>
+    <string name="kyc_upload_image">Upload image</string>
     <string name="kyc_send">Send for checking</string>
     <string name="kyc_your_kyc">Your KYC</string>
     <string name="kyc_state_verified">Your KYC is verified. Nothing more to do here.</string>
@@ -1189,6 +1191,8 @@
     <string name="inv_welcome">Welcome to ZamZam International</string>
     <string name="inv_analytics">Analytics</string>
     <string name="inv_activity">Activity</string>
+    <string name="inv_menu_title">Menu</string>
+    <string name="inv_menu_kyc">KYC</string>
     <string name="inv_my_investment">My investment</string>
     <string name="inv_my_profit">My profit</string>
     <string name="inv_active_projects">Active projects</string>

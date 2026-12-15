@@ -161,6 +161,8 @@ import com.zamzamint.ims.data.WarehouseSuppliersResponse
 import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.components.BentoCard
+import com.zamzamint.ims.ui.components.CompanyLogo
+import com.zamzamint.ims.ui.components.InfoTipButton
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
 import com.zamzamint.ims.ui.components.GlassIconButton
@@ -490,8 +492,11 @@ private fun WhCompanyTab(
 }
 
 /**
- * The Warehouse's company button (owner 2026-12-13): the chosen company, big and highlighted in lime,
- * with its running imports; tapping it opens a sheet with every company to pick another one.
+ * The Warehouse's company button (owner 2026-12-13; with each company's logo like the Website
+ * switch, owner 2026-12-15): one white card with the chosen company's logo, name and running
+ * imports, and a soft "Change" pill; tapping it opens a white sheet with every company (logo, name,
+ * what is running) to pick another one. The logo is the company's own from the ERP (Companies →
+ * "Branding and Contact"), the same one the Website page shows; no logo → the initials.
  * Everything below (Stock, Purchasing and the pages inside them) belongs to this one company.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -504,72 +509,82 @@ private fun WarehouseCompanySwitcher(
     val current = companies.firstOrNull { it.id == selectedCompanyId } ?: companies.first()
     val canSwitch = companies.size > 1
     var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(26.dp)
     val changeText = stringResource(R.string.wh_company_change)
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = Color(0x33399E22), spotColor = Color(0x33399E22))
+            .shadow(10.dp, shape, ambientColor = Color(0x33202A18), spotColor = Color(0x26202A18))
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFFE4F9B6), Color(0xFFF6FDE6))))
-            .border(1.5.dp, WhPalette.BotanicalMid.copy(alpha = 0.55f), shape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFFEDEFEA), shape)
             .then(if (canSwitch) Modifier.pressable { open = true } else Modifier)
             .semantics { contentDescription = current.name + if (canSwitch) ", $changeText" else "" }
-            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompanyInitials(current.name, selected = true, size = 48.dp)
+        CompanyLogo(current.name, current.logoUrl, 52.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.wh_company_label), style = MaterialTheme.typography.labelMedium, color = WhPalette.BotanicalDeep, fontWeight = FontWeight.SemiBold)
-            Text(current.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (current.runningCount > 0) stringResource(R.string.wh_company_running_count, current.runningCount) else stringResource(R.string.wh_company_idle),
-                style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1,
-            )
+            Text(stringResource(R.string.wh_company_label), fontSize = 12.sp, color = Ims.TextMuted, fontWeight = FontWeight.SemiBold)
+            Text(current.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RunningDot(current)
+                Spacer(Modifier.width(5.dp))
+                Text(companyLine(current), fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (canSwitch) {
+            Spacer(Modifier.width(8.dp))
             Row(
-                Modifier.clip(CircleShape).background(Ims.Ink).padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                Modifier.clip(CircleShape).background(Color(0xFFF3F4F0)).border(1.dp, Color(0xFFE8EBE5), CircleShape).padding(start = 13.dp, end = 9.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(changeText, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
-                Spacer(Modifier.width(4.dp))
-                Icon(CeoIcons.UnfoldMore.ceoSized(16.dp), contentDescription = null, tint = Ims.Lime, modifier = Modifier.size(16.dp))
+                Text(changeText, fontSize = 14.sp, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.width(3.dp))
+                Icon(CeoIcons.UnfoldMore.ceoSized(17.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(17.dp))
             }
         }
     }
 
     if (open) {
         ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White, shape = com.zamzamint.ims.ui.components.ImsSheetShape, dragHandle = { com.zamzamint.ims.ui.components.ImsSheetHandle() }) {
-            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.wh_company_pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                Spacer(Modifier.height(4.dp))
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.wh_company_pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.website_logo_info))
+                }
+                Spacer(Modifier.height(2.dp))
                 companies.forEach { c ->
                     val selected = c.id == current.id
+                    val rowShape = RoundedCornerShape(22.dp)
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (selected) Color(0xFFE9F9C4) else Color(0xFFF6F8F6))
-                            .border(if (selected) 1.5.dp else 1.dp, if (selected) WhPalette.BotanicalMid else Color(0xFFE8ECE9), RoundedCornerShape(20.dp))
+                            .clip(rowShape)
+                            .background(Color.White)
+                            .border(if (selected) 1.5.dp else 1.dp, if (selected) Ims.Lime else Color(0xFFECEFE9), rowShape)
                             .pressable { open = false; if (!selected) onSelect(c.id) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CompanyInitials(c.name, selected = selected, size = 40.dp)
+                        CompanyLogo(c.name, c.logoUrl, 46.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                listOfNotNull(
-                                    if (c.runningCount > 0) stringResource(R.string.wh_company_running_count, c.runningCount) else stringResource(R.string.wh_company_idle),
-                                    if (c.openLcCount > 0) stringResource(R.string.wh_company_open_lc, c.openLcCount) else null,
-                                ).joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall, color = Ims.TextMuted, maxLines = 1,
-                            )
+                            Text(c.name, fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RunningDot(c)
+                                Spacer(Modifier.width(6.dp))
+                                Text(companyLine(c), fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        if (selected) Icon(CeoIcons.CheckCircle, contentDescription = null, tint = WhPalette.BotanicalMid, modifier = Modifier.size(24.dp))
+                        if (selected) {
+                            Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
+                                Icon(CeoIcons.Check.ceoSized(17.dp), contentDescription = stringResource(R.string.website_selected), tint = Ims.Ink, modifier = Modifier.size(17.dp))
+                            }
+                        } else {
+                            Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDDE1DA), CircleShape))
+                        }
                     }
                 }
             }
@@ -577,19 +592,18 @@ private fun WarehouseCompanySwitcher(
     }
 }
 
-/** A company's initials in a round badge (lime when it is the chosen company). */
+/** Green when the company has imports running, grey when nothing is running. */
 @Composable
-private fun CompanyInitials(name: String, selected: Boolean, size: androidx.compose.ui.unit.Dp) {
-    val initials = name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "?" }
-    Box(
-        Modifier.size(size).clip(CircleShape)
-            .background(if (selected) Brush.linearGradient(listOf(WhPalette.BotanicalTop, WhPalette.BotanicalMid)) else Brush.linearGradient(listOf(Color.White, Color.White)))
-            .border(1.dp, if (selected) Color.White else Color(0xFFE3EAE4), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(initials, color = if (selected) Color.White else WhPalette.BotanicalDeep, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.36f).sp)
-    }
+private fun RunningDot(c: WarehouseCompanySummary) {
+    Box(Modifier.size(7.dp).clip(CircleShape).background(if (c.runningCount > 0 || c.openLcCount > 0) Color(0xFF3CC46B) else Color(0xFFB4B9B0)))
 }
+
+/** "2 running · 1 open LC" (or "No active") under a company's name. */
+@Composable
+private fun companyLine(c: WarehouseCompanySummary): String = listOfNotNull(
+    if (c.runningCount > 0) stringResource(R.string.wh_company_running_count, c.runningCount) else stringResource(R.string.wh_company_idle),
+    if (c.openLcCount > 0) stringResource(R.string.wh_company_open_lc, c.openLcCount) else null,
+).joinToString(" · ")
 
 /**
  * The "+" for a new purchase (owner 2026-12-10): bottom-right, above the floating bottom bar.

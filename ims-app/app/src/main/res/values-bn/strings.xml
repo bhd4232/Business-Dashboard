@@ -724,6 +724,8 @@
     <string name="kyc_scan">স্ক্যান করুন</string>
     <string name="kyc_take_selfie">ছবি তুলুন</string>
     <string name="kyc_again">আবার তুলুন</string>
+    <string name="kyc_scan_again">আবার স্ক্যান</string>
+    <string name="kyc_upload_image">ছবি আপলোড</string>
     <string name="kyc_send">যাচাইয়ের জন্য পাঠান</string>
     <string name="kyc_your_kyc">আপনার কেওয়াইসি</string>
     <string name="kyc_state_verified">আপনার কেওয়াইসি যাচাই হয়ে গেছে। আর কিছু করার নেই।</string>
@@ -1189,6 +1191,8 @@
     <string name="inv_welcome">জমজম ইন্টারন্যাশনালে স্বাগতম</string>
     <string name="inv_analytics">বিশ্লেষণ</string>
     <string name="inv_activity">লেনদেন</string>
+    <string name="inv_menu_title">মেনু</string>
+    <string name="inv_menu_kyc">কেওয়াইসি</string>
     <string name="inv_my_investment">আমার বিনিয়োগ</string>
     <string name="inv_my_profit">আমার লাভ</string>
     <string name="inv_active_projects">চলমান প্রজেক্ট</string>
