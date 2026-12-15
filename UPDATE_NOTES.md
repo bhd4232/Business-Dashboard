@@ -15,7 +15,9 @@
   - `ui/investor/InvestorScreens.kt` — `HomeMenu` (8 pages, 4 to a row) on Home; Activity's `TabHeader` gets a back button. `ui/investor/FinComponents.kt` `TabHeader(onBack)`, `ui/investor/FinIcons.kt` `FeedFill`, `ui/pages/InvestorFeedScreens.kt` `onBack` nullable. `MainActivity.kt` — investor bar Home · Analytics · Feed · Projects · More; Feed opens as a tab, Activity on top with back.
   - Strings (EN + BN): `kyc_scan_again`, `kyc_upload_image`, `inv_menu_title`, `inv_menu_kyc`.
 - **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §10 (menu, bar), `PROJECT_GUIDE.md`.
-- **Verification:** `./gradlew :app:compileDebugKotlin` passes (Linux cloud session, Android SDK 36); `php -l` passes on both controllers and the test. `assembleDebug` + `testDebugUnitTest` and `php artisan test` (PHP 8.4.28 installed here) are running; results follow in the next commit.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (Linux cloud session, Android SDK 36).
+  - Server (PHP 8.4.28 installed here): `php artisan test --filter='MobileAppOfficeInvestorManageTest|MobileAppWarehouseTest|MobileAppOfficeWebsiteTest|ImsAppStringsParityTest'` 27/27. Full `php artisan test`: the first run had 519 failures, all `ViteManifestNotFoundException` (the fresh container had no `public/build`); after `npm ci` + `npm run build` the 183 files that failed were run again: 2618 passed, 2 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the same container-only failure noted on 2026-12-15 (this Imagick has no Pango; untouched by this work).
 - **Not checked on a phone:** no emulator here. Check Warehouse → Change, Investment → Add new investor (Scan / Upload image, nominee pictures) and the investor Home / Feed tab on the phone.
 - **Needs Bangla review:** `kyc_scan_again` (আবার স্ক্যান), `kyc_upload_image` (ছবি আপলোড), `inv_menu_title` (মেনু), `inv_menu_kyc` (কেওয়াইসি).
 
