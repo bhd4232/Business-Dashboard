@@ -20,7 +20,7 @@
 - **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision and choices), `docs/mobile-app/DESIGN.md` §14, `PROJECT_GUIDE.md`.
 - **Verification:**
   - App: `./gradlew assembleDebug testDebugUnitTest` passes (new `FeedTextTest` 5/5, `ApiJsonPictureLogoTest` 3/3).
-  - Server: `php artisan test --filter='MobileAppInventoryApiTest|MobileAppEmailResellersApiTest|MobileAppOutreachApiTest|MobileAppInvestorFeedTest|ImsAppStringsParityTest|InfoTip'` 133/133. Full `php artisan test`: running at commit time; the result is added below in a follow-up commit.
+  - Server: `php artisan test --filter='MobileAppInventoryApiTest|MobileAppEmailResellersApiTest|MobileAppOutreachApiTest|MobileAppInvestorFeedTest|ImsAppStringsParityTest|InfoTip'` 133/133. Full `php artisan test`: 6041 passed, 7 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only failure (this Imagick has no Pango; untouched by this work).
 - **Not checked on a phone:** no emulator here. Check Stock (pictures), E-mail (Change, alerts switch, bottom bar, Compose) for CEO and Staff, and Feed → "+" → Create post (gallery, camera, emoji, bold / italic / list, company switch) on the phone.
 - **Needs Bangla review:** `mail_company_label` (কোম্পানির মেইল), `mail_alerts_toggle` (নতুন মেইলের নোটিফিকেশন), `feed_post_as` (যে কোম্পানির নামে পোস্ট), `feed_bold` / `feed_italic` (বোল্ড / ইটালিক), `stock_low_count` (স্টক কম).
 
