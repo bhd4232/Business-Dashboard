@@ -687,6 +687,20 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-15 — Supplier report phone filters collapse.** Below 768px the
+  supplier report filter card is now a compact disclosure row: Report Filters
+  eyebrow, current selection summary (supplier, chosen product, period) and a
+  Show/Hide chevron. Tapping it opens the same four fields in the two-column
+  phone grid; with no supplier selected the fields start open. The panel stays
+  open while filters change in Livewire and the summary follows the choice;
+  `aria-expanded` / `aria-controls` and a keyboard focus ring are set, while
+  desktop and tablet keep the always-open filter card. No query, value,
+  permission, count or translation key changed (Show and Hide already existed
+  in both language files). New test: SupplierReportTest 19 passed (144
+  assertions); Supplier report + purchasing report pilot 27 passed (205);
+  related run 62 passed (40,748); `npm run build`; phone collapsed/open, dark,
+  Bangla and refreshed dossier screenshots in
+  `docs/design/supplier-report-dossier/`.
 - **2026-12-14 — Supplier report PDF joins the dossier language.** The PDF
   export is now an A4 portrait dossier instead of the old landscape report:
   a cover with the dark supplier band, six-fact strip, supplier details,

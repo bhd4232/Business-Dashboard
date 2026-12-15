@@ -73,6 +73,20 @@ The PDF template stayed the separate report document in this pass; it was
 rebuilt in the dossier language on 2026-12-14 (see
 `docs/design/supplier-report-pdf/`).
 
+## Phone filters
+
+Below 768px the filter card is a disclosure. With a supplier loaded it starts
+as one compact row: the "Report filters" eyebrow, the current choice summary
+(supplier, chosen product, period) and a Show/Hide control with a chevron.
+Tapping the row expands the same four fields in the two-column phone layout —
+supplier and product full width, the two date fields side by side. The summary
+updates as filters change, the panel stays open across Livewire updates, and
+with no supplier selected (empty report) the fields start open so the first
+pick is one tap away. The toggle carries `aria-expanded` / `aria-controls`,
+has a keyboard focus ring, and is visual state only: the fields, query
+parameters, values, permissions and language files are unchanged. Desktop and
+tablet keep the always-open header and four-column/two-column grid.
+
 ## Responsive
 
 - Desktop keeps the rail sticky on the left (scrolls internally when it is
@@ -80,8 +94,9 @@ rebuilt in the dossier language on 2026-12-14 (see
 - At 1024px the rail becomes a two-group strip above the account; at 768px and
   below it stacks, the products become a two-up grid above full-width purchase
   records, and at 480px and below the products fall to one column.
-- Below 768px the four filters use two columns: supplier and product full
-  width, the two dates side by side. Nothing on the page scrolls sideways.
+- Below 768px the filter card starts collapsed to its summary row; when opened
+  the four filters use two columns: supplier and product full width, the two
+  dates side by side. Nothing on the page scrolls sideways.
 - The phone view was checked at 390px; the page has no horizontal overflow.
 
 ## Screenshots
@@ -94,28 +109,40 @@ All files are in `screenshots/`.
 - `supplier-report-batch.png` — an opened batch record.
 - `supplier-report-receipt-desktop.png` — a purchase receipt in the workspace.
 - `supplier-report-tablet.png` — 1024px.
-- `supplier-report-phone.png` — 390px, top of the report.
+- `supplier-report-phone.png` — 390px, top of the report with the filter card
+  collapsed.
+- `supplier-report-phone-filters.png` — 390px, the filter card opened.
 - `supplier-report-phone-workspace.png` — 390px, a product account.
 - `supplier-report-phone-receipt.png` — 390px, a purchase receipt.
 - `supplier-report-phone-full.png` — 390px full page; the fixed app dock is
   hidden for documentation only.
+- `supplier-report-phone-filters-dark.png` — 390px dark, filters opened.
+- `supplier-report-phone-bangla.png` — 390px Bangla, filter card collapsed.
+- `supplier-report-phone-filters-bangla.png` — 390px Bangla, filters opened.
 - `supplier-report-dark.png` — 1440px dark.
 - `supplier-report-bangla.png` — 1024px Bangla.
 
-The Lumina Supplies sample (2 purchases, 2 products, ৳31,580.17 net) is the
+The Lumina Supplies sample (2 purchases, 2 products, ৳39,734.17 net) is the
 same data as the previous pilot shots, so the before/after figures can be
 compared directly.
 
 ## Verification
 
 - `php artisan test tests/Feature/PurchasingReportsPilotTest.php
-  tests/Feature/SupplierReportTest.php` — 24 passed, 172 assertions. The page
+  tests/Feature/SupplierReportTest.php` — 27 passed, 205 assertions. The page
   tests cover the dossier markup, the purchase receipt round-trip, the product
-  rail and switching the product account.
-- Playwright: switching products, opening a purchase, returning to the product
-  that was open, opening a product line from the receipt, opening both
-  disclosures, and filtering to one product; no page errors, no horizontal
-  overflow at 390px.
+  rail, switching the product account and the phone filter disclosure (summary,
+  initial state and toggle markup).
+- Related suite (supplier report, purchasing report pilot, reports, download
+  links, translation parity, info-tip guard/test, dashboard chart language) —
+  62 passed, 40,748 assertions. `php artisan test --filter=InfoTip` — 108
+  passed, 1 failure in `BladePagesInfoTipTest` for the SMS dashboard tooltip
+  text (not touched by this change).
+- Playwright at 390px: filter card collapsed on load, opens on tap, stays open
+  across a product-filter Livewire update, summary follows the selection,
+  closes again, empty report starts open; dark and Bangla checked; no
+  horizontal overflow. Desktop 1440 and tablet 768 keep the open grid with the
+  toggle hidden.
 - `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
 - Screenshots at 1440, 1024 and 390px in light, dark and Bangla.
 
@@ -126,8 +153,8 @@ compared directly.
   still narrows the whole report and is the deep-linkable control.
 - The rail lists every product and purchase. A supplier with dozens of
   products makes the phone rail long; a later pass can cap or search it.
-- The four report filters still take vertical space on a phone. They are
-  compacted to two columns but remain open.
+- The phone filter disclosure state is not stored in the URL; a reload starts
+  collapsed with a supplier loaded and open with none.
 - The receipt is report-local; it does not link to the purchase view page.
 - The PDF was rebuilt as a dossier on 2026-12-14 — see
   `docs/design/supplier-report-pdf/`.

@@ -22,24 +22,53 @@
             'damaged_after' => [__('Damaged after'), $activeProduct['units']['damaged_after']],
             'adjusted_out' => [__('Adjusted out'), $activeProduct['units']['adjusted_out']],
         ] : [];
+        $supplierOptions = $this->supplierOptions();
+        $productOptions = $this->productOptions();
+        $filterSupplierName = $supplierOptions[$this->supplierId] ?? null;
+        $filterProductName = $productOptions[$this->productId] ?? null;
+        $filterSummary = implode(' · ', $filterSupplierName
+            ? array_filter([$filterSupplierName, $filterProductName, $this->periodLabel()], fn ($part) => filled($part))
+            : [__('Select a supplier')]);
     @endphp
 
     <div class="zz-srd-page">
-        <section class="zz-sr-filter">
+        <section
+            class="zz-sr-filter"
+            x-data="{ open: {{ $report === null ? 'true' : 'false' }} }"
+            x-bind:class="{ 'is-open': open }"
+            aria-labelledby="zz-sr-filter-title"
+        >
             <div class="zz-sr-filter-head">
-                <div>
-                    <h2 class="zz-sr-eyebrow">{{ __('Report Filters') }}</h2>
+                <div class="zz-sr-filter-intro">
+                    <h2 class="zz-sr-eyebrow" id="zz-sr-filter-title">{{ __('Report Filters') }}</h2>
                     <p class="zz-sr-sub">{{ __('Pick a supplier and a date range. The report updates as you choose.') }}</p>
                 </div>
+                <button
+                    type="button"
+                    class="zz-sr-filter-toggle"
+                    x-on:click="open = ! open"
+                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                    aria-expanded="false"
+                    aria-controls="zz-sr-filter-grid"
+                >
+                    <span class="zz-sr-filter-toggle-copy">
+                        <span class="zz-sr-eyebrow">{{ __('Report Filters') }}</span>
+                        <span class="zz-sr-filter-summary" title="{{ $filterSummary }}">{{ $filterSummary }}</span>
+                    </span>
+                    <span class="zz-sr-filter-toggle-side">
+                        <span x-text="open ? @js(__('Hide')) : @js(__('Show'))">{{ __('Show') }}</span>
+                        <span class="zz-sr-filter-chev" aria-hidden="true">⌄</span>
+                    </span>
+                </button>
             </div>
 
-            <div class="zz-sr-filter-grid">
+            <div class="zz-sr-filter-grid" id="zz-sr-filter-grid">
                 <label class="zz-sr-field">
                     <span>{{ __('Supplier') }}</span>
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="supplierId">
                             <option value="">{{ __('Select a supplier') }}</option>
-                            @foreach ($this->supplierOptions() as $id => $name)
+                            @foreach ($supplierOptions as $id => $name)
                                 <option value="{{ $id }}">{{ $name }}</option>
                             @endforeach
                         </x-filament::input.select>
@@ -51,7 +80,7 @@
                     <x-filament::input.wrapper>
                         <x-filament::input.select wire:model.live="productId">
                             <option value="">{{ __('All products') }}</option>
-                            @foreach ($this->productOptions() as $id => $name)
+                            @foreach ($productOptions as $id => $name)
                                 <option value="{{ $id }}">{{ $name }}</option>
                             @endforeach
                         </x-filament::input.select>

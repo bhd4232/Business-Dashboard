@@ -1,5 +1,56 @@
 # Update Notes
 
+## 2026-12-15 — Supplier report phone filters collapse
+
+Below 768px the supplier report filter card now collapses to a compact summary
+row when a supplier report is loaded, so the supplier band and facts are
+visible without scrolling past four open fields.
+
+What changed:
+- Phone filter card is an Alpine disclosure: "Report Filters" eyebrow, current
+  selection summary (supplier, product when chosen, period) and Show/Hide with
+  a chevron. Tapping expands the same four fields in the existing two-column
+  phone layout (supplier and product full width, dates side by side).
+- With no supplier selected (empty report) the fields start open; with a
+  supplier loaded they start collapsed. The panel stays open while Livewire
+  updates the report and the summary follows the selection.
+- Added `aria-expanded` / `aria-controls` on the toggle and a visible focus
+  ring. Desktop and tablet keep the always-open header and grid.
+- No filter field, query parameter, count, calculation, permission or
+  translation key changed; Show, Hide and Report Filters already existed in
+  both language files.
+
+Important files:
+- `resources/views/filament/pages/supplier-report.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/SupplierReportTest.php`
+- `docs/design/supplier-report-dossier/` (README + updated screenshots)
+- `docs/design/erp-design-rollout-plan.md`, `docs/design/erp-page-audit.md`
+- `PROJECT_GUIDE.md`, `CHANGELOG.md`
+
+Verification:
+- `php artisan test tests/Feature/SupplierReportTest.php` — 19 passed,
+  144 assertions (1 new test for the disclosure markup, summary and initial
+  state).
+- Supplier report + purchasing report pilot — 27 passed, 205 assertions.
+- Supplier report, purchasing report pilot, reports, download links,
+  translation parity, info-tip guard/test and dashboard chart language tests —
+  62 passed, 40,748 assertions.
+- `php artisan test --filter=InfoTip` — 108 passed, 1 failure in
+  `BladePagesInfoTipTest` for the SMS dashboard tooltip text (not touched by
+  this change).
+- Playwright at 390px: collapsed on load, opens on tap, stays open across a
+  product-filter Livewire update, summary updates, closes again, empty report
+  starts open; dark and Bangla labels checked; no horizontal overflow. Desktop
+  1440 and tablet 768 keep the open grid with the toggle hidden.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Updated dossier screenshots (`supplier-report-phone*.png`) in
+  `docs/design/supplier-report-dossier/screenshots/`.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-14 — Supplier report PDF in the dossier language
 
 The supplier report's PDF export now matches the on-screen Dossier workspace

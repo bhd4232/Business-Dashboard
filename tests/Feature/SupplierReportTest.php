@@ -443,6 +443,30 @@ class SupplierReportTest extends TestCase
             ->assertSee('Sold at these prices');
     }
 
+    public function test_phone_filter_card_is_a_disclosure_with_the_current_selection(): void
+    {
+        $user = User::factory()->create();
+        $supplier = $this->supplier('Phone Filter Traders');
+        $product = $this->product('Phone Filter Item');
+        $this->item($this->purchase($supplier, '2026-09-01'), $product, 10, 10);
+
+        $this->actingAs($user)
+            ->get('/admin/reports/supplier-report')
+            ->assertOk()
+            ->assertSee('x-data="{ open: true }"', false)
+            ->assertSee('zz-sr-filter-toggle', false)
+            ->assertSee('aria-controls="zz-sr-filter-grid"', false)
+            ->assertSee('Select a supplier');
+
+        $this->actingAs($user)
+            ->get('/admin/reports/supplier-report?supplier='.$supplier->id.'&product='.$product->id.'&date_from=2026-09-01&date_to=2026-09-30')
+            ->assertOk()
+            ->assertSee('x-data="{ open: false }"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('Phone Filter Traders · Phone Filter Item · 01 Sep – 30 Sep 2026')
+            ->assertSee('x-text="open ?', false);
+    }
+
     public function test_purchase_form_renders_with_loss_and_cost_fields(): void
     {
         $this->actingAs(User::factory()->create());

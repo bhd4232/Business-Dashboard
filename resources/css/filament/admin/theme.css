@@ -27004,6 +27004,14 @@ a.zz-ai-tool-card:hover {
     gap: 0.75rem;
 }
 
+.zz-sr-filter-intro {
+    min-width: 0;
+}
+
+.zz-sr-filter-toggle {
+    display: none;
+}
+
 .zz-sr-eyebrow {
     margin: 0;
     color: var(--rpt-muted);
@@ -28641,8 +28649,89 @@ a.zz-ai-tool-card:hover {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .zz-srd-page .zz-sr-filter {
+        gap: 0.55rem;
+        padding: 0.7rem 0.8rem;
+    }
+
+    .zz-srd-page .zz-sr-filter-intro {
+        display: none;
+    }
+
+    .zz-srd-page .zz-sr-filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .zz-srd-page .zz-sr-filter-toggle:focus-visible {
+        border-radius: 0.5rem;
+        outline: 2px solid var(--company-color, #b45309);
+        outline-offset: 3px;
+    }
+
+    .zz-srd-page .zz-sr-filter-toggle:hover .zz-sr-filter-chev {
+        color: var(--rpt-ink);
+    }
+
+    .zz-srd-page .zz-sr-filter-toggle-copy {
+        display: grid;
+        gap: 0.15rem;
+        min-width: 0;
+    }
+
+    .zz-srd-page .zz-sr-filter-summary {
+        overflow: hidden;
+        color: var(--rpt-ink);
+        font-size: 0.78rem;
+        font-weight: 650;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zz-srd-page .zz-sr-filter-toggle-side {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.3rem;
+        color: var(--rpt-muted);
+        font-size: 0.625rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .zz-srd-page .zz-sr-filter-chev {
+        display: inline-block;
+        color: var(--rpt-muted);
+        font-size: 0.95rem;
+        line-height: 1;
+        transition: transform 0.15s ease;
+    }
+
+    .zz-srd-page .zz-sr-filter.is-open .zz-sr-filter-chev {
+        transform: rotate(180deg);
+    }
+
     .zz-srd-page .zz-sr-filter-grid {
+        display: none;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .zz-srd-page .zz-sr-filter.is-open .zz-sr-filter-grid {
+        display: grid;
+        padding-top: 0.55rem;
+        border-top: 1px solid var(--rpt-line2);
     }
 
     .zz-srd-page .zz-sr-filter-grid .zz-sr-field:nth-child(1),
