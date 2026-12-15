@@ -168,6 +168,27 @@ class KeepProfitInGroupTest extends TestCase
         $this->assertEqualsWithDelta($before + (float) $payout->profit_share_amount, (float) $next->investments()->where('group_member_id', $member->id)->value('amount'), 0.001);
     }
 
+    public function test_a_voided_settlement_can_be_brought_back_with_the_same_profit(): void
+    {
+        [$group, , $payout] = $this->settledGroupCycle();
+        $settlement = $payout->settlement;
+        $project = $settlement->project;
+        $profit = (float) $settlement->net_profit;
+        $service = app(SettlementService::class);
+
+        $service->voidSettlement($settlement, 'Test: wrong figures entered', $this->staff->id);
+        $project->refresh();
+        $this->assertNull($project->settlement()->first());
+        $this->assertNotNull($service->lastVoided($project));
+
+        $restored = $service->restoreVoided($project, $this->staff->id);
+
+        $this->assertSame('confirmed', $restored->status, 'it was confirmed before');
+        $this->assertEqualsWithDelta($profit, (float) $restored->net_profit, 0.01);
+        $this->assertSame(2, $restored->payouts()->count());
+        $this->assertNull($service->lastVoided($project->refresh()), 'nothing left to bring back');
+    }
+
     private function group(array $overrides = []): InvestorGroup
     {
         return InvestorGroup::query()->create(array_merge(['company_id' => $this->company->id], $overrides));

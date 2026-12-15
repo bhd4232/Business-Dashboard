@@ -10201,5 +10201,18 @@
     "Keep Profit in the Group (Partial)": "Keep Profit in the Group (Partial)",
     "Profit can be kept only in a running group.": "Profit can be kept only in a running group.",
     "The amount kept cannot be more than the profit of the payout.": "The amount kept cannot be more than the profit of the payout.",
-    "This investor has no member deposit in the group.": "This investor has no member deposit in the group."
+    "This investor has no member deposit in the group.": "This investor has no member deposit in the group.",
+    "Finalise the account": "Finalise the account",
+    "Once finalised, the figures cannot be changed. Investors can then be paid, and they are told. If it was a mistake, a Super Admin can delete this account and make it again, as long as nobody has been paid yet.": "Once finalised, the figures cannot be changed. Investors can then be paid, and they are told. If it was a mistake, a Super Admin can delete this account and make it again, as long as nobody has been paid yet.",
+    "Delete this account and make it again": "Delete this account and make it again",
+    "This account and the list of what each investor is to be paid are deleted. The project goes back to waiting for its account, and it can be made again. You can bring the deleted account back from the project page. Not possible once anyone has been paid. Write why you are doing this.": "This account and the list of what each investor is to be paid are deleted. The project goes back to waiting for its account, and it can be made again. You can bring the deleted account back from the project page. Not possible once anyone has been paid. Write why you are doing this.",
+    "Why are you deleting it?": "Why are you deleting it?",
+    "Account deleted": "Account deleted",
+    "The project is ready for a new account. You can also bring the deleted one back from the project page.": "The project is ready for a new account. You can also bring the deleted one back from the project page.",
+    "Bring the deleted account back": "Bring the deleted account back",
+    "The account that was deleted is made again with the same profit and date, and finalised again if it had been finalised. Choices on payouts (such as keeping profit in the group) must be made again.": "The account that was deleted is made again with the same profit and date, and finalised again if it had been finalised. Choices on payouts (such as keeping profit in the group) must be made again.",
+    "Could not bring it back": "Could not bring it back",
+    "The account is back": "The account is back",
+    "There is no voided settlement to bring back for this project.": "There is no voided settlement to bring back for this project.",
+    "A settlement that ended in a loss cannot be brought back here. Settle the project again by hand.": "A settlement that ended in a loss cannot be brought back here. Settle the project again by hand."
 }

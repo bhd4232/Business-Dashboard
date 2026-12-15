@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-15 (later) — Bring a voided settlement back; plain words on the settlement buttons
+
+Owner: the Confirm and Void buttons were not understood; a test settlement was confirmed then voided and is gone; wants it restorable; asked whether past settlements can be added.
+Done: void record keeps `project_id`, `settled_on`, `basis`, loss fields; `SettlementService::lastVoided()` / `restoreVoided()`; **Bring the deleted account back** on the project view; settlement page buttons renamed in plain words, Void is grey (not red). Past settlements: already possible from the group's **Prepare pending settlements** (needs the project's profit share report).
+Verification: `KeepProfitInGroupTest` (4), settlement / translation / info-tip filters (195 passed).
+Needs Bangla review: 12 new keys (the button and modal texts). No migration.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main`.
+
 ## 2026-12-15 — Keep the profit in the group
 
 Owner: an investor who does not withdraw the cycle's profit keeps it in the group; it joins their capital and goes into the next project, growing each cycle. Decisions: the cycle timing stays as it is (no waiting for settlement); default stays "withdraw", an investor or staff chooses **Keep Profit in the Group** (full or partial) on the payout.

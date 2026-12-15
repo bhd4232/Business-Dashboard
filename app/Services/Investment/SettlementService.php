@@ -289,6 +289,7 @@ class SettlementService
             }
 
             $snapshot = $locked->only(['status', 'outcome', 'net_profit', 'investor_pool_amount', 'channel_partner_amount', 'company_net_amount']);
+            $settledAt = $locked->settled_at;
             $project = $locked->project()->lockForUpdate()->first();
 
             $locked->payouts()->delete();
@@ -298,6 +299,12 @@ class SettlementService
             app(AuditLogService::class)->record('settlement_voided', $locked, $snapshot, [
                 'reason' => $reason,
                 'voided_by' => $userId,
+                // What "Bring the voided settlement back" needs (restoreVoided()).
+                'project_id' => $locked->project_id,
+                'settled_on' => $settledAt?->toDateString(),
+                'basis' => $locked->basis,
+                'investor_loss_percent' => $locked->investor_loss_percent,
+                'loss_reason' => $locked->loss_reason,
             ]);
 
             $locked->delete();
@@ -308,6 +315,64 @@ class SettlementService
                 app(GroupCapitalSync::class)->afterSettlementOf($project);
             }
         });
+    }
+
+    /** The latest void record of this project that can still be brought back, or null. */
+    public function lastVoided(InvestmentProject $project): ?\App\Models\AuditLog
+    {
+        if ($project->status !== 'closed' || $project->settlement()->exists()) {
+            return null;
+        }
+
+        return \App\Models\AuditLog::query()
+            ->where('company_id', $project->company_id)
+            ->where('action', 'settlement_voided')
+            ->where('auditable_type', ProjectSettlement::class)
+            ->where('new_values->project_id', $project->getKey())
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Brings back the settlement that was voided: it is worked out again with the same
+     * profit and date, and confirmed again if it had been confirmed. Payout choices
+     * (e.g. "keep profit in the group") are not brought back; choose them again.
+     */
+    public function restoreVoided(InvestmentProject $project, int $userId): ProjectSettlement
+    {
+        $log = $this->lastVoided($project);
+
+        if (! $log) {
+            throw new RuntimeException(__('There is no voided settlement to bring back for this project.'));
+        }
+
+        $was = (array) $log->old_values;
+
+        if (($was['outcome'] ?? 'profit') !== 'profit') {
+            throw new RuntimeException(__('A settlement that ended in a loss cannot be brought back here. Settle the project again by hand.'));
+        }
+
+        $info = (array) $log->new_values;
+        $fromReport = app(ProfitShareReportService::class)->settlementInputs($project);
+
+        $settlement = $this->calculateAndSettle(
+            $project,
+            0,
+            $userId,
+            outcome: (string) ($was['outcome'] ?? 'profit'),
+            lossReason: $info['loss_reason'] ?? null,
+            manualNetProfit: (float) ($fromReport['net'] ?? $was['net_profit'] ?? 0),
+            settledOn: filled($info['settled_on'] ?? null) ? \Carbon\Carbon::parse($info['settled_on']) : null,
+            fixedRatePerLac: $fromReport['rate'] ?? null,
+        );
+
+        if (($was['status'] ?? 'draft') === 'confirmed') {
+            $settlement = $this->confirmSettlement($settlement, $userId);
+        }
+
+        app(AuditLogService::class)->record('settlement_restored', $settlement, null, ['from_void_log' => $log->getKey(), 'restored_by' => $userId]);
+
+        return $settlement;
     }
 
     /**

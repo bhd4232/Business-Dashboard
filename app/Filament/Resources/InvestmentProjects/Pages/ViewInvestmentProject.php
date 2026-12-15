@@ -49,6 +49,26 @@ class ViewInvestmentProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('restoreSettlement')
+                ->label(__('Bring the deleted account back'))
+                ->icon('heroicon-o-arrow-uturn-right')
+                ->color('warning')
+                ->visible(fn (): bool => (auth()->user()?->hasPermission('investments.settle') ?? false)
+                    && app(\App\Services\Investment\SettlementService::class)->lastVoided($this->record) !== null)
+                ->requiresConfirmation()
+                ->modalDescription(__('The account that was deleted is made again with the same profit and date, and finalised again if it had been finalised. Choices on payouts (such as keeping profit in the group) must be made again.'))
+                ->action(function (): void {
+                    try {
+                        app(\App\Services\Investment\SettlementService::class)->restoreVoided($this->record, (int) auth()->id());
+                    } catch (\RuntimeException $exception) {
+                        Notification::make()->danger()->title(__('Could not bring it back'))->body($exception->getMessage())->send();
+
+                        return;
+                    }
+
+                    Notification::make()->success()->title(__('The account is back'))->send();
+                    $this->redirect(InvestmentProjectResource::getUrl('view', ['record' => $this->record]));
+                }),
             EditAction::make()
                 ->button()
                 ->color('primary')
