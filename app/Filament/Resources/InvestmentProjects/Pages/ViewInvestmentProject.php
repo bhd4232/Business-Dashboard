@@ -77,7 +77,7 @@ class ViewInvestmentProject extends ViewRecord
             }
         }
 
-        return new HtmlString('<table class="w-full text-sm">'.collect($rows)->map(fn (array $row): string => '<tr><td class="py-1">'.e($row[0]).'</td><td class="py-1 text-end font-medium">'.e($row[1]).'</td></tr>')->implode('').'</table>');
+        return new HtmlString('<table class="w-full text-sm">'.collect($rows)->map(fn (array $row): string => '<tr><td class="py-1 pe-6">'.e($row[0]).'</td><td class="py-1 text-end font-medium whitespace-nowrap">'.e($row[1]).'</td></tr>')->implode('').'</table>');
     }
 
     protected function getHeaderActions(): array
