@@ -1,0 +1,80 @@
+@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalWasmJsInterop::class)
+
+package com.zamzamint.ims
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.platform.Font
+import androidx.compose.ui.window.ComposeViewport
+import com.zamzamint.ims.data.AppLanguage
+import com.zamzamint.ims.platform.Strings
+import com.zamzamint.ims.platform.WebFonts
+import com.zamzamint.ims.platform.toByteArray
+import kotlinx.browser.document
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.await
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
+import org.khronos.webgl.ArrayBuffer
+import org.khronos.webgl.Uint8Array
+import kotlin.js.Promise
+
+/*
+ * The web app (iPhone "Add to Home Screen", WEB-IPHONE-PLAN.md): the same AppRoot as the Android app,
+ * drawn by Compose into one canvas. A page cannot wait for a font or a text in the middle of drawing,
+ * so the app's fonts, the Bangla fallback font and the texts are loaded first; index.html shows a
+ * plain white screen with the logo until then.
+ */
+
+/** The app's own fonts (composeResources/font), the same files the Android app uses. */
+private val APP_FONTS = listOf(
+    "plus_jakarta_sans",
+    "urbanist_light", "urbanist_regular", "urbanist_medium", "urbanist_semibold", "urbanist_bold",
+)
+
+/**
+ * Android draws Bangla with the phone's Noto Sans Bengali; a browser canvas has no fonts of its own,
+ * so the web app carries the same font (resources/fonts, SIL Open Font License) as the fallback.
+ */
+private const val BANGLA_FONT = "fonts/NotoSansBengali.ttf"
+
+private fun jsFetchBytes(url: String): Promise<ArrayBuffer> =
+    js("fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })")
+
+private fun jsAppReady() {
+    js("if (window.zzAppReady) window.zzAppReady()")
+}
+
+fun main() {
+    MainScope().launch {
+        val fonts = APP_FONTS.map { name -> async { name to R.readBytes("font/$name.ttf") } }
+        val bangla = async { runCatching { Uint8Array(jsFetchBytes(BANGLA_FONT).await<ArrayBuffer>()).toByteArray() }.getOrNull() }
+        Strings.load(AppLanguage.current())
+        fonts.awaitAll().forEach { (name, bytes) -> WebFonts.files[name] = bytes }
+        val banglaBytes = bangla.await()
+
+        ComposeViewport(document.body!!) {
+            val resolver = LocalFontFamilyResolver.current
+            var fallbackReady by remember { mutableStateOf(banglaBytes == null) }
+            LaunchedEffect(Unit) {
+                if (banglaBytes != null) {
+                    // A preloaded family is what Compose on the web falls back to for letters the
+                    // app's fonts do not have (Bangla), as the phone's own fonts do on Android.
+                    runCatching { resolver.preload(FontFamily(Font("NotoSansBengali", banglaBytes))) }
+                }
+                fallbackReady = true
+            }
+            if (fallbackReady) {
+                AppRoot()
+                LaunchedEffect(Unit) { jsAppReady() }
+            }
+        }
+    }
+}

@@ -1,10 +1,16 @@
 [versions]
 agp = "9.0.1"
-kotlin = "2.3.0"
+kotlin = "2.4.21"
 lifecycle = "2.10.0"
 retrofit = "3.0.0"
+# Compose Multiplatform: the same screens on Android and on the web (iPhone), WEB-IPHONE-PLAN.md.
+compose-multiplatform = "1.10.3"
+ktor = "3.5.0"
 
 [plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -12,6 +18,23 @@ google-services = { id = "com.google.gms.google-services", version = "4.4.4" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 [libraries]
+# ---- Multiplatform (shared module) ----
+cmp-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+cmp-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+cmp-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+cmp-material3 = "org.jetbrains.compose.material3:material3:1.9.0"
+cmp-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
+cmp-material-icons-extended = "org.jetbrains.compose.material:material-icons-extended:1.7.3"
+cmp-navigation-compose = "org.jetbrains.androidx.navigation:navigation-compose:2.9.2"
+cmp-lifecycle-viewmodel-compose = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.9.6"
+cmp-lifecycle-runtime-compose = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6"
+kotlinx-coroutines-core = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
+kotlinx-browser = "org.jetbrains.kotlinx:kotlinx-browser:0.5.0"
+kotlinx-datetime = "org.jetbrains.kotlinx:kotlinx-datetime:0.7.1"
+bignum = "com.ionspin.kotlin:bignum:0.3.10"
 firebase-bom = "com.google.firebase:firebase-bom:34.6.0"
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 androidx-core-ktx = "androidx.core:core-ktx:1.17.0"

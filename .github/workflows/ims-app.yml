@@ -1,6 +1,6 @@
 name: Android (IMS App)
 
-# Builds the native Kotlin/Compose IMS Android app (ims-app/) whenever its
+# Builds the Kotlin/Compose IMS app (ims-app/: Android + the iPhone web app) whenever its
 # files change. Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09,
 # like deploy.yml's build-android job and android-mail.yml. A newer push to the
 # same ref cancels the older run that has not finished (saves billed minutes).
@@ -66,7 +66,8 @@ jobs:
         working-directory: ims-app
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+          # The app's code and its tests live in :shared since 2026-12-15 (Android + web, WEB-IPHONE-PLAN.md).
+          ./gradlew testDebugUnitTest :shared:testAndroidHostTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
       - name: Upload unit test report
         if: always()
@@ -74,7 +75,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: ims-app-unit-test-report
-          path: ims-app/app/build/reports/tests/testDebugUnitTest
+          path: ims-app/shared/build/reports/tests/testAndroidHostTest
           retention-days: 3
 
       - name: Build debug APK
@@ -82,6 +83,12 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+
+      # The same app for iPhones (web, "Add to Home Screen"): built here so no change can break it unnoticed.
+      - name: Build web app
+        working-directory: ims-app
+        run: |
+          ./gradlew :shared:webAppDevelopment --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx3g
 
       - name: Upload debug APK
         continue-on-error: true

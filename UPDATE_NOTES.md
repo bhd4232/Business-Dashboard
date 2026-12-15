@@ -1,5 +1,27 @@
 # Update Notes
 
+## 2026-12-15 — IMS app (ZamZam One) on iPhone as a web app: shared Android + web code (phase 1)
+
+- **Reason:** the owner (Bangla): iPhone users should install **the actual Android app** from Safari / Chrome ("Add to Home Screen"); the old web panels do not count. No rewrite, pixel-perfect icons and proportions, one update for both, smooth on the latest iPhones, light animations welcome. Plan and progress: `docs/mobile-app/WEB-IPHONE-PLAN.md`; decision in `docs/mobile-app/CONTEXT.md`.
+- **Branch:** `claude/epic-ride-jtp6jm` (the session's branch).
+- **What changed (app, `ims-app/`):**
+  - New Kotlin Multiplatform module `shared/` (Android + Kotlin/Wasm). All app code moved from `app/src/main/java` to `shared/src/commonMain/kotlin` (same packages); strings, illustrations and fonts moved to `shared/src/commonMain/composeResources` (generated class still `R`; `R.string.ok` added for Android's `android.R.string.ok`). `app/` keeps `MainActivity` (now `com.zamzamint.ims.MainActivity`, starts `AppRoot`), `ImsPushService`, manifest, launcher icons; `keep_illustrations.xml` removed (illustrations are no longer Android resources).
+  - `platform/` layer (`expect` + Android `actual` + web `actual`): prefs, session store (Android: same DataStore `session`, Keystore alias and `device` prefs, so an updated phone stays signed in), share / share to WhatsApp or e-mail, open file / link / dialer, files (pick, camera, gallery, save-as, document scanner, card scanner), `BigDecimal` (Android: `java.math.BigDecimal` itself), java.time look-alikes over kotlinx-datetime, `javaFormat` + Android string escapes, date picker, dialog sizes, back button, status-bar icons, fonts, company logo loading, JPEG→PDF for the web scanner.
+  - API: Retrofit interface → `ImsApi` class over Ktor (same paths, JSON, headers; OkHttp engine on Android).
+  - Investor statement PDF and the rich e-mail editor: Android code kept as the Android `actual`; the web prints the statement through the browser and has its own editor with the same buttons and HTML.
+  - Web entry `shared/src/wasmJsMain/kotlin/com/zamzamint/ims/main.kt` + `resources/` (`index.html`, `manifest.webmanifest`, icons made from the launcher icon, Noto Sans Bengali + OFL, `vendor/js-joda-core-3.2.0.mjs` + licence). Gradle tasks `:shared:webAppDevelopment` / `webAppProduction` put the static web app in `shared/build/webApp/…` (no webpack: Kotlin's Karma fork is fetched from a GitHub repository this session cannot reach, and a static folder is simpler to serve).
+  - Texts: `Strings.load(language)` reads the compiled text files (English, then Bangla on top) once at start and again after a language change (`AppRoot`); Android loads them before the first frame.
+  - Versions: Compose Multiplatform 1.10.3, Material 3 1.9.0, navigation 2.9.2, lifecycle 2.9.6 (the Compose line of the old BOM 2026.01.00; 1.13 would need compileSdk 37 + AGP 9.1), Ktor 3.5.0 (OkHttp 5.3.2 as before), Kotlin 2.4.21.
+  - Tests moved to `shared/src/androidHostTest`; `MoneyTest`'s Bangla case now switches `AppLanguage.activeTag` (the app's language) instead of the JVM default locale. ProGuard: stale Retrofit rule removed.
+  - CI (`.github/workflows/ims-app.yml`): runs `:shared:testAndroidHostTest` too, uploads its report, builds the web app.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/WEB-IPHONE-PLAN.md` (rules, how to try, progress), `docs/mobile-app/CONTEXT.md` (decision + stack / build / layout), `PROJECT_GUIDE.md`, `docs/codebase-map/investments-ims.md`.
+- **Verification (Linux cloud session, Android SDK 36):**
+  - `./gradlew :app:assembleDebug` builds; `./gradlew :shared:testAndroidHostTest` — 58 tests, 0 failures.
+  - `./gradlew :shared:webAppDevelopment` builds; served locally and opened in Chromium at 393×852 (iPhone 15 Pro size): sign-in page, CEO home, touch scrolling, More tab, Investor home, Bangla sign-in and Bangla CEO home all draw like the Android app (screenshots checked). Starts in about 2 s from a local server.
+  - **Not run:** `php artisan test` (no PHP / server change in this work). **Not checked:** a real iPhone (Safari) — the owner's Phase 1 gate; an Android phone (no emulator here; the code paths on Android are the old ones moved behind `actual`s, but a quick look at sign-in, a file upload, the scanner and the statement PDF on a phone is advised); every page against the live server.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
 ## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
 
 - **Reason:** the owner (Bangla): push this work to `main`, and also merge the other agents' IMS app (ZamZam One) work that is not on `main` yet.

@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS app (ZamZam One) — the same app for iPhone users, as a web app (owner, 2026-12-15, first part).** The owner asked for the actual Android app, not the old web panels, to be usable on iPhones from Safari / Chrome ("Add to Home Screen"), with no rewrite, pixel-perfect icons and proportions, and one update reaching both. The app's code now builds for Android **and** for the web from the same Kotlin/Compose screens, drawn by the same engine, so the web app looks exactly like the Android app: sign-in, CEO home, More, Investor home, Bangla text and Bangla digits and touch scrolling were checked at iPhone size. Things a browser does differently: the document scanner takes photos instead of Google's auto-crop scanner, the investor statement PDF is made through the browser's print, and files are shared through the iPhone's share sheet. Not ready for users yet: the owner's check on a real iPhone, a check of every page against the live server, the home-screen polish (notch / home-bar spacing, fast second start, push messages) and putting it online. Plan: `docs/mobile-app/WEB-IPHONE-PLAN.md`.
+
+### Changed
+
+- **IMS Android app — nothing should look or work differently.** The app was moved onto the shared code above; the Android app keeps its name, icon, Play Store identity, saved sign-in and settings, and the same version of the drawing toolkit, so its screens draw as before.
+
+### Technical Notes
+
+- `ims-app/` is now Kotlin Multiplatform: `shared/` holds all app code (`src/commonMain`, moved from `app/src/main/java`), texts, illustrations and fonts (`composeResources`), Android parts (`src/androidMain`) and web parts (`src/wasmJsMain`, Kotlin/Wasm); `app/` keeps `MainActivity`, the push service, the manifest and launcher icons. Phone-specific features are `expect` declarations in `shared/src/commonMain/.../platform/` (files, camera, gallery, document scanner, save-as, share to WhatsApp / e-mail, dates and date picker, exact decimal money numbers, settings storage, language, fonts, back button, logos). Retrofit → Ktor 3.5 (OkHttp on Android, browser fetch on the web), same paths, JSON and headers. Compose Multiplatform 1.10.3 / Material 3 1.9.0 (= the Android app's Compose BOM 2026.01 line, compileSdk 36, AGP 9.0.1), Kotlin 2.4.21.
+- Unit tests moved to `shared/src/androidHostTest` (`./gradlew :shared:testAndroidHostTest`, 58 pass). The IMS app CI runs them and also builds the web app.
+- Web build: `./gradlew :shared:webAppDevelopment` / `webAppProduction` → `shared/build/webApp/…`, plain static files (no webpack / npm). Ships Noto Sans Bengali (SIL OFL) as the Bangla fallback font and `@js-joda/core` 3.2.0 (BSD, used by kotlinx-datetime) in `resources/vendor/`. Node.js / Yarn / Binaryen download addresses are declared in `ims-app/settings.gradle.kts`.
+
 ## [2.166.2] - 2026-12-15
 
 **Release type:** Patch/Fix Update
