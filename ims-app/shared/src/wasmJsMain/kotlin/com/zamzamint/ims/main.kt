@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import com.zamzamint.ims.data.AppLanguage
+import com.zamzamint.ims.platform.ProvideSafeArea
 import com.zamzamint.ims.platform.Strings
 import com.zamzamint.ims.platform.WebFonts
 import com.zamzamint.ims.platform.toByteArray
@@ -72,7 +73,8 @@ fun main() {
                 fallbackReady = true
             }
             if (fallbackReady) {
-                AppRoot()
+                // The iPhone's notch and home bar as Android-style window insets (SafeArea.kt).
+                ProvideSafeArea { AppRoot() }
                 LaunchedEffect(Unit) { jsAppReady() }
             }
         }

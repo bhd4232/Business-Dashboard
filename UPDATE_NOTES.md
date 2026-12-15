@@ -9,6 +9,7 @@
   - `ui/components/InstallHint.kt` ("Add to Home Screen" card, iPhone / iPad Safari only, `installHintWanted()` expect; closed state kept in `Prefs` `web_app`), strings `install_hint_*` (en + bn).
   - `platform/ReadyFile.kt` + `ui/components/ReadyFileHost.kt`: when Safari blocks share (`NotAllowedError`) or a new tab after a download, a "<file> is ready — Share / Open" pill; its tap runs the share / open inside the tap. Strings `file_ready*` (en + bn).
   - `META-INF` no longer copied into the web folder.
+  - Safe areas: `wasmJsMain/.../platform/SafeArea.kt` reads CSS `env(safe-area-inset-*)` and provides it as Compose window insets (`LocalPlatformWindowInsets`, internal Compose API: status bar = top, navigation bar = bottom), so the root `Scaffold` and every `statusBarsPadding` / `navigationBarsPadding` behave as on Android; `index.html` uses `viewport-fit=cover` with the white (`default`) iOS status bar. Checked with simulated insets (34 px home bar; also 59 px top): CEO floating bar and investor bar sit above the home bar.
 - **Verification:** `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. Chromium with an iPhone Safari user agent at 393×852: the install card shows; second open is served by the service worker (21 files) and is ready in about 1.2 s. Typing into the sign-in fields and the sign-in request (Ktor POST) work; the error message shows.
 - **Needs Bangla review:** `install_hint_*`, `file_ready*`.
 
