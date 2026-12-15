@@ -66,6 +66,18 @@ class ResellerGuidePageTest extends TestCase
             ->assertDontSee('33.00');
     }
 
+    public function test_the_guide_says_plainly_that_wholesale_is_a_separate_program_and_when_money_is_paid_in_advance(): void
+    {
+        $this->get($this->portal.'/portal/guide')
+            ->assertOk()
+            ->assertSee('Is this the wholesale program? Is there a minimum quantity to order?')
+            ->assertSee('The reseller program is a separate program from wholesale buying.')
+            ->assertSee('an order for a single piece is fine')
+            ->assertSee('Do I have to pay anything before my first order?')
+            ->assertSee('Only if you choose your own courier do you pay in advance')
+            ->assertSee('A packaging charge applies only to orders you send with your own courier.');
+    }
+
     public function test_money_figures_and_own_courier_rules_follow_the_settings(): void
     {
         $this->get($this->portal.'/portal/guide')->assertOk()->assertDontSee('Your own courier');

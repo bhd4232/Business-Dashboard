@@ -9,6 +9,13 @@
         ['title' => __('Earn on every sale'), 'body' => __('You earn the difference between your price and your cost on every delivered order.'), 'color' => 'nb-sky'],
     ];
     $faq = [
+        ['q' => __('Is this the wholesale program? Is there a minimum quantity to order?'), 'color' => 'nb-pink', 'a' => [
+            __('No. The reseller program is a separate program from wholesale buying. Wholesale buying, with its minimum order quantities and its own prices, is for wholesale customers and has nothing to do with your reseller account; none of its rules apply to you.'),
+            __('As a reseller you do not buy or stock products. You pick products, set your prices and enter your customer\'s order in the portal. There is no minimum quantity: an order for a single piece is fine.'),
+        ]],
+        ['q' => __('Do I have to pay anything before my first order?'), 'color' => 'nb-mint', 'a' => [
+            __('No. There are two ways to deliver an order and only one of them needs money in advance. When the store delivers (cash on delivery), you pay nothing in advance and you do not need a deposit to start. Only when you choose to send the parcel with your own courier do you pay the full amount in advance: your cost, a packaging charge for each piece, and VAT where it applies.'),
+        ]],
         ['q' => __('Can I just market and sell while you pack and deliver?'), 'color' => 'nb-yellow', 'a' => [
             __('Yes. That is how the program works: you choose the products, set your own prices and bring the orders. The store keeps the stock and packs the parcel; unless you choose your own courier, the store delivers it too.'),
         ]],
@@ -19,10 +26,10 @@
             __('You do not send it to us; you enter the order yourself in the portal: the customer\'s name, phone and address, the products and quantities, and your selling price for each. The form shows your customer\'s bill and your profit before you save. The order then reaches the store, which confirms it, packs it and delivers it.'),
         ]],
         ['q' => __('How is the parcel sent, and who collects the money?'), 'color' => 'nb-sky', 'a' => [
-            __(':company sends the parcel to your customer by courier (Steadfast, Pathao, RedX) on cash on delivery, so your customer pays when it arrives and you pay nothing in advance. The customer\'s bill is the prices you set plus the store\'s delivery charge, and VAT where it applies. You do not have to book a courier yourself.', ['company' => $companyName]),
+            __(':company sends the parcel to your customer by courier (Steadfast, Pathao, RedX) on cash on delivery, so your customer pays when it arrives and you pay nothing in advance. The customer\'s bill is the prices you set plus the store\'s delivery charge, and VAT where it applies. You do not have to book a courier yourself. Only if you choose your own courier do you pay in advance; that way is explained under Orders and delivery.', ['company' => $companyName]),
         ]],
         ['q' => __('What is deducted from the money collected, and how much is my profit?'), 'color' => 'nb-orange', 'a' => array_values(array_filter([
-            __('Your profit is your selling price minus your cost, for every piece. Your cost is the price shown on each product in the portal; that is what the store keeps for the product. The delivery charge and VAT are added to your customer\'s bill on top, so they are not taken out of your profit, and there is no separate packaging charge on orders the store delivers.'),
+            __('Your profit is your selling price minus your cost, for every piece. Your cost is the price shown on each product in the portal; that is what the store keeps for the product. The delivery charge and VAT are added to your customer\'s bill on top, so they are not taken out of your profit, and there is no separate packaging charge on orders the store delivers. A packaging charge applies only to orders you send with your own courier.'),
             __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.'),
             $returnCharge > 0 ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
             $returnCharge > 0 && $showFigures ? __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) : null,
@@ -249,6 +256,7 @@
                     <article class="nb-box nb-lift p-6">
                         <h3 class="text-xl font-bold">{{ __('The store delivers') }}</h3>
                         <p class="mt-3 text-base leading-7">{{ __('The store packs the parcel and delivers it to your customer. Orders you place for a customer in the portal this way are cash on delivery, with nothing to pay in advance.') }}</p>
+                        <p class="mt-3 text-base leading-7">{{ __('On these orders there is no packaging charge and no advance from you. The delivery charge and VAT are added to your customer\'s bill on top, so they do not come out of your profit.') }}</p>
                     </article>
                     @if ($ownCourierAvailable)
                         <article class="nb-box nb-lift p-6">

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-15 — Reseller guide: wholesale is separate, advance rules spelled out
+
+Reason: a prospective Facebook seller mailed the info address with questions and was confused by the guide (wholesale 12-piece minimum vs reseller single-piece orders; "pay nothing in advance" vs "pay the full amount in advance"; packaging charge). Owner asked to make the guide answer this plainly so the link can be shared.
+Done: two new first FAQ answers (wholesale is a separate program, no minimum quantity; nothing to pay before the first store-delivered order), clearer parcel/profit answers and "The store delivers" card (advance and packaging charge are own-courier only). Figures (return charge, smallest withdrawal) are unchanged and still come from Reseller Settings.
+Not done, needs the owner: the delivery-charge advance the reseller collects from the customer (courier collects the product price only, the delivery charge is taken out of the reseller's profit at payout) is **not built** — a store-delivered order's bill is price + delivery charge and `ResellerCommissionService` pays `sales - base` with no delivery deduction — so the guide does not describe it. Also set **Smallest withdrawal** to 100 and turn on **Show money figures on the guide** in Reseller Settings (data, not code).
+Important files: `resources/views/reseller/guide.blade.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ResellerGuidePageTest.php`, `tests/Feature/ResellerLandingPageTest.php` (FAQ card count 6 -> 8).
+Verification: `--filter="Reseller|TranslationParity|InfoTip|ModuleGuard"`: 744 passed. The full `php artisan test` run was stopped by the background time limit and did not finish.
+Needs Bangla review: the 8 new keys (written by the assistant, not checked by the owner).
+Commit status: committed and pushed on `claude/gallant-wozniak-4m59q5`; not merged into `main`.
+
 ## 2026-11-28 (later) — Investor import: bank account columns
 
 Owner asked whether the import can match bank account details (the INV 1 sheet has A/C Name, Bank, Branch, A/C Number, Routing). It could not: the five columns were "ignored". Answer chosen by the owner: **approved at once**. Done: `config/investor_import.php` aliases + sample CSV, `investor_drafts.bank_*` columns (migration `2026_11_28_110000_add_bank_account_to_investor_drafts`), `InvestorDraft::bankIssues()` (all five or none; 9-digit routing) in `blockingIssues()`, `InvestorImportService` (routing padded to 9 digits with a note, Excel-rounded account numbers flagged, notes for an existing investor, account made in `confirm()`), `InvestorBankAccountService::addImported()` / `hasAccountNumber()` / `defaultAccount()` and `approve($account, $by, $makeDefault)`, a **Bank account** section and toggleable columns on the draft review, "Import" as a source label on the Payment accounts tab.

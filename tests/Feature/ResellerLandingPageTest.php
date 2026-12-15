@@ -216,7 +216,7 @@ class ResellerLandingPageTest extends TestCase
             ->assertSee('Landing Co sends the parcel to your customer by courier (Steadfast, Pathao, RedX) on cash on delivery, so your customer pays when it arrives and you pay nothing in advance')
             ->assertSee('Open Withdrawals in the portal and request any amount up to your available balance, to bKash, Nagad, Rocket or a bank account.');
 
-        $this->assertSame(6, substr_count($page->getContent(), 'data-reseller-faq'));
+        $this->assertSame(8, substr_count($page->getContent(), 'data-reseller-faq'));
     }
 
     public function test_figures_in_the_answers_follow_the_settings(): void
