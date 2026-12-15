@@ -274,11 +274,11 @@ class SettlementService
 
         // IMS v2 (PRD FR-48): only a Super Admin voids, with a reason of 10 letters or more.
         if (mb_strlen(trim($reason)) < 10) {
-            throw new RuntimeException(__('Write a reason of at least 10 letters for voiding.'));
+            throw new RuntimeException(__('Write a reason of at least 10 letters.'));
         }
 
         if (! User::query()->find($userId)?->hasPermission('ims.settlement.void')) {
-            throw new RuntimeException(__('Only a Super Admin can void a settlement.'));
+            throw new RuntimeException(__('Only a Super Admin can redo an account.'));
         }
 
         DB::transaction(function () use ($settlement, $reason, $userId): void {
@@ -343,13 +343,13 @@ class SettlementService
         $log = $this->lastVoided($project);
 
         if (! $log) {
-            throw new RuntimeException(__('There is no voided settlement to bring back for this project.'));
+            throw new RuntimeException(__('There is no earlier account to bring back for this project.'));
         }
 
         $was = (array) $log->old_values;
 
         if (($was['outcome'] ?? 'profit') !== 'profit') {
-            throw new RuntimeException(__('A settlement that ended in a loss cannot be brought back here. Settle the project again by hand.'));
+            throw new RuntimeException(__('A loss account cannot be brought back here. Make the account of this project again by hand.'));
         }
 
         $info = (array) $log->new_values;

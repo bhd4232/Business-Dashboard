@@ -3,7 +3,7 @@
 ## 2026-12-15 (later) — Bring a voided settlement back; plain words on the settlement buttons
 
 Owner: the Confirm and Void buttons were not understood; a test settlement was confirmed then voided and is gone; wants it restorable; asked whether past settlements can be added.
-Done: void record keeps `project_id`, `settled_on`, `basis`, loss fields; `SettlementService::lastVoided()` / `restoreVoided()`; **Bring the deleted account back** on the project view; settlement page buttons renamed in plain words, Void is grey (not red). Past settlements: already possible from the group's **Prepare pending settlements** (needs the project's profit share report).
+Done: void record keeps `project_id`, `settled_on`, `basis`, loss fields; `SettlementService::lastVoided()` / `restoreVoided()`; **Bring the deleted account back** on the project view; settlement page buttons renamed in plain words, Void became "Redo this account" inside a small ⋯ menu (no word "void" on screen). Past settlements: already possible from the group's **Prepare pending settlements** (needs the project's profit share report).
 Verification: `KeepProfitInGroupTest` (4), settlement / translation / info-tip filters (195 passed).
 Needs Bangla review: 12 new keys (the button and modal texts). No migration.
 Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main`.

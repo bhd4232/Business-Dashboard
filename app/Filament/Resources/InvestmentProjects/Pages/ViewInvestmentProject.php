@@ -50,13 +50,13 @@ class ViewInvestmentProject extends ViewRecord
     {
         return [
             Action::make('restoreSettlement')
-                ->label(__('Bring the deleted account back'))
+                ->label(__('Bring the earlier account back'))
                 ->icon('heroicon-o-arrow-uturn-right')
                 ->color('warning')
                 ->visible(fn (): bool => (auth()->user()?->hasPermission('investments.settle') ?? false)
                     && app(\App\Services\Investment\SettlementService::class)->lastVoided($this->record) !== null)
                 ->requiresConfirmation()
-                ->modalDescription(__('The account that was deleted is made again with the same profit and date, and finalised again if it had been finalised. Choices on payouts (such as keeping profit in the group) must be made again.'))
+                ->modalDescription(__('The earlier account is made again with the same profit and date, and finalised again if it had been finalised. Choices on payouts (such as keeping profit in the group) must be made again.'))
                 ->action(function (): void {
                     try {
                         app(\App\Services\Investment\SettlementService::class)->restoreVoided($this->record, (int) auth()->id());

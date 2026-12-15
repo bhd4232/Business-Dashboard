@@ -7,6 +7,7 @@ use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -42,23 +43,27 @@ class ViewProjectSettlement extends ViewRecord
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $this->record]));
                 }),
 
-            Action::make('void')
-                ->label(__('Delete this account and make it again'))
+            ActionGroup::make([Action::make('void')
+                ->label(__('Redo this account'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('gray')
                 ->visible(fn (): bool => $this->record->status !== 'paid_out' && ! $this->record->hasPaidPayouts() && (auth()->user()?->hasPermission('ims.settlement.void') ?? false))
                 ->schema([
                     // IMS v2 (PRD FR-48): Super Admin only, a reason of 10 letters or more.
-                    Textarea::make('reason')->label(__('Why are you deleting it?'))->rows(2)->required()->minLength(10),
+                    Textarea::make('reason')->label(__('Why are you redoing it?'))->rows(2)->required()->minLength(10),
                 ])
                 ->requiresConfirmation()
-                ->modalDescription(__('This account and the list of what each investor is to be paid are deleted. The project goes back to waiting for its account, and it can be made again. You can bring the deleted account back from the project page. Not possible once anyone has been paid. Write why you are doing this.'))
+                ->modalDescription(__('The figures of this account are set aside and the project goes back to waiting for its account, so it can be made again. You can bring the earlier account back from the project page. Not possible once anyone has been paid. Write why you are redoing it.'))
                 ->action(function (array $data): void {
                     $projectId = $this->record->project_id;
                     app(SettlementService::class)->voidSettlement($this->record, (string) $data['reason'], (int) auth()->id());
-                    Notification::make()->success()->title(__('Account deleted'))->body(__('The project is ready for a new account. You can also bring the deleted one back from the project page.'))->send();
+                    Notification::make()->success()->title(__('Ready to redo'))->body(__('The project is ready for a new account. You can also bring the earlier one back from the project page.'))->send();
                     $this->redirect(InvestmentProjectResource::getUrl('view', ['record' => $projectId]));
-                }),
+                })])
+                ->label(__('More'))
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->color('gray')
+                ->iconButton(),
         ];
     }
 }
