@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-15 (later) — HR plan: staff purchases, employee payslip, all features, six phases
+
+Reason — owner: a staff member who takes something from the office (e.g. a product) must have it deducted from salary automatically, with a customer / staff choice on the sale form and separate accounts; the employee must see their payslip (earned, spent, advances, products taken) month by month, with all earlier months; every item of the corporate checklist is wanted; fingerprint check-in, multiple shifts, salary split and the annual tax certificate go last, then recruitment, then performance appraisal.
+
+What changed in `13_HR_MODULE_PLAN.md`: decisions 24–28; a "staff purchase and staff account" section (an `orders.buyer_type` / `employee_id` choice on the sale form, a separate `employee_ledger_entries` ledger, automatic deduction in payroll with an optional monthly cap, staff orders kept out of customer lists, risk, dues and reports); an employee payslip section (monthly, all earlier months, a snapshot of the products taken, visible once the run is approved or paid); the scope table rewritten into six phases; a compact table of the tables each later phase adds; build steps 1–23; new tests; and a section restating the repository rules each step must follow (Filament defaults, ⓘ help text, type-the-name delete and Trash, error isolation, bilingual keys, multi-company, MySQL index names, code map). The earlier "employee does not see the payslip" line is removed. Open items added: staff price basis, monthly deduction cap, the order step that books the debt, payslip visibility step.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-15 (latest) — HR plan: corporate feature checklist (owner to choose)
 
 Reason — owner: asked what else a corporate-level HR module normally has, and whether to add it or keep it optional, because they want to plan everything once and not forget things later.
