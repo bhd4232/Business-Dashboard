@@ -5,6 +5,7 @@
     $counts = $summary['counts'];
     $maxDay = max(1, collect($summary['by_day'])->map(fn (array $day): int => $day['sent'] + $day['failed'])->max() ?? 1);
     $cardStyle = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.7rem';
+    $smsLogNote = __('Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.');
 @endphp
 
 <x-filament-panels::page>
@@ -20,13 +21,18 @@
                 ['label' => trans_choice(':count refused|:count refused', (int) $counts['failed'], ['count' => \App\Support\BanglaDigits::numberFormat($counts['failed'])]), 'tone' => $counts['failed'] > 0 ? 'bad' : 'neutral'],
             ]"
         >
-            <x-filament::input.wrapper>
-                <x-filament::input.select wire:model.live="period" aria-label="{{ __('Period') }}">
-                    @foreach ($periodLabels as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </x-filament::input.select>
-            </x-filament::input.wrapper>
+            <div style="display: flex; align-items: center; gap: 0.4rem;">
+                <div style="min-width: 12rem;">
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="period" aria-label="{{ __('Period') }}">
+                            @foreach ($periodLabels as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+                <x-info-tip :text="$smsLogNote" />
+            </div>
         </x-settings.hero>
 
         @if ($urlMissing !== [])
