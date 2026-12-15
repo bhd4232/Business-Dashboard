@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-15 (evening) — One account form in two steps
+
+Owner: settlement was too complicated. Wanted two forms: gross profit (up to arrival in Bangladesh) and net profit (after Bangladesh expenses), the net shared among investors; answers: one button with two steps, check first then show to investors, a mistake is fixed by opening the same form again (before anyone is paid).
+Done: `calculateAccount` wizard on the project page (live preview of gross, net, share, rate per lakh and each investor's profit), `publishAccount`, `ProjectProfitShareService::calculate()` (replaces an unpaid account, keeps it published if it was), `SettlementService::discardUnpaid()`; settlement page "Confirm" is now "Show to the investors"; old report/share buttons hidden. The calculation itself (`ProfitShareReportService`) is unchanged.
+Verification: `ProfitShareReportTest` (new draft → publish → change → paid-locks test) and the info-tip / translation filters.
+Needs Bangla review: about 20 new keys.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main`.
+
 ## 2026-12-15 (later) — Bring a voided settlement back; plain words on the settlement buttons
 
 Owner: the Confirm and Void buttons were not understood; a test settlement was confirmed then voided and is gone; wants it restorable; asked whether past settlements can be added.

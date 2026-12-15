@@ -281,7 +281,17 @@ class SettlementService
             throw new RuntimeException(__('Only a Super Admin can redo an account.'));
         }
 
-        DB::transaction(function () use ($settlement, $reason, $userId): void {
+        $this->discardUnpaid($settlement, $reason, $userId);
+    }
+
+    /**
+     * Clears a settlement nobody has been paid from and sets the project back to
+     * "closed". The checks (who, why) are the caller's; `$action` is the audit action
+     * ("settlement_voided" can be brought back, "settlement_edited" is a plain edit).
+     */
+    public function discardUnpaid(ProjectSettlement $settlement, string $reason, int $userId, string $action = 'settlement_voided'): void
+    {
+        DB::transaction(function () use ($settlement, $reason, $userId, $action): void {
             $locked = ProjectSettlement::query()->whereKey($settlement)->lockForUpdate()->firstOrFail();
 
             if ($locked->hasPaidPayouts()) {
@@ -296,7 +306,7 @@ class SettlementService
             $locked->channelPartnerPayouts()->delete();
             $locked->documents()->delete();
 
-            app(AuditLogService::class)->record('settlement_voided', $locked, $snapshot, [
+            app(AuditLogService::class)->record($action, $locked, $snapshot, [
                 'reason' => $reason,
                 'voided_by' => $userId,
                 // What "Bring the voided settlement back" needs (restoreVoided()).

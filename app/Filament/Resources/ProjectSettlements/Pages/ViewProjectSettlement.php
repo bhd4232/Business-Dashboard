@@ -29,17 +29,17 @@ class ViewProjectSettlement extends ViewRecord
                 ->openUrlInNewTab(),
 
             Action::make('confirm')
-                ->label(__('Finalise the account'))
+                ->label(__('Show to the investors'))
                 ->button()
                 ->extraAttributes(['data-header-pinned' => true])
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === 'draft' && $canSettle())
                 ->requiresConfirmation()
-                ->modalDescription(__('Once finalised, the figures cannot be changed. Investors can then be paid, and they are told. If it was a mistake, a Super Admin can delete this account and make it again, as long as nobody has been paid yet.'))
+                ->modalDescription(__('Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account from the project page.'))
                 ->action(function (): void {
                     app(SettlementService::class)->confirmSettlement($this->record, (int) auth()->id());
-                    Notification::make()->success()->title(__('Settlement confirmed'))->send();
+                    Notification::make()->success()->title(__('The investors can see their profit now'))->send();
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $this->record]));
                 }),
 

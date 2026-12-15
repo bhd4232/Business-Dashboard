@@ -162,12 +162,15 @@ class ProfitShareReportTest extends TestCase
             'start_date' => '2026-09-10', 'end_date' => '2026-11-10', 'investor_share_percent' => 35, 'channel_partner_share_percent' => 10, 'company_share_percent' => 55, 'status' => 'closed',
         ]);
 
+        Investment::query()->create(['company_id' => $this->company->id, 'project_id' => $project->id, 'investor_id' => Investor::query()->create(['company_id' => $this->company->id, 'name' => 'Typed A', 'phone' => '01712345678'])->id, 'amount' => 1000000, 'payment_method' => 'bank', 'invested_at' => '2026-09-10', 'status' => 'active']);
+
         \Livewire\Livewire::test(\App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject::class, ['record' => $project->getKey()])
-            ->callAction('profitReport', data: [
+            ->callAction('calculateAccount', data: [
                 'machine_name' => 'Looms',
                 'purchase_items' => [['label' => 'Machines', 'amount' => 1000000], ['label' => '', 'amount' => null]],
                 'selling_amount' => 1200000,
                 'local_items' => [['label' => 'Transport', 'amount' => 20000]],
+                'settled_on' => '2026-11-10',
             ])
             ->assertHasNoActionErrors();
 
@@ -186,12 +189,8 @@ class ProfitShareReportTest extends TestCase
         $project->update(['status' => 'closed']);
         $page = fn () => \Livewire\Livewire::test(\App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject::class, ['record' => $project->getKey()]);
 
-        $page()->assertActionHidden('shareProfit')->assertActionVisible('profitReport');
+        $page()->assertActionHidden('shareProfit')->assertActionVisible('calculateAccount');
         $this->assertFalse(app(ProjectProfitShareService::class)->canShare($project));
-
-        ProjectProfitReport::query()->create(['company_id' => $this->company->id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 500000]], 'selling_amount' => 600000, 'local_items' => []]);
-
-        $page()->assertActionVisible('shareProfit');
     }
 
     public function test_a_report_with_a_loss_settles_as_a_loss_that_costs_no_capital(): void
@@ -204,5 +203,31 @@ class ProfitShareReportTest extends TestCase
         $this->assertEquals(-461925, $settlement->net_profit);
         $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
         $this->assertEquals(0, $settlement->payouts()->sum('profit_share_amount'));
+    }
+
+    public function test_the_account_is_saved_as_a_draft_then_shown_and_can_be_changed_until_someone_is_paid(): void
+    {
+        [$project] = $this->projectWithInvestors();
+        $service = app(ProjectProfitShareService::class);
+        $report = ['machine_name' => 'Looms', 'purchase_items' => [['label' => 'Machines', 'amount' => 5000000]], 'selling_amount' => 6000000, 'local_items' => [['label' => 'Transport', 'amount' => 100000]]];
+
+        $draft = $service->calculate($project, $report, Carbon::parse('2026-11-10'), $this->admin->id);
+        $this->assertSame('draft', $draft->status);
+        $this->assertEqualsWithDelta(900000.0, (float) $draft->net_profit, 0.01);
+
+        $report['local_items'] = [['label' => 'Transport', 'amount' => 200000]];
+        $changed = $service->calculate($project->fresh(), $report, Carbon::parse('2026-11-10'), $this->admin->id);
+        $this->assertEqualsWithDelta(800000.0, (float) $changed->net_profit, 0.01);
+        $this->assertSame(1, \App\Models\ProjectSettlement::query()->where('project_id', $project->id)->count(), 'replaced, not added twice');
+
+        app(\App\Services\Investment\SettlementService::class)->confirmSettlement($changed, $this->admin->id);
+        $again = $service->calculate($project->fresh(), $report, Carbon::parse('2026-11-10'), $this->admin->id);
+        $this->assertSame('confirmed', $again->status, 'a shown account stays shown after a change');
+
+        $again->payouts()->first()->update(['payment_status' => 'paid']);
+        $this->assertFalse($service->canCalculate($project->fresh()));
+
+        $this->expectException(\RuntimeException::class);
+        $service->calculate($project->fresh(), $report, Carbon::parse('2026-11-10'), $this->admin->id);
     }
 }
