@@ -1833,7 +1833,9 @@ Seeder                    database/seeders/DatabaseSeeder.php
 
 The main Dashboard's **Business Overview** remains a native Filament
 `StatsOverviewWidget`. Its grid is explicitly two cards per row on mobile and
-five cards per row from the desktop (`lg`) breakpoint. Only these cards receive
+five cards per row from the desktop (`lg`) breakpoint for the full Super Admin /
+Manager 12-card set; the permission-filtered subsets use matching columns
+(2/3/6 for 6 cards, 2/5/5 for 10). Only these cards receive
 the scoped `zz-business-overview-stat` theme hook: card padding is `10px` and
 the number/value text is `20px`; other Filament stat widgets keep their default
 spacing and typography. Business Overview, Customer Success & Risk, and Courier
@@ -1842,6 +1844,13 @@ line; their title, primary value, icon, and state color remain. Verify the layou
 at `/admin` in both a phone-width and a desktop-width viewport. Monetary values
 in Business Overview omit trailing decimal zeroes while retaining meaningful
 fractions (for example, `BDT 0`, `BDT 1,625,000`, and `BDT 2,520.25`).
+Business Overview, its drilldown actions, Top Business Performers,
+SalesPurchaseTrend and the dashboard group subtitles are permission-aware: each
+stat/performer/chart line follows its module view permission (Sales Staff sees
+6 stats and the 2-column product/customer performers; Manager keeps 12 and 3
+columns; `reports.view` keeps both chart lines; a dashboard-only custom role
+gets only the desk band). See `docs/design/limited-role-audit/` and
+`tests/Feature/LimitedRoleLayoutTest.php`.
 
 ## 13. Documentation Rule
 
@@ -2065,6 +2074,7 @@ Do not leave business-critical behavior only in code or conversation history.
 
 ### Vouchers list and form pilot (2026-11-14)
 
+- `VoucherListData::visibleQuery()` applies the list's own-vouchers rule (`submitted_by = current user` unless the role has `voucher.view_all`) to the KPI cards and `ListVouchers::getTabs()` badges, so a staff member without View All never sees other people's voucher counts.
 - `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
 - `VoucherResource` form sections use `zz-pv zz-pf-card`; Notes & Attachments is a persisted fold. Workflow/permissions/saving remain in the existing resource/service.
 - The Fund Transfers fold lives in `FundTransfersWidget` + `resources/views/filament/vouchers/fund-transfers.blade.php` (`zz-ft-*` CSS), with `ftStatus`, approve/reject actions and the `?type=fund_transfer` form default.

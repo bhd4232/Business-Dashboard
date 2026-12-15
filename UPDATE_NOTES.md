@@ -1,5 +1,84 @@
 # Update Notes
 
+## 2026-12-15 — Limited-role admin audit (Manager and Sales Staff)
+
+The QA matrix's limited-role check was done with real Manager and Sales Staff
+users attached to Main Company, then the four permission-hidden issues it found
+were fixed without changing module permissions, money definitions, workflows or
+routes.
+
+What changed:
+- **Dashboard cards and drilldowns**: `BusinessOverview` builds only the stat
+  cards the role's permissions open (Sales Staff: 6 cards; Manager: 12), guards
+  every drilldown action with the same permission, drops the accounts-only
+  "Open transaction ledger" link for staff without `accounts.view`, and adapts
+  the grid columns to 6/10 cards so 1024px has no orphan card. Top Business
+  Performers hides Top Suppliers without `purchasing.view` and adapts its grid
+  to 2/3/1 columns; Sales vs Purchases follows module permissions with
+  `reports.view` keeping both lines; dashboard group subtitles follow the
+  visible widgets (courier-only Operations without backup access). A custom
+  dashboard-only role gets the desk band without business widgets.
+- **Vouchers list**: `VoucherListData::visibleQuery()` applies the table's
+  own-vouchers rule (`submitted_by = current user` without `voucher.view_all`)
+  to the KPI cards, and `ListVouchers::getTabs()` reuses it so the tab badges
+  and cards match the rows.
+- **Events Manager**: the "No Pixel/Dataset configured" panel only renders the
+  Settings → Integrations link when `Integrations::canAccess()`; other staff
+  see "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health
+  here. Audiences below still work without one." (en+bn).
+- Nine new translation strings in both `lang/en.json` and `lang/bn.json`
+  (dashboard notes/descriptions and the Events Manager instruction).
+- Tracker updates: `docs/design/erp-page-audit.md`,
+  `docs/design/erp-design-rollout-plan.md` (including the QA matrix Limited role
+  row), `PROJECT_GUIDE.md`.
+
+Important files:
+- `app/Filament/Widgets/BusinessOverview.php`
+- `app/Filament/Widgets/TopBusinessPerformers.php`
+- `app/Filament/Widgets/SalesPurchaseTrend.php`
+- `app/Filament/Pages/Dashboard.php`
+- `resources/views/filament/widgets/top-business-performers.blade.php`
+- `resources/views/filament/pages/meta-events-manager.blade.php`
+- `app/Filament/Resources/Vouchers/Support/VoucherListData.php`
+- `app/Filament/Resources/Vouchers/Pages/ListVouchers.php`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/LimitedRoleLayoutTest.php`
+- `tests/Feature/MetaEventsManagerPageTest.php`
+- `tests/Feature/BusinessOverviewLayoutTest.php`
+- `docs/design/limited-role-audit/` (README + 16 screenshots)
+- `docs/design/erp-design-rollout-plan.md`, `docs/design/erp-page-audit.md`
+- `PROJECT_GUIDE.md`, `CHANGELOG.md`
+
+Verification:
+- `php artisan test tests/Feature/LimitedRoleLayoutTest.php` — 10 passed, 82
+  assertions (permission-filtered cards/columns, direct-call 403 guards,
+  hidden ledger see-all link, Top performers 2/3 cards, dynamic subtitles,
+  forbidden pages, own-scope voucher cards/tabs, dashboard-only custom role).
+- `php artisan test tests/Feature/MetaEventsManagerPageTest.php` — 9 passed,
+  36 assertions (Integrations link only for settings access).
+- `php artisan test tests/Feature/BusinessOverviewLayoutTest.php` — 4 passed,
+  79 assertions (layout test now signs in a Super Admin).
+- Combined related run (`LimitedRoleLayoutTest`, `MetaEventsManagerPageTest`,
+  `BusinessOverviewLayoutTest`, `DashboardDrilldownTest`,
+  `DashboardSummaryCardsTest`, `DashboardColorTest`,
+  `DashboardChartLanguageTest`, `CompanyGeneralDocsPilotTest`,
+  `VouchersPilotTest`, `VoucherIsolationTest`, `VoucherWorkflowTest`,
+  `TranslationParityTest`) — 72 passed, 40,798 assertions.
+- `php artisan test --filter=InfoTip` — 109 passed, 653 assertions
+  (includes `BladePagesInfoTipTest` and `InfoTipGuardTest`).
+- Browser audit (Playwright): Sales Staff 44 pages x 1440/390 = 88 visits, all
+  200, 0 console/page errors, 0 page-level overflow, 0 visible forbidden links;
+  Manager 62 pages 200 + 10 expected IMS-office redirects x 1440/390, no
+  overflow, and after the Events Manager fix 0 visible forbidden links.
+  Forbidden URLs checked directly return 403; dark, Bangla, 1024px and phone
+  screenshots in `docs/design/limited-role-audit/screenshots/`.
+- No Vite CSS/JS asset changed (only Blade inline styles and PHP), so
+  `npm run build` was not needed.
+
+Commit status:
+- Local commits on `feature/erp-pages-pilot`; pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-15 — Supplier report dossier links, purchase link and long phone rails
 
 The supplier report now keeps its place in the URL and makes long phone rails

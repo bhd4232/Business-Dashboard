@@ -10065,5 +10065,14 @@
     "Open purchase": "Open purchase",
     "Show all :count products": "Show all :count products",
     "Show all :count purchases": "Show all :count purchases",
-    "Show fewer": "Show fewer"
+    "Show fewer": "Show fewer",
+    "Today's confirmed trade, payments, dues and stock alerts.": "Today's confirmed trade, payments, dues and stock alerts.",
+    "The products and customers carrying the business.": "The products and customers carrying the business.",
+    "The suppliers carrying the business.": "The suppliers carrying the business.",
+    "Courier movement that keeps deliveries on track.": "Courier movement that keeps deliveries on track.",
+    "Best products and customers by confirmed business activity.": "Best products and customers by confirmed business activity.",
+    "Top suppliers by confirmed purchase activity.": "Top suppliers by confirmed purchase activity.",
+    "Last six months confirmed sales": "Last six months confirmed sales",
+    "Last six months received purchases": "Last six months received purchases",
+    "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one.": "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one."
 }

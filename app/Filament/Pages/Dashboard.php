@@ -15,6 +15,7 @@ use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * The admin home page. The purchase-import extension is downloaded from the
@@ -36,15 +37,35 @@ class Dashboard extends BaseDashboard
 
     public function content(Schema $schema): Schema
     {
+        $user = Auth::user();
+        $canSales = $user?->hasPermission('sales.view') ?? false;
+        $canPurchasing = $user?->hasPermission('purchasing.view') ?? false;
+        $canAccounts = $user?->hasPermission('accounts.view') ?? false;
+        $canBackups = $user?->canManageBackups() ?? false;
+
+        $moneyNote = $canPurchasing && $canAccounts
+            ? __('Confirmed sales and purchases today, with payments, dues and balances.')
+            : __('Today\'s confirmed trade, payments, dues and stock alerts.');
+
+        $performerNote = match (true) {
+            $canSales && $canPurchasing => __('The products, customers and suppliers carrying the business.'),
+            $canSales => __('The products and customers carrying the business.'),
+            default => __('The suppliers carrying the business.'),
+        };
+
+        $operationsNote = $canBackups
+            ? __('Courier movement and the backup checks that keep the data safe.')
+            : __('Courier movement that keeps deliveries on track.');
+
         return $schema->components([
             View::make('filament.pages.dashboard-desk')->columnSpanFull(),
-            ...$this->group(__('Money today'), __('Confirmed sales and purchases today, with payments, dues and balances.'), [
+            ...$this->group(__('Money today'), $moneyNote, [
                 BusinessOverview::class,
             ]),
             ...$this->group(__('The last six months'), __('Sales and purchases month by month.'), [
                 SalesPurchaseTrend::class,
             ], fullWidth: true),
-            ...$this->group(__('Top performers'), __('The products, customers and suppliers carrying the business.'), [
+            ...$this->group(__('Top performers'), $performerNote, [
                 TopBusinessPerformers::class,
             ]),
             ...$this->group(__('Customer health'), __('Risk levels, blacklist matches and reviews waiting for a decision.'), [
@@ -55,7 +76,7 @@ class Dashboard extends BaseDashboard
                 CustomerDueNotifications::class,
                 CustomerRiskAlerts::class,
             ]),
-            ...$this->group(__('Operations'), __('Courier movement and the backup checks that keep the data safe.'), [
+            ...$this->group(__('Operations'), $operationsNote, [
                 CourierHealthWidget::class,
                 BackupHealthWidget::class,
             ]),

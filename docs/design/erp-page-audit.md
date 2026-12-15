@@ -344,6 +344,21 @@ No page code is changed by this audit. The next implementation step is the share
   selected it starts open. Filters, queries, counts and permissions are
   unchanged. This supersedes the supplier-report part of the 2026-12-07 entry
   in `docs/design/purchasing-atlas-pilot/`.
+- **2026-12-15 — Limited-role admin audit (Manager / Sales Staff).** Every
+  visible admin link was checked for both built-in roles at 1440px and 390px
+  (Sales Staff 88 visits, Manager 62 pages + 10 expected IMS-office redirects;
+  no overflow or console errors), with forbidden pages returning 403 and
+  row/header actions following the role. Fixed four permission-hidden issues:
+  Business Overview shows only the cards the role's module permissions open
+  (6 for Sales Staff, 12 for Manager) with permission-gated drilldown actions
+  and adaptive grid columns; Top Business Performers hides Top Suppliers
+  without `purchasing.view` and uses 2/3/1-column cards; Vouchers KPI cards and
+  tabs count only the user's own vouchers without `voucher.view_all`; the
+  Events Manager Integrations link shows only when `Integrations::canAccess()`.
+  Dashboard group subtitles and chart lines follow the visible widgets, and a
+  dashboard-only custom role gets the desk band without business widgets. New
+  `LimitedRoleLayoutTest` (10 tests) + Meta Events test; notes and 16
+  screenshots in `docs/design/limited-role-audit/`.
 - **2026-12-15 — Supplier report phone filters collapse.** Below 768px the
   filter card on `/reports/supplier-report` is a compact summary row with the
   current supplier/product/period and a Show/Hide toggle; tapping opens the

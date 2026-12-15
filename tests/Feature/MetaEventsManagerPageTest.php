@@ -177,6 +177,25 @@ class MetaEventsManagerPageTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_integrations_link_is_only_shown_to_a_user_who_can_open_integrations(): void
+    {
+        [$company, $admin] = $this->makeCompanyAndUser();
+        $this->makeAccount($company);
+        $manager = User::factory()->create(['role' => 'manager', 'is_active' => true]);
+        $manager->companies()->attach($company, ['role' => 'manager', 'is_default' => true]);
+
+        Http::fake();
+
+        $this->actingAs($admin)->withSession(['current_company_id' => $company->id]);
+        Livewire::test(MetaEventsManager::class)
+            ->assertSeeHtml('/admin/settings/integrations');
+
+        $this->actingAs($manager)->withSession(['current_company_id' => $company->id]);
+        Livewire::test(MetaEventsManager::class)
+            ->assertDontSeeHtml('/admin/settings/integrations')
+            ->assertSee('Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here.');
+    }
+
     /** @return array{0: Company, 1: User} */
     protected function makeCompanyAndUser(): array
     {

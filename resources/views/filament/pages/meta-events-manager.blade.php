@@ -28,11 +28,15 @@
                     <div>
                         <strong>{{ __('No Pixel/Dataset configured yet') }}</strong>
                         <p>
-                            {{ __('Set one up on') }}
-                            <a href="{{ \App\Filament\Pages\Integrations::getUrl() }}" class="underline font-medium">
-                                {{ __('Settings') }} &rarr; {{ __('Integrations') }}
-                            </a>
-                            {{ __('to see Pixel Health here. Audiences below still work without one.') }}
+                            @if (\App\Filament\Pages\Integrations::canAccess())
+                                {{ __('Set one up on') }}
+                                <a href="{{ \App\Filament\Pages\Integrations::getUrl() }}" class="underline font-medium">
+                                    {{ __('Settings') }} &rarr; {{ __('Integrations') }}
+                                </a>
+                                {{ __('to see Pixel Health here. Audiences below still work without one.') }}
+                            @else
+                                {{ __('Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one.') }}
+                            @endif
                         </p>
                     </div>
                 </div>

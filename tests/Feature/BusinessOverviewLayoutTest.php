@@ -6,6 +6,7 @@ use App\Filament\Widgets\BusinessOverview;
 use App\Filament\Widgets\CourierHealthWidget;
 use App\Filament\Widgets\CustomerRiskOverview;
 use App\Models\Company;
+use App\Models\User;
 use App\Services\CompanyContext;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,6 +29,7 @@ class BusinessOverviewLayoutTest extends TestCase
         ]);
 
         app(CompanyContext::class)->set($company);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
         $widget = new class extends BusinessOverview
         {
@@ -111,6 +113,7 @@ class BusinessOverviewLayoutTest extends TestCase
         ]);
 
         app(CompanyContext::class)->set($company);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
         $widgets = [
             new class extends BusinessOverview
@@ -137,7 +140,10 @@ class BusinessOverviewLayoutTest extends TestCase
         ];
 
         foreach ($widgets as $widget) {
-            foreach ($widget->statsForTest() as $stat) {
+            $stats = $widget->statsForTest();
+            $this->assertNotEmpty($stats);
+
+            foreach ($stats as $stat) {
                 $this->assertNull($stat->getDescription());
                 $this->assertNull($stat->getDescriptionIcon());
             }

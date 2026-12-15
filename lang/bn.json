@@ -10065,5 +10065,14 @@
     "Open purchase": "ক্রয় খুলুন",
     "Show all :count products": "সব :count প্রোডাক্ট দেখান",
     "Show all :count purchases": "সব :count ক্রয় দেখান",
-    "Show fewer": "কম দেখান"
+    "Show fewer": "কম দেখান",
+    "Today's confirmed trade, payments, dues and stock alerts.": "আজকের নিশ্চিত লেনদেন, পেমেন্ট, বকেয়া ও স্টক সতর্কতা।",
+    "The products and customers carrying the business.": "যে পণ্য ও কাস্টমার ব্যবসা এগিয়ে নিচ্ছে।",
+    "The suppliers carrying the business.": "যে সাপ্লায়ার ব্যবসা এগিয়ে নিচ্ছে।",
+    "Courier movement that keeps deliveries on track.": "ডেলিভারি সঠিক পথে রাখার কুরিয়ার চলাচল।",
+    "Best products and customers by confirmed business activity.": "নিশ্চিত ব্যবসায়িক কার্যকলাপ অনুযায়ী সেরা পণ্য ও কাস্টমার।",
+    "Top suppliers by confirmed purchase activity.": "নিশ্চিত ক্রয় কার্যকলাপ অনুযায়ী শীর্ষ সাপ্লায়ার।",
+    "Last six months confirmed sales": "গত ছয় মাসের নিশ্চিত বিক্রি",
+    "Last six months received purchases": "গত ছয় মাসে প্রাপ্ত ক্রয়",
+    "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one.": "Pixel Health এখানে দেখতে একজন সেটিংস ম্যানেজারকে Pixel/Dataset সেট আপ করতে বলুন। Pixel ছাড়াও নিচের Audiences কাজ করে।"
 }

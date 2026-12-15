@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Vouchers\Pages;
 
 use App\Filament\Concerns\HasListPageDesign;
+use App\Filament\Resources\Vouchers\Support\VoucherListData;
 use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Filament\Resources\Vouchers\Widgets\FundTransfersWidget;
 use App\Models\Voucher;
@@ -39,7 +40,7 @@ class ListVouchers extends ListRecords
 
     public function getTabs(): array
     {
-        $all = Voucher::query();
+        $all = VoucherListData::visibleQuery();
 
         return [
             'all' => Tab::make(__('All'))->badge((clone $all)->count()),
@@ -57,6 +58,7 @@ class ListVouchers extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', Voucher::STATUS_APPROVED)),
         ];
     }
+
 
     /**
      * Deep-links this page's main table to one VoucherSummaryWidget card's

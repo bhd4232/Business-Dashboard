@@ -27,6 +27,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Every stat card except Account Balance opens a modal listing the records
@@ -66,67 +67,122 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
      */
     protected function getColumns(): array
     {
-        return [
-            'default' => 2,
-            'lg' => 5,
-            'xl' => 6,
-        ];
+        return match ($this->visibleStatCount()) {
+            2 => ['default' => 2, 'lg' => 2, 'xl' => 2],
+            4 => ['default' => 2, 'lg' => 4, 'xl' => 4],
+            6 => ['default' => 2, 'lg' => 3, 'xl' => 6],
+            10 => ['default' => 2, 'lg' => 5, 'xl' => 5],
+            default => ['default' => 2, 'lg' => 5, 'xl' => 6],
+        };
+    }
+
+    protected function visibleStatCount(): int
+    {
+        $user = Auth::user();
+
+        return (($user?->hasPermission('sales.view') ?? false) ? 4 : 0)
+            + (($user?->hasPermission('purchasing.view') ?? false) ? 4 : 0)
+            + (($user?->hasPermission('accounts.view') ?? false) ? 2 : 0)
+            + (($user?->hasPermission('inventory.view') ?? false) ? 2 : 0);
+    }
+
+    public static function canView(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && (
+            $user->hasPermission('sales.view')
+            || $user->hasPermission('purchasing.view')
+            || $user->hasPermission('accounts.view')
+            || $user->hasPermission('inventory.view')
+        );
     }
 
     protected function getStats(): array
     {
         $summary = app(ReportService::class)->dashboardSummary();
+        $user = Auth::user();
+        $canSales = $user?->hasPermission('sales.view') ?? false;
+        $canPurchasing = $user?->hasPermission('purchasing.view') ?? false;
+        $canAccounts = $user?->hasPermission('accounts.view') ?? false;
+        $canInventory = $user?->hasPermission('inventory.view') ?? false;
 
-        $stats = [
-            Stat::make(__('Today Sales'), $this->money($summary['sales_today']))
+        $stats = [];
+
+        if ($canSales) {
+            $stats[] = Stat::make(__('Today Sales'), $this->money($summary['sales_today']))
                 ->icon(Heroicon::OutlinedDocumentCurrencyBangladeshi)
                 ->color('success')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodaySales')"], merge: true),
-            Stat::make(__('Storefront Pending'), $summary['storefront_pending_orders'])
+                ->extraAttributes(['wire:click' => "mountAction('viewTodaySales')"], merge: true);
+            $stats[] = Stat::make(__('Storefront Pending'), $summary['storefront_pending_orders'])
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color($summary['storefront_pending_orders'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewStorefrontPending')"], merge: true),
-            Stat::make(__('Today Purchases'), $this->money($summary['purchases_today']))
+                ->extraAttributes(['wire:click' => "mountAction('viewStorefrontPending')"], merge: true);
+        }
+
+        if ($canPurchasing) {
+            $stats[] = Stat::make(__('Today Purchases'), $this->money($summary['purchases_today']))
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodayPurchases')"], merge: true),
-            Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
+                ->extraAttributes(['wire:click' => "mountAction('viewTodayPurchases')"], merge: true);
+            $stats[] = Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
                 ->icon(Heroicon::OutlinedTruck)
                 ->color($summary['purchases_in_progress'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewPurchasesInProgress')"], merge: true),
-            Stat::make(__('Customer Payments'), $this->money($summary['customer_payments_today']))
+                ->extraAttributes(['wire:click' => "mountAction('viewPurchasesInProgress')"], merge: true);
+        }
+
+        if ($canSales) {
+            $stats[] = Stat::make(__('Customer Payments'), $this->money($summary['customer_payments_today']))
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
-                ->extraAttributes(['wire:click' => "mountAction('viewCustomerPayments')"], merge: true),
-            Stat::make(__('Supplier Payments'), $this->money($summary['supplier_payments_today']))
+                ->extraAttributes(['wire:click' => "mountAction('viewCustomerPayments')"], merge: true);
+        }
+
+        if ($canPurchasing) {
+            $stats[] = Stat::make(__('Supplier Payments'), $this->money($summary['supplier_payments_today']))
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->color('danger')
-                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayments')"], merge: true),
-            Stat::make(__('Today Expenses'), $this->money($summary['expenses_today']))
+                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayments')"], merge: true);
+        }
+
+        if ($canAccounts) {
+            $stats[] = Stat::make(__('Today Expenses'), $this->money($summary['expenses_today']))
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true),
-            Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
+                ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true);
+        }
+
+        if ($canSales) {
+            $stats[] = Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true),
-            Stat::make(__('Supplier Payable'), $this->money($summary['supplier_due']))
+                ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true);
+        }
+
+        if ($canPurchasing) {
+            $stats[] = Stat::make(__('Supplier Payable'), $this->money($summary['supplier_due']))
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayable')"], merge: true),
-            Stat::make(__('Account Balance'), $this->money($summary['account_balance']))
+                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayable')"], merge: true);
+        }
+
+        if ($canAccounts) {
+            $stats[] = Stat::make(__('Account Balance'), $this->money($summary['account_balance']))
                 ->icon(Heroicon::OutlinedWallet)
                 ->color('success')
-                ->url(AccountResource::getUrl('index')),
-            Stat::make(__('Low Stock Items'), $summary['low_stock_count'])
+                ->url(AccountResource::getUrl('index'));
+        }
+
+        if ($canInventory) {
+            $stats[] = Stat::make(__('Low Stock Items'), $summary['low_stock_count'])
                 ->icon(Heroicon::OutlinedArchiveBox)
                 ->color($summary['low_stock_count'] > 0 ? 'danger' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewLowStock')"], merge: true),
-            Stat::make(__('Coming Soon Products'), $summary['coming_soon_count'])
+                ->extraAttributes(['wire:click' => "mountAction('viewLowStock')"], merge: true);
+            $stats[] = Stat::make(__('Coming Soon Products'), $summary['coming_soon_count'])
                 ->icon(Heroicon::OutlinedClock)
                 ->color($summary['coming_soon_count'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewComingSoon')"], merge: true),
-        ];
+                ->extraAttributes(['wire:click' => "mountAction('viewComingSoon')"], merge: true);
+        }
 
         foreach ($stats as $stat) {
             $stat->extraAttributes(['class' => 'zz-business-overview-stat'], merge: true);
@@ -135,8 +191,15 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
         return $stats;
     }
 
+    protected function authorizeStat(string $permission): void
+    {
+        abort_unless(Auth::user()?->hasPermission($permission) ?? false, 403);
+    }
+
     public function viewTodaySalesAction(): Action
     {
+        $this->authorizeStat('sales.view');
+
         [$from, $to] = app(ReportService::class)->dateRange();
         $rows = app(ReportService::class)->sales($from, $to);
 
@@ -157,6 +220,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewStorefrontPendingAction(): Action
     {
+        $this->authorizeStat('sales.view');
+
         $rows = app(ReportService::class)->storefrontPendingOrders($this->drilldownLimit);
 
         return $this->drilldownAction(
@@ -180,6 +245,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewTodayPurchasesAction(): Action
     {
+        $this->authorizeStat('purchasing.view');
+
         [$from, $to] = app(ReportService::class)->dateRange();
         $rows = app(ReportService::class)->purchases($from, $to);
 
@@ -203,6 +270,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewPurchasesInProgressAction(): Action
     {
+        $this->authorizeStat('purchasing.view');
+
         $reports = app(ReportService::class);
         $rows = $reports->purchasesInProgress($this->drilldownLimit);
 
@@ -226,6 +295,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewCustomerPaymentsAction(): Action
     {
+        $this->authorizeStat('sales.view');
+
         [$from, $to] = app(ReportService::class)->dateRange();
 
         return $this->ledgerDrilldownAction(
@@ -240,6 +311,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewSupplierPaymentsAction(): Action
     {
+        $this->authorizeStat('purchasing.view');
+
         [$from, $to] = app(ReportService::class)->dateRange();
 
         return $this->ledgerDrilldownAction(
@@ -254,6 +327,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewTodayExpensesAction(): Action
     {
+        $this->authorizeStat('accounts.view');
+
         [$from, $to] = app(ReportService::class)->dateRange();
         $rows = app(ReportService::class)->expenses($from, $to);
 
@@ -276,6 +351,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewCustomerDueAction(): Action
     {
+        $this->authorizeStat('sales.view');
+
         $rows = app(CustomerDueAlertService::class)->customers($this->drilldownLimit);
         $total = app(CustomerDueAlertService::class)->count();
 
@@ -299,6 +376,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewSupplierPayableAction(): Action
     {
+        $this->authorizeStat('purchasing.view');
+
         $rows = app(ReportService::class)->supplierDues();
 
         return $this->drilldownAction(
@@ -319,6 +398,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewLowStockAction(): Action
     {
+        $this->authorizeStat('inventory.view');
+
         $rows = app(LowStockAlertService::class)->products($this->drilldownLimit);
         $total = app(LowStockAlertService::class)->count();
 
@@ -343,6 +424,8 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     public function viewComingSoonAction(): Action
     {
+        $this->authorizeStat('inventory.view');
+
         $rows = app(ReportService::class)->comingSoonProducts($this->drilldownLimit);
 
         return $this->drilldownAction(
@@ -379,9 +462,11 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
                 'Amount' => fn ($ledger): string => $this->money($ledger->amount),
             ],
             emptyMessage: $emptyMessage,
-            seeAllUrl: TransactionLedgerResource::getUrl('index', [
-                'filters' => ['type' => ['value' => $type]],
-            ]),
+            seeAllUrl: (Auth::user()?->hasPermission('accounts.view') ?? false)
+                ? TransactionLedgerResource::getUrl('index', [
+                    'filters' => ['type' => ['value' => $type]],
+                ])
+                : null,
             seeAllLabel: 'Open transaction ledger',
         );
     }

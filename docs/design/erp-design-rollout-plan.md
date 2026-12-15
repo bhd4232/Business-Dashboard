@@ -572,7 +572,7 @@ Three to five pages per wave, one pull request per wave.
 | One row / 100+ rows | Pagination and performance |
 | Keyboard only | Tab, Enter, Escape, focus rings |
 | 200% zoom | Browser zoom |
-| Limited role | Permission test |
+| Limited role | Permission test + `LimitedRoleLayoutTest`; browser audit 2026-12-15 (`docs/design/limited-role-audit/`) |
 | All Companies | Super admin |
 | Deep link with filters | Paste URL |
 | Search, sort, filters, bulk actions | Every control |
@@ -687,6 +687,23 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-15 — Limited-role admin audit (Manager / Sales Staff).** The QA
+  matrix's limited-role check was run with real Manager and Sales Staff
+  accounts attached to Main Company: 44 Sales Staff pages and 72 Manager pages
+  at 1440px and 390px, visible-link 403 checks at 1440px, forbidden-page checks
+  and row/header action review (sales Products has no New/Bulk/Import/Edit;
+  Vouchers has no Trash or approve actions; Orders keeps New Order/Open order;
+  Reports has no export actions). Fixed: Business Overview cards/drilldowns
+  and actions now follow module permissions (Sales Staff 6 cards, Manager 12;
+  grid 2/3/6 and 2/5/5/2/5/6), Top Business Performers groups follow
+  sales/purchasing permissions with adaptive 2/3/1 columns and matching group
+  notes, SalesPurchaseTrend follows module permissions/reports.view, Vouchers
+  cards and tabs use the table's own-voucher scope without `voucher.view_all`,
+  and Events Manager only links to Integrations when `Integrations::canAccess()`.
+  A dashboard-only custom role gets the desk band with no business widgets.
+  Tests: LimitedRoleLayoutTest 10 (82), MetaEventsManagerPageTest 9 (36), plus
+  Business Overview/Dashboard/Company/Chart/Voucher/TranslationParity/InfoTip
+  related runs; notes and 16 screenshots in `docs/design/limited-role-audit/`.
 - **2026-12-15 — Supplier report dossier links and long rails.** Filters, the
   open product account (`account`) and the open receipt (`receipt`) now live in
   the URL: reload and shared links reopen the same place, account/receipt

@@ -3,8 +3,10 @@
     $customerMax = max((float) ($customers->max('total_sales') ?? 0), 1);
     $supplierMax = max((float) ($suppliers->max('total_purchases') ?? 0), 1);
 
-    $groups = [
-        [
+    $groups = [];
+
+    if ($canSeeSalesPerformers) {
+        $groups[] = [
             'title' => __('Top Products'),
             'subtitle' => __('Units sold and revenue'),
             'icon' => 'heroicon-o-cube',
@@ -16,8 +18,8 @@
             'meta' => fn ($product) => __(':count units', ['count' => \App\Support\BanglaDigits::numberFormat((float) $product->quantity)]),
             'value' => fn ($product) => (float) $product->revenue,
             'trail' => fn ($product) => __('Revenue'),
-        ],
-        [
+        ];
+        $groups[] = [
             'title' => __('Top Customers'),
             'subtitle' => __('Sales volume and dues'),
             'icon' => 'heroicon-o-user-group',
@@ -29,8 +31,11 @@
             'meta' => fn ($customer) => __('Due').' '.\App\Support\MoneyFormatter::screenCurrency((float) $customer->current_balance),
             'value' => fn ($customer) => (float) $customer->total_sales,
             'trail' => fn ($customer) => __('Sales'),
-        ],
-        [
+        ];
+    }
+
+    if ($canSeePurchasingPerformers) {
+        $groups[] = [
             'title' => __('Top Suppliers'),
             'subtitle' => __('Purchase volume and payable'),
             'icon' => 'heroicon-o-building-storefront',
@@ -42,8 +47,8 @@
             'meta' => fn ($supplier) => __('Payable').' '.\App\Support\MoneyFormatter::screenCurrency((float) $supplier->current_balance),
             'value' => fn ($supplier) => (float) $supplier->total_purchases,
             'trail' => fn ($supplier) => __('Purchases'),
-        ],
-    ];
+        ];
+    }
 @endphp
 
 <x-filament-widgets::widget>
@@ -108,6 +113,14 @@
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
+        }
+
+        .zz-performers__grid--2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .zz-performers__grid--1 {
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .zz-performer-card {
@@ -295,6 +308,10 @@
             .zz-performers__grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
+
+            .zz-performers__grid--1 {
+                grid-template-columns: minmax(0, 1fr);
+            }
         }
 
         @media (max-width: 767.98px) {
@@ -384,10 +401,10 @@
 
     <x-filament::section class="zz-performers-section">
         <x-slot name="heading">{{ __('Top Business Performers') }}</x-slot>
-        <x-slot name="description">{{ __('Best products, customers, and suppliers by confirmed business activity.') }}</x-slot>
+        <x-slot name="description">{{ $description }}</x-slot>
 
         <div class="zz-performers">
-            <div class="zz-performers__grid">
+            <div class="zz-performers__grid zz-performers__grid--{{ count($groups) }}">
                 @foreach ($groups as $group)
                     <section class="zz-performer-card">
                         <div class="zz-performer-card__head">
