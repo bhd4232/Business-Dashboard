@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-16 (latest) — HR plan: work trips paid by the office (decision 29)
+
+Reason — owner: when a staff member has to go to different places for office work, the office bears the cost; how will this be maintained?
+
+What changed in `13_HR_MODULE_PLAN.md`: a new section "অফিসের কাজে ভ্রমণ ও খরচ" with a six-step flow (trip request, approval, optional advance, expenses with bill photos, line-by-line approval, settlement through a Voucher and Expense by expense category). The trip cost is the office's expense and is kept apart from salary and from staff purchases. A trip advance uses a new Voucher type `employee_advance` that is not counted as an expense (the Voucher plan's Rule 1–2); the same type is now planned for salary advances. Per-diem and per-km allowances, bill rules, per-designation limits and a deduction for an advance left unsettled are optional settings with no built-in values. Approved trip days are marked as field duty in attendance (O3 moved to Phase 2 with the trips). Added tables `official_trips`, `trip_expense_items`, `trip_settlements`, `hr_per_diem_rates`, permissions `hr.trips.approve` / `hr.trips.pay`, build step 12ক, `TripExpenseTest`, and an open item for the owner's trip rules.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-15 (later) — HR plan: staff purchases, employee payslip, all features, six phases
 
 Reason — owner: a staff member who takes something from the office (e.g. a product) must have it deducted from salary automatically, with a customer / staff choice on the sale form and separate accounts; the employee must see their payslip (earned, spent, advances, products taken) month by month, with all earlier months; every item of the corporate checklist is wanted; fingerprint check-in, multiple shifts, salary split and the annual tax certificate go last, then recruitment, then performance appraisal.
