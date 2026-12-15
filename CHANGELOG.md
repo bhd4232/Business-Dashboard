@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.166.2] - 2026-12-15
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **IMS Android app — every pop-up in the app's own look (owner, 2026-12-14).** The owner said the small pop-ups (errors, "Update information", "Write your information" …) looked like plain default windows, in every section, not only one. Now every window of the app — Warehouse, Purchasing, Stock, Investment, Website, Orders, Approvals, Manager, Staff and Investor pages — is drawn by one shared window:
@@ -32,7 +36,6 @@
 - `ims-app/.../ui/pages/InvestorKycScreens.kt`: `BirthDateField` (calendar, 18 years or older, as the server's rule), `asciiDigits()`, `isBirthDate()`, the camera's pending photo address kept with `rememberSaveable`. New strings `kyc_birth_date`, `kyc_pick_birth_date`, `kyc_selfie_short`, `kyc_still_needed` (EN + BN). Unit test `KycInputTest`.
 - New `ims-app/.../ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoOr`, `ceoIconSet`, the line-icon builder) and the generated `CeoIcons.kt` (`CeoLine.X` = the line icon; `CeoIcons.X` = the line icon only while `LocalCeoLook` is on, else the earlier `Icons.Rounded.X`; `CeoIconSet` for enums and lists). `MainActivity` turns `LocalCeoLook` on with the same rule as the CEO bar (office user, Owner mode, not a Manager). The icon list is `ims-app/tools/ceo-icons.map`; run `node ims-app/tools/gen-ceo-icons.mjs` after changing it. Icon shapes: Hugeicons free "stroke rounded" set 4.5.0, MIT (`ims-app/licenses/Hugeicons-MIT.txt`).
 - `ceo-icons.map` has a `solid` mode (filled shapes, `solid()` in `ui/components/CeoIconTuning.kt`); `ImageVector.ceoSized(size)` gives CEO line icons at 16dp or less a heavier stroke (used by `PastelBadge`, `BentoSummary` stats and small chips). `MoreScreen` takes `pending`, `unread`, `onApprovals` and `loadProfile` (a failed profile load just hides those rows). New app strings `more_unit_waiting`, `more_unit_new`, `more_unit_total`, `more_id`, `more_edit_profile` (EN + BN).
-
 ## [2.166.1] - 2026-12-14
 
 **Release type:** Patch/Fix Update
