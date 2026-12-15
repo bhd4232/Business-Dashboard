@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-15 (latest) — HR plan: corporate feature checklist (owner to choose)
+
+Reason — owner: asked what else a corporate-level HR module normally has, and whether to add it or keep it optional, because they want to plan everything once and not forget things later.
+
+What changed in `13_HR_MODULE_PLAN.md`: a new section "কর্পোরেট সুবিধার তালিকা" with three groups. C1–C5 are small things proposed for Phase 1 (reporting manager, notifications, leave calendar, exit and final settlement, payment sheet export). O1–O24 are optional features, each a per-company toggle that is off by default, with a ★ on the ones recommended. L1–L6 are left out for now (recruitment, performance appraisal, mobile/biometric check-in, multiple shifts, split salary, annual tax certificate). No rule values were invented. The owner's choices will be merged into scope, data model, settings and steps once they pick.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-12 (later) — HR plan updated with the owner's new decisions 16–22
 
 Reason — owner: decisions changed over the past days (lunch at own cost; extra advance deducted from salary; must enter within office time and not leave before it; leave only by application approved by management; corporate-level leave rules). Checked against the plan, then asked four questions.
