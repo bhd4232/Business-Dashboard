@@ -139,7 +139,7 @@ jobs:
         with:
           name: zamzam-mail-release-apk
           path: android/app/build/outputs/apk/mail/release/app-mail-release.apk
-          retention-days: 3
+          retention-days: 1
 
       - name: Build debug APK
         if: steps.signing.outputs.signed != 'true'
@@ -155,7 +155,7 @@ jobs:
         with:
           name: zamzam-mail-debug-apk
           path: android/app/build/outputs/apk/mail/debug/app-mail-debug.apk
-          retention-days: 3
+          retention-days: 1
 
       # Sends the APK to the "staff" tester group in Firebase App Distribution
       # (the ZamZam Mail app of the same Firebase project). Staff get an email
