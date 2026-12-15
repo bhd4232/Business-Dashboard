@@ -24,13 +24,9 @@ foreach ($k in 'KEYSTORE_PATH', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'
 }
 if (-not (Test-Path $env:KEYSTORE_PATH)) { throw "KEYSTORE_PATH does not point at a file." }
 
-# The repository the releases go to (and that the app checks). UPDATE_REPO in release.env wins;
-# otherwise the git remote 'origin'.
-if (-not $env:UPDATE_REPO) {
-    $remote = (git remote get-url origin).Trim()
-    if ($remote -notmatch 'github\.com[:/](?<repo>[^/]+/[^/]+?)(\.git)?$') { throw "Cannot read owner/repo from git remote: $remote" }
-    $env:UPDATE_REPO = $Matches['repo']
-}
+# The repository the releases go to (and that the app checks): the public, APK-only repository.
+# Must match the default in app/build.gradle.kts. UPDATE_REPO in release.env overrides both.
+if (-not $env:UPDATE_REPO) { $env:UPDATE_REPO = 'bhd4232/zamzam-one-releases' }
 $repo = $env:UPDATE_REPO
 
 # 2. Next version = latest release tag + 1, at least 2 (installed builds without VERSION_CODE are 1).

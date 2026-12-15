@@ -30,10 +30,11 @@ val envKeystorePath: String? = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNot
 val envVersionCode: Int = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
 
 // The GitHub repository whose latest release the in-app updater checks ("owner/name").
-// Set UPDATE_REPO (env or -PupdateRepo) to point at a different repository, e.g. a public releases-only one.
+// A public repository that holds only the APKs (the ERP repository is private, and phones cannot read
+// a private repository's releases). UPDATE_REPO (env or -PupdateRepo) overrides it.
 val updateRepo: String = System.getenv("UPDATE_REPO")?.takeIf { it.isNotBlank() }
     ?: (project.findProperty("updateRepo") as String?)
-    ?: "bhd4232/Business-Dashboard"
+    ?: "bhd4232/zamzam-one-releases"
 
 android {
     namespace = "com.zamzamint.ims"

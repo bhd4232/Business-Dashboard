@@ -7,9 +7,9 @@
 
 ### Technical Notes
 
-- `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/Business-Dashboard`).
+- `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/zamzam-one-releases`).
 - New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
-- The GitHub API answers only for public repositories without a token, so phones see updates only once the releases live in a public repository (set `UPDATE_REPO`).
+- The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
 
 ## [2.166.2] - 2026-12-15
 
