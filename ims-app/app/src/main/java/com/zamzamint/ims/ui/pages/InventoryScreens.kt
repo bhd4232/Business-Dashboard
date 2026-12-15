@@ -5,6 +5,16 @@ import com.zamzamint.ims.ui.components.CeoIcons
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -273,40 +283,99 @@ private fun WarehousePickRow(name: String, selected: Boolean, onClick: () -> Uni
     }
 }
 
+/**
+ * One product of the stock list, laid out like the owner's product-card image (2026-12-15):
+ * the website's picture on the left (no picture → none, the text takes the room), the name
+ * with the stock pill (green "In stock", amber "Low stock"), the website's short text, and at
+ * the bottom the price with round buttons for open / adjust / transfer.
+ */
 @Composable
 private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit, onOpen: (() -> Unit)? = null) {
-    SoftSurface(modifier = Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.pressable(onOpen) else Modifier)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The name may take two lines; the stock pill stays at the top right with a gap, so it never covers the name.
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(row.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
-                    Text(
-                        listOfNotNull(row.sku, Money.full(row.price, row.currency), stringResource(R.string.stock_reorder_at, row.reorderLevel)).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Ims.TextMuted,
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                StatusPill(
-                    stringResource(R.string.order_stock_left, row.stock),
-                    if (row.isLowStock) PillTone.Red else PillTone.Lime,
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(12.dp, shape, ambientColor = Color(0x22202A18), spotColor = Color(0x1A202A18))
+            .clip(shape)
+            .background(Color.White)
+            .then(if (onOpen != null) Modifier.pressable(onOpen) else Modifier)
+            .padding(10.dp)
+            .height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!row.imageUrl.isNullOrBlank()) {
+            var hasPicture by remember(row.imageUrl) { mutableStateOf(true) }
+            if (hasPicture) {
+                com.zamzamint.ims.ui.components.RemoteImage(
+                    row.imageUrl, row.name,
+                    Modifier.width(112.dp).fillMaxHeight().heightIn(min = 112.dp).clip(RoundedCornerShape(20.dp)),
+                    onMissing = { SideEffect { hasPicture = false } },
                 )
-                if (onOpen != null) {
-                    Spacer(Modifier.width(6.dp))
-                    androidx.compose.material3.Icon(CeoIcons.ChevronRight, contentDescription = stringResource(R.string.stock_open_product), tint = Ims.TextMuted)
-                }
+                Spacer(Modifier.width(14.dp))
             }
-            if (row.canUpdate || onOpen != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onOpen != null) TintPillButton(stringResource(R.string.stock_open_product), onOpen, tone = Pastel.Lime)
-                    if (row.canUpdate) TintPillButton(stringResource(R.string.stock_adjust_btn), onAdjust, tone = Pastel.Sky)
-                    if (row.canUpdate && canTransfer) {
-                        TintPillButton(stringResource(R.string.stock_transfer_btn), onTransfer, tone = Pastel.Sky)
-                    }
+        }
+        Column(Modifier.weight(1f).padding(start = if (row.imageUrl.isNullOrBlank()) 6.dp else 0.dp, top = 4.dp, bottom = 2.dp)) {
+            // The name may take two lines; the stock pill stays at the top right with a gap.
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    row.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    lineHeight = 21.sp, modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                StockPill(row)
+            }
+            val sub = row.shortDescription?.takeIf { it.isNotBlank() } ?: row.sku?.takeIf { it.isNotBlank() }
+            if (sub != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(sub, fontSize = 13.sp, color = Ims.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+            }
+            Spacer(Modifier.weight(1f).heightIn(min = 10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(Money.full(row.price, row.currency), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.stock_reorder_at, row.reorderLevel), fontSize = 11.sp, color = Ims.TextMuted, maxLines = 1)
+                }
+                if (row.canUpdate && canTransfer) {
+                    RoundAction(CeoIcons.SwapHoriz, stringResource(R.string.stock_transfer_btn), dark = false, onClick = onTransfer)
+                    Spacer(Modifier.width(8.dp))
+                }
+                if (row.canUpdate) {
+                    RoundAction(CeoIcons.EditNote, stringResource(R.string.stock_adjust_btn), dark = onOpen == null, onClick = onAdjust)
+                }
+                if (onOpen != null) {
+                    if (row.canUpdate) Spacer(Modifier.width(8.dp))
+                    RoundAction(CeoIcons.NorthEast, stringResource(R.string.stock_open_product), dark = true, onClick = onOpen)
                 }
             }
         }
+    }
+}
+
+/** "In stock: 40" in soft green, "Low stock: 10" in soft amber, "Out of stock" in soft red. */
+@Composable
+private fun StockPill(row: StockRow) {
+    val (text, bg, fg) = when {
+        row.stock <= 0 -> Triple(stringResource(R.string.stock_out), Color(0xFFFFE9E9), Color(0xFFD64545))
+        row.isLowStock -> Triple(stringResource(R.string.stock_low_count, row.stock), Color(0xFFFFF4D6), Color(0xFFC08A00))
+        else -> Triple(stringResource(R.string.stock_in_count, row.stock), Color(0xFFE7F7EA), Color(0xFF2E9E4F))
+    }
+    Text(
+        Money.digits(text), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+/** A round button at the bottom of a product card: dark (the main step) or soft. */
+@Composable
+private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(46.dp).clip(CircleShape)
+            .background(if (dark) Ims.Ink else Color(0xFFF1F3EE))
+            .pressable(onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon.ceoSized(21.dp), contentDescription = null, tint = if (dark) Ims.Lime else Ims.Ink, modifier = Modifier.size(21.dp))
     }
 }
 

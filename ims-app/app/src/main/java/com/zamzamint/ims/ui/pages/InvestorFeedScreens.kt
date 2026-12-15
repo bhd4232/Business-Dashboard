@@ -249,7 +249,7 @@ private fun FeedPostCard(
         }
         if (post.body.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(post.body, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+            Text(com.zamzamint.ims.ui.components.feedText(post.body), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
         }
 
         // Optional external link

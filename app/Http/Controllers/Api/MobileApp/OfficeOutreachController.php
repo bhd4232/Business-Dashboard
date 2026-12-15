@@ -140,9 +140,17 @@ class OfficeOutreachController extends OfficeRecordsController
 
         usort($items, fn (array $a, array $b): int => [(string) $b['posted_on'], $b['id']] <=> [(string) $a['posted_on'], $a['id']]);
 
+        // The companies a post can go to, with their logos, for the app's "Post as" switch (owner 2026-12-15).
+        $companies = $this->companies->for($user)->map(fn (Company $company): array => [
+            'id' => (int) $company->getKey(),
+            'name' => (string) $company->name,
+            'logo_url' => OfficeWebsiteController::logoUrl($company),
+        ])->values()->all();
+
         return response()->json([
             'ok' => true,
             'can_write' => $user->hasPermission('ims.feed.write'),
+            'companies' => $companies,
             'items' => $items,
             'kinds' => collect(FeedPost::KINDS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
             'max_images' => FeedPost::MAX_IMAGES,

@@ -18,11 +18,13 @@ use App\Services\MobileAppStaffAccess;
 use App\Services\PurchaseWorkflowService;
 use App\Services\StockMovementService;
 use App\Services\WarehouseTransferService;
+use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * ERP Inventory, Purchases & Suppliers on the mobile app
@@ -152,6 +154,9 @@ class OfficeInventoryController extends Controller
                         'is_low_stock' => $isLow,
                         'price' => $this->decimal($product->sale_price ?: $product->price ?: 0),
                         'can_update' => $canUpdate,
+                        // The website's own picture and short text (owner 2026-12-15); none → the card shows no picture.
+                        'image_url' => $this->productImage($product, $company),
+                        'short_description' => $this->shortText($product->short_description),
                     ];
                 }
             });
@@ -472,6 +477,28 @@ class OfficeInventoryController extends Controller
     }
 
     /** @return array{company_id: int, company_name: string, currency: string} */
+    /** The product's website picture as a full address, or null (a path that cannot be read is no picture). */
+    protected function productImage(Product $product, Company $company): ?string
+    {
+        if (blank($product->image)) {
+            return null;
+        }
+
+        try {
+            return CompanyMedia::filamentPublicUrl((string) $product->image, $company) ?: null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** The website's short description as one plain line (no HTML), at most 140 letters. */
+    protected function shortText(mixed $text): ?string
+    {
+        $plain = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
+        return $plain === '' ? null : mb_strimwidth($plain, 0, 140, '…');
+    }
+
     protected function companyKeys(Company $company): array
     {
         return [

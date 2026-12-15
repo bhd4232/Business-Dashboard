@@ -1,5 +1,31 @@
 # Update Notes
 
+## 2026-12-15 — IMS app: Stock pictures from the website, e-mail company switch + alerts + Gmail bar, Facebook-style Feed writer (owner, Bangla)
+
+- **Reason:** the owner (Bangla, with a product-card picture), for the Executive Command Center: (1) Feed — a "+" at the bottom and a very easy Facebook-like post writer (pictures, emoji, rich text, choice of company); (2) Stock — every product like the picture, with the product's picture from the website (none when there is none); (3) E-mail (and Staff e-mail) — a Gmail-like bar inside the page with Compose in the middle, the company's logo on top with a good switch for the four companies, and a notification on/off toggle. "Do not push to `main` until I say."
+- **Branch:** `claude/brave-sagan-4pwsuc`. Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeInventoryController.php` — stock rows send `image_url` (`CompanyMedia::filamentPublicUrl`, guarded) and `short_description` (plain text, 140 characters).
+  - `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php` — mailboxes send `company_logo_url`.
+  - `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` — the feed list sends `companies` (id, name, `logo_url`).
+  - `app/Models/FeedPost.php` — `formatBody()` / `bodyHtml()` (escape, then `**bold**` → `<strong>`, `_italic_` → `<em>`); `resources/views/filament/ims/portal/feed.blade.php` uses it.
+  - Tests: `MobileAppInventoryApiTest::test_stock_rows_carry_the_website_picture_and_short_text`, `MobileAppEmailResellersApiTest` (logo), `MobileAppOutreachApiTest` (companies; `test_the_post_text_keeps_bold_and_italic_and_never_its_own_html`).
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/components/CompanyLogo.kt` — `RemoteImage` (any web picture, cached by size); `ui/pages/InventoryScreens.kt` — `StockCard` redrawn (picture, name, short text, coloured stock pill, price, round buttons).
+  - `ui/pages/EmailInboxScreens.kt` — `MailCompanyCard` (logo, Change sheet with logos / unread / All companies, New-mail alerts switch), `MailBottomBar` (Inbox · Sent · round Compose · Archive · Trash); company chips and the floating Compose removed; opens on the first company. `ui/staff/StaffModules.kt` — the Staff e-mail page uses the same card and bar (Inbox · Sent · Compose · SMS) and filters by company; `MainActivity.kt` passes `onSetNotify`.
+  - `ui/pages/FeedComposer.kt` (new) — full-page "Create post"; `ui/pages/OutreachScreens.kt` — round "+" at the bottom, `WritePostDialog` removed; `ui/components/FeedText.kt` (new) — `feedText()` / `FeedMarkTransformation`, also used by `ui/pages/InvestorFeedScreens.kt`. `ui/pages/Pages.kt` `CardList(bottomExtra)`.
+  - `ims-app/tools/ceo-icons.map` + generated `CeoIcons.kt`: `EmojiEmotions` (Hugeicons `Smile`).
+  - DTOs in `data/Api.kt`: `StockRow.imageUrl` / `shortDescription`, `MailboxOption.companyLogoUrl`, `FeedCompany`, `FeedList.companies`. Unit tests `FeedTextTest`, `ApiJsonPictureLogoTest`.
+  - Strings (EN + BN): `stock_in_count`, `stock_low_count`, `stock_out`, `mail_company_label`, `mail_alerts_toggle`, `mail_alerts_info`, `mail_switch_info`, `feed_create_post`, `feed_posting`, `feed_title_optional`, `feed_whats_on_mind`, `feed_emoji`, `feed_bold`, `feed_italic`, `feed_list`, `feed_format_info`, `feed_post_as`, `feed_photo_remove`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision and choices), `docs/mobile-app/DESIGN.md` §14, `PROJECT_GUIDE.md`.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (new `FeedTextTest` 5/5, `ApiJsonPictureLogoTest` 3/3).
+  - Server: `php artisan test --filter='MobileAppInventoryApiTest|MobileAppEmailResellersApiTest|MobileAppOutreachApiTest|MobileAppInvestorFeedTest|ImsAppStringsParityTest|InfoTip'` 133/133. Full `php artisan test`: running at commit time; the result is added below in a follow-up commit.
+- **Not checked on a phone:** no emulator here. Check Stock (pictures), E-mail (Change, alerts switch, bottom bar, Compose) for CEO and Staff, and Feed → "+" → Create post (gallery, camera, emoji, bold / italic / list, company switch) on the phone.
+- **Needs Bangla review:** `mail_company_label` (কোম্পানির মেইল), `mail_alerts_toggle` (নতুন মেইলের নোটিফিকেশন), `feed_post_as` (যে কোম্পানির নামে পোস্ট), `feed_bold` / `feed_italic` (বোল্ড / ইটালিক), `stock_low_count` (স্টক কম).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
+
 ## 2026-12-15 — IMS app: Warehouse company logos, NID scan or upload (investor + nominees), investor home menu and Feed tab (owner, Bangla)
 
 - **Reason:** the owner (Bangla): (1) the Executive Command Center's Warehouse company selection should work like the Website switch, with each company's logo changing with the choice; (2) "Add new investor": beside the NID front / back *Scan*, an *Upload image* option, and the same for each nominee's NID (the ERP's investor form already has the "Nominee NID / Passport copy" paper); (3) the investor portal's home gets a grid menu of its features (profit history, documents, feed, support …) and Feed goes into the bottom bar. "Only update; push to `main` when I say."

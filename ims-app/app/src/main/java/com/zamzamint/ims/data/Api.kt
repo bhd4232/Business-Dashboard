@@ -1863,9 +1863,18 @@ data class FeedRow(
     @SerialName("posted_on") val postedOn: String? = null,
 )
 
+/** A company a post can go to, with its logo, for the "Post as" switch (owner 2026-12-15). */
+@Serializable
+data class FeedCompany(
+    val id: Long,
+    val name: String = "",
+    @SerialName("logo_url") val logoUrl: String? = null,
+)
+
 @Serializable
 data class FeedList(
     @SerialName("can_write") val canWrite: Boolean = false,
+    val companies: List<FeedCompany> = emptyList(),
     val items: List<FeedRow> = emptyList(),
     val kinds: List<Choice> = emptyList(),
     @SerialName("max_images") val maxImages: Int = 6,
@@ -3465,6 +3474,10 @@ data class StockRow(
     @SerialName("is_low_stock") val isLowStock: Boolean = false,
     val price: String = "0.00",
     @SerialName("can_update") val canUpdate: Boolean = false,
+    /** The product's website picture (owner 2026-12-15); null = the card shows no picture. */
+    @SerialName("image_url") val imageUrl: String? = null,
+    /** The website's short description, one plain line. */
+    @SerialName("short_description") val shortDescription: String? = null,
 )
 
 @Serializable
@@ -3809,6 +3822,8 @@ data class MailboxOption(
     /** "Alert staff on new mail" (the web's Email inbox settings switch). */
     val notify: Boolean = true,
     @SerialName("can_change_notify") val canChangeNotify: Boolean = false,
+    /** The company's logo (company logo, else the website's), for the e-mail company switch (owner 2026-12-15). */
+    @SerialName("company_logo_url") val companyLogoUrl: String? = null,
 )
 
 @Serializable

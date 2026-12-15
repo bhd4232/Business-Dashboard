@@ -523,6 +523,9 @@
     <string name="stock_reorder_at">Reorder ≤ %1$d</string>
     <string name="stock_adjust_btn">Adjust / Damage</string>
     <string name="stock_transfer_btn">Transfer</string>
+    <string name="stock_in_count">In stock: %1$d</string>
+    <string name="stock_low_count">Low stock: %1$d</string>
+    <string name="stock_out">Out of stock</string>
     <string name="stock_type_adjustment">Adjustment</string>
     <string name="stock_type_damage">Damage</string>
     <string name="stock_qty_label">Quantity</string>
@@ -2198,4 +2201,19 @@
     <string name="scanner_no_app">No app on this phone can open this</string>
     <string name="scanner_unavailable">The scanner could not start on this phone. Update Google Play services and try again.</string>
     <string name="website_logo_info">The logo is the company\'s own, from the ERP: Companies → the company → Branding and Contact. Add it there once and it shows here every time. A company without a logo shows its initials.</string>
+    <string name="mail_company_label">Company mail</string>
+    <string name="mail_alerts_toggle">New-mail alerts</string>
+    <string name="mail_alerts_info">When this is on, a phone alert comes for every new e-mail in this company\'s mailboxes. The same switch is on the website, in Email inbox settings.</string>
+    <string name="mail_switch_info">Each company has its own mailboxes. Pick a company to read and write its e-mail. The logo is the company\'s logo, or its website\'s logo when the company has none.</string>
+    <string name="feed_create_post">Create post</string>
+    <string name="feed_posting">Posting…</string>
+    <string name="feed_title_optional">Title (optional)</string>
+    <string name="feed_whats_on_mind">What\'s on your mind?</string>
+    <string name="feed_emoji">Emoji</string>
+    <string name="feed_bold">Bold</string>
+    <string name="feed_italic">Italic</string>
+    <string name="feed_list">Bullet list</string>
+    <string name="feed_format_info">Choose words and tap B for bold or I for italic; tap the list button to start lines with a dot. Investors see the post the same way in the app and on the website.</string>
+    <string name="feed_post_as">Post as</string>
+    <string name="feed_photo_remove">Remove photo</string>
 </resources>

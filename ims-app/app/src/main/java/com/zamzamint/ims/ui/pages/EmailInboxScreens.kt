@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -71,6 +74,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +96,11 @@ import com.zamzamint.ims.data.MailboxOption
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.auth.errorText
+import com.zamzamint.ims.ui.components.CompanyLogo
 import com.zamzamint.ims.ui.components.GlassIconButton
+import com.zamzamint.ims.ui.components.ImsSheetHandle
+import com.zamzamint.ims.ui.components.ImsSheetShape
+import com.zamzamint.ims.ui.components.InfoTipButton
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.SampleBadge
 import com.zamzamint.ims.ui.components.SoftBackground
@@ -110,6 +120,10 @@ import kotlinx.coroutines.launch
  * Look (owner, 2026-12-11): laid out like the Gmail app — a round search bar with the menu,
  * one soft card per conversation, a floating "Compose" button and a side drawer for folders,
  * mailboxes and alerts — but in the app's light white + lime style (DESIGN.md §9).
+ *
+ * Owner, 2026-12-15: the company comes first as a switch card with its logo (a sheet with
+ * the four companies), a new-mail alert switch right on that card, and Gmail's bottom bar
+ * inside the page — Inbox · Sent · round Compose in the middle · Archive · Trash.
  */
 
 /** Gmail's whisper-grey search bar, in our light neutral. */
@@ -139,6 +153,8 @@ fun EmailInboxScreen(
     var box by rememberSaveable { mutableStateOf<Long?>(null) }
     // Company first (owner 2026-12-10): which company's mailboxes to read and write from.
     var company by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Until the person picks (or picks "All companies"), the first company is shown, so its logo is on top.
+    var companyPicked by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var notifyError by remember { mutableStateOf<Throwable?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -148,7 +164,6 @@ fun EmailInboxScreen(
     var latest by remember { mutableStateOf<EmailThreadList?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val list = rememberLazyListState()
-    val atTop by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
 
     // Search a moment after the typing stops, not on every letter.
     LaunchedEffect(typing) {
@@ -162,6 +177,14 @@ fun EmailInboxScreen(
 
     val boxes = latest?.mailboxes.orEmpty().filter { company == null || it.companyId == company }
     val canWrite = latest?.canSend == true && boxes.isNotEmpty()
+    val setNotify: (MailboxOption, Boolean) -> Unit = { m, on ->
+        notifyError = null
+        scope.launch {
+            runCatching { onSetNotify(m.companyId, m.id, on) }
+                .onSuccess { reload++ }
+                .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else notifyError = e }
+        }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -180,14 +203,7 @@ fun EmailInboxScreen(
                     notifyError = notifyError,
                     onFolder = { folder = it; scope.launch { drawer.close() } },
                     onBox = { box = it; scope.launch { drawer.close() } },
-                    onNotify = { m, on ->
-                        notifyError = null
-                        scope.launch {
-                            runCatching { onSetNotify(m.companyId, m.id, on) }
-                                .onSuccess { reload++ }
-                                .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else notifyError = e }
-                        }
-                    },
+                    onNotify = setNotify,
                 )
             }
         },
@@ -206,25 +222,28 @@ fun EmailInboxScreen(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Loadable({ loadThreads(folder, query).also { latest = it } }, onSignedOut, reloadKey = "$folder|$query|$reload") { data ->
                         val companies = data.mailboxes.distinctBy { it.companyId }
+                        LaunchedEffect(companies.map { it.companyId }) {
+                            if (!companyPicked && company == null && companies.isNotEmpty()) company = companies.first().companyId
+                        }
                         val shownBoxes = data.mailboxes.filter { company == null || it.companyId == company }
                         val rows = data.items.filter { (company == null || it.companyId == company) && (box == null || it.mailboxId == box) }
                         val unread = if (company == null && box == null) data.unreadTotal else rows.sumOf { it.unreadCount }
                         LazyColumn(
                             Modifier.fillMaxSize(),
                             state = list,
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 104.dp),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (companies.size > 1) {
+                            if (companies.isNotEmpty()) {
                                 item {
-                                    // The company button comes first (owner 2026-12-10), as light Gmail-style chips.
-                                    Row(
-                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        MailChip(stringResource(R.string.inbox_all_companies), company == null, CeoIcons.Apps) { company = null; box = null }
-                                        companies.forEach { c -> MailChip(c.companyName, company == c.companyId, CeoIcons.Business) { company = c.companyId; box = null } }
-                                    }
+                                    // The company comes first (owner 2026-12-10), as a switch card with its logo (2026-12-15).
+                                    MailCompanyCard(
+                                        data = data,
+                                        company = company,
+                                        notifyError = notifyError,
+                                        onCompany = { company = it; companyPicked = true; box = null },
+                                        onNotify = { boxesToSet, on -> boxesToSet.filter { it.notify != on }.forEach { setNotify(it, on) } },
+                                    )
                                 }
                             }
                             if (data.mailboxes.isEmpty()) {
@@ -253,10 +272,20 @@ fun EmailInboxScreen(
                             }
                         }
                     }
-                    if (canWrite) {
-                        ComposeFab(expanded = atTop, onClick = { composeFrom = boxes }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 20.dp))
-                    }
                 }
+                val inboxUnread = latest?.let { d -> if (folder == "inbox") d.items.filter { company == null || it.companyId == company }.sumOf { it.unreadCount } else 0 } ?: 0
+                MailBottomBar(
+                    tabs = listOf(
+                        MailBarTab("inbox", stringResource(R.string.email_tab_inbox), CeoIcons.Inbox, inboxUnread),
+                        MailBarTab("sent", stringResource(R.string.email_tab_sent), CeoIcons.Send),
+                        MailBarTab("archived", stringResource(R.string.email_tab_archived), CeoIcons.Archive),
+                        MailBarTab("trash", stringResource(R.string.email_tab_trash), CeoIcons.Delete),
+                    ),
+                    selected = folder,
+                    canWrite = canWrite,
+                    onSelect = { folder = it },
+                    onCompose = { composeFrom = boxes },
+                )
             }
         }
     }
@@ -334,23 +363,245 @@ private fun MailChip(text: String, selected: Boolean, icon: ImageVector, onClick
     }
 }
 
-/** Gmail's floating "Compose": pencil + word at the top of the list, only the pencil once scrolled. */
+/**
+ * The company switch (owner 2026-12-15): the chosen company's logo and name on a white card,
+ * a soft "Change" pill that opens a sheet of the companies, and the new-mail alert switch
+ * for that company's mailboxes on the same card.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ComposeFab(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MailCompanyCard(
+    data: EmailThreadList,
+    company: Long?,
+    notifyError: Throwable?,
+    onCompany: (Long?) -> Unit,
+    onNotify: (List<MailboxOption>, Boolean) -> Unit,
+) {
+    val companies = data.mailboxes.distinctBy { it.companyId }
+    val current = companies.firstOrNull { it.companyId == company }
+    val canSwitch = companies.size > 1
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(26.dp)
+    val changeText = stringResource(R.string.wh_company_change)
+    val allText = stringResource(R.string.inbox_all_companies)
+    val name = current?.companyName ?: allText
+    val scopeBoxes = data.mailboxes.filter { company == null || it.companyId == company }
+    val alertBoxes = scopeBoxes.filter { it.canChangeNotify }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 2.dp)
+            .shadow(10.dp, shape, ambientColor = Color(0x33202A18), spotColor = Color(0x26202A18))
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFFEDEFEA), shape),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (canSwitch) Modifier.pressable { open = true } else Modifier)
+                .semantics { contentDescription = name + if (canSwitch) ", $changeText" else "" }
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (current != null) CompanyLogo(current.companyName, current.companyLogoUrl, 50.dp) else AllCompaniesBadge(50.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.mail_company_label), fontSize = 12.sp, color = Ims.TextMuted, fontWeight = FontWeight.SemiBold)
+                Text(name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(boxLine(scopeBoxes), fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (canSwitch) {
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    Modifier.clip(CircleShape).background(Color(0xFFF3F4F0)).border(1.dp, Color(0xFFE8EBE5), CircleShape).padding(start = 13.dp, end = 9.dp, top = 9.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(changeText, fontSize = 14.sp, color = Ims.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Spacer(Modifier.width(3.dp))
+                    Icon(CeoIcons.UnfoldMore.ceoSized(17.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(17.dp))
+                }
+            }
+        }
+        if (alertBoxes.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(MailLine))
+            val on = alertBoxes.all { it.notify }
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(if (on) Pastel.Lime.bg else MailBar), contentAlignment = Alignment.Center) {
+                    Icon(
+                        (if (on) CeoIcons.NotificationsActive else CeoIcons.Notifications).ceoSized(18.dp), contentDescription = null,
+                        tint = if (on) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.mail_alerts_toggle), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                InfoTipButton(stringResource(R.string.mail_alerts_info), size = 28.dp)
+                Spacer(Modifier.width(4.dp))
+                Switch(
+                    checked = on,
+                    onCheckedChange = { onNotify(alertBoxes, it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Ims.Lime, checkedThumbColor = Color.White, checkedBorderColor = Ims.Lime),
+                )
+            }
+            if (notifyError != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { ErrorLine(errorText(notifyError)) }
+        }
+    }
+
+    if (open) {
+        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Color.White, shape = ImsSheetShape, dragHandle = { ImsSheetHandle() }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.wh_company_pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.mail_switch_info))
+                }
+                Spacer(Modifier.height(2.dp))
+                companies.forEach { c ->
+                    val boxesOf = data.mailboxes.filter { it.companyId == c.companyId }
+                    CompanySheetRow(
+                        logo = { CompanyLogo(c.companyName, c.companyLogoUrl, 46.dp) },
+                        name = c.companyName,
+                        line = boxLine(boxesOf),
+                        unread = data.items.filter { it.companyId == c.companyId }.sumOf { it.unreadCount },
+                        selected = company == c.companyId,
+                    ) { open = false; onCompany(c.companyId) }
+                }
+                CompanySheetRow(
+                    logo = { AllCompaniesBadge(46.dp) },
+                    name = allText,
+                    line = boxLine(data.mailboxes),
+                    unread = data.unreadTotal,
+                    selected = company == null,
+                ) { open = false; onCompany(null) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompanySheetRow(logo: @Composable () -> Unit, name: String, line: String, unread: Int, selected: Boolean, onClick: () -> Unit) {
+    val rowShape = RoundedCornerShape(22.dp)
     Row(
-        modifier
-            .shadow(10.dp, RoundedCornerShape(20.dp), ambientColor = Ims.Shadow.copy(alpha = 0.25f), spotColor = Ims.Shadow.copy(alpha = 0.25f))
-            .clip(RoundedCornerShape(20.dp))
-            .background(Pastel.Lime.bg)
+        Modifier
+            .fillMaxWidth()
+            .clip(rowShape)
+            .background(Color.White)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Ims.Lime else Color(0xFFECEFE9), rowShape)
             .pressable(onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .semantics { this.selected = selected }
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(CeoIcons.Edit, contentDescription = stringResource(R.string.inbox_compose), tint = Ims.Ink, modifier = Modifier.size(22.dp))
-        AnimatedVisibility(expanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-            Text(stringResource(R.string.inbox_compose), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.padding(start = 10.dp))
+        logo()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (unread > 0) {
+            Text(
+                unread.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ims.Ink,
+                modifier = Modifier.padding(end = 8.dp).clip(CircleShape).background(Pastel.Lime.bg).padding(horizontal = 9.dp, vertical = 3.dp),
+            )
+        }
+        if (selected) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
+                Icon(CeoIcons.Check.ceoSized(17.dp), contentDescription = stringResource(R.string.website_selected), tint = Ims.Ink, modifier = Modifier.size(17.dp))
+            }
+        } else {
+            Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDDE1DA), CircleShape))
+        }
+    }
+}
+
+/** The "All companies" stand-in for a logo: a soft lime tile with the apps icon. */
+@Composable
+private fun AllCompaniesBadge(size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(Pastel.Lime.bg), contentAlignment = Alignment.Center) {
+        Icon(CeoIcons.Apps.ceoSized(size * 0.46f), contentDescription = null, tint = Pastel.Lime.fg, modifier = Modifier.size(size * 0.46f))
+    }
+}
+
+/** "sales@… +1" — the first mailbox's address and how many more. */
+private fun boxLine(boxes: List<MailboxOption>): String = when {
+    boxes.isEmpty() -> ""
+    boxes.size == 1 -> boxes.first().address
+    else -> boxes.first().address + " +" + (boxes.size - 1)
+}
+
+/**
+ * Gmail's bottom bar inside the e-mail page (owner 2026-12-15): Inbox (with the unread count),
+ * Sent, a round Compose in the middle, Archive and Trash. Spam and the mailboxes stay in the menu.
+ * The Staff e-mail page uses the same bar with Inbox · Sent · Compose · SMS.
+ */
+internal data class MailBarTab(val key: String, val label: String, val icon: ImageVector, val badge: Int = 0)
+
+@Composable
+internal fun MailBottomBar(tabs: List<MailBarTab>, selected: String, canWrite: Boolean, onSelect: (String) -> Unit, onCompose: () -> Unit, modifier: Modifier = Modifier, underNavBar: Boolean = false) {
+    val composeText = stringResource(R.string.inbox_compose)
+    val half = (tabs.size + 1) / 2
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp)
+                .shadow(14.dp, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), ambientColor = Ims.Shadow.copy(alpha = 0.2f), spotColor = Ims.Shadow.copy(alpha = 0.2f))
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .background(Color.White)
+                .then(if (underNavBar) Modifier.navigationBarsPadding() else Modifier)
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.take(half).forEach { t -> MailBarItem(t.icon, t.label, selected == t.key, t.badge) { onSelect(t.key) } }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(40.dp))
+                Text(composeText, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (canWrite) Ims.Ink else Ims.TextMuted, maxLines = 1)
+            }
+            tabs.drop(half).forEach { t -> MailBarItem(t.icon, t.label, selected == t.key, t.badge) { onSelect(t.key) } }
+        }
+        // The round Compose sits a little above the bar, in the middle.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .size(58.dp)
+                .shadow(12.dp, CircleShape, ambientColor = Ims.Shadow.copy(alpha = 0.3f), spotColor = Ims.Shadow.copy(alpha = 0.3f))
+                .clip(CircleShape)
+                .background(if (canWrite) Ims.Lime else MailBar)
+                .border(3.dp, Color.White, CircleShape)
+                .then(if (canWrite) Modifier.pressable(onCompose) else Modifier)
+                .semantics { contentDescription = composeText },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(CeoIcons.Edit.ceoSized(24.dp), contentDescription = null, tint = if (canWrite) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.MailBarItem(icon: ImageVector, label: String, selected: Boolean, badge: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).pressable(onClick).semantics { this.selected = selected }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.width(54.dp).height(32.dp).clip(CircleShape).background(if (selected) Pastel.Lime.bg else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon.ceoSized(22.dp), contentDescription = null, tint = if (selected) Pastel.Lime.fg else Ims.TextMuted, modifier = Modifier.size(22.dp))
+            }
+            if (badge > 0) {
+                Text(
+                    if (badge > 99) "99+" else badge.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape).background(Color(0xFFE5484D)).padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) Ims.Ink else Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

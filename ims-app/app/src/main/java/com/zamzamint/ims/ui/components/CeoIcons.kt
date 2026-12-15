@@ -161,6 +161,7 @@ object CeoLine {
     val SwapHorizontal: ImageVector by lazy { line("SwapHorizontal", "M19 9H6.65856C5.65277 9 5.14987 9 5.02472 8.69134C4.89957 8.38268 5.25517 8.01942 5.96637 7.29289L8.21091 5", "M5 15H17.3414C18.3472 15 18.8501 15 18.9753 15.3087C19.1004 15.6173 18.7448 15.9806 18.0336 16.7071L15.7891 19") }
     val Mail: ImageVector by lazy { line("Mail", "M21.5 7.99976L14.0518 11.5596C12.747 12.1468 11.253 12.1468 9.94818 11.5596L2.5 7.99976", "M9 4H15C18.2998 4 19.9497 4 20.9749 5.02513C22 6.05025 22 7.70017 22 11V13C22 16.2998 22 17.9497 20.9749 18.9749C19.9497 20 18.2998 20 15 20H9C5.70017 20 4.05025 20 3.02513 18.9749C2 17.9497 2 16.2998 2 13V11C2 7.70017 2 6.05025 3.02513 5.02513C4.05025 4 5.70017 4 9 4Z") }
     val Call2: ImageVector by lazy { line("Call2", p("BR", "M8.04253 9.89057L8.32962 9.54607C9.13196 8.58326 9.53312 8.10186 9.67708 7.56536C9.79932 7.10976 9.79165 6.62904 9.65494 6.17757C9.49394 5.64593 9.07762 5.17757 8.24498 4.24085C7.64122 3.56162 7.33933 3.222 6.97835 3.09096C6.67272 2.98002 6.33952 2.97023 6.0279 3.06303C5.65985 3.17264 5.33854 3.49395 4.69593 4.13656L3.87514 4.95736C3.42449 5.408 3.19917 5.63332 3.08405 5.94695C2.96892 6.26057 2.99192 6.54106 3.03791 7.10204C3.64253 14.477 9.52318 20.3577 16.8981 20.9623C17.4591 21.0083 17.7396 21.0313 18.0532 20.9161C18.3669 20.801 18.5922 20.5757 19.0428 20.125L19.8636 19.3043C20.5062 18.6616 20.8275 18.3403 20.9371 17.9723C21.03 17.6607 21.0202 17.3275 20.9092 17.0218C20.7782 16.6608 20.4386 16.359 19.7593 15.7552C18.8226 14.9226 18.3542 14.5062 17.8226 14.3452C17.3711 14.2085 16.8904 14.2009 16.4348 14.3231C15.8983 14.4671 15.4169 14.8682 14.4541 15.6706L14.1096 15.9577C11.2048 14.9894 9.00786 12.7866 8.04253 9.89057Z")) }
+    val EmojiEmotions: ImageVector by lazy { line("EmojiEmotions", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z", "M8 15C8.91212 16.2144 10.3643 17 12 17C13.6357 17 15.0879 16.2144 16 15", "M15.625 8.387V8.91649M8.375 8.387V8.91649M8.75 8.75C8.75 8.33579 8.58211 8 8.375 8C8.16789 8 8 8.33579 8 8.75C8 9.16421 8.16789 9.5 8.375 9.5C8.58211 9.5 8.75 9.16421 8.75 8.75ZM16 8.75C16 8.33579 15.8321 8 15.625 8C15.4179 8 15.25 8.33579 15.25 8.75C15.25 9.16421 15.4179 9.5 15.625 9.5C15.8321 9.5 16 9.16421 16 8.75Z") }
 }
 
 /**
@@ -300,6 +301,7 @@ object CeoIcons {
     val AssignmentReturn: ImageVector @Composable get() = ceoOr(CeoLine.AssignmentReturn, Icons.Rounded.AssignmentReturn)
     val Archive: ImageVector @Composable get() = ceoOr(CeoLine.Archive, Icons.Rounded.Archive)
     val AllInbox: ImageVector @Composable get() = ceoOr(CeoLine.AllInbox, Icons.Rounded.AllInbox)
+    val EmojiEmotions: ImageVector @Composable get() = ceoOr(CeoLine.EmojiEmotions, Icons.Rounded.EmojiEmotions)
 }
 
 /**
@@ -439,6 +441,7 @@ class CeoIconSet private constructor(private val ceo: Boolean) {
     val AssignmentReturn: ImageVector get() = if (ceo) CeoLine.AssignmentReturn else Icons.Rounded.AssignmentReturn
     val Archive: ImageVector get() = if (ceo) CeoLine.Archive else Icons.Rounded.Archive
     val AllInbox: ImageVector get() = if (ceo) CeoLine.AllInbox else Icons.Rounded.AllInbox
+    val EmojiEmotions: ImageVector get() = if (ceo) CeoLine.EmojiEmotions else Icons.Rounded.EmojiEmotions
 
     companion object {
         val Ceo = CeoIconSet(true)

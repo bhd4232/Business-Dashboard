@@ -124,6 +124,9 @@ class MobileAppOutreachApiTest extends TestCase
 
         $list = $this->getJson('/api/v1/app/office/feed', $this->bearer($token))->assertOk()->assertJsonPath('can_write', true);
         $this->assertSame(['Eid holiday'], array_column($list->json('items'), 'title'));
+        // The "Post as" switch: only the companies this person may open, with their logos.
+        $this->assertSame(['Alpha'], array_column($list->json('companies'), 'name'));
+        $this->assertArrayHasKey('logo_url', $list->json('companies.0'));
 
         $post = app(CompanyContext::class)->within($alpha, fn () => FeedPost::query()->withCount('images')->sole());
         $this->assertFalse($post->comments_enabled);
@@ -135,6 +138,17 @@ class MobileAppOutreachApiTest extends TestCase
         $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
         $this->getJson('/api/v1/app/office/feed', $this->bearer($accountant))->assertForbidden();
         $this->postJson("/api/v1/app/office/feed/{$alpha->id}", ['kind' => 'post', 'body' => 'x'], $this->bearer($accountant))->assertForbidden();
+    }
+
+    public function test_the_post_text_keeps_bold_and_italic_and_never_its_own_html(): void
+    {
+        $this->assertSame(
+            '<strong>Eid</strong> sale on <em>gift boxes</em> &lt;b&gt;now&lt;/b&gt;',
+            FeedPost::formatBody('**Eid** sale on _gift boxes_ <b>now</b>'),
+        );
+        // A web address or an e-mail with underscores stays as it is.
+        $this->assertSame('mail sales_team_bd@example.com', FeedPost::formatBody('mail sales_team_bd@example.com'));
+        $this->assertSame('a ** b ** c', FeedPost::formatBody('a ** b ** c'));
     }
 
     // ---- O18 Investor invites ------------------------------------------

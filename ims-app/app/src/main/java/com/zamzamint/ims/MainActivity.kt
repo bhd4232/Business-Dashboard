@@ -1696,6 +1696,7 @@ fun ImsApp() {
                         onSignedOut = ::signedOut,
                         onBack = back,
                         onOpenThread = { t -> nav.navigate("email-sms/${t.companyId}/${t.id}") },
+                        onSetNotify = { co, box, on -> repo.setMailboxNotify(s, co, box, on) },
                     )
                     return@composable
                 }

@@ -75,6 +75,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.zamzamint.ims.data.FeedCompany
+import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.LocalBarSpace
+import com.zamzamint.ims.ui.components.ceoSized
+import com.zamzamint.ims.ui.components.feedText
+import com.zamzamint.ims.ui.components.pressable
 
 /*
  * Phase 2 office pages (docs/mobile-app/ARCHITECTURE.md O17, O18, O19): news
@@ -310,12 +329,11 @@ fun FeedScreen(
     val run = runner(actions) { writing = false; reload++ }
 
     // Who sees the feed and what stays on the website: behind the header ⓘ, not a grey paragraph.
+    Box(Modifier.fillMaxSize()) {
     PageFrame(stringResource(R.string.feed_title), session, onBack, info = stringResource(R.string.feed_note)) {
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             data = list
-            CardList(list.items, header = if (list.canWrite) {
-                { Buttons { InkButton(stringResource(R.string.feed_write), onClick = { writing = true }, enabled = !actions.busy) } }
-            } else null, emptyArt = "ill_notifications") { p ->
+            CardList(list.items, emptyArt = "ill_notifications", bottomExtra = if (list.canWrite) 56.dp else 0.dp) { p ->
                 SoftPanel(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
@@ -323,7 +341,7 @@ fun FeedScreen(
                             if (p.pinned) StatusPill(stringResource(R.string.feed_pinned), PillTone.Lime)
                         }
                         p.title?.takeIf { it.isNotBlank() }?.let { Title(it) }
-                        Text(p.body, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 4)
+                        Text(feedText(p.body), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 4)
                         Muted(stringResource(R.string.feed_counts, p.seen, p.likes, p.comments))
                         Muted(Money.digits(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.postedOn).joinToString(" · ")))
                     }
@@ -331,71 +349,36 @@ fun FeedScreen(
             }
         }
     }
+    // The round "+" at the bottom opens the Facebook-style post writer (owner 2026-12-15).
+    if (data?.canWrite == true) {
+        val writeText = stringResource(R.string.feed_write)
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = LocalBarSpace.current + 18.dp)
+                .size(62.dp)
+                .shadow(16.dp, CircleShape, ambientColor = Ims.Shadow.copy(alpha = 0.35f), spotColor = Ims.Shadow.copy(alpha = 0.35f))
+                .clip(CircleShape)
+                .background(Ims.Lime)
+                .border(3.dp, Color.White, CircleShape)
+                .then(if (!actions.busy) Modifier.pressable { writing = true } else Modifier)
+                .semantics { contentDescription = writeText },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(CeoIcons.Add.ceoSized(28.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(28.dp))
+        }
+    }
+    }
 
     if (writing) {
-        val companies = session.user.companies
-        WritePostDialog(
-            companies.map { Choice(it.id.toString(), it.name) }, data?.kinds.orEmpty(), data?.maxImages ?: 6, actions.busy,
+        val companies = data?.companies.orEmpty().ifEmpty { session.user.companies.map { FeedCompany(it.id, it.name) } }
+        FeedComposer(
+            companies, data?.kinds.orEmpty(), data?.maxImages ?: 6, actions.busy,
             onDismiss = { writing = false },
         ) { company, form -> run { write(company, form) } }
     }
     ActionErrorDialog(actions)
-}
-
-/** The web's "Write a post": company, kind, title, text, link, pictures, pin and comments. */
-@Composable
-private fun WritePostDialog(companies: List<Choice>, kinds: List<Choice>, maxImages: Int, busy: Boolean, onDismiss: () -> Unit, onConfirm: (Long, NewPost) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var company by remember { mutableStateOf(companies.singleOrNull()?.key) }
-    var kind by remember { mutableStateOf(kinds.firstOrNull()?.key ?: "post") }
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var link by remember { mutableStateOf("") }
-    var pinned by remember { mutableStateOf(false) }
-    var comments by remember { mutableStateOf(true) }
-    val photos = remember { mutableStateListOf<Uri>() }
-    var reading by remember { mutableStateOf(false) }
-    val unreadable = stringResource(R.string.photo_unreadable)
-    val ok = company != null && body.isNotBlank()
-
-    AlertDialog(
-        onDismissRequest = { if (!busy && !reading) onDismiss() },
-        title = { Text(stringResource(R.string.feed_write)) },
-        text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (companies.size > 1) {
-                    Text(stringResource(R.string.company_label), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
-                    companies.forEach { c -> Choose(c.label, company == c.key) { company = c.key } }
-                }
-                Text(stringResource(R.string.feed_kind), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
-                kinds.forEach { k -> Choose(k.label, kind == k.key) { kind = k.key } }
-                Field(title, stringResource(R.string.feed_title_label), { title = it })
-                Field(body, stringResource(R.string.feed_body_label), { body = it }, max = 5000, lines = 3)
-                Field(link, stringResource(R.string.feed_link_label), { link = it }, max = 500, uri = true)
-                PhotoPicker(photos, maxImages, enabled = !busy && !reading)
-                Toggle(stringResource(R.string.feed_pin), pinned) { pinned = it }
-                Toggle(stringResource(R.string.feed_comments), comments) { comments = it }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val c = company?.toLongOrNull() ?: return@TextButton
-                    reading = true
-                    scope.launch {
-                        val read = readPhotos(context, photos.toList())
-                        reading = false
-                        if (read == null) com.zamzamint.ims.ui.components.AppToast.info(unreadable)
-                        else onConfirm(c, NewPost(kind, title, body, link, pinned, comments, read))
-                    }
-                },
-                enabled = !busy && !reading && ok,
-            ) { Text(stringResource(R.string.feed_post)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel)) } },
-        containerColor = Ims.Surface,
-    )
 }
 
 // ================================================================ O18 Investor invites

@@ -208,10 +208,10 @@ fun PageFrame(
 internal fun pageBottom() = 48.dp + LocalBarSpace.current
 
 @Composable
-internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", row: @Composable (T) -> Unit) {
+internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", bottomExtra: androidx.compose.ui.unit.Dp = 0.dp, row: @Composable (T) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom() + bottomExtra),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (header != null) item { header() }
