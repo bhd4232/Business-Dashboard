@@ -1,1 +1,397 @@
 /* Market Hub theme: home pages. Component classes go in @layer components, like storefront-market-hub.css. */
+
+@layer components {
+    /* ---------------------------------------------------------- deals panel */
+
+    .mh-home-deals-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 40px;
+        margin-bottom: 16px;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-deals-head {
+            margin-bottom: 40px;
+        }
+    }
+
+    .mh-home-deals-countdown {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        min-height: 40px;
+        padding: 6px 1.25rem;
+        border-radius: 22px;
+        font-size: 0.8125rem;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-deals-countdown {
+            min-height: 44px;
+            padding: 6px 3rem;
+            font-size: 0.875rem;
+        }
+    }
+
+    .mh-home-countdown-label {
+        font-weight: 500;
+    }
+
+    .mh-home-countdown-time {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .mh-home-countdown-time strong {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-countdown-time strong {
+            font-size: 1.0625rem;
+        }
+    }
+
+    .mh-home-countdown-sep {
+        opacity: 0.7;
+    }
+
+    .mh-home-deals-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .mh-home-deals-grid.has-featured > .mh-home-deals-featured {
+        grid-column: span 2;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-deals-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-flow: row dense;
+            gap: 20px;
+        }
+
+        .mh-home-deals-grid.has-featured > .mh-home-deals-featured {
+            grid-row: span 2;
+        }
+
+        /* Three columns: the large card plus five cards fill three full rows. */
+        .mh-home-deals-grid.has-featured > :nth-child(7) {
+            display: none;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-deals-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        /* As in the design: a narrow column, the large card (double width, two rows), then two narrow columns. */
+        .mh-home-deals-grid.has-featured {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+        }
+
+        .mh-home-deals-grid.has-featured > .mh-home-deals-featured {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+
+        .mh-home-deals-grid.has-featured > :nth-child(7) {
+            display: block;
+        }
+    }
+
+    [data-mh-home] .mh-home-deals-featured .mh-card-media {
+        min-height: 240px;
+    }
+
+    @media (min-width: 768px) {
+        [data-mh-home] .mh-home-deals-featured .mh-card-media {
+            min-height: 300px;
+        }
+    }
+
+    /* The large card's picture takes the extra height, its text stays compact. */
+    .mh-home-deals-featured .mh-card-body {
+        flex: 0 0 auto;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-deals-featured .mh-card-media img {
+            padding: 8%;
+        }
+
+        .mh-home-deals-featured .mh-card-title {
+            font-size: 1.0625rem;
+        }
+    }
+
+    .mh-home-deals-all {
+        min-width: 220px;
+        min-height: 48px;
+        font-size: 0.9375rem;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-deals-all {
+            min-width: 240px;
+            min-height: 52px;
+        }
+    }
+
+    /* ------------------------------------------------------ popular searches */
+
+    .mh-home-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .mh-home-chips .mh-chip {
+        min-height: 44px;
+        padding: 0 1.125rem;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-chips {
+            gap: 12px 14px;
+        }
+
+        .mh-home-chips .mh-chip {
+            padding: 0 1.25rem;
+            font-size: 0.9375rem;
+            font-weight: 400;
+        }
+    }
+
+    /* -------------------------------------------------- suggested pill tabs */
+
+    .mh-home-pill-tab {
+        min-height: 44px;
+        gap: 0.625rem;
+        padding: 0 1.25rem;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-pill-tab {
+            min-height: 52px;
+            padding: 0 1.875rem;
+            font-size: 0.9375rem;
+            font-weight: 400;
+        }
+    }
+
+    /* Two rows of cards: 3 x 2 on phones, 3 x 3 on tablets, 4 x 2 and 5 x 2 on wider screens. */
+    [data-mh-tab-grid] .mh-grid > :nth-child(n + 7) {
+        display: none;
+    }
+
+    @media (min-width: 768px) {
+        [data-mh-tab-grid] .mh-grid > :nth-child(n + 7) {
+            display: list-item;
+        }
+
+        [data-mh-tab-grid] .mh-grid > :nth-child(n + 10) {
+            display: none;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        [data-mh-tab-grid] .mh-grid > :nth-child(n + 9) {
+            display: none;
+        }
+    }
+
+    @media (min-width: 1280px) {
+        [data-mh-tab-grid] .mh-grid > :nth-child(n + 9) {
+            display: list-item;
+        }
+    }
+
+    /* ------------------------------------------- featured product + slider */
+
+    .mh-home-feature-band {
+        background: var(--mh-soft);
+        padding-block: 36px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-band {
+            padding-block: 60px;
+        }
+    }
+
+    .mh-home-feature-grid {
+        display: grid;
+        gap: 32px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-grid {
+            grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+            gap: 56px;
+        }
+
+        .mh-home-feature-grid.is-single {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .mh-home-feature-product {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    /* Wide screens: the text at the top left, the picture at the bottom right, as tall as the slider beside it. */
+    @media (min-width: 1024px) {
+        .mh-home-feature-product {
+            position: relative;
+            display: block;
+            min-height: 440px;
+        }
+    }
+
+    .mh-home-feature-copy {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .mh-home-feature-eyebrow {
+        color: var(--mh-muted);
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .mh-home-feature-name {
+        color: var(--mh-ink);
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-name {
+            display: -webkit-box;
+            max-width: 20ch;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            font-size: 2rem;
+        }
+    }
+
+    .mh-home-feature-name a:hover {
+        color: var(--mh-primary);
+    }
+
+    .mh-home-feature-price {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-price {
+            margin-top: 18px;
+        }
+    }
+
+    .mh-home-feature-price-label {
+        color: var(--mh-muted);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .mh-home-feature-price-now {
+        color: var(--mh-success);
+        font-size: 1.375rem;
+        font-weight: 500;
+        line-height: 1.1;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-price-now {
+            font-size: 1.875rem;
+        }
+    }
+
+    .mh-home-feature-media {
+        display: flex;
+        height: 220px;
+        min-width: 0;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-home-feature-media {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 58%;
+            height: 66%;
+        }
+    }
+
+    .mh-home-feature-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        /* A product photo on white melts into the soft band, as in the design. */
+        mix-blend-mode: multiply;
+    }
+
+    .dark .mh-home-feature-media img {
+        border-radius: 16px;
+        mix-blend-mode: normal;
+    }
+
+    .mh-home-feature-slider {
+        min-width: 0;
+    }
+
+    .mh-home-feature-track {
+        display: grid;
+        grid-auto-columns: calc((100% - 12px) / 2);
+        grid-auto-flow: column;
+        gap: 12px;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+    }
+
+    @media (min-width: 768px) {
+        .mh-home-feature-track {
+            grid-auto-columns: calc((100% - 2 * 20px) / 3);
+            gap: 20px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mh-home-feature-track {
+            scroll-behavior: auto;
+        }
+    }
+
+    .mh-home-feature-track > * {
+        scroll-snap-align: start;
+    }
+}

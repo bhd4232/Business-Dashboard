@@ -10849,5 +10849,15 @@
     "Rated :rating out of 5": "৫-এর মধ্যে :rating রেটিং",
     "Ratio 3:2 (optional), at least 900×600px. Used on phones, where the cards stack one under the other.": "অনুপাত ৩:২ (ঐচ্ছিক), কমপক্ষে ৯০০×৬০০px। ফোনে ব্যবহার হয়, যেখানে কার্ডগুলো একটির নিচে আরেকটি সাজানো থাকে।",
     "Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side promo card, slides 3–5 the promo row and slide 6 the wide banner. A slide with a heading shows the picture whole next to its text (a product photo on a plain background works best); a picture-only slide fills its card and is cropped to it, so keep the important part in the centre.": "অনুপাত প্রায় ১.৯:১, কমপক্ষে ১৬০০×৮৫০px। স্লাইড ১ বড় হিরো কার্ড, স্লাইড ২ পাশের প্রোমো কার্ড, স্লাইড ৩–৫ প্রোমো সারি আর স্লাইড ৬ চওড়া ব্যানার। শিরোনামসহ স্লাইডে ছবিটি লেখার পাশে পুরোটা দেখানো হয় (সাদামাটা ব্যাকগ্রাউন্ডে প্রোডাক্টের ছবি সবচেয়ে ভালো দেখায়); শুধু ছবির স্লাইড পুরো কার্ড জুড়ে থাকে এবং কার্ডের মাপে কাটা হয়, তাই জরুরি অংশটি মাঝখানে রাখুন।",
-    "Top rated": "টপ রেটেড"
+    "Top rated": "টপ রেটেড",
+    ":title ends in": ":title শেষ হবে",
+    "Days": "দিন",
+    "Hrs": "ঘণ্টা",
+    "Mins": "মিনিট",
+    "Secs": "সেকেন্ড",
+    "Popular searches": "জনপ্রিয় খোঁজ",
+    "See all products (:count)": "সব পণ্য দেখুন (:count)",
+    "See all products": "সব পণ্য দেখুন",
+    "Suggested today": "আজকের পরামর্শ",
+    "Top deals": "সেরা ডিল"
 }

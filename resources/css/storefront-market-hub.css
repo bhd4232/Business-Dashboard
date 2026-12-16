@@ -394,6 +394,8 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         position: relative;
         display: block;
         aspect-ratio: 1 / 1;
+        min-height: 0;
+        overflow: hidden;
         background: #ffffff;
     }
 

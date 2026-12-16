@@ -827,7 +827,7 @@ class StorefrontSettingResource extends Resource
                         ->infoTip(__('The banner disappears automatically once this time passes.')),
                 ])
                 ->columns(3)
-                ->visible(fn (Get $get): bool => ($get('storefront_theme') ?: StorefrontThemeRegistry::BUILT_IN) === StorefrontThemeRegistry::BUILT_IN)
+                ->visible(fn (Get $get): bool => in_array($get('storefront_theme') ?: StorefrontThemeRegistry::BUILT_IN, [StorefrontThemeRegistry::BUILT_IN, StorefrontThemeRegistry::MARKET_HUB], true))
                 ->collapsible(),
 
             Section::make(__('Domain and Launch Readiness'))

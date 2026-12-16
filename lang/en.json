@@ -10849,5 +10849,15 @@
     "Rated :rating out of 5": "Rated :rating out of 5",
     "Ratio 3:2 (optional), at least 900×600px. Used on phones, where the cards stack one under the other.": "Ratio 3:2 (optional), at least 900×600px. Used on phones, where the cards stack one under the other.",
     "Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side promo card, slides 3–5 the promo row and slide 6 the wide banner. A slide with a heading shows the picture whole next to its text (a product photo on a plain background works best); a picture-only slide fills its card and is cropped to it, so keep the important part in the centre.": "Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side promo card, slides 3–5 the promo row and slide 6 the wide banner. A slide with a heading shows the picture whole next to its text (a product photo on a plain background works best); a picture-only slide fills its card and is cropped to it, so keep the important part in the centre.",
-    "Top rated": "Top rated"
+    "Top rated": "Top rated",
+    ":title ends in": ":title ends in",
+    "Days": "Days",
+    "Hrs": "Hrs",
+    "Mins": "Mins",
+    "Secs": "Secs",
+    "Popular searches": "Popular searches",
+    "See all products (:count)": "See all products (:count)",
+    "See all products": "See all products",
+    "Suggested today": "Suggested today",
+    "Top deals": "Top deals"
 }
