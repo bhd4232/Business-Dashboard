@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-16 — IMS app: "release দাও" from anywhere (GitHub Actions release)
+
+- **Reason:** the owner (Bangla) works from cloud sessions and other computers too, where the signing key is not; "release দাও" must work from anywhere, only when the owner asks, as automated as possible. The owner approved putting the key into GitHub secrets.
+- **Branch:** `feature/ims-app-release-ci` (from `main` `f712db03`).
+- **Done outside git:** GitHub secrets `IMS_RELEASE_KEYSTORE_BASE64`, `IMS_RELEASE_KEYSTORE_PASSWORD`, `IMS_RELEASE_KEY_ALIAS`, `IMS_RELEASE_KEY_PASSWORD` (from the owner's PC, never shown), `IMS_RELEASES_DEPLOY_KEY` (new ed25519 key; its public half is a read-write deploy key on `bhd4232/zamzam-one-releases` only; the private half exists only in the secret). `bhd4232/zamzam-one-releases` got `.github/workflows/publish.yml` (commit `40f8456`).
+- **Files:** `.github/workflows/ims-app-release.yml` (new), `ims-app.yml` (+ unsigned release build; release tags ignored), `docker-image.yml`, `mysql-migrations.yml` (release tags ignored), `ims-app/app/build.gradle.kts` + `gradle/libs.versions.toml` (direct `fragment-ktx`), `CLAUDE.md` (rule for every agent), `docs/mobile-app/RELEASES.md` (new), `RELEASE-KEY-BN.md` (the planned second key is not to be made), `CONTEXT.md`, `CHANGELOG.md`.
+- **Found:** `main` could not build a release APK at all (`lintVitalRelease`: `InvalidFragmentVersionForActivityResult` in `MainActivity`, the shared-code move dropped the direct dependencies; the resolved Fragment is 1.3.6 but lint only looks at direct ones). Fixed with a direct `androidx.fragment:fragment-ktx:1.8.9`.
+- **Verification:** signed `assembleRelease` passes locally. The release code was opened on the owner's Nokia G10 (Android 13) as a side-by-side copy (`applicationIdSuffix .releasetest`, never committed; the installed debug app was not touched), reached the sign-in page with all texts, no crash in `logcat -b crash`; the copy was uninstalled. End-to-end run of the workflow: see below.
+
+Commit status: committed and pushed on `feature/ims-app-release-ci` (not on `main`).
+
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
 - **Reason:** the owner asked for a self-update for the sideloaded APK through GitHub Releases: env-based release signing, an in-app updater, a `release.ps1`, secrets git-ignored.

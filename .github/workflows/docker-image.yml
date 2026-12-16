@@ -7,6 +7,10 @@ name: Docker image
 
 on:
   push:
+    # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
+    tags-ignore:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
     paths:
       - 'Dockerfile'
       - '.dockerignore'

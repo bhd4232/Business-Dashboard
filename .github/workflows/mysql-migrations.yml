@@ -9,6 +9,10 @@ name: MySQL migrations
 
 on:
   push:
+    # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
+    tags-ignore:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
     paths:
       - 'database/**'
       - 'composer.json'

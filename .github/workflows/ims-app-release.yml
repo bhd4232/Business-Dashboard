@@ -1,0 +1,193 @@
+name: IMS app release (ZamZam One APK)
+
+# Owner request 2026-12-16: when the owner says "release দাও" in any session (this PC, a cloud
+# session, another computer, a phone), the next ZamZam One APK goes to the phones. This job builds
+# it from main, signs it with the one release key (GitHub secrets, never in git), and hands it to the
+# public APK-only repository bhd4232/zamzam-one-releases, whose own workflow (publish.yml) makes the
+# GitHub Release that installed apps read (ims-app/.../Updater.kt). Version = latest release + 1.
+#
+# Start it (any of these):
+#   gh workflow run ims-app-release.yml --ref main
+#   GitHub → Actions → "IMS app release" → Run workflow (also from the GitHub phone app)
+#   git tag ims-release/<yyyymmdd-hhmm> origin/main && git push origin ims-release/<yyyymmdd-hhmm>
+# A test run ("test" ticked, or a tag ims-release-test/<anything>) builds and publishes a pre-release
+# named test-<run>, which phones never see (releases/latest skips pre-releases); it may run from any branch.
+# Docs: docs/mobile-app/RELEASES.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test only: publish as a pre-release that phones never see'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
+
+permissions:
+  contents: read
+
+# One release at a time; a second request waits instead of taking the same version number.
+concurrency:
+  group: ims-app-release
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: bhd4232/zamzam-one-releases
+  # SHA-256 of the release certificate (CN=ZamZam International). A build signed with any other key
+  # could never be installed over the app on the phones, so the job stops instead of publishing it.
+  RELEASE_CERT_SHA256: 27942a4b44270d2498b7aa675453cf48fe4c936cb6114905ef7ed61a34056757
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Decide test or real, and check the source
+        id: mode
+        run: |
+          set -euo pipefail
+          TEST=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.test }}" = "true" ]; then TEST=true; fi
+          case "${GITHUB_REF}" in refs/tags/ims-release-test/*) TEST=true ;; esac
+          if [ "$TEST" = "false" ]; then
+            # A real release always comes from main: what the phones get is what main holds.
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::A real release must be built from main (this commit is not on main). Use the test option for other branches."
+              exit 1
+            fi
+          fi
+          echo "test=$TEST" >> "$GITHUB_OUTPUT"
+          echo "Test run: $TEST, commit ${GITHUB_SHA::8}"
+
+      - name: Next version number
+        id: version
+        run: |
+          set -euo pipefail
+          CODE=$(curl -sS -o latest.json -w '%{http_code}' -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/${RELEASES_REPO}/releases/latest")
+          LAST=0
+          if [ "$CODE" = "200" ]; then LAST=$(python3 -c "import json;t=json.load(open('latest.json'))['tag_name'];print(int(t))"); fi
+          NEXT=$(( LAST + 1 )); [ "$NEXT" -lt 2 ] && NEXT=2
+          if [ "${{ steps.mode.outputs.test }}" = "true" ]; then TAG="test-${GITHUB_RUN_ID}"; else TAG="$NEXT"; fi
+          echo "code=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Latest published: $LAST, building versionCode $NEXT, release tag $TAG"
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      # Same public server address as the IMS app CI (ims-app.yml).
+      - name: Create local.properties
+        run: printf 'imsApiBaseUrl=https://zamzaminv.app/\n' > ims-app/local.properties
+
+      - name: Run unit tests
+        working-directory: ims-app
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :shared:testAndroidHostTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+
+      - name: Build the signed release APK
+        working-directory: ims-app
+        env:
+          KEYSTORE_B64: ${{ secrets.IMS_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.IMS_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.IMS_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.IMS_RELEASE_KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          UPDATE_REPO: ${{ env.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret IMS_RELEASE_KEYSTORE_BASE64 is missing"; exit 1; fi
+          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+          ./gradlew assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+          rm -f "$KEYSTORE_PATH"
+
+      - name: Check the APK (signed with the release key, right version)
+        working-directory: ims-app
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::$APK not found: the build was not signed"; exit 1; }
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          CERT=$("$BT/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          if [ "$CERT" != "$RELEASE_CERT_SHA256" ]; then echo "::error::APK is signed with $CERT, not the release key"; exit 1; fi
+          GOT=$("$BT/aapt" dump badging "$APK" | grep -o "versionCode='[0-9]*'" | grep -o '[0-9]*')
+          if [ "$GOT" != "${{ steps.version.outputs.code }}" ]; then echo "::error::versionCode is $GOT"; exit 1; fi
+          PKG=$("$BT/aapt" dump badging "$APK" | grep -o "package: name='[^']*'" | cut -d"'" -f2)
+          if [ "$PKG" != "com.zamzamint.app" ]; then echo "::error::package is $PKG"; exit 1; fi
+          echo "OK: com.zamzamint.app versionCode $GOT, release key, $(stat -c%s "$APK") bytes"
+
+      - name: Hand the APK to the releases repository
+        env:
+          DEPLOY_KEY: ${{ secrets.IMS_RELEASES_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_KEY" ]; then echo "::error::Secret IMS_RELEASES_DEPLOY_KEY is missing"; exit 1; fi
+          KEYFILE="$RUNNER_TEMP/deploy_key"; printf '%s\n' "$DEPLOY_KEY" > "$KEYFILE"; chmod 600 "$KEYFILE"
+          export GIT_SSH_COMMAND="ssh -i $KEYFILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          W="$RUNNER_TEMP/handover"; mkdir -p "$W"; cd "$W"
+          git init -q
+          git config user.name "ims-app-release"; git config user.email "ims-app-release@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/ims-app/app/build/outputs/apk/release/app-release.apk" .
+          printf '%s\n' "${{ steps.version.outputs.tag }}" > RELEASE_TAG
+          {
+            echo "ZamZam One, app version ${{ steps.version.outputs.code }}."
+            echo
+            echo "Built from Business-Dashboard commit ${GITHUB_SHA::8} on $(date -u +%Y-%m-%d)."
+            echo "Installed apps update themselves when they open."
+          } > NOTES.md
+          git add -A; git commit -q -m "APK ${{ steps.version.outputs.tag }}"
+          git tag "apk-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git push -q "git@github.com:${RELEASES_REPO}.git" "refs/tags/apk-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          rm -f "$KEYFILE"
+
+      - name: Wait until the release is public
+        run: |
+          set -euo pipefail
+          URL="https://api.github.com/repos/${RELEASES_REPO}/releases/tags/${{ steps.version.outputs.tag }}"
+          for i in $(seq 1 40); do
+            CODE=$(curl -sS -o rel.json -w '%{http_code}' "$URL")
+            if [ "$CODE" = "200" ] && python3 -c "import json,sys;sys.exit(0 if json.load(open('rel.json'))['assets'] else 1)"; then
+              python3 -c "import json;d=json.load(open('rel.json'));print('Published:',d['html_url'])"
+              {
+                echo "### ZamZam One release ${{ steps.version.outputs.tag }}"
+                echo
+                python3 -c "import json;d=json.load(open('rel.json'));print('- Release: '+d['html_url']);print('- APK: '+d['assets'][0]['browser_download_url'])"
+                if [ "${{ steps.mode.outputs.test }}" = "true" ]; then echo "- Test pre-release: phones do not see it."; else echo "- Phones update when the app is opened."; fi
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The release did not appear in ${RELEASES_REPO} within 10 minutes; check its Actions (publish.yml)."
+          exit 1
