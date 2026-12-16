@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Accounts\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Filament\Concerns\HasDrilldownStatCards;
+use App\Support\DrilldownStat;
 use App\Filament\Resources\Accounts\AccountResource;
 use App\Models\Account;
 use App\Models\TransactionLedger;
@@ -64,18 +65,18 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
                 return Stat::make($account->name, MoneyFormatter::screenCurrency($balance))
                     ->icon(Heroicon::OutlinedWallet)
                     ->color($balance < 0 ? 'danger' : 'success')
-                    ->extraAttributes([
-                        // Owner: compact these cards the same way as
-                        // Vouchers' (see .zz-account-summary-stat in
-                        // theme.css) — long account names wrapped and made
-                        // the cards look tall.
-                        'class' => 'zz-account-summary-stat',
+                    ->extraAttributes(DrilldownStat::attributes(
                         // Only the account's primary key (an integer) is
                         // ever embedded here — never the account's own
                         // name/text, which would need JS-string escaping.
                         // See HasDrilldownStatCards.
-                        'wire:click' => "mountAction('viewAccount', { account: {$account->getKey()} })",
-                    ], merge: true);
+                        "mountAction('viewAccount', { account: {$account->getKey()} })",
+                        // Owner: compact these cards the same way as
+                        // Vouchers' (see .zz-account-summary-stat in
+                        // theme.css) — long account names wrapped and made
+                        // the cards look tall.
+                        ['class' => 'zz-account-summary-stat'],
+                    ), merge: true);
             })
             ->all();
     }

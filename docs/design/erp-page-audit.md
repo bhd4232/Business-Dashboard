@@ -239,6 +239,30 @@ No page code is changed by this audit. The next implementation step is the share
 
 ## Completed since this audit
 
+- **2026-12-16 — Keyboard-only and 200% zoom QA.** The QA matrix's keyboard
+  and zoom rows were run across all 92 admin pages (102 navigation links minus
+  the 10 `/admin/investments/*` redirects to the IMS office). First keyboard
+  sweep: 4,990 controls at 1440px and 2,498 live controls at 390px, finding
+  615 desktop and 570 phone controls without a visible focus indicator (plus
+  1,588 controls whose focus only changed a background tint). Final sweep
+  tested 5,013 controls at 1440px and 2,507 live controls at 390px with 0
+  Tab-reachable controls lacking a visible ring. Fixed: restored 2px focus
+  outlines for all buttons, table/list/tab/icon/filter/select/badge controls,
+  search field wrappers, sidebar links, dropdown rows, language options and
+  FilePond upload roots in the admin and shared IMS list themes; closed
+  phone/tablet sidebar is hidden from Tab order (20 invisible stops removed per
+  page); drilldown stat cards on Dashboard, Accounts, Expenses and
+  VoucherSummaryWidget are now keyboard `role="button"` cards with Enter/Space
+  activation, modal Escape and focus return; phone More/Quick
+  create/Company sheets trap focus via `x-trap`, More level navigation focuses
+  the visible Back/next row, and Escape returns focus to the opener; phone
+  search traps Tab and restores focus to the search trigger; dropdown menus
+  restore focus to their trigger on Escape. All 92 pages loaded 200 with **0
+  page-level horizontal overflow** at 640, 720 and 960 CSS px
+  (1280/1440/1920 screens at 200%); only the Reports matrix, Orders/Logs tab
+  strips and at 960px tablet-width generic list tables scroll inside their own
+  container. New `KeyboardFocusTest` 4 (60), related run 65 (629), build;
+  notes and 22 screenshots in `docs/design/keyboard-zoom-qa/`.
 - **2026-12-12 — Logs desktop lists compacted.** Owner feedback on the
   Settings/System batch: the eight log tabs kept the old airy desktop grid. All
   tabs now share dense 38–56px rows with a 1.75rem identity tile, hairline

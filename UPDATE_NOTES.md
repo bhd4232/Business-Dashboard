@@ -1,5 +1,85 @@
 # Update Notes
 
+## 2026-12-16 — Keyboard-only and 200% zoom QA (admin)
+
+The QA matrix's keyboard-only and 200% zoom checks were run across all 92
+admin pages (102 navigation links minus the 10 `/admin/investments/*` redirects
+to the IMS office), then every issue they found was fixed without changing
+permissions, queries, money definitions, routes or translation strings.
+
+What changed:
+- **Focus rings restored across the admin shell and lists**:
+  `resources/css/filament/admin/theme.css` adds explicit 2px `--primary-500`
+  focus outlines for all `.fi-btn` controls, pagination, list/table
+  `.fi-icon-btn`/action buttons, tabs, table search wrappers, sidebar items,
+  selects, select/filter clear buttons, dropdown items, language options and
+  custom AI-library/sheet fields. Resting styles are unchanged.
+- **Shared IMS list CSS** (`resources/css/filament/ims-shared-pages.css`) got
+  the same focus rules for the IMS office's reused admin list pages.
+- **Closed phone/tablet sidebar** is `visibility: hidden; pointer-events: none`
+  below 1024px unless `.fi-sidebar-open`, removing 20 invisible Tab stops per
+  page before the page content.
+- **Dashboard drilldown stat cards** (`App\Support\DrilldownStat`): Business
+  Overview, AccountSummaryWidget, ExpenseCategorySummaryWidget and
+  VoucherSummaryWidget cards now render `role="button"`, `tabindex="0"`, and
+  an Enter/Space handler that triggers the same click as a pointer. Escape
+  closes the modal and returns focus to the card; the modal Close button is
+  visibly ringed.
+- **Phone sheets and menus**: More, Quick create and Company sheets get Alpine
+  `x-trap` so focus moves inside, Tab stays trapped, and closing returns focus
+  to the opener. The phone search sheet now saves its opener, traps Tab inside
+  the dialog, and restores focus to the search trigger on Escape/Cancel. More
+  sheet group/item navigation focuses the visible Back button and Back focuses
+  the previous level's first row; Filament dropdowns (row actions, profile,
+  company switcher) restore focus to their `aria-controls` trigger on Escape
+  after Tab moved into a menu item. FilePond's transparent file input now
+  rings its visible upload root.
+- **200% zoom verified**: all 92 pages return 200 at 640×512, 720×500 and
+  960×600 CSS px with 0 page-level horizontal overflow; only the Reports
+  matrix, Orders/Logs tab strips and (at 960px tablet width) generic list
+  tables scroll inside their own container.
+- Tracker updates: `docs/design/erp-page-audit.md`,
+  `docs/design/erp-design-rollout-plan.md` (QA matrix Keyboard only / 200% zoom
+  rows + progress log), `PROJECT_GUIDE.md`.
+
+Important files:
+- `resources/css/filament/admin/theme.css`, `resources/css/filament/ims-shared-pages.css`
+- `app/Support/DrilldownStat.php`
+- `app/Filament/Widgets/BusinessOverview.php`
+- `app/Filament/Resources/Accounts/Widgets/AccountSummaryWidget.php`
+- `app/Filament/Resources/Expenses/Widgets/ExpenseCategorySummaryWidget.php`
+- `app/Filament/Resources/Vouchers/Widgets/VoucherSummaryWidget.php`
+- `resources/views/filament/partials/admin-bottom-navigation.blade.php`
+- `resources/views/filament/partials/admin-bottom-company-sheet.blade.php`
+- `resources/views/filament/partials/phone-search-trigger.blade.php`
+- `tests/Feature/KeyboardFocusTest.php`
+- `docs/design/keyboard-zoom-qa/` (README + 22 screenshots)
+
+Verification:
+- `php artisan test tests/Feature/KeyboardFocusTest.php` — 4 passed, 60
+  assertions.
+- Related run (`KeyboardFocusTest`, `BusinessOverviewLayoutTest`,
+  `DashboardSummaryCardsTest`, `DashboardDrilldownTest`,
+  `DashboardChartLanguageTest`, `LimitedRoleLayoutTest`,
+  `AdminBottomNavigationTest`, `AdminNavigationClustersTest`) — 65 passed,
+  629 assertions.
+- Keyboard browser audit: 92 pages × 1440/390; first pass 4,990 controls at
+  1440px / 2,498 live controls at 390px found 615 desktop / 570 phone ring-less
+  controls; final sweep 5,013 controls at 1440px / 2,507 live controls at
+  390px found no Tab-reachable control without a visible ring (plus card,
+  sidebar hidden Tab stops, sheet/search traps, dropdown Escape focus,
+  More level focus and FilePond upload-root ring). Targeted post-fix checks:
+  dashboard 84/84 controls ringed at 1440px (57/57 at 390px), header action
+  buttons, modal Close, phone Tab order and sheet focus return all green.
+- 200% zoom audit: 92 pages at 640, 720 and 960 CSS px — all 200, 0 page-level
+  overflow; 720×500 screenshots at 2× DPR in `docs/design/keyboard-zoom-qa/`.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build` — admin and IMS theme
+  CSS rebuilt.
+
+Commit status:
+- Committed on `feature/erp-pages-pilot` and pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-15 — Limited-role admin audit (Manager and Sales Staff)
 
 The QA matrix's limited-role check was done with real Manager and Sales Staff

@@ -64,6 +64,7 @@
             const results = () => document.querySelector('[data-zz-phone-search-results]');
             let timer = null;
             let requestId = 0;
+            let opener = null;
 
             const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
@@ -77,11 +78,16 @@
                 if (input()) input().blur();
                 if (results()) results().innerHTML = '';
                 if (timer) window.clearTimeout(timer);
+                if (opener && document.contains(opener)) {
+                    opener.focus({preventScroll: true});
+                }
+                opener = null;
             };
 
             const open = () => {
                 const panel = overlay();
                 if (! panel) return;
+                opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
                 panel.hidden = false;
                 document.body.classList.add('zz-phone-search-active');
                 const field = input();
@@ -179,7 +185,35 @@
             });
 
             document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape') close();
+                const panel = overlay();
+                if (! panel || panel.hidden) return;
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    close();
+                    return;
+                }
+
+                if (event.key === 'Tab') {
+                    const bar = panel.querySelector('.zz-phone-search-bar');
+                    if (! bar) return;
+                    const items = [...bar.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+                        .filter((el) => {
+                            const r = el.getBoundingClientRect();
+                            return r.width > 0 && r.height > 0;
+                        });
+                    if (items.length === 0) return;
+                    const first = items[0];
+                    const last = items[items.length - 1];
+                    const inside = bar.contains(document.activeElement);
+                    if (event.shiftKey && (! inside || document.activeElement === first)) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (! event.shiftKey && (! inside || document.activeElement === last)) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                }
             });
 
             window.addEventListener('popstate', close);

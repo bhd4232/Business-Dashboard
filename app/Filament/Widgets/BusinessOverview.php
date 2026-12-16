@@ -17,6 +17,7 @@ use App\Models\Purchase;
 use App\Services\CustomerDueAlertService;
 use App\Services\LowStockAlertService;
 use App\Services\ReportService;
+use App\Support\DrilldownStat;
 use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use Carbon\CarbonInterface;
@@ -113,57 +114,57 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             $stats[] = Stat::make(__('Today Sales'), $this->money($summary['sales_today']))
                 ->icon(Heroicon::OutlinedDocumentCurrencyBangladeshi)
                 ->color('success')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodaySales')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewTodaySales')"), merge: true);
             $stats[] = Stat::make(__('Storefront Pending'), $summary['storefront_pending_orders'])
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color($summary['storefront_pending_orders'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewStorefrontPending')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewStorefrontPending')"), merge: true);
         }
 
         if ($canPurchasing) {
             $stats[] = Stat::make(__('Today Purchases'), $this->money($summary['purchases_today']))
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodayPurchases')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewTodayPurchases')"), merge: true);
             $stats[] = Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
                 ->icon(Heroicon::OutlinedTruck)
                 ->color($summary['purchases_in_progress'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewPurchasesInProgress')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewPurchasesInProgress')"), merge: true);
         }
 
         if ($canSales) {
             $stats[] = Stat::make(__('Customer Payments'), $this->money($summary['customer_payments_today']))
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
-                ->extraAttributes(['wire:click' => "mountAction('viewCustomerPayments')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewCustomerPayments')"), merge: true);
         }
 
         if ($canPurchasing) {
             $stats[] = Stat::make(__('Supplier Payments'), $this->money($summary['supplier_payments_today']))
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->color('danger')
-                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayments')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewSupplierPayments')"), merge: true);
         }
 
         if ($canAccounts) {
             $stats[] = Stat::make(__('Today Expenses'), $this->money($summary['expenses_today']))
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
-                ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewTodayExpenses')"), merge: true);
         }
 
         if ($canSales) {
             $stats[] = Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewCustomerDue')"), merge: true);
         }
 
         if ($canPurchasing) {
             $stats[] = Stat::make(__('Supplier Payable'), $this->money($summary['supplier_due']))
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->color('warning')
-                ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayable')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewSupplierPayable')"), merge: true);
         }
 
         if ($canAccounts) {
@@ -177,11 +178,11 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             $stats[] = Stat::make(__('Low Stock Items'), $summary['low_stock_count'])
                 ->icon(Heroicon::OutlinedArchiveBox)
                 ->color($summary['low_stock_count'] > 0 ? 'danger' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewLowStock')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewLowStock')"), merge: true);
             $stats[] = Stat::make(__('Coming Soon Products'), $summary['coming_soon_count'])
                 ->icon(Heroicon::OutlinedClock)
                 ->color($summary['coming_soon_count'] > 0 ? 'warning' : 'success')
-                ->extraAttributes(['wire:click' => "mountAction('viewComingSoon')"], merge: true);
+                ->extraAttributes(DrilldownStat::attributes("mountAction('viewComingSoon')"), merge: true);
         }
 
         foreach ($stats as $stat) {

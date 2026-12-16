@@ -24,19 +24,33 @@
             this.moreGroupLabel = label;
             this.moreItem = null;
             this.moreQuery = '';
+            this.focusVisible('.zz-more-sheet .zz-sheet-back');
         },
         openMoreItem(key, label) {
             this.moreItem = key;
             this.moreItemLabel = label;
             this.moreQuery = '';
+            this.focusVisible('.zz-more-sheet .zz-sheet-back');
         },
         backMore() {
             if (this.moreItem) {
                 this.moreItem = null;
+                this.focusVisible('.zz-more-sheet .zz-more-row');
                 return;
             }
             this.moreGroup = null;
             this.moreGroupLabel = '';
+            this.focusVisible('.zz-more-sheet .zz-more-row');
+        },
+        focusVisible(selector) {
+            this.$nextTick(() => {
+                const root = this.$root;
+                const target = Array.from(root.querySelectorAll(selector)).find((el) => {
+                    const rect = el.getBoundingClientRect();
+                    return rect.width > 0 && rect.height > 0;
+                });
+                if (target) target.focus({ preventScroll: true });
+            });
         },
         closeAll() {
             this.moreOpen = false;
@@ -209,6 +223,7 @@
                 class="zz-bottom-sheet zz-quick-sheet"
                 x-cloak
                 x-show="quickOpen"
+                x-trap="quickOpen"
                 x-transition:enter="zz-sheet-enter"
                 x-transition:enter-start="zz-sheet-enter-start"
                 x-transition:leave="zz-sheet-leave"
@@ -250,6 +265,7 @@
             class="zz-bottom-sheet zz-more-sheet"
             x-cloak
             x-show="moreOpen"
+            x-trap="moreOpen"
             x-transition:enter="zz-sheet-enter"
             x-transition:enter-start="zz-sheet-enter-start"
             x-transition:leave="zz-sheet-leave"

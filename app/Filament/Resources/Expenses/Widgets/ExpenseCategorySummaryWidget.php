@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Expenses\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Filament\Concerns\HasDrilldownStatCards;
+use App\Support\DrilldownStat;
 use App\Filament\Resources\ExpenseCategories\ExpenseCategoryResource;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -61,17 +62,17 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
             ->map(fn (ExpenseCategory $category): Stat => Stat::make($category->name, MoneyFormatter::screenCurrency($category->expenses_sum_amount ?? 0))
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
-                ->extraAttributes([
-                    // Owner: compact these cards the same way as Vouchers'
-                    // (see .zz-expense-summary-stat in theme.css) — long
-                    // category names wrapped and made the cards look tall.
-                    'class' => 'zz-expense-summary-stat',
+                ->extraAttributes(DrilldownStat::attributes(
                     // Only the category's primary key (an integer) is ever
                     // embedded here — never the category's own name/text,
                     // which would need JS-string escaping. See
                     // HasDrilldownStatCards.
-                    'wire:click' => "mountAction('viewExpenseCategory', { category: {$category->getKey()} })",
-                ], merge: true))
+                    "mountAction('viewExpenseCategory', { category: {$category->getKey()} })",
+                    // Owner: compact these cards the same way as Vouchers'
+                    // (see .zz-expense-summary-stat in theme.css) — long
+                    // category names wrapped and made the cards look tall.
+                    ['class' => 'zz-expense-summary-stat'],
+                ), merge: true))
             ->all();
     }
 

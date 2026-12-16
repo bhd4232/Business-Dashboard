@@ -4,6 +4,7 @@
         class="zz-bottom-sheet zz-company-sheet"
         x-cloak
         x-show="companyOpen"
+        x-trap="companyOpen"
         x-transition:enter="zz-sheet-enter"
         x-transition:enter-start="zz-sheet-enter-start"
         x-transition:leave="zz-sheet-leave"

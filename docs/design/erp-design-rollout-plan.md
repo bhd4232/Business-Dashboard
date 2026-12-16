@@ -570,8 +570,8 @@ Three to five pages per wave, one pull request per wave.
 | Bangla / English | Language switch |
 | Empty list | Filter with no rows |
 | One row / 100+ rows | Pagination and performance |
-| Keyboard only | Tab, Enter, Escape, focus rings |
-| 200% zoom | Browser zoom |
+| Keyboard only | Tab, Enter, Escape, focus rings; browser audit 2026-12-16 (`docs/design/keyboard-zoom-qa/`) + `KeyboardFocusTest` |
+| 200% zoom | Browser zoom; 640/720/960 CSS px sweep 2026-12-16 (`docs/design/keyboard-zoom-qa/`) |
 | Limited role | Permission test + `LimitedRoleLayoutTest`; browser audit 2026-12-15 (`docs/design/limited-role-audit/`) |
 | All Companies | Super admin |
 | Deep link with filters | Paste URL |
@@ -687,6 +687,28 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-16 — Keyboard-only and 200% zoom QA.** All 92 admin pages were
+  checked at 1440px and 390px for keyboard reachability and visible focus rings
+  (4,990 controls at 1440px, 2,498 live controls at 390px): first pass found
+  615 desktop / 570 phone controls without a visible ring plus 1,588 with only
+  a background-tint change; final sweep tested 5,013 desktop / 2,507 live phone
+  controls with 0 Tab-reachable ring-less controls. Fixed by explicit 2px
+  primary focus outlines for every `.fi-btn`, table/list `.fi-icon-btn`/actions,
+  tabs, search wrappers, selects, badge remove buttons, pagination, sidebar
+  links, dropdown items, language options and FilePond upload roots (admin +
+  shared IMS list CSS); hiding the closed phone/tablet sidebar from Tab order;
+  making the 4 drilldown stat-card widgets real keyboard buttons
+  (`role="button"`, `tabindex="0"`, Enter/Space) with modal Escape/focus
+  return; adding `x-trap` to the three bottom sheets with More level focus;
+  trapping/restoring focus in the phone search sheet; and returning dropdown
+  Escape focus to the trigger. Keyboard Enter/Escape/focus-return checks passed
+  for dashboard modal, profile menu, sidebar cluster, global search, row
+  action/filter dropdowns, Livewire list search and phone sheets/search. 200%
+  zoom (640, 720 and 960 CSS px): 92/92 pages 200, 0 page-level horizontal
+  overflow; only intentional inner scrollers (Reports matrix, Orders/Logs tabs,
+  and table cards at 960px tablet width) scroll. Tests: `KeyboardFocusTest` 4
+  (60), related run 65 (629), build; notes and 22 screenshots in
+  `docs/design/keyboard-zoom-qa/`.
 - **2026-12-15 — Limited-role admin audit (Manager / Sales Staff).** The QA
   matrix's limited-role check was run with real Manager and Sales Staff
   accounts attached to Main Company: 44 Sales Staff pages and 72 Manager pages

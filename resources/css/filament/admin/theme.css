@@ -32294,3 +32294,139 @@ a.zz-ai-tool-card:hover {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Keyboard focus rings (QA audit 2026-12-16)
+   Filament's focus rings live in Tailwind layers. The unlayered table, list,
+   tab, sidebar, select and custom-field rules above reset `box-shadow` and
+   `outline` for their resting look, which wiped the focus ring on keyboard
+   focus. These explicit outlines restore one visible ring without touching
+   the resting design. Primary buttons already lose their layered ring to the
+   unlayered `.fi-btn.fi-color-primary` rule above, so they get the outline
+   too. Custom components that already define their own :focus-visible outline
+   keep it (their selectors are more specific).
+   --------------------------------------------------------------------------- */
+.fi-btn:focus-visible,
+.fi-pagination-item-btn:focus-visible,
+.fi-pagination-previous-btn:focus-visible,
+.fi-pagination-next-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.zz-list-page .fi-icon-btn:focus-visible,
+.fi-ta-ctn .fi-icon-btn:focus-visible,
+.fi-ac-icon-btn-group:focus-visible,
+.fi-ac-icon-btn-action:focus-visible,
+.zz-ol-contact-act:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.fi-tabs-item:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-group-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+}
+
+.fi-ta-search-field .fi-input-wrp:focus-within {
+    border-color: var(--primary-500);
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+}
+
+.fi-select-input-btn:focus-visible,
+.fi-select-input-value-remove-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+}
+
+.fi-select-input-value-remove-btn:focus-visible {
+    outline-offset: 1px;
+    border-radius: 0.25rem;
+}
+
+.fi-badge-delete-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+    border-radius: 0.25rem;
+}
+
+.zz-business-overview-stat:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+/* Vouchers / Accounts / Expenses summary cards share the same drilldown
+   button behaviour. */
+.zz-voucher-summary-stat[wire\:click]:focus-visible,
+.zz-account-summary-stat[wire\:click]:focus-visible,
+.zz-expense-summary-stat[wire\:click]:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+/* Phone bottom sheets and the phone search sheet. */
+.zz-quick-row:focus-visible,
+.zz-more-row:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+}
+
+.zz-sheet-search:focus-within,
+.zz-phone-search-field:focus-within {
+    border-color: var(--primary-500);
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+}
+
+/* AI libraries: their search/select fields removed the native outline. */
+.zz-image-library-search:focus-within,
+.zz-video-library-search:focus-within,
+.zz-image-library-select:focus-within,
+.zz-video-library-select:focus-within,
+.zz-image-library-filter-field select:focus-visible,
+.zz-image-library-filter-field input:focus-visible,
+.zz-video-library-filter-field select:focus-visible,
+.zz-video-library-filter-field input:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+
+/* The closed phone/tablet sidebar is translated off-canvas; without this its
+   20 links stayed in the Tab order before the page content. */
+@media (max-width: 1023.98px) {
+    .fi-sidebar:not(.fi-sidebar-open) {
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+
+/* Dropdown list rows, menu items and language options: keep a clear ring
+   in addition to their hover/focus tint. */
+.fi-dropdown-list-item:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+    border-radius: 0.375rem;
+}
+
+.zz-desktop-language-option:focus-visible,
+.zz-language-option:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+/* FilePond's transparent file input sits in the Tab order; ring the visible
+   upload root when that input has keyboard focus. */
+.filepond--root:has(.filepond--browser:focus-visible) {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+    border-radius: 0.75rem;
+}

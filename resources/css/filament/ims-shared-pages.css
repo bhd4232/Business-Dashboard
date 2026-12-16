@@ -5311,3 +5311,72 @@
         gap: 0.375rem;
     }
 }
+
+/* Keyboard focus rings (QA audit 2026-12-16): the shared list layer above
+   clears the layered Filament ring on tabs, table actions and search fields.
+   Restore one explicit ring for keyboard users in the IMS office/portal too. */
+.fi-btn:focus-visible,
+.fi-pagination-item-btn:focus-visible,
+.fi-pagination-previous-btn:focus-visible,
+.fi-pagination-next-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.zz-list-page .fi-icon-btn:focus-visible,
+.fi-ta-ctn .fi-icon-btn:focus-visible,
+.fi-ac-icon-btn-group:focus-visible,
+.fi-ac-icon-btn-action:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.fi-tabs-item:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-group-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+}
+
+.fi-ta-search-field .fi-input-wrp:focus-within {
+    border-color: var(--primary-500);
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+}
+
+.fi-select-input-btn:focus-visible,
+.fi-select-input-value-remove-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+}
+
+.fi-badge-delete-btn:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+    border-radius: 0.25rem;
+}
+
+
+@media (max-width: 1023.98px) {
+    .fi-sidebar:not(.fi-sidebar-open) {
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+
+.fi-dropdown-list-item:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+    border-radius: 0.375rem;
+}
+
+.filepond--root:has(.filepond--browser:focus-visible) {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+    border-radius: 0.75rem;
+}
