@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.166.3] - 2026-12-16
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **IMS Android app — Warehouse company switch shows each company's logo (owner, 2026-12-15).** In the Executive Command Center's Warehouse, the company button now looks and works like the Website switch: a white card with the chosen company's logo, its name and what is running, and a soft "Change" button that opens a white list of every company, each with its own logo. The logo changes with the company you pick. It is the same logo the Website page shows, kept in the ERP (Companies → the company → Branding and Contact); a company without one shows its initials. The ⓘ in the list says where to add it.
@@ -17,7 +21,6 @@
 - Server (2026-12-15): `GET /api/v1/app/office/inventory/stock` rows send `image_url` (`CompanyMedia::filamentPublicUrl` of the product's website picture, null when none or unreadable) and `short_description` (tags taken off, at most 140 characters). `GET /api/v1/app/office/email/threads` mailboxes send `company_logo_url` (`OfficeWebsiteController::logoUrl()`). `GET /api/v1/app/office/feed` sends `companies` (id, name, `logo_url`) for the "Post as" switch. `FeedPost::formatBody()` / `bodyHtml()` escape the text first, then draw `**bold**` and `_italic_`; the investor portal's feed page uses it. Tests in `MobileAppInventoryApiTest`, `MobileAppEmailResellersApiTest`, `MobileAppOutreachApiTest`.
 - App (2026-12-15): `RemoteImage` + a sized `LogoStore` cache in `ui/components/CompanyLogo.kt`; `StockCard` redrawn in `ui/pages/InventoryScreens.kt`. `MailCompanyCard`, `MailBottomBar` / `MailBarTab` in `ui/pages/EmailInboxScreens.kt` (also used by `StaffEmailSmsScreen`, which now gets `onSetNotify`); `ComposeFab` and the company chips removed. New `ui/pages/FeedComposer.kt` replaces `WritePostDialog`; `ui/components/FeedText.kt` (`feedText`, `FeedMarkTransformation`) draws the marks in the CEO feed list and the investor feed. `CardList(bottomExtra)`. New CEO line icon `EmojiEmotions` (Hugeicons `Smile`). DTOs `StockRow.imageUrl` / `shortDescription`, `MailboxOption.companyLogoUrl`, `FeedList.companies` / `FeedCompany`. Unit tests `FeedTextTest`, `ApiJsonPictureLogoTest`.
 - CI (2026-12-16): `.github/workflows/deploy.yml` could not be read by GitHub since `f008445e` (its `concurrency` line was a one-line YAML map holding `${{ … }}`, whose braces end the map), so no CI run, release cut or APK build started on `main`. The same setting is now written as a normal block (`group: ci-${{ github.ref }}`, `cancel-in-progress: true`).
-
 ## [2.166.2] - 2026-12-15
 
 **Release type:** Patch/Fix Update
