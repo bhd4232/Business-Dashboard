@@ -4,6 +4,10 @@
 
 - **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
 
+## [2.168.0] - 2026-12-16
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
@@ -15,7 +19,6 @@
 - New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
 - Fitted to the shared-code layout from `main` (2026-12-16): the updater stays in the Android module (`app/`, `com.zamzamint.ims.Updater`), reads `com.zamzamint.ims.android.BuildConfig` / `R`, and is started from the new `MainActivity` before `AppRoot()`.
 - The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
-
 ## [2.167.2] - 2026-12-16
 
 **Release type:** Patch/Fix Update
