@@ -114,7 +114,7 @@ class ImsWebAppReleaseTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('status', ImsWebRelease::STATUS_LIVE)
             ->assertJsonPath('version', 'abc123')
-            ->assertJsonPath('files', 7);
+            ->assertJsonPath('files', 11);
 
         $release = ImsWebRelease::query()->sole();
         $this->assertTrue($release->isLive());
