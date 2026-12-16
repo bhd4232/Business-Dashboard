@@ -14,7 +14,9 @@
 - **To switch it on:** Storefront Settings → the Blade row (offer.zamzamint.com) → Theme → **Market Hub** → Save. Every reseller store follows the company's Blade theme.
 - **Verification (colour part):** with PHP 8.4, `LogoPaletteTest` 12, `MyStoreColourTest` 13, `StorefrontLogoColoursActionTest` 6, `--filter=Reseller` 668, TranslationParity / InfoTip / MigrationIdentifierLength / MultiCompanyIsolation all pass. A full run had 8 failures outside these files. 7 of them (backup tests and one Next.js form test) pass when run alone; they collided with another test run going on at the same time. `OrderVariationsTest` (order-card picture) also fails alone; the picture tool seems to be missing in this container. The swatches have not been checked by eye in a browser yet.
 
-Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `main`; waiting for the owner's approval to merge).
+- **Merge with `main` (owner approved 2026-12-16):** `origin/main` (36 commits, mostly IMS app work) merged into the branch with a normal merge commit. Only `lang/en.json` / `lang/bn.json` conflicted, and both sides' keys were kept. After the merge: `npm run build` passes, and the full `php artisan test` has 6105 passed, 7 skipped and 1 failed (the same `OrderVariationsTest` PNG test, no Pango in this container).
+
+Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0`, then fast-forwarded to `main` (owner approved 2026-12-16).
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
