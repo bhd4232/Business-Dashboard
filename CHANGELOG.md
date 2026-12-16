@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.168.1] - 2026-12-16
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
-
 ## [2.168.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
