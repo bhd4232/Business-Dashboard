@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-16 — CI: `deploy.yml` fixed so GitHub can read it again; branch merged and pushed to `main` (owner approval)
+
+- **Reason:** the owner said "push to `main` now". Before pushing, the branch's checks showed `.github/workflows/deploy.yml` failing with no jobs: since `f008445e` (2026-12-15, "ci: paths-ignore, concurrency, 1-day APK retention in deploy.yml [skip ci]") its line `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` was not valid YAML (the `{ }` of `${{ … }}` end the one-line map), so GitHub could not start the CI workflow (tests, release cut, Android build) on any push to `main`.
+- **Changed:** `.github/workflows/deploy.yml` — the same `concurrency` setting written as a block. Nothing else in that commit's work changed (paths-ignore, 1-day APK retention kept).
+- **Merge:** `origin/main` (4 CI-only commits) merged into `claude/brave-sagan-4pwsuc` with no conflicts.
+- **Verification:** every workflow file parses (`python3 -c "import yaml; yaml.safe_load(...)"`). After the merge: `npm run build` OK; full `php artisan test` 6041 passed, 7 skipped, 1 failed (`OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only Imagick/Pango failure). Branch checks: MySQL migrations and Android (IMS App) green.
+
+Commit status: committed on `claude/brave-sagan-4pwsuc` and pushed to `main` (fast-forward) with the owner's approval.
+
 ## 2026-12-15 — IMS app: Stock pictures from the website, e-mail company switch + alerts + Gmail bar, Facebook-style Feed writer (owner, Bangla)
 
 - **Reason:** the owner (Bangla, with a product-card picture), for the Executive Command Center: (1) Feed — a "+" at the bottom and a very easy Facebook-like post writer (pictures, emoji, rich text, choice of company); (2) Stock — every product like the picture, with the product's picture from the website (none when there is none); (3) E-mail (and Staff e-mail) — a Gmail-like bar inside the page with Compose in the middle, the company's logo on top with a good switch for the four companies, and a notification on/off toggle. "Do not push to `main` until I say."

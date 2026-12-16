@@ -9,7 +9,9 @@ on:
       - '**/*.md'
       - 'ims-app/**'
   workflow_dispatch:
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 # Runs on GitHub-hosted runners (ubuntu-latest) since 2026-12-09 (owner decision: the self-hosted runner was killed by the
 # out-of-memory killer and left runs queued). Every job starts on a clean machine, so nothing is kept between runs: build-android
