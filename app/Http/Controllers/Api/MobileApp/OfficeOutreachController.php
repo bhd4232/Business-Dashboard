@@ -142,12 +142,11 @@ class OfficeOutreachController extends OfficeRecordsController
         usort($items, fn (array $a, array $b): int => [(string) $b['posted_on'], $b['id']] <=> [(string) $a['posted_on'], $a['id']]);
 
         // The companies a post can go to, with their logos, for the app's "Post as" switch (owner 2026-12-15).
-        // An investor reads only the feed of a company where they hold an account and IMS is live
-        // (InvestorFeedController::feedEntries), so only those companies are offered, with how many
-        // investors will see the post, the one with the most investors first: the app picks it by
-        // default. Before this, the first company by id was picked and a post could reach nobody.
+        // An investor reads only the feed of a company where they hold an account
+        // (InvestorFeedController::feedEntries), so each company says how many investors will see
+        // the post, and the one with the most investors comes first: the app picks it by default.
+        // Before this (owner 2026-12-16) the list was by name and a post could go where nobody reads it.
         $companies = $this->companies->for($user)
-            ->filter(fn (Company $company): bool => $company->imsIsLive())
             ->map(fn (Company $company): array => [
                 'id' => (int) $company->getKey(),
                 'name' => (string) $company->name,
@@ -171,11 +170,6 @@ class OfficeOutreachController extends OfficeRecordsController
     public function feedCreate(Request $request, int $company): JsonResponse
     {
         return $this->inCompany($request, $company, 'ims.feed.write', function (Company $company) use ($request): JsonResponse {
-            // Investors read the feed only where IMS is live: a post anywhere else would reach nobody.
-            if (! $company->imsIsLive()) {
-                return $this->refusedWith(__('Investors cannot see this company\'s feed: its investor portal is off. Choose another company.'));
-            }
-
             $body = trim((string) $request->input('body', ''));
             $title = trim((string) $request->input('title', ''));
             $link = trim((string) $request->input('link_url', ''));
