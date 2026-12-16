@@ -16,7 +16,6 @@
 
 ### Fixed
 
-- **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
 - **A reseller store's thank-you page now stays in the reseller's store.** After an order at `/store/{slug}/checkout`, the buyer used to land on the company's shared `/checkout/success/…` page, with the company's look, name and WhatsApp group card. The page now opens at `/store/{slug}/checkout/success/…` in the reseller's own look. It is still a signed link (a guessed link without a valid signature shows 404). A payment gateway's return still lands on the shared page.
 
 ### Technical Notes
@@ -28,6 +27,13 @@
 - `App\Support\LogoPalette` (GD; SVG through Imagick, or by reading its hex colours): drops transparent, near-white, near-black and grey pixels, buckets the colours, merges close ones and darkens the chosen one until white text reaches 4.5:1. Migration `2026_12_16_100000_add_reseller_colour_mode_to_customers` adds `customers.reseller_color_mode` and `customers.reseller_logo_palette` (json). The colour the store uses is still `customers.reseller_brand_color`, so the storefront layout is unchanged. A row with a colour and no mode counts as Own colour. New `Schemas/LogoColoursAction` on the Storefront Settings form.
 - Storefront redesign (owner request 2026-12-16): plan documents in `docs/storefront-redesign/` (`DESIGN.md` look, colours and the data source of every section; `ARCHITECTURE.md` theme and colour-mechanism layout; `PLAN.md` steps and progress) and the owner's reference design `reference/home-design.jpg`. No code changed yet.
 
+## [2.168.1] - 2026-12-16
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
 ## [2.168.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
