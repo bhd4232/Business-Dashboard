@@ -5,5 +5,3 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep class com.zamzamint.ims.data.**$$serializer { *; }
-# Retrofit interfaces
--keep,allowobfuscation interface com.zamzamint.ims.data.ImsApi

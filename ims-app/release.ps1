@@ -5,7 +5,9 @@
 # Needs: release.env next to this script (copy release.env.example), gh logged in (gh auth status).
 # Release tags are plain integers (2, 3, 4 ...) and equal the APK's versionCode.
 
-$ErrorActionPreference = 'Stop'
+# Not 'Stop': Windows PowerShell 5.1 then treats any stderr line of gh / gradlew (progress, warnings,
+# "release not found" before the first release) as a fatal error. Every step checks its exit code instead.
+$ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
 
 # 1. Load KEY=VALUE lines from release.env into this process's environment. Values are never printed.

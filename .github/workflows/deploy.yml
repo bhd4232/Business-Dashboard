@@ -4,7 +4,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'ims-app/**'
   workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 # Runs on GitHub-hosted runners (ubuntu-latest) since 2026-12-09 (owner decision: the self-hosted runner was killed by the
 # out-of-memory killer and left runs queued). Every job starts on a clean machine, so nothing is kept between runs: build-android
@@ -251,13 +258,15 @@ jobs:
         with:
           name: business-dashboard-debug-apk
           path: android/app/build/outputs/apk/erp/debug/app-erp-debug.apk
-          retention-days: 3
+          retention-days: 1
 
       # The ERP keeps every build, so the Android app can update itself from it (owner request 2026-11-16, docs/android-app-update.md):
       # each build is stored there as a draft, and a super admin publishes one on Settings -> App releases. Needs the secret
       # ERP_APK_UPLOAD_TOKEN (made on that page); without it this step does nothing. A failed upload never fails the job.
       - name: Hand the APK to the ERP
         continue-on-error: true
+        # Only builds of main reach the ERP; a run started by hand on another branch only builds and tests.
+        if: github.ref == 'refs/heads/main'
         env:
           ERP_APK_UPLOAD_TOKEN: ${{ secrets.ERP_APK_UPLOAD_TOKEN }}
         run: |

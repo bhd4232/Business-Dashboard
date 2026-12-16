@@ -222,6 +222,7 @@ class OfficeWarehouseController extends Controller
             $companyCards[] = [
                 'id' => $companyId,
                 'name' => (string) $company->name,
+                'logo_url' => OfficeWebsiteController::logoUrl($company),
                 'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
                 'in_transit_count' => $cInTransit,
                 'draft_count' => $cDraft,
@@ -356,6 +357,7 @@ class OfficeWarehouseController extends Controller
             $companySummaries[] = [
                 'id' => $companyId,
                 'name' => (string) $company->name,
+                'logo_url' => OfficeWebsiteController::logoUrl($company),
                 'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
                 'in_transit_count' => $cInTransit,
                 'draft_count' => $cDraft,
@@ -872,6 +874,7 @@ class OfficeWarehouseController extends Controller
             $companySummaries[] = [
                 'id' => $companyId,
                 'name' => (string) $company->name,
+                'logo_url' => OfficeWebsiteController::logoUrl($company),
                 'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
                 'in_transit_count' => 0,
                 'draft_count' => 0,

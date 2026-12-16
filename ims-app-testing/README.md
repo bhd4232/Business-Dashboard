@@ -26,6 +26,7 @@ The tests are done by an outside agent (Gemini). Claude only fixes what the test
 | `02-INVESTOR-PORTAL.md` | Test 2 — the investor portal |
 | `03-STAFF-PORTAL.md` | Test 3 — the staff portal |
 | `04-MANAGER-PORTAL.md` | Test 4 — the Manager portal (the web Trade Portal in the app) |
+| `05-RELEASE-CHECK-2026-12-16.md` | Test 5 — release check after the 2026-12-16 fine-tune (real accounts, bugs only) |
 | `PROMPTS.md` | The short prompts to paste into Gemini (and to Claude for fixing) |
 | `reports/` | Full reports, one per test run. `REPORT-TEMPLATE.md` shows the shape |
 | `fixes/open/` | Problems waiting to be fixed, one file each. `fixes/FIX-TEMPLATE.md` shows the shape |

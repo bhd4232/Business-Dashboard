@@ -57,11 +57,10 @@ class InvestorFeedController extends Controller
                     ->pluck('post_id')
                     ->flip();
 
-                $feed = app(FeedService::class);
+                // Opening the feed marks its posts seen (as the web page does), in one batch.
+                app(FeedService::class)->seenMany($records, $account);
 
                 foreach ($records as $post) {
-                    $feed->seen($post, $account);
-
                     $posts->push([
                         'company_id' => (int) $company->getKey(),
                         'company' => $name,

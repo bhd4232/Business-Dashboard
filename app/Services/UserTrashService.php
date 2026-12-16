@@ -57,6 +57,8 @@ class UserTrashService
         'fund_transfers' => ['approved_by', 'requested_by'],
         'generated_images' => ['reviewed_by', 'user_id'],
         'generated_videos' => ['reviewed_by', 'user_id'],
+        // Who made an iPhone web app build live (owner 2026-12-16), like android_releases.
+        'ims_web_releases' => ['published_by'],
         'investment_documents' => ['uploaded_by'],
         'investments' => ['confirmed_by', 'received_by'],
         'investor_bank_accounts' => ['approved_by'],

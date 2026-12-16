@@ -10,6 +10,7 @@ use App\Ims\Transparency\ProjectUpdateService;
 use App\Models\Company;
 use App\Models\FeedPost;
 use App\Models\InvestmentProject;
+use App\Models\Investor;
 use App\Models\InvestorInvite;
 use App\Models\ProjectUpdate;
 use Illuminate\Http\JsonResponse;
@@ -140,9 +141,25 @@ class OfficeOutreachController extends OfficeRecordsController
 
         usort($items, fn (array $a, array $b): int => [(string) $b['posted_on'], $b['id']] <=> [(string) $a['posted_on'], $a['id']]);
 
+        // The companies a post can go to, with their logos, for the app's "Post as" switch (owner 2026-12-15).
+        // An investor reads only the feed of a company where they hold an account
+        // (InvestorFeedController::feedEntries), so each company says how many investors will see
+        // the post, and the one with the most investors comes first: the app picks it by default.
+        // Before this (owner 2026-12-16) the list was by name and a post could go where nobody reads it.
+        $companies = $this->companies->for($user)
+            ->map(fn (Company $company): array => [
+                'id' => (int) $company->getKey(),
+                'name' => (string) $company->name,
+                'logo_url' => OfficeWebsiteController::logoUrl($company),
+                'investors' => $this->feedAudience($company),
+            ])
+            ->sortBy([['investors', 'desc'], ['id', 'asc']])
+            ->values()->all();
+
         return response()->json([
             'ok' => true,
             'can_write' => $user->hasPermission('ims.feed.write'),
+            'companies' => $companies,
             'items' => $items,
             'kinds' => collect(FeedPost::KINDS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
             'max_images' => FeedPost::MAX_IMAGES,
@@ -191,6 +208,12 @@ class OfficeOutreachController extends OfficeRecordsController
 
             return $this->decide(fn () => app(FeedService::class)->post($company, $data, $images, $this->user($request)), __('Posted'));
         });
+    }
+
+    /** How many investors read this company's feed: the ones FeedService::post() notifies (an investor with a portal account). */
+    private function feedAudience(Company $company): int
+    {
+        return (int) $this->context->within($company, fn (): int => Investor::query()->whereHas('portalAccount')->count());
     }
 
     // ---- O18 Investor invites ------------------------------------------

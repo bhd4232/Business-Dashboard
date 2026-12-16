@@ -229,6 +229,30 @@ class MobileAppInventoryApiTest extends TestCase
         $this->getJson("/api/v1/app/office/inventory/stock?company_id={$other->id}", $this->bearer($token))->assertNotFound();
     }
 
+    public function test_stock_rows_carry_the_website_picture_and_short_text(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'inventory_staff'));
+
+        app(CompanyContext::class)->within($company, function () use ($company): void {
+            $base = ['company_id' => $company->id, 'cost_price' => 10, 'price' => 20, 'sale_price' => 20, 'stock' => 5, 'unit' => 'pcs',
+                'reorder_level' => 0, 'vat_rate' => 0, 'status' => Product::STATUS_AVAILABLE, 'is_active' => true];
+            Product::query()->create([...$base, 'name' => 'A Prayer Mat', 'sku' => 'MAT1', 'image' => 'products/prayer-mat.jpg', 'short_description' => '<p>Soft   <b>velvet</b> mat</p>']);
+            Product::query()->create([...$base, 'name' => 'B Tasbih', 'sku' => 'TAS1']);
+        });
+
+        $items = $this->getJson('/api/v1/app/office/inventory/stock', $this->bearer($token))->assertOk()->json('items');
+        $mat = collect($items)->firstWhere('name', 'A Prayer Mat');
+        $tasbih = collect($items)->firstWhere('name', 'B Tasbih');
+
+        $this->assertStringEndsWith('prayer-mat.jpg', (string) $mat['image_url']);
+        $this->assertStringStartsWith('http', (string) $mat['image_url']);
+        $this->assertSame('Soft velvet mat', $mat['short_description']);
+        // No website picture: no picture on the card.
+        $this->assertNull($tasbih['image_url']);
+        $this->assertNull($tasbih['short_description']);
+    }
+
     private function company(string $name): Company
     {
         return Company::query()->create([

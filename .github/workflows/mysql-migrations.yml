@@ -9,7 +9,17 @@ name: MySQL migrations
 
 on:
   push:
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   pull_request:
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   workflow_dispatch:
 
 # Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09; MySQL is a Docker service container, which the hosted

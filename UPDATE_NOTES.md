@@ -23,11 +23,172 @@ Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `ma
 - **Files:** `ims-app/app/build.gradle.kts`, `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt` (new), `MainActivity.kt` (starts the check in release builds, inside `runCatching`), `AndroidManifest.xml` (`REQUEST_INSTALL_PACKAGES`; `INTERNET` was already there), `res/xml/file_paths.xml`, `res/values{,-bn}/strings.xml`, `ims-app/release.ps1`, `ims-app/release.env.example`, `.gitignore` + `ims-app/.gitignore` (`release.env`, `*.jks`).
 - **Choices:** the existing FileProvider (`<applicationId>.files`) is reused for the APK instead of a second one at `.provider` (two providers of the same class cannot sit in one manifest). The updater runs only in release builds (a debug-signed app cannot install a release-signed APK). `release.ps1` lives in `ims-app/`, next to `gradlew.bat`.
 - **Releases repository:** the ERP repository is private, so phones could not read its releases. The owner approved a separate public repository for the APKs only: `bhd4232/zamzam-one-releases` (created 2026-12-15 with a README; the ERP code is not in it). It is the default in `build.gradle.kts` and `release.ps1`.
-- **Open:** no release keystore exists yet.
-- **Verification:** `gradlew assembleDebug` and `compileReleaseKotlin` pass; `release.ps1` parses. Not run: a real release (no keystore), not checked on a phone. No PHP code changed, so `php artisan test` was not run.
+- **Keystore and first release (2026-12-16, owner asked Claude to do it):** keystore made on the owner's PC at `%USERPROFILE%\keys\zamzam-release.jks` (PKCS12, alias `zamzam`, `CN=ZamZam International`, SHA-256 `27942a4b…6757`); random passwords written only into the git-ignored `ims-app/release.env`, never shown. Release **2** published: https://github.com/bhd4232/zamzam-one-releases/releases/tag/2 (APK versionCode 2, signed with that key, downloadable without sign-in).
+- **Fix:** `release.ps1` no longer uses `$ErrorActionPreference = 'Stop'`: Windows PowerShell 5.1 turned gh's "release not found" (always printed before the first release) into a fatal error.
+- **Not in this build:** `google-services.json` is not on this PC, so release 2 has no push notifications.
+- **Verification:** `gradlew assembleDebug` and `compileReleaseKotlin` pass; `release.ps1` ran end to end (release 2); the public API answers `tag_name` 2 with the APK, the download answers 200, `apksigner` shows the ZamZam key. Not checked on a phone. No PHP code changed, so `php artisan test` was not run.
 - **Needs Bangla review:** `update_download_title`.
 
-Commit status: committed and pushed on `feature/ims-app-self-update` (not on `main`).
+- **Merge with `main` (2026-12-16, owner: "merge করো"):** `origin/main` (28 commits, incl. the move of all app code into `ims-app/shared/` for the iPhone web app) merged into the branch with a normal merge. Conflicts resolved by hand, both sides kept: `app/build.gradle.kts` (server address now in `:shared`; env signing, `VERSION_CODE` and `UPDATE_REPO` stay), `app/.../MainActivity.kt` (main's new activity; the updater call added before `AppRoot()`, using `com.zamzamint.ims.android.BuildConfig.DEBUG`), `app/src/main/res/values{,-bn}/strings.xml` (main's shell-only strings + `update_download_title`), `Updater.kt` now imports `com.zamzamint.ims.android.BuildConfig` / `R`; `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md` keep every entry. Not related: the ERP's own update system (`docs/android-app-update.md`) is for the other app (`android/`, `com.zamzamint.erp`).
+- **Checks after the merge:** `assembleDebug`, `compileReleaseKotlin`, `:shared:testAndroidHostTest` (66 tests, 0 failures) pass; again after merging main's CEO-035 start-crash fix (3 more commits, Kotlin and notes only). `npm run build` passes. Full `php artisan test` (PHP 8.4.28, Windows): 6035 passed, 7 skipped, 17 failed, all caused by this PC, none by the merge (the merged tree has no PHP change against `main`): 10 backup tests (no `mysql` / `mysqldump` client here, Windows refuses `symlink()`, Windows `openssl` CLI), 5 `SesTrackingTest` (`openssl_csr_sign()` has no OpenSSL config on this PHP), `OrderSummaryCardPdfTest` + `OrderVariationsTest` (no Imagick here; `composer install` needed `--ignore-platform-req=ext-imagick`). CI (Linux, Docker image with these tools) runs them.
+
+Commit status: committed on `feature/ims-app-self-update`, merged with `main` and pushed to `main` with the owner's approval (2026-12-16: "এটুকুই push করো").
+
+## 2026-12-16 — IMS Android app crashed at start (CEO-035, release-check report)
+
+- **Reason:** the local test agent's release check (`ims-app-testing/reports/2026-12-16-release-check.md`) found that the APK built from `main` (`ac610bc8`) closed at once ("ZamZam One keeps stopping"), before sign-in; checks A–F could not run. Owner: "check".
+- **Cause:** Compose Multiplatform's resource class was named `R`. Android's library packaging drops every `R` / `R$*` class from the runtime jar, so `com.zamzamint.ims.R$string` compiled but was not in the APK. It came in with the multiplatform move (151611eb, 2026-12-15); CI did not catch it because it only compiles, runs host unit tests and builds, and nothing launched the app.
+- **Changed:** `ims-app/shared/build.gradle.kts` (`nameOfResClass = "Res"`), 63 shared `.kt` files (`import com.zamzamint.ims.Res as R`; `com.zamzamint.ims.R.` → `Res.`), `.github/workflows/ims-app.yml` (APK must hold `Res$string`), `CHANGELOG.md`, test report merged and `CEO-035` moved to `ims-app-testing/fixes/done/` with fix notes, `PROJECT_GUIDE.md`.
+- **Verification:** `:app:assembleDebug` built in the cloud session (Android SDK installed here); the APK's dex holds `Lcom/zamzamint/ims/Res$string;` and no `Lcom/zamzamint/ims/R` reference; `:shared:testAndroidHostTest` and `:shared:webAppDevelopment` pass. No phone or emulator here (no KVM): the phone re-check (`05-RELEASE-CHECK-2026-12-16.md`) is still needed.
+
+Commit status: committed and pushed on `claude/great-brown-hlvafu` (not on `main`; waiting for the owner's approval).
+
+## 2026-12-16 — IMS app fine-tune: one-press Back, Feed reaches investors, blog post lost, duplicate website questions, lighter app, security check (owner, Bangla)
+
+- **Reason:** the owner (Bangla): (1) find security bugs; (2) make the app lightweight — no double work or repeated API calls, but keep the animations; (3) the phone's Back needed two presses ("loads once and stays"); (4) a CEO Feed post did not show in the investor portal, and a blog post published from Website showed neither on the website nor in its list; (5) remove duplicates such as the blog form asking "which website?" after the website was already picked. Then, with the owner's approval, put it on `main` and leave a test kit for a local agent with the phone on ADB.
+- **Branch:** `claude/great-brown-hlvafu`.
+- **Causes found:**
+  - Back: with a field or card focused, Compose turns the Back key into "move focus out" and swallows it, so only the second press reached the page stack.
+  - Feed: an investor reads only the feed of a company where they hold an account; "Create post" defaulted to the first company of the person's list (sorted by name), which may have no investors.
+  - Blog: "Add" opened the form with no website, so the form asked again (chips of every company); a post saved to another company was missing from the picked website's list, and a draft (no publish date) sorted after the 100-item limit.
+  - Same double question in New product (which also defaulted silently to the first company), Website settings and New sheet.
+  - Lightweight: most search lists called the server on every letter; content kinds and categories were fetched again on every list/form; pictures shown in many rows downloaded once per row and were kept for ever in the app's files; the feed marked each post seen with two queries.
+  - Security: KYC ID/selfie copies and post photos stayed in the app's cache after sending and after sign-out.
+- **Changed (server):** `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` (Post-as list: each company with `investors`, most first), `OfficeWebsiteContentController.php` (`savedMessage()` for drafts), `app/Support/WebsiteContent/WebsiteContentTypes.php` (blog order `id desc`), `app/Ims/Feed/FeedService.php` (`seenMany()`), `InvestorFeedController.php` and `app/Filament/Ims/Portal/Pages/Feed.php` use it; `lang/en.json` + `lang/bn.json` (1 key); test `MobileAppOutreachApiTest::test_post_as_puts_the_company_whose_investors_read_the_feed_first`.
+- **Changed (app; first written in `ims-app/app/src/main/java/…`, then carried into `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/` by the merge with `main`'s multiplatform move — the nav host is now `ImsApp.kt`, the Back key and the old-folder clean-up stay in `app/…/MainActivity.kt`, the picture cache in `shared/src/androidMain/…/platform/Ui.android.kt`, photo clean-up `forgetPhotoCopies()` / `clearDownloadedFiles()` in `platform/Platform*.kt`, strings in `shared/src/commonMain/composeResources/values*/strings.xml`):** `MainActivity.kt` (`dispatchKeyEvent` Back, `productCreateRoute`, website company passed to blog Add / New product / New sheet, old picture folder removed), `ui/home/HomeScreens.kt` (`Loadable` typing pause), `data/Repository.kt` (`cached(ttlMs)`, 5-minute reference data, photos removed on sign-out), `ui/components/CompanyLogo.kt` (one download per picture, `cacheDir`), `ui/pages/FeedComposer.kt` + `OutreachScreens.kt` + `data/Api.kt` (`FeedCompany.investors`), `ui/pages/WebsiteWorkScreens.kt` (no second picker, Latest group, Draft pill), `ui/pages/ProductsScreens.kt` (`fixedCompany`), `ui/pages/InvestorKycScreens.kt` (KYC copies deleted after sending). Strings (EN + BN): `feed_audience`, `feed_no_company`, `web_draft_badge`, `web_blog_latest`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `PROJECT_GUIDE.md`, test kit `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` + `PROMPTS.md` + `README.md`.
+- **Verification:**
+  - Android CI (`IMS App` workflow: compile, unit tests, assemble) passed on the branch before the merge (run 49750113913, commit 72f1d60c); after the merge with `main` the same workflow passed again (run 49751956900, commit acaf340b: unit tests, Android debug APK and the iPhone web build, which proves the shared code uses no Android-only API); `MySQL migrations` passed too (run 49751956917).
+  - PHP: the full `php artisan test` suite passed in GitHub (`deploy.yml` started by hand on this branch, run 49754134059: tests + POS build green; release and upload steps run only on `main`, so they were skipped). It could not run inside this cloud session (the lock needs PHP 8.4, the container has 8.3).
+  - Phone check: `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` (a local agent with the phone on ADB).
+- **Needs Bangla review:** `feed_audience` (যত জন বিনিয়োগকারী দেখবেন), `web_draft_badge` (খসড়া · ওয়েবসাইটে নেই), the draft message in `lang/bn.json`.
+
+Commit status: committed and pushed on `claude/great-brown-hlvafu` (not on `main`; waiting for the owner's approval).
+
+## 2026-12-16 — IMS app for iPhone served from the ERP at `/zamzam-one/` (Phase 4)
+
+- **Reason:** owner: "হ্যাঁ, Phase 4 শুরু করো" — after the proposal to serve the web app from the ERP like the APK releases. Then: "তাড়াতাড়ি শেষ করো।"
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - Server: migration `2026_12_16_100000_create_ims_web_releases_table`, `app/Models/ImsWebRelease.php`, `app/Services/ImsWebReleaseService.php` (zip checks, unpack, gzip copies, live / kept, keeps 5 earlier builds), `app/Http/Controllers/Api/ImsWebReleaseUploadController.php` (`POST /api/ims-web-releases`, token = `AndroidReleaseUploadToken`), `app/Http/Controllers/ImsWebAppController.php` + `routes/ims-web.php` (loaded in `bootstrap/app.php` outside the `web` group), `config/ims.php` `web_app_hosts` (`IMS_WEB_APP_HOSTS`).
+  - Admin: Settings → **iPhone app releases** (`app/Filament/Resources/ImsWebReleases/`, super admin only, "Make live", no delete). Texts in `lang/en.json` + `lang/bn.json`.
+  - CI: `release-ims-web` job in `.github/workflows/ims-app.yml` (main pushes that change `ims-app/`, after the app's own tests; `webAppProduction -PimsSampleMode=false`, zip, upload with `ERP_APK_UPLOAD_TOKEN`; a failed upload does not fail the run). Not in `deploy.yml`, which skips pushes that only change `ims-app/`. `deploy.yml`'s APK upload now runs on `main` only, so a run started by hand on a branch only builds and tests.
+  - Docs: `docs/mobile-app/WEB-IPHONE-PLAN.md` §5b + progress, `docs/mobile-app/CONTEXT.md` decision, `docs/android-app-update.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md`, `CHANGELOG.md`.
+- **Verification:** every new / changed PHP file passes `php -l` on PHP 8.4.28 (built in Docker from the official PHP 8.4 source, with the production extensions); lang files parse; `deploy.yml` parses. The production web build zips to 8.1 MB (under the 12 MB upload limit).
+- **Merge with `main` (owner: "main-এ merge করে deploy করো"):** `origin/main` merged into the branch (merge commit). main's IMS app work (Feed "Create post" page, NID / nominee picture upload, stock pictures, e-mail company switch, investor Feed tab) was written in the old `app/` folder; it is now in `shared/` and works on Android and the web: `FeedComposer` uses the platform camera / gallery / thumbnail, `rememberImagePicker` and `fullScreenDialog` added to the platform layer, `LogoStore` / `loadLogo` take main's picture size, main's 22 new strings moved into `shared/src/commonMain/composeResources` (en + bn), main's 2 new test files run in `androidHostTest`. After the merge: `:app:assembleDebug`, `:shared:compileKotlinWasmJs`, `:shared:webAppDevelopment` build; `:shared:testAndroidHostTest` 66 tests, 0 failures; web app opened in Chromium (sample CEO → More).
+- **CI on the branch (repository made public by the owner so Actions run):** MySQL migrations green; IMS app CI green; `php artisan test` first run: 6051 passed, 5 failed — all new: `/zamzam-one/` answered 301 to itself (Laravel matches a route with or without the trailing slash, so the separate redirect route caught it; now one route and the controller redirects only when the raw address has no "/"), and `ims_web_releases.published_by` was missing from `UserTrashService::RECORD_COLUMNS` (added, like `android_releases`). Second run: 4 still failed — Laravel's test client trims a trailing "/" from every address, so the tests never sent `/zamzam-one/`; and `redirect()->to('/zamzam-one/')` also drops the "/" (it would have pointed back to itself on the live site). Now the redirect is built by hand (`Location: /zamzam-one/`) and the test sends the address exactly as a browser does and checks the Location. Final run: see the commit status line.
+- **Not run:** `php artisan test` (including the new `tests/Feature/ImsWebAppReleaseTest.php`): Composer cannot download the PHP packages in this session (GitHub zipballs of other repositories are blocked), so there is no `vendor/`. The suite runs in the `tests` job before `main` deploys; run it (or `php artisan test --filter=ImsWebApp`) before merging. Not checked on a real iPhone.
+- **Needs Bangla review:** the new "iPhone app releases" page texts and the web build error messages in `lang/bn.json`.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
+## 2026-12-15 (c) — IMS web app for iPhone: browser back like Android (scheduled run)
+
+- **Reason:** the owner's scheduled resume (22:30 Asia/Dhaka) to keep fine-tuning per `docs/mobile-app/WEB-IPHONE-PLAN.md` Phase 3.
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - `platform/Ui.kt` expect `BindBrowserBack(nav)` (Android: nothing; Android has its own back), called once in `ImsApp.kt` after the nav controller is made.
+  - `wasmJsMain/.../platform/Ui.wasm.kt`: Compose's `bindToBrowserNavigation` was tried first and dropped — it moves by address, so back from Home went to the sign-in route while signed in. Instead: while the app has somewhere to go back to (an open `PlatformBackHandler` — full-screen viewer, e-mail drawer — or a previous page), one guard history entry is kept; the browser's back pops it, the newest enabled `PlatformBackHandler` runs, else the nav stack pops one page (Android's rule). On the first page with nothing open there is no guard, so back leaves the app, as on Android.
+  - `index.html`: an address hash left by the earlier attempt (`#login` …) is cleared at start.
+- **Verification:** `:shared:webAppDevelopment`, `:app:compileDebugKotlin` and `:shared:testAndroidHostTest` pass. Chromium at 393×852: sample CEO → More → browser back → CEO Home (screenshot checked); back again leaves the page instead of opening sign-in.
+- **Not built (needs the owner):** Phase 4, serving `/zamzam-one/` from the ERP. Proposal in the plan's progress log. Server PHP cannot be tested in this session (PHP 8.3 here; the project needs 8.4), so no untested server code was written.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
+## 2026-12-15 (b) — IMS web app for iPhone: fine-tuning (owner, Bangla)
+
+- **Reason:** the owner: "fine-tune it further"; address for now = the ERP's domain with a path like `/android-app` ("or this type"), to be moved to another domain later. Chosen: **`/zamzam-one/`**, because `/android-app/download/…` already serves the old ERP app's APK. The web app uses only relative addresses and calls the API on the same origin, so it works under any path. The owner also asked to resume by schedule at 10:30 (set: 2026-12-15 22:30 Asia/Dhaka).
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - Service worker `shared/src/wasmJsMain/web/sw.js`; the webApp build writes the file list and a fingerprint of all files into `sw.js` and `version.txt`, so every change is a new version. App files come from the saved copy, the page from the network first; the ERP API (`/api/…`) is outside its folder. Registered by `index.html` after the first page is drawn.
+  - `ui/components/InstallHint.kt` ("Add to Home Screen" card, iPhone / iPad Safari only, `installHintWanted()` expect; closed state kept in `Prefs` `web_app`), strings `install_hint_*` (en + bn).
+  - `platform/ReadyFile.kt` + `ui/components/ReadyFileHost.kt`: when Safari blocks share (`NotAllowedError`) or a new tab after a download, a "<file> is ready — Share / Open" pill; its tap runs the share / open inside the tap. Strings `file_ready*` (en + bn).
+  - `META-INF` no longer copied into the web folder.
+  - Safe areas: `wasmJsMain/.../platform/SafeArea.kt` reads CSS `env(safe-area-inset-*)` and provides it as Compose window insets (`LocalPlatformWindowInsets`, internal Compose API: status bar = top, navigation bar = bottom), so the root `Scaffold` and every `statusBarsPadding` / `navigationBarsPadding` behave as on Android; `index.html` uses `viewport-fit=cover` with the white (`default`) iOS status bar. Checked with simulated insets (34 px home bar; also 59 px top): CEO floating bar and investor bar sit above the home bar.
+- **Verification:** `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. Chromium with an iPhone Safari user agent at 393×852: the install card shows; second open is served by the service worker (21 files) and is ready in about 1.2 s. Typing into the sign-in fields and the sign-in request (Ktor POST) work; the error message shows.
+- **Needs Bangla review:** `install_hint_*`, `file_ready*`.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
+## 2026-12-15 — IMS app (ZamZam One) on iPhone as a web app: shared Android + web code (phase 1)
+
+- **Reason:** the owner (Bangla): iPhone users should install **the actual Android app** from Safari / Chrome ("Add to Home Screen"); the old web panels do not count. No rewrite, pixel-perfect icons and proportions, one update for both, smooth on the latest iPhones, light animations welcome. Plan and progress: `docs/mobile-app/WEB-IPHONE-PLAN.md`; decision in `docs/mobile-app/CONTEXT.md`.
+- **Branch:** `claude/epic-ride-jtp6jm` (the session's branch).
+- **What changed (app, `ims-app/`):**
+  - New Kotlin Multiplatform module `shared/` (Android + Kotlin/Wasm). All app code moved from `app/src/main/java` to `shared/src/commonMain/kotlin` (same packages); strings, illustrations and fonts moved to `shared/src/commonMain/composeResources` (generated class still `R`; `R.string.ok` added for Android's `android.R.string.ok`). `app/` keeps `MainActivity` (now `com.zamzamint.ims.MainActivity`, starts `AppRoot`), `ImsPushService`, manifest, launcher icons; `keep_illustrations.xml` removed (illustrations are no longer Android resources).
+  - `platform/` layer (`expect` + Android `actual` + web `actual`): prefs, session store (Android: same DataStore `session`, Keystore alias and `device` prefs, so an updated phone stays signed in), share / share to WhatsApp or e-mail, open file / link / dialer, files (pick, camera, gallery, save-as, document scanner, card scanner), `BigDecimal` (Android: `java.math.BigDecimal` itself), java.time look-alikes over kotlinx-datetime, `javaFormat` + Android string escapes, date picker, dialog sizes, back button, status-bar icons, fonts, company logo loading, JPEG→PDF for the web scanner.
+  - API: Retrofit interface → `ImsApi` class over Ktor (same paths, JSON, headers; OkHttp engine on Android).
+  - Investor statement PDF and the rich e-mail editor: Android code kept as the Android `actual`; the web prints the statement through the browser and has its own editor with the same buttons and HTML.
+  - Web entry `shared/src/wasmJsMain/kotlin/com/zamzamint/ims/main.kt` + `resources/` (`index.html`, `manifest.webmanifest`, icons made from the launcher icon, Noto Sans Bengali + OFL, `vendor/js-joda-core-3.2.0.mjs` + licence). Gradle tasks `:shared:webAppDevelopment` / `webAppProduction` put the static web app in `shared/build/webApp/…` (no webpack: Kotlin's Karma fork is fetched from a GitHub repository this session cannot reach, and a static folder is simpler to serve).
+  - Texts: `Strings.load(language)` reads the compiled text files (English, then Bangla on top) once at start and again after a language change (`AppRoot`); Android loads them before the first frame.
+  - Versions: Compose Multiplatform 1.10.3, Material 3 1.9.0, navigation 2.9.2, lifecycle 2.9.6 (the Compose line of the old BOM 2026.01.00; 1.13 would need compileSdk 37 + AGP 9.1), Ktor 3.5.0 (OkHttp 5.3.2 as before), Kotlin 2.4.21.
+  - Tests moved to `shared/src/androidHostTest`; `MoneyTest`'s Bangla case now switches `AppLanguage.activeTag` (the app's language) instead of the JVM default locale. ProGuard: stale Retrofit rule removed.
+  - CI (`.github/workflows/ims-app.yml`): runs `:shared:testAndroidHostTest` too, uploads its report, builds the web app.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/WEB-IPHONE-PLAN.md` (rules, how to try, progress), `docs/mobile-app/CONTEXT.md` (decision + stack / build / layout), `PROJECT_GUIDE.md`, `docs/codebase-map/investments-ims.md`.
+- **Verification (Linux cloud session, Android SDK 36):**
+  - `./gradlew :app:assembleDebug` builds; `./gradlew :shared:testAndroidHostTest` — 58 tests, 0 failures.
+  - `./gradlew :shared:webAppDevelopment` builds; served locally and opened in Chromium at 393×852 (iPhone 15 Pro size): sign-in page, CEO home, touch scrolling, More tab, Investor home, Bangla sign-in and Bangla CEO home all draw like the Android app (screenshots checked). Starts in about 2 s from a local server.
+  - **Not run:** `php artisan test` (no PHP / server change in this work). **Not checked:** a real iPhone (Safari) — the owner's Phase 1 gate; an Android phone (no emulator here; the code paths on Android are the old ones moved behind `actual`s, but a quick look at sign-in, a file upload, the scanner and the statement PDF on a phone is advised); every page against the live server.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
+## 2026-12-16 — CI: `deploy.yml` fixed so GitHub can read it again; branch merged and pushed to `main` (owner approval)
+
+- **Reason:** the owner said "push to `main` now". Before pushing, the branch's checks showed `.github/workflows/deploy.yml` failing with no jobs: since `f008445e` (2026-12-15, "ci: paths-ignore, concurrency, 1-day APK retention in deploy.yml [skip ci]") its line `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` was not valid YAML (the `{ }` of `${{ … }}` end the one-line map), so GitHub could not start the CI workflow (tests, release cut, Android build) on any push to `main`.
+- **Changed:** `.github/workflows/deploy.yml` — the same `concurrency` setting written as a block. Nothing else in that commit's work changed (paths-ignore, 1-day APK retention kept).
+- **Merge:** `origin/main` (4 CI-only commits) merged into `claude/brave-sagan-4pwsuc` with no conflicts.
+- **Verification:** every workflow file parses (`python3 -c "import yaml; yaml.safe_load(...)"`). After the merge: `npm run build` OK; full `php artisan test` 6041 passed, 7 skipped, 1 failed (`OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only Imagick/Pango failure). Branch checks: MySQL migrations and Android (IMS App) green.
+
+Commit status: committed on `claude/brave-sagan-4pwsuc` and pushed to `main` (fast-forward) with the owner's approval.
+
+## 2026-12-15 — IMS app: Stock pictures from the website, e-mail company switch + alerts + Gmail bar, Facebook-style Feed writer (owner, Bangla)
+
+- **Reason:** the owner (Bangla, with a product-card picture), for the Executive Command Center: (1) Feed — a "+" at the bottom and a very easy Facebook-like post writer (pictures, emoji, rich text, choice of company); (2) Stock — every product like the picture, with the product's picture from the website (none when there is none); (3) E-mail (and Staff e-mail) — a Gmail-like bar inside the page with Compose in the middle, the company's logo on top with a good switch for the four companies, and a notification on/off toggle. "Do not push to `main` until I say."
+- **Branch:** `claude/brave-sagan-4pwsuc`. Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeInventoryController.php` — stock rows send `image_url` (`CompanyMedia::filamentPublicUrl`, guarded) and `short_description` (plain text, 140 characters).
+  - `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php` — mailboxes send `company_logo_url`.
+  - `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` — the feed list sends `companies` (id, name, `logo_url`).
+  - `app/Models/FeedPost.php` — `formatBody()` / `bodyHtml()` (escape, then `**bold**` → `<strong>`, `_italic_` → `<em>`); `resources/views/filament/ims/portal/feed.blade.php` uses it.
+  - Tests: `MobileAppInventoryApiTest::test_stock_rows_carry_the_website_picture_and_short_text`, `MobileAppEmailResellersApiTest` (logo), `MobileAppOutreachApiTest` (companies; `test_the_post_text_keeps_bold_and_italic_and_never_its_own_html`).
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/components/CompanyLogo.kt` — `RemoteImage` (any web picture, cached by size); `ui/pages/InventoryScreens.kt` — `StockCard` redrawn (picture, name, short text, coloured stock pill, price, round buttons).
+  - `ui/pages/EmailInboxScreens.kt` — `MailCompanyCard` (logo, Change sheet with logos / unread / All companies, New-mail alerts switch), `MailBottomBar` (Inbox · Sent · round Compose · Archive · Trash); company chips and the floating Compose removed; opens on the first company. `ui/staff/StaffModules.kt` — the Staff e-mail page uses the same card and bar (Inbox · Sent · Compose · SMS) and filters by company; `MainActivity.kt` passes `onSetNotify`.
+  - `ui/pages/FeedComposer.kt` (new) — full-page "Create post"; `ui/pages/OutreachScreens.kt` — round "+" at the bottom, `WritePostDialog` removed; `ui/components/FeedText.kt` (new) — `feedText()` / `FeedMarkTransformation`, also used by `ui/pages/InvestorFeedScreens.kt`. `ui/pages/Pages.kt` `CardList(bottomExtra)`.
+  - `ims-app/tools/ceo-icons.map` + generated `CeoIcons.kt`: `EmojiEmotions` (Hugeicons `Smile`).
+  - DTOs in `data/Api.kt`: `StockRow.imageUrl` / `shortDescription`, `MailboxOption.companyLogoUrl`, `FeedCompany`, `FeedList.companies`. Unit tests `FeedTextTest`, `ApiJsonPictureLogoTest`.
+  - Strings (EN + BN): `stock_in_count`, `stock_low_count`, `stock_out`, `mail_company_label`, `mail_alerts_toggle`, `mail_alerts_info`, `mail_switch_info`, `feed_create_post`, `feed_posting`, `feed_title_optional`, `feed_whats_on_mind`, `feed_emoji`, `feed_bold`, `feed_italic`, `feed_list`, `feed_format_info`, `feed_post_as`, `feed_photo_remove`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision and choices), `docs/mobile-app/DESIGN.md` §14, `PROJECT_GUIDE.md`.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (new `FeedTextTest` 5/5, `ApiJsonPictureLogoTest` 3/3).
+  - Server: `php artisan test --filter='MobileAppInventoryApiTest|MobileAppEmailResellersApiTest|MobileAppOutreachApiTest|MobileAppInvestorFeedTest|ImsAppStringsParityTest|InfoTip'` 133/133. Full `php artisan test`: 6041 passed, 7 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only failure (this Imagick has no Pango; untouched by this work).
+- **Not checked on a phone:** no emulator here. Check Stock (pictures), E-mail (Change, alerts switch, bottom bar, Compose) for CEO and Staff, and Feed → "+" → Create post (gallery, camera, emoji, bold / italic / list, company switch) on the phone.
+- **Needs Bangla review:** `mail_company_label` (কোম্পানির মেইল), `mail_alerts_toggle` (নতুন মেইলের নোটিফিকেশন), `feed_post_as` (যে কোম্পানির নামে পোস্ট), `feed_bold` / `feed_italic` (বোল্ড / ইটালিক), `stock_low_count` (স্টক কম).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
+
+## 2026-12-15 — IMS app: Warehouse company logos, NID scan or upload (investor + nominees), investor home menu and Feed tab (owner, Bangla)
+
+- **Reason:** the owner (Bangla): (1) the Executive Command Center's Warehouse company selection should work like the Website switch, with each company's logo changing with the choice; (2) "Add new investor": beside the NID front / back *Scan*, an *Upload image* option, and the same for each nominee's NID (the ERP's investor form already has the "Nominee NID / Passport copy" paper); (3) the investor portal's home gets a grid menu of its features (profit history, documents, feed, support …) and Feed goes into the bottom bar. "Only update; push to `main` when I say."
+- **Branch:** `claude/brave-sagan-4pwsuc` (the session's branch). Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` — every company row (`warehouse/home`, imports list, LC list) sends `logo_url` (`OfficeWebsiteController::logoUrl()`, the Website page's logo rule).
+  - `app/Http/Controllers/Api/MobileApp/OfficeInvestorManageController.php` — `store()` takes `nominee_nid_files[]` (saved as `nominee_nid` papers, a person only) and `nominee_nid_labels[]` (into the paper's `label`).
+  - Test `tests/Feature/Api/MobileAppOfficeInvestorManageTest.php::test_nominee_nid_copies_are_saved_as_nominee_papers_with_the_nominees_name`.
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/pages/WarehouseScreens.kt` — `WarehouseCompanySwitcher` redrawn like the Website switch (white card, `CompanyLogo`, soft "Change" pill, white sheet with logos and an ⓘ); the old `CompanyInitials` badge removed. `data/Api.kt` `WarehouseCompanySummary.logoUrl`.
+  - `ui/pages/InvestorKycScreens.kt` — `PictureSlot(onUpload = …)` (Scan + Upload image pills; without `onUpload` it is unchanged, so the investor's own KYC page keeps its look), `rememberImagePicker()`.
+  - `ui/pages/InvestmentFormScreens.kt` — Upload on every picture of "Add new investor"; `NomineePictures` + `NomineeEditor(pictures)` give each nominee NID front / back; `NewInvestor.nomineeNidPictures` / `nomineeNidLabels`, sent by `data/Repository.kt::addInvestor`.
+  - `ui/investor/InvestorScreens.kt` — `HomeMenu` (8 pages, 4 to a row) on Home; Activity's `TabHeader` gets a back button. `ui/investor/FinComponents.kt` `TabHeader(onBack)`, `ui/investor/FinIcons.kt` `FeedFill`, `ui/pages/InvestorFeedScreens.kt` `onBack` nullable. `MainActivity.kt` — investor bar Home · Analytics · Feed · Projects · More; Feed opens as a tab, Activity on top with back.
+  - Strings (EN + BN): `kyc_scan_again`, `kyc_upload_image`, `inv_menu_title`, `inv_menu_kyc`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §10 (menu, bar), `PROJECT_GUIDE.md`.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (Linux cloud session, Android SDK 36).
+  - Server (PHP 8.4.28 installed here): `php artisan test --filter='MobileAppOfficeInvestorManageTest|MobileAppWarehouseTest|MobileAppOfficeWebsiteTest|ImsAppStringsParityTest'` 27/27. Full `php artisan test`: the first run had 519 failures, all `ViteManifestNotFoundException` (the fresh container had no `public/build`); after `npm ci` + `npm run build` the 183 files that failed were run again: 2618 passed, 2 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the same container-only failure noted on 2026-12-15 (this Imagick has no Pango; untouched by this work).
+- **Not checked on a phone:** no emulator here. Check Warehouse → Change, Investment → Add new investor (Scan / Upload image, nominee pictures) and the investor Home / Feed tab on the phone.
+- **Needs Bangla review:** `kyc_scan_again` (আবার স্ক্যান), `kyc_upload_image` (ছবি আপলোড), `inv_menu_title` (মেনু), `inv_menu_kyc` (কেওয়াইসি).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
 
 ## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
 
