@@ -155,8 +155,13 @@ jobs:
           if [ -z "$DEPLOY_KEY" ]; then echo "::error::Secret IMS_RELEASES_DEPLOY_KEY is missing"; exit 1; fi
           KEYFILE="$RUNNER_TEMP/deploy_key"; printf '%s\n' "$DEPLOY_KEY" > "$KEYFILE"; chmod 600 "$KEYFILE"
           export GIT_SSH_COMMAND="ssh -i $KEYFILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          W="$RUNNER_TEMP/handover"; mkdir -p "$W"; cd "$W"
-          git init -q
+          # The commit sits on top of that repository's main, so it carries publish.yml: GitHub starts a
+          # tag-push workflow from the files of the pushed commit. It is reachable only from the tag, which
+          # publish.yml deletes, so the repository's main never gets the APK.
+          W="$RUNNER_TEMP/handover"
+          git clone -q --depth 1 "git@github.com:${RELEASES_REPO}.git" "$W"; cd "$W"
+          git checkout -q --detach
+          test -f .github/workflows/publish.yml || { echo "::error::${RELEASES_REPO} has no publish.yml"; exit 1; }
           git config user.name "ims-app-release"; git config user.email "ims-app-release@users.noreply.github.com"
           cp "$GITHUB_WORKSPACE/ims-app/app/build/outputs/apk/release/app-release.apk" .
           printf '%s\n' "${{ steps.version.outputs.tag }}" > RELEASE_TAG
