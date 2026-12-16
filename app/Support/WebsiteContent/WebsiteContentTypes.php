@@ -82,7 +82,9 @@ final class WebsiteContentTypes
                 'model' => StorefrontBlogPost::class,
                 'resource' => StorefrontBlogPostResource::class,
                 'title' => 'title',
-                'order' => [['published_at', 'desc'], ['id', 'desc']],
+                // The app's list: the newest post first, drafts included (a draft has no publish date and
+                // sorted last, past the list's limit, so a post just written looked lost; owner 2026-12-16).
+                'order' => [['id', 'desc']],
                 'fields' => [
                     'title' => ['kind' => 'text', 'max' => 255, 'required' => true],
                     'slug' => ['kind' => 'text', 'max' => 200],

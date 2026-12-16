@@ -77,11 +77,15 @@ class MobileAppEmailResellersApiTest extends TestCase
             return $t;
         });
 
-        $this->getJson('/api/v1/app/office/email/threads', $this->bearer($token))
+        // The company's logo comes with its mailboxes, for the mail page's company switch (owner 2026-12-15).
+        $company->forceFill(['logo' => 'logos/company-mail.png'])->save();
+
+        $threads = $this->getJson('/api/v1/app/office/email/threads', $this->bearer($token))
             ->assertOk()
             ->assertJsonPath('unread_total', 1)
             ->assertJsonPath('items.0.id', $thread->id)
             ->assertJsonPath('items.0.mailbox_id', $thread->mailbox_id);
+        $this->assertStringEndsWith('company-mail.png', (string) $threads->json('mailboxes.0.company_logo_url'));
 
         $this->getJson("/api/v1/app/office/email/threads/{$company->id}/{$thread->id}", $this->bearer($token))
             ->assertOk()

@@ -74,11 +74,14 @@ class OfficeEmailSmsController extends Controller
                     ->get(['id', 'name', 'address', 'settings']);
                 // The "Alert staff on new mail" switch is changed by whoever may open Email inbox settings on the web.
                 $canChangeNotify = $user->canManageSettings() && $user->canAccessCompany((int) $company->getKey());
+                // The company's own logo for the mail page's company switch (owner 2026-12-15), as on the Website page.
+                $logo = $boxes->isEmpty() ? null : OfficeWebsiteController::logoUrl($company);
 
                 foreach ($boxes as $box) {
                     $mailboxes[] = [
                         'company_id' => (int) $company->getKey(),
                         'company_name' => (string) $company->name,
+                        'company_logo_url' => $logo,
                         'id' => (int) $box->getKey(),
                         'name' => (string) $box->name,
                         'address' => (string) $box->address,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Filament\Resources\StorefrontSettings\StorefrontSettingResource;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\StorefrontBlogPost;
 use App\Models\StorefrontRedirect;
 use App\Models\StorefrontSetting;
 use App\Models\User;
@@ -191,7 +192,7 @@ class OfficeWebsiteContentController extends Controller
 
             return response()->json([
                 'ok' => true,
-                'message' => __('Created.'),
+                'message' => $this->savedMessage($record, __('Created.')),
                 'item' => $this->row($company, $definition, $record->refresh()),
             ], 201);
         });
@@ -209,7 +210,7 @@ class OfficeWebsiteContentController extends Controller
 
             return response()->json([
                 'ok' => true,
-                'message' => __('Saved.'),
+                'message' => $this->savedMessage($record, __('Saved.')),
                 'item' => $this->row($company, $definition, $record->refresh()),
             ]);
         });
@@ -523,6 +524,16 @@ class OfficeWebsiteContentController extends Controller
         $row['updated_at'] = $record->getAttribute('updated_at')?->toIso8601String();
 
         return $row;
+    }
+
+    /** A blog post saved without "Published" is a draft the website does not show: the message says so. */
+    protected function savedMessage(Model $record, string $saved): string
+    {
+        if ($record instanceof StorefrontBlogPost && ! $record->is_published) {
+            return __('Saved as a draft. The website shows it once "Published" is turned on.');
+        }
+
+        return $saved;
     }
 
     /** @return array<string, mixed> */

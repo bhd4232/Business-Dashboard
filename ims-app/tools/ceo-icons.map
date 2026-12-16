@@ -169,3 +169,5 @@ Logout2 = Logout03 -
 SwapHorizontal = ArrowDataTransferHorizontal -
 Mail = Mail01 -
 Call2 = Call02 -
+# Feed post writer (owner 2026-12-15): the emoji button.
+EmojiEmotions = Smile
