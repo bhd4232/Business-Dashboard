@@ -10,11 +10,11 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - [x] Record the owner decisions in this file (§Owner decisions)
 
 ## Phase 1: foundation (one agent), with the colour mechanism (second agent) running alongside
-- [ ] F1 Registry: `market_hub` theme + `market_hub_home` template + banner spec; `market_hub` palette preset; label and description keys
-- [ ] F2 `resources/css/storefront-market-hub.css` (tokens + `mh-*` components), imported in `app.css`
-- [ ] F3 `themes/market-hub/layout.blade.php` + `partials/header.blade.php` + `partials/footer.blade.php` (company and reseller variants, mobile)
-- [ ] F4 `partials/product-card.blade.php`, `section-heading`, `category-circles`, `product-rail`, `hero`
-- [ ] F5 Tests: the registry lists the theme; a Market Hub store renders its layout for the company and for a reseller store
+- [x] F1 Registry: `market_hub` theme + `market_hub_home` template + banner spec; `market_hub` palette preset; label and description keys
+- [x] F2 `resources/css/storefront-market-hub.css` (tokens + `mh-*` components), imported in `app.css`
+- [x] F3 `themes/market-hub/layout.blade.php` + `partials/header.blade.php` + `partials/footer.blade.php` (company and reseller variants, mobile)
+- [x] F4 `partials/product-card.blade.php`, `section-heading`, `category-circles`, `product-rail`, `hero`
+- [x] F5 Tests: the registry lists the theme; a Market Hub store renders its layout for the company and for a reseller store
 - [x] C1 `App\Support\LogoPalette` + unit tests
 - [x] C2 Migration `reseller_color_mode` / `reseller_logo_palette`; `Customer` presets and casts
 - [x] C3 My Store "Store colour" section (four modes, swatches, Detect again) + feature tests
@@ -32,6 +32,11 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - [ ] `CHANGELOG.md` (Unreleased → Added/Changed), `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/storefront-blade.md` + `reseller.md` (Last checked lines)
 - [ ] Commit and push to `claude/lucid-pasteur-vl06f0`
 - [ ] Tell the owner how to switch offer.zamzamint.com to Market Hub (Storefront Settings → Blade row → Theme)
+
+## Notes from Phase 1
+- The announcement bar reads `marketplace_utility_bar_enabled` / `marketplace_utility_bar_text`; the older `marketplace_announcement_*` columns are marked unused by a migration.
+- The BN/EN switch shows only once a storefront locale middleware exists; there is none today, so it stays hidden.
+- Star ratings show on a card only when the query loaded `reviews_avg_rating` / `reviews_count`.
 
 ## Owner decisions (2026-12-16)
 - The redesign covers the Blade storefront (offer.zamzamint.com) **and** every reseller store. It does not cover the reseller dashboard (`/portal`).

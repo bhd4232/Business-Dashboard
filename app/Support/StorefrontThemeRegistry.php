@@ -12,6 +12,9 @@ final class StorefrontThemeRegistry
 
     public const NOOR_SOLAR = 'noor_solar';
 
+    /** The "Market Hub" redesign of the Blade storefront and every reseller store (owner request 2026-12-16). */
+    public const MARKET_HUB = 'market_hub';
+
     public const BUILT_IN_DEFAULT = 'default';
 
     public const MARKETPLACE_HERO = 'hero_driven';
@@ -21,6 +24,8 @@ final class StorefrontThemeRegistry
     public const MARKETPLACE_COMPACT = 'compact_dense';
 
     public const NOOR_SOLAR_ENGINEERED = 'solar_engineered';
+
+    public const MARKET_HUB_HOME = 'market_hub_home';
 
     /**
      * Real banner/hero image dimensions per theme, sourced from the actual
@@ -65,6 +70,21 @@ final class StorefrontThemeRegistry
                 'note' => 'Ratio 4:3 — hero visual, at least 1200×900px. Noor Solar shows only the first slide as a single hero image, not a carousel.',
             ],
             'mobile' => null,
+        ],
+        // Market Hub draws its slides as cards (themes/market-hub/partials/hero.blade.php): slide 1 is the large
+        // hero card, slide 2 the side promo, slides 3-5 the promo row, slide 6 the wide banner. A slide with text
+        // shows its picture whole beside the text; a picture-only slide fills its card.
+        self::MARKET_HUB => [
+            'desktop' => [
+                'width' => 1600,
+                'height' => 850,
+                'note' => 'Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side promo card, slides 3–5 the promo row and slide 6 the wide banner. A slide with a heading shows the picture whole next to its text (a product photo on a plain background works best); a picture-only slide fills its card and is cropped to it, so keep the important part in the centre.',
+            ],
+            'mobile' => [
+                'width' => 900,
+                'height' => 600,
+                'note' => 'Ratio 3:2 (optional), at least 900×600px. Used on phones, where the cards stack one under the other.',
+            ],
         ],
     ];
 
@@ -127,6 +147,20 @@ final class StorefrontThemeRegistry
                 ],
                 'layout' => 'storefront.layout',
                 'directory' => 'noor-solar',
+            ],
+            self::MARKET_HUB => [
+                'label' => 'Market Hub',
+                'description' => 'A bright marketplace theme with category circles, promo cards, deal panels and tabbed product rows. It is used by the Blade storefront and by every reseller store, and takes the store\'s own colour.',
+                'templates' => [
+                    self::MARKET_HUB_HOME => 'Market Hub homepage',
+                ],
+                'default_template' => self::MARKET_HUB_HOME,
+                'views' => [
+                    self::MARKET_HUB_HOME => 'storefront.themes.market-hub.home',
+                ],
+                // Its own header, footer and mobile navigation; every page extends this layout.
+                'layout' => 'storefront.themes.market-hub.layout',
+                'directory' => 'market-hub',
             ],
         ];
     }
