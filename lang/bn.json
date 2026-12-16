@@ -10800,5 +10800,7 @@
     "Upload the bank's LC or TT copy first. The goods leave the factory only after it is saved.": "আগে ব্যাংকের LC বা TT কপি আপলোড করুন। এটি সেভ হলেই মাল ফ্যাক্টরি থেকে বের হবে।",
     "Write the LC margin %.": "LC মার্জিন % লিখুন।",
     "supplier :name": "সাপ্লায়ার :name",
-    "Use \"Upload paper\" and choose \"LC copy from the bank\" or \"TT / swift copy\".": "\"কাগজ আপলোড\"-এ গিয়ে \"ব্যাংকের এলসি কপি\" বা \"টিটি / সুইফট কপি\" বেছে নিন।"
+    "Use \"Upload paper\" and choose \"LC copy from the bank\" or \"TT / swift copy\".": "\"কাগজ আপলোড\"-এ গিয়ে \"ব্যাংকের এলসি কপি\" বা \"টিটি / সুইফট কপি\" বেছে নিন।",
+    "Investors cannot see this company's feed: its investor portal is off. Choose another company.": "এই কোম্পানির ফিড বিনিয়োগকারীরা দেখতে পান না: এর বিনিয়োগকারী পোর্টাল বন্ধ। অন্য কোম্পানি বেছে নিন।",
+    "Saved as a draft. The website shows it once \"Published\" is turned on.": "খসড়া হিসেবে সেভ হয়েছে। \"Published\" চালু করলে ওয়েবসাইটে দেখা যাবে।"
 }

@@ -2094,6 +2094,8 @@
     <string name="category_none">ক্যাটাগরি নেই</string>
     <string name="web_blog_published">প্রকাশিত</string>
     <string name="web_blog_drafts">খসড়া</string>
+    <string name="web_draft_badge">খসড়া · ওয়েবসাইটে নেই</string>
+    <string name="web_blog_latest">সর্বশেষ</string>
     <string name="web_leads_total">লিড</string>
     <string name="web_blog_categories_info">ব্লগ পোস্টের ক্যাটাগরি হলো পোস্টে লেখা ট্যাগগুলো (মাঝে কমা দিয়ে)।</string>
     <!-- Owner 2026-12-13: warehouse company button, stock categories, investment overview chips, papers -->
@@ -2215,5 +2217,7 @@
     <string name="feed_list">বুলেট তালিকা</string>
     <string name="feed_format_info">শব্দ বেছে নিয়ে B চাপলে বোল্ড, I চাপলে ইটালিক হবে; তালিকা বাটন চাপলে লাইনের শুরুতে বিন্দু বসবে। বিনিয়োগকারীরা অ্যাপে ও ওয়েবসাইটে পোস্টটি একইভাবে দেখবেন।</string>
     <string name="feed_post_as">যে কোম্পানির নামে পোস্ট</string>
+    <string name="feed_audience">যত জন বিনিয়োগকারী দেখবেন: %1$d</string>
+    <string name="feed_no_company">কোনো কোম্পানির বিনিয়োগকারী পোর্টাল চালু নেই, তাই এখন পোস্ট বিনিয়োগকারীরা দেখতে পাবেন না।</string>
     <string name="feed_photo_remove">ছবি সরান</string>
 </resources>

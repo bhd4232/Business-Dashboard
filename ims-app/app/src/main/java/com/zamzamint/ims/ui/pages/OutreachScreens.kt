@@ -88,7 +88,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.zamzamint.ims.data.FeedCompany
 import com.zamzamint.ims.ui.components.CeoIcons
 import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.components.ceoSized
@@ -372,7 +371,9 @@ fun FeedScreen(
     }
 
     if (writing) {
-        val companies = data?.companies.orEmpty().ifEmpty { session.user.companies.map { FeedCompany(it.id, it.name) } }
+        // Only the server's list: it holds the companies whose investors can read the feed, the one with
+        // the most investors first. The person's own company list could pick a company nobody reads.
+        val companies = data?.companies.orEmpty()
         FeedComposer(
             companies, data?.kinds.orEmpty(), data?.maxImages ?: 6, actions.busy,
             onDismiss = { writing = false },

@@ -337,8 +337,10 @@ fun CreateProductScreen(
     onCreated: (ProductDetail) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Set when opened from one website's product list: the product is that company's, no company chips. */
+    fixedCompany: Long? = null,
 ) {
-    var selectedCompanyId by remember { mutableStateOf<Long?>(null) }
+    var selectedCompanyId by remember { mutableStateOf(fixedCompany) }
     var name by remember { mutableStateOf("") }
     var nameBn by remember { mutableStateOf("") }
     var sku by remember { mutableStateOf("") }
@@ -365,7 +367,7 @@ fun CreateProductScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (opts.companies.size > 1) {
+                if (opts.companies.size > 1 && fixedCompany == null) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         opts.companies.forEach { co ->
                             ProdChip(co.name, activeCompanyId == co.id) { selectedCompanyId = co.id; categoryId = null }

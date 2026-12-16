@@ -117,6 +117,10 @@ fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any 
     val keyHash = currentCompositeKeyHash
     val cacheKey = remember(lockedScope, keyHash, reloadKey) { listOf(lockedScope, keyHash, reloadKey) }
     val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) }
+    // Typing in a search box changes the key on every letter: a key that changes again within a
+    // moment waits a little first, so a word costs one request, not one per letter (lightweight,
+    // owner 2026-12-16). One tap on a tab or filter still loads at once.
+    val keyTimes = remember { LongArray(2) } // [0] = last key change, [1] = 1 once the first load ran
     val state by produceState<Result<T>?>(initialHit?.let { Result.success(it.value) }, attempt, cacheKey) {
         val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) else null
         if (hit != null && hit.isFresh) {
@@ -128,6 +132,13 @@ fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any 
         } else if (attempt > 0 && value?.isFailure == true) {
             value = null
         }
+        if (attempt == 0 && hit == null && keyTimes[1] == 1L) {
+            val now = android.os.SystemClock.uptimeMillis()
+            val quick = now - keyTimes[0] < 700L
+            keyTimes[0] = now
+            if (quick) kotlinx.coroutines.delay(350L) // cancelled by the next letter
+        }
+        keyTimes[1] = 1L
         val fresh = runCatching { load() }
         if (fresh.isSuccess) {
             AppCache.putScreen(cacheKey, fresh.getOrThrow())

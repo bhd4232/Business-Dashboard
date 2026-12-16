@@ -205,6 +205,16 @@ internal fun FeedComposer(
                             Text(company?.name ?: stringResource(R.string.company_label), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             if (canPick) Icon(CeoIcons.UnfoldMore.ceoSized(18.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.padding(start = 4.dp).size(18.dp))
                         }
+                        // Who reads it: the chosen company's investors (none = nobody would see the post).
+                        company?.investors?.let { n ->
+                            Text(
+                                com.zamzamint.ims.data.Money.digits(stringResource(R.string.feed_audience, n)),
+                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (n > 0) Ims.TextMuted else Ims.Red,
+                            )
+                        }
+                        if (company == null) {
+                            Text(stringResource(R.string.feed_no_company), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ims.Red)
+                        }
                         Spacer(Modifier.height(6.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             kinds.forEach { k ->
@@ -316,7 +326,12 @@ internal fun FeedComposer(
                         ) {
                             CompanyLogo(c.name, c.logoUrl, 44.dp)
                             Spacer(Modifier.width(12.dp))
-                            Text(c.name, fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(c.name, fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                c.investors?.let { n ->
+                                    Text(com.zamzamint.ims.data.Money.digits(stringResource(R.string.feed_audience, n)), fontSize = 12.sp, color = if (n > 0) Ims.TextMuted else Ims.Red)
+                                }
+                            }
                             if (selected) {
                                 Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
                                     Icon(CeoIcons.Check.ceoSized(17.dp), contentDescription = stringResource(R.string.website_selected), tint = Ims.Ink, modifier = Modifier.size(17.dp))

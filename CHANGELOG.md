@@ -1,5 +1,33 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **IMS Android app — one press of Back goes back (owner, 2026-12-16).** On any page, the phone's Back button sometimes did nothing the first time (the page seemed to load and stay) and only the second press left the page. While a search box or field still held focus, the first press only took the focus away. Now one press always goes back; with the keyboard open, the first press still just closes the keyboard.
+- **IMS Android app — a CEO Feed post now reaches the investors (owner, 2026-12-16).** A post from the Executive Command Center did not show in the investor portal. An investor sees only the feed of the company their account is in, and "Create post" picked the first company in the list, which could be a company with no investors. Now "Post as" lists only companies whose investor portal is on. Each shows how many investors will see the post, and the company with the most investors comes first and is picked at the start. A post to a company whose investor portal is off is refused with a clear message.
+- **IMS Android app — a blog post from the app no longer gets lost (owner, 2026-12-16).** After picking a website at the top of Website, "Blog posts → Add" asked for the website a second time. The post could land on another website, so it showed neither on the picked website nor in its list. Now the post goes to the website picked at the top, with no second question. The list shows the newest posts first, with a "Latest" group on top, and a post not yet published says "Draft · not on the website". Saving a post with "Published" off now says it was saved as a draft.
+- **IMS Android app — no second "which company?" on website tools (owner, 2026-12-16).** "New product" from a website's product list, Website settings and "New sheet" used to ask for the company again, and New product quietly picked the first company. They now use the website picked at the top. They still ask when nothing was picked there.
+
+### Changed
+
+- **IMS Android app — lighter and faster (owner, 2026-12-16).** No animation was removed.
+  - Search boxes no longer call the server on every letter. While typing, the list waits for a short pause and keeps the old results on screen instead of a spinner.
+  - The website's content kinds and product categories, which every list and form asked for again, are reused for a few minutes. Any change you make refreshes them at once.
+  - A logo or product picture shown in many rows downloads once, not once per row.
+  - Pictures are kept in the phone's cache folder, which Android trims, instead of piling up for ever in the app's storage.
+  - Opening the Feed (app and investor website) marks its posts seen in one batch instead of two database queries per post.
+
+### Security
+
+- **IMS Android app — ID photos are not kept on the phone (security check, 2026-12-16).** The copies of the NID front and back and the selfie taken for KYC, and photos taken for posts or updates, stayed in the app's cache. KYC copies are now deleted as soon as the KYC is sent, and every such photo is deleted on sign-out. The audit also re-checked the app API's sign-in, token, code-guessing limits, company boundaries and upload checks; no other problem was found.
+
+### Technical Notes
+
+- App: `MainActivity.dispatchKeyEvent` handles `KEYCODE_BACK` (down swallowed, up → `onBackPressedDispatcher.onBackPressed()`) before Compose's focus system turns it into `FocusDirection.Exit`. `Loadable` (`ui/home/HomeScreens.kt`) waits 350 ms before a load whose key changed again within 700 ms. `Repository.cached(ttlMs)`; `productCategories` / `webContentTypes` cached 5 minutes (`REFERENCE_TTL_MS`). `LogoStore` dedupes in-flight downloads and stores in `cacheDir/logos` (the old `filesDir/logos` is removed once at start). `FeedCompany.investors`; the composer shows `feed_audience` / `feed_no_company`. `productCreateRoute(company)` + `CreateProductScreen(fixedCompany)`; `WebSheetsScreen(initialCompany)`; `WebSettingsScreen` hides its chips when a website was picked; `web/content/{type}/{company}/0` carries the picked website. New strings `feed_audience`, `feed_no_company`, `web_draft_badge`, `web_blog_latest` (EN + BN).
+- Server: `GET /api/v1/app/office/feed` → `companies` only where `imsIsLive()`, each with `investors` (investors with a portal account, the ones `FeedService::post()` notifies), most first. `POST /api/v1/app/office/feed/{company}` → 422 when IMS is off there. `WebsiteContentTypes` blog order `id desc`; `OfficeWebsiteContentController::savedMessage()` (draft message). `FeedService::seenMany()` used by `InvestorFeedController::index` and the portal `Feed` page. Test: `MobileAppOutreachApiTest::test_post_as_puts_the_company_whose_investors_read_the_feed_first`.
+- Testing kit: `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` + prompt in `ims-app-testing/PROMPTS.md` (a local agent installs `main` on the phone over ADB and reports only bugs, to a `test-report/…` branch).
+
 ## [2.166.3] - 2026-12-16
 
 **Release type:** Patch/Fix Update

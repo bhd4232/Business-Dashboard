@@ -260,6 +260,8 @@ class MainActivity : ComponentActivity() {
         ImsPushService.createChannel(this)
         askNotificationPermission()
         PushRoute.take(intent)
+        // Pictures used to be kept in the app's files for ever; they now live in the cache (2026-12-16).
+        Thread { com.zamzamint.ims.ui.components.LogoStore.dropOldFolder(applicationContext) }.start()
         setContent {
             ImsTheme {
                 ImsApp()
@@ -267,6 +269,35 @@ class MainActivity : ComponentActivity() {
                 com.zamzamint.ims.ui.components.AppToastHost()
             }
         }
+    }
+
+    /**
+     * One press of the phone's Back always goes back (owner 2026-12-16: "the page loads once and
+     * stays, the second press leaves"). Compose turns a Back key into "move focus out" while a
+     * field or card holds focus (a search box typed in, a text field after the keyboard closed),
+     * and that used up the first press. Back is now handled here, before Compose sees it: the press
+     * goes straight to the back dispatcher (the Feed's emoji panel, the e-mail drawer, then the page
+     * stack). Sheets and windows are their own windows and close themselves. The keyboard still closes first,
+     * because Android gives the Back key to an open keyboard before the activity.
+     */
+    private var backDown = false
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            when (event.action) {
+                android.view.KeyEvent.ACTION_DOWN -> {
+                    if (event.repeatCount == 0) backDown = true
+                    return true
+                }
+                android.view.KeyEvent.ACTION_UP -> {
+                    val pressed = backDown && !event.isCanceled
+                    backDown = false
+                    if (pressed) onBackPressedDispatcher.onBackPressed()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -1458,7 +1489,7 @@ fun ImsApp() {
                         load = { q, status, low -> repo.products(s, q, status, low, pcompany) },
                         onSignedOut = ::signedOut,
                         onBack = back,
-                        onNewProduct = { nav.navigate(Routes.ProductCreate) },
+                        onNewProduct = { nav.navigate(productCreateRoute(pcompany)) },
                         onOpenProduct = { p -> nav.navigate("products/${p.companyId}/${p.id}") },
                     )
                     return@composable
@@ -1469,19 +1500,24 @@ fun ImsApp() {
                     loadCategories = { repo.productCategories(s).categories.filter { pcompany <= 0 || it.companyId == pcompany } },
                     onSignedOut = ::signedOut,
                     onBack = back,
-                    onNewProduct = { nav.navigate(Routes.ProductCreate) },
+                    onNewProduct = { nav.navigate(productCreateRoute(pcompany)) },
                     onOpenProduct = { p -> nav.navigate("products/${p.companyId}/${p.id}") },
                 )
             }
-            composable(Routes.ProductCreate) {
+            composable(
+                "${Routes.ProductCreate}?company={company}",
+                arguments = listOf(navArgument("company") { type = NavType.LongType; defaultValue = 0L }),
+            ) { e ->
                 val s = session ?: return@composable
                 CreateProductScreen(
                     s,
+                    // From the Website page's product list: the picked website's company, never asked again.
+                    fixedCompany = (e.arguments?.getLong("company") ?: 0L).takeIf { it > 0 },
                     loadOptions = { repo.productCategories(s) },
                     onCreate = { companyId, form -> repo.createProduct(s, companyId, form) },
                     onCreated = { created ->
                         nav.navigate("products/${created.companyId}/${created.id}") {
-                            popUpTo(Routes.ProductCreate) { inclusive = true }
+                            popUpTo("${Routes.ProductCreate}?company={company}") { inclusive = true }
                         }
                     },
                     onSignedOut = ::signedOut,
@@ -1593,7 +1629,9 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpen = { company, id -> nav.navigate("web/content/$type/$company/$id") },
-                    onAdd = { nav.navigate("web/content/$type/0/0") },
+                    // A new item goes to the website picked on the Website page (owner 2026-12-16: the form
+                    // asked "which website?" a second time); 0 = no website picked there, the form asks.
+                    onAdd = { nav.navigate("web/content/$type/$webCompany/0") },
                 )
             }
             composable(Routes.WebContentOne, arguments = idArgs + navArgument("type") { type = NavType.StringType }) { e ->
@@ -1637,6 +1675,7 @@ fun ImsApp() {
                     create = { company, body -> repo.webSheetCreate(s, company, body) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    initialCompany = webCompany.takeIf { it > 0 },
                 ) { sheet -> nav.navigate("web/sheets/${sheet.companyId}/${sheet.id}") }
             }
             composable(Routes.WebSheetOne, arguments = idArgs) { e ->
@@ -2349,6 +2388,10 @@ private fun NavHostController.openInvestor(dest: InvestorDest) = when (dest) {
     InvestorDest.Businesses -> navigate(Routes.MyBusinesses)
     InvestorDest.Account -> navigate(Routes.MyAccount)
 }
+
+/** The new-product form; [company] > 0 = opened from one website's product list, so it is that company's. */
+private fun productCreateRoute(company: Long): String =
+    if (company > 0) "${Routes.ProductCreate}?company=$company" else Routes.ProductCreate
 
 /** Switches to a tab: one copy of each tab, Home at the bottom of the stack, preserving tab state. */
 private fun NavHostController.goTab(route: String, home: String) {

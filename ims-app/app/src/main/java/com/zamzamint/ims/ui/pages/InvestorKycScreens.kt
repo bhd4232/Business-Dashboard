@@ -192,7 +192,10 @@ fun MyKycScreen(
                             run {
                                 val photos = readPhotos(context, uris)?.takeIf { it.size == 3 }
                                     ?: throw AppException(AppError.Refused(context.getString(R.string.photo_unreadable)))
-                                onSend(KycForm(item.companyId, photos[0], photos[1], photos[2], nid, dob))
+                                onSend(KycForm(item.companyId, photos[0], photos[1], photos[2], nid, dob)).also {
+                                    // Sent: the ID card and selfie copies in the app's cache are not kept (security, 2026-12-16).
+                                    withContext(Dispatchers.IO) { File(context.cacheDir, "photos").listFiles()?.filter { it.name.startsWith("kyc-") || it.name.startsWith("upload-") }?.forEach { it.delete() } }
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),

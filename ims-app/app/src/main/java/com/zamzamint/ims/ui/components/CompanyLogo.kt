@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -109,10 +109,27 @@ internal object LogoStore {
 
     private fun key(url: String, side: Int) = if (side == 256) url else "$side|$url"
 
-    suspend fun load(context: Context, url: String, side: Int = 256): ImageBitmap? = withContext(Dispatchers.IO) {
-        memory.get(key(url, side))?.let { return@withContext it }
-        runCatching {
-            val file = File(File(context.applicationContext.filesDir, "logos"), sha1(url))
+    /** One download per picture at a time: ten rows with the same logo share one request (lightweight, 2026-12-16). */
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<ImageBitmap?>>()
+    private val loadScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    suspend fun load(context: Context, url: String, side: Int = 256): ImageBitmap? {
+        memory.get(key(url, side))?.let { return it }
+        val app = context.applicationContext
+        val job = inFlight.computeIfAbsent(key(url, side)) {
+            loadScope.async {
+                try { fetch(app, url, side) } finally { inFlight.remove(key(url, side)) }
+            }
+        }
+        return job.await()
+    }
+
+    private fun fetch(context: Context, url: String, side: Int): ImageBitmap? {
+        memory.get(key(url, side))?.let { return it }
+        return runCatching {
+            // The cache folder, not the app's files: Android trims it when the phone runs short of
+            // space, so product photos no longer pile up for ever (lightweight, 2026-12-16).
+            val file = File(File(context.cacheDir, "logos"), sha1(url))
             val bytes = if (file.exists() && file.length() > 0) {
                 file.readBytes()
             } else {
@@ -127,6 +144,11 @@ internal object LogoStore {
             }
             decode(bytes, side)?.also { memory.put(key(url, side), it) }
         }.getOrNull()
+    }
+
+    /** The old folder (in the app's files, never trimmed) is removed once; the pictures come again into the cache. */
+    fun dropOldFolder(context: Context) {
+        runCatching { File(context.applicationContext.filesDir, "logos").takeIf { it.exists() }?.deleteRecursively() }
     }
 
     /** Decoded small (about [side] px): a logo is never drawn bigger than a badge, a product photo than a card. */

@@ -862,9 +862,10 @@ private fun ContentRow(item: JsonObject, onClick: () -> Unit) {
             add(item.text("company_name"))
             if (item.containsKey("status")) add(item.text("status"))
             if (item.containsKey("is_active") && !item.flag("is_active")) add("⏸")
-            if (item.containsKey("is_published") && !item.flag("is_published")) add("✎")
         }.filter { it.isNotBlank() }
         Muted(bits.joinToString(" · "), maxLines = 1)
+        // A draft is not on the website: said in words, not only a pencil mark (owner 2026-12-16).
+        if (item.containsKey("is_published") && !item.flag("is_published")) StatusPill(stringResource(R.string.web_draft_badge), PillTone.Amber, compact = true)
     }
 }
 
@@ -915,6 +916,18 @@ private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit
             }
         }
         if (items.isEmpty()) item { EmptyBento(stringResource(R.string.empty_list), "ill_empty_box") }
+        // "Latest" on top of "All": the newest posts, drafts included, so a post just written is
+        // never lost at the end of a category (owner 2026-12-16). The server sends newest first.
+        if (picked == null && items.size > 3) {
+            item(key = "h-latest") {
+                Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PastelBadge(CeoIcons.Article, Pastel.Lime, 30.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.web_blog_latest), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                }
+            }
+            items.take(3).forEach { post -> item(key = "latest-${post.long("company_id")}-${post.long("id")}") { ContentRow(post) { onOpen(post) } } }
+        }
         val shown = if (picked == null) groups else groups.filter { it.key == picked }
         shown.forEach { (name, posts) ->
             item(key = "h-$name") {
@@ -998,11 +1011,14 @@ private fun ContentForm(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(kind.label, style = MaterialTheme.typography.titleMedium, color = Ims.TextMuted)
-        if (id == null && companies.size > 1) {
+        // The website is picked once, on the Website page; the form asks only when nothing was picked there.
+        if (id == null && company == null && companies.size > 1) {
             Muted(stringResource(R.string.web_which_company))
             OptionChips(companies.map { WebOption(it.id.toString(), it.name) }, companyId?.toString()) { companyId = it.toLongOrNull() }
         } else if (item != null) {
             Muted(item.text("company_name"), maxLines = 1)
+        } else {
+            companies.firstOrNull { it.id == companyId }?.let { Muted(it.name, maxLines = 1) }
         }
         // What the visitor sent (guest-post requests, subscribers): shown, never changed.
         if (item != null && kind.readonly.isNotEmpty()) {
@@ -1291,7 +1307,8 @@ fun WebSettingsScreen(
 
     PageFrame(stringResource(R.string.web_settings), session, onBack, info = stringResource(R.string.web_settings_info)) {
         Column(Modifier.fillMaxSize()) {
-            if (companies.size > 1) {
+            // The website picked on the Website page decides it; the chips show only when nothing was picked there.
+            if (companies.size > 1 && initialCompany == null) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         companies.forEach { c -> SoftChip(c.name, c.id == companyId, { companyId = c.id }) }
@@ -1332,6 +1349,8 @@ fun WebSheetsScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpen: (WebSheet) -> Unit,
+    /** The website picked on the Website page: a new sheet goes there without asking again. */
+    initialCompany: Long? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
     val actor = rememberActor(onSignedOut) { reload++ }
@@ -1359,14 +1378,14 @@ fun WebSheetsScreen(
         var title by remember { mutableStateOf("") }
         var template by remember { mutableStateOf(list.templates.firstOrNull()?.value ?: "blank") }
         var visibility by remember { mutableStateOf(list.visibilities.firstOrNull()?.value ?: "team") }
-        var companyId by remember { mutableStateOf(companies.singleOrNull()?.id ?: companies.firstOrNull()?.id) }
+        var companyId by remember { mutableStateOf(companies.firstOrNull { it.id == initialCompany }?.id ?: companies.singleOrNull()?.id ?: companies.firstOrNull()?.id) }
         AlertDialog(
             onDismissRequest = { if (!actor.busy) adding = null },
             title = { Text(stringResource(R.string.web_sheet_new)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.web_sheet_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    if (companies.size > 1) OptionChips(companies.map { WebOption(it.id.toString(), it.name) }, companyId?.toString()) { companyId = it.toLongOrNull() }
+                    if (companies.size > 1 && initialCompany == null) OptionChips(companies.map { WebOption(it.id.toString(), it.name) }, companyId?.toString()) { companyId = it.toLongOrNull() }
                     if (list.templates.isNotEmpty()) OptionChips(list.templates, template) { template = it }
                     if (list.visibilities.isNotEmpty()) OptionChips(list.visibilities, visibility) { visibility = it }
                 }

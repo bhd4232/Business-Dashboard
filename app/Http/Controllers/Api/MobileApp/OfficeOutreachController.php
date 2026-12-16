@@ -10,6 +10,7 @@ use App\Ims\Transparency\ProjectUpdateService;
 use App\Models\Company;
 use App\Models\FeedPost;
 use App\Models\InvestmentProject;
+use App\Models\Investor;
 use App\Models\InvestorInvite;
 use App\Models\ProjectUpdate;
 use Illuminate\Http\JsonResponse;
@@ -141,11 +142,20 @@ class OfficeOutreachController extends OfficeRecordsController
         usort($items, fn (array $a, array $b): int => [(string) $b['posted_on'], $b['id']] <=> [(string) $a['posted_on'], $a['id']]);
 
         // The companies a post can go to, with their logos, for the app's "Post as" switch (owner 2026-12-15).
-        $companies = $this->companies->for($user)->map(fn (Company $company): array => [
-            'id' => (int) $company->getKey(),
-            'name' => (string) $company->name,
-            'logo_url' => OfficeWebsiteController::logoUrl($company),
-        ])->values()->all();
+        // An investor reads only the feed of a company where they hold an account and IMS is live
+        // (InvestorFeedController::feedEntries), so only those companies are offered, with how many
+        // investors will see the post, the one with the most investors first: the app picks it by
+        // default. Before this, the first company by id was picked and a post could reach nobody.
+        $companies = $this->companies->for($user)
+            ->filter(fn (Company $company): bool => $company->imsIsLive())
+            ->map(fn (Company $company): array => [
+                'id' => (int) $company->getKey(),
+                'name' => (string) $company->name,
+                'logo_url' => OfficeWebsiteController::logoUrl($company),
+                'investors' => $this->feedAudience($company),
+            ])
+            ->sortBy([['investors', 'desc'], ['id', 'asc']])
+            ->values()->all();
 
         return response()->json([
             'ok' => true,
@@ -161,6 +171,11 @@ class OfficeOutreachController extends OfficeRecordsController
     public function feedCreate(Request $request, int $company): JsonResponse
     {
         return $this->inCompany($request, $company, 'ims.feed.write', function (Company $company) use ($request): JsonResponse {
+            // Investors read the feed only where IMS is live: a post anywhere else would reach nobody.
+            if (! $company->imsIsLive()) {
+                return $this->refusedWith(__('Investors cannot see this company\'s feed: its investor portal is off. Choose another company.'));
+            }
+
             $body = trim((string) $request->input('body', ''));
             $title = trim((string) $request->input('title', ''));
             $link = trim((string) $request->input('link_url', ''));
@@ -199,6 +214,12 @@ class OfficeOutreachController extends OfficeRecordsController
 
             return $this->decide(fn () => app(FeedService::class)->post($company, $data, $images, $this->user($request)), __('Posted'));
         });
+    }
+
+    /** How many investors read this company's feed: the ones FeedService::post() notifies (an investor with a portal account). */
+    private function feedAudience(Company $company): int
+    {
+        return (int) $this->context->within($company, fn (): int => Investor::query()->whereHas('portalAccount')->count());
     }
 
     // ---- O18 Investor invites ------------------------------------------

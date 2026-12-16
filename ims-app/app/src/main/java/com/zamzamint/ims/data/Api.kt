@@ -1869,6 +1869,8 @@ data class FeedCompany(
     val id: Long,
     val name: String = "",
     @SerialName("logo_url") val logoUrl: String? = null,
+    /** How many investors read this company's feed (null = an older server that does not say). */
+    val investors: Int? = null,
 )
 
 @Serializable

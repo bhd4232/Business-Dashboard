@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-16 — IMS app fine-tune: one-press Back, Feed reaches investors, blog post lost, duplicate website questions, lighter app, security check (owner, Bangla)
+
+- **Reason:** the owner (Bangla): (1) find security bugs; (2) make the app lightweight — no double work or repeated API calls, but keep the animations; (3) the phone's Back needed two presses ("loads once and stays"); (4) a CEO Feed post did not show in the investor portal, and a blog post published from Website showed neither on the website nor in its list; (5) remove duplicates such as the blog form asking "which website?" after the website was already picked. Then, with the owner's approval, put it on `main` and leave a test kit for a local agent with the phone on ADB.
+- **Branch:** `claude/great-brown-hlvafu`.
+- **Causes found:**
+  - Back: with a field or card focused, Compose turns the Back key into "move focus out" and swallows it, so only the second press reached the page stack.
+  - Feed: an investor reads only the feed of a company where they hold an account; "Create post" defaulted to the first company of the person's list, which may have no investors.
+  - Blog: "Add" opened the form with no website, so the form asked again (chips of every company); a post saved to another company was missing from the picked website's list, and a draft (no publish date) sorted after the 100-item limit.
+  - Same double question in New product (which also defaulted silently to the first company), Website settings and New sheet.
+  - Lightweight: most search lists called the server on every letter; content kinds and categories were fetched again on every list/form; pictures shown in many rows downloaded once per row and were kept for ever in the app's files; the feed marked each post seen with two queries.
+  - Security: KYC ID/selfie copies and post photos stayed in the app's cache after sending and after sign-out.
+- **Changed (server):** `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` (Post-as list: IMS-live companies with `investors`, most first; 422 when IMS is off), `OfficeWebsiteContentController.php` (`savedMessage()` for drafts), `app/Support/WebsiteContent/WebsiteContentTypes.php` (blog order `id desc`), `app/Ims/Feed/FeedService.php` (`seenMany()`), `InvestorFeedController.php` and `app/Filament/Ims/Portal/Pages/Feed.php` use it; `lang/en.json` + `lang/bn.json` (2 keys); test `MobileAppOutreachApiTest::test_post_as_puts_the_company_whose_investors_read_the_feed_first`.
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):** `MainActivity.kt` (`dispatchKeyEvent` Back, `productCreateRoute`, website company passed to blog Add / New product / New sheet, old picture folder removed), `ui/home/HomeScreens.kt` (`Loadable` typing pause), `data/Repository.kt` (`cached(ttlMs)`, 5-minute reference data, photos removed on sign-out), `ui/components/CompanyLogo.kt` (one download per picture, `cacheDir`), `ui/pages/FeedComposer.kt` + `OutreachScreens.kt` + `data/Api.kt` (`FeedCompany.investors`), `ui/pages/WebsiteWorkScreens.kt` (no second picker, Latest group, Draft pill), `ui/pages/ProductsScreens.kt` (`fixedCompany`), `ui/pages/InvestorKycScreens.kt` (KYC copies deleted after sending). Strings (EN + BN): `feed_audience`, `feed_no_company`, `web_draft_badge`, `web_blog_latest`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `PROJECT_GUIDE.md`, test kit `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` + `PROMPTS.md` + `README.md`.
+- **Verification:** see the lines below (filled in as the checks ran).
+- **Needs Bangla review:** `feed_audience` (যত জন বিনিয়োগকারী দেখবেন), `web_draft_badge` (খসড়া · ওয়েবসাইটে নেই), the two server messages in `lang/bn.json`.
+
+Commit status: committed and pushed on `claude/great-brown-hlvafu` (not on `main`; waiting for the owner's approval).
+
 ## 2026-12-16 — CI: `deploy.yml` fixed so GitHub can read it again; branch merged and pushed to `main` (owner approval)
 
 - **Reason:** the owner said "push to `main` now". Before pushing, the branch's checks showed `.github/workflows/deploy.yml` failing with no jobs: since `f008445e` (2026-12-15, "ci: paths-ignore, concurrency, 1-day APK retention in deploy.yml [skip ci]") its line `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` was not valid YAML (the `{ }` of `${{ … }}` end the one-line map), so GitHub could not start the CI workflow (tests, release cut, Android build) on any push to `main`.

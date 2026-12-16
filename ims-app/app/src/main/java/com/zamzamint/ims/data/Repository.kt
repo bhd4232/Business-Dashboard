@@ -56,6 +56,9 @@ sealed interface AppError {
 
 class AppException(val error: AppError) : Exception(error.toString())
 
+/** How long reference data (categories, content kinds) is reused before it is asked for again. */
+private const val REFERENCE_TTL_MS: Long = 5 * 60_000L
+
 class Repository(private val context: Context) {
     // The token is stored encrypted with a key kept in the Android Keystore (TokenCipher, TRD.md §3).
     private val keyTokenEncrypted = stringPreferencesKey("token_enc")
@@ -291,8 +294,10 @@ class Repository(private val context: Context) {
             // A server from before 2026-12-13 does not know ?company=: keep the picked website's rows here too.
             .let { l -> if (company == null || company <= 0) l else l.copy(items = l.items.filter { r -> r.companyId == company }) }
 
+    // Reference data every list and form asks for: kept for a few minutes (any change the person
+    // makes clears it at once through AppCache.markStale), so opening a form is one call fewer.
     suspend fun productCategories(session: Session): ProductCategoriesResponse =
-        if (session.sample) SampleData.productCategories else call { it.productCategories() }
+        if (session.sample) SampleData.productCategories else cached(session, "productCategories", REFERENCE_TTL_MS) { call { it.productCategories() } }
 
     suspend fun product(session: Session, company: Long, id: Long): ProductDetail =
         if (session.sample) SampleData.productDetail else call { it.product(company, id) }
@@ -391,7 +396,7 @@ class Repository(private val context: Context) {
     }
 
     suspend fun webContentTypes(session: Session): WebContentTypes =
-        if (session.sample) WebContentTypes() else call { it.webContentTypes() }
+        if (session.sample) WebContentTypes() else cached(session, "webContentTypes", REFERENCE_TTL_MS) { call { it.webContentTypes() } }
 
     suspend fun webContent(session: Session, type: String, q: String, company: Long? = null): WebContentList =
         if (session.sample) SampleData.webContent(type, company)
@@ -1441,8 +1446,10 @@ class Repository(private val context: Context) {
         CompanyFilter.selected = null
         token = null
         context.sessionStore.edit { it.clear() }
-        // Downloaded papers belong to the person who signed out.
+        // Downloaded papers belong to the person who signed out, and so do the photos the camera
+        // wrote for a post, an update or a scan (security check 2026-12-16: they stayed on the phone).
         File(context.cacheDir, "documents").deleteRecursively()
+        File(context.cacheDir, "photos").deleteRecursively()
     }
 
     private suspend fun save(r: AuthResponse): Session {
@@ -1457,8 +1464,8 @@ class Repository(private val context: Context) {
         return Session(r.token, r.user)
     }
 
-    private suspend fun <T> cached(session: Session, key: String, fetch: suspend () -> T): T =
-        AppCache.getOrFetch("${session.user.role}:${session.user.id}:${AppLanguage.activeTag}:$key", fetch = fetch)
+    private suspend fun <T> cached(session: Session, key: String, ttlMs: Long = AppCache.FRESH_WINDOW_MS, fetch: suspend () -> T): T =
+        AppCache.getOrFetch("${session.user.role}:${session.user.id}:${AppLanguage.activeTag}:$key", ttlMs, fetch)
 
     private suspend fun <T> call(block: suspend (ImsApi) -> T): T {
         val a = api ?: throw AppException(AppError.NoServer)

@@ -15,6 +15,7 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\InvestorPortalAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -138,6 +139,35 @@ class MobileAppOutreachApiTest extends TestCase
         $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
         $this->getJson('/api/v1/app/office/feed', $this->bearer($accountant))->assertForbidden();
         $this->postJson("/api/v1/app/office/feed/{$alpha->id}", ['kind' => 'post', 'body' => 'x'], $this->bearer($accountant))->assertForbidden();
+    }
+
+    /**
+     * Owner 2026-12-16: a CEO post did not reach the investor portal. An investor reads only the feed
+     * of a company where they hold an account, so "Post as" puts the company with the most investors
+     * first (the app's default), says how many will see it, and refuses a company where IMS is off.
+     */
+    public function test_post_as_puts_the_company_whose_investors_read_the_feed_first(): void
+    {
+        $alpha = $this->company('Alpha');
+        $beta = $this->company('Beta');
+        $user = $this->staffOf($alpha, 'manager');
+        $user->companies()->attach($beta->getKey(), ['role' => 'manager', 'is_default' => false]);
+        $token = $this->tokenFor($user->fresh());
+
+        foreach (['01713990001', '01713990002'] as $phone) {
+            $investor = $this->investor($beta, $phone);
+            app(InvestorPortalAccountService::class)->ensureAccount($investor);
+        }
+
+        $list = $this->getJson('/api/v1/app/office/feed', $this->bearer($token))->assertOk();
+        $this->assertSame(['Beta', 'Alpha'], array_column($list->json('companies'), 'name'));
+        $this->assertSame([2, 0], array_column($list->json('companies'), 'investors'));
+
+        // A company whose IMS is off: nobody could read the post there.
+        $beta->forceFill(['is_active' => false])->saveQuietly();
+        $alpha->forceFill(['ims_enabled' => false, 'ims_domain' => null])->saveQuietly();
+        $this->postJson("/api/v1/app/office/feed/{$alpha->id}", ['kind' => 'post', 'body' => 'Hello'], $this->bearer($token))->assertStatus(422);
+        $this->assertSame(0, FeedPost::query()->withoutGlobalScopes()->count());
     }
 
     public function test_the_post_text_keeps_bold_and_italic_and_never_its_own_html(): void

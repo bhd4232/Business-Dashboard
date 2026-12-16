@@ -2094,6 +2094,8 @@
     <string name="category_none">No category</string>
     <string name="web_blog_published">Published</string>
     <string name="web_blog_drafts">Drafts</string>
+    <string name="web_draft_badge">Draft · not on the website</string>
+    <string name="web_blog_latest">Latest</string>
     <string name="web_leads_total">Leads</string>
     <string name="web_blog_categories_info">A blog post\'s categories are its tags, as written on the post (comma between them).</string>
     <!-- Owner 2026-12-13: warehouse company button, stock categories, investment overview chips, papers -->
@@ -2215,5 +2217,7 @@
     <string name="feed_list">Bullet list</string>
     <string name="feed_format_info">Choose words and tap B for bold or I for italic; tap the list button to start lines with a dot. Investors see the post the same way in the app and on the website.</string>
     <string name="feed_post_as">Post as</string>
+    <string name="feed_audience">Investors who will see it: %1$d</string>
+    <string name="feed_no_company">No company has its investor portal on, so investors cannot see a post yet.</string>
     <string name="feed_photo_remove">Remove photo</string>
 </resources>
