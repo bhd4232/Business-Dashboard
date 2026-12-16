@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Route;
 | they need no session, cookie, CSRF or company. Only SecurityHeaders and a throttle.
 */
 
-Route::get('zamzam-one', [ImsWebAppController::class, 'redirect'])->name('ims-web.redirect');
-
+// One route: Laravel matches /zamzam-one and /zamzam-one/ alike, so the controller adds the missing "/" itself
+// (the app's files are addressed relative to the folder).
 Route::get('zamzam-one/{path?}', [ImsWebAppController::class, 'show'])
     ->where('path', '.*')
     ->name('ims-web.show');

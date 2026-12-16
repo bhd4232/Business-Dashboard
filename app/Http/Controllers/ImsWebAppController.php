@@ -35,6 +35,11 @@ class ImsWebAppController extends Controller
             abort(404);
         }
 
+        // "/zamzam-one" → "/zamzam-one/": the raw address, because Laravel's own path drops the trailing slash.
+        if ($path === '' && ! str_ends_with($request->getPathInfo(), '/')) {
+            return $this->redirect($request);
+        }
+
         $release = ImsWebRelease::current();
         $file = $release ? $releases->file($release, $path) : null;
 
