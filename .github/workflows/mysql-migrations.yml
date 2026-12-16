@@ -9,18 +9,28 @@ name: MySQL migrations
 
 on:
   push:
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   pull_request:
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   workflow_dispatch:
 
-# Runs on the owner's own runner (AWS, labels zamzam/aws), not on GitHub-hosted minutes. One runner takes one job at a time,
-# so a newer push to the same ref cancels the older run that has not finished.
+# Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09; MySQL is a Docker service container, which the hosted
+# runner supports. A newer push to the same ref cancels the older run that has not finished, so minutes are not wasted.
 concurrency:
   group: mysql-migrations-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   migrate:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
 
     services:
       mysql:
@@ -79,5 +89,25 @@ jobs:
           if php artisan migrate:status | grep -q Pending; then
             php artisan migrate:status
             echo "::error::Migrations are still pending after migrate."
+            exit 1
+          fi
+
+      # Production, 2026-12-12: a deploy stopped half-way through 2026_12_11_200400, so the next run failed with
+      # "Duplicate column portal_is_open" and 200400-200600 stayed pending (the admin stuck on "update in progress").
+      # Rebuild that state and check that one more migrate finishes it.
+      - name: Finish a half-applied deploy (2026-12-12 production state)
+        run: |
+          php artisan migrate:rollback --force \
+            --path=database/migrations/2026_12_11_200600_add_request_details_and_testimonial_rating.php \
+            --path=database/migrations/2026_12_11_200500_add_company_profile_and_team_to_storefront.php \
+            --path=database/migrations/2026_12_11_200400_create_storefront_portal_tables.php \
+            --path=database/migrations/2026_12_11_200350_free_row_space_on_storefront_settings.php
+          mysql -h 127.0.0.1 -uroot -proot business_dashboard -e "
+            ALTER TABLE storefront_settings ADD portal_is_open TINYINT(1) NOT NULL DEFAULT 0;
+            ALTER TABLE leads ADD request_details JSON NULL;"
+          php artisan migrate --force
+          if php artisan migrate:status | grep -q Pending; then
+            php artisan migrate:status
+            echo "::error::The half-applied state did not finish."
             exit 1
           fi

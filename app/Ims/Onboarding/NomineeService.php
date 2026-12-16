@@ -59,6 +59,41 @@ class NomineeService
         });
     }
 
+    /**
+     * Whether the investor already has exactly these nominees, so a save that
+     * did not touch them does not rewrite them.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function unchanged(Investor $investor, array $rows): bool
+    {
+        $rows = array_values(array_filter($rows, fn (array $row): bool => filled($row['name'] ?? null)));
+        $key = fn (array $row): array => [
+            trim((string) ($row['name'] ?? '')),
+            (string) ($row['relation'] ?? ''),
+            (string) ($row['phone'] ?? ''),
+            (string) ($row['nid'] ?? ''),
+            (string) ($row['address'] ?? ''),
+            count($rows) === 1 ? 100.0 : round((float) ($row['share_percent'] ?? 0), 2),
+        ];
+
+        $current = $investor->nominees()->get()->map(fn (InvestorNominee $nominee): array => [
+            'name' => $nominee->name,
+            'relation' => $nominee->relation,
+            'phone' => $nominee->phone,
+            'nid' => $nominee->nid,
+            'address' => $nominee->address,
+            'share_percent' => (float) $nominee->share_percent,
+        ])->all();
+
+        // A nominee kept only on the investor's own fields is removed by saving an empty list.
+        if ($current === [] && $rows === [] && filled($investor->nominee_name)) {
+            return false;
+        }
+
+        return array_map($key, $current) === array_map($key, $rows);
+    }
+
     /** @param  list<array<string, mixed>>  $rows */
     public function validate(array $rows): void
     {

@@ -62,19 +62,66 @@ class InvestorBankAccountService
         return $account;
     }
 
-    /** Approves the account and makes it the one payments go to. */
-    public function approve(InvestorBankAccount $account, User $by): void
+    /**
+     * A bank account read from an imported investor sheet (owner 2026-11-28): approved at once, because the
+     * sheet is the owner's own record, and the one payments go to. An investor who already has an approved
+     * payment account keeps it as the default, so an import never silently moves where their money goes.
+     * An account number the investor already has is not added again (null).
+     *
+     * @param  array{bank_name: string, branch_name: string, account_name: string, account_number: string, routing_number: string}  $data
+     */
+    public function addImported(Investor $holder, array $data, ?User $by): ?InvestorBankAccount
     {
-        DB::transaction(function () use ($account, $by): void {
-            InvestorBankAccount::query()
-                ->where('holder_type', $account->holder_type)
-                ->where('holder_id', $account->holder_id)
-                ->whereKeyNot($account->getKey())
-                ->update(['is_default' => false]);
+        if ($this->hasAccountNumber($holder, (string) $data['account_number'])) {
+            return null;
+        }
+
+        $account = $this->add($holder, [...$data, 'type' => InvestorBankAccount::TYPE_BANK], 'import');
+
+        if ($by !== null) {
+            $this->approve($account, $by, makeDefault: ! $this->defaultAccount($holder, $account));
+        }
+
+        return $account;
+    }
+
+    /** Whether the holder already has a waiting or approved account with this number. */
+    public function hasAccountNumber(Investor|ChannelPartner $holder, string $number): bool
+    {
+        $digits = (string) preg_replace('/\D+/', '', $number);
+
+        return $digits !== ''
+            && $holder->bankAccounts()
+                ->whereIn('status', [InvestorBankAccount::STATUS_PENDING, InvestorBankAccount::STATUS_APPROVED])
+                ->get()
+                ->contains(fn (InvestorBankAccount $account): bool => preg_replace('/\D+/', '', (string) $account->account_number) === $digits);
+    }
+
+    /** The approved account payments go to now, if any (the account being added is not counted). */
+    public function defaultAccount(Investor|ChannelPartner $holder, ?InvestorBankAccount $except = null): ?InvestorBankAccount
+    {
+        return $holder->bankAccounts()
+            ->where('status', InvestorBankAccount::STATUS_APPROVED)
+            ->where('is_default', true)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
+            ->first();
+    }
+
+    /** Approves the account and, unless told otherwise, makes it the one payments go to. */
+    public function approve(InvestorBankAccount $account, User $by, bool $makeDefault = true): void
+    {
+        DB::transaction(function () use ($account, $by, $makeDefault): void {
+            if ($makeDefault) {
+                InvestorBankAccount::query()
+                    ->where('holder_type', $account->holder_type)
+                    ->where('holder_id', $account->holder_id)
+                    ->whereKeyNot($account->getKey())
+                    ->update(['is_default' => false]);
+            }
 
             $account->forceFill([
                 'status' => InvestorBankAccount::STATUS_APPROVED,
-                'is_default' => true,
+                'is_default' => $makeDefault,
                 'approved_by' => $by->getKey(),
                 'approved_at' => now(),
                 'rejection_reason' => null,

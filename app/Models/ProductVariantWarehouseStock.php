@@ -41,7 +41,7 @@ class ProductVariantWarehouseStock extends Model
      * Negative movements are clamped at zero here; the sale/purchase
      * validation already refuses a movement the shelf cannot cover.
      */
-    public static function adjust(ProductVariant $variant, int $warehouseId, int $delta): void
+    public static function adjust(ProductVariant $variant, int $warehouseId, int $delta, bool $allowNegative = false): void
     {
         if ($delta === 0 || $warehouseId <= 0) {
             return;
@@ -53,7 +53,7 @@ class ProductVariantWarehouseStock extends Model
         ]);
 
         $row->company_id = $variant->company_id ?? $row->company_id;
-        $row->stock = max(0, (int) $row->stock + $delta);
+        $row->stock = $allowNegative ? (int) $row->stock + $delta : max(0, (int) $row->stock + $delta);
         $row->save();
     }
 

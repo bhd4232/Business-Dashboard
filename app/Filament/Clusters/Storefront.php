@@ -5,6 +5,7 @@ namespace App\Filament\Clusters;
 use BackedEnum;
 use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 class Storefront extends NavigationCluster
 {
@@ -21,5 +22,11 @@ class Storefront extends NavigationCluster
     public static function canAccess(): bool
     {
         return static::canAccessClusteredComponents();
+    }
+
+    /** The only submenu is Website content (App\Filament\Concerns\InWebsiteContentMenu); its icon does not depend on which page is first. */
+    protected static function submenuIcon(string $label): string|BackedEnum|Htmlable|null
+    {
+        return Heroicon::OutlinedRectangleStack;
     }
 }

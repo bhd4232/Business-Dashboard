@@ -97,6 +97,7 @@ class EmailInboxSettingsPageTest extends TestCase
         $url = (string) $page->get('forwardingUrl');
         $this->assertStringContainsString('/webhooks/email/'.$mailbox->getKey().'/', $url);
         $page->assertSee('Forwarding address for the Cloudflare Worker')->assertSeeHtml($url);
+        $page->assertSee('Step 2: in Cloudflare open the Worker')->assertSee('INBOX_URL')->assertSee('Copy value')->assertDontSee('Step 1: make the forwarding address');
 
         $this->call('POST', $url, [], [], [], ['CONTENT_TYPE' => 'message/rfc822'], (string) file_get_contents(base_path('tests/Fixtures/email/plain.eml')))->assertOk();
         $this->assertSame(1, EmailMessage::withoutGlobalScopes()->where('mailbox_id', $mailbox->getKey())->count());
@@ -106,6 +107,7 @@ class EmailInboxSettingsPageTest extends TestCase
         $fresh = Livewire::test(EmailInboxSettings::class)->set('mailboxId', $mailbox->getKey());
         $this->assertNull($fresh->get('forwardingUrl'), 'The address is never shown again: only its hash is kept.');
         $fresh->assertDontSeeHtml($url)->assertSee('was shown once');
+        $fresh->assertSee('Step 1: make the forwarding address')->assertDontSee('Copy value');
     }
 
     public function test_a_second_mailbox_with_the_same_address_a_bad_address_or_another_companys_site_is_refused(): void

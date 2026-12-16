@@ -6,6 +6,7 @@ use App\Filament\Trade\Resources\MoneyAccounts\Pages\CreateMoneyAccount;
 use App\Filament\Trade\Resources\MoneyAccounts\Pages\EditMoneyAccount;
 use App\Filament\Trade\Resources\MoneyAccounts\Pages\ListMoneyAccounts;
 use App\Models\Account;
+use App\Services\TradeMoneyAccountService;
 use App\Support\ImsNumbers;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -24,7 +25,8 @@ use Illuminate\Database\Eloquent\Builder;
  * The cash box and bank accounts in the Trade Portal: the ERP's own money
  * accounts (cash, bank, mobile banking; never the system accounts), each with
  * the money in it now. Adding one sets the money in it today as its opening
- * balance. Needs "trade.money_accounts".
+ * balance. Needs "trade.money_accounts". The rules live in TradeMoneyAccountService
+ * (shared with the app's Manager portal).
  */
 class MoneyAccountResource extends Resource
 {
@@ -74,7 +76,7 @@ class MoneyAccountResource extends Resource
     /** @return array<string, string> */
     public static function typeOptions(): array
     {
-        return collect(Account::MANUAL_TYPES)->map(fn (string $label): string => __($label))->all();
+        return app(TradeMoneyAccountService::class)->typeOptions();
     }
 
     public static function form(Schema $schema): Schema

@@ -2325,6 +2325,20 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     text-decoration: none;
 }
 
+.zz-mail-fileitem {
+    display: flex;
+    max-width: 100%;
+    gap: 4px;
+}
+
+.zz-mail-fileitem .zz-mail-file {
+    min-width: 0;
+}
+
+.zz-mail-filesave {
+    flex: none;
+}
+
 .zz-mail-file:hover {
     background: var(--m-hover);
 }
@@ -5166,6 +5180,45 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 
 body:has(.zz-bottom-nav) .fi-main-ctn {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Popups on a phone (owner request 2026-11-28). The bottom bar (z-index 45) is drawn over every Filament popup (z-index 40), so the
+   buttons of a tall popup (Create New Order: Cancel / Create Order) ended up under it. On a phone every popup leaves room for the
+   bar, and its button row stays in view just above the bar instead of at the very end of a long form. Phone only: the bar itself
+   is hidden from 1024px, so a computer is unchanged. */
+@media (max-width: 1023px) {
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn {
+        padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer,
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        padding-block: 0.75rem;
+        border-top: 1px solid var(--gray-200);
+        border-bottom-left-radius: var(--radius-xl, 0.75rem);
+        border-bottom-right-radius: var(--radius-xl, 0.75rem);
+        background-color: var(--color-white, #fff);
+    }
+
+    body:has(.zz-bottom-nav) .dark .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer,
+    .dark body:has(.zz-bottom-nav) .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
+        border-top-color: rgb(255 255 255 / 0.1);
+        background-color: var(--gray-900);
+    }
+
+    /* The floating notices that sit above the bar (app upgrade, Save) wait while a popup is open: they covered its buttons. */
+    body:has(.fi-modal.fi-modal-open) .zz-app-upgrade-notice,
+    body:has(.fi-modal.fi-modal-open) .zz-floating-save {
+        display: none !important;
+    }
+
+    /* A slide-over and a full-screen popup fill the screen: their window ends above the bar. */
+    body:has(.zz-bottom-nav) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+        height: calc(100dvh - 4.75rem - env(safe-area-inset-bottom, 0px));
+    }
 }
 
 /* A 320px phone keeps the same circles but a 50px diameter; labels collapse. */
@@ -32501,4 +32554,32 @@ a.zz-ai-tool-card:hover {
         overflow: visible;
         white-space: normal;
     }
+}
+
+/* Investors list toolbar: the project and group pickers sit in the same row as the search and filter buttons,
+   same height and look as the search field (owner request 2026-11-24: the stacked full-width pickers looked bad).
+   The wrapper dissolves (display: contents) so each picker is an item of .fi-ta-header-ctn, after the search. */
+.zz-investor-pickers { display: contents; }
+
+.zz-list-page .zz-investor-picker { order: 2; flex: 0 1 12.5rem; min-width: 9rem; }
+
+.zz-list-page .zz-investor-picker .fi-input-wrp { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-head); box-shadow: none; border: 1px solid var(--ol-line); --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .zz-investor-picker .fi-select-input,
+.zz-list-page .zz-investor-picker select { font-size: 0.84375rem; font-weight: 500; color: var(--ol-ink); padding-block: 0; height: 100%; }
+
+.zz-list-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions > .fi-dropdown,
+.zz-list-page .fi-ta-filters-dropdown { order: 3; }
+
+@media (max-width: 767px) {
+    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 100%; }
+}
+
+/* Investors list: the filter button goes to the right end, next to the column picker (owner request 2026-11-24). */
+.fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 6; margin-left: auto; margin-right: 0.5rem; }
+
+.fi-resource-investors.zz-list-page .fi-ta-col-manager-dropdown { order: 7; margin-left: 0.5rem; }
+
+@media (max-width: 767px) {
+    .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
 }

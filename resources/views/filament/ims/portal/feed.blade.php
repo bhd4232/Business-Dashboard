@@ -13,7 +13,7 @@
             @if ($post->title)
                 <h2 class="text-lg font-bold">{{ $post->title }}</h2>
             @endif
-            <p class="whitespace-pre-line text-sm">{{ $post->body }}</p>
+            <p class="whitespace-pre-line text-sm">{{ $post->bodyHtml() }}</p>
 
             @if ($post->link_url)
                 <a class="text-sm text-primary-600 underline break-all" href="{{ $post->link_url }}" target="_blank" rel="noopener noreferrer">{{ $post->link_url }}</a>

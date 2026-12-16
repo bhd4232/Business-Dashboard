@@ -37,6 +37,35 @@ class StorefrontSetting extends Model
         'offer_title',
         'meta_title',
         'meta_description',
+        'contact_hours',
+        'tagline',
+        'contact_address',
+        'hero_secondary_cta_label',
+        'process_headline',
+        'process_subheadline',
+        'closing_cta_headline',
+        'closing_cta_subheadline',
+        'about_headline',
+        'about_body',
+        'warranty_manufacturer_text',
+        'warranty_support_text',
+        'warranty_claim_text',
+    ];
+
+    /**
+     * The named photo slots of the website's business photos (admin: Website Content → Business photos). The key is
+     * what `/site` sends as `content.photos.<key>`; the label is only for the admin.
+     */
+    public const BUSINESS_PHOTO_SLOTS = [
+        'warehouse' => 'Warehouse',
+        'pallet_stock' => 'Pallet stock',
+        'container_unloading' => 'Container unloading',
+        'delivery' => 'Delivery',
+        'inverter_inventory' => 'Inverter inventory',
+        'battery_racks' => 'Battery racks',
+        'product_inspection' => 'Product inspection',
+        'team' => 'Team',
+        'completed_projects' => 'Completed projects',
     ];
 
     /**
@@ -349,6 +378,7 @@ class StorefrontSetting extends Model
         'x' => 'X (Twitter)',
         'linkedin' => 'LinkedIn',
         'whatsapp' => 'WhatsApp',
+        'trustpilot' => 'Trustpilot',
     ];
 
     protected $fillable = [
@@ -359,6 +389,40 @@ class StorefrontSetting extends Model
         'translation_engine',
         'translation_model',
         'translation_base_url',
+        'tagline',
+        'contact_address',
+        'contact_lines',
+        'hero_secondary_cta_label',
+        'process_headline',
+        'process_subheadline',
+        'process_steps',
+        'closing_cta_headline',
+        'closing_cta_subheadline',
+        'about_headline',
+        'about_body',
+        'business_photos',
+        'google_business_profile_url',
+        'google_review_url',
+        'google_maps_url',
+        'google_place_id',
+        'warranty_manufacturer_text',
+        'warranty_support_text',
+        'warranty_claim_text',
+        // Tasneem move, step 2a: company facts (Website Content → Company profile) and the guest-post portal.
+        'legal_name',
+        'offices',
+        'registration_details',
+        'contact_emails',
+        'google_maps_embed_url',
+        'geo_latitude',
+        'geo_longitude',
+        'portal_is_open',
+        'portal_domain_rating',
+        'portal_dr_checked_at',
+        'portal_contact_phone',
+        'portal_contact_whatsapp',
+        'portal_contact_email',
+        'portal_niches',
         'storefront_theme',
         'homepage_template',
         'marketplace_announcement_enabled',
@@ -422,6 +486,9 @@ class StorefrontSetting extends Model
         'logo_dark',
         'favicon',
         'customer_accounts_enabled',
+        'guest_reviews_enabled',
+        'stock_out_on_request',
+        'quote_alert_emails',
         'whatsapp_number',
         'phone_number',
         'contact_email',
@@ -516,6 +583,9 @@ class StorefrontSetting extends Model
         'reseller_return_charge',
         'reseller_min_withdrawal',
         'reseller_payout_user_id',
+        'reseller_store_advance_enabled',
+        'reseller_page_about',
+        'reseller_page_privacy',
         'reseller_subdomain_setup_minutes',
         'reseller_guide_enabled',
         'reseller_guide_intro',
@@ -544,6 +614,8 @@ class StorefrontSetting extends Model
         'nextjs_site_enabled' => 'boolean',
         'nextjs_site_domain_verified' => 'boolean',
         'customer_accounts_enabled' => 'boolean',
+        'guest_reviews_enabled' => 'boolean',
+        'stock_out_on_request' => 'boolean',
         'marketplace_announcement_enabled' => 'boolean',
         'marketplace_quote_enabled' => 'boolean',
         'marketplace_business_accounts_enabled' => 'boolean',
@@ -610,8 +682,10 @@ class StorefrontSetting extends Model
         'footer_menu' => 'array',
         'footer_blocks' => 'array',
         'home_sections' => 'array',
+        'home_sections_updated_at' => 'datetime',
         'site_design' => 'array',
         'reseller_program_enabled' => 'boolean',
+        'reseller_store_advance_enabled' => 'boolean',
         'reseller_cost_per_unit' => 'decimal:2',
         'reseller_packaging_cost_per_unit' => 'decimal:2',
         'reseller_return_charge' => 'decimal:2',
@@ -623,10 +697,40 @@ class StorefrontSetting extends Model
         'reseller_guide_show_figures' => 'boolean',
         'reseller_announcement_enabled' => 'boolean',
         'social_links' => 'array',
+        'contact_lines' => 'array',
+        'process_steps' => 'array',
+        'business_photos' => 'array',
+        'offices' => 'array',
+        'registration_details' => 'array',
+        'contact_emails' => 'array',
+        'geo_latitude' => 'decimal:7',
+        'geo_longitude' => 'decimal:7',
+        'portal_is_open' => 'boolean',
+        'portal_domain_rating' => 'integer',
+        'portal_dr_checked_at' => 'date',
         'typography_base_size' => 'integer',
         'typography_heading_weight' => 'integer',
         'typography_body_weight' => 'integer',
     ];
+
+    /**
+     * A copy for drawing a reseller's store: the ways to reach the store (phone, WhatsApp, helpline, e-mail, hours)
+     * are the reseller's own, and empty where the reseller gave none, so a visitor is never sent to the company
+     * (owner request 2026-12-10). The copy is only read by views; it is never saved.
+     */
+    public function forResellerStore(Customer $reseller): static
+    {
+        $phone = trim((string) $reseller->reseller_phone) ?: null;
+
+        $copy = clone $this;
+        $copy->setAttribute('phone_number', $phone);
+        $copy->setAttribute('whatsapp_number', trim((string) $reseller->reseller_whatsapp) ?: null);
+        $copy->setAttribute('marketplace_helpline', $phone);
+        $copy->setAttribute('contact_email', trim((string) $reseller->reseller_company_email) ?: null);
+        $copy->setAttribute('contact_hours', null);
+
+        return $copy;
+    }
 
     public function customerAdvanceMessage(): string
     {
@@ -636,6 +740,28 @@ class StorefrontSetting extends Model
     public function riskPaymentCustomerMessage(): string
     {
         return trim((string) $this->risk_payment_customer_message) ?: self::DEFAULT_RISK_PAYMENT_CUSTOMER_MESSAGE;
+    }
+
+    /** The most addresses the owner can list for the new-quotation alert. */
+    public const MAX_QUOTE_ALERT_EMAILS = 5;
+
+    /**
+     * The valid, distinct addresses written in `quote_alert_emails` (separated by commas, semicolons or spaces), at
+     * most MAX_QUOTE_ALERT_EMAILS. Anything that is not an address is ignored, so a typo never stops the others.
+     *
+     * @return list<string>
+     */
+    public function quoteAlertAddresses(): array
+    {
+        $parts = preg_split('/[\s,;]+/', (string) $this->quote_alert_emails, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return collect($parts)
+            ->map(fn (string $address): string => mb_strtolower(trim($address)))
+            ->filter(fn (string $address): bool => filter_var($address, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->take(self::MAX_QUOTE_ALERT_EMAILS)
+            ->values()
+            ->all();
     }
 
     public function whatsappGroupUrl(): string
@@ -896,6 +1022,14 @@ class StorefrontSetting extends Model
             $setting->reseller_guide_show_figures ??= false;
             $setting->reseller_announcement_enabled ??= false;
             $setting->reseller_subdomain_setup_minutes ??= 10;
+        });
+
+        // When the Home Page Builder last changed: the Next.js site lets ERP banners saved after a design release
+        // win over the design's bundled pictures (owner request 2026-12-04, "code provides the default, ERP overrides").
+        static::saving(function (StorefrontSetting $setting): void {
+            if ($setting->isDirty('home_sections')) {
+                $setting->home_sections_updated_at = now();
+            }
         });
 
         static::saved(function (StorefrontSetting $setting): void {

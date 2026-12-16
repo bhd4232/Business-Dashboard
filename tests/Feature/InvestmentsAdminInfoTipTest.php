@@ -40,7 +40,7 @@ class InvestmentsAdminInfoTipTest extends TestCase
             ]],
             'new investor' => ['/admin/investments/investors/create', [
                 'If the investor should be shown under a pseudonym in shared reports, as clause 3 of the agreement allows. If left empty, the real name is used.',
-                'Under clause 10 of the agreement every investor names one nominee.',
+                'An investor can name up to five nominees. With more than one, their shares must add up to 100%.',
                 'Serial number of the Tk 100 stamp — separate them with commas if there are several.',
             ]],
             'investor portal settings' => ['/admin/investments/investor-portal-settings', [

@@ -1,6 +1,9 @@
 <x-filament-panels::page>
     @if ($storeUrl = $this->storeUrl())
-        @php $storeQr = $this->storeQrCode(); @endphp
+        @php
+            $storeQr = $this->storeQrCode();
+            $storeSetUp = $this->storeIsSetUp();
+        @endphp
         <x-filament::section data-store-link>
             <div class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -10,22 +13,31 @@
                 <div class="flex items-start justify-between gap-4">
                     <div class="min-w-0 space-y-2">
                         <div class="break-all font-semibold">{{ preg_replace('#^https?://#', '', $storeUrl) }}</div>
-                        <x-filament::button
-                            size="sm"
-                            color="gray"
-                            icon="heroicon-m-clipboard-document"
-                            x-on:click="{{ \App\Support\ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
-                        >
-                            {{ __('Copy') }}
-                        </x-filament::button>
+                        @if ($storeSetUp)
+                            <x-filament::button
+                                size="sm"
+                                color="gray"
+                                icon="heroicon-m-clipboard-document"
+                                x-on:click="{{ \App\Support\ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                            >
+                                {{ __('Copy') }}
+                            </x-filament::button>
+                        @else
+                            {{-- The minimum store setup is not done: the button only warns (owner request 2026-12-10). --}}
+                            <x-filament::button size="sm" color="gray" icon="heroicon-m-clipboard-document" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                {{ __('Copy') }}
+                            </x-filament::button>
+                        @endif
                     </div>
-                    @if ($storeQr)
+                    @if ($storeQr && $storeSetUp)
                         <div class="shrink-0 text-center">
                             <img src="{{ $storeQr }}" alt="{{ __('QR code of your store link') }}" class="h-24 w-24 rounded-xl bg-white p-1.5 ring-1 ring-gray-950/10" width="96" height="96">
                         </div>
                     @endif
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Scan to open your store') }}</p>
+                @if ($storeSetUp)
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Scan to open your store') }}</p>
+                @endif
             </div>
         </x-filament::section>
     @endif

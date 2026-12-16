@@ -3,13 +3,17 @@
 namespace App\Filament\Resources\ProjectSettlements\Pages;
 
 use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
+use App\Filament\Resources\InvestmentProjects\ProfitReportForm;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
+use App\Models\ProjectSettlement;
+use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Facades\DB;
 
 class ViewProjectSettlement extends ViewRecord
 {
@@ -34,12 +38,30 @@ class ViewProjectSettlement extends ViewRecord
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === 'draft' && $canSettle())
-                ->requiresConfirmation()
-                ->modalDescription(__('This locks the settlement figures. Payouts can then be marked paid. Amounts can no longer be changed — only a void (before any payout is paid) can undo it.'))
-                ->action(function (): void {
-                    app(SettlementService::class)->confirmSettlement($this->record, (int) auth()->id());
+                ->modalHeading(__('Confirm the settlement of :project', ['project' => (string) $this->record->project?->name]))
+                ->modalDescription(__('Check and correct the figures of the profit share report. Profit and every investor\'s share are worked out for you. Confirming saves the report, works the settlement out again from it and locks the figures. Payouts can then be marked paid; only a void (before any payout is paid) can undo it.'))
+                ->modalWidth('3xl')
+                ->modalSubmitActionLabel(__('Confirm Settlement'))
+                ->fillForm(fn (): array => ProfitReportForm::fill($this->record->project))
+                ->schema(fn (): array => ProfitReportForm::components($this->record->project))
+                ->action(function (array $data, Action $action): void {
+                    abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
+
+                    try {
+                        $settlement = DB::transaction(function () use ($data): ProjectSettlement {
+                            ProfitReportForm::save($this->record->project, $data);
+
+                            return app(ProjectProfitShareService::class)->confirmDraftFromReport($this->record, (int) auth()->id());
+                        });
+                    } catch (\RuntimeException $exception) {
+                        Notification::make()->danger()->title($exception->getMessage())->send();
+                        $action->halt();
+
+                        return;
+                    }
+
                     Notification::make()->success()->title(__('Settlement confirmed'))->send();
-                    $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $this->record]));
+                    $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));
                 }),
 
             Action::make('void')

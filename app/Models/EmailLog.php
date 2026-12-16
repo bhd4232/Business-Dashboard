@@ -46,6 +46,15 @@ class EmailLog extends Model
     /** An order email written on CRM → Emails → Email Templates (placed, confirmed, shipped ...). */
     public const KIND_ORDER = 'order';
 
+    /** The acknowledgment a customer gets for a quotation request (CRM → Emails → Email Templates → Quotation emails). */
+    public const KIND_QUOTE_REQUEST = 'quote_request';
+
+    /** The alert staff get for a new quotation request, to the addresses on the Next.js site row. */
+    public const KIND_QUOTE_ALERT = 'quote_alert';
+
+    /** The alert staff get for a new guest-post / backlink portal request, to the portal's contact e-mail (Tasneem move). */
+    public const KIND_PORTAL_ALERT = 'portal_alert';
+
     /** One of the owner's own templates, sent by hand from an order. */
     public const KIND_TEMPLATE = 'template';
 

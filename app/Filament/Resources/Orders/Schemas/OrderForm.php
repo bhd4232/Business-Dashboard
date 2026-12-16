@@ -20,6 +20,7 @@ use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
+use App\Services\OrderPopupDraftService;
 use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
@@ -47,6 +48,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 use RuntimeException;
 
 class OrderForm
@@ -374,6 +376,12 @@ class OrderForm
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
                         ->columnSpanFull(),
 
+                    // Several variations of one variable product in one go (owner request 2026-12-12).
+                    Actions::make([self::addVariationsAction()])
+                        ->key('addVariations')
+                        ->visible(fn (?Order $record): bool => ! $record?->reseller_own_courier)
+                        ->columnSpanFull(),
+
                     View::make('filament.orders.form-items-strip')
                         ->columnSpanFull(),
                 ])
@@ -387,7 +395,15 @@ class OrderForm
                         ->label(__('Invoice Number'))
                         ->default(fn (): string => Order::nextOrderNumber())
                         ->required()
-                        ->unique(ignoreRecord: true)
+                        // The phone "Create New Order" popup keeps a draft of itself under this very number while it is
+                        // filled in (OrderPopupDraftService); that draft is replaced by the order made on Create.
+                        ->unique(ignoreRecord: true, modifyRuleUsing: function (Unique $rule, $livewire): Unique {
+                            $draftId = is_object($livewire) && property_exists($livewire, 'autosavedOrderId')
+                                ? app(OrderPopupDraftService::class)->find($livewire->autosavedOrderId)?->getKey()
+                                : null;
+
+                            return $draftId ? $rule->ignore($draftId) : $rule;
+                        })
                         ->maxLength(255),
 
                     DatePicker::make('order_date')
@@ -839,6 +855,116 @@ class OrderForm
             ->icon($warnings === [] ? 'heroicon-o-check-circle' : 'heroicon-o-exclamation-triangle')
             ->persistent($warnings !== [])
             ->send();
+    }
+
+    /**
+     * "Add several variations": pick a variable product, type a quantity for each variation it has, and one line per
+     * variation with a quantity is added to the order (a variation that is already on the order gets the quantity
+     * added to its line). The lines are ordinary order items, priced like a single pick (the variation's selling price).
+     */
+    protected static function addVariationsAction(): Action
+    {
+        return Action::make('addVariations')
+            ->label(__('Add several variations'))
+            ->icon('heroicon-o-squares-plus')
+            ->color('gray')
+            ->modalHeading(__('Add variations of one product'))
+            ->modalSubmitActionLabel(__('Add to the order'))
+            ->modalWidth('2xl')
+            ->schema([
+                Select::make('product_id')
+                    ->label(__('Variable product'))
+                    ->options(fn (): array => Product::query()
+                        ->where('is_active', true)
+                        ->where('has_variants', true)
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
+                    ->searchable()
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, $state): void {
+                        $variants = $state
+                            ? ProductVariant::query()->where('product_id', $state)->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+                            : collect();
+
+                        $set('variations', $variants->map(fn (ProductVariant $variant): array => [
+                            'variant_id' => $variant->getKey(),
+                            'label' => $variant->label().' ('.__('stock').': '.(int) $variant->stock.')',
+                            'quantity' => null,
+                        ])->values()->all());
+                    }),
+
+                Repeater::make('variations')
+                    ->hiddenLabel()
+                    ->addable(false)
+                    ->deletable(false)
+                    ->reorderable(false)
+                    ->visible(fn (Get $get): bool => filled($get('product_id')))
+                    ->itemLabel(fn (array $state): string => (string) ($state['label'] ?? ''))
+                    ->schema([
+                        Hidden::make('variant_id'),
+                        Hidden::make('label'),
+                        TextInput::make('quantity')
+                            ->label(__('Quantity'))
+                            ->integer()
+                            ->minValue(0)
+                            ->placeholder('0'),
+                    ]),
+            ])
+            ->action(function (array $data, Get $get, Set $set): void {
+                $product = Product::query()->find($data['product_id'] ?? null);
+                $picked = collect($data['variations'] ?? [])->filter(fn (array $row): bool => (int) ($row['quantity'] ?? 0) > 0);
+
+                if (! $product || $picked->isEmpty()) {
+                    Notification::make()->title(__('Type a quantity for at least one variation.'))->warning()->send();
+
+                    return;
+                }
+
+                $variants = ProductVariant::query()
+                    ->where('product_id', $product->getKey())
+                    ->whereIn('id', $picked->pluck('variant_id')->all())
+                    ->get()
+                    ->keyBy('id');
+
+                // The empty line a new form starts with is replaced by the first variation.
+                $items = collect($get('items') ?? [])
+                    ->reject(fn (array $item): bool => blank($item['product_id'] ?? null))
+                    ->all();
+
+                foreach ($picked as $row) {
+                    $variant = $variants->get($row['variant_id']);
+
+                    if (! $variant) {
+                        continue;
+                    }
+
+                    $quantity = (int) $row['quantity'];
+                    $existing = collect($items)->search(fn (array $item): bool => (int) ($item['product_variant_id'] ?? 0) === (int) $variant->getKey());
+
+                    if ($existing !== false) {
+                        $items[$existing]['quantity'] = (int) ($items[$existing]['quantity'] ?? 0) + $quantity;
+                        $items[$existing]['subtotal'] = $items[$existing]['quantity'] * (float) ($items[$existing]['unit_price'] ?? 0);
+
+                        continue;
+                    }
+
+                    $price = (float) $variant->effectiveSalePrice();
+
+                    $items[(string) Str::uuid()] = [
+                        'product_id' => $product->getKey(),
+                        'product_variant_id' => $variant->getKey(),
+                        'variant_label' => $variant->label(),
+                        'quantity' => $quantity,
+                        'unit_price' => $price,
+                        'subtotal' => $quantity * $price,
+                    ];
+                }
+
+                $set('items', $items);
+                self::setOrderTotals($get, $set);
+            });
     }
 
     protected static function setItemSubtotal(Get $get, Set $set): void

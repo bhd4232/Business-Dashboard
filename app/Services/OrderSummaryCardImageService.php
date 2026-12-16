@@ -287,25 +287,34 @@ class OrderSummaryCardImageService
             $textW = $priceR - 190 - $textX;
 
             foreach ($card['items'] as $i => $item) {
-                $nameH = $height((string) $item['name'], 28, true, $textW);
-                $rowH = max($nameH, $hasThumbs ? $thumb : 0) + 32;
+                $kind = $item['kind'] ?? 'item';
+                $variation = $kind === 'variation';
+                $nameSize = $variation ? 26 : 28;
+                $nameX = $variation ? $textX + 36 : $textX;
+                $nameW = $variation ? $textW - 36 : $textW;
+                $nameH = $height((string) $item['name'], $nameSize, ! $variation, $nameW);
+                $rowH = $variation ? $nameH + 20 : max($nameH, $hasThumbs ? $thumb : 0) + 32;
 
                 if ($i % 2 === 1) {
                     $rect($pad, $y, $inner, $rowH, self::SOFT);
                 }
 
-                if ($hasThumbs) {
+                if ($hasThumbs && ! $variation) {
                     $ops[] = ['thumb', $pad + 24, $y + ($rowH - $thumb) / 2, $this->dataUriImage($item['image']), $thumb, 12, self::LINE];
                 }
 
-                $text((string) $item['name'], 28, true, self::INK, $textX, $y + ($rowH - $nameH) / 2, 'left', $textW);
-                $price = $this->textBlock((string) $item['price'], 26, false, self::MUTED);
-                $qty = $this->textBlock((string) $item['quantity'], 28, true, self::INK);
-                $amount = $this->textBlock((string) $item['amount'], 28, true, self::INK);
-                $mid = $y + $rowH / 2;
-                $ops[] = ['image', $priceR - $price['w'], $mid - $price['h'] / 2, $price['im'], null, 0, null];
-                $ops[] = ['image', $qtyC - $qty['w'] / 2, $mid - $qty['h'] / 2, $qty['im'], null, 0, null];
-                $ops[] = ['image', $amountR - $amount['w'], $mid - $amount['h'] / 2, $amount['im'], null, 0, null];
+                $text((string) $item['name'], $nameSize, ! $variation, self::INK, $nameX, $y + ($rowH - $nameH) / 2, 'left', $nameW);
+
+                if ($kind !== 'group') {
+                    $price = $this->textBlock((string) $item['price'], 26, false, self::MUTED);
+                    $qty = $this->textBlock((string) $item['quantity'], 28, true, self::INK);
+                    $amount = $this->textBlock((string) $item['amount'], 28, true, self::INK);
+                    $mid = $y + $rowH / 2;
+                    $ops[] = ['image', $priceR - $price['w'], $mid - $price['h'] / 2, $price['im'], null, 0, null];
+                    $ops[] = ['image', $qtyC - $qty['w'] / 2, $mid - $qty['h'] / 2, $qty['im'], null, 0, null];
+                    $ops[] = ['image', $amountR - $amount['w'], $mid - $amount['h'] / 2, $amount['im'], null, 0, null];
+                }
+
                 $y += $rowH;
                 $rect($pad, $y - 1, $inner, 2, self::LINE);
             }

@@ -116,7 +116,27 @@ class ProjectSettlementResource extends Resource
                     ->label('')
                     ->hiddenFrom('md'),
             ])
-            ->recordActions([ViewAction::make()->button()->color('primary')]);
+            ->recordActions([ViewAction::make()->button()->color('primary')])
+            ->toolbarActions([
+                \Filament\Actions\BulkAction::make('confirmChecked')
+                    ->label(__('Confirm checked settlements'))
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn (): bool => auth()->user()?->hasPermission('investments.settle') ?? false)
+                    ->requiresConfirmation()
+                    ->modalDescription(__('This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.'))
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (\Illuminate\Support\Collection $records): void {
+                        abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
+
+                        $result = app(\App\Services\Investment\GroupPendingSettlementService::class)->confirmMany($records->sortBy('settled_at'), (int) auth()->id());
+
+                        \Filament\Notifications\Notification::make()->success()
+                            ->title(__(':count settlements confirmed', ['count' => $result['confirmed']]))
+                            ->body($result['skipped'] > 0 ? __(':count were not pending and were left as they are.', ['count' => $result['skipped']]) : null)
+                            ->send();
+                    }),
+            ]);
     }
 
     public static function canCreate(): bool

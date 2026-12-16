@@ -30,6 +30,17 @@ class InvestorPortalReportController extends Controller
         return InvestmentReportController::investorPayoutView($record, $settings->profile($context->company()), $request->query('print') === '1');
     }
 
+    /** The profit share report with only this investor's own line (never another investor's). */
+    public function profitShare(Request $request, int $payout, InvestorPortalService $portal, CompanyContext $context, CompanySettingsService $settings): View
+    {
+        $account = $this->investorAccount();
+        $record = $portal->payouts($account)->whereKey($payout)->with('settlement.project')->first();
+
+        abort_if($record === null || $record->settlement?->project === null, 404);
+
+        return InvestmentReportController::profitShareView($record->settlement->project, $settings->profile($context->company()), $request->query('print') === '1', (int) $record->investor_id);
+    }
+
     public function statement(Request $request, InvestorPortalService $portal, CompanyContext $context, CompanySettingsService $settings): View
     {
         $account = $this->investorAccount();

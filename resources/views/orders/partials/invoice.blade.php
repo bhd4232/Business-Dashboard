@@ -131,7 +131,10 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($order->items as $item)
+                @foreach (\App\Support\OrderItemGroups::for($order->items) as $entry)
+                    @php
+                        $item = $entry['item'];
+                    @endphp
                     <tr>
                         <td class="center">{{ $loop->iteration }}</td>
                         @if ($showImages)
@@ -143,19 +146,43 @@
                         @endif
                         <td>
                             <span class="item-name">{{ $item->product?->name ?? 'Product' }}</span>
-                            @if ($item->variant_label)
+                            @if ($entry['kind'] === 'single' && $item->variant_label)
                                 <div class="item-variant">{{ $item->variant_label }}</div>
                             @endif
                         </td>
-                        @if ($showWeight)
-                            <td class="center">
-                                {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
-                            </td>
+                        @if ($entry['kind'] === 'group')
+                            {{-- A variable product ordered in several variations: its name once, a row per variation below. --}}
+                            <td colspan="{{ $showWeight ? 4 : 3 }}"></td>
+                        @else
+                            @if ($showWeight)
+                                <td class="center">
+                                    {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
+                                </td>
+                            @endif
+                            <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
+                            <td class="center">{{ $item->quantity }}</td>
+                            <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                         @endif
-                        <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
-                        <td class="center">{{ $item->quantity }}</td>
-                        <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                     </tr>
+                    @if ($entry['kind'] === 'group')
+                        @foreach ($entry['items'] as $variation)
+                            <tr class="variation-row">
+                                <td></td>
+                                @if ($showImages)
+                                    <td></td>
+                                @endif
+                                <td class="variation-name">{{ $variation->variant_label }}</td>
+                                @if ($showWeight)
+                                    <td class="center">
+                                        {{ $variation->unitWeightKg() ? rtrim(rtrim(number_format($variation->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
+                                    </td>
+                                @endif
+                                <td class="num">{{ $money($order->lineUnitPrice($variation)) }}</td>
+                                <td class="center">{{ $variation->quantity }}</td>
+                                <td class="num">{{ $money($order->lineSubtotal($variation)) }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
                 @endforeach
             </tbody>
         </table>

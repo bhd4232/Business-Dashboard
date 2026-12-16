@@ -192,6 +192,17 @@ class InvestmentProject extends Model
         return $this->hasMany(ProjectCostItem::class, 'project_id');
     }
 
+    /** Owner (2026-11-25): a project can be settled only once its profit share report is filled in and saved. */
+    public function awaitsProfitReport(): bool
+    {
+        return ! $this->profitReport()->exists();
+    }
+
+    public function profitReport()
+    {
+        return $this->hasOne(ProjectProfitReport::class, 'project_id');
+    }
+
     public function settlement()
     {
         return $this->hasOne(ProjectSettlement::class, 'project_id');

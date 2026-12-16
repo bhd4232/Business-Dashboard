@@ -44,7 +44,7 @@ class SendOwnerDigest extends ImsCompanyCommand
 
         foreach ($this->recipients($company) as $user) {
             Notification::make()->title(__('What to do today'))->body(implode("\n", $lines))
-                ->viewData(['company_id' => $company->getKey()])
+                ->viewData(['company_id' => $company->getKey(), 'app_target' => 'approvals'])
                 ->sendToDatabase($user);
 
             if ($setting !== null && filled($user->email)) {

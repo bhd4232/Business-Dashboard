@@ -5,11 +5,13 @@ namespace App\Filament\Resources\Products\Schemas;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Forms\BanglaCompanion;
+use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
 use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
 use App\Support\Lang;
@@ -146,7 +148,8 @@ class ProductForm
                             ->label(__('Cost Price'))
                             ->numeric()
                             ->prefix('৳')
-                            ->minValue(0),
+                            ->minValue(0)
+                            ->visible(fn (): bool => User::currentCanSeeCostPrice()),
 
                         TextInput::make('sale_price')
                             ->label(__('Sale Price'))
@@ -350,7 +353,8 @@ class ProductForm
                                     ->label(__('Cost Price'))
                                     ->numeric()
                                     ->prefix('৳')
-                                    ->minValue(0),
+                                    ->minValue(0)
+                                    ->visible(fn (): bool => User::currentCanSeeCostPrice()),
                                 TextInput::make('stock')
                                     ->label(__('Stock'))
                                     ->integer()
@@ -402,7 +406,7 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        ...BanglaCompanion::pair(
+                        ...DescriptionEditor::pair(
                             RichEditor::make('description')
                                 ->label(__('Description'))
                                 ->required(false)
@@ -414,6 +418,9 @@ class ProductForm
                     ])
                     ->collapsible()
                     ->persistCollapsed(),
+
+                // Listing facts, specification table, downloads and SEO text for the Next.js website.
+                ...ProductWebsiteSections::sections(),
             ]);
     }
 

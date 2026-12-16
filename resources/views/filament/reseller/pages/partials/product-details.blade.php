@@ -184,17 +184,24 @@
 
     <div class="flex flex-wrap gap-2">
         @if ($inStore)
-            <x-filament::button
-                tag="a"
-                size="sm"
-                color="gray"
-                icon="heroicon-m-arrow-top-right-on-square"
-                :href="$storeUrl"
-                target="_blank"
-                rel="noopener"
-            >
-                {{ __('View in my store') }}
-            </x-filament::button>
+            @if ($storeSetUp ?? true)
+                <x-filament::button
+                    tag="a"
+                    size="sm"
+                    color="gray"
+                    icon="heroicon-m-arrow-top-right-on-square"
+                    :href="$storeUrl"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    {{ __('View in my store') }}
+                </x-filament::button>
+            @else
+                {{-- The minimum store setup is not done: the button only warns (owner request 2026-12-10). --}}
+                <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-top-right-on-square" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                    {{ __('View in my store') }}
+                </x-filament::button>
+            @endif
         @endif
         @if ($images !== [])
             <x-filament::button

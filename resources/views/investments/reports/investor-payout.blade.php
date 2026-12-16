@@ -10,7 +10,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Investor Report — {{ $investor->reportName() }} — {{ $project->project_code }}</title>
+    <title>Investor Report — {{ $holderName ?? $investor->reportName() }} — {{ $project->project_code }}</title>
     @include('investments.reports.partials.report-styles')
 </head>
 <body>
@@ -95,7 +95,7 @@
         </div>
 
         <table>
-            <thead><tr><th>{{ $investor->reportName() }}</th><th class="num">Amount (৳)</th></tr></thead>
+            <thead><tr><th>{{ $holderName ?? $investor->reportName() }}</th><th class="num">Amount (৳)</th></tr></thead>
             <tbody>
                 <tr>
                     <td>Invested {{ rtrim(rtrim(number_format($lakhs, 2), '0'), '.') }} lac

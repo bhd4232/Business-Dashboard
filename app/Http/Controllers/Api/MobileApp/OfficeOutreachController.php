@@ -1,0 +1,366 @@
+<?php
+
+namespace App\Http\Controllers\Api\MobileApp;
+
+use App\Ims\Feed\FeedService;
+use App\Ims\Office\AllCompaniesFigures;
+use App\Ims\Onboarding\InviteService;
+use App\Ims\Settings\ImsSettings;
+use App\Ims\Transparency\ProjectUpdateService;
+use App\Models\Company;
+use App\Models\FeedPost;
+use App\Models\InvestmentProject;
+use App\Models\InvestorInvite;
+use App\Models\ProjectUpdate;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+/**
+ * Phase 2 office pages (docs/mobile-app/ARCHITECTURE.md O17, O18, O19): news
+ * for investors (project updates and feed posts, with photos from the phone),
+ * investor invites to share by WhatsApp or SMS, and the "All companies" page.
+ * The rules are the web's own (ProjectUpdateResource, FeedPostResource,
+ * InvestorInviteResource, AllCompanies page) and the same services do the
+ * work (ProjectUpdateService, FeedService, InviteService, AllCompaniesFigures).
+ * Pinning, closing comments, hiding comments and deleting a post stay on the
+ * web.
+ */
+class OfficeOutreachController extends OfficeRecordsController
+{
+    // ---- O17 Project updates -------------------------------------------
+
+    public function updates(Request $request): JsonResponse
+    {
+        $projects = [];
+
+        $items = $this->eachCompany($request, 'ims.updates.manage', function (Company $company) use (&$projects): array {
+            // The web form's project list: every project not settled yet.
+            foreach (InvestmentProject::query()->where('status', '!=', 'settled')->orderByDesc('id')->get() as $project) {
+                $projects[] = ['company_id' => (int) $company->getKey(), 'id' => (int) $project->getKey(), 'name' => (string) $project->name];
+            }
+
+            return ProjectUpdate::query()->with('project')->withCount('photos')->latest('id')->limit(self::LIST_LIMIT)->get()
+                ->map(fn (ProjectUpdate $update): array => [
+                    ...$this->companyKeys($company),
+                    'id' => (int) $update->getKey(),
+                    'project' => (string) $update->project?->name,
+                    'title' => (string) $update->title,
+                    'body' => $update->body,
+                    'video_url' => $update->video_url,
+                    'visible' => (bool) $update->visible_to_investors,
+                    'photos' => (int) $update->photos_count,
+                    'written_on' => $update->created_at?->toDateString(),
+                ])->all();
+        });
+
+        if ($items === null) {
+            return $this->forbidden();
+        }
+
+        usort($items, fn (array $a, array $b): int => [(string) $b['written_on'], $b['id']] <=> [(string) $a['written_on'], $a['id']]);
+
+        return response()->json(['ok' => true, 'items' => $items, 'projects' => $projects, 'max_photos' => ProjectUpdate::MAX_PHOTOS]);
+    }
+
+    /** The web's "Write an update" form: project, title, text, video link, up to twelve photos, "Show to investors now". */
+    public function updateCreate(Request $request, int $company): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.updates.manage', function () use ($request): JsonResponse {
+            $project = InvestmentProject::query()->where('status', '!=', 'settled')->find((int) $request->input('project_id'));
+            $title = trim((string) $request->input('title', ''));
+            $video = trim((string) $request->input('video_url', ''));
+
+            if ($project === null) {
+                return $this->refusedWith(__('Choose the project.'));
+            }
+
+            if ($title === '' || mb_strlen($title) > 255) {
+                return $this->refusedWith(__('Write a title (up to 255 letters).'));
+            }
+
+            if ($video !== '' && (mb_strlen($video) > 500 || ! filter_var($video, FILTER_VALIDATE_URL))) {
+                return $this->refusedWith(__('The video link is not a web address.'));
+            }
+
+            $photos = $this->images($request, 'photos');
+
+            if ($photos === null) {
+                return $this->refusedWith(__('A photo could not be read. Try again.'));
+            }
+
+            $data = [
+                'project_id' => (int) $project->getKey(),
+                'title' => $title,
+                'body' => trim((string) $request->input('body', '')) ?: null,
+                'video_url' => $video === '' ? null : $video,
+                'visible_to_investors' => $request->boolean('visible'),
+            ];
+
+            // The service checks the permission, the number of photos and each photo's type and size.
+            return $this->decide(fn () => app(ProjectUpdateService::class)->create($data, $photos, $this->user($request)), __('Update saved'));
+        });
+    }
+
+    public function updateShow(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.updates.manage', function () use ($request, $id): JsonResponse {
+            $update = ProjectUpdate::query()->findOrFail($id);
+
+            return $this->decide(fn () => app(ProjectUpdateService::class)->show($update, $this->user($request)), __('Investors can see it now'));
+        });
+    }
+
+    // ---- O17 Feed posts ------------------------------------------------
+
+    public function feed(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+
+        if (! $user->hasPermission('ims.feed.write') && ! $user->hasPermission('ims.feed.moderate')) {
+            return $this->forbidden();
+        }
+
+        $items = $this->eachCompany($request, null, fn (Company $company): array => FeedPost::query()
+            ->withCount(['views', 'likes', 'comments'])->latest('published_at')->limit(self::LIST_LIMIT)->get()
+            ->map(fn (FeedPost $post): array => [
+                ...$this->companyKeys($company),
+                'id' => (int) $post->getKey(),
+                'kind' => (string) $post->kind,
+                'title' => $post->title,
+                'body' => (string) $post->body,
+                'pinned' => (bool) $post->is_pinned,
+                'seen' => (int) $post->views_count,
+                'likes' => (int) $post->likes_count,
+                'comments' => (int) $post->comments_count,
+                'posted_on' => $post->published_at?->toDateString(),
+            ])->all());
+
+        usort($items, fn (array $a, array $b): int => [(string) $b['posted_on'], $b['id']] <=> [(string) $a['posted_on'], $a['id']]);
+
+        // The companies a post can go to, with their logos, for the app's "Post as" switch (owner 2026-12-15).
+        $companies = $this->companies->for($user)->map(fn (Company $company): array => [
+            'id' => (int) $company->getKey(),
+            'name' => (string) $company->name,
+            'logo_url' => OfficeWebsiteController::logoUrl($company),
+        ])->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'can_write' => $user->hasPermission('ims.feed.write'),
+            'companies' => $companies,
+            'items' => $items,
+            'kinds' => collect(FeedPost::KINDS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
+            'max_images' => FeedPost::MAX_IMAGES,
+        ]);
+    }
+
+    /** The web's "Write a post" form: kind, title, text, link, up to six pictures, pin, comments open. */
+    public function feedCreate(Request $request, int $company): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.feed.write', function (Company $company) use ($request): JsonResponse {
+            $body = trim((string) $request->input('body', ''));
+            $title = trim((string) $request->input('title', ''));
+            $link = trim((string) $request->input('link_url', ''));
+            $kind = (string) $request->input('kind', 'post');
+
+            if (! array_key_exists($kind, FeedPost::KINDS)) {
+                return $this->refusedWith(__('Choose the kind of post.'));
+            }
+
+            if ($body === '') {
+                return $this->refusedWith(__('Write the text of the post.'));
+            }
+
+            if (mb_strlen($title) > 255) {
+                return $this->refusedWith(__('Write a title (up to 255 letters).'));
+            }
+
+            if ($link !== '' && (mb_strlen($link) > 500 || ! filter_var($link, FILTER_VALIDATE_URL))) {
+                return $this->refusedWith(__('The link is not a web address.'));
+            }
+
+            $images = $this->images($request, 'images');
+
+            if ($images === null) {
+                return $this->refusedWith(__('A photo could not be read. Try again.'));
+            }
+
+            $data = [
+                'kind' => $kind,
+                'title' => $title === '' ? null : $title,
+                'body' => $body,
+                'link_url' => $link === '' ? null : $link,
+                'is_pinned' => $request->boolean('pinned'),
+                'comments_enabled' => $request->boolean('comments', true),
+            ];
+
+            return $this->decide(fn () => app(FeedService::class)->post($company, $data, $images, $this->user($request)), __('Posted'));
+        });
+    }
+
+    // ---- O18 Investor invites ------------------------------------------
+
+    public function invites(Request $request): JsonResponse
+    {
+        $companies = [];
+
+        $items = $this->eachCompany($request, 'investments.portal_manage', function (Company $company) use (&$companies): array {
+            $companies[] = [
+                ...$this->companyKeys($company),
+                'ims_live' => (bool) $company->imsIsLive(),
+                'joining_on' => (bool) ImsSettings::get($company, 'invite_registration_enabled', false),
+            ];
+
+            return InvestorInvite::query()->with('inviter')->latest('id')->limit(self::LIST_LIMIT)->get()
+                ->map(fn (InvestorInvite $invite): array => [...$this->companyKeys($company), ...$this->inviteRow($invite)])
+                ->all();
+        });
+
+        if ($items === null) {
+            return $this->forbidden();
+        }
+
+        usort($items, fn (array $a, array $b): int => (string) $b['sent_at'] <=> (string) $a['sent_at']);
+
+        return response()->json(['ok' => true, 'items' => $items, 'companies' => $companies, 'valid_days' => InvestorInvite::VALID_DAYS]);
+    }
+
+    /** The web's "Invite an investor": a phone or e-mail and a name; the link comes back to share by hand when it could not be sent. */
+    public function inviteCreate(Request $request, int $company): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'investments.portal_manage', function (Company $company) use ($request): JsonResponse {
+            $name = trim((string) $request->input('name', ''));
+
+            if (mb_strlen($name) > 255 || mb_strlen((string) $request->input('contact', '')) > 255) {
+                return $this->refusedWith(__('Write a shorter name or contact.'));
+            }
+
+            try {
+                $result = app(InviteService::class)->invite($company, (string) $request->input('contact', ''), $name === '' ? null : $name, $this->user($request));
+            } catch (ValidationException $exception) {
+                return $this->refused($exception);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => $result['sent'] ? __('Invite sent') : __('Invite made, but it could not be sent. Share this link yourself:'),
+                'sent' => (bool) $result['sent'],
+                'link' => $result['link'],
+                'company' => (string) $company->name,
+                'valid_days' => InvestorInvite::VALID_DAYS,
+            ]);
+        });
+    }
+
+    public function inviteRevoke(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'investments.portal_manage', function () use ($request, $id): JsonResponse {
+            $invite = InvestorInvite::query()->findOrFail($id);
+
+            if (! $invite->isUsable()) {
+                return $this->refusedWith(__('This invite cannot be cancelled now.'));
+            }
+
+            return $this->decide(fn () => app(InviteService::class)->revoke($invite, $this->user($request)), __('Invite cancelled'));
+        });
+    }
+
+    // ---- O19 All companies ---------------------------------------------
+
+    /** Each company's own figures, read under that company only (AllCompaniesFigures), never added across currencies. */
+    public function companies(Request $request): JsonResponse
+    {
+        $rows = app(AllCompaniesFigures::class)->perCompany($this->companies->for($this->user($request)));
+
+        return response()->json([
+            'ok' => true,
+            'items' => array_map(fn (array $row): array => [
+                ...$this->companyKeys($row['company']),
+                'invested' => $this->decimal($row['invested']),
+                'capital_at_work' => $this->decimal($row['capital_at_work']),
+                'received_this_month' => $this->decimal($row['received_this_month']),
+                'profit_paid_this_month' => $this->decimal($row['profit_paid_this_month']),
+                'payouts_due' => $this->decimal($row['payouts_due']),
+                'payouts_due_count' => (int) $row['payouts_due_count'],
+                'new_investors' => (int) $row['new_investors'],
+                'waiting' => array_values(array_map(fn (array $line): array => [
+                    'key' => (string) $line['key'],
+                    'label' => (string) $line['label'],
+                    'count' => (int) $line['count'],
+                    'tone' => (string) $line['tone'],
+                ], array_filter($row['waiting'], fn (array $line): bool => (int) $line['count'] > 0))),
+                'projects' => array_map(fn (array $line): array => [
+                    'id' => (int) $line['project']->getKey(),
+                    'name' => (string) $line['project']->name,
+                    'status' => (string) $line['project']->status,
+                    'invested' => $this->decimal($line['invested']),
+                ], $row['projects']),
+            ], $rows),
+        ]);
+    }
+
+    // ---- Helpers -------------------------------------------------------
+
+    /**
+     * The uploaded pictures of one field, in order; null when one could not be read.
+     *
+     * @return list<UploadedFile>|null
+     */
+    protected function images(Request $request, string $field): ?array
+    {
+        $files = $request->file($field) ?? [];
+        $files = is_array($files) ? array_values($files) : [$files];
+
+        foreach ($files as $file) {
+            if (! $file instanceof UploadedFile || ! $file->isValid()) {
+                return null;
+            }
+        }
+
+        return $files;
+    }
+
+    /** @return array<string, mixed> */
+    protected function inviteRow(InvestorInvite $invite): array
+    {
+        return [
+            'id' => (int) $invite->getKey(),
+            'contact' => (string) $invite->contact,
+            'contact_type' => (string) $invite->contact_type,
+            'name' => $invite->name,
+            'status' => match (true) {
+                $invite->used_at !== null => 'joined',
+                $invite->revoked_at !== null => 'cancelled',
+                $invite->expires_at->isPast() => 'expired',
+                default => 'waiting',
+            },
+            'status_label' => $invite->statusLabel(),
+            'works_until' => $invite->expires_at?->toDateString(),
+            'sent_by' => $invite->inviter?->name,
+            'sent_at' => $invite->created_at?->toIso8601String(),
+            'can_cancel' => $invite->isUsable(),
+        ];
+    }
+
+    /** Runs a service step; its refusals come back as the ERP's own words. */
+    protected function decide(callable $work, string $message): JsonResponse
+    {
+        try {
+            $work();
+        } catch (ValidationException $exception) {
+            return $this->refused($exception);
+        } catch (RuntimeException $exception) {
+            return $this->refusedWith(__($exception->getMessage()));
+        }
+
+        return response()->json(['ok' => true, 'message' => $message]);
+    }
+
+    protected function refusedWith(string $message): JsonResponse
+    {
+        return response()->json(['ok' => false, 'error' => 'refused', 'message' => $message], 422);
+    }
+}

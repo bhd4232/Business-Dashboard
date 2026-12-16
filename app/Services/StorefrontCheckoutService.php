@@ -79,6 +79,27 @@ class StorefrontCheckoutService
             ->values();
     }
 
+    /**
+     * Whether the mandatory online advance (new-customer delivery charge, pre-order, courier risk) applies to a
+     * checkout. Always on the company's own store. In a reseller's store (owner request 2026-12-10) only while the
+     * company turned it on for reseller stores and that reseller has not switched it off for their store. A customer
+     * choosing to pay the whole order online is not an advance and is never affected.
+     */
+    public function advanceApplies(StorefrontSetting $setting, ?int $resellerId): bool
+    {
+        if (! $resellerId) {
+            return true;
+        }
+
+        if (! (bool) $setting->reseller_store_advance_enabled) {
+            return false;
+        }
+
+        $reseller = Customer::withoutGlobalScopes()->find($resellerId);
+
+        return ! $reseller || (bool) ($reseller->reseller_advance_enabled ?? true);
+    }
+
     public function onlinePaymentAvailable(StorefrontSetting $setting): bool
     {
         return $this->gateways->isConfigured($setting);
@@ -176,17 +197,27 @@ class StorefrontCheckoutService
             return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart);
         }
 
-        // A customer in Trash is still a returning customer (the order below brings them back).
-        $customer = Customer::matchIncludingTrash(fn (Builder $query) => $query->whereIn('phone', $this->policies->phoneVariants($data['phone'])));
-        $decision = $this->eligibility->decide(
-            $company,
-            $setting,
-            $data['phone'],
-            $totalAmount,
-            self::advanceDue($items),
-            ! $customer && ($setting->new_customer_delivery_advance_enabled ?? true) ? (float) $quote['fee'] : 0,
-            $customer,
-        );
+        if (! $this->advanceApplies($setting, $cart?->orderResellerId($company, $items))) {
+            // A reseller's store without the advance (owner request 2026-12-10): no advance, no courier lookup.
+            $decision = [
+                'required_advance' => 0.0,
+                'reasons' => [],
+                'courier_success_ratio' => null,
+                'courier_lookup_status' => 'disabled',
+            ];
+        } else {
+            // A customer in Trash is still a returning customer (the order below brings them back).
+            $customer = Customer::matchIncludingTrash(fn (Builder $query) => $query->whereIn('phone', $this->policies->phoneVariants($data['phone'])));
+            $decision = $this->eligibility->decide(
+                $company,
+                $setting,
+                $data['phone'],
+                $totalAmount,
+                self::advanceDue($items),
+                ! $customer && ($setting->new_customer_delivery_advance_enabled ?? true) ? (float) $quote['fee'] : 0,
+                $customer,
+            );
+        }
         $data['courier_success_ratio'] = $decision['courier_success_ratio'];
         $this->policies->recordPaymentDecision($attempt, $decision);
 

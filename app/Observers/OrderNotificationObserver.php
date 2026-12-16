@@ -27,7 +27,9 @@ class OrderNotificationObserver
     {
         // An import of past orders must not alert the owner once per order, and an
         // open order brought in from Nuport is not a new order.
-        if ($order->isHistoricalImport() || $order->source === Order::SOURCE_NUPORT_OPEN || ! $order->company) {
+        // A draft the phone "Create New Order" popup keeps while it is filled in is not a new order yet (the real
+        // one made on Create alerts as usual).
+        if ($order->isHistoricalImport() || $order->source === Order::SOURCE_NUPORT_OPEN || $order->suppressPlacedNotifications || ! $order->company) {
             return;
         }
 

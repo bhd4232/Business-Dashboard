@@ -13,10 +13,17 @@ use App\Filament\Resources\ProductCarousels\ProductCarouselResource;
 use App\Filament\Resources\ProductReviews\Pages\TrashedProductReviews;
 use App\Filament\Resources\ProductReviews\ProductReviewResource;
 use App\Filament\Resources\QuickReplies\QuickReplyResource;
+use App\Filament\Resources\StorefrontBlogPosts\StorefrontBlogPostResource;
+use App\Filament\Resources\StorefrontCertifications\StorefrontCertificationResource;
+use App\Filament\Resources\StorefrontFaqs\StorefrontFaqResource;
 use App\Filament\Resources\StorefrontPages\StorefrontPageResource;
+use App\Filament\Resources\StorefrontPartners\StorefrontPartnerResource;
 use App\Filament\Resources\StorefrontPaymentMethods\Pages\CreateStorefrontPaymentMethod;
 use App\Filament\Resources\StorefrontPaymentMethods\StorefrontPaymentMethodResource;
+use App\Filament\Resources\StorefrontProjects\StorefrontProjectResource;
 use App\Filament\Resources\StorefrontSlides\StorefrontSlideResource;
+use App\Filament\Resources\StorefrontStats\StorefrontStatResource;
+use App\Filament\Resources\StorefrontTestimonials\StorefrontTestimonialResource;
 use App\Models\Category;
 use App\Models\CompanyFaq;
 use App\Models\Offer;
@@ -24,10 +31,17 @@ use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Models\ProductReview;
 use App\Models\QuickReply;
+use App\Models\StorefrontBlogPost;
+use App\Models\StorefrontCertification;
+use App\Models\StorefrontFaq;
 use App\Models\StorefrontPage;
+use App\Models\StorefrontPartner;
 use App\Models\StorefrontPaymentMethod;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
+use App\Models\StorefrontStat;
+use App\Models\StorefrontTestimonial;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ProductCsvService;
@@ -39,6 +53,14 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
+use App\Filament\Resources\StorefrontCaseStudies\StorefrontCaseStudyResource;
+use App\Filament\Resources\StorefrontPortalRequests\StorefrontPortalRequestResource;
+use App\Filament\Resources\StorefrontRedirects\StorefrontRedirectResource;
+use App\Filament\Resources\StorefrontTeamMembers\StorefrontTeamMemberResource;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use Tests\TestCase;
 
 /**
@@ -73,6 +95,17 @@ class CatalogTrashTest extends TestCase
             'reviews' => [ProductReviewResource::class, ProductReview::class, 'product_reviews'],
             'slides' => [StorefrontSlideResource::class, StorefrontSlide::class, 'storefront_slides'],
             'pages' => [StorefrontPageResource::class, StorefrontPage::class, 'storefront_pages'],
+            'website testimonials' => [StorefrontTestimonialResource::class, StorefrontTestimonial::class, 'storefront_testimonials'],
+            'website faq' => [StorefrontFaqResource::class, StorefrontFaq::class, 'storefront_faqs'],
+            'website statistics' => [StorefrontStatResource::class, StorefrontStat::class, 'storefront_stats'],
+            'website certificates' => [StorefrontCertificationResource::class, StorefrontCertification::class, 'storefront_certifications'],
+            'website partners' => [StorefrontPartnerResource::class, StorefrontPartner::class, 'storefront_partners'],
+            'website projects' => [StorefrontProjectResource::class, StorefrontProject::class, 'storefront_projects'],
+            'website blog posts' => [StorefrontBlogPostResource::class, StorefrontBlogPost::class, 'storefront_blog_posts'],
+            'website verified reviews' => [StorefrontCaseStudyResource::class, StorefrontCaseStudy::class, 'storefront_case_studies'],
+            'website management team' => [StorefrontTeamMemberResource::class, StorefrontTeamMember::class, 'storefront_team_members'],
+            'website redirects' => [StorefrontRedirectResource::class, StorefrontRedirect::class, 'storefront_redirects'],
+            'website guest-post requests' => [StorefrontPortalRequestResource::class, StorefrontPortalRequest::class, 'storefront_portal_requests'],
             'payment methods' => [StorefrontPaymentMethodResource::class, StorefrontPaymentMethod::class, 'storefront_payment_methods'],
             'faqs' => [CompanyFaqResource::class, CompanyFaq::class, 'company_faqs'],
             'quick replies' => [QuickReplyResource::class, QuickReply::class, 'company_quick_replies'],
@@ -100,6 +133,17 @@ class CatalogTrashTest extends TestCase
             'reviews' => [ProductReviewResource::class],
             'slides' => [StorefrontSlideResource::class],
             'pages' => [StorefrontPageResource::class],
+            'website testimonials' => [StorefrontTestimonialResource::class],
+            'website faq' => [StorefrontFaqResource::class],
+            'website statistics' => [StorefrontStatResource::class],
+            'website certificates' => [StorefrontCertificationResource::class],
+            'website partners' => [StorefrontPartnerResource::class],
+            'website projects' => [StorefrontProjectResource::class],
+            'website blog posts' => [StorefrontBlogPostResource::class],
+            'website verified reviews' => [StorefrontCaseStudyResource::class],
+            'website management team' => [StorefrontTeamMemberResource::class],
+            'website redirects' => [StorefrontRedirectResource::class],
+            'website guest-post requests' => [StorefrontPortalRequestResource::class],
             'payment methods' => [StorefrontPaymentMethodResource::class],
         ];
     }

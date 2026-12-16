@@ -29,6 +29,9 @@ class EmailUsageService
     /** Email Log kind => the group the owner sees. */
     public const KIND_GROUPS = [
         EmailLog::KIND_ORDER => 'order',
+        EmailLog::KIND_QUOTE_REQUEST => 'quote',
+        EmailLog::KIND_QUOTE_ALERT => 'quote',
+        EmailLog::KIND_PORTAL_ALERT => 'other',
         EmailLog::KIND_TEMPLATE => 'template',
         EmailLog::KIND_LOGIN_CODE => 'codes',
         EmailLog::KIND_RESELLER_PASSWORD_RESET => 'codes',
@@ -46,6 +49,7 @@ class EmailUsageService
     {
         return [
             'order' => __('Order emails'),
+            'quote' => __('Quotation request emails'),
             'template' => __('Emails from your own templates'),
             'codes' => __('Login and reset codes'),
             'ims' => __('IMS investor emails'),

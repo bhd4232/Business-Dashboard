@@ -56,6 +56,7 @@ class PurchaseWizard extends PurchaseForm
                 DatePicker::make('purchase_date')
                     ->label(__('Purchase Date'))
                     ->default(now())
+                    ->live()
                     ->required(),
 
                 self::warehouseField(),
@@ -63,6 +64,7 @@ class PurchaseWizard extends PurchaseForm
                 TextInput::make('purchase_number')
                     ->label(__('Purchase Number'))
                     ->default(fn (): string => Purchase::nextPurchaseNumber())
+                    ->live(onBlur: true)
                     ->required()
                     ->unique(ignoreRecord: true)
                     // A purchase in Trash still holds its number (the unique index is unchanged).

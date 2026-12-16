@@ -219,6 +219,14 @@ final class StorefrontThemeRegistry
     {
         $setting = $data['setting'] ?? null;
 
+        // Inside a reseller's store every way to reach "the store" -- the call and WhatsApp buttons, the helpline,
+        // the contact e-mail -- is the reseller's, never the company's (owner request 2026-12-10).
+        $reseller = request()?->attributes->get('storefront_reseller');
+
+        if ($setting instanceof \App\Models\StorefrontSetting && $reseller instanceof \App\Models\Customer) {
+            $data['setting'] = $setting->forResellerStore($reseller);
+        }
+
         return view(self::view($setting?->storefrontTheme(), $page), $data);
     }
 

@@ -5380,3 +5380,31 @@
     outline-offset: 2px;
     border-radius: 0.75rem;
 }
+
+/* Investors list toolbar: the project and group pickers sit in the same row as the search and filter buttons,
+   same height and look as the search field (owner request 2026-11-24: the stacked full-width pickers looked bad).
+   The wrapper dissolves (display: contents) so each picker is an item of .fi-ta-header-ctn, after the search. */
+.zz-investor-pickers { display: contents; }
+
+.zz-list-page .zz-investor-picker { order: 2; flex: 0 1 12.5rem; min-width: 9rem; }
+
+.zz-list-page .zz-investor-picker .fi-input-wrp { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-head); box-shadow: none; border: 1px solid var(--ol-line); --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .zz-investor-picker .fi-select-input,
+.zz-list-page .zz-investor-picker select { font-size: 0.84375rem; font-weight: 500; color: var(--ol-ink); padding-block: 0; height: 100%; }
+
+.zz-list-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions > .fi-dropdown,
+.zz-list-page .fi-ta-filters-dropdown { order: 3; }
+
+@media (max-width: 767px) {
+    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 100%; }
+}
+
+/* Investors list: the filter button goes to the right end, next to the column picker (owner request 2026-11-24). */
+.fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 6; margin-left: auto; margin-right: 0.5rem; }
+
+.fi-resource-investors.zz-list-page .fi-ta-col-manager-dropdown { order: 7; margin-left: 0.5rem; }
+
+@media (max-width: 767px) {
+    .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
+}

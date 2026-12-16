@@ -33,7 +33,15 @@ class OrderCost extends Model
     /** The delivery charge the shop paid to send something extra to the customer (OrderExtraShipment). */
     public const HEAD_EXTRA_SHIPMENT = 'extra_shipment';
 
+    /** The delivery charge the shop paid to send a sample to the customer (OrderSample). */
+    public const HEAD_SAMPLE_DELIVERY = 'sample_delivery';
+
+    /** What the products of a sample cost (OrderSample): they left stock for the customer, so they are a cost of the order. */
+    public const HEAD_SAMPLE_GOODS = 'sample_goods';
+
     public const HEADS = [
+        self::HEAD_SAMPLE_DELIVERY => 'Sample Delivery Cost',
+        self::HEAD_SAMPLE_GOODS => 'Sample Product Cost',
         self::HEAD_EXTRA_SHIPMENT => 'Extra Shipment Delivery Cost',
         self::HEAD_PURCHASE => 'Purchase Cost',
         self::HEAD_COURIER_DELIVERY => 'Courier Delivery Cost',

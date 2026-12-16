@@ -221,14 +221,26 @@
 
                             <div class="min-w-0 space-y-3">
                                 <div class="grid grid-cols-4 gap-2">
-                                    <a href="{{ $row['whatsappUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
-                                        <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
-                                        {{ __('WhatsApp') }}
-                                    </a>
-                                    <button type="button" x-on:click="{{ ClipboardCopy::alpineHandler($row['storeUrl'], __('Copied to clipboard')) }}" class="{{ $outlineBtn }}">
-                                        <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
-                                        {{ __('Copy link') }}
-                                    </button>
+                                    {{-- Before the minimum store setup is done the share buttons only warn (owner request 2026-12-10). --}}
+                                    @if ($this->storeIsSetUp())
+                                        <a href="{{ $row['whatsappUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
+                                            {{ __('WhatsApp') }}
+                                        </a>
+                                        <button type="button" x-on:click="{{ ClipboardCopy::alpineHandler($row['storeUrl'], __('Copied to clipboard')) }}" class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
+                                            {{ __('Copy link') }}
+                                        </button>
+                                    @else
+                                        <button type="button" wire:click="warnStoreNotSetUp" data-store-not-set-up class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
+                                            {{ __('WhatsApp') }}
+                                        </button>
+                                        <button type="button" wire:click="warnStoreNotSetUp" data-store-not-set-up class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
+                                            {{ __('Copy link') }}
+                                        </button>
+                                    @endif
                                     @if ($row['hasPhotos'])
                                         <a href="{{ $row['photosUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
                                             <x-filament::icon icon="heroicon-o-arrow-down-tray" class="h-5 w-5" />

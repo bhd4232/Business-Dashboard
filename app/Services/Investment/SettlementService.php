@@ -43,6 +43,7 @@ class SettlementService
         ?string $lossReason = null,
         ?float $manualNetProfit = null,
         ?\Carbon\CarbonInterface $settledOn = null,
+        ?int $fixedRatePerLac = null,
     ): ProjectSettlement {
         if ($project->status !== 'closed') {
             throw new RuntimeException('Only a closed project can be settled.');
@@ -50,15 +51,11 @@ class SettlementService
 
         $isManual = $manualNetProfit !== null;
 
-        if ($isManual && $manualNetProfit < 0) {
-            throw new RuntimeException(__('The profit to pay out cannot be negative. Settle a loss from the sales revenue.'));
-        }
-
         if (! $isManual && $totalRevenue < 0) {
             throw new RuntimeException('Total revenue cannot be negative.');
         }
 
-        return DB::transaction(function () use ($project, $totalRevenue, $settledByUserId, $acknowledgeUnprovenCosts, $outcome, $lossReason, $manualNetProfit, $isManual, $settledOn): ProjectSettlement {
+        return DB::transaction(function () use ($project, $totalRevenue, $settledByUserId, $acknowledgeUnprovenCosts, $outcome, $lossReason, $manualNetProfit, $isManual, $settledOn, $fixedRatePerLac): ProjectSettlement {
             $lockedProject = InvestmentProject::query()->whereKey($project)->lockForUpdate()->firstOrFail();
 
             if ($lockedProject->settlement()->exists()) {
@@ -115,13 +112,10 @@ class SettlementService
             $isGroupProject = filled($lockedProject->group_id);
 
             if ($netProfit < 0) {
-                if (! in_array($outcome, ['loss_investor_borne', 'loss_manager_borne'], true)) {
-                    throw new RuntimeException('Net profit is negative. Choose how the loss is borne (per the contract) and give a reason.');
-                }
-
-                if (blank($lossReason)) {
-                    throw new RuntimeException('A loss reason is required when settling a losing project.');
-                }
+                // Owner (2026-11-25): a loss is shown, never cut from the investors' capital. Whatever
+                // the caller passes, the company bears it and every investor keeps the whole principal.
+                $outcome = 'loss_manager_borne';
+                $lossReason = filled($lossReason) ? $lossReason : 'Loss shown in the profit share report.';
 
                 // Owner (2026-10-19, IMS-V2/PLAN.md Q1): the investors bear the loss × the
                 // project's investor %, taken from their capital — in a group too, where the
@@ -130,7 +124,7 @@ class SettlementService
             } else {
                 $outcome = 'profit';
                 $lossReason = null;
-                $figures = $this->allocateProfit($lockedProject, $netProfit, $externalInvested, $capitalBase, $companyContribution, $investments, $grouped);
+                $figures = $this->allocateProfit($lockedProject, $netProfit, $externalInvested, $capitalBase, $companyContribution, $investments, $grouped, $fixedRatePerLac);
             }
 
             $settlement = ProjectSettlement::query()->create([
@@ -327,6 +321,7 @@ class SettlementService
         float $companyContribution,
         Collection $investments,
         Collection $grouped,
+        ?int $fixedRatePerLac = null,
     ): array {
         $investorPool = round($netProfit * ((float) $project->investor_share_percent / 100), 2);
         $configuredChannelPool = round($netProfit * ((float) $project->channel_partner_share_percent / 100), 2);
@@ -343,7 +338,8 @@ class SettlementService
             ->all();
         $channelPayout = round(array_sum($partnerRows), 2);
 
-        $ratePerLac = round($investorPool / max($capitalBase / 100000, 0.01), 2);
+        // Owner (2026-11-25): a profit share report fixes a whole-number rate per lakh; each investor gets lakhs × that rate.
+        $ratePerLac = $fixedRatePerLac !== null ? (float) $fixedRatePerLac : round($investorPool / max($capitalBase / 100000, 0.01), 2);
 
         // Investors see an annualized *investor* yield on a 360-day year — pool
         // ÷ capital, not net-profit ÷ capital (v3 P1.5, matches the signed
@@ -365,9 +361,11 @@ class SettlementService
             // (unchanged behaviour). With a contribution, every external
             // investor is strictly proportional and the unpaid slice (company's
             // share + dust) falls into company_net.
-            $profitShare = (! $hasCompanyContribution && (int) $investorId === (int) $lastInvestorId)
-                ? round($investorPool - $allocatedProfit, 2)
-                : round($investorPool * ($principal / $capitalBase), 2);
+            $profitShare = $fixedRatePerLac !== null
+                ? round($principal / 100000 * $fixedRatePerLac, 2)
+                : ((! $hasCompanyContribution && (int) $investorId === (int) $lastInvestorId)
+                    ? round($investorPool - $allocatedProfit, 2)
+                    : round($investorPool * ($principal / $capitalBase), 2));
             $allocatedProfit = round($allocatedProfit + $profitShare, 2);
 
             $payoutRows[] = [

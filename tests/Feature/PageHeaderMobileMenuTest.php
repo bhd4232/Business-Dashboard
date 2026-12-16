@@ -144,6 +144,20 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertStringContainsString('.zz-set-page .fi-section-header-after-ctn', $theme);
     }
 
+    public function test_the_floating_save_bar_also_watches_the_livewire_state_of_selects_and_toggles(): void
+    {
+        // Owner report 2026-11-28: choosing an e-mail mailbox (a Select) or flipping a Toggle on the user edit page
+        // never brought the bar up, because those fields fire no input / change event. The bar must read the
+        // page's Livewire `data` and look again after a click or a markup change in the form.
+        $this->signIn();
+
+        $html = $this->get('/admin/company-management/company-settings')->assertOk()->getContent();
+
+        $this->assertStringContainsString("\$get('data')", $html);
+        $this->assertStringContainsString('livewireState', $html);
+        $this->assertStringContainsString('new MutationObserver(scheduleUpdate)', $html);
+    }
+
     public function test_a_create_page_offers_save_and_create_another_on_the_floating_bar(): void
     {
         $this->signIn();

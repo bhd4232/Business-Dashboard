@@ -108,6 +108,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->everyFifteenMinutes()
             ->withoutOverlapping()
             ->onOneServer();
+        // Unfinished website forms: "not sent" after 15 minutes (staff told), removed after 90 days.
+        $schedule->command('crm:process-form-leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:process-sales-follow-ups')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:revert-conversations')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:send-due')->everyMinute()->withoutOverlapping()->onOneServer();
@@ -115,6 +117,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('email:purge-trash')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
         $schedule->command('storefront:retry-meta-events')
             ->everyTenMinutes()
+            ->withoutOverlapping()
+            ->onOneServer();
+        // A customer who paid an advance online but never came back from the payment page (or whose order could not
+        // be saved) still gets the order: the gateway is asked again.
+        $schedule->command('storefront:recover-paid-checkouts')
+            ->everyFiveMinutes()
             ->withoutOverlapping()
             ->onOneServer();
         $schedule->command('couriers:sync-statuses')
@@ -159,7 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // filament.admin.auth.login -- so a logged-out visit to a bookmarked
         // /admin/users threw "Route [login] not defined" instead of showing sign-in.
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
-        $middleware->validateCsrfTokens(except: ['webhooks/couriers/*', 'webhooks/zinipay/*', 'webhooks/paystation/*', 'webhooks/woocommerce/*', 'webhooks/ses/*', 'webhooks/email/*', 'webhooks/meta', 'webhooks/whatsapp-web/*', 'webhooks/mobile-crash-reports', 'support-chat/*']);
+        $middleware->validateCsrfTokens(except: ['webhooks/couriers/*', 'webhooks/zinipay/*', 'webhooks/paystation', 'webhooks/paystation/*', 'webhooks/woocommerce/*', 'webhooks/ses/*', 'webhooks/email/*', 'webhooks/meta', 'webhooks/whatsapp-web/*', 'webhooks/mobile-crash-reports', 'support-chat/*']);
         // Must run before anything else in the group: on a reseller-portal
         // host it redirects every non-portal path to the portal, and on any
         // other host it 404s the portal path -- see 13_RESELLER_PORTAL_PLAN.md

@@ -3,13 +3,7 @@
     use App\Services\TradeCashBookService;
     use App\Support\ImsNumbers;
 
-    $kindLabels = [
-        TradeCashBookService::KIND_SALE => __('Sales received'),
-        TradeCashBookService::KIND_OLD_DUE => __('Old dues received'),
-        TradeCashBookService::KIND_SUPPLIER => __('Paid to suppliers'),
-        TradeCashBookService::KIND_COST => __('Costs'),
-        TradeCashBookService::KIND_OTHER => __('Other'),
-    ];
+    $kindLabels = app(TradeCashBookService::class)->kindLabels();
 @endphp
 
 <x-filament-panels::page>

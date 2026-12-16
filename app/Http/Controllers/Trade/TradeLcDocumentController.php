@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Trade;
 
 use App\Http\Controllers\Controller;
 use App\Models\LcFile;
-use App\Services\CompanySettingsService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\LcFileService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,14 +22,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class TradeLcDocumentController extends Controller
 {
-    public function __invoke(Request $request, int $lcFile, string $document, CompanySettingsService $settings): Response
+    public function __invoke(Request $request, int $lcFile, string $document): Response
     {
         abort_unless($request->user()?->hasPermission('trade.lc'), 403);
         abort_unless(array_key_exists($document, LcFile::DOCUMENTS), 404);
 
         $file = LcFile::query()->with(['purchase.supplier', 'purchase.company', 'purchase.items.product'])->findOrFail($lcFile);
-        $purchase = $file->purchase;
-        $company = $purchase->company;
         $missing = $file->missingFor($document);
 
         if ($missing !== []) {
@@ -42,18 +38,12 @@ class TradeLcDocumentController extends Controller
             ], 422);
         }
 
-        app()->setLocale('en');
+        // The same PDF the app prints (LcFileService::paperPdf()), shown in the browser tab.
+        [$bytes, $filename] = app(LcFileService::class)->paperPdf($file, $document);
 
-        $filename = Str::slug(LcFile::DOCUMENTS[$document].' '.($purchase->lc_number ?: $purchase->purchase_number)).'.pdf';
-
-        return Pdf::loadView('trade.lc.'.$document, [
-            'file' => $file,
-            'purchase' => $purchase,
-            'supplier' => $purchase->supplier,
-            'company' => $company,
-            'letterheadPath' => $settings->documentImagePath($company?->letterhead_path, $company),
-            'signaturePath' => $settings->documentImagePath($company?->signature_path, $company),
-            'supplierSignaturePath' => $settings->documentImagePath($purchase->supplier?->signature_path, $company),
-        ])->setPaper('a4')->stream($filename);
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
     }
 }

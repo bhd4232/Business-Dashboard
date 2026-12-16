@@ -3,7 +3,7 @@
     use App\Models\LcFile;
     use App\Support\ImsNumbers;
 
-    $file = $this->getRecord()->loadMissing(['purchase.supplier', 'purchase.company', 'purchase.items.product']);
+    $file = $this->getRecord()->loadMissing(['purchase.supplier', 'purchase.company', 'purchase.items.product', 'attachments.uploader:id,name', 'purchase.attachments.uploader:id,name']);
     $purchase = $file->purchase;
     $stages = array_keys(LcFile::STAGES);
     $at = array_search($file->stage, $stages, true);
@@ -65,6 +65,40 @@
             </ul>
         </section>
     @endif
+
+    {{-- Uploaded scans of this LC and the journey papers of its purchase (owner 2026-12-10). --}}
+    @php($scans = $file->attachments->sortByDesc('id'))
+    @php($journeyPapers = $purchase?->attachments?->sortByDesc('id') ?? collect())
+    <section class="trade-card" aria-labelledby="trade-lc-scans">
+        <h2 id="trade-lc-scans" class="trade-card-title">
+            {{ __('Uploaded papers') }}
+            <x-info-tip :text="__('Scans of this LC, and the LC / TT copy and factory documents added to its purchase from the app or the purchase page.')" />
+        </h2>
+        @if ($scans->isEmpty() && $journeyPapers->isEmpty())
+            <p class="trade-card-note">{{ __('No papers yet.') }}</p>
+        @else
+            <ul class="trade-list">
+                @foreach ($scans as $scan)
+                    <li>
+                        <span>
+                            {{ $scan->label ?: $scan->filename }}
+                            <small>{{ collect([__('LC scan'), $scan->uploader?->name, $date($scan->created_at)])->filter()->implode(' · ') }}</small>
+                        </span>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('filament.trade.lc-files.scan', ['lcFile' => $file, 'attachment' => $scan->getKey()])" target="_blank">{{ __('Open') }}</x-filament::button>
+                    </li>
+                @endforeach
+                @foreach ($journeyPapers as $paper)
+                    <li>
+                        <span>
+                            {{ $paper->label ?: $paper->filename }}
+                            <small>{{ collect([\App\Models\PurchaseAttachment::kindLabel($paper->kind), $paper->uploader?->name, $date($paper->created_at)])->filter()->implode(' · ') }}</small>
+                        </span>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('purchases.papers', ['purchase' => $purchase, 'attachment' => $paper->getKey()])" target="_blank">{{ __('Open') }}</x-filament::button>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 
     <section class="trade-card" aria-labelledby="trade-lc-papers">
         <h2 id="trade-lc-papers" class="trade-card-title">{{ __('Papers') }}</h2>

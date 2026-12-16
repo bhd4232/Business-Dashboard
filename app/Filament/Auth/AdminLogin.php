@@ -5,11 +5,13 @@ namespace App\Filament\Auth;
 use App\Filament\Concerns\HasLoginCaptcha;
 use App\Models\User;
 use App\Services\LoginGate;
+use App\Support\AppUsername;
 use App\Support\ImsPanelSessions;
 use App\Support\LoginThrottled;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +45,14 @@ class AdminLogin extends BaseLogin
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            $this->getEmailFormComponent(),
+            // E-mail address or the optional username (owner request 2026-12-09).
+            TextInput::make('email')
+                ->label(__('Email or username'))
+                ->required()
+                ->maxLength(255)
+                ->autocomplete('username')
+                ->autofocus()
+                ->extraInputAttributes(['tabindex' => 1]),
             $this->getPasswordFormComponent(),
             $this->getRememberFormComponent(),
             $this->captchaFormComponent(),
@@ -54,6 +63,17 @@ class AdminLogin extends BaseLogin
     {
         $gate = app(LoginGate::class);
         $email = trim((string) data_get($this->data, 'email'));
+
+        // A username signs in as the e-mail address it belongs to; a wrong one fails like a wrong password.
+        if ($email !== '' && ! str_contains($email, '@') && AppUsername::looksLikeUsername($email)) {
+            $byName = User::query()->withoutGlobalScopes()->withoutTrashed()->where('username', AppUsername::normalize($email))->first();
+
+            if ($byName) {
+                $email = (string) $byName->email;
+                data_set($this->data, 'email', $email);
+            }
+        }
+
         $user = $email === '' ? null : User::query()->withoutGlobalScopes()->where('email', $email)->first();
 
         $attempt = $gate->begin(

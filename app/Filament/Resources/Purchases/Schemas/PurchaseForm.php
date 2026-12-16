@@ -5,12 +5,12 @@ namespace App\Filament\Resources\Purchases\Schemas;
 use App\Filament\Forms\Components\EmailInput;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
+use App\Services\PurchaseQuickCreate;
 use App\Support\CompanyScopedUnique;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -251,6 +251,8 @@ class PurchaseForm
             ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
             ->searchable(['name', 'phone', 'company_name'])
             ->preload()
+            // Live, so the Review step (which reads the server's copy of the form) shows the chosen supplier.
+            ->live()
             ->getOptionLabelFromRecordUsing(fn (Supplier $record): string => collect([
                 $record->name,
                 $record->phone ? "Phone: {$record->phone}" : null,
@@ -281,18 +283,7 @@ class PurchaseForm
                     ->rows(3)
                     ->columnSpanFull(),
             ])
-            ->createOptionUsing(function (array $data): int {
-                return Supplier::query()->create([
-                    'name' => $data['name'],
-                    'company_name' => $data['company_name'] ?? null,
-                    'phone' => $data['phone'] ?? null,
-                    'email' => $data['email'] ?? null,
-                    'address' => $data['address'] ?? null,
-                    'opening_balance' => $data['opening_balance'] ?? 0,
-                    'current_balance' => $data['opening_balance'] ?? 0,
-                    'is_active' => true,
-                ])->getKey();
-            })
+            ->createOptionUsing(fn (array $data): int => app(PurchaseQuickCreate::class)->supplier($data)->getKey())
             ->required();
     }
 
@@ -345,6 +336,18 @@ class PurchaseForm
     protected static function tradeDocumentFields(): array
     {
         return [
+            // Sea or air decides the journey's steps (owner 2026-12-10); fixed once the goods left China.
+            Select::make('transport_mode')
+                ->label(__('Shipped by'))
+                ->options(array_map(fn (string $label): string => __($label), Purchase::TRANSPORT_MODES))
+                ->default(Purchase::MODE_SEA)
+                ->selectablePlaceholder(false)
+                ->native(false)
+                ->required()
+                ->disabled(fn (?Purchase $record): bool => $record !== null && ! $record->canChangeTransportMode())
+                ->dehydrated(fn (?Purchase $record): bool => $record === null || $record->canChangeTransportMode())
+                ->infoTip(__('By sea: China port, Chattogram port, unloading. By air: China airport, Dhaka airport, customs. It can be changed only before the goods leave China.')),
+
             TextInput::make('delivery_terms')
                 ->label(__('Delivery Terms'))
                 ->placeholder(__('e.g. FOB Ningbo, CFR Chattogram by Sea'))
@@ -425,23 +428,7 @@ class PurchaseForm
                         ->rows(3)
                         ->columnSpanFull(),
                 ])
-                ->createOptionUsing(function (array $data): int {
-                    $slug = Str::slug($data['name']);
-                    $originalSlug = $slug;
-                    $suffix = 2;
-
-                    while (Category::withTrashed()->where('slug', $slug)->exists()) {
-                        $slug = "{$originalSlug}-{$suffix}";
-                        $suffix++;
-                    }
-
-                    return Category::query()->create([
-                        'name' => $data['name'],
-                        'slug' => $slug,
-                        'description' => $data['description'] ?? null,
-                        'is_active' => true,
-                    ])->getKey();
-                })
+                ->createOptionUsing(fn (array $data): int => app(PurchaseQuickCreate::class)->category($data)->getKey())
                 ->required(),
 
             TextInput::make('sku')
@@ -496,29 +483,7 @@ class PurchaseForm
 
     protected static function createProduct(array $data): int
     {
-        $openingStock = (int) ($data['stock'] ?? 0);
-
-        $product = Product::query()->create([
-            'name' => $data['name'],
-            'category_id' => $data['category_id'],
-            'sku' => $data['sku'],
-            'barcode' => $data['barcode'] ?? null,
-            'brand' => $data['brand'] ?? null,
-            'unit' => $data['unit'] ?? 'pcs',
-            'hs_code' => $data['hs_code'] ?? null,
-            'cost_price' => $data['cost_price'] ?? 0,
-            'sale_price' => $data['sale_price'] ?? 0,
-            'price' => $data['sale_price'] ?? 0,
-            'stock' => 0,
-            'reorder_level' => 0,
-            'vat_rate' => 0,
-            'is_active' => true,
-            'status' => Product::STATUS_AVAILABLE,
-        ]);
-
-        $product->setStockFromProductForm($openingStock);
-
-        return $product->getKey();
+        return app(PurchaseQuickCreate::class)->product($data)->getKey();
     }
 
     protected static function customCostsRepeater(): Repeater

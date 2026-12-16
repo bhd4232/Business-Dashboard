@@ -84,6 +84,7 @@ class Requests extends Page implements HasTable
                         // IMS v2 (PRD FR-64): questions go to Support as conversations.
                         ->options(fn (): array => collect(InvestorRequest::TYPES)
                             ->when($this->company()?->imsIsLive(), fn ($types) => $types->except(InvestorRequest::TYPE_SUPPORT))
+                            ->when(! ($this->account()->investor?->emergency_withdrawal_allowed ?? false), fn ($types) => $types->except(InvestorRequest::TYPE_EMERGENCY))
                             ->map(fn (string $label): string => __($label))->all())
                         ->infoTip(fn (): ?string => $this->company()?->imsIsLive() ? __('A question for the office? Use Support instead.') : null)
                         ->required()
@@ -107,7 +108,8 @@ class Requests extends Page implements HasTable
                         ->label(__('Group'))
                         ->options(fn (): array => $portfolio->choices($this->account(), fn (InvestorPortalAccount $account): array => $this->withdrawalOptions($account)))
                         ->required()
-                        ->visible($isType(InvestorRequest::TYPE_WITHDRAWAL)),
+                        ->visible($isType(InvestorRequest::TYPE_WITHDRAWAL, InvestorRequest::TYPE_EMERGENCY)),
+                    InfoTip::note(__('An emergency withdrawal takes your whole capital out at once, without the 60-day notice. The profit of the running cycle is not paid. The company decides.'))->visible($isType(InvestorRequest::TYPE_EMERGENCY)),
                     InfoTip::note(__('Under the deed, a withdrawal needs 60 days\' written notice. Once the company accepts this request, the notice runs from the day you sent it.'))->visible($isType(InvestorRequest::TYPE_WITHDRAWAL)),
 
                     // Payout choice
@@ -146,7 +148,7 @@ class Requests extends Page implements HasTable
                     $this->refuseInStaffPreview();
                     $type = (string) $data['type'];
 
-                    if ($type === InvestorRequest::TYPE_WITHDRAWAL) {
+                    if (in_array($type, [InvestorRequest::TYPE_WITHDRAWAL, InvestorRequest::TYPE_EMERGENCY], true)) {
                         $data['target'] = $data['withdrawal_target'] ?? null;
                     }
 
@@ -171,7 +173,7 @@ class Requests extends Page implements HasTable
     private function send(string $type, array $data): void
     {
         $main = match ($type) {
-            InvestorRequest::TYPE_TOP_UP, InvestorRequest::TYPE_WITHDRAWAL => 'target',
+            InvestorRequest::TYPE_TOP_UP, InvestorRequest::TYPE_WITHDRAWAL, InvestorRequest::TYPE_EMERGENCY => 'target',
             InvestorRequest::TYPE_REINVEST => 'settlement_payout_id',
             default => null,
         };

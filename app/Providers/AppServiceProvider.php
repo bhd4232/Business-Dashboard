@@ -23,6 +23,7 @@ use App\Models\CustomerPayment;
 use App\Models\DocumentationArticle;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\FormLead;
 use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
@@ -43,6 +44,7 @@ use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
+use App\Models\OrderSample;
 use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
@@ -56,7 +58,14 @@ use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
+use App\Models\StaffSheet;
 use App\Models\StockMovement;
+use App\Models\StorefrontBlogComment;
+use App\Models\StorefrontBlogSubscriber;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\Supplier;
@@ -198,6 +207,59 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('storefront-auth', fn (Request $request): Limit => Limit::perMinute(20)->by(
             'storefront-auth:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
+
+        // Quotation requests from the Next.js site's quote form: counted per VISITOR (client_ip),
+        // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
+        // IMS app sign-in (password or SMS code): 10 a minute per address, on a counter of its own.
+        // The route group's general limit is keyed the same way, so on a shared counter ordinary app
+        // traffic used up the sign-in limit and a correct password got a bare 429 (owner report 2026-12-14).
+        // The answer is the app's own "wait" reply, so the app can say how long.
+        RateLimiter::for('app-sign-in', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('app-sign-in:'.$request->path().':'.$request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'ok' => false,
+                'error' => 'too_many_attempts',
+                'retry_after' => (int) ($headers['Retry-After'] ?? 60),
+                'message' => __('Too many login attempts. Please try again in :seconds seconds.', ['seconds' => (int) ($headers['Retry-After'] ?? 60)]),
+            ], 429, $headers)));
+
+        RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
+            'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // A product review from a visitor with no account: 5 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website had before it moved onto the ERP.
+        RateLimiter::for('storefront-review', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
+            'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // The guest-post / backlink portal (Tasneem move, step 2a): 5 requests in 15 minutes per VISITOR (client_ip), the
+        // Tasneem Knit website's own limit. Public quote tracking: 30 in 15 minutes per visitor, also the website's own.
+        RateLimiter::for('storefront-portal', fn (Request $request): Limit => Limit::perMinutes(15, 5)->by(
+            'storefront-portal:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+        RateLimiter::for('storefront-quote-track', fn (Request $request): Limit => Limit::perMinutes(15, 30)->by(
+            'storefront-quote-track:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // Unfinished website forms (Noor Solar move, step 1b): 30 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website's own /api/lead-capture had.
+        RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
+            'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // Blog engagement from the Next.js site (Noor Solar move, step 1b): per VISITOR (client_ip), the limits the Noor
+        // Solar website's own /api/blog routes had. A like counts per visitor and post, a comment like per visitor and comment.
+        $visitor = fn (Request $request): string => sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip());
+        RateLimiter::for('storefront-blog-comment', fn (Request $request): Limit => Limit::perMinutes(10, 8)->by('storefront-blog-comment:'.$visitor($request)));
+        RateLimiter::for('storefront-blog-like', fn (Request $request): Limit => Limit::perMinute(30)->by('storefront-blog-like:'.$visitor($request).':'.$request->route('slug')));
+        RateLimiter::for('storefront-blog-comment-like', fn (Request $request): Limit => Limit::perMinute(20)->by('storefront-blog-comment-like:'.$visitor($request).':'.$request->route('comment')));
+        RateLimiter::for('storefront-blog-subscribe', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by('storefront-blog-subscribe:'.$visitor($request)));
+        // A view counts at most 10 times a minute per visitor and article (the website's own limit, step 1b part 2). Past
+        // it the call still answers 200 like the website did, only with no count, so a reader never sees an error.
+        RateLimiter::for('storefront-blog-view', fn (Request $request): Limit => Limit::perMinute(\App\Http\Controllers\Api\V1\StorefrontBlogEngagementController::VIEWS_PER_MINUTE)
+            ->by('storefront-blog-view:'.$visitor($request).':'.$request->route('slug'))
+            ->response(fn (Request $request, array $headers) => response()->json(['data' => ['views_count' => null]], 200, $headers)));
 
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
@@ -365,10 +427,10 @@ class AppServiceProvider extends ServiceProvider
             $subject = $arguments[0] ?? null;
             $modelClass = is_object($subject) ? $subject::class : $subject;
 
-            // Leads, quotations and a lead's follow-up activities have no module of their own
+            // Leads, quotations, a lead's follow-up activities and unfinished website forms have no module of their own
             // (opening and editing them is open to whoever sees the CRM), but deleting them,
             // and using their Trash, needs the CRM delete permission (owner decision 2026-11-03).
-            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
+            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
             }
@@ -388,12 +450,43 @@ class AppServiceProvider extends ServiceProvider
                     || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
             }
 
+            // Blog comments and newsletter subscribers sit with the website content (Site → Website content): whoever
+            // manages settings opens and moderates them; only a Super Admin deletes them and uses their Trash, as for
+            // the blog posts themselves (Noor Solar move, step 1b).
+            // The Tasneem Knit move (step 2a) adds verified reviews, the management team, redirects and guest-post requests
+            // to the same rule.
+            if (in_array($modelClass, [
+                StorefrontBlogComment::class, StorefrontBlogSubscriber::class,
+                StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class,
+            ], true)) {
+                return in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)
+                    ? $user->isSuperAdmin()
+                    : $user->canManageSettings();
+            }
+
+            // Staff sheets (Noor Solar move, step 1b part 2): whoever uses sheets opens, adds and edits them (a private
+            // sheet only its owner); a sheet is deleted, restored or deleted permanently by its owner, or by someone who
+            // manages users when it is a team sheet.
+            if ($modelClass === StaffSheet::class) {
+                if (! $user->hasPermission('sheets.use')) {
+                    return false;
+                }
+
+                if (! $subject instanceof StaffSheet) {
+                    return true;
+                }
+
+                return in_array($ability, ['delete', 'restore', 'forceDelete'], true)
+                    ? $subject->canBeDeletedBy($user)
+                    : $subject->isOpenTo($user);
+            }
+
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
             // rule here the Gate answers null and Filament lets any signed-in staff member through.
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
             // replies: CRM manage. Media Hub sits in Settings: Settings manage.
             $openModelPermission = match (true) {
-                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === Media::class => 'settings.manage',
                 default => null,
@@ -457,6 +550,7 @@ class AppServiceProvider extends ServiceProvider
             OrderItem::class,
             OrderPayment::class,
             OrderCost::class,
+            OrderSample::class,
             Product::class,
             Purchase::class,
             PurchaseItem::class,

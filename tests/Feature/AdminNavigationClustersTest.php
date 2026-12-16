@@ -187,7 +187,7 @@ class AdminNavigationClustersTest extends TestCase
             ->map(fn ($item): string => $item->getLabel())
             ->all();
 
-        $this->assertSame(['Products', 'Categories', 'Stock Movement', 'Shared Stock Pools', 'Warehouses', 'Stock by warehouse', 'Transfer history'], $productModuleLabels);
+        $this->assertSame(['Products', 'Categories', 'Stock Movement', 'Shared Stock Pools', 'Warehouses', 'Stock desk', 'Stock by warehouse', 'Transfer history'], $productModuleLabels);
     }
 
     public function test_storefront_cluster_uses_concise_site_navigation_labels(): void

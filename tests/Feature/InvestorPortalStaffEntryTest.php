@@ -24,6 +24,7 @@ use App\Services\CompanyContext;
 use App\Services\InvestorPortalAccountService;
 use App\Services\InvestorPortalStaffEntryService;
 use App\Services\InvestorRequestService;
+use App\Filament\Ims\Portal\Pages\Kyc;
 use App\Support\InvestorPortalStaffPreview;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -336,6 +337,30 @@ class InvestorPortalStaffEntryTest extends TestCase
 
         $this->assertSame(InvestorRequest::STATUS_PENDING, $pending->fresh()->status);
         $this->assertSame(1, InvestorRequest::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_a_preview_by_staff_who_manage_investments_can_send_the_kyc_pictures(): void
+    {
+        $company = $this->company('kyc.example.test');
+        $this->previewOf($company, $this->investor($company, 'Pictureless', '01711000130'));
+
+        $page = Livewire::test(Kyc::class);
+
+        $this->assertTrue($page->instance()->canSend());
+        $page->assertSee('Send for checking');
+    }
+
+    public function test_a_preview_by_staff_without_that_permission_stays_look_only_on_the_kyc_page(): void
+    {
+        $company = $this->company('kyc2.example.test');
+        User::factory()->create(['role' => 'super_admin', 'is_active' => true]); // someone else stays Super Admin
+        $this->staff->forceFill(['role' => 'sales_staff'])->save();
+        $this->previewOf($company, $this->investor($company, 'Pictureless Two', '01711000131'));
+
+        $page = Livewire::test(Kyc::class);
+
+        $this->assertFalse($page->instance()->canSend());
+        $page->assertDontSee('Send for checking')->call('send')->assertForbidden();
     }
 
     public function test_the_same_pages_still_work_for_the_person_themselves(): void

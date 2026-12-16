@@ -22,7 +22,9 @@
         $onlinePaymentAvailable = (bool) ($onlinePaymentAvailable ?? false);
         $vatAmount = (float) ($vatAmount ?? 0);
         $vatIncluded = (float) ($vatIncluded ?? 0);
-        $advanceEnabled = (bool) ($setting->new_customer_delivery_advance_enabled ?? true);
+        // $advanceApplies is false in a reseller's store that leaves the mandatory advance out.
+        $advanceApplies = (bool) ($advanceApplies ?? true);
+        $advanceEnabled = $advanceApplies && (bool) ($setting->new_customer_delivery_advance_enabled ?? true);
         $submitLabel = __('Place order / continue to payment');
     @endphp
 
@@ -99,7 +101,7 @@
                         </div>
                     @endif
 
-                    @if ($setting->risk_payment_enabled ?? false)
+                    @if ($advanceApplies && ($setting->risk_payment_enabled ?? false))
                         <div class="mp-note is-neutral mt-4" role="note">
                             <h3 class="font-bold">{{ __('Verified advance eligibility') }}</h3>
                             <p class="mt-1">{{ $setting->riskPaymentCustomerMessage() }}</p>

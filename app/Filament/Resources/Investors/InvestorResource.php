@@ -19,10 +19,13 @@ use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
+use App\Models\InvestorGroupMember;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyScopedUnique;
 use App\Support\InvestorIdentity;
+use App\Support\Lang;
 use BackedEnum;
 use Closure;
 use Filament\Actions\ActionGroup;
@@ -38,6 +41,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -78,22 +82,37 @@ class InvestorResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $isCompany = fn (Get $get): bool => $get('investor_type') === Investor::TYPE_COMPANY;
+
         return $schema->columns(1)->components([
             Section::make(__('Investor Identity'))
                 ->icon('heroicon-o-user')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
-                TextInput::make('name')->required(),
+                Select::make('investor_type')
+                    ->label(__('Investor type'))
+                    ->options(Lang::map(Investor::TYPES))
+                    ->default(Investor::TYPE_INDIVIDUAL)
+                    ->required()
+                    ->live()
+                    ->native(false)
+                    ->infoTip(__('A company is identified by its trade licence and TIN, and acts through an authorised representative.')),
+                TextInput::make('name')
+                    ->label(fn (Get $get): string => $get('investor_type') === Investor::TYPE_COMPANY ? __('Company name') : __('Name'))
+                    ->required(),
                 TextInput::make('display_name')
                     ->label(__('Display / Pseudonym'))
                     ->infoTip(__('If the investor should be shown under a pseudonym in shared reports, as clause 3 of the agreement allows. If left empty, the real name is used.')),
-                TextInput::make('guardian_name')->label(__('Father / Spouse Name')),
-                DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now()),
+                TextInput::make('guardian_name')->label(__('Father / Spouse Name'))
+                    ->hidden($isCompany),
+                DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now())
+                    ->hidden($isCompany),
                 TextInput::make('phone')->tel()->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
                 TextInput::make('email')->email(),
                 TextInput::make('nid_number')
                     ->label(__('NID / Passport (Investor ID)'))
                     ->infoTip(__('The investor is identified by this number, so it stays the same even if their phone number changes.'))
+                    ->hidden($isCompany)
                     ->required()
                     ->rule(fn (?Investor $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                         $owner = Investor::query()->whereNid((string) $value)->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))->first();
@@ -102,6 +121,19 @@ class InvestorResource extends Resource
                             $fail(__('This NID / passport number already belongs to investor :name.', ['name' => $owner->name]));
                         }
                     }),
+                TextInput::make('trade_licence_number')
+                    ->label(__('Trade licence number'))
+                    ->infoTip(__('The company\'s identity, together with its TIN. Each trade licence number belongs to one investor only.'))
+                    ->visible($isCompany)
+                    ->required()
+                    ->maxLength(80)
+                    ->rule(self::companyCodeRule('trade_licence_number', 'Trade licence number')),
+                TextInput::make('tin_number')
+                    ->label(__('TIN number'))
+                    ->visible($isCompany)
+                    ->required()
+                    ->maxLength(40)
+                    ->rule(self::companyCodeRule('tin_number', 'TIN number')),
                 Select::make('channel_partner_id')
                     ->label(__('Channel Partner'))
                     ->relationship('channelPartner', 'name')
@@ -114,18 +146,30 @@ class InvestorResource extends Resource
                     ->visible(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->columnSpanFull(),
                 Textarea::make('address')->columnSpanFull(),
+                \Filament\Forms\Components\Toggle::make('emergency_withdrawal_allowed')
+                    ->label(__('Emergency withdrawal allowed'))
+                    ->infoTip(__('When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.'))
+                    ->visible(fn (): bool => auth()->user()?->hasPermission('investments.settle') ?? false),
             ])->columns(['default' => 1, 'md' => 2]),
-            Section::make(__('Nominee'))
+            Section::make(__('Authorised representative'))
+                ->icon('heroicon-o-identification')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->infoTip(__('The person who signs and communicates for the company.'))
+                ->visible($isCompany)
+                ->schema([
+                    TextInput::make('representative_name')->label(__('Representative name'))->required()->maxLength(255),
+                    TextInput::make('representative_designation')->label(__('Representative designation'))->required()->maxLength(120),
+                    TextInput::make('representative_nid')->label(__('Representative NID / passport number'))->required()->maxLength(40),
+                    TextInput::make('representative_phone')->label(__('Representative phone'))->tel()->required()->maxLength(40),
+                ])->columns(['default' => 1, 'md' => 2]),
+            Section::make(__('Nominees'))
                 ->icon('heroicon-o-users')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                ->infoTip(__('Under clause 10 of the agreement every investor names one nominee.'))
+                ->infoTip(__('An investor can name up to five nominees. With more than one, their shares must add up to 100%.'))
+                ->hidden($isCompany)
                 ->schema([
-                    TextInput::make('nominee_name'),
-                    TextInput::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport')),
-                    TextInput::make('nominee_phone')->tel(),
-                    TextInput::make('nominee_relation')->label(__('Relation to Investor'))->placeholder(__('Wife / son / brother ...')),
-                    Textarea::make('nominee_address')->columnSpanFull(),
-                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
+                    NomineesRelationManager::nomineesRepeater(optional: true)->hiddenLabel()->columnSpanFull(),
+                ])->collapsible(),
             Section::make(__('Security Documents'))
                 ->icon('heroicon-o-shield-check')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -152,16 +196,48 @@ class InvestorResource extends Resource
                         ->directory(fn (?Investor $record): string => app(CompanyStorageService::class)->privateDirectory(self::paperCopyCompany($record), 'investment-documents'))
                         ->visibility('private')
                         ->previewable(false)
-                        ->openable(false))
+                        ->openable(false)
+                        // A person's papers and a company's papers are different; the contract and cheque are for both.
+                        ->visible(fn (Get $get): bool => match (true) {
+                            in_array($category, self::PERSON_ONLY_PAPERS, true) => $get('investor_type') !== Investor::TYPE_COMPANY,
+                            in_array($category, self::COMPANY_ONLY_PAPERS, true) => $get('investor_type') === Investor::TYPE_COMPANY,
+                            default => true,
+                        }))
                     ->values()->all())
                 ->columns(2)->collapsible(),
         ]);
     }
 
+    /** A trade licence or TIN may belong to one investor of the company only (checked here for a clear message; the model checks again). */
+    private static function companyCodeRule(string $column, string $label): Closure
+    {
+        return fn (?Investor $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record, $column, $label): void {
+            $code = Investor::cleanCode((string) $value);
+
+            if ($code === null) {
+                return;
+            }
+
+            $owner = Investor::query()->where($column, $code)->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))->first();
+
+            if ($owner) {
+                $fail(__('This :field already belongs to investor :name.', ['field' => __($label), 'name' => $owner->name]));
+            }
+        };
+    }
+
+    /** Papers asked of a person only / of a company only (the rest are asked of both). */
+    public const PERSON_ONLY_PAPERS = [InvestmentDocument::CATEGORY_INVESTOR_NID, InvestmentDocument::CATEGORY_NOMINEE_NID];
+
+    public const COMPANY_ONLY_PAPERS = [InvestmentDocument::CATEGORY_TRADE_LICENCE, InvestmentDocument::CATEGORY_TIN_CERTIFICATE, InvestmentDocument::CATEGORY_REPRESENTATIVE_NID];
+
     /** Upload field on the investor form => document category it is saved as. */
     public const PAPER_COPY_UPLOADS = [
         'paper_investor_nid' => InvestmentDocument::CATEGORY_INVESTOR_NID,
         'paper_nominee_nid' => InvestmentDocument::CATEGORY_NOMINEE_NID,
+        'paper_trade_licence' => InvestmentDocument::CATEGORY_TRADE_LICENCE,
+        'paper_tin_certificate' => InvestmentDocument::CATEGORY_TIN_CERTIFICATE,
+        'paper_representative_nid' => InvestmentDocument::CATEGORY_REPRESENTATIVE_NID,
         'paper_signed_contract' => 'signed_contract',
         'paper_cheque_copy' => 'cheque_copy',
     ];
@@ -231,13 +307,24 @@ class InvestorResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 // nid_number is encrypted at rest (v3 P3), so search goes through
-                // the keyed nid_hash of the exact (normalised) number instead.
+                // the keyed nid_hash of the exact (normalised) number instead. A company's
+                // ID is its trade licence number; its TIN is searched too.
                 TextColumn::make('nid_number')
                     ->label(__('Investor ID (NID / Passport)'))
-                    ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
+                    ->state(fn (Investor $record): ?string => $record->investorId())
                     ->placeholder(__('NID missing'))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('nid_hash', InvestorIdentity::hash($search) ?? '-'))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $query): Builder => $query
+                        ->where('nid_hash', InvestorIdentity::hash($search) ?? '-')
+                        ->orWhere('trade_licence_number', Investor::cleanCode($search) ?? '-')
+                        ->orWhere('tin_number', Investor::cleanCode($search) ?? '-')))
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('investor_type')
+                    ->label(__('Investor type'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Investor::typeLabel($state))
+                    ->color(fn (?string $state): string => $state === Investor::TYPE_COMPANY ? 'info' : 'gray')
+                    ->toggleable(),
 
                 TextColumn::make('channelPartner.name')
                     ->label(__('Channel Partner'))
@@ -306,6 +393,17 @@ class InvestorResource extends Resource
                         filled($data['values'] ?? null),
                         fn (Builder $query): Builder => $query->whereHas('investments', fn (Builder $investments) => $investments->whereIn('project_id', $data['values'])),
                     )),
+                SelectFilter::make('group')
+                    ->label(__('Group'))
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (): array => self::groupFilterOptions())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        filled($data['values'] ?? null),
+                        fn (Builder $query): Builder => $query->whereHas('groupMemberships', fn (Builder $members) => $members
+                            ->whereIn('group_id', $data['values'])
+                            ->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)),
+                    )),
                 SelectFilter::make('investment_status')
                     ->label(__('Status'))
                     ->options([Investor::STATUS_ACTIVE => __('Active'), Investor::STATUS_WITHDRAWN => __('Withdrawn')])
@@ -318,7 +416,10 @@ class InvestorResource extends Resource
                     ->label(__('Channel Partner'))
                     ->relationship('channelPartner', 'name')
                     ->searchable()->preload(),
-                Filter::make('nid_missing')->label(__('NID missing'))->query(fn (Builder $query): Builder => $query->whereNull('nid_hash')),
+                SelectFilter::make('investor_type')
+                    ->label(__('Investor type'))
+                    ->options(Lang::map(Investor::TYPES)),
+                Filter::make('nid_missing')->label(__('NID missing'))->query(fn (Builder $query): Builder => $query->whereNull('nid_hash')->where('investor_type', '!=', Investor::TYPE_COMPANY)),
                 Filter::make('documents_missing')
                     ->label(__('Paper copies missing'))
                     ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
@@ -377,6 +478,20 @@ class InvestorResource extends Resource
     }
 
     /**
+     * Groups offered by the investor list's group filter, oldest first.
+     *
+     * @return array<int, string> group id => "G1 — Group-1"
+     */
+    public static function groupFilterOptions(): array
+    {
+        return InvestorGroup::query()
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(fn (InvestorGroup $group): array => [$group->getKey() => trim(($group->group_code ? $group->group_code.' — ' : '').$group->name)])
+            ->all();
+    }
+
+    /**
      * Projects offered by the investor list's project filter, newest first.
      * Used by the filter dropdown and by the project picker on the table toolbar.
      *
@@ -405,6 +520,9 @@ class InvestorResource extends Resource
     {
         return $record instanceof Investor
             && ! $record->investments()->exists()
+            // Named as the joint investor of an investment or a group deposit: deleting would drop that name.
+            && ! $record->jointInvestments()->exists()
+            && ! InvestorGroupMember::query()->where('co_investor_id', $record->getKey())->exists()
             && (auth()->user()?->hasPermission('investments.manage') ?? false);
     }
 

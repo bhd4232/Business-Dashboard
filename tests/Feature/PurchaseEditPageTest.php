@@ -166,4 +166,17 @@ class PurchaseEditPageTest extends TestCase
     {
         $this->assertContains('zz-pe-page', $this->edit()->instance()->getPageClasses());
     }
+
+    public function test_saving_the_edit_page_of_an_unreceived_purchase_puts_nothing_in_stock(): void
+    {
+        foreach ([Purchase::STATUS_DRAFT, Purchase::STATUS_CHITTAGONG_ARRIVED] as $status) {
+            $this->purchase->forceFill(['status' => $status])->saveQuietly();
+
+            $this->edit()->call('save')->assertHasNoFormErrors();
+
+            $this->assertSame($status, $this->purchase->refresh()->status);
+            $this->assertSame(0, \App\Models\StockMovement::query()->where('type', 'purchase')->count(), "status {$status}");
+            $this->assertSame(0, (int) $this->kettle->refresh()->stock, "status {$status}");
+        }
+    }
 }

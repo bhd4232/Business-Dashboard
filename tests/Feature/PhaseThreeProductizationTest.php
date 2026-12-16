@@ -146,7 +146,9 @@ class PhaseThreeProductizationTest extends TestCase
         $view = File::get(resource_path('views/filament/pages/product-setup.blade.php'));
 
         $this->assertStringNotContainsString('<style', $view);
-        $this->assertStringNotContainsString('zz-', $view);
+        // Redesigned in the shared settings layer: hero band + form, not the old setup cards.
+        $this->assertStringContainsString('x-settings.hero', $view);
+        $this->assertStringContainsString('zz-set-shell', $view);
     }
 
     public function test_demo_mode_blocks_write_actions_for_non_super_admins(): void

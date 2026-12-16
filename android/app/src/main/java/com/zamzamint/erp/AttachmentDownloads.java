@@ -33,6 +33,38 @@ final class AttachmentDownloads {
         }
     }
 
+    /**
+     * The type to open a finished download with, by the file name's ending, or null for a file the app does not open by
+     * itself (an APK, a web page, anything unknown): that one only stays in Downloads.
+     */
+    static String openableType(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+
+        switch (fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)) {
+            case "pdf": return "application/pdf";
+            case "jpg":
+            case "jpeg": return "image/jpeg";
+            case "png": return "image/png";
+            case "gif": return "image/gif";
+            case "webp": return "image/webp";
+            case "txt": return "text/plain";
+            case "csv": return "text/csv";
+            case "rtf": return "application/rtf";
+            case "doc": return "application/msword";
+            case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "xls": return "application/vnd.ms-excel";
+            case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "ppt": return "application/vnd.ms-powerpoint";
+            case "pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+            case "odt": return "application/vnd.oasis.opendocument.text";
+            case "ods": return "application/vnd.oasis.opendocument.spreadsheet";
+            case "zip": return "application/zip";
+            default: return null;
+        }
+    }
+
     /** A file name safe to create in the Downloads folder: no path parts, no characters Android refuses. */
     static String safeFileName(String name) {
         String cleaned = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();

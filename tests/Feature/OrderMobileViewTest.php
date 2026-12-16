@@ -81,13 +81,15 @@ class OrderMobileViewTest extends TestCase
         $html = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->html();
         $normalized = preg_replace('/\s+/', ' ', $html);
 
-        $this->assertSame(4, substr_count($normalized, 'class="zz-ov-ledger"'));
+        // Payments, costs, extra shipments, samples (2026-11-28) and status history.
+        $this->assertSame(5, substr_count($normalized, 'class="zz-ov-ledger"'));
         // The setup creates the order's first status transition, so only
         // Status History is allowed to be open in this otherwise empty order.
         $this->assertSame(1, substr_count($normalized, 'class="zz-ov-ledger" open'));
         $this->assertStringContainsString('No payments', $html);
         $this->assertStringContainsString('No costs', $html);
         $this->assertStringContainsString('No shipments', $html);
+        $this->assertStringContainsString('No samples', $html);
         $this->assertStringContainsString('1 change', $html);
     }
 
@@ -109,7 +111,7 @@ class OrderMobileViewTest extends TestCase
 
         $normalized = preg_replace('/\s+/', ' ', $html);
         $this->assertSame(3, substr_count($normalized, 'class="zz-ov-ledger" open'));
-        $this->assertSame(4, substr_count($html, 'class="zz-ov-ledger"'));
+        $this->assertSame(5, substr_count($html, 'class="zz-ov-ledger"'));
         $this->assertStringContainsString('zz-ov-relations', $html);
         $this->assertStringContainsString('zz-ov-ledger-row', $html);
         $this->assertStringContainsString('Test cost', $html);

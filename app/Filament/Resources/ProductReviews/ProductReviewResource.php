@@ -68,9 +68,16 @@ class ProductReviewResource extends Resource
                 TextColumn::make('customer_name')
                     ->label(__('Customer'))
                     ->searchable()
-                    ->description(fn (ProductReview $record): ?string => $record->order?->order_number
-                        ? __('Order').' #'.$record->order->order_number
-                        : null),
+                    // The order number (shop reviews) and the reviewer's role and company (website reviews, Noor Solar move).
+                    ->description(fn (ProductReview $record): ?string => collect([
+                        collect([$record->author_role, $record->company_name])->filter()->implode(', ') ?: null,
+                        $record->order?->order_number ? __('Order').' #'.$record->order->order_number : null,
+                    ])->filter()->implode(' · ') ?: null),
+                TextColumn::make('title')
+                    ->label(__('Review title'))
+                    ->limit(40)
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->formatStateUsing(fn (int $state): string => str_repeat('★', $state).str_repeat('☆', 5 - $state))

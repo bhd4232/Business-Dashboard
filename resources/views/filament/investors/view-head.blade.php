@@ -23,13 +23,14 @@
 
 <div class="zz-pv zz-pd-head">
     <div class="zz-pd-media zz-investor-media zz-pd-media-icon">
-        <x-filament::icon icon="heroicon-o-user-group" class="h-8 w-8" />
+        <x-filament::icon :icon="$investor->isCompany() ? 'heroicon-o-building-office-2' : 'heroicon-o-user-group'" class="h-8 w-8" />
     </div>
     <div class="zz-pd-id">
         <p class="zz-pd-kicker">{{ __('Investor') }} @if ($investor->display_name) · {{ $investor->display_name }} @endif</p>
         <h2>{{ $investor->name }}</h2>
         <p class="zz-pd-sub">{{ $investor->phone ?: '—' }}@if ($investor->email) · {{ $investor->email }} @endif</p>
         <div class="zz-pd-chips">
+            <span class="zz-pd-chip">{{ Investor::typeLabel($investor->investor_type) }}</span>
             <span class="zz-pd-chip zz-pd-chip-{{ $statusTone }}">{{ $status }}</span>
             <span class="zz-pd-chip zz-pd-chip-{{ $kycTone }}">{{ __('KYC') }} {{ Investor::kycStatusLabel($investor->kyc_status) }}</span>
             <span class="zz-pd-chip">{{ $investor->channelPartner?->name ?: __('Direct') }}</span>

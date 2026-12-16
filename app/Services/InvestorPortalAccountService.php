@@ -162,10 +162,49 @@ class InvestorPortalAccountService
             throw ValidationException::withMessages(['portal' => __('This portal account is disabled. Enable it before sending a new invite.')]);
         }
 
+        // The phone on the record was changed after the account was made: the
+        // person signs in with the number on their record, so the account follows it.
+        if ($account->exists && $account->phone !== $phone) {
+            if ($this->phoneTakenByAnother($account, $phone)) {
+                throw ValidationException::withMessages(['phone' => __('This phone number already signs in to the portal for someone else.')]);
+            }
+
+            $account->phone = $phone;
+        }
+
         $account->{$column} = $holder->getKey();
         $account->name = $account->exists && $account->name ? $account->name : $holder->name;
 
         return $account;
+    }
+
+    /**
+     * Called when an investor's or partner's phone is edited: their portal
+     * account moves to the new number, so they sign in with the number on
+     * their record. Left alone when the new number is empty or already signs
+     * in for someone else (setting a password or inviting then says so).
+     */
+    public function followPhoneChange(Investor|ChannelPartner $holder): void
+    {
+        $account = $this->accountFor($holder);
+        $phone = Phone::normalize((string) $holder->phone);
+
+        if ($account === null || $phone === '' || $account->phone === $phone || $this->phoneTakenByAnother($account, $phone)) {
+            return;
+        }
+
+        $old = $account->phone;
+        $account->forceFill(['phone' => $phone])->save();
+        $this->audit->record('investor_portal.phone_changed', $account, null, ['from' => $old, 'to' => $phone]);
+    }
+
+    protected function phoneTakenByAnother(InvestorPortalAccount $account, string $phone): bool
+    {
+        return InvestorPortalAccount::query()->withoutGlobalScopes()
+            ->where('company_id', $account->company_id)
+            ->where('phone', $phone)
+            ->whereKeyNot($account->getKey())
+            ->exists();
     }
 
     /** The account a still-valid invite link belongs to, on this company's portal. */

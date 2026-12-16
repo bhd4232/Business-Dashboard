@@ -113,7 +113,7 @@ class ProductStatsOverview extends Widget
         // 'damage' like 'sale'), so a plain sum is the total pieces damaged.
         $totalDamage = (int) StockMovement::query()->where('type', 'damage')->sum('quantity');
 
-        return [
+        $stats = [
             ['label' => __('Total SKU'), 'value' => $totalSkus, 'icon' => 'heroicon-o-tag', 'valueColor' => null],
             ['label' => __('Total Variants'), 'value' => $totalVariants, 'icon' => 'heroicon-o-swatch', 'valueColor' => null],
             ['label' => __('New SKU'), 'value' => $newSkus, 'icon' => 'heroicon-o-sparkles', 'valueColor' => null],
@@ -138,5 +138,13 @@ class ProductStatsOverview extends Widget
                 'url' => StockMovementResource::getUrl('index').'?'.http_build_query(['filters' => ['type' => ['value' => 'damage']]]),
             ],
         ];
+
+        // Stock value and purchase cost are cost figures: only who may see cost prices sees them.
+        if (! \App\Models\User::currentCanSeeCostPrice()) {
+            $hidden = [__('Total Stock Value'), __('Total Purchase Cost')];
+            $stats = array_values(array_filter($stats, fn (array $stat): bool => ! in_array($stat['label'], $hidden, true)));
+        }
+
+        return $stats;
     }
 }

@@ -534,7 +534,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 TablesRenderHook::TOOLBAR_START,
-                fn (): View => view('filament.investors.list-toolbar', ['projects' => InvestorResource::projectFilterOptions()]),
+                fn (): View => view('filament.investors.list-toolbar', ['projects' => InvestorResource::projectFilterOptions(), 'groups' => InvestorResource::groupFilterOptions()]),
                 scopes: ListInvestors::class,
             )
             ->renderHook(

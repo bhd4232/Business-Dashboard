@@ -41,18 +41,14 @@ class Report extends Page
     {
         abort_unless(array_key_exists($this->type, TradeReportService::REPORTS), 404);
 
-        $kind = $this->kind();
-        $this->from = $this->from ?: match ($kind) {
-            'range' => now()->startOfMonth()->toDateString(),
-            'month' => now()->format('Y-m'),
-            default => now()->toDateString(),
-        };
-        $this->to = $this->to ?: now()->toDateString();
+        $defaults = app(TradeReportService::class)->defaults($this->type);
+        $this->from = $this->from ?: $defaults['from'];
+        $this->to = $this->to ?: $defaults['to'];
     }
 
     public function kind(): string
     {
-        return TradeReportService::REPORTS[$this->type][1] ?? 'none';
+        return app(TradeReportService::class)->kind($this->type);
     }
 
     public function getTitle(): string
@@ -63,7 +59,7 @@ class Report extends Page
     /** The dates handed to the service: a month picker gives "2026-10". */
     protected function fromDate(): string
     {
-        return $this->kind() === 'month' && preg_match('/^\d{4}-\d{2}$/', $this->from) ? $this->from.'-01' : $this->from;
+        return (string) app(TradeReportService::class)->fromDate($this->type, $this->from);
     }
 
     /** @return array<string, mixed> */

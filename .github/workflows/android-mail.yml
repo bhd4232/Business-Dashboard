@@ -4,10 +4,9 @@ name: Android (ZamZam Mail)
 # the CI workflow so a normal deploy does not pay for a second Android build:
 # this runs only when the Android shell changes, or when started by hand.
 #
-# Runs on the owner's own runner (labels zamzam/self-hosted), like build-android
-# in deploy.yml: the GitHub-hosted minutes are not available (account payment
-# suspended, 2026-11-16). The runner has no Android SDK, so the first step
-# installs it once into ~/android-sdk; later builds reuse it.
+# Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09, like build-android
+# in deploy.yml. The machine is new each run, so the first step installs the
+# Android SDK into ~/android-sdk every time and nothing is kept on the runner.
 on:
   push:
     branches:
@@ -20,7 +19,7 @@ on:
 
 jobs:
   build-android-mail:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
       # Service account key (the whole JSON file) with the "Firebase App Distribution Admin" role.
@@ -45,7 +44,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      # Google's own command-line tools, downloaded once and kept in ~/android-sdk
+      # Google's own command-line tools, downloaded into ~/android-sdk on every run
       # (the same install deploy.yml's build-android does). Licences are accepted so
       # Gradle can fetch any other part it asks for. (A pipe from `yes` ends with
       # SIGPIPE, hence the `|| true`.)
@@ -127,21 +126,11 @@ jobs:
           # Android only installs an APK with a higher code than the one on the phone.
           ZZ_VERSION_CODE: ${{ github.run_number }}
         run: |
-          # The runner is the owner's own machine: never leave the keystore on it, even when the build fails.
+          # Never leave the keystore on disk, even when the build fails.
           trap 'rm -f "${RUNNER_TEMP}/zamzam-mail.jks"' EXIT
           printf '%s' "${MAIL_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/zamzam-mail.jks"
           export ZZ_KEYSTORE_FILE="${RUNNER_TEMP}/zamzam-mail.jks"
           ./gradlew assembleMailRelease --no-daemon
-
-      # GitHub's artifact storage can be full (it is, while the account is
-      # suspended), and then the upload fails. So the APK is also kept on the
-      # runner, in ~/zamzam-mail-apk, named with the run number.
-      - name: Keep a copy of the release APK on the runner
-        if: steps.signing.outputs.signed == 'true'
-        run: |
-          mkdir -p "$HOME/zamzam-mail-apk"
-          cp android/app/build/outputs/apk/mail/release/app-mail-release.apk "$HOME/zamzam-mail-apk/zamzam-mail-release-${{ github.run_number }}.apk"
-          echo "APK kept at $HOME/zamzam-mail-apk/zamzam-mail-release-${{ github.run_number }}.apk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed release APK
         if: steps.signing.outputs.signed == 'true'
@@ -150,6 +139,7 @@ jobs:
         with:
           name: zamzam-mail-release-apk
           path: android/app/build/outputs/apk/mail/release/app-mail-release.apk
+          retention-days: 1
 
       - name: Build debug APK
         if: steps.signing.outputs.signed != 'true'
@@ -158,13 +148,6 @@ jobs:
           ZZ_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleMailDebug --no-daemon
 
-      - name: Keep a copy of the debug APK on the runner
-        if: steps.signing.outputs.signed != 'true'
-        run: |
-          mkdir -p "$HOME/zamzam-mail-apk"
-          cp android/app/build/outputs/apk/mail/debug/app-mail-debug.apk "$HOME/zamzam-mail-apk/zamzam-mail-debug-${{ github.run_number }}.apk"
-          echo "APK kept at $HOME/zamzam-mail-apk/zamzam-mail-debug-${{ github.run_number }}.apk" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload debug APK
         if: steps.signing.outputs.signed != 'true'
         continue-on-error: true
@@ -172,6 +155,7 @@ jobs:
         with:
           name: zamzam-mail-debug-apk
           path: android/app/build/outputs/apk/mail/debug/app-mail-debug.apk
+          retention-days: 1
 
       # Sends the APK to the "staff" tester group in Firebase App Distribution
       # (the ZamZam Mail app of the same Firebase project). Staff get an email
@@ -189,7 +173,7 @@ jobs:
           else
             APK=android/app/build/outputs/apk/mail/debug/app-mail-debug.apk
           fi
-          # The runner is the owner's own machine: never leave the key on it.
+          # Never leave the key on disk.
           trap 'rm -f "${RUNNER_TEMP}/firebase-distribution.json"' EXIT
           printf '%s' "${FIREBASE_APP_DISTRIBUTION_SA}" > "${RUNNER_TEMP}/firebase-distribution.json"
           export GOOGLE_APPLICATION_CREDENTIALS="${RUNNER_TEMP}/firebase-distribution.json"

@@ -9,6 +9,7 @@ use App\Services\CompanyContext;
 use App\Services\InvestorBusinessSwitchService;
 use App\Services\InvestorPortalAccountService;
 use App\Services\LoginGate;
+use App\Support\AppUsername;
 use App\Support\ImsPanelSessions;
 use App\Support\LoginThrottled;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
@@ -63,8 +64,7 @@ class Login extends BaseLogin
 
         return $schema->components([
             TextInput::make('phone')
-                ->label(__('Phone'))
-                ->tel()
+                ->label(__('Phone or username'))
                 ->required()
                 ->maxLength(40)
                 ->autocomplete('tel')
@@ -108,6 +108,17 @@ class Login extends BaseLogin
 
         $data = $this->form->getState();
         $accounts = app(InvestorPortalAccountService::class);
+
+        // A username signs in as the phone number it belongs to (owner request 2026-12-09).
+        $typed = trim((string) ($data['phone'] ?? ''));
+
+        if ($this->codePhone === null && $typed !== '' && AppUsername::looksLikeUsername($typed)) {
+            $named = InvestorPortalAccount::query()->withoutGlobalScopes()->where('username', AppUsername::normalize($typed))->first();
+
+            if ($named) {
+                $data['phone'] = (string) $named->phone;
+            }
+        }
 
         if ($this->onCentralHost()) {
             return $this->authenticateOnCentralHost($data);
