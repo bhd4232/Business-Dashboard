@@ -9,7 +9,7 @@
 - **Verification:** every one of the 47 files of the real web build (`ims-app/shared/build/webApp/…`) was checked against the new `TYPES` and `PATH_PATTERN`: 0 refused (the production build copies the same folders; `.map` files are left out by the Gradle task). `php -l` passes. Full `php artisan test` in GitHub CI (no `vendor/` in this session): first run 6056 passed, 1 failed — the upload test still expected 7 files although the bundle now has 11; corrected. Final run: see the commit status line.
 - **Next (on the live ERP, after this reaches `main`):** re-run run 49746457430 (`release-ims-web`) with the existing secret and look for `HTTP 201`; then `/zamzam-one/` opens and the build shows as live. After that the owner rotates the CI token once.
 
-Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
+Commit status: committed on `claude/epic-ride-jtp6jm`; CI green (run 49787264034: tests + build-android); pushed to `main` with the owner's approval ("সবুজ হলে main-এ push করো").
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
