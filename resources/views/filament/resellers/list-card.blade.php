@@ -3,7 +3,7 @@
     use App\Support\MoneyFormatter;
 
     $reseller = $record;
-    $status = Customer::RESELLER_STATUSES[$reseller->reseller_status] ?? ucfirst((string) $reseller->reseller_status);
+    $status = __(Customer::RESELLER_STATUSES[$reseller->reseller_status] ?? ucfirst((string) $reseller->reseller_status));
     $tone = match ($reseller->reseller_status) {
         'approved' => 'ok',
         'pending' => 'warn',

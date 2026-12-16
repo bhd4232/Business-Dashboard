@@ -2,7 +2,7 @@
     use App\Models\StorefrontComplaint;
 
     $complaint = $record;
-    $status = StorefrontComplaint::STATUSES[$complaint->status] ?? $complaint->status;
+    $status = __(StorefrontComplaint::STATUSES[$complaint->status] ?? $complaint->status);
     $tone = match ($complaint->status) {
         StorefrontComplaint::STATUS_RESOLVED => 'ok',
         StorefrontComplaint::STATUS_REVIEWING => 'warn',

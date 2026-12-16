@@ -566,8 +566,8 @@ Three to five pages per wave, one pull request per wave.
 | Check | How |
 | --- | --- |
 | 375 / 768 / 1024 / 1440px | Browser resize |
-| Dark mode | Theme toggle |
-| Bangla / English | Language switch |
+| Dark mode | Theme toggle; dark + Bangla sweep of 59 list/table pages + dashboard at 320/390/1440 2026-12-16 (`docs/design/dark-bangla-sweep/`) |
+| Bangla / English | Language switch; dark + Bangla sweep 2026-12-16 (`docs/design/dark-bangla-sweep/`) + `AdminListCardBanglaTest` |
 | Empty list | Filter with no rows; phone full-width card after tabs 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | One row / 100+ rows | Pagination and performance; 1-row + 126-row (Customers) + 138-row (Products) browser audit 2026-12-16 (`docs/design/qa-matrix-remaining/`) |
 | Keyboard only | Tab, Enter, Escape, focus rings; browser audit 2026-12-16 (`docs/design/keyboard-zoom-qa/`) + `KeyboardFocusTest` |

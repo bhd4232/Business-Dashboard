@@ -10,7 +10,7 @@
     <div class="zz-account-ledger-top">
         <div>
             <b>{{ $ledger->transaction_date?->format('d M Y') }}</b>
-            <small>{{ TransactionLedger::TYPES[$ledger->type] ?? $ledger->type }}</small>
+            <small>{{ __(TransactionLedger::TYPES[$ledger->type] ?? $ledger->type) }}</small>
         </div>
         <span class="zz-account-ledger-amount {{ $ledger->direction === 'in' ? 'is-in' : 'is-out' }}">
             {{ $sign }} {{ MoneyFormatter::currency((float) $ledger->amount, 'BDT') }}

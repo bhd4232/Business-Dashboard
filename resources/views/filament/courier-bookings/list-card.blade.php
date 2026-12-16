@@ -3,7 +3,7 @@
     use App\Support\MoneyFormatter;
 
     $booking = $record;
-    $status = CourierBooking::STATUSES[$booking->status] ?? str($booking->status)->headline()->toString();
+    $status = __(CourierBooking::STATUSES[$booking->status] ?? str($booking->status)->headline()->toString());
     $tone = match ($booking->status) {
         CourierBooking::STATUS_DELIVERED => 'ok',
         CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'bad',

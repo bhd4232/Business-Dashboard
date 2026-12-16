@@ -6,7 +6,7 @@
     use Illuminate\Support\Str;
     $product = $record;
     $low = $product->isLowStock();
-    $status = $product->status ? (Product::STATUSES[$product->status] ?? ucfirst((string) $product->status)) : __('Available');
+    $status = $product->status ? __(Product::STATUSES[$product->status] ?? ucfirst((string) $product->status)) : __('Available');
     $imageUrl = CompanyMedia::filamentPublicUrl($product->image, $product);
     $initials = Str::upper(
         collect(explode(' ', trim((string) $product->name)))

@@ -3,7 +3,7 @@
     use App\Support\MoneyFormatter;
 
     $order = $record;
-    $status = SupplierOrder::STATUSES[$order->status] ?? str($order->status)->headline()->toString();
+    $status = __(SupplierOrder::STATUSES[$order->status] ?? str($order->status)->headline()->toString());
     $tone = match ($order->status) {
         SupplierOrder::STATUS_DELIVERED => 'ok',
         SupplierOrder::STATUS_RETURNED, SupplierOrder::STATUS_CANCELLED => 'bad',

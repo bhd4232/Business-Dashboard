@@ -3,7 +3,7 @@
     use App\Models\Quotation;
     use App\Support\MoneyFormatter;
     $quotation = $record;
-    $status = Quotation::STATUSES[$quotation->status] ?? ucfirst((string) $quotation->status);
+    $status = __(Quotation::STATUSES[$quotation->status] ?? ucfirst((string) $quotation->status));
     $tone = match ($quotation->status) {
         'sent' => 'info',
         'accepted' => 'ok',

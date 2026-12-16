@@ -3,14 +3,14 @@
     use App\Models\Voucher;
     use App\Support\MoneyFormatter;
     $voucher = $record;
-    $statusLabel = Voucher::STATUSES[$voucher->status] ?? ucfirst((string) $voucher->status);
+    $statusLabel = __(Voucher::STATUSES[$voucher->status] ?? ucfirst((string) $voucher->status));
     $statusTone = match ($voucher->status) {
         Voucher::STATUS_APPROVED => 'ok',
         Voucher::STATUS_REJECTED, Voucher::STATUS_CANCELLED => 'bad',
         Voucher::STATUS_VERIFIED => 'info',
         default => 'warn',
     };
-    $typeLabel = Voucher::TYPES[$voucher->type] ?? ucfirst((string) $voucher->type);
+    $typeLabel = __(Voucher::TYPES[$voucher->type] ?? ucfirst((string) $voucher->type));
 @endphp
 
 <a href="{{ VoucherResource::getUrl('view', ['record' => $voucher]) }}" wire:navigate class="zz-voucher-card-link">
@@ -26,7 +26,7 @@
     <div class="zz-voucher-card-meta">
         <span class="zz-voucher-card-chip">{{ $typeLabel }}</span>
         @if ($voucher->transaction_type)
-            <span class="zz-voucher-card-chip">{{ Voucher::TRANSACTION_TYPES[$voucher->transaction_type] ?? $voucher->transaction_type }}</span>
+            <span class="zz-voucher-card-chip">{{ __(Voucher::TRANSACTION_TYPES[$voucher->transaction_type] ?? $voucher->transaction_type) }}</span>
         @endif
     </div>
 

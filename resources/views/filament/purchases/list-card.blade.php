@@ -3,7 +3,7 @@
     use App\Support\MoneyFormatter;
 
     $purchase = $record;
-    $status = Purchase::STATUSES[$purchase->status] ?? str($purchase->status)->headline()->toString();
+    $status = __(Purchase::STATUSES[$purchase->status] ?? str($purchase->status)->headline()->toString());
     $tone = match ($purchase->status) {
         Purchase::STATUS_RECEIVED => 'ok',
         Purchase::STATUS_CANCELLED => 'bad',

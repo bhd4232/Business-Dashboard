@@ -5,7 +5,7 @@
     $expense = $record;
     $supplier = $expense->supplier?->name;
     $costType = $expense->supplier_cost_type
-        ? (Expense::SUPPLIER_COST_TYPES[$expense->supplier_cost_type] ?? $expense->supplier_cost_type)
+        ? __(Expense::SUPPLIER_COST_TYPES[$expense->supplier_cost_type] ?? $expense->supplier_cost_type)
         : null;
 @endphp
 
