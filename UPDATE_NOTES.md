@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-16 — Blade storefront + reseller store redesign ("Market Hub" theme), in progress
+
+- **Reason:** the owner (Bangla) wants the look of offer.zamzamint.com and of every reseller's own store changed completely, following their Figma design ("Home 3"). The design's colours are the global default. A store can change its colour from the dashboard, or let the colour follow its uploaded logo. The reseller dashboard (`/portal`) is not part of this.
+- **Branch:** `claude/lucid-pasteur-vl06f0`.
+- **Files so far:** `docs/storefront-redesign/DESIGN.md`, `ARCHITECTURE.md`, `PLAN.md`, `reference/home-design.jpg`.
+- **Verification:** documentation only so far.
+
+Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `main`); work continues on the same branch.
+
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
 - **Reason:** the owner asked for a self-update for the sideloaded APK through GitHub Releases: env-based release signing, an in-app updater, a `release.ps1`, secrets git-ignored.

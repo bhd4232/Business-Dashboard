@@ -7,6 +7,7 @@
 
 ### Technical Notes
 
+- Storefront redesign (owner request 2026-12-16): plan documents in `docs/storefront-redesign/` (`DESIGN.md` look, colours and the data source of every section; `ARCHITECTURE.md` theme and colour-mechanism layout; `PLAN.md` steps and progress) and the owner's reference design `reference/home-design.jpg`. No code changed yet.
 - `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/zamzam-one-releases`).
 - New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
 - The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
