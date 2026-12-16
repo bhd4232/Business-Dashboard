@@ -10,6 +10,8 @@
 - **Fix found by the first test run:** the handover commit must sit on top of the releases repository's `main` (GitHub starts a tag-push workflow from the pushed commit's own files; an orphan commit had no `publish.yml`, so nothing ran).
 - **Verification:** signed `assembleRelease` passes locally. The release code was opened on the owner's Nokia G10 (Android 13) as a side-by-side copy (`applicationIdSuffix .releasetest`, never committed; the installed debug app was not touched), reached the sign-in page with all texts, no crash in `logcat -b crash`; the copy was uninstalled. End-to-end run of the workflow: see below.
 
+- **Second test run:** build, checks, handover and `publish.yml` worked (pre-release `test-49794574665` made, transport tag removed, phones still saw 2; the pre-release was then deleted). The wait step did not see it (unauthenticated API calls from shared runners are rate-limited); now sends the job token. **Not yet re-run after this fix.**
+
 Commit status: committed and pushed on `feature/ims-app-release-ci` (not on `main`).
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases

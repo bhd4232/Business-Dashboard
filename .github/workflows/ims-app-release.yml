@@ -72,7 +72,7 @@ jobs:
         id: version
         run: |
           set -euo pipefail
-          CODE=$(curl -sS -o latest.json -w '%{http_code}' -H 'Accept: application/vnd.github+json' \
+          CODE=$(curl -sS -o latest.json -w '%{http_code}' -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer ${{ github.token }}" \
             "https://api.github.com/repos/${RELEASES_REPO}/releases/latest")
           LAST=0
           if [ "$CODE" = "200" ]; then LAST=$(python3 -c "import json;t=json.load(open('latest.json'))['tag_name'];print(int(t))"); fi
@@ -181,7 +181,7 @@ jobs:
           set -euo pipefail
           URL="https://api.github.com/repos/${RELEASES_REPO}/releases/tags/${{ steps.version.outputs.tag }}"
           for i in $(seq 1 40); do
-            CODE=$(curl -sS -o rel.json -w '%{http_code}' "$URL")
+            CODE=$(curl -sS -o rel.json -w '%{http_code}' -H "Authorization: Bearer ${{ github.token }}" "$URL")
             if [ "$CODE" = "200" ] && python3 -c "import json,sys;sys.exit(0 if json.load(open('rel.json'))['assets'] else 1)"; then
               python3 -c "import json;d=json.load(open('rel.json'));print('Published:',d['html_url'])"
               {
