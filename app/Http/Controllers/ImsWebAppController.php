@@ -26,7 +26,8 @@ class ImsWebAppController extends Controller
     {
         $query = $request->getQueryString();
 
-        return redirect()->to('/zamzam-one/'.($query ? '?'.$query : ''), 301);
+        // Built by hand: Laravel's URL generator (redirect()->to()) drops a trailing "/", which would point back here.
+        return new RedirectResponse('/zamzam-one/'.($query ? '?'.$query : ''), 301);
     }
 
     public function show(Request $request, ImsWebReleaseService $releases, string $path = ''): Response

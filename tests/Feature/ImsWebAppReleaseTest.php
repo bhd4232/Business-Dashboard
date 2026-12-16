@@ -9,9 +9,12 @@ use App\Models\User;
 use App\Services\ImsWebReleaseService;
 use App\Support\AndroidReleaseUploadToken;
 use Filament\Facades\Filament;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -71,6 +74,20 @@ class ImsWebAppReleaseTest extends TestCase
     private function store(int $build = 100, string $version = 'abc123'): ImsWebRelease
     {
         return app(ImsWebReleaseService::class)->store($this->bundle($version)->getRealPath(), $build, 'notes', 'deadbeef');
+    }
+
+    /**
+     * A GET that keeps the address exactly as written. Laravel's test client trims a trailing "/", so
+     * `$this->get('/zamzam-one/')` would really ask for `/zamzam-one`, which a browser never does.
+     *
+     * @param  array<string, string>  $headers
+     */
+    private function page(string $address, array $headers = []): TestResponse
+    {
+        $url = str_starts_with($address, 'http') ? $address : 'http://localhost'.$address;
+        $request = Request::create($url, 'GET', [], [], [], $this->transformHeadersToServerVars($headers));
+
+        return TestResponse::fromBaseResponse($this->app->make(HttpKernel::class)->handle($request), $request);
     }
 
     private function superAdmin(): User
@@ -138,13 +155,16 @@ class ImsWebAppReleaseTest extends TestCase
 
     public function test_the_live_build_is_served_with_the_right_types_and_revalidation(): void
     {
-        $this->get('/zamzam-one/')->assertNotFound();
+        $this->page('/zamzam-one/')->assertNotFound();
 
         $this->store();
 
-        $this->get('/zamzam-one')->assertRedirect('/zamzam-one/')->assertStatus(301);
+        $redirect = $this->page('/zamzam-one?x=1');
+        $redirect->assertStatus(301);
+        // Exactly with the "/": the app's files are addressed relative to the folder.
+        $this->assertSame('/zamzam-one/?x=1', $redirect->headers->get('Location'));
 
-        $index = $this->get('/zamzam-one/');
+        $index = $this->page('/zamzam-one/');
         $index->assertOk();
         $this->assertStringStartsWith('text/html', (string) $index->headers->get('Content-Type'));
         $this->assertStringContainsString('no-cache', (string) $index->headers->get('Cache-Control'));
@@ -152,24 +172,24 @@ class ImsWebAppReleaseTest extends TestCase
         // App files need no session: no cookie is set.
         $this->assertSame([], $index->headers->getCookies());
 
-        $this->assertSame('application/wasm', $this->get('/zamzam-one/zamzamone.wasm')->headers->get('Content-Type'));
-        $this->assertStringStartsWith('text/javascript', (string) $this->get('/zamzam-one/sw.js')->headers->get('Content-Type'));
-        $this->assertSame('application/manifest+json', $this->get('/zamzam-one/manifest.webmanifest')->headers->get('Content-Type'));
-        $this->assertSame('image/png', $this->get('/zamzam-one/icons/icon-192.png')->headers->get('Content-Type'));
+        $this->assertSame('application/wasm', $this->page('/zamzam-one/zamzamone.wasm')->headers->get('Content-Type'));
+        $this->assertStringStartsWith('text/javascript', (string) $this->page('/zamzam-one/sw.js')->headers->get('Content-Type'));
+        $this->assertSame('application/manifest+json', $this->page('/zamzam-one/manifest.webmanifest')->headers->get('Content-Type'));
+        $this->assertSame('image/png', $this->page('/zamzam-one/icons/icon-192.png')->headers->get('Content-Type'));
 
         $etag = (string) $index->headers->get('ETag');
         $this->assertNotSame('', $etag);
-        $this->get('/zamzam-one/', ['If-None-Match' => $etag])->assertStatus(304);
+        $this->page('/zamzam-one/', ['If-None-Match' => $etag])->assertStatus(304);
 
-        $this->get('/zamzam-one/missing.js')->assertNotFound();
-        $this->get('/zamzam-one/..%2F..%2F.env')->assertNotFound();
+        $this->page('/zamzam-one/missing.js')->assertNotFound();
+        $this->page('/zamzam-one/..%2F..%2F.env')->assertNotFound();
     }
 
     public function test_a_browser_that_accepts_gzip_gets_the_small_copy(): void
     {
         $release = $this->store();
 
-        $response = $this->get('/zamzam-one/zamzamone.wasm', ['Accept-Encoding' => 'gzip, deflate, br']);
+        $response = $this->page('/zamzam-one/zamzamone.wasm', ['Accept-Encoding' => 'gzip, deflate, br']);
 
         $response->assertOk();
         $this->assertSame('gzip', $response->headers->get('Content-Encoding'));
@@ -180,7 +200,7 @@ class ImsWebAppReleaseTest extends TestCase
             gzdecode($response->streamedContent()),
         );
 
-        $plain = $this->get('/zamzam-one/zamzamone.wasm', ['Accept-Encoding' => 'identity']);
+        $plain = $this->page('/zamzam-one/zamzamone.wasm', ['Accept-Encoding' => 'identity']);
         $this->assertNull($plain->headers->get('Content-Encoding'));
         $this->assertNotSame($response->headers->get('ETag'), $plain->headers->get('ETag'));
     }
@@ -193,7 +213,7 @@ class ImsWebAppReleaseTest extends TestCase
         $this->assertFalse($first->refresh()->isLive());
         $this->assertTrue($second->refresh()->isLive());
         $this->assertSame($second->getKey(), ImsWebRelease::current()?->getKey());
-        $this->assertStringContainsString('v101', (string) $this->get('/zamzam-one/')->headers->get('ETag'));
+        $this->assertStringContainsString('v101', (string) $this->page('/zamzam-one/')->headers->get('ETag'));
 
         foreach (range(102, 110) as $build) {
             $this->store($build, "v{$build}");
@@ -224,8 +244,8 @@ class ImsWebAppReleaseTest extends TestCase
 
         config(['ims.web_app_hosts' => 'app.example.test']);
 
-        $this->get('http://other.example.test/zamzam-one/')->assertNotFound();
-        $this->get('http://app.example.test/zamzam-one/')->assertOk();
+        $this->page('http://other.example.test/zamzam-one/')->assertNotFound();
+        $this->page('http://app.example.test/zamzam-one/')->assertOk();
     }
 
     public function test_only_a_super_admin_has_the_list_and_can_switch_back_to_an_earlier_build(): void
@@ -251,6 +271,6 @@ class ImsWebAppReleaseTest extends TestCase
         $this->assertTrue($earlier->refresh()->isLive());
         $this->assertFalse($live->refresh()->isLive());
         $this->assertSame($admin->getKey(), $earlier->published_by);
-        $this->assertStringContainsString('v300', (string) $this->get('/zamzam-one/')->headers->get('ETag'));
+        $this->assertStringContainsString('v300', (string) $this->page('/zamzam-one/')->headers->get('ETag'));
     }
 }
