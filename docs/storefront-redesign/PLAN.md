@@ -15,10 +15,10 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - [ ] F3 `themes/market-hub/layout.blade.php` + `partials/header.blade.php` + `partials/footer.blade.php` (company and reseller variants, mobile)
 - [ ] F4 `partials/product-card.blade.php`, `section-heading`, `category-circles`, `product-rail`, `hero`
 - [ ] F5 Tests: the registry lists the theme; a Market Hub store renders its layout for the company and for a reseller store
-- [ ] C1 `App\Support\LogoPalette` + unit tests
-- [ ] C2 Migration `reseller_color_mode` / `reseller_logo_palette`; `Customer` presets and casts
-- [ ] C3 My Store "Store colour" section (four modes, swatches, Detect again) + feature tests
-- [ ] C4 Storefront Settings "Use colours from logo" action + test
+- [x] C1 `App\Support\LogoPalette` + unit tests
+- [x] C2 Migration `reseller_color_mode` / `reseller_logo_palette`; `Customer` presets and casts
+- [x] C3 My Store "Store colour" section (four modes, swatches, Detect again) + feature tests
+- [x] C4 Storefront Settings "Use colours from logo" action + test
 
 ## Phase 2: pages (three agents in parallel, after Phase 1 F1–F4)
 - [ ] P1 `home.blade.php` (company home: categories, hero/promos, deals, popular searches, wide banner, best sellers tabs, suggested tabs, featured slider, new arrivals, CTA)
