@@ -265,6 +265,8 @@ jobs:
       # ERP_APK_UPLOAD_TOKEN (made on that page); without it this step does nothing. A failed upload never fails the job.
       - name: Hand the APK to the ERP
         continue-on-error: true
+        # Only builds of main reach the ERP; a run started by hand on another branch only builds and tests.
+        if: github.ref == 'refs/heads/main'
         env:
           ERP_APK_UPLOAD_TOKEN: ${{ secrets.ERP_APK_UPLOAD_TOKEN }}
         run: |

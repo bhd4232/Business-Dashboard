@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AndroidReleaseUploadController;
+use App\Http\Controllers\Api\ImsWebReleaseUploadController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -112,6 +113,20 @@ Route::prefix('v1')
 Route::post('android-releases', AndroidReleaseUploadController::class)
     ->middleware(['throttle:20,1', ForceJsonResponse::class])
     ->name('api.android-releases.store');
+
+/*
+|--------------------------------------------------------------------------
+| IMS app web build upload (CI) — owner 2026-12-16
+|--------------------------------------------------------------------------
+|
+| The CI job posts every web build of the IMS app (ZamZam One for iPhone) here,
+| with the same Bearer token as the APK. It goes live at /zamzam-one/ at once.
+| See docs/mobile-app/WEB-IPHONE-PLAN.md §5b.
+*/
+
+Route::post('ims-web-releases', ImsWebReleaseUploadController::class)
+    ->middleware(['throttle:20,1', ForceJsonResponse::class])
+    ->name('api.ims-web-releases.store');
 
 /*
 |--------------------------------------------------------------------------
