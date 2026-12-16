@@ -16,7 +16,7 @@
 - **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md`, `PROJECT_GUIDE.md`, test kit `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` + `PROMPTS.md` + `README.md`.
 - **Verification:**
   - Android CI (`IMS App` workflow: compile, unit tests, assemble) passed on the branch before the merge (run 49750113913, commit 72f1d60c); after the merge with `main` the same workflow passed again (run 49751956900, commit acaf340b: unit tests, Android debug APK and the iPhone web build, which proves the shared code uses no Android-only API); `MySQL migrations` passed too (run 49751956917).
-  - PHP tests could **not** be run in this cloud session: the lock file needs PHP 8.4 (the container has 8.3) and GitHub's package downloads are blocked here, so `vendor/` could not be installed. The changed PHP is small (`OfficeOutreachController`, `OfficeWebsiteContentController`, `WebsiteContentTypes`, `FeedService::seenMany`) and covered by `MobileAppOutreachApiTest`; run `php artisan test --filter="MobileAppOutreachApiTest|MobileAppWebsite|InvestorFeed|Feed"` and the full suite before `main` (the `deploy.yml` run on `main` runs them).
+  - PHP: the full `php artisan test` suite passed in GitHub (`deploy.yml` started by hand on this branch, run 49754134059: tests + POS build green; release and upload steps run only on `main`, so they were skipped). It could not run inside this cloud session (the lock needs PHP 8.4, the container has 8.3).
   - Phone check: `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` (a local agent with the phone on ADB).
 - **Needs Bangla review:** `feed_audience` (যত জন বিনিয়োগকারী দেখবেন), `web_draft_badge` (খসড়া · ওয়েবসাইটে নেই), the draft message in `lang/bn.json`.
 
