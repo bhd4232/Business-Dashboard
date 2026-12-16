@@ -51,10 +51,14 @@ class ImsWebReleaseService
         'ttf' => 'font/ttf',
         'otf' => 'font/otf',
         'woff2' => 'font/woff2',
+        // Compose Multiplatform resources (composeResources/…): the app's strings in each language, one "type|key|base64" line
+        // each, and vector drawables. The app reads them with fetch(), so they are served as plain data.
+        'cvr' => 'text/plain; charset=utf-8',
+        'xml' => 'application/xml',
     ];
 
     /** Files that shrink a lot with gzip; images and woff2 are compressed already. */
-    public const GZIP_TYPES = ['html', 'mjs', 'js', 'wasm', 'json', 'webmanifest', 'txt', 'css', 'svg', 'ttf', 'otf'];
+    public const GZIP_TYPES = ['html', 'mjs', 'js', 'wasm', 'json', 'webmanifest', 'txt', 'css', 'svg', 'ttf', 'otf', 'cvr', 'xml'];
 
     /** A path inside a build: plain names separated by "/", no "..", no hidden files. */
     public const PATH_PATTERN = '#^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$#';

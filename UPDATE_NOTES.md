@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-16 — iPhone app (/zamzam-one/): the ERP refused the first build over the `.cvr` string files
+
+- **Reason:** after the owner's VPS/GitHub agent set the `ERP_APK_UPLOAD_TOKEN` secret and re-ran "Android (IMS App)" run 49746457430, the `release-ims-web` upload was refused: "The web build contains a file that is not allowed: composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr". `/zamzam-one/` stayed at 404 and Settings → iPhone app releases was empty. Deploy (`723217d`) and the `ims_web_releases` migration were confirmed done by that agent.
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Cause:** the upload allowlist (`ImsWebReleaseService::TYPES`) did not know Compose Multiplatform's resource files. The `.cvr` files hold the app's strings (English and Bangla) and the app reads them at run time, so they are allowed, not removed.
+- **Changed:** `app/Services/ImsWebReleaseService.php`: `cvr` (served as `text/plain`) and `xml` (Compose vector drawables, `application/xml`) added to `TYPES` and `GZIP_TYPES`. `tests/Feature/ImsWebAppReleaseTest.php`: the test bundle now has the files of a real build (both `.cvr` files at their real paths, a font, a webp), and the serving test reads the Bangla `.cvr` back.
+- **Verification:** every one of the 47 files of the real web build (`ims-app/shared/build/webApp/…`) was checked against the new `TYPES` and `PATH_PATTERN`: 0 refused (the production build copies the same folders; `.map` files are left out by the Gradle task). `php -l` passes. The full `php artisan test` runs in GitHub CI (no `vendor/` in this session).
+- **Next (on the live ERP, after this reaches `main`):** re-run run 49746457430 (`release-ims-web`) with the existing secret and look for `HTTP 201`; then `/zamzam-one/` opens and the build shows as live. After that the owner rotates the CI token once.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
+
 ## 2026-12-16 — IMS app fine-tune: one-press Back, Feed reaches investors, blog post lost, duplicate website questions, lighter app, security check (owner, Bangla)
 
 - **Reason:** the owner (Bangla): (1) find security bugs; (2) make the app lightweight — no double work or repeated API calls, but keep the animations; (3) the phone's Back needed two presses ("loads once and stays"); (4) a CEO Feed post did not show in the investor portal, and a blog post published from Website showed neither on the website nor in its list; (5) remove duplicates such as the blog form asking "which website?" after the website was already picked. Then, with the owner's approval, put it on `main` and leave a test kit for a local agent with the phone on ADB.

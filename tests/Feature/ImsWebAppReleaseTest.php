@@ -52,6 +52,11 @@ class ImsWebAppReleaseTest extends TestCase
             'zamzamone.wasm' => "\0asm\1\0\0\0".str_repeat("\0", 50000),
             'manifest.webmanifest' => '{"name":"ZamZam One"}',
             'icons/icon-192.png' => random_bytes(3000),
+            // Like a real build: the Compose strings per language (the first real upload was refused over these), fonts, images.
+            'composeResources/com.zamzamint.ims/values/strings.commonMain.cvr' => "version:0\nstring|action_log_in|TG9nIGlu\n",
+            'composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr' => "version:0\nstring|action_log_in|4Kay4KaX4KaH4Kao\n",
+            'fonts/Urbanist.ttf' => random_bytes(2000),
+            'images/hero.webp' => random_bytes(2000),
         ], $extra);
 
         foreach ($without as $name) {
@@ -176,6 +181,10 @@ class ImsWebAppReleaseTest extends TestCase
         $this->assertStringStartsWith('text/javascript', (string) $this->page('/zamzam-one/sw.js')->headers->get('Content-Type'));
         $this->assertSame('application/manifest+json', $this->page('/zamzam-one/manifest.webmanifest')->headers->get('Content-Type'));
         $this->assertSame('image/png', $this->page('/zamzam-one/icons/icon-192.png')->headers->get('Content-Type'));
+        $strings = $this->page('/zamzam-one/composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr');
+        $strings->assertOk();
+        $this->assertStringStartsWith('text/plain', (string) $strings->headers->get('Content-Type'));
+        $this->assertStringContainsString('string|action_log_in|', $strings->streamedContent());
 
         $etag = (string) $index->headers->get('ETag');
         $this->assertNotSame('', $etag);
