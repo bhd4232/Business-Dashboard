@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.167.1] - 2026-12-16
+
 **Release type:** Patch/Fix Update
 
 ### Fixed
@@ -27,7 +29,6 @@
 - App: `MainActivity.dispatchKeyEvent` handles `KEYCODE_BACK` (down swallowed, up → `onBackPressedDispatcher.onBackPressed()`) before Compose's focus system turns it into `FocusDirection.Exit`. `Loadable` (`ui/home/HomeScreens.kt`) waits 350 ms before a load whose key changed again within 700 ms. `Repository.cached(ttlMs)`; `productCategories` / `webContentTypes` cached 5 minutes (`REFERENCE_TTL_MS`). `LogoStore` (shared) dedupes in-flight downloads; Android's `loadLogo` stores in `cacheDir/logos` (`MainActivity` removes the old `filesDir/logos` once at start). New platform `forgetPhotoCopies()` (KYC send) and `clearDownloadedFiles()` also clears `cacheDir/photos` (sign-out). After the merge with `main` these changes are in `ims-app/shared` (so the iPhone web app gets them too, except the Back fix, which is Android's key handling); `Loadable` uses the shared `nowMillis()`. `FeedCompany.investors`; the composer shows `feed_audience` / `feed_no_company`. `productCreateRoute(company)` + `CreateProductScreen(fixedCompany)`; `WebSheetsScreen(initialCompany)`; `WebSettingsScreen` hides its chips when a website was picked; `web/content/{type}/{company}/0` carries the picked website. New strings `feed_audience`, `feed_no_company`, `web_draft_badge`, `web_blog_latest` (EN + BN).
 - Server: `GET /api/v1/app/office/feed` → each of `companies` has `investors` (investors with a portal account, the ones `FeedService::post()` notifies), most first (was by name). `WebsiteContentTypes` blog order `id desc`; `OfficeWebsiteContentController::savedMessage()` (draft message). `FeedService::seenMany()` used by `InvestorFeedController::index` and the portal `Feed` page. Test: `MobileAppOutreachApiTest::test_post_as_puts_the_company_whose_investors_read_the_feed_first`.
 - Testing kit: `ims-app-testing/05-RELEASE-CHECK-2026-12-16.md` + prompt in `ims-app-testing/PROMPTS.md` (a local agent installs `main` on the phone over ADB and reports only bugs, to a `test-report/…` branch).
-
 ## [2.167.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
