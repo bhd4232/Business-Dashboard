@@ -244,6 +244,7 @@ import kotlinx.coroutines.coroutineScope
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import kotlinx.coroutines.launch
 import androidx.savedstate.read
+import com.zamzamint.ims.Res as R
 
 private object Routes {
     const val Splash = "splash"

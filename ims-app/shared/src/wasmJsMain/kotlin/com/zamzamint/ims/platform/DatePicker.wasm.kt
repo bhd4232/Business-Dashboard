@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.zamzamint.ims.platform.time.LocalDate
+import com.zamzamint.ims.Res as R
 
 private const val DAY_MS = 86_400_000L
 

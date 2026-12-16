@@ -69,7 +69,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.AdjustStockRequest
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException

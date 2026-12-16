@@ -58,7 +58,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.zamzamint.ims.platform.stringResource
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

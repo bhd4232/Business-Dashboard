@@ -9,7 +9,7 @@
 | Found | 2026-12-16, report `reports/2026-12-16-release-check.md`, step 0 |
 | Sign-in mode | Real (crashed before sign-in) |
 | Screenshot | `reports/shots/2026-12-16-release-check/01-launch-crash.png` |
-| Status | open |
+| Status | fixed — waiting for the phone re-check |
 
 ## What happened
 
@@ -46,8 +46,8 @@ I cannot even open the app on my phone — it stops right on startup before I ca
 
 ## Fix notes (filled in by Claude when fixed — tester leaves this empty)
 
-- Fixed on:
-- Branch / commit:
-- What changed:
-- Files:
-- How it was checked:
+- Fixed on: 2026-12-16
+- Branch / commit: `claude/great-brown-hlvafu` (the commit after `Merge test report`)
+- What changed: the app's texts / pictures class made by Compose Multiplatform was named `R` (`com.zamzamint.ims.R`). Android's library packaging drops every class called `R` / `R$…` from the code that goes into the APK (it treats them as Android's own resource classes), so the app compiled but `R$string` was missing on the phone and the first screen crashed. The class is now `Res`; the screens keep writing `R.string.x` through `import com.zamzamint.ims.Res as R`. The bug came in with the move to shared Android + iPhone code (2026-12-15), not with the 2026-12-16 fine-tune. CI now fails if the APK does not hold `Res$string`.
+- Files: `ims-app/shared/build.gradle.kts` (`nameOfResClass = "Res"`), every shared `.kt` file that uses `R.` (import alias), `.github/workflows/ims-app.yml` (new step "Check the APK holds the app's texts").
+- How it was checked: `assembleDebug` built in the cloud; the APK's code holds `com/zamzamint/ims/Res$string` and no reference to the old `com/zamzamint/ims/R`; `:shared:testAndroidHostTest` and the web build pass. The cloud has no phone or emulator: re-run `05-RELEASE-CHECK-2026-12-16.md` on the phone.

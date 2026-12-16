@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-16 — IMS Android app crashed at start (CEO-035, release-check report)
+
+- **Reason:** the local test agent's release check (`ims-app-testing/reports/2026-12-16-release-check.md`) found that the APK built from `main` (`ac610bc8`) closed at once ("ZamZam One keeps stopping"), before sign-in; checks A–F could not run. Owner: "check".
+- **Cause:** Compose Multiplatform's resource class was named `R`. Android's library packaging drops every `R` / `R$*` class from the runtime jar, so `com.zamzamint.ims.R$string` compiled but was not in the APK. It came in with the multiplatform move (151611eb, 2026-12-15); CI did not catch it because it only compiles, runs host unit tests and builds, and nothing launched the app.
+- **Changed:** `ims-app/shared/build.gradle.kts` (`nameOfResClass = "Res"`), 63 shared `.kt` files (`import com.zamzamint.ims.Res as R`; `com.zamzamint.ims.R.` → `Res.`), `.github/workflows/ims-app.yml` (APK must hold `Res$string`), `CHANGELOG.md`, test report merged and `CEO-035` moved to `ims-app-testing/fixes/done/` with fix notes, `PROJECT_GUIDE.md`.
+- **Verification:** `:app:assembleDebug` built in the cloud session (Android SDK installed here); the APK's dex holds `Lcom/zamzamint/ims/Res$string;` and no `Lcom/zamzamint/ims/R` reference; `:shared:testAndroidHostTest` and `:shared:webAppDevelopment` pass. No phone or emulator here (no KVM): the phone re-check (`05-RELEASE-CHECK-2026-12-16.md`) is still needed.
+
+Commit status: committed and pushed on `claude/great-brown-hlvafu` (not on `main`; waiting for the owner's approval).
+
 ## 2026-12-16 — IMS app fine-tune: one-press Back, Feed reaches investors, blog post lost, duplicate website questions, lighter app, security check (owner, Bangla)
 
 - **Reason:** the owner (Bangla): (1) find security bugs; (2) make the app lightweight — no double work or repeated API calls, but keep the animations; (3) the phone's Back needed two presses ("loads once and stays"); (4) a CEO Feed post did not show in the investor portal, and a blog post published from Website showed neither on the website nor in its list; (5) remove duplicates such as the blog form asking "which website?" after the website was already picked. Then, with the owner's approval, put it on `main` and leave a test kit for a local agent with the phone on ADB.

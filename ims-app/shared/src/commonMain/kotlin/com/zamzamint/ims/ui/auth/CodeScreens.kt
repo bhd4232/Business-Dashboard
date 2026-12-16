@@ -45,7 +45,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Urbanist
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CodeOptions

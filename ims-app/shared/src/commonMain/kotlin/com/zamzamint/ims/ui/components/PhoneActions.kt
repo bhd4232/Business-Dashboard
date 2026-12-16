@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.unit.dp
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 
 /**
  * One-tap Call and WhatsApp next to a phone number (CEO-026). Call opens the phone's dialler

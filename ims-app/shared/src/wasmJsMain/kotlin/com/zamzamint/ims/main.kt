@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Uint8Array
 import kotlin.js.Promise
+import com.zamzamint.ims.Res as R
 
 /*
  * The web app (iPhone "Add to Home Screen", WEB-IPHONE-PLAN.md): the same AppRoot as the Android app,

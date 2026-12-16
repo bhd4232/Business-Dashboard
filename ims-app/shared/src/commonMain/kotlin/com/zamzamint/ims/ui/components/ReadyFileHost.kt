@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.delay
+import com.zamzamint.ims.Res as R
 
 /**
  * "<file> is ready" with a Share / Open button (ReadyFile.kt; web on iPhone only). Same white pill
