@@ -11,6 +11,24 @@
 
 Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
 
+## 2026-12-15 — IMS app: self-update from GitHub Releases
+
+- **Reason:** the owner asked for a self-update for the sideloaded APK through GitHub Releases: env-based release signing, an in-app updater, a `release.ps1`, secrets git-ignored.
+- **Branch:** `feature/ims-app-self-update`.
+- **Files:** `ims-app/app/build.gradle.kts`, `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt` (new), `MainActivity.kt` (starts the check in release builds, inside `runCatching`), `AndroidManifest.xml` (`REQUEST_INSTALL_PACKAGES`; `INTERNET` was already there), `res/xml/file_paths.xml`, `res/values{,-bn}/strings.xml`, `ims-app/release.ps1`, `ims-app/release.env.example`, `.gitignore` + `ims-app/.gitignore` (`release.env`, `*.jks`).
+- **Choices:** the existing FileProvider (`<applicationId>.files`) is reused for the APK instead of a second one at `.provider` (two providers of the same class cannot sit in one manifest). The updater runs only in release builds (a debug-signed app cannot install a release-signed APK). `release.ps1` lives in `ims-app/`, next to `gradlew.bat`.
+- **Releases repository:** the ERP repository is private, so phones could not read its releases. The owner approved a separate public repository for the APKs only: `bhd4232/zamzam-one-releases` (created 2026-12-15 with a README; the ERP code is not in it). It is the default in `build.gradle.kts` and `release.ps1`.
+- **Keystore and first release (2026-12-16, owner asked Claude to do it):** keystore made on the owner's PC at `%USERPROFILE%\keys\zamzam-release.jks` (PKCS12, alias `zamzam`, `CN=ZamZam International`, SHA-256 `27942a4b…6757`); random passwords written only into the git-ignored `ims-app/release.env`, never shown. Release **2** published: https://github.com/bhd4232/zamzam-one-releases/releases/tag/2 (APK versionCode 2, signed with that key, downloadable without sign-in).
+- **Fix:** `release.ps1` no longer uses `$ErrorActionPreference = 'Stop'`: Windows PowerShell 5.1 turned gh's "release not found" (always printed before the first release) into a fatal error.
+- **Not in this build:** `google-services.json` is not on this PC, so release 2 has no push notifications.
+- **Verification:** `gradlew assembleDebug` and `compileReleaseKotlin` pass; `release.ps1` ran end to end (release 2); the public API answers `tag_name` 2 with the APK, the download answers 200, `apksigner` shows the ZamZam key. Not checked on a phone. No PHP code changed, so `php artisan test` was not run.
+- **Needs Bangla review:** `update_download_title`.
+
+- **Merge with `main` (2026-12-16, owner: "merge করো"):** `origin/main` (28 commits, incl. the move of all app code into `ims-app/shared/` for the iPhone web app) merged into the branch with a normal merge. Conflicts resolved by hand, both sides kept: `app/build.gradle.kts` (server address now in `:shared`; env signing, `VERSION_CODE` and `UPDATE_REPO` stay), `app/.../MainActivity.kt` (main's new activity; the updater call added before `AppRoot()`, using `com.zamzamint.ims.android.BuildConfig.DEBUG`), `app/src/main/res/values{,-bn}/strings.xml` (main's shell-only strings + `update_download_title`), `Updater.kt` now imports `com.zamzamint.ims.android.BuildConfig` / `R`; `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md` keep every entry. Not related: the ERP's own update system (`docs/android-app-update.md`) is for the other app (`android/`, `com.zamzamint.erp`).
+- **Checks after the merge:** `assembleDebug`, `compileReleaseKotlin`, `:shared:testAndroidHostTest` (66 tests, 0 failures) pass; again after merging main's CEO-035 start-crash fix (3 more commits, Kotlin and notes only). `npm run build` passes. Full `php artisan test` (PHP 8.4.28, Windows): 6035 passed, 7 skipped, 17 failed, all caused by this PC, none by the merge (the merged tree has no PHP change against `main`): 10 backup tests (no `mysql` / `mysqldump` client here, Windows refuses `symlink()`, Windows `openssl` CLI), 5 `SesTrackingTest` (`openssl_csr_sign()` has no OpenSSL config on this PHP), `OrderSummaryCardPdfTest` + `OrderVariationsTest` (no Imagick here; `composer install` needed `--ignore-platform-req=ext-imagick`). CI (Linux, Docker image with these tools) runs them.
+
+Commit status: committed on `feature/ims-app-self-update`, merged with `main` and pushed to `main` with the owner's approval (2026-12-16: "এটুকুই push করো").
+
 ## 2026-12-16 — IMS Android app crashed at start (CEO-035, release-check report)
 
 - **Reason:** the local test agent's release check (`ims-app-testing/reports/2026-12-16-release-check.md`) found that the APK built from `main` (`ac610bc8`) closed at once ("ZamZam One keeps stopping"), before sign-in; checks A–F could not run. Owner: "check".

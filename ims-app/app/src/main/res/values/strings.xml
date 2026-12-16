@@ -4,4 +4,5 @@
 <resources>
     <string name="app_name">ZamZam One</string>
     <string name="push_channel_name">ZamZam updates</string>
+    <string name="update_download_title">Downloading the app update</string>
 </resources>

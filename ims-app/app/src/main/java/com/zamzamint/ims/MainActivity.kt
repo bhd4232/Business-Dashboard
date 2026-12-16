@@ -3,6 +3,7 @@ package com.zamzamint.ims
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import com.zamzamint.ims.platform.AndroidPlatform
 import com.zamzamint.ims.platform.PlatformLanguage
 import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.platform.Strings
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -36,6 +38,13 @@ class MainActivity : ComponentActivity() {
         Thread { runCatching { java.io.File(filesDir, "logos").takeIf { it.exists() }?.deleteRecursively() } }.start()
         // The texts are read before the first frame, so the app opens straight onto its page as before.
         runBlocking { Strings.load(AppLanguage.current()) }
+        // Self-update from GitHub Releases (Updater.kt). Release builds only: a debug build is signed with the
+        // debug key and could not install a release APK over itself. runCatching: no error ever crashes the app.
+        if (!com.zamzamint.ims.android.BuildConfig.DEBUG) {
+            lifecycleScope.launch {
+                runCatching { Updater.checkForUpdate(this@MainActivity) }
+            }
+        }
         setContent { AppRoot() }
     }
 

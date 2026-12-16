@@ -4,4 +4,5 @@
 <resources>
     <string name="app_name">জমজম ওয়ান</string>
     <string name="push_channel_name">জমজম আপডেট</string>
+    <string name="update_download_title">অ্যাপের আপডেট ডাউনলোড হচ্ছে</string>
 </resources>
