@@ -26,12 +26,12 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - [x] P3 `cart/show`, `checkout/show`, `checkout/success`, `track/show`, plus a check that pages/account/contact/complaints look right inside the new layout
 
 ## Phase 3: finish (lead)
-- [ ] Merge the agents' lang fragments into `lang/en.json` + `lang/bn.json`; check parity
-- [ ] `npm run build`; screenshots of company home, reseller home, catalog, product, cart and checkout (desktop + phone) compared with the reference
-- [ ] Full `php artisan test`
-- [ ] `CHANGELOG.md` (Unreleased → Added/Changed), `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/storefront-blade.md` + `reseller.md` (Last checked lines)
-- [ ] Commit and push to `claude/lucid-pasteur-vl06f0`
-- [ ] Tell the owner how to switch offer.zamzamint.com to Market Hub (Storefront Settings → Blade row → Theme)
+- [x] Merge the agents' lang fragments into `lang/en.json` + `lang/bn.json`; check parity
+- [x] `npm run build`; screenshots of company home, reseller home, catalog, product, cart and checkout (desktop + phone) compared with the reference
+- [x] Full `php artisan test`
+- [x] `CHANGELOG.md` (Unreleased → Added/Changed), `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/storefront-blade.md` + `reseller.md` (Last checked lines)
+- [x] Commit and push to `claude/lucid-pasteur-vl06f0`
+- [x] Tell the owner how to switch offer.zamzamint.com to Market Hub (Storefront Settings → Blade row → Theme)
 
 ## Notes from Phase 1
 - The announcement bar reads `marketplace_utility_bar_enabled` / `marketplace_utility_bar_text`; the older `marketplace_announcement_*` columns are marked unused by a migration.

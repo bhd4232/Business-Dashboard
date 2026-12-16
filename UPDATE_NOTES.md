@@ -1,6 +1,6 @@
 # Update Notes
 
-## 2026-12-16 — Blade storefront + reseller store redesign ("Market Hub" theme), in progress
+## 2026-12-16 — Blade storefront + reseller store redesign ("Market Hub" theme) and store colours
 
 - **Reason:** the owner (Bangla) wants the look of offer.zamzamint.com and of every reseller's own store changed completely, following their Figma design ("Home 3"). The design's colours are the global default. A store can change its colour from the dashboard, or let the colour follow its uploaded logo. The reseller dashboard (`/portal`) is not part of this.
 - **Branch:** `claude/lucid-pasteur-vl06f0`.
@@ -10,9 +10,11 @@
 - **Market Hub cart / checkout / success / track (PLAN P3):** views under `themes/market-hub/{cart,checkout,track}`, `partials/checkout/page-head`, `market-hub/checkout.css`, `MarketHubCheckoutTest` (8), 2 en/bn keys. Verified: `--filter=Checkout` 94, `--filter=Cart` 41, `--filter=Track` 94, `--filter=Storefront` 722, InfoTip, screenshots at 1440 / 390 px and in dark mode.
 - **Reseller thank-you page fix:** new route `storefront.reseller_store.checkout.success` (`/store/{resellerSlug}/checkout/success/{order}`, `CheckoutController::resellerSuccess`, reads the order by name). `signedSuccessUrl()` uses it inside a path-based reseller store. Verified: `--filter='MarketHubCheckout|Checkout|ResellerStore'` 136 passed.
 - **Market Hub catalog / product page / reseller front page (PLAN P2):** views under `themes/market-hub/products` and `partials/catalog`, `market-hub/catalog.css`, `ProductIndexController.php`, `ProductShowController.php`, `MarketHubCatalogTest` (4), 11 en/bn keys. Verified: `--filter=Product` 393, `--filter=ResellerStore` 42, `--filter=MarketHub`, InfoTip, screenshots at 1440 / 390 px and in dark mode.
+- **Full suite (PHP 8.4, after all parts):** 6092 passed, 7 skipped, 1 failed: `OrderVariationsTest` (order-card PNG), because ImageMagick in this container has no Pango. It fails alone too and is not touched by this work. `npm run build` passes.
+- **To switch it on:** Storefront Settings → the Blade row (offer.zamzamint.com) → Theme → **Market Hub** → Save. Every reseller store follows the company's Blade theme.
 - **Verification (colour part):** with PHP 8.4, `LogoPaletteTest` 12, `MyStoreColourTest` 13, `StorefrontLogoColoursActionTest` 6, `--filter=Reseller` 668, TranslationParity / InfoTip / MigrationIdentifierLength / MultiCompanyIsolation all pass. A full run had 8 failures outside these files. 7 of them (backup tests and one Next.js form test) pass when run alone; they collided with another test run going on at the same time. `OrderVariationsTest` (order-card picture) also fails alone; the picture tool seems to be missing in this container. The swatches have not been checked by eye in a browser yet.
 
-Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `main`); work continues on the same branch.
+Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `main`; waiting for the owner's approval to merge).
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
