@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.169.0] - 2026-12-16
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **New storefront theme "Market Hub" (Blade storefront and every reseller store), part 1.** It follows the owner's new design: a coloured announcement bar, a header with search plus a category select and a hotline, popular-category circles, a large dark hero card with promo cards, tabbed product rows, a call-to-action band, a trust row and a new footer. Its default colours (indigo `#4B3EC4`, dark `#222127`, sale red `#F1352B`) are the design's own. A store that sets its own palette, or a reseller with their own colour, keeps that colour. It is chosen in Storefront Settings → Theme. The product, cart and checkout pages follow in the next parts.
@@ -26,7 +30,6 @@
 - Market Hub: `StorefrontThemeRegistry::MARKET_HUB` (layout `storefront.themes.market-hub.layout`, directory `market-hub`, banner spec 1600×850 / 900×600), palette preset `market_hub` plus `StorefrontSetting::THEME_DEFAULT_PALETTES`: a Market Hub store whose colours are still the defaults gets the design colours. CSS `resources/css/storefront-market-hub.css` (tokens on `body[data-storefront-theme='market_hub']`, components `mh-*` in `@layer components`), imported in `app.css`. Partials: header, mobile-nav, footer, reseller-footer, product-card, section-heading, category-circles, product-rail (Alpine tabs), hero, hero-card. The announcement uses `marketplace_utility_bar_*` and shows on the company store only. Test `MarketHubThemeTest`.
 - `App\Support\LogoPalette` (GD; SVG through Imagick, or by reading its hex colours): drops transparent, near-white, near-black and grey pixels, buckets the colours, merges close ones and darkens the chosen one until white text reaches 4.5:1. Migration `2026_12_16_100000_add_reseller_colour_mode_to_customers` adds `customers.reseller_color_mode` and `customers.reseller_logo_palette` (json). The colour the store uses is still `customers.reseller_brand_color`, so the storefront layout is unchanged. A row with a colour and no mode counts as Own colour. New `Schemas/LogoColoursAction` on the Storefront Settings form.
 - Storefront redesign (owner request 2026-12-16): plan documents in `docs/storefront-redesign/` (`DESIGN.md` look, colours and the data source of every section; `ARCHITECTURE.md` theme and colour-mechanism layout; `PLAN.md` steps and progress) and the owner's reference design `reference/home-design.jpg`. No code changed yet.
-
 ## [2.168.1] - 2026-12-16
 
 **Release type:** Patch/Fix Update
