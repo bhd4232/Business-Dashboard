@@ -4,6 +4,13 @@
         $labels = $this->blockLabels();
     @endphp
 
+    @if (! $this->company())
+        <x-filament::empty-state
+            heading="{{ __('Select a company first') }}"
+            description="{{ __('Choose a company first: the sales agent belongs to one company.') }}"
+            icon="heroicon-o-building-office-2"
+        />
+    @else
     <div class="zz-agent-desk">
         <div @class(['zz-agent-grid', 'is-readonly' => ! $canEdit])>
             <div class="zz-agent-column">
@@ -173,4 +180,5 @@
             </div>
         </x-filament::section>
     </div>
+    @endif
 </x-filament-panels::page>

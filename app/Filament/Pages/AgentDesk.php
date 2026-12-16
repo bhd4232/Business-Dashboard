@@ -68,23 +68,46 @@ class AgentDesk extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-        app(AiInstructionService::class)->published($this->company()); // the first time, the current text becomes version one
+
+        $company = $this->company();
+
+        if (! $company) {
+            return;
+        }
+
+        app(AiInstructionService::class)->published($company); // the first time, the current text becomes version one
         $this->loadBlocks();
     }
 
-    protected function company(): Company
+    public function company(): ?Company
     {
-        $company = app(CompanyContext::class)->company();
-        abort_if($company === null, 409, 'Select a company first.');
+        $context = app(CompanyContext::class);
+
+        return $context->isAllCompanies() ? null : $context->company();
+    }
+
+    protected function requireCompany(): Company
+    {
+        $company = $this->company();
+        abort_if($company === null, 404, 'Select a company first.');
 
         return $company;
     }
 
     protected function loadBlocks(): void
     {
+        $company = $this->company();
+
+        if (! $company) {
+            $this->hasDraft = false;
+            $this->blocks = ['about' => '', 'voice' => '', 'guidelines' => ''];
+
+            return;
+        }
+
         $service = app(AiInstructionService::class);
-        $this->hasDraft = $service->draft($this->company()) !== null;
-        $this->blocks = $service->draftOrLive($this->company());
+        $this->hasDraft = $service->draft($company) !== null;
+        $this->blocks = $service->draftOrLive($company);
     }
 
     protected function getHeaderActions(): array
@@ -94,7 +117,7 @@ class AgentDesk extends Page
                 ->label(__('Publish'))
                 ->icon(Heroicon::OutlinedRocketLaunch)
                 ->color('primary')
-                ->visible(fn (): bool => $this->canEdit())
+                ->visible(fn (): bool => $this->canEdit() && $this->company() !== null)
                 ->modalHeading(__('Publish these instructions?'))
                 ->modalDescription(__('The AI uses this text for every new reply from now on. You can go back to an earlier version at any time.'))
                 ->schema([
@@ -133,8 +156,9 @@ class AgentDesk extends Page
     public function saveDraft(): void
     {
         $this->authorizeEdit();
+        $company = $this->requireCompany();
         $this->validateBlocks();
-        app(AiInstructionService::class)->saveDraft($this->company(), $this->blocks, auth()->user());
+        app(AiInstructionService::class)->saveDraft($company, $this->blocks, auth()->user());
         $this->hasDraft = true;
 
         Notification::make()->title(__('Draft saved'))->success()->send();
@@ -143,7 +167,7 @@ class AgentDesk extends Page
     public function discardDraft(): void
     {
         $this->authorizeEdit();
-        app(AiInstructionService::class)->discardDraft($this->company());
+        app(AiInstructionService::class)->discardDraft($this->requireCompany());
         $this->loadBlocks();
 
         Notification::make()->title(__('Draft discarded'))->success()->send();
@@ -152,11 +176,12 @@ class AgentDesk extends Page
     public function publish(string $note = ''): void
     {
         $this->authorizeEdit();
+        $company = $this->requireCompany();
         $this->validateBlocks();
         $service = app(AiInstructionService::class);
-        $service->saveDraft($this->company(), $this->blocks, auth()->user());
-        $service->publishDraft($this->company(), auth()->user(), $note);
-        $this->company()->refresh();
+        $service->saveDraft($company, $this->blocks, auth()->user());
+        $service->publishDraft($company, auth()->user(), $note);
+        $company->refresh();
         $this->loadBlocks();
 
         Notification::make()->title(__('Instructions published'))->success()->send();
@@ -173,9 +198,10 @@ class AgentDesk extends Page
     public function restoreVersion(int $versionId): void
     {
         $this->authorizeEdit();
+        $company = $this->requireCompany();
         $version = AiInstructionVersion::query()->findOrFail($versionId);
-        app(AiInstructionService::class)->restore($this->company(), $version, auth()->user());
-        $this->company()->refresh();
+        app(AiInstructionService::class)->restore($company, $version, auth()->user());
+        $company->refresh();
         $this->loadBlocks();
 
         Notification::make()->title(__('Version :number is live again', ['number' => $version->getKey()]))->success()->send();
@@ -194,6 +220,7 @@ class AgentDesk extends Page
     public function sendTest(): void
     {
         $this->authorizeEdit();
+        $company = $this->requireCompany();
         $message = trim($this->testMessage);
         if ($message === '') {
             return;
@@ -214,7 +241,7 @@ class AgentDesk extends Page
             ->all();
 
         $result = app(AiReplyService::class)->dryRun(
-            $this->company(),
+            $company,
             $history,
             $message,
             $this->useEditorText ? $this->blocks : null,

@@ -117,7 +117,7 @@
         position: fixed;
         inset-inline: 0;
         bottom: calc(5.25rem + env(safe-area-inset-bottom));
-        z-index: 45;
+        z-index: 34;
         display: flex;
         justify-content: center;
         padding-inline: 1rem;
@@ -5799,7 +5799,7 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     position: fixed;
     right: 1.25rem;
     bottom: 1.25rem;
-    z-index: 44;
+    z-index: 33;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -5893,6 +5893,12 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     background: rgb(180 83 9 / 0.1);
 }
 
+.zz-app-upgrade-notice-primary:focus-visible,
+.zz-app-upgrade-notice-close:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
 @media (max-width: 1023px) {
     .zz-app-upgrade-notice {
         right: 0.75rem;
@@ -5903,6 +5909,10 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
 
     body:has(.zz-floating-save.is-visible) .zz-app-upgrade-notice {
         bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.zz-floating-save.is-visible .zz-floating-save-secondary:not([hidden])) .zz-app-upgrade-notice {
+        bottom: calc(13.25rem + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -31462,9 +31472,14 @@ a.zz-ai-tool-card:hover {
 
 .zz-set-shell {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.85rem;
     min-width: 0;
     color: var(--ol-ink);
+}
+
+.zz-set-shell > * {
+    min-width: 0;
 }
 
 .zz-set-hero {
@@ -32429,4 +32444,61 @@ a.zz-ai-tool-card:hover {
     outline: 2px solid var(--primary-500);
     outline-offset: 2px;
     border-radius: 0.75rem;
+}
+
+/* Settings/System: a long status badge in an infolist wraps inside its column
+   instead of overflowing on a 320px phone. */
+.zz-set-page .fi-in-text-item .fi-badge {
+    max-width: 100%;
+    height: auto;
+    align-items: flex-start;
+    white-space: normal;
+    text-align: start;
+}
+
+.zz-set-page .fi-in-text-item .fi-badge .fi-badge-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* List pages: the empty state is a full-width card after the status tabs on
+   a phone, not a flex sibling that squeezes the search field. */
+@media (max-width: 47.999rem) {
+    .zz-list-page .fi-ta-empty-state {
+        order: 6;
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 1rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 1rem;
+        background: var(--ol-surface);
+    }
+}
+
+/* Settings/System section headers on narrow phones: let the after-header
+   badge drop to its own line and show its full label instead of ellipsis. */
+@media (max-width: 480px) {
+    .zz-set-page .fi-section-header {
+        flex-wrap: wrap;
+        row-gap: 0.4rem;
+    }
+
+    .zz-set-page .fi-section-header-after-ctn {
+        flex-shrink: 0;
+    }
+
+    .zz-set-page .fi-section-header .fi-badge {
+        max-width: 100%;
+        height: auto;
+        overflow: visible;
+        white-space: normal;
+        text-align: start;
+    }
+
+    .zz-set-page .fi-section-header .fi-badge .fi-badge-label {
+        overflow: visible;
+        white-space: normal;
+    }
 }

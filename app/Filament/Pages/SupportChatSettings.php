@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
+use App\Models\Company;
 use App\Models\SupportChatMessage;
 use App\Models\SupportChatThread;
 use App\Services\CompanyContext;
@@ -71,11 +72,23 @@ class SupportChatSettings extends Page
         return SupportChatAccess::viewable(auth()->user()) !== [];
     }
 
+    public function company(): ?Company
+    {
+        $context = app(CompanyContext::class);
+
+        return $context->isAllCompanies() ? null : $context->company();
+    }
+
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
 
-        $company = app(CompanyContext::class)->company();
+        $company = $this->company();
+
+        if (! $company) {
+            return;
+        }
+
         foreach (SupportChatAccess::viewable(auth()->user()) as $surface) {
             $this->data[$surface] = app(SupportChatSettingsService::class)->all($company, $surface);
             $this->data[$surface]['answers'] = array_pad($this->data[$surface]['answers'], count($this->data[$surface]['answers']) + 2, ['keywords' => '', 'answer' => '']);
@@ -107,7 +120,10 @@ class SupportChatSettings extends Page
             "data.{$surface}.answers.*.answer" => ['nullable', 'string', 'max:1000'],
         ]);
 
-        app(SupportChatSettingsService::class)->save(app(CompanyContext::class)->company(), $surface, $this->data[$surface]);
+        $company = $this->company();
+        abort_if($company === null, 404);
+
+        app(SupportChatSettingsService::class)->save($company, $surface, $this->data[$surface]);
         Notification::make()->title(__('Saved'))->success()->send();
     }
 
@@ -120,7 +136,7 @@ class SupportChatSettings extends Page
     public function threads(): Collection
     {
         $allowed = SupportChatAccess::viewable(auth()->user());
-        $company = app(CompanyContext::class)->company();
+        $company = $this->company();
 
         return SupportChatThread::query()
             ->where('company_id', $company?->getKey())
@@ -134,7 +150,7 @@ class SupportChatSettings extends Page
     public function messagesOf(int $threadId): Collection
     {
         $thread = SupportChatThread::query()->whereKey($threadId)
-            ->where('company_id', app(CompanyContext::class)->company()?->getKey())
+            ->where('company_id', $this->company()?->getKey())
             ->whereIn('surface', SupportChatAccess::viewable(auth()->user()))->first();
 
         return $thread

@@ -568,24 +568,24 @@ Three to five pages per wave, one pull request per wave.
 | 375 / 768 / 1024 / 1440px | Browser resize |
 | Dark mode | Theme toggle |
 | Bangla / English | Language switch |
-| Empty list | Filter with no rows |
+| Empty list | Filter with no rows; phone full-width card after tabs 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | One row / 100+ rows | Pagination and performance |
 | Keyboard only | Tab, Enter, Escape, focus rings; browser audit 2026-12-16 (`docs/design/keyboard-zoom-qa/`) + `KeyboardFocusTest` |
 | 200% zoom | Browser zoom; 640/720/960 CSS px sweep 2026-12-16 (`docs/design/keyboard-zoom-qa/`) |
 | Limited role | Permission test + `LimitedRoleLayoutTest`; browser audit 2026-12-15 (`docs/design/limited-role-audit/`) |
-| All Companies | Super admin |
+| All Companies | Super admin; 92-page crawl 1440/390 + agent desk/support chat prompt + switcher 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Deep link with filters | Paste URL |
 | Search, sort, filters, bulk actions | Every control |
 | Phone save bar | Dirty, save, validation, create another |
 | Phone bottom bar | Order view must show the unchanged dock |
 | Language switch | 320 / 375 / 768 / 1024 / 1440px, both locales, active/pending, keyboard, dark |
-| App upgrade notice | Availability, version, Later/close, modal, dirty save bar stacking, bottom nav, dark |
-| Bottom navigation | 320 / 375 / 430px, company favicon/fallback, equal company/quick-create, active tab, safe area, dark |
+| App upgrade notice | Availability, version, Later/close, modal, dirty save bar stacking, bottom nav, dark; browser audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
+| Bottom navigation | 320 / 375 / 430px, company favicon/fallback, equal company/quick-create, active tab, safe area, dark; 320px edge audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Header | Full vertical company logo at natural ratio (not a favicon, not square/circle-cropped); no name/page title/bell/hamburger; search icon on the right; profile avatar |
 | Universal search | Open/close, recent, grouped results, deep paths, Escape/Cancel, keyboard |
 | Profile | Notifications with unread badge, language, settings, upgrade, logout; avatar alert badge/ring |
 | App errors | Persistent avatar ring/badge, pinned App errors row, banner, error center, Retry/Details, resolve/acknowledge |
-| Company switcher | Bottom Company Settings favicon (fallback initial), equal to quick-create at 390/320, sheet search, All Companies, current check, 320px |
+| Company switcher | Bottom Company Settings favicon (fallback initial), equal to quick-create at 390/320, sheet search, All Companies, current check, 320px; audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Screen zoom | 320px=90%, other phone screens=95%; crops match, boards 100%, no clipped dock/sheet/toast |
 | More sheet | Level 1/2/3, breadcrumb/back, search, leaf navigation, close, 320px |
 | Order action dock | Frozen; no diff |
@@ -687,6 +687,7 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-12-16 — QA matrix edge checks: All Companies, app upgrade notice and 320px phone.** Upgrade notice: desktop 1440 card 384px, version, confirmation modal, Not now/Escape, Later hides until reload, profile fallback, phone 390/320 compact bar, dark mode; fixed notice vs two-button dirty create bar overlap (13.25rem offset) and z-index stacking (notice 33, save bar 34 below scrim 35 / sheets + modals 40) so modals and sheets are never covered or click-blocked; added 2px focus rings to notice buttons. All Companies: super-admin UI switch; 92 admin pages at 1440/390 all 200 with no console errors/overflow after fixing Support chat 500 (null company) and Agent Desk 409 to show the standard "Select a company first" empty state (new en+bn descriptions; Publish hidden; guards); dashboard loads 12 stats + chart/performers. 320px: 92 pages all 200, 0 page overflow/errors; fixed phone empty-list flex squeeze (full-width card order 6), settings shell grid constraining SMS/Release Notes hero to 288px, Backups infolist badge wrapping, Release Notes header badge wrapping; bottom nav 50px equal company/fab, sheets/scrim above notice/save, profile 224px, Order view dock and All Companies Current verified. Tests: AllCompaniesPagesTest 1 (9), PageHeaderMobileMenuTest 10 (46), combined 52 (40,649), build; notes and 19 screenshots in `docs/design/qa-matrix-edge/`.
 - **2026-12-16 — Keyboard-only and 200% zoom QA.** All 92 admin pages were
   checked at 1440px and 390px for keyboard reachability and visible focus rings
   (4,990 controls at 1440px, 2,498 live controls at 390px): first pass found

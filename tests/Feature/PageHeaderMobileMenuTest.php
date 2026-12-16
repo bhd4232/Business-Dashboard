@@ -99,6 +99,51 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertStringContainsString('[data-floating-save-source]', $theme);
     }
 
+    public function test_the_upgrade_notice_stacks_between_the_save_bar_and_sheets_and_rings_its_buttons(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        // Dialogs/sheets (z 35 scrim, z 40 sheet/modal) stay above the notice
+        // (z 33) and the floating save bar (z 34); the floating bar stays above
+        // the notice.
+        $this->assertMatchesRegularExpression('/\.zz-app-upgrade-notice\s*\{[^}]*z-index:\s*33;/s', $theme);
+        $this->assertMatchesRegularExpression('/\.zz-floating-save\s*\{[^}]*z-index:\s*34;/s', $theme);
+
+        // With two save-bar buttons (create page) the notice moves up by one
+        // button + gap (9.75rem + 3.5rem = 13.25rem) so it never covers the bar.
+        $this->assertStringContainsString(
+            'body:has(.zz-floating-save.is-visible .zz-floating-save-secondary:not([hidden])) .zz-app-upgrade-notice',
+            $theme,
+        );
+        $this->assertStringContainsString('bottom: calc(13.25rem + env(safe-area-inset-bottom, 0px));', $theme);
+
+        $this->assertStringContainsString('.zz-app-upgrade-notice-primary:focus-visible', $theme);
+        $this->assertStringContainsString('.zz-app-upgrade-notice-close:focus-visible', $theme);
+    }
+
+    public function test_phone_320_layout_keeps_empty_lists_settings_heroes_and_badges_inside_the_viewport(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        // Empty list: the empty state is a full-width card after the tabs
+        // (order 6), not a flex sibling squeezing the search field.
+        $this->assertMatchesRegularExpression(
+            '/\.zz-list-page \.fi-ta-empty-state\s*\{[^}]*order:\s*6;[^}]*flex:\s*0 0 100%;/s',
+            $theme,
+        );
+
+        // Settings shell/heroes stay within the 320px column and long status
+        // badges (infolist and section-header) wrap instead of clipping.
+        $this->assertMatchesRegularExpression(
+            '/\.zz-set-shell\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s',
+            $theme,
+        );
+        $this->assertStringContainsString('.zz-set-shell > *', $theme);
+        $this->assertStringContainsString('.zz-set-page .fi-in-text-item .fi-badge', $theme);
+        $this->assertStringContainsString('.zz-set-page .fi-section-header .fi-badge', $theme);
+        $this->assertStringContainsString('.zz-set-page .fi-section-header-after-ctn', $theme);
+    }
+
     public function test_a_create_page_offers_save_and_create_another_on_the_floating_bar(): void
     {
         $this->signIn();

@@ -1,5 +1,66 @@
 # Update Notes
 
+## 2026-12-16 — QA matrix edge checks (All Companies, app upgrade notice, 320px)
+
+The remaining edge rows of the QA matrix were checked in the browser and the
+issues found were fixed without changing permissions, company scope rules,
+routes, upgrade flow, queries or existing translations.
+
+What changed:
+- **App upgrade notice stacking**: create-page dirty save bars have two buttons
+  (104px) and the notice overlapped them by 32px; a new `13.25rem` offset keeps
+  a 24px gap at 390px and 320px. Notice and floating save bar z-index lowered
+  from 44/45 to 33/34 so the scrim (35), bottom sheets (40) and Filament modals
+  (40) sit above them; at 320 the modal "Not now" button and sheet controls are
+  no longer intercepted. Notice Upgrade/Later buttons now get the 2px primary
+  focus ring.
+- **All Companies**: `/admin/crm/support-chat-settings` (500 TypeError) and
+  `/admin/crm/agent-desk` (409 exception) now show the same "Select a company
+  first" empty state used by reseller/investor settings; Agent Desk Publish is
+  hidden without a company and save/test actions are guarded. Two new English
+  and Bangla descriptions were added. A 92-page All Companies crawl at 1440/390
+  found no other errors or overflow; the dashboard renders all 12 cards, chart
+  and performers after lazy loading.
+- **320px phone layout**:
+  - Empty list states are full-width cards after the status tabs (`order: 6;
+    flex: 0 0 100%`), keeping the list search field full-width (250px at 320).
+  - The settings shell uses `grid-template-columns: minmax(0, 1fr)` with
+    `min-width: 0` children, so the SMS Dashboard and Release Notes heroes fit
+    the 288px content column.
+  - Settings infolist badges wrap (Backups encryption status), and section
+    header after-badges wrap on ≤480px (Release Notes "Awaiting your approval"
+    no longer shows an ellipsis).
+- New `tests/Feature/AllCompaniesPagesTest.php`; `PageHeaderMobileMenuTest`
+  gained notice-stacking/focus-ring and 320px layout CSS contracts.
+- Tracker updates: `docs/design/erp-page-audit.md`,
+  `docs/design/erp-design-rollout-plan.md` (QA matrix rows + progress log),
+  `PROJECT_GUIDE.md`.
+
+Important files:
+- `resources/css/filament/admin/theme.css`
+- `app/Filament/Pages/SupportChatSettings.php`, `app/Filament/Pages/AgentDesk.php`
+- `resources/views/filament/pages/support-chat-settings.blade.php`
+- `resources/views/filament/pages/agent-desk.blade.php`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/AllCompaniesPagesTest.php`, `tests/Feature/PageHeaderMobileMenuTest.php`
+- `docs/design/qa-matrix-edge/` (README + 19 screenshots)
+
+Verification:
+- `AllCompaniesPagesTest` — 1 passed, 9 assertions.
+- `PageHeaderMobileMenuTest` — 10 passed, 46 assertions.
+- Combined related run (`AllCompaniesPagesTest`, `PageHeaderMobileMenuTest`,
+  `SupportChatTest`, `AgentDeskTest`, `AgentDeskPilotTest`,
+  `KeyboardFocusTest`, `TranslationParityTest`) — 52 passed, 40,649 assertions.
+- Browser: 92 All Companies pages × 1440/390 (all 200, 0 console errors, 0
+  page overflow); 92 pages × 320px (all 200, 0 overflow, 0 errors); upgrade
+  notice/stacking/modal/sheet measurements at 1440/390/320; 19 screenshots in
+  `docs/design/qa-matrix-edge/`.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`.
+
+Commit status:
+- Committed on `feature/erp-pages-pilot` and pushed to the GitHub feature
+  branch. Not merged to `main`.
+
 ## 2026-12-16 — Keyboard-only and 200% zoom QA (admin)
 
 The QA matrix's keyboard-only and 200% zoom checks were run across all 92

@@ -1,4 +1,11 @@
 <x-filament-panels::page>
+    @if (! $this->company())
+        <x-filament::empty-state
+            heading="{{ __('Select a company first') }}"
+            description="{{ __('Choose a company first: support chat settings belong to one company.') }}"
+            icon="heroicon-o-building-office-2"
+        />
+    @else
     @php($surfaces = $this->surfaces())
 
     <div class="zz-support-tabs" role="tablist" aria-label="{{ __('Support surfaces') }}">
@@ -133,4 +140,5 @@
             </div>
         </x-filament::section>
     </div>
+    @endif
 </x-filament-panels::page>
