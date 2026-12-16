@@ -13,11 +13,10 @@
   The product list has a new title area, category chips, a 2–5 column grid and page-number pagination, and the sort labels are now translated. The product page has a gallery, a price box (sale price in red, old price struck through, wholesale table, minimum order), Add to cart / Buy now / WhatsApp buttons, trust items, the same tabs as before and a "You may also like" row. Star ratings show only from approved reviews.
 - **Market Hub cart, checkout, order success and track pages.** The cart has a sticky summary card and, on phones, a bottom bar with the subtotal. The checkout has four numbered cards (contact, address, payment, note), payment methods as selectable cards, a sticky order summary and a Cart → Checkout → Done step row. The success page has a green confirmation panel. The track page has a step timeline that runs across on desktop and down on phones. Every field, payment rule, advance notice and Meta pixel event is the same as before; only the look changed.
 - **Store colour from the logo (reseller store and Blade storefront).** On Portal → My Store a reseller now chooses how the store is coloured: **Theme colour** (the standard colour), **Ready colour** (six colours that are checked for readable white text), **Own colour** (the colour picker), or **Match my logo**. With Match my logo, the system reads the colours of the uploaded logo, shows them as swatches and uses the chosen one. A colour that is too light is made a little darker so that white text stays readable. In Storefront Settings, the "Brand & Interaction Colors" section has a new **Use colours from logo** button: it fills the primary, secondary and accent colours from the company logo, and nothing is kept until Save is pressed. On the reseller dashboard, choosing Theme colour now counts as having chosen a colour for the store's "look" step.
-- **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
-- `ims-app/release.ps1` builds a signed release APK and publishes it as the next release (2, 3, 4 …) with `gh`. The signing key and passwords are read from `ims-app/release.env`, which is never committed (template: `release.env.example`).
 
 ### Fixed
 
+- **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
 - **A reseller store's thank-you page now stays in the reseller's store.** After an order at `/store/{slug}/checkout`, the buyer used to land on the company's shared `/checkout/success/…` page, with the company's look, name and WhatsApp group card. The page now opens at `/store/{slug}/checkout/success/…` in the reseller's own look. It is still a signed link (a guessed link without a valid signature shows 404). A payment gateway's return still lands on the shared page.
 
 ### Technical Notes
@@ -28,11 +27,22 @@
 - Market Hub: `StorefrontThemeRegistry::MARKET_HUB` (layout `storefront.themes.market-hub.layout`, directory `market-hub`, banner spec 1600×850 / 900×600), palette preset `market_hub` plus `StorefrontSetting::THEME_DEFAULT_PALETTES`: a Market Hub store whose colours are still the defaults gets the design colours. CSS `resources/css/storefront-market-hub.css` (tokens on `body[data-storefront-theme='market_hub']`, components `mh-*` in `@layer components`), imported in `app.css`. Partials: header, mobile-nav, footer, reseller-footer, product-card, section-heading, category-circles, product-rail (Alpine tabs), hero, hero-card. The announcement uses `marketplace_utility_bar_*` and shows on the company store only. Test `MarketHubThemeTest`.
 - `App\Support\LogoPalette` (GD; SVG through Imagick, or by reading its hex colours): drops transparent, near-white, near-black and grey pixels, buckets the colours, merges close ones and darkens the chosen one until white text reaches 4.5:1. Migration `2026_12_16_100000_add_reseller_colour_mode_to_customers` adds `customers.reseller_color_mode` and `customers.reseller_logo_palette` (json). The colour the store uses is still `customers.reseller_brand_color`, so the storefront layout is unchanged. A row with a colour and no mode counts as Own colour. New `Schemas/LogoColoursAction` on the Storefront Settings form.
 - Storefront redesign (owner request 2026-12-16): plan documents in `docs/storefront-redesign/` (`DESIGN.md` look, colours and the data source of every section; `ARCHITECTURE.md` theme and colour-mechanism layout; `PLAN.md` steps and progress) and the owner's reference design `reference/home-design.jpg`. No code changed yet.
+
+## [2.168.0] - 2026-12-16
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
+- `ims-app/release.ps1` builds a signed release APK and publishes it as the next release (2, 3, 4 …) with `gh`. The signing key and passwords are read from `ims-app/release.env`, which is never committed (template: `release.env.example`).
+
+### Technical Notes
+
 - `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/zamzam-one-releases`).
 - New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
 - Fitted to the shared-code layout from `main` (2026-12-16): the updater stays in the Android module (`app/`, `com.zamzamint.ims.Updater`), reads `com.zamzamint.ims.android.BuildConfig` / `R`, and is started from the new `MainActivity` before `AppRoot()`.
 - The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
-
 ## [2.167.2] - 2026-12-16
 
 **Release type:** Patch/Fix Update

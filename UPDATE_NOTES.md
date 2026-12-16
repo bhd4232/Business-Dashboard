@@ -14,9 +14,20 @@
 - **To switch it on:** Storefront Settings → the Blade row (offer.zamzamint.com) → Theme → **Market Hub** → Save. Every reseller store follows the company's Blade theme.
 - **Verification (colour part):** with PHP 8.4, `LogoPaletteTest` 12, `MyStoreColourTest` 13, `StorefrontLogoColoursActionTest` 6, `--filter=Reseller` 668, TranslationParity / InfoTip / MigrationIdentifierLength / MultiCompanyIsolation all pass. A full run had 8 failures outside these files. 7 of them (backup tests and one Next.js form test) pass when run alone; they collided with another test run going on at the same time. `OrderVariationsTest` (order-card picture) also fails alone; the picture tool seems to be missing in this container. The swatches have not been checked by eye in a browser yet.
 
-- **Merge with `main` (owner approved 2026-12-16):** `origin/main` (36 commits, mostly IMS app work) merged into the branch with a normal merge commit. Only `lang/en.json` / `lang/bn.json` conflicted, and both sides' keys were kept. After the merge: `npm run build` passes, and the full `php artisan test` has 6105 passed, 7 skipped and 1 failed (the same `OrderVariationsTest` PNG test, no Pango in this container).
+- **Merge with `main` (owner approved 2026-12-16):** `origin/main` (36 commits, mostly IMS app work) merged into the branch with a normal merge commit, and later the next 7 `main` commits (the IMS web `.cvr` fix and the v2.168.0 release cut) the same way. Only `lang/en.json` / `lang/bn.json` conflicted, and both sides' keys were kept. After the merge: `npm run build` passes, and the full `php artisan test` has 6105 passed, 7 skipped and 1 failed (the same `OrderVariationsTest` PNG test, no Pango in this container).
 
 Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0`, then fast-forwarded to `main` (owner approved 2026-12-16).
+
+## 2026-12-16 — iPhone app (/zamzam-one/): the ERP refused the first build over the `.cvr` string files
+
+- **Reason:** after the owner's VPS/GitHub agent set the `ERP_APK_UPLOAD_TOKEN` secret and re-ran "Android (IMS App)" run 49746457430, the `release-ims-web` upload was refused: "The web build contains a file that is not allowed: composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr". `/zamzam-one/` stayed at 404 and Settings → iPhone app releases was empty. Deploy (`723217d`) and the `ims_web_releases` migration were confirmed done by that agent.
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Cause:** the upload allowlist (`ImsWebReleaseService::TYPES`) did not know Compose Multiplatform's resource files. The `.cvr` files hold the app's strings (English and Bangla) and the app reads them at run time, so they are allowed, not removed.
+- **Changed:** `app/Services/ImsWebReleaseService.php`: `cvr` (served as `text/plain`) and `xml` (Compose vector drawables, `application/xml`) added to `TYPES` and `GZIP_TYPES`. `tests/Feature/ImsWebAppReleaseTest.php`: the test bundle now has the files of a real build (both `.cvr` files at their real paths, a font, a webp), and the serving test reads the Bangla `.cvr` back.
+- **Verification:** every one of the 47 files of the real web build (`ims-app/shared/build/webApp/…`) was checked against the new `TYPES` and `PATH_PATTERN`: 0 refused (the production build copies the same folders; `.map` files are left out by the Gradle task). `php -l` passes. Full `php artisan test` in GitHub CI (no `vendor/` in this session): first run 6056 passed, 1 failed — the upload test still expected 7 files although the bundle now has 11; corrected. Final run: see the commit status line.
+- **Next (on the live ERP, after this reaches `main`):** re-run run 49746457430 (`release-ims-web`) with the existing secret and look for `HTTP 201`; then `/zamzam-one/` opens and the build shows as live. After that the owner rotates the CI token once.
+
+Commit status: committed on `claude/epic-ride-jtp6jm`; CI green (run 49787264034: tests + build-android); pushed to `main` with the owner's approval ("সবুজ হলে main-এ push করো").
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 
