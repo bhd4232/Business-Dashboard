@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.unit.dp
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.OfficeMode

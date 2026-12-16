@@ -1,8 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
+- **IMS Android app — the app no longer closes as soon as it opens (test report CEO-035, 2026-12-16).** Since the app's code was shared with the iPhone web app (2026-12-15), the Android app built from `main` stopped at once with "ZamZam One keeps stopping", before the sign-in page, on every phone. The class that holds the app's texts was left out of the APK. It is now included, and the app's build check fails if it is ever missing again. Nothing changes on screen.
+
+### Technical Notes
+
+- Compose Multiplatform's generated resource class was named `R` (`com.zamzamint.ims.R`). Android library packaging strips every `R` / `R$*` class from the runtime jar, so it compiled (and the host unit tests passed) but was missing from the APK: `NoClassDefFoundError: com.zamzamint.ims.R$string` at `ImsAppKt.<clinit>`. Now `nameOfResClass = "Res"` in `ims-app/shared/build.gradle.kts`; shared files use `import com.zamzamint.ims.Res as R`, so `R.string.x` stays. New CI step in `.github/workflows/ims-app.yml` checks the debug APK holds `Lcom/zamzamint/ims/Res$string;`. Report: `ims-app-testing/reports/2026-12-16-release-check.md`, fix file moved to `ims-app-testing/fixes/done/`.
 
 ## [2.167.1] - 2026-12-16
 

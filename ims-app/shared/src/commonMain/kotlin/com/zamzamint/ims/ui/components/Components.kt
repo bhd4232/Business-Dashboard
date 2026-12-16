@@ -83,6 +83,7 @@ import com.zamzamint.ims.ui.staff.StaffLookHeader
 import com.zamzamint.ims.ui.staff.StaffLookSampleBadge
 import com.zamzamint.ims.ui.staff.StaffLookStatusPill
 import com.zamzamint.ims.ui.components.LocalStaffLook
+import com.zamzamint.ims.Res as R
 
 /** Octagon with softly rounded corners — the tile shape from the final design. */
 class RoundedOctagonShape(private val cut: Dp = 34.dp, private val round: Dp = 14.dp) : Shape {

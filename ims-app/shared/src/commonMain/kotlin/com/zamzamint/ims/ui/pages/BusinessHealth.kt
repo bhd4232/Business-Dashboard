@@ -40,7 +40,7 @@ import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.BusinessHealth
 import com.zamzamint.ims.data.CeoHome
 import com.zamzamint.ims.data.HealthAlert

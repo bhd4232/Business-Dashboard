@@ -57,7 +57,7 @@ import androidx.compose.ui.graphics.Color
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.theme.Urbanist
 import com.zamzamint.ims.BuildConfig
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.CodeOptions

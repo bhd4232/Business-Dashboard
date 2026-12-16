@@ -699,13 +699,13 @@ class Repository {
 
     /** Confirm page: save the corrected report and share the profit from it, in one step. */
     suspend fun shareProfitWithReport(session: Session, company: Long, id: Long, input: ProfitReportInput, settledOn: String): ShareReply {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         return call { it.shareProfitWithReport(company, id, ShareWithReportRequest(settledOn, input.machineName, input.purchaseItems, input.sellingAmount, input.localItems)) }
     }
 
     /** Confirm page of a draft settlement: save the corrected report, work the draft out again from it and confirm. */
     suspend fun confirmDraftWithReport(session: Session, company: Long, settlement: Long, input: ProfitReportInput): ShareReply {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         return call { it.confirmDraftWithReport(company, settlement, input) }
     }
 
@@ -713,7 +713,7 @@ class Repository {
         sampleGuard(session) { call { it.saveProfitReport(company, id, input) }.message }
 
     suspend fun shareProfit(session: Session, company: Long, id: Long, settledOn: String): ShareReply {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         return call { it.shareProfit(company, id, ShareRequest(settledOn)) }
     }
 
@@ -803,7 +803,7 @@ class Repository {
         if (session.sample) SampleData.invites else call { it.invites() }
 
     suspend fun invite(session: Session, company: Long, contact: String, name: String): InviteMade {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null })) }
     }
 
@@ -822,7 +822,7 @@ class Repository {
     }
 
     private suspend fun sampleGuard(session: Session, block: suspend () -> String?): String? {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         return block()
     }
 
@@ -1255,18 +1255,18 @@ class Repository {
         else call { it.warehouseImportCreateOptions(companyId, q.takeIf { s -> s.isNotBlank() }) }
 
     suspend fun createWarehouseImport(session: Session, companyId: Long, body: CreateWarehousePurchaseRequest): WarehouseImportDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.createWarehouseImport(companyId, body) }
 
     suspend fun warehouseImport(session: Session, company: Long, id: Long): WarehouseImportDetail =
         if (session.sample) SampleData.warehouseImportDetail(id) else call { it.warehouseImport(company, id) }
 
     suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null): WarehouseImportDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() })) }
 
     suspend fun updateWarehouseImportLogistics(session: Session, company: Long, id: Long, body: UpdateImportLogisticsRequest): WarehouseImportDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.updateWarehouseImportLogistics(company, id, body) }
 
     suspend fun downloadImportDocument(session: Session, company: Long, id: Long, type: String, format: String = "pdf"): DocFile =
@@ -1279,7 +1279,7 @@ class Repository {
         savePdfResponse(session, "bank-letter-$id.${body.format}") { it.downloadBankLetter(company, id, body) }
 
     // ---- Import journey (owner 2026-12-10): sea / air, LC or TT, papers, new supplier / item ----
-    private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+    private fun sampleRefused(): Nothing = throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
 
     suspend fun changeImportTransportMode(session: Session, company: Long, id: Long, mode: String): WarehouseImportDetail =
         if (session.sample) sampleRefused() else call { it.changeImportTransportMode(company, id, TransportModeRequest(mode)) }
@@ -1325,18 +1325,18 @@ class Repository {
         else call { it.warehouseLcCreateOptions(companyId) }
 
     suspend fun createWarehouseLc(session: Session, companyId: Long, body: CreateWarehouseLcRequest): WarehouseLcDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.createWarehouseLc(companyId, body) }
 
     suspend fun warehouseLc(session: Session, company: Long, id: Long): WarehouseLcDetail =
         if (session.sample) SampleData.warehouseLcDetail(id) else call { it.warehouseLc(company, id) }
 
     suspend fun updateWarehouseLc(session: Session, company: Long, id: Long, body: UpdateWarehouseLcRequest): WarehouseLcDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.updateWarehouseLc(company, id, body) }
 
     suspend fun nextWarehouseLcStage(session: Session, company: Long, id: Long): WarehouseLcDetail =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         else call { it.nextWarehouseLcStage(company, id) }
 
     suspend fun uploadLcAttachment(
@@ -1348,7 +1348,7 @@ class Repository {
         bytes: ByteArray,
         label: String? = null,
     ): WarehouseLcDetail {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         val safeName = filename.ifBlank { "lc-paper.pdf" }
         val part = MultipartBody.Part.createFormData("file", safeName, bytes.toRequestBody(mime.ifBlank { "application/pdf" }.toMediaType()))
         val labelBody = label?.trim()?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
@@ -1365,30 +1365,30 @@ class Repository {
         if (session.sample) SampleData.warehouseLandedCost else call { it.warehouseLandedCost(company, lcId) }
 
     suspend fun addLandedCostLine(session: Session, company: Long, lcId: Long, body: AddLandedCostLineRequest): WarehouseLandedCost =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change))) else call { it.addLandedCostLine(company, lcId, body) }
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change))) else call { it.addLandedCostLine(company, lcId, body) }
 
     suspend fun deleteLandedCostLine(session: Session, company: Long, lcId: Long, lineId: Long): WarehouseLandedCost =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change))) else call { it.deleteLandedCostLine(company, lcId, lineId) }
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change))) else call { it.deleteLandedCostLine(company, lcId, lineId) }
 
     suspend fun applyLandedCost(session: Session, company: Long, lcId: Long): WarehouseLandedCost =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change))) else call { it.applyLandedCost(company, lcId) }
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change))) else call { it.applyLandedCost(company, lcId) }
 
     suspend fun warehouseShipments(session: Session, q: String = "", companyId: Long? = null): WarehouseShipmentsResponse =
         if (session.sample) SampleData.warehouseShipments(q, companyId)
         else call { it.warehouseShipments(q.takeIf { s -> s.isNotBlank() }, companyId) }
 
     suspend fun updateShipmentStatus(session: Session, company: Long, id: Long, status: String): WarehouseShipmentRow? =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change))) else call { it.updateShipmentStatus(company, id, StatusUpdateRequest(status)) }.shipment
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change))) else call { it.updateShipmentStatus(company, id, StatusUpdateRequest(status)) }.shipment
 
     suspend fun updateContainerStatus(session: Session, company: Long, id: Long, status: String): WarehouseContainerRow? =
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change))) else call { it.updateContainerStatus(company, id, StatusUpdateRequest(status)) }.container
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change))) else call { it.updateContainerStatus(company, id, StatusUpdateRequest(status)) }.container
 
     suspend fun warehouseSuppliers(session: Session, q: String = "", companyId: Long? = null): WarehouseSuppliersResponse =
         if (session.sample) SampleData.warehouseSuppliers(q, companyId)
         else call { it.warehouseSuppliers(q.takeIf { s -> s.isNotBlank() }, companyId) }
 
     private suspend fun savePdfResponse(session: Session, fallbackName: String, fetch: suspend (ImsApi) -> Response<ResponseBody>): DocFile {
-        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.R.string.sample_no_change)))
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         val response = call { fetch(it) }
         if (!response.isSuccessful) {
             val raw = runCatching { response.errorBody()?.string() }.getOrNull()

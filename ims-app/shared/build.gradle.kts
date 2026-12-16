@@ -127,9 +127,12 @@ kotlin {
 }
 
 compose.resources {
-    // Same names as Android's R class, so the screens keep writing R.string.x / R.drawable.x / R.font.x.
+    // The class is "Res", NOT "R": Android's library packaging drops every R / R$* class from the
+    // runtime jar, so a class named R compiled but was missing on the phone and the app crashed at
+    // start (CEO-035, 2026-12-16). The screens keep writing R.string.x / R.drawable.x / R.font.x
+    // through `import com.zamzamint.ims.Res as R`. CI checks the APK holds Res$string.
     packageOfResClass = "com.zamzamint.ims"
-    nameOfResClass = "R"
+    nameOfResClass = "Res"
     publicResClass = true
     generateResClass = always
 }

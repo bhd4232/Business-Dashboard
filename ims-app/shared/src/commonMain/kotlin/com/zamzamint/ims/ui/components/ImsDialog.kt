@@ -81,7 +81,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import com.zamzamint.ims.ui.theme.Fin
 import com.zamzamint.ims.ui.theme.Ims
