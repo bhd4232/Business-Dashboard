@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Added
+
+- Staff now get a "Payment received" alert (bell and app push) when money arrives by itself: a website customer's online advance or full payment through the gateway, or a reseller's online advance. A payment a staff member types in is not announced.
+- SMS wording can use `:paid` (the amount already paid) next to `:total` and `:due`.
+
+### Fixed
+
+- A website order paid online (delivery-charge advance, pre-order / risk advance, or full payment) now has the payment in its Payments History. Before, only the order's paid figure was set, so the history was empty and any later payment recalculation could drop the advance.
+- The suggested "confirmed" and "on its way" SMS wording shows paid and due, not only the grand total (the owner's saved wording is kept as it is: add `:due` to it).
+
 ## [2.163.3] - 2026-12-11
 
 **Release type:** Patch/Fix Update

@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-16 — Online payment alert; paid / due in the customer SMS
+
+Owner (Bangla): a Next.js website order with an advance or a gateway payment gave the staff no notification that the money arrived; and the customer's SMS showed the grand total instead of the due after the advance (the invoice was right).
+- Found: `placePaidCheckout()` only set `orders.paid_amount` (no `order_payments` row), so the order's Payments History was empty and nothing fired. It now creates an `OrderPayment` (advance, method other, note with gateway, transaction and `[payment #id]`).
+- New `OrderPaymentNotificationObserver`: a payment with no signed-in staff user (`received_by` null) alerts the company (`order.payment_received`, permission `notifications.orders`) with amount, order and what is still due.
+- SMS: the placed message already sent the due correctly (checked: total 650, paid 110, due 540). The suggested "confirmed" text used only `:total`, which is what the customer saw. New placeholder `:paid`; suggested texts for placed, confirmed and shipping now carry paid / due. Saved wording is not rewritten: the owner adds `:due` in Integrations → SMS templates.
+- Tests: `OnlinePaymentNotificationTest` (3).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-12 — Steadfast item description limit
 
 Owner ran the diagnostic on the server: `item_description` was 869 characters (address only 46). Steadfast's parcel form states a 400-character maximum. `CourierService::steadfastPayload()` now fits the description in 400 characters (`steadfastItemDescription()`). Test: `LiveCourierAdaptersTest::test_a_long_item_description_is_cut_to_the_400_characters_steadfast_takes`.

@@ -67,6 +67,7 @@ use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\CompanyNotificationObserver;
 use App\Observers\OrderNotificationObserver;
+use App\Observers\OrderPaymentNotificationObserver;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\ResellerPricing;
@@ -487,6 +488,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Order::observe(OrderNotificationObserver::class);
+        OrderPayment::observe(OrderPaymentNotificationObserver::class);
         Company::observe(CompanyNotificationObserver::class);
 
         Livewire::component('app.filament.resources.products.pages.list-products', ListProducts::class);

@@ -2364,6 +2364,7 @@
     "A product no SKU or mapping finds is created inactive with stock 0 and cost price 0, so no order is skipped. Set the cost price in the product afterwards.": "কোনো SKU বা মিলানো তালিকায় যে পণ্য পাওয়া যায় না, সেটি নিষ্ক্রিয়, স্টক ০ ও ক্রয়মূল্য ০ দিয়ে তৈরি হয়, ফলে কোনো অর্ডার বাদ পড়ে না। পরে পণ্যে ক্রয়মূল্য বসিয়ে দিন।",
     "Customer Address": "কাস্টমারের ঠিকানা",
     "Company name": "কোম্পানির নাম",
+    "Amount already paid (advance)": "আগে দেওয়া টাকা (অ্যাডভান্স)",
     "Amount still due": "এখনো বাকি টাকা",
     "Courier tracking ID (empty until a parcel is booked)": "কুরিয়ার ট্র্যাকিং আইডি (পার্সেল বুক হওয়ার আগে খালি)",
     "The one-time code": "ওয়ান-টাইম কোড",

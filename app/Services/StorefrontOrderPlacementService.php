@@ -6,6 +6,7 @@ use App\Jobs\CheckExternalCourierFraudJob;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StorefrontCartRecord;
@@ -115,7 +116,16 @@ class StorefrontOrderPlacementService
             }
 
             $order->refresh();
-            $order->update(['paid_amount' => min((float) $lockedPayment->amount, (float) $order->total_amount)]);
+            // The money taken online goes into the order's Payments History (not only paid_amount), so the order shows
+            // it, a later payment cannot wipe it, and the staff are told the money arrived (OrderPaymentNotificationObserver).
+            OrderPayment::query()->create([
+                'company_id' => $order->company_id,
+                'order_id' => $order->getKey(),
+                'type' => OrderPayment::TYPE_ADVANCE,
+                'method' => 'other',
+                'amount' => min((float) $lockedPayment->amount, (float) $order->total_amount),
+                'note' => trim('Paid online ('.$lockedPayment->gateway.'). '.($lockedPayment->payment_method ? $lockedPayment->payment_method.', ' : '').'transaction '.$lockedPayment->transaction_id.' [payment #'.$lockedPayment->getKey().']'),
+            ]);
             $lockedPayment->update(['order_id' => $order->getKey(), 'checkout_data' => null]);
 
             $cartRecordId = (int) ($data['cart_record_id'] ?? 0);
