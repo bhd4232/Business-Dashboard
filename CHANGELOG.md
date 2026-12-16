@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.167.2] - 2026-12-16
+
 **Release type:** Patch/Fix Update
 
 ### Fixed
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - Compose Multiplatform's generated resource class was named `R` (`com.zamzamint.ims.R`). Android library packaging strips every `R` / `R$*` class from the runtime jar, so it compiled (and the host unit tests passed) but was missing from the APK: `NoClassDefFoundError: com.zamzamint.ims.R$string` at `ImsAppKt.<clinit>`. Now `nameOfResClass = "Res"` in `ims-app/shared/build.gradle.kts`; shared files use `import com.zamzamint.ims.Res as R`, so `R.string.x` stays. New CI step in `.github/workflows/ims-app.yml` checks the debug APK holds `Lcom/zamzamint/ims/Res$string;`. Report: `ims-app-testing/reports/2026-12-16-release-check.md`, fix file moved to `ims-app-testing/fixes/done/`.
-
 ## [2.167.1] - 2026-12-16
 
 **Release type:** Patch/Fix Update
