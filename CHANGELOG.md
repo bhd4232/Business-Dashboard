@@ -5,6 +5,17 @@
 - **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
 - `ims-app/release.ps1` builds a signed release APK and publishes it as the next release (2, 3, 4 …) with `gh`. The signing key and passwords are read from `ims-app/release.env`, which is never committed (template: `release.env.example`).
 
+### Technical Notes
+
+- `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/zamzam-one-releases`).
+- New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
+- Fitted to the shared-code layout from `main` (2026-12-16): the updater stays in the Android module (`app/`, `com.zamzamint.ims.Updater`), reads `com.zamzamint.ims.android.BuildConfig` / `R`, and is started from the new `MainActivity` before `AppRoot()`.
+- The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
+
+## [2.167.2] - 2026-12-16
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **IMS Android app — the app no longer closes as soon as it opens (test report CEO-035, 2026-12-16).** Since the app's code was shared with the iPhone web app (2026-12-15), the Android app built from `main` stopped at once with "ZamZam One keeps stopping", before the sign-in page, on every phone. The class that holds the app's texts was left out of the APK. It is now included, and the app's build check fails if it is ever missing again. Nothing changes on screen.
@@ -12,12 +23,6 @@
 ### Technical Notes
 
 - Compose Multiplatform's generated resource class was named `R` (`com.zamzamint.ims.R`). Android library packaging strips every `R` / `R$*` class from the runtime jar, so it compiled (and the host unit tests passed) but was missing from the APK: `NoClassDefFoundError: com.zamzamint.ims.R$string` at `ImsAppKt.<clinit>`. Now `nameOfResClass = "Res"` in `ims-app/shared/build.gradle.kts`; shared files use `import com.zamzamint.ims.Res as R`, so `R.string.x` stays. New CI step in `.github/workflows/ims-app.yml` checks the debug APK holds `Lcom/zamzamint/ims/Res$string;`. Report: `ims-app-testing/reports/2026-12-16-release-check.md`, fix file moved to `ims-app-testing/fixes/done/`.
-- `ims-app/app/build.gradle.kts`: `versionCode` from env `VERSION_CODE` (default 1); release signing from env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (falls back to `keystore.properties`); `BuildConfig.UPDATE_REPO` from env `UPDATE_REPO` (default `bhd4232/zamzam-one-releases`).
-- New `Updater.kt` (GitHub API → DownloadManager → `getExternalFilesDir(null)/update.apk` → install intent through the existing FileProvider `<applicationId>.files`, path `external-files-path name="apk"` added to `res/xml/file_paths.xml`). Manifest: `REQUEST_INSTALL_PACKAGES`. String `update_download_title` (en + bn).
-- Fitted to the shared-code layout from `main` (2026-12-16): the updater stays in the Android module (`app/`, `com.zamzamint.ims.Updater`), reads `com.zamzamint.ims.android.BuildConfig` / `R`, and is started from the new `MainActivity` before `AppRoot()`.
-- The releases live in the new public, APK-only repository `bhd4232/zamzam-one-releases` (owner approved 2026-12-15): the ERP repository is private, and the GitHub API shows a private repository's releases only with a token. The ERP code is not in it.
-
-
 ## [2.167.1] - 2026-12-16
 
 **Release type:** Patch/Fix Update
