@@ -11057,5 +11057,8 @@
     "Top suppliers by confirmed purchase activity.": "নিশ্চিত ক্রয় কার্যকলাপ অনুযায়ী শীর্ষ সাপ্লায়ার।",
     "Last six months confirmed sales": "গত ছয় মাসের নিশ্চিত বিক্রি",
     "Last six months received purchases": "গত ছয় মাসে প্রাপ্ত ক্রয়",
-    "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one.": "Pixel Health এখানে দেখতে একজন সেটিংস ম্যানেজারকে Pixel/Dataset সেট আপ করতে বলুন। Pixel ছাড়াও নিচের Audiences কাজ করে।"
+    "Ask a settings manager to set up a Pixel/Dataset to see Pixel Health here. Audiences below still work without one.": "Pixel Health এখানে দেখতে একজন সেটিংস ম্যানেজারকে Pixel/Dataset সেট আপ করতে বলুন। Pixel ছাড়াও নিচের Audiences কাজ করে।",
+    "Recent searches": "সাম্প্রতিক অনুসন্ধান",
+    "App errors need attention": "অ্যাপ ত্রুটি দেখা দিয়েছে",
+    "View errors": "ত্রুটি দেখুন"
 }

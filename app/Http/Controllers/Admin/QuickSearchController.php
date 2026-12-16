@@ -73,8 +73,10 @@ class QuickSearchController
         $pages = collect();
 
         foreach (Filament::getNavigation() as $group) {
+            $groupLabel = trim(strip_tags((string) $group->getLabel()));
+
             foreach ($group->getItems() as $item) {
-                $this->collectPage($item, $query, $pages);
+                $this->collectPage($item, $query, $pages, $groupLabel !== '' ? [$groupLabel] : []);
             }
         }
 
@@ -86,22 +88,24 @@ class QuickSearchController
 
     /**
      * @param  Collection<int, array{title: string, url: string, details: string}>  $pages
+     * @param  list<string>  $parents
      */
-    protected function collectPage(mixed $item, string $query, Collection $pages): void
+    protected function collectPage(mixed $item, string $query, Collection $pages, array $parents = []): void
     {
         $label = trim(strip_tags((string) $item->getLabel()));
         $url = (string) ($item->getUrl() ?? '');
+        $path = [...$parents, $label];
 
         if ($label !== '' && $url !== '' && Str::contains($label, $query, ignoreCase: true)) {
             $pages->push([
                 'title' => $label,
                 'url' => $url,
-                'details' => __('Page'),
+                'details' => implode(' · ', array_filter($path)),
             ]);
         }
 
         foreach ($item->getChildItems() as $child) {
-            $this->collectPage($child, $query, $pages);
+            $this->collectPage($child, $query, $pages, $path);
         }
     }
 
@@ -122,7 +126,12 @@ class QuickSearchController
             ->map(fn (Order $order): array => [
                 'title' => $order->order_number,
                 'url' => OrderResource::getUrl('view', ['record' => $order]),
-                'details' => trim($order->customer_name.' · '.$order->status),
+                'details' => implode(' · ', array_filter([
+                    __('Sales'),
+                    __('Orders'),
+                    $order->customer_name,
+                    $order->status,
+                ])),
             ]);
     }
 
@@ -142,7 +151,12 @@ class QuickSearchController
             ->map(fn (Product $product): array => [
                 'title' => $product->name,
                 'url' => ProductResource::getUrl('view', ['record' => $product]),
-                'details' => trim($product->sku.' · '.__('Stock').': '.$product->stock),
+                'details' => implode(' · ', array_filter([
+                    __('Inventory'),
+                    __('Products'),
+                    $product->sku,
+                    __('Stock').': '.$product->stock,
+                ])),
             ]);
     }
 
@@ -163,7 +177,11 @@ class QuickSearchController
             ->map(fn (Customer $customer): array => [
                 'title' => $customer->name,
                 'url' => CustomerResource::getUrl('view', ['record' => $customer]),
-                'details' => trim(($customer->phone ?: '').' · '.__('Customer')),
+                'details' => implode(' · ', array_filter([
+                    __('Sales'),
+                    __('Customers'),
+                    $customer->phone,
+                ])),
             ]);
     }
 }

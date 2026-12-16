@@ -517,6 +517,16 @@ class AdminPanelProvider extends PanelProvider
                 )),
             )
             ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): HtmlString => new HtmlString(ModuleGuard::run(
+                    'admin.app-error-banner',
+                    fn (): string => Filament::auth()->check()
+                        ? view('filament.partials.app-error-banner')->render()
+                        : '',
+                    '',
+                )),
+            )
+            ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.profile-alert-state')->render()),
             )

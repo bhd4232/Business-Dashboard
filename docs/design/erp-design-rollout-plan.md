@@ -569,24 +569,24 @@ Three to five pages per wave, one pull request per wave.
 | Dark mode | Theme toggle |
 | Bangla / English | Language switch |
 | Empty list | Filter with no rows; phone full-width card after tabs 2026-12-16 (`docs/design/qa-matrix-edge/`) |
-| One row / 100+ rows | Pagination and performance |
+| One row / 100+ rows | Pagination and performance; 1-row + 126-row (Customers) + 138-row (Products) browser audit 2026-12-16 (`docs/design/qa-matrix-remaining/`) |
 | Keyboard only | Tab, Enter, Escape, focus rings; browser audit 2026-12-16 (`docs/design/keyboard-zoom-qa/`) + `KeyboardFocusTest` |
 | 200% zoom | Browser zoom; 640/720/960 CSS px sweep 2026-12-16 (`docs/design/keyboard-zoom-qa/`) |
 | Limited role | Permission test + `LimitedRoleLayoutTest`; browser audit 2026-12-15 (`docs/design/limited-role-audit/`) |
 | All Companies | Super admin; 92-page crawl 1440/390 + agent desk/support chat prompt + switcher 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Deep link with filters | Paste URL |
-| Search, sort, filters, bulk actions | Every control |
+| Search, sort, filters, bulk actions | Every control; one-row and 126-row select-all/bulk delete + phone one-order trash flow 2026-12-16 (`docs/design/qa-matrix-remaining/`); custom phone cards keep bulk actions desktop-only |
 | Phone save bar | Dirty, save, validation, create another |
 | Phone bottom bar | Order view must show the unchanged dock |
 | Language switch | 320 / 375 / 768 / 1024 / 1440px, both locales, active/pending, keyboard, dark |
 | App upgrade notice | Availability, version, Later/close, modal, dirty save bar stacking, bottom nav, dark; browser audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Bottom navigation | 320 / 375 / 430px, company favicon/fallback, equal company/quick-create, active tab, safe area, dark; 320px edge audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Header | Full vertical company logo at natural ratio (not a favicon, not square/circle-cropped); no name/page title/bell/hamburger; search icon on the right; profile avatar |
-| Universal search | Open/close, recent, grouped results, deep paths, Escape/Cancel, keyboard |
+| Universal search | Open/close, recent (`localStorage`, Clear), grouped results, full navigation paths, Escape/Cancel, Arrow/Enter/Tab keyboard; browser audit + `QuickSearchTest` 2026-12-16 (`docs/design/qa-matrix-remaining/`) |
 | Profile | Notifications with unread badge, language, settings, upgrade, logout; avatar alert badge/ring |
-| App errors | Persistent avatar ring/badge, pinned App errors row, banner, error center, Retry/Details, resolve/acknowledge |
+| App errors | Persistent avatar ring/badge, pinned App errors row, dismissible banner, error center actions, resolve clears highlight; Retry/Details future per §3.11; browser audit + `AdminBottomNavigationTest` 2026-12-16 (`docs/design/qa-matrix-remaining/`) |
 | Company switcher | Bottom Company Settings favicon (fallback initial), equal to quick-create at 390/320, sheet search, All Companies, current check, 320px; audit 2026-12-16 (`docs/design/qa-matrix-edge/`) |
-| Screen zoom | 320px=90%, other phone screens=95%; crops match, boards 100%, no clipped dock/sheet/toast |
+| Screen zoom | 320px=90% (288×649), 390px=95% (371×762) crops match, board 100%, CSS-zoom probe 0 clipped dock/sheet/search/toast; 2026-12-16 (`docs/design/screen-zoom-qa/`) |
 | More sheet | Level 1/2/3, breadcrumb/back, search, leaf navigation, close, 320px |
 | Order action dock | Frozen; no diff |
 | Console errors | Devtools |

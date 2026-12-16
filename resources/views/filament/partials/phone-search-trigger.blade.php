@@ -70,6 +70,61 @@
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
             }[character]));
 
+            const labels = {
+                noResults: @js(__('No results')),
+                searching: @js(__('Searching…')),
+                unavailable: @js(__('Search is unavailable right now.')),
+                recent: @js(__('Recent searches')),
+                clear: @js(__('Clear')),
+            };
+            const recentKey = 'zz-phone-search-recent';
+
+            const recentQueries = () => {
+                try {
+                    const stored = JSON.parse(window.localStorage.getItem(recentKey) || '[]');
+                    return Array.isArray(stored)
+                        ? stored.filter((item) => typeof item === 'string' && item.trim().length >= 2).slice(0, 5)
+                        : [];
+                } catch {
+                    return [];
+                }
+            };
+
+            const rememberQuery = (query) => {
+                const clean = String(query || '').trim();
+                if (clean.length < 2) return;
+                const list = [clean, ...recentQueries().filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+                try {
+                    window.localStorage.setItem(recentKey, JSON.stringify(list));
+                } catch {}
+            };
+
+            const recentMarkup = () => {
+                const list = recentQueries();
+                if (! list.length) return '';
+                return `
+                    <section class="zz-phone-search-recent" data-zz-phone-search-recent>
+                        <div class="zz-phone-search-recent-head">
+                            <h3>${escape(labels.recent)}</h3>
+                            <button type="button" class="zz-phone-search-recent-clear" data-zz-phone-search-recent-clear>${escape(labels.clear)}</button>
+                        </div>
+                        ${list.map((query) => `
+                            <button type="button" class="zz-phone-search-result zz-phone-search-recent-item" data-zz-phone-search-recent-query="${escape(query)}">
+                                <span class="zz-phone-search-result-copy">
+                                    <b>${escape(query)}</b>
+                                </span>
+                                <span class="zz-phone-search-result-arrow" aria-hidden="true">&rsaquo;</span>
+                            </button>
+                        `).join('')}
+                    </section>
+                `;
+            };
+
+            const showRecent = () => {
+                const target = results();
+                if (target) target.innerHTML = recentMarkup();
+            };
+
             const close = () => {
                 const panel = overlay();
                 if (! panel) return;
@@ -95,9 +150,7 @@
                     field.value = '';
                     window.setTimeout(() => field.focus(), 50);
                 }
-                if (results()) {
-                    results().innerHTML = '';
-                }
+                showRecent();
             };
 
             const render = (groups) => {
@@ -105,7 +158,7 @@
                 if (! target) return;
 
                 if (! groups.length) {
-                    target.innerHTML = `<p class="zz-phone-search-empty">{{ __('No results') }}</p>`;
+                    target.innerHTML = `<p class="zz-phone-search-empty">${escape(labels.noResults)}</p>`;
                     return;
                 }
 
@@ -116,17 +169,13 @@
                             <a class="zz-phone-search-result" href="${escape(item.url)}" data-zz-phone-search-result>
                                 <span class="zz-phone-search-result-copy">
                                     <b>${escape(item.title)}</b>
-                                    ${item.details ? `<span>${escape(item.details)}</span>` : ''}
+                                    ${item.details ? `<span title="${escape(item.details)}">${escape(item.details)}</span>` : ''}
                                 </span>
                                 <span class="zz-phone-search-result-arrow" aria-hidden="true">&rsaquo;</span>
                             </a>
                         `).join('')}
                     </section>
                 `).join('');
-
-                target.querySelectorAll('[data-zz-phone-search-result]').forEach((link) => {
-                    link.addEventListener('click', close);
-                });
             };
 
             const search = async () => {
@@ -135,12 +184,12 @@
                 if (! target) return;
 
                 if (query.length < 2) {
-                    target.innerHTML = '';
+                    showRecent();
                     return;
                 }
 
                 const current = ++requestId;
-                target.innerHTML = `<p class="zz-phone-search-loading">{{ __('Searching…') }}</p>`;
+                target.innerHTML = `<p class="zz-phone-search-loading">${escape(labels.searching)}</p>`;
 
                 try {
                     const response = await fetch(`${endpoint}?q=${encodeURIComponent(query)}`, {
@@ -148,14 +197,14 @@
                         headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
                     });
 
-                    if (!response.ok) throw new Error('Search failed');
+                    if (! response.ok) throw new Error('Search failed');
 
                     const data = await response.json();
                     if (current !== requestId) return;
                     render(data.groups ?? []);
                 } catch {
                     if (current === requestId && target) {
-                        target.innerHTML = `<p class="zz-phone-search-empty">{{ __('Search is unavailable right now.') }}</p>`;
+                        target.innerHTML = `<p class="zz-phone-search-empty">${escape(labels.unavailable)}</p>`;
                     }
                 }
             };
@@ -181,6 +230,30 @@
                     close();
                     return;
                 }
+                if (event.target.closest('[data-zz-phone-search-recent-clear]')) {
+                    try { window.localStorage.removeItem(recentKey); } catch {}
+                    showRecent();
+                    input()?.focus();
+                    return;
+                }
+                const recentItem = event.target.closest('[data-zz-phone-search-recent-query]');
+                if (recentItem) {
+                    if (input()) input().value = recentItem.dataset.zzPhoneSearchRecentQuery || '';
+                    search();
+                    return;
+                }
+                const resultLink = event.target.closest('[data-zz-phone-search-result]');
+                if (resultLink) {
+                    rememberQuery(input()?.value);
+                    event.preventDefault();
+                    const href = resultLink.href;
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                        window.open(href, '_blank', 'noopener');
+                    }
+                    close();
+                    window.location.href = href;
+                    return;
+                }
                 if (! event.target.closest('.zz-phone-search-bar')) close();
             });
 
@@ -191,6 +264,28 @@
                 if (event.key === 'Escape') {
                     event.preventDefault();
                     close();
+                    return;
+                }
+
+                if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && panel.contains(document.activeElement)) {
+                    const items = [...panel.querySelectorAll('[data-zz-phone-search-result], [data-zz-phone-search-recent-query], [data-zz-phone-search-recent-clear]')];
+                    if (items.length) {
+                        event.preventDefault();
+                        const index = items.indexOf(document.activeElement);
+                        const step = event.key === 'ArrowDown' ? 1 : -1;
+                        const next = index === -1 ? (step > 0 ? 0 : items.length - 1) : (index + step + items.length) % items.length;
+                        items[next].focus();
+                    }
+                    return;
+                }
+
+                if (event.key === 'Enter' && event.target.matches('[data-zz-phone-search-input]')) {
+                    const first = panel.querySelector('[data-zz-phone-search-result]');
+                    if (first) {
+                        event.preventDefault();
+                        rememberQuery(event.target.value);
+                        window.location.href = first.href;
+                    }
                     return;
                 }
 

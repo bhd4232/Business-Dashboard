@@ -290,6 +290,21 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertStringContainsString('data-zz-app-errors-item', $html);
         $this->assertStringContainsString('data-zz-profile-alerts', $html);
         $this->assertStringContainsString('data-errors="1"', $html);
+        $this->assertStringContainsString('data-zz-app-error-banner', $html);
+        $this->assertStringContainsString('data-error-count="1"', $html);
+        $this->assertStringContainsString('A test error', $html);
+        $this->assertStringContainsString('View errors', $html);
+    }
+
+    public function test_no_app_error_banner_is_shown_when_no_error_is_open(): void
+    {
+        $this->superAdmin();
+
+        $html = $this->get('/admin')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-zz-app-error-banner', $html);
+        $this->assertStringContainsString('data-zz-profile-alerts', $html);
+        $this->assertStringContainsString('data-errors="0"', $html);
     }
 
     public function test_the_expense_popup_creates_an_expense_and_goes_to_the_expense_list(): void

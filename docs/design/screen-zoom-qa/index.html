@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen zoom QA — 320px at 90%, other phone screens at 95%</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 32px 40px; background: #f5f1e8; color: #211d18; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+    p.lede { margin: 0 0 22px; max-width: 980px; color: #62584a; font-size: 14px; line-height: 1.55; }
+    h2 { margin: 26px 0 4px; font-size: 16px; }
+    .meta { margin: 0 0 12px; color: #62584a; font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+    figure { margin: 0; }
+    figure img { display: block; height: auto; border: 1px solid #d8cfbf; border-radius: 12px; background: #fff; }
+    figcaption { margin-top: 6px; color: #4c4337; font-size: 11px; line-height: 1.35; }
+    .w320 img { width: 288px; }
+    .w390 img { width: 371px; }
+</style>
+</head>
+<body>
+    <h1>Screen zoom QA</h1>
+    <p class="lede">
+        Rule (owner request 2026-11-13): a 320px phone screen uses <b>90% zoom</b>; every other phone screen uses
+        <b>95% zoom</b>; review boards stay at 100%. These are real app crops: 320×721 at 90% → 288×649, and
+        390×802 at 95% → 371×762. Production app-wide zoom remains off because it would scale the frozen order dock.
+        A separate CSS-zoom probe at the same levels found no clipped dock, search overlay, sheet, toast or safe-area control.
+    </p>
+    <h2>320px phone — 90% zoom crops (288×649)</h2>
+    <p class="meta">Screens: search with recents, search results, More sheet, company sheet, toast, Order view dock.</p>
+    <div class="row w320">
+        <figure><img src="screenshots/320-90-search-recent.png" alt="320px search recent searches at 90%"><figcaption>Search · recent</figcaption></figure>
+        <figure><img src="screenshots/320-90-search-results.png" alt="320px search results at 90%"><figcaption>Search · deep paths</figcaption></figure>
+        <figure><img src="screenshots/320-90-more-sheet.png" alt="320px More sheet at 90%"><figcaption>More sheet</figcaption></figure>
+        <figure><img src="screenshots/320-90-company-sheet.png" alt="320px company sheet at 90%"><figcaption>Company sheet</figcaption></figure>
+        <figure><img src="screenshots/320-90-toast.png" alt="320px toast at 90%"><figcaption>Toast</figcaption></figure>
+        <figure><img src="screenshots/320-90-order-dock.png" alt="320px Order view dock at 90%"><figcaption>Order view dock</figcaption></figure>
+    </div>
+    <h2>390px phone — 95% zoom crops (371×762)</h2>
+    <p class="meta">Same six scenes at the 95% level; the 1:1 pixel sizes on this board are the deliverable crops.</p>
+    <div class="row w390">
+        <figure><img src="screenshots/390-95-search-recent.png" alt="390px search recent searches at 95%"><figcaption>Search · recent</figcaption></figure>
+        <figure><img src="screenshots/390-95-search-results.png" alt="390px search results at 95%"><figcaption>Search · deep paths</figcaption></figure>
+        <figure><img src="screenshots/390-95-more-sheet.png" alt="390px More sheet at 95%"><figcaption>More sheet</figcaption></figure>
+        <figure><img src="screenshots/390-95-company-sheet.png" alt="390px company sheet at 95%"><figcaption>Company sheet</figcaption></figure>
+        <figure><img src="screenshots/390-95-toast.png" alt="390px toast at 95%"><figcaption>Toast</figcaption></figure>
+        <figure><img src="screenshots/390-95-order-dock.png" alt="390px Order view dock at 95%"><figcaption>Order view dock</figcaption></figure>
+    </div>
+</body>
+</html>
