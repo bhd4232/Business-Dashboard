@@ -10861,5 +10861,16 @@
     "Suggested today": "আজকের পরামর্শ",
     "Top deals": "সেরা ডিল",
     "Order steps": "অর্ডারের ধাপ",
-    "Remove :product": ":product সরান"
+    "Remove :product": ":product সরান",
+    ":count product on sale|:count products on sale": ":countটি প্রোডাক্টে ছাড়|:countটি প্রোডাক্টে ছাড়",
+    ":count review|:count reviews": ":countটি রিভিউ|:countটি রিভিউ",
+    "Best picks": "সেরা বাছাই",
+    "Deals": "ডিল",
+    "Go to page :page": ":page নম্বর পেজে যান",
+    "Next page": "পরের পেজ",
+    "Pagination": "পেজ নম্বর",
+    "Previous page": "আগের পেজ",
+    "See deals": "ডিল দেখুন",
+    "Up to :percent% off": "সর্বোচ্চ :percent% ছাড়",
+    "Welcome to": "স্বাগতম"
 }

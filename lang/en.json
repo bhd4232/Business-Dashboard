@@ -10861,5 +10861,16 @@
     "Suggested today": "Suggested today",
     "Top deals": "Top deals",
     "Order steps": "Order steps",
-    "Remove :product": "Remove :product"
+    "Remove :product": "Remove :product",
+    ":count product on sale|:count products on sale": ":count product on sale|:count products on sale",
+    ":count review|:count reviews": ":count review|:count reviews",
+    "Best picks": "Best picks",
+    "Deals": "Deals",
+    "Go to page :page": "Go to page :page",
+    "Next page": "Next page",
+    "Pagination": "Pagination",
+    "Previous page": "Previous page",
+    "See deals": "See deals",
+    "Up to :percent% off": "Up to :percent% off",
+    "Welcome to": "Welcome to"
 }

@@ -22,7 +22,7 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 
 ## Phase 2: pages (three agents in parallel, after Phase 1 F1–F4)
 - [x] P1 `home.blade.php` (company home: categories, hero/promos, deals, popular searches, wide banner, best sellers tabs, suggested tabs, featured slider, new arrivals, CTA)
-- [ ] P2 `products/index.blade.php` (catalog + reseller-store home variant) and `products/show.blade.php`
+- [x] P2 `products/index.blade.php` (catalog + reseller-store home variant) and `products/show.blade.php`
 - [x] P3 `cart/show`, `checkout/show`, `checkout/success`, `track/show`, plus a check that pages/account/contact/complaints look right inside the new layout
 
 ## Phase 3: finish (lead)
