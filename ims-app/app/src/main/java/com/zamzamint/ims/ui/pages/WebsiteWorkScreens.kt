@@ -1348,9 +1348,9 @@ fun WebSheetsScreen(
     create: suspend (Long, WebNewSheetRequest) -> WebSheet,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
-    onOpen: (WebSheet) -> Unit,
     /** The website picked on the Website page: a new sheet goes there without asking again. */
     initialCompany: Long? = null,
+    onOpen: (WebSheet) -> Unit,
 ) {
     var reload by remember { mutableIntStateOf(0) }
     val actor = rememberActor(onSignedOut) { reload++ }
