@@ -10859,5 +10859,7 @@
     "See all products (:count)": "সব পণ্য দেখুন (:count)",
     "See all products": "সব পণ্য দেখুন",
     "Suggested today": "আজকের পরামর্শ",
-    "Top deals": "সেরা ডিল"
+    "Top deals": "সেরা ডিল",
+    "Order steps": "অর্ডারের ধাপ",
+    "Remove :product": ":product সরান"
 }

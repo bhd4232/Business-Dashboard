@@ -23,7 +23,7 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 ## Phase 2: pages (three agents in parallel, after Phase 1 F1–F4)
 - [x] P1 `home.blade.php` (company home: categories, hero/promos, deals, popular searches, wide banner, best sellers tabs, suggested tabs, featured slider, new arrivals, CTA)
 - [ ] P2 `products/index.blade.php` (catalog + reseller-store home variant) and `products/show.blade.php`
-- [ ] P3 `cart/show`, `checkout/show`, `checkout/success`, `track/show`, plus a check that pages/account/contact/complaints look right inside the new layout
+- [x] P3 `cart/show`, `checkout/show`, `checkout/success`, `track/show`, plus a check that pages/account/contact/complaints look right inside the new layout
 
 ## Phase 3: finish (lead)
 - [ ] Merge the agents' lang fragments into `lang/en.json` + `lang/bn.json`; check parity
@@ -37,6 +37,9 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - The announcement bar reads `marketplace_utility_bar_enabled` / `marketplace_utility_bar_text`; the older `marketplace_announcement_*` columns are marked unused by a migration.
 - The BN/EN switch shows only once a storefront locale middleware exists; there is none today, so it stays hidden.
 - Star ratings show on a card only when the query loaded `reviews_avg_rating` / `reviews_count`.
+
+- Checked inside the new layout, no override needed: pages/about, contact, complaints, offers, login, register, reseller join, reseller contact/about. The contact page hero is wider than 1300 px (optional later override).
+- After an order in a path-based reseller store, `CheckoutController::signedSuccessUrl()` sends the buyer to `/checkout/success/{order}` without the `/store/{slug}` prefix, so the success page shows the company look (true in every theme).
 
 ## Owner decisions (2026-12-16)
 - The redesign covers the Blade storefront (offer.zamzamint.com) **and** every reseller store. It does not cover the reseller dashboard (`/portal`).

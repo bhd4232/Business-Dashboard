@@ -10859,5 +10859,7 @@
     "See all products (:count)": "See all products (:count)",
     "See all products": "See all products",
     "Suggested today": "Suggested today",
-    "Top deals": "Top deals"
+    "Top deals": "Top deals",
+    "Order steps": "Order steps",
+    "Remove :product": "Remove :product"
 }
