@@ -575,7 +575,7 @@ Three to five pages per wave, one pull request per wave.
 | Limited role | Permission test + `LimitedRoleLayoutTest`; browser audit 2026-12-15 (`docs/design/limited-role-audit/`) |
 | All Companies | Super admin; 92-page crawl 1440/390 + agent desk/support chat prompt + switcher 2026-12-16 (`docs/design/qa-matrix-edge/`) |
 | Deep link with filters | Paste URL |
-| Search, sort, filters, bulk actions | Every control; one-row and 126-row select-all/bulk delete + phone one-order trash flow 2026-12-16 (`docs/design/qa-matrix-remaining/`); custom phone cards keep bulk actions desktop-only |
+| Search, sort, filters, bulk actions | Every control; one-row and 126-row select-all/bulk delete + phone one-order trash flow 2026-12-16 (`docs/design/qa-matrix-remaining/`); phone-card lists now select and bulk-act at 320/390 across 31 pages 2026-12-16 (`docs/design/phone-bulk-actions/`) + `PhoneCardBulkSelectionTest` |
 | Phone save bar | Dirty, save, validation, create another |
 | Phone bottom bar | Order view must show the unchanged dock |
 | Language switch | 320 / 375 / 768 / 1024 / 1440px, both locales, active/pending, keyboard, dark |

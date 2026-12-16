@@ -32768,3 +32768,47 @@ a.zz-ai-tool-card:hover {
 @media (max-width: 767px) {
     .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
 }
+
+/* Phone bulk selection on custom card lists (Products, Customers, Offers, Resellers and the
+   other phone-card tables): the bespoke card layouts hide every table cell except the card and
+   the row actions, which also hid Filament's selection checkbox. Keep the checkbox in its own
+   leading column, the card beside it and the actions underneath, so bulk actions work on phones
+   the same way they do on desktop. */
+@media (max-width: 767px) {
+    .zz-list-page .fi-ta-row:has(> .fi-ta-selection-cell):has(> .fi-ta-cell-phone-card, > [class*="-card-cell"]) {
+        display: grid !important;
+        grid-template-columns: 1.75rem minmax(0, 1fr) !important;
+        grid-template-areas: none !important;
+        column-gap: 0.5rem;
+        align-items: start;
+    }
+
+    .zz-list-page .fi-ta-row:has(> .fi-ta-selection-cell):has(> .fi-ta-cell-phone-card, > [class*="-card-cell"]) > .fi-ta-selection-cell {
+        display: flex !important;
+        grid-column: 1;
+        grid-row: 1;
+        align-items: flex-start;
+        justify-content: center;
+        width: 1.75rem;
+        padding: 0.35rem 0 0 !important;
+        border: 0;
+        background: transparent;
+    }
+
+    .zz-list-page .fi-ta-row:has(> .fi-ta-selection-cell):has(> .fi-ta-cell-phone-card, > [class*="-card-cell"]) > .fi-ta-selection-cell input {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0;
+        accent-color: var(--ol-accent);
+    }
+
+    .zz-list-page .fi-ta-row:has(> .fi-ta-selection-cell):has(> .fi-ta-cell-phone-card, > [class*="-card-cell"]) > td:not(.fi-ta-selection-cell):not(:has(> .fi-ta-actions)) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .zz-list-page .fi-ta-row:has(> .fi-ta-selection-cell):has(> .fi-ta-cell-phone-card, > [class*="-card-cell"]) > td:has(> .fi-ta-actions) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}

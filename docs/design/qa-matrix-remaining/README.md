@@ -80,10 +80,12 @@ on port 8001) so no real data was changed:
 - **138 rows (Products):** 10 rows/page over 14 pages; warm load ~2.0–2.4s in
   the local sandbox; selecting one row shows `Select all 138`.
 - Custom phone cards that replace table rows (**Products, Customers, Offers,
-  Resellers**, etc.) currently hide Filament's selection checkbox with the
-  other cells, so bulk actions on those pages remain desktop-only. This is
-  unchanged existing behaviour and left as a follow-up rather than guessed at
-  inside each bespoke card layout.
+  Resellers**, etc.) hid Filament's selection checkbox with the other cells at
+  the time of this audit, so bulk actions on those pages remained desktop-only.
+  **Follow-up (2026-12-16):** fixed for all 31 bulk-enabled phone-card list
+  pages — the selection checkbox sits in a leading column beside each card and
+  Select all/bulk actions work at 320/390; see
+  `docs/design/phone-bulk-actions/` and `PhoneCardBulkSelectionTest`.
 
 ## Tests
 
