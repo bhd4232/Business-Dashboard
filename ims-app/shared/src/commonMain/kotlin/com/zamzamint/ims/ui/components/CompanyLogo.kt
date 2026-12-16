@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,19 +60,51 @@ fun CompanyLogo(name: String, url: String?, size: Dp, modifier: Modifier = Modif
     }
 }
 
+/**
+ * A picture from the website (a product's photo, owner 2026-12-15), fetched once and kept on the
+ * phone like the logos. Draws nothing until it is loaded; [onMissing] is drawn when there is no
+ * address or the picture cannot be read. The address is public; no sign-in token is sent.
+ */
+@Composable
+fun RemoteImage(
+    url: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    side: Int = 480,
+    onMissing: @Composable () -> Unit = {},
+) {
+    var failed by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(url.isNullOrBlank()) }
+    val image by produceState(LogoStore.peek(url, side), url) {
+        if (value == null && !url.isNullOrBlank()) {
+            value = LogoStore.load(url, side)
+            if (value == null) failed = true
+        }
+    }
+    val loaded = image
+    when {
+        loaded != null -> Image(loaded, contentDescription = contentDescription, contentScale = contentScale, modifier = modifier)
+        failed -> onMissing()
+        else -> Box(modifier.background(Color(0xFFF2F4EF)))
+    }
+}
+
 internal object LogoStore {
-    private const val MAX = 24
-    /** The last [MAX] logos drawn, newest last (an LRU kept in memory). */
+    private const val MAX = 48
+    /** The last [MAX] pictures drawn, newest last (an LRU kept in memory), per size. */
     private val memory = LinkedHashMap<String, ImageBitmap>()
 
-    fun peek(url: String?): ImageBitmap? = url?.let { u -> locked(memory) { memory[u] } }
+    private fun key(url: String, side: Int) = if (side == 256) url else "$side|$url"
 
-    suspend fun load(url: String): ImageBitmap? {
-        peek(url)?.let { return it }
-        return loadLogo(url)?.also { image ->
+    fun peek(url: String?, side: Int = 256): ImageBitmap? = url?.let { u -> locked(memory) { memory[key(u, side)] } }
+
+    suspend fun load(url: String, side: Int = 256): ImageBitmap? {
+        peek(url, side)?.let { return it }
+        return loadLogo(url, side)?.also { image ->
             locked(memory) {
-                memory.remove(url)
-                memory[url] = image
+                val k = key(url, side)
+                memory.remove(k)
+                memory[k] = image
                 while (memory.size > MAX) memory.remove(memory.keys.first())
             }
         }

@@ -82,3 +82,11 @@ expect val PlatformFileSaver: androidx.compose.runtime.saveable.Saver<PlatformFi
  */
 @Composable
 expect fun rememberCardScanner(onPicture: (PlatformFile) -> Unit): () -> Unit
+
+/**
+ * A picture already on the phone (gallery, Files, Drive), for "Upload image" next to a scan (owner 2026-12-15).
+ * Android: the phone's own picker, and the picture is copied into the app's private cache at once, so it is
+ * still there when the form is sent even if the other app's permission has ended. Web: the browser's picker.
+ */
+@Composable
+expect fun rememberImagePicker(onPicture: (PlatformFile) -> Unit): () -> Unit

@@ -7,9 +7,10 @@
 - **Changed:**
   - Server: migration `2026_12_16_100000_create_ims_web_releases_table`, `app/Models/ImsWebRelease.php`, `app/Services/ImsWebReleaseService.php` (zip checks, unpack, gzip copies, live / kept, keeps 5 earlier builds), `app/Http/Controllers/Api/ImsWebReleaseUploadController.php` (`POST /api/ims-web-releases`, token = `AndroidReleaseUploadToken`), `app/Http/Controllers/ImsWebAppController.php` + `routes/ims-web.php` (loaded in `bootstrap/app.php` outside the `web` group), `config/ims.php` `web_app_hosts` (`IMS_WEB_APP_HOSTS`).
   - Admin: Settings → **iPhone app releases** (`app/Filament/Resources/ImsWebReleases/`, super admin only, "Make live", no delete). Texts in `lang/en.json` + `lang/bn.json`.
-  - CI: `build-ims-web` job in `.github/workflows/deploy.yml` (after `tests`, `webAppProduction -PimsSampleMode=false`, zip, upload with `ERP_APK_UPLOAD_TOKEN`; a failed upload does not fail the run).
+  - CI: `release-ims-web` job in `.github/workflows/ims-app.yml` (main pushes that change `ims-app/`, after the app's own tests; `webAppProduction -PimsSampleMode=false`, zip, upload with `ERP_APK_UPLOAD_TOKEN`; a failed upload does not fail the run). Not in `deploy.yml`, which skips pushes that only change `ims-app/`. `deploy.yml`'s APK upload now runs on `main` only, so a run started by hand on a branch only builds and tests.
   - Docs: `docs/mobile-app/WEB-IPHONE-PLAN.md` §5b + progress, `docs/mobile-app/CONTEXT.md` decision, `docs/android-app-update.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md`, `CHANGELOG.md`.
 - **Verification:** every new / changed PHP file passes `php -l` on PHP 8.4.28 (built in Docker from the official PHP 8.4 source, with the production extensions); lang files parse; `deploy.yml` parses. The production web build zips to 8.1 MB (under the 12 MB upload limit).
+- **Merge with `main` (owner: "main-এ merge করে deploy করো"):** `origin/main` merged into the branch (merge commit). main's IMS app work (Feed "Create post" page, NID / nominee picture upload, stock pictures, e-mail company switch, investor Feed tab) was written in the old `app/` folder; it is now in `shared/` and works on Android and the web: `FeedComposer` uses the platform camera / gallery / thumbnail, `rememberImagePicker` and `fullScreenDialog` added to the platform layer, `LogoStore` / `loadLogo` take main's picture size, main's 22 new strings moved into `shared/src/commonMain/composeResources` (en + bn), main's 2 new test files run in `androidHostTest`. After the merge: `:app:assembleDebug`, `:shared:compileKotlinWasmJs`, `:shared:webAppDevelopment` build; `:shared:testAndroidHostTest` 66 tests, 0 failures; web app opened in Chromium (sample CEO → More).
 - **Not run:** `php artisan test` (including the new `tests/Feature/ImsWebAppReleaseTest.php`): Composer cannot download the PHP packages in this session (GitHub zipballs of other repositories are blocked), so there is no `vendor/`. The suite runs in the `tests` job before `main` deploys; run it (or `php artisan test --filter=ImsWebApp`) before merging. Not checked on a real iPhone.
 - **Needs Bangla review:** the new "iPhone app releases" page texts and the web build error messages in `lang/bn.json`.
 
@@ -64,6 +65,64 @@ Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`)
   - **Not run:** `php artisan test` (no PHP / server change in this work). **Not checked:** a real iPhone (Safari) — the owner's Phase 1 gate; an Android phone (no emulator here; the code paths on Android are the old ones moved behind `actual`s, but a quick look at sign-in, a file upload, the scanner and the statement PDF on a phone is advised); every page against the live server.
 
 Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
+## 2026-12-16 — CI: `deploy.yml` fixed so GitHub can read it again; branch merged and pushed to `main` (owner approval)
+
+- **Reason:** the owner said "push to `main` now". Before pushing, the branch's checks showed `.github/workflows/deploy.yml` failing with no jobs: since `f008445e` (2026-12-15, "ci: paths-ignore, concurrency, 1-day APK retention in deploy.yml [skip ci]") its line `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` was not valid YAML (the `{ }` of `${{ … }}` end the one-line map), so GitHub could not start the CI workflow (tests, release cut, Android build) on any push to `main`.
+- **Changed:** `.github/workflows/deploy.yml` — the same `concurrency` setting written as a block. Nothing else in that commit's work changed (paths-ignore, 1-day APK retention kept).
+- **Merge:** `origin/main` (4 CI-only commits) merged into `claude/brave-sagan-4pwsuc` with no conflicts.
+- **Verification:** every workflow file parses (`python3 -c "import yaml; yaml.safe_load(...)"`). After the merge: `npm run build` OK; full `php artisan test` 6041 passed, 7 skipped, 1 failed (`OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only Imagick/Pango failure). Branch checks: MySQL migrations and Android (IMS App) green.
+
+Commit status: committed on `claude/brave-sagan-4pwsuc` and pushed to `main` (fast-forward) with the owner's approval.
+
+## 2026-12-15 — IMS app: Stock pictures from the website, e-mail company switch + alerts + Gmail bar, Facebook-style Feed writer (owner, Bangla)
+
+- **Reason:** the owner (Bangla, with a product-card picture), for the Executive Command Center: (1) Feed — a "+" at the bottom and a very easy Facebook-like post writer (pictures, emoji, rich text, choice of company); (2) Stock — every product like the picture, with the product's picture from the website (none when there is none); (3) E-mail (and Staff e-mail) — a Gmail-like bar inside the page with Compose in the middle, the company's logo on top with a good switch for the four companies, and a notification on/off toggle. "Do not push to `main` until I say."
+- **Branch:** `claude/brave-sagan-4pwsuc`. Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeInventoryController.php` — stock rows send `image_url` (`CompanyMedia::filamentPublicUrl`, guarded) and `short_description` (plain text, 140 characters).
+  - `app/Http/Controllers/Api/MobileApp/OfficeEmailSmsController.php` — mailboxes send `company_logo_url`.
+  - `app/Http/Controllers/Api/MobileApp/OfficeOutreachController.php` — the feed list sends `companies` (id, name, `logo_url`).
+  - `app/Models/FeedPost.php` — `formatBody()` / `bodyHtml()` (escape, then `**bold**` → `<strong>`, `_italic_` → `<em>`); `resources/views/filament/ims/portal/feed.blade.php` uses it.
+  - Tests: `MobileAppInventoryApiTest::test_stock_rows_carry_the_website_picture_and_short_text`, `MobileAppEmailResellersApiTest` (logo), `MobileAppOutreachApiTest` (companies; `test_the_post_text_keeps_bold_and_italic_and_never_its_own_html`).
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/components/CompanyLogo.kt` — `RemoteImage` (any web picture, cached by size); `ui/pages/InventoryScreens.kt` — `StockCard` redrawn (picture, name, short text, coloured stock pill, price, round buttons).
+  - `ui/pages/EmailInboxScreens.kt` — `MailCompanyCard` (logo, Change sheet with logos / unread / All companies, New-mail alerts switch), `MailBottomBar` (Inbox · Sent · round Compose · Archive · Trash); company chips and the floating Compose removed; opens on the first company. `ui/staff/StaffModules.kt` — the Staff e-mail page uses the same card and bar (Inbox · Sent · Compose · SMS) and filters by company; `MainActivity.kt` passes `onSetNotify`.
+  - `ui/pages/FeedComposer.kt` (new) — full-page "Create post"; `ui/pages/OutreachScreens.kt` — round "+" at the bottom, `WritePostDialog` removed; `ui/components/FeedText.kt` (new) — `feedText()` / `FeedMarkTransformation`, also used by `ui/pages/InvestorFeedScreens.kt`. `ui/pages/Pages.kt` `CardList(bottomExtra)`.
+  - `ims-app/tools/ceo-icons.map` + generated `CeoIcons.kt`: `EmojiEmotions` (Hugeicons `Smile`).
+  - DTOs in `data/Api.kt`: `StockRow.imageUrl` / `shortDescription`, `MailboxOption.companyLogoUrl`, `FeedCompany`, `FeedList.companies`. Unit tests `FeedTextTest`, `ApiJsonPictureLogoTest`.
+  - Strings (EN + BN): `stock_in_count`, `stock_low_count`, `stock_out`, `mail_company_label`, `mail_alerts_toggle`, `mail_alerts_info`, `mail_switch_info`, `feed_create_post`, `feed_posting`, `feed_title_optional`, `feed_whats_on_mind`, `feed_emoji`, `feed_bold`, `feed_italic`, `feed_list`, `feed_format_info`, `feed_post_as`, `feed_photo_remove`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision and choices), `docs/mobile-app/DESIGN.md` §14, `PROJECT_GUIDE.md`.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (new `FeedTextTest` 5/5, `ApiJsonPictureLogoTest` 3/3).
+  - Server: `php artisan test --filter='MobileAppInventoryApiTest|MobileAppEmailResellersApiTest|MobileAppOutreachApiTest|MobileAppInvestorFeedTest|ImsAppStringsParityTest|InfoTip'` 133/133. Full `php artisan test`: 6041 passed, 7 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the known container-only failure (this Imagick has no Pango; untouched by this work).
+- **Not checked on a phone:** no emulator here. Check Stock (pictures), E-mail (Change, alerts switch, bottom bar, Compose) for CEO and Staff, and Feed → "+" → Create post (gallery, camera, emoji, bold / italic / list, company switch) on the phone.
+- **Needs Bangla review:** `mail_company_label` (কোম্পানির মেইল), `mail_alerts_toggle` (নতুন মেইলের নোটিফিকেশন), `feed_post_as` (যে কোম্পানির নামে পোস্ট), `feed_bold` / `feed_italic` (বোল্ড / ইটালিক), `stock_low_count` (স্টক কম).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
+
+## 2026-12-15 — IMS app: Warehouse company logos, NID scan or upload (investor + nominees), investor home menu and Feed tab (owner, Bangla)
+
+- **Reason:** the owner (Bangla): (1) the Executive Command Center's Warehouse company selection should work like the Website switch, with each company's logo changing with the choice; (2) "Add new investor": beside the NID front / back *Scan*, an *Upload image* option, and the same for each nominee's NID (the ERP's investor form already has the "Nominee NID / Passport copy" paper); (3) the investor portal's home gets a grid menu of its features (profit history, documents, feed, support …) and Feed goes into the bottom bar. "Only update; push to `main` when I say."
+- **Branch:** `claude/brave-sagan-4pwsuc` (the session's branch). Not on `main`.
+- **Changed (server):**
+  - `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php` — every company row (`warehouse/home`, imports list, LC list) sends `logo_url` (`OfficeWebsiteController::logoUrl()`, the Website page's logo rule).
+  - `app/Http/Controllers/Api/MobileApp/OfficeInvestorManageController.php` — `store()` takes `nominee_nid_files[]` (saved as `nominee_nid` papers, a person only) and `nominee_nid_labels[]` (into the paper's `label`).
+  - Test `tests/Feature/Api/MobileAppOfficeInvestorManageTest.php::test_nominee_nid_copies_are_saved_as_nominee_papers_with_the_nominees_name`.
+- **Changed (app, `ims-app/app/src/main/java/com/zamzamint/ims/`):**
+  - `ui/pages/WarehouseScreens.kt` — `WarehouseCompanySwitcher` redrawn like the Website switch (white card, `CompanyLogo`, soft "Change" pill, white sheet with logos and an ⓘ); the old `CompanyInitials` badge removed. `data/Api.kt` `WarehouseCompanySummary.logoUrl`.
+  - `ui/pages/InvestorKycScreens.kt` — `PictureSlot(onUpload = …)` (Scan + Upload image pills; without `onUpload` it is unchanged, so the investor's own KYC page keeps its look), `rememberImagePicker()`.
+  - `ui/pages/InvestmentFormScreens.kt` — Upload on every picture of "Add new investor"; `NomineePictures` + `NomineeEditor(pictures)` give each nominee NID front / back; `NewInvestor.nomineeNidPictures` / `nomineeNidLabels`, sent by `data/Repository.kt::addInvestor`.
+  - `ui/investor/InvestorScreens.kt` — `HomeMenu` (8 pages, 4 to a row) on Home; Activity's `TabHeader` gets a back button. `ui/investor/FinComponents.kt` `TabHeader(onBack)`, `ui/investor/FinIcons.kt` `FeedFill`, `ui/pages/InvestorFeedScreens.kt` `onBack` nullable. `MainActivity.kt` — investor bar Home · Analytics · Feed · Projects · More; Feed opens as a tab, Activity on top with back.
+  - Strings (EN + BN): `kyc_scan_again`, `kyc_upload_image`, `inv_menu_title`, `inv_menu_kyc`.
+- **Docs:** `CHANGELOG.md`, `docs/mobile-app/CONTEXT.md` (decision), `docs/mobile-app/DESIGN.md` §10 (menu, bar), `PROJECT_GUIDE.md`.
+- **Verification:**
+  - App: `./gradlew assembleDebug testDebugUnitTest` passes (Linux cloud session, Android SDK 36).
+  - Server (PHP 8.4.28 installed here): `php artisan test --filter='MobileAppOfficeInvestorManageTest|MobileAppWarehouseTest|MobileAppOfficeWebsiteTest|ImsAppStringsParityTest'` 27/27. Full `php artisan test`: the first run had 519 failures, all `ViteManifestNotFoundException` (the fresh container had no `public/build`); after `npm ci` + `npm run build` the 183 files that failed were run again: 2618 passed, 2 skipped, 1 failed — `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations`, the same container-only failure noted on 2026-12-15 (this Imagick has no Pango; untouched by this work).
+- **Not checked on a phone:** no emulator here. Check Warehouse → Change, Investment → Add new investor (Scan / Upload image, nominee pictures) and the investor Home / Feed tab on the phone.
+- **Needs Bangla review:** `kyc_scan_again` (আবার স্ক্যান), `kyc_upload_image` (ছবি আপলোড), `inv_menu_title` (মেনু), `inv_menu_kyc` (কেওয়াইসি).
+
+Commit status: committed and pushed on `claude/brave-sagan-4pwsuc` (not on `main`; the owner pushes to `main` later).
 
 ## 2026-12-15 — Merge of the unmerged IMS app branches, ready for `main`
 

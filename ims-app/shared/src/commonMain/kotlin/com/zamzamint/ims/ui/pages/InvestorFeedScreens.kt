@@ -97,7 +97,8 @@ fun MyFeedScreen(
     onComment: suspend (InvestorFeedPost, String) -> String?,
     onDeleteComment: suspend (Long, Long) -> String?,
     onSignedOut: () -> Unit,
-    onBack: () -> Unit,
+    /** Null when Feed is opened as a tab of the investor bar (owner 2026-12-15). */
+    onBack: (() -> Unit)?,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
@@ -246,7 +247,7 @@ private fun FeedPostCard(
         }
         if (post.body.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(post.body, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+            Text(com.zamzamint.ims.ui.components.feedText(post.body), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
         }
 
         // Optional external link

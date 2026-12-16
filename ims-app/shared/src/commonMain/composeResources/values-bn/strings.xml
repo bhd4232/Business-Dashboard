@@ -2205,4 +2205,27 @@
     <string name="file_ready">%1$s তৈরি হয়েছে</string>
     <string name="file_ready_share">শেয়ার</string>
     <string name="file_ready_open">খুলুন</string>
+    <!-- Merged from main 2026-12-16 (stock pictures, NID upload, investor menu, e-mail switch, Feed writer). -->
+    <string name="stock_in_count">স্টকে আছে: %1$d</string>
+    <string name="stock_low_count">স্টক কম: %1$d</string>
+    <string name="stock_out">স্টক শেষ</string>
+    <string name="kyc_scan_again">আবার স্ক্যান</string>
+    <string name="kyc_upload_image">ছবি আপলোড</string>
+    <string name="inv_menu_title">মেনু</string>
+    <string name="inv_menu_kyc">কেওয়াইসি</string>
+    <string name="mail_company_label">কোম্পানির মেইল</string>
+    <string name="mail_alerts_toggle">নতুন মেইলের নোটিফিকেশন</string>
+    <string name="mail_alerts_info">এটা চালু থাকলে এই কোম্পানির মেইলবক্সে প্রতিটি নতুন ই-মেইলের জন্য ফোনে নোটিফিকেশন আসবে। একই সুইচ ওয়েবসাইটের Email inbox settings-এও আছে।</string>
+    <string name="mail_switch_info">প্রতিটি কোম্পানির নিজস্ব মেইলবক্স আছে। কোনো কোম্পানির ই-মেইল পড়তে ও লিখতে সেই কোম্পানি বেছে নিন। লোগোটি কোম্পানির লোগো; কোম্পানির লোগো না থাকলে তার ওয়েবসাইটের লোগো।</string>
+    <string name="feed_create_post">পোস্ট তৈরি করুন</string>
+    <string name="feed_posting">পোস্ট হচ্ছে…</string>
+    <string name="feed_title_optional">শিরোনাম (ঐচ্ছিক)</string>
+    <string name="feed_whats_on_mind">আপনি কী ভাবছেন?</string>
+    <string name="feed_emoji">ইমোজি</string>
+    <string name="feed_bold">বোল্ড</string>
+    <string name="feed_italic">ইটালিক</string>
+    <string name="feed_list">বুলেট তালিকা</string>
+    <string name="feed_format_info">শব্দ বেছে নিয়ে B চাপলে বোল্ড, I চাপলে ইটালিক হবে; তালিকা বাটন চাপলে লাইনের শুরুতে বিন্দু বসবে। বিনিয়োগকারীরা অ্যাপে ও ওয়েবসাইটে পোস্টটি একইভাবে দেখবেন।</string>
+    <string name="feed_post_as">যে কোম্পানির নামে পোস্ট</string>
+    <string name="feed_photo_remove">ছবি সরান</string>
 </resources>

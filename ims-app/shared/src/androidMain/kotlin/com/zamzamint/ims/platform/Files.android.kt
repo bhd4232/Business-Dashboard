@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.zamzamint.ims.data.Photo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -138,3 +139,26 @@ actual val PlatformFileSaver: androidx.compose.runtime.saveable.Saver<PlatformFi
         save = { file -> file?.uri?.toString() },
         restore = { saved -> (saved as? String)?.let { PlatformFile(Uri.parse(it)) } },
     )
+
+@Composable
+actual fun rememberImagePicker(onPicture: (PlatformFile) -> Unit): () -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latest by androidx.compose.runtime.rememberUpdatedState(onPicture)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
+        if (picked != null) {
+            scope.launch {
+                val copy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
+                        val file = java.io.File(dir, "upload-${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(picked)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return@runCatching null
+                        androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                    }.getOrNull()
+                }
+                latest(PlatformFile(copy ?: picked))
+            }
+        }
+    }
+    return remember(launcher) { { launcher.launch("image/*") } }
+}

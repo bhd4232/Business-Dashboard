@@ -69,6 +69,32 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->get("/api/v1/app/office/documents/{$company->id}/{$document['id']}/download", $headers)->assertOk();
     }
 
+    public function test_nominee_nid_copies_are_saved_as_nominee_papers_with_the_nominees_name(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $headers = $this->bearer($this->staffOf($company, 'super_admin'));
+
+        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [
+            'name' => 'Karim', 'phone' => '01811000521', 'nid_number' => '5555555555',
+            'nominees' => json_encode([['name' => 'Rahima', 'share_percent' => 100]]),
+            'nominee_nid_files' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.jpg')],
+            'nominee_nid_labels' => ['Rahima — NID front', 'Rahima — NID back'],
+        ], $headers)->assertOk()->json('id');
+
+        $papers = InvestmentDocument::query()->withoutGlobalScopes()->where('documentable_id', $id)->orderBy('id')->get();
+        $this->assertSame([InvestmentDocument::CATEGORY_NOMINEE_NID, InvestmentDocument::CATEGORY_NOMINEE_NID], $papers->pluck('category')->all());
+        $this->assertSame(['Rahima — NID front', 'Rahima — NID back'], $papers->pluck('label')->all());
+
+        // A company investor has no nominees, so no nominee papers either.
+        $companyId = $this->post("/api/v1/app/office/investors/{$company->id}", [
+            'investor_type' => 'company', 'name' => 'Rupali Traders Ltd', 'phone' => '01811000522',
+            'trade_licence_number' => 'trad-9', 'tin_number' => '9999', 'representative_name' => 'Hasan',
+            'representative_designation' => 'Director', 'representative_nid' => '7778889991', 'representative_phone' => '01811000523',
+            'nominee_nid_files' => [UploadedFile::fake()->image('front.jpg')],
+        ], $headers)->assertOk()->json('id');
+        $this->assertSame(0, InvestmentDocument::query()->withoutGlobalScopes()->where('documentable_id', $companyId)->count());
+    }
+
     public function test_the_phone_and_the_nid_may_belong_to_one_investor_only(): void
     {
         $company = $this->imsCompany('Alpha');

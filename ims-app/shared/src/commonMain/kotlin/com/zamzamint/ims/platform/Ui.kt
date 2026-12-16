@@ -26,6 +26,9 @@ expect fun LightStatusIcons()
 /** The app's full-width dialog, keeping what [from] asks (Android also keeps its window flags). */
 expect fun fullWidthDialog(from: DialogProperties): DialogProperties
 
+/** A dialog that covers the whole screen and draws behind the system bars (Android: decorFitsSystemWindows = false). */
+expect fun fullScreenDialog(): DialogProperties
+
 /** Runs [onBack] on the phone's Back (Android); the web app has no Back button, so nothing there yet. */
 @Composable
 expect fun PlatformBackHandler(enabled: Boolean = true, onBack: () -> Unit)
@@ -35,7 +38,7 @@ expect fun PlatformBackHandler(enabled: Boolean = true, onBack: () -> Unit)
  * Android: kept in the app's files so it shows at once next time, even offline (unchanged);
  * web: the browser's own cache keeps it. Null when it cannot be fetched or read.
  */
-expect suspend fun loadLogo(url: String): androidx.compose.ui.graphics.ImageBitmap?
+expect suspend fun loadLogo(url: String, side: Int = 256): androidx.compose.ui.graphics.ImageBitmap?
 
 /** Encodes [text] for a link or a page address, as Android's Uri.encode does (letters, digits and _-!.~'()* stay). */
 fun uriEncode(text: String): String {

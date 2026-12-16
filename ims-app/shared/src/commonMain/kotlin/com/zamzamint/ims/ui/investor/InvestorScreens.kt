@@ -408,6 +408,10 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
             }
             BlackCircle(FinIcons.Plus, stringResource(R.string.request_new), { onOpen(InvestorDest.NewRequest) })
         }
+        Spacer(Modifier.height(16.dp))
+
+        // The menu (owner 2026-12-15): the investor's pages as one grid on Home.
+        HomeMenu(onOpen)
         Spacer(Modifier.height(18.dp))
 
         // The white Transactions sheet.
@@ -429,6 +433,45 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
                 modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).pressable { onOpen(InvestorDest.Statement) }.padding(horizontal = 16.dp, vertical = 12.dp),
             )
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+/** Home's menu (owner 2026-12-15): the pages an investor uses most, four to a row. */
+private val homeMenu = listOf(
+    Triple(InvestorDest.Payouts, R.string.tile_profit_history, FinIcons.Money),
+    Triple(InvestorDest.Documents, R.string.tile_documents, FinIcons.Document),
+    Triple(InvestorDest.Feed, R.string.feed_title, FinIcons.Feed),
+    Triple(InvestorDest.Support, R.string.my_support_title, FinIcons.Chat),
+    Triple(InvestorDest.Statement, R.string.fin_transactions, FinIcons.Receipt),
+    Triple(InvestorDest.Requests, R.string.my_requests_title, FinIcons.Task),
+    Triple(InvestorDest.Agreements, R.string.home_tile_agreements, FinIcons.Briefcase),
+    Triple(InvestorDest.Kyc, R.string.inv_menu_kyc, FinIcons.Shield),
+)
+
+@Composable
+private fun HomeMenu(onOpen: (InvestorDest) -> Unit) {
+    GlassCard(sidePad.fillMaxWidth(), padding = 14.dp, strong = true) {
+        Text(stringResource(R.string.inv_menu_title), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        homeMenu.chunked(4).forEachIndexed { row, cells ->
+            if (row > 0) Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth()) {
+                cells.forEach { (dest, label, icon) ->
+                    Column(
+                        Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).pressable { onOpen(dest) }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        IconDisc(icon, 52.dp, fill = Fin.White)
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            stringResource(label), color = Fin.Text, fontFamily = Urbanist, fontSize = 12.sp, lineHeight = 15.sp,
+                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                repeat(4 - cells.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -929,7 +972,7 @@ fun InvestorStatementScreen(
     val pdfText = statementPdfText()
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            TabHeader(stringResource(R.string.inv_activity), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
+            TabHeader(stringResource(R.string.inv_activity), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) }, onBack = onBack)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

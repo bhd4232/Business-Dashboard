@@ -161,7 +161,8 @@
 - **Projects (ছবির ৩য় "Cards" স্ক্রিন):** ডানে সাদা ছোট pill "New request" (ছবির "Order a card")। প্রজেক্টগুলো glass কার্ডের স্তূপ: সামনেরটায় কোম্পানি, অবস্থা, তারিখ, নাম, কোড (ছবির কার্ড নম্বর / VISA-র জায়গায়); পেছনেরগুলোর শুধু ওপরের লাইন দেখা যায়, চাপলে সামনে আসে (spring animation)। তিনটা গোল সাদা বোতাম Details / Profit / Documents (ছবির Show PIN / Card Details / Freeze Card), কালো pill "Open project" (ছবির Add to Apple Wallet), সাদা pill "Ask about this project" (ছবির Activate Card)।
 - **Activity:** পুরো statement — glass search, chip (সব / টাকা এসেছে / টাকা গেছে), সাদা sheet-এ দিনভিত্তিক সারি।
 - **Settings:** প্রোফাইল glass কার্ড, মেনু কার্ড, সেবা, ভাষা, পাসওয়ার্ড, সাইন আউট।
-- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · Projects · Activity · Settings। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
+- **Home-এর Menu (মালিক, 2026-12-15):** quick-action সারির নিচে glass কার্ডে "মেনু" — চার কলামের grid, প্রতিটা ঘরে সাদা গোল icon আর নিচে নাম: লাভের হিসাব, কাগজপত্র, ফিড, সাপোর্ট, লেনদেন, অনুরোধ, চুক্তি, কেওয়াইসি (`HomeMenu`)।
+- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · **Feed** · Projects · More (মালিক 2026-12-15: Feed মাঝখানে; Activity bar থেকে সরে Menu / Transactions sheet / More থেকে খোলে, back বোতাম সহ)। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
 - **Animation:** কার্ড পাশে সরে, sheet নিচ থেকে fade করে ওঠে, chart-এর দাগ বড় হয় / রেখা আঁকা হয়, স্তূপের কার্ড spring-এ জায়গা বদলায়।
 - **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
 - **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।
@@ -197,3 +198,10 @@
 - Bottom sheet: সাদা, উপরে ৩২dp গোল, নরম ধূসর হাতল (`ImsSheetShape`, `ImsSheetHandle`)। ক্যালেন্ডারও একই সাদা গোল লুকে।
 - **নিয়ম:** screen-এ `androidx.compose.material3.AlertDialog` বা `android.widget.Toast` সরাসরি import করা যাবে না; `import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog` আর `… ImsTextButton as TextButton` ব্যবহার করুন।
 - **কোম্পানির লোগো (`CompanyLogo`)**: কোম্পানি বদলানোর জায়গায় নামের অক্ষরের বদলে কোম্পানির নিজের লোগো, ERP থেকে (Companies → Branding and Contact; না থাকলে storefront-এর লোগো, তাও না থাকলে নামের অক্ষর)। সাদা গোল-কোণা বাক্সে।
+
+## ১৪. Stock কার্ড, E-mail-এর কোম্পানি সুইচ ও Gmail বার, Feed-এর "Create post" (মালিক, 2026-12-15)
+
+- **Stock কার্ড** (মালিকের দেওয়া product-card ছবির মতো): সাদা ২৬dp কার্ড; বাঁয়ে ওয়েবসাইটের ছবি (`RemoteImage`, ২০dp গোল কোণা) — ছবি না থাকলে ছবির জায়গাই থাকে না; ডানে নাম, ওয়েবসাইটের short description-এর এক লাইন, রঙিন stock pill (সবুজ "In stock: 40", হলুদ-কমলা "Low stock: 10", লাল "Out of stock"), নিচে বড় দাম আর গোল বোতাম (move, adjust, open — শেষেরটা কালো গোল, lime icon)।
+- **E-mail**: উপরে Website সুইচের মতো সাদা কোম্পানি কার্ড (লোগো, নাম, মেইলবক্সের ঠিকানা, নরম "Change" pill → লোগোসহ কোম্পানির তালিকা, unread সংখ্যা, শেষে "All companies")। একই কার্ডে নিচে **New-mail alerts** on/off সুইচ (ⓘ-তে ব্যাখ্যা)। পেজের নিচে Gmail-এর মতো সাদা বার: Inbox (লাল unread ব্যাজ) · Sent · মাঝে উঁচু গোল lime **Compose** · Archive · Trash; বেছে নেওয়া ট্যাবের পেছনে নরম lime pill। Staff-এ একই বার: Inbox · Sent · Compose · SMS।
+- **Feed**: নিচে মাঝখানে গোল lime "+" (সাদা বর্ডার, নরম ছায়া)। চাপলে পুরো পেজ "Create post": উপরে ✕ · শিরোনাম · lime "Post" pill; কোম্পানির লোগো ও নাম (চাপলে কোম্পানি বদলানোর sheet) আর Post / News / Link chip; বড় "What's on your mind?" লেখা (ছোট লেখায় বড় অক্ষর, Facebook-এর মতো); ছবির টাইল ✕ সহ; কীবোর্ডের ঠিক উপরে tool সারি — gallery, camera, emoji, bold, italic, list, link, ⓘ। Bold `**…**`, italic `_…_`, তালিকা "• " — লেখার সময় চিহ্ন হালকা ধূসর আর শব্দ সঙ্গে সঙ্গে bold/italic; পড়ার সময় চিহ্ন দেখা যায় না (অ্যাপে `feedText`, ওয়েবসাইটে `FeedPost::bodyHtml()`)।
+

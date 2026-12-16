@@ -153,3 +153,7 @@ actual fun rememberCardScanner(onPicture: (PlatformFile) -> Unit): () -> Unit {
     val picture = rememberUpdatedState(onPicture)
     return rememberCamera { file -> file?.let { picture.value(it) } }
 }
+
+@androidx.compose.runtime.Composable
+actual fun rememberImagePicker(onPicture: (PlatformFile) -> Unit): () -> Unit =
+    rememberGalleryPicker("image/*") { files -> files.firstOrNull()?.let(onPicture) }

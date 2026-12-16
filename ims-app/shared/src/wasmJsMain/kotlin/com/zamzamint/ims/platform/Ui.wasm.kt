@@ -20,6 +20,8 @@ actual fun screenWidthDp(): Dp = with(LocalDensity.current) { LocalWindowInfo.cu
 @Composable
 actual fun LightStatusIcons() {}
 
+actual fun fullScreenDialog(): DialogProperties = DialogProperties(usePlatformDefaultWidth = false)
+
 actual fun fullWidthDialog(from: DialogProperties): DialogProperties = DialogProperties(
     dismissOnBackPress = from.dismissOnBackPress,
     dismissOnClickOutside = from.dismissOnClickOutside,
@@ -40,12 +42,12 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
 
 private val logoClient by lazy { createHttpClient() }
 
-actual suspend fun loadLogo(url: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+actual suspend fun loadLogo(url: String, side: Int): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
     val response = logoClient.get(url)
     if (response.status.value !in 200..299) return@runCatching null
     val bytes = response.bodyAsBytes()
-    // Logos are small; anything over 4 MB is not a logo.
-    if (bytes.size > 4 * 1024 * 1024) null else bytes.toImageBitmap()
+    // Logos and product photos are small; anything over 8 MB is not one.
+    if (bytes.size > 8 * 1024 * 1024) null else bytes.toImageBitmap()
 }.getOrNull()
 
 @OptIn(kotlin.js.ExperimentalWasmJsInterop::class)

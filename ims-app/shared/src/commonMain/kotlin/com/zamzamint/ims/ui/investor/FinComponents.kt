@@ -154,8 +154,13 @@ fun FinFrame(
 
 /** A tab page's header: big title on the left, the bell (red dot when unread) and the avatar on the right. */
 @Composable
-fun TabHeader(title: String, name: String, sample: Boolean, unread: Int, onBell: () -> Unit, onAvatar: () -> Unit) {
+fun TabHeader(title: String, name: String, sample: Boolean, unread: Int, onBell: () -> Unit, onAvatar: () -> Unit, onBack: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A page that left the bottom bar (Activity, owner 2026-12-15) keeps its header, with a way back.
+        if (onBack != null) {
+            RoundGlassButton(FinIcons.Back, stringResource(R.string.back), onBack)
+            Spacer(Modifier.width(12.dp))
+        }
         Text(title, style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
         BellAndAvatar(name, unread, onBell, onAvatar)

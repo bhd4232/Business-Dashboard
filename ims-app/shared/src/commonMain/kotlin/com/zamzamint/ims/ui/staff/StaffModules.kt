@@ -98,6 +98,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.zamzamint.ims.platform.Strings
 import com.zamzamint.ims.platform.format
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.runtime.LaunchedEffect
+import com.zamzamint.ims.ui.pages.MailBarTab
+import com.zamzamint.ims.ui.pages.MailBottomBar
+import com.zamzamint.ims.ui.pages.MailCompanyCard
 
 /*
  * Staff-only versions of the remaining ERP list pages (owner 2026-12-08: Products, Courier,
@@ -432,20 +437,29 @@ fun StaffEmailSmsScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenThread: (EmailThreadRow) -> Unit,
+    onSetNotify: (suspend (companyId: Long, mailboxId: Long, on: Boolean) -> String?)? = null,
 ) {
     var tab by rememberSaveable { mutableStateOf("inbox") } // inbox | sent | sms
     var query by rememberSaveable { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var showCompose by remember { mutableStateOf(false) }
     var latestList by remember { mutableStateOf<EmailThreadList?>(null) }
+    // Company switch with the logo (owner 2026-12-15), the same card as the executive's inbox.
+    var company by rememberSaveable { mutableStateOf<Long?>(null) }
+    var companyPicked by rememberSaveable { mutableStateOf(false) }
+    var notifyError by remember { mutableStateOf<Throwable?>(null) }
+    val scope = rememberCoroutineScope()
+    val setNotify: (MailboxOption, Boolean) -> Unit = { m, on ->
+        notifyError = null
+        scope.launch {
+            runCatching { onSetNotify?.invoke(m.companyId, m.id, on) }
+                .onSuccess { reload++ }
+                .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else notifyError = e }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         StaffPageFrame(session, stringResource(R.string.staff_email_a), stringResource(R.string.staff_email_b), onBack) {
-            ChipRow {
-                StaffChip(stringResource(R.string.email_tab_inbox), tab == "inbox") { tab = "inbox" }
-                StaffChip(stringResource(R.string.email_tab_sent), tab == "sent") { tab = "sent" }
-                StaffChip(stringResource(R.string.email_tab_sms), tab == "sms") { tab = "sms" }
-            }
             if (tab == "sms") {
                 Loadable(load = loadSms, onSignedOut = onSignedOut, reloadKey = reload) { sms ->
                     Column(
@@ -481,12 +495,32 @@ fun StaffEmailSmsScreen(
             } else {
                 SearchRow(query, { query = it }, stringResource(R.string.search_hint))
                 Loadable(load = { loadThreads(tab, query).also { latestList = it } }, onSignedOut = onSignedOut, reloadKey = "$tab|$query|$reload") { data ->
+                    val companyIds = data.mailboxes.map { it.companyId }.distinct()
+                    LaunchedEffect(companyIds) {
+                        if (!companyPicked && company == null && companyIds.isNotEmpty()) company = companyIds.first()
+                    }
+                    val rows = data.items.filter { company == null || it.companyId == company }
+                    val shownBoxes = data.mailboxes.filter { company == null || it.companyId == company }
+                    Column(Modifier.fillMaxSize()) {
+                    if (companyIds.isNotEmpty()) {
+                        // Without a way to change the alerts, the card hides the switch (it only shows changeable mailboxes).
+                        val cardData = if (onSetNotify == null) data.copy(mailboxes = data.mailboxes.map { it.copy(canChangeNotify = false) }) else data
+                        Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                            MailCompanyCard(
+                                data = cardData,
+                                company = company,
+                                notifyError = notifyError,
+                                onCompany = { company = it; companyPicked = true },
+                                onNotify = { boxesToSet, on -> boxesToSet.filter { it.notify != on }.forEach { setNotify(it, on) } },
+                            )
+                        }
+                    }
                     StaffList(
-                        data.items, key = { "${it.companyId}-${it.id}" },
+                        rows, key = { "${it.companyId}-${it.id}" },
                         summary = {
-                            StatBento(stringResource(R.string.stat_unread), data.unreadTotal.toString(), Icons.Outlined.MarkEmailUnread, lime = true, modifier = Modifier.weight(1f))
-                            StatBento(stringResource(R.string.stat_threads), data.items.size.toString(), Icons.Outlined.Inbox, lime = false, modifier = Modifier.weight(1f),
-                                pill = stringResource(R.string.stat_mailboxes) + " " + data.mailboxes.size, pillTint = Tint.Sky)
+                            StatBento(stringResource(R.string.stat_unread), rows.sumOf { it.unreadCount }.toString(), Icons.Outlined.MarkEmailUnread, lime = true, modifier = Modifier.weight(1f))
+                            StatBento(stringResource(R.string.stat_threads), rows.size.toString(), Icons.Outlined.Inbox, lime = false, modifier = Modifier.weight(1f),
+                                pill = stringResource(R.string.stat_mailboxes) + " " + shownBoxes.size, pillTint = Tint.Sky)
                         },
                     ) { row ->
                         StaffRow(
@@ -499,20 +533,30 @@ fun StaffEmailSmsScreen(
                             if (row.unreadCount > 0) StaffPill(row.unreadCount.toString(), Tint.Lime, height = 22.dp)
                         }
                     }
+                    }
                 }
             }
         }
-        if (tab != "sms" && latestList?.canSend == true && latestList?.mailboxes?.isNotEmpty() == true) {
-            InkFab(
-                Icons.Outlined.Add, stringResource(R.string.email_compose), { showCompose = true },
-                Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 18.dp + LocalBarSpace.current),
-            )
-        }
+        // Gmail's bottom bar inside the page (owner 2026-12-15): Inbox · Sent · round Compose · SMS.
+        val composeBoxes = latestList?.mailboxes.orEmpty().filter { company == null || it.companyId == company }
+        MailBottomBar(
+            tabs = listOf(
+                MailBarTab("inbox", stringResource(R.string.email_tab_inbox), Icons.Outlined.Inbox, if (tab == "inbox") latestList?.items.orEmpty().filter { company == null || it.companyId == company }.sumOf { it.unreadCount } else 0),
+                MailBarTab("sent", stringResource(R.string.email_tab_sent), Icons.Outlined.Send),
+                MailBarTab("sms", stringResource(R.string.email_tab_sms), Icons.Outlined.Sms),
+            ),
+            selected = tab,
+            canWrite = latestList?.canSend == true && composeBoxes.isNotEmpty(),
+            onSelect = { tab = it },
+            onCompose = { showCompose = true },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBarSpace.current),
+            underNavBar = LocalBarSpace.current == 0.dp,
+        )
     }
 
     if (showCompose) {
         StaffComposeDialog(
-            mailboxes = latestList?.mailboxes.orEmpty(),
+            mailboxes = latestList?.mailboxes.orEmpty().filter { company == null || it.companyId == company }.ifEmpty { latestList?.mailboxes.orEmpty() },
             onDismiss = { showCompose = false },
             onSend = { companyId, mailboxId, to, subject, body ->
                 onCompose(companyId, mailboxId, to, subject, body)

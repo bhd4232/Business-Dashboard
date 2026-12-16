@@ -48,6 +48,7 @@ import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zamzamint.ims.R
+import kotlinx.coroutines.launch
 import com.zamzamint.ims.data.AgreementList
 import com.zamzamint.ims.data.AgreementRow
 import com.zamzamint.ims.data.AppError
@@ -67,6 +68,7 @@ import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.SoftEmpty
 import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
+import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.Dispatchers
@@ -268,9 +270,21 @@ private fun BirthDateField(value: String, onChange: (String) -> Unit) {
     }
 }
 
-/** One of the three pictures: a small preview once taken, and the button to take (or take again). */
+/**
+ * One of the pictures: a small preview once taken, and the button to take (or take again).
+ * With [onUpload] (owner 2026-12-15) the card has two buttons under it: "Scan" (Google's
+ * scanner) and "Upload image" (a photo already on the phone), so a card can be added by hand too.
+ */
 @Composable
-internal fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, uri: com.zamzamint.ims.platform.PlatformFile?, action: String, busy: Boolean, onTake: () -> Unit) {
+internal fun PictureSlot(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    uri: com.zamzamint.ims.platform.PlatformFile?,
+    action: String,
+    busy: Boolean,
+    onTake: () -> Unit,
+    onUpload: (() -> Unit)? = null,
+) {
     val preview by produceState<ImageBitmap?>(null, uri) { value = uri?.let { it.thumbnail(200) } }
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,8 +299,20 @@ internal fun PictureSlot(title: String, icon: androidx.compose.ui.graphics.vecto
                 Title(title)
                 if (uri != null) StatusPill(stringResource(R.string.kyc_picture_ready), PillTone.Lime, compact = true) else Muted(stringResource(R.string.kyc_picture_missing))
             }
-            TextButton(onClick = onTake, enabled = !busy) {
-                Text(if (uri == null) action else stringResource(R.string.kyc_again), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+            if (onUpload == null) {
+                TextButton(onClick = onTake, enabled = !busy) {
+                    Text(if (uri == null) action else stringResource(R.string.kyc_again), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        if (onUpload != null) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TintPillButton(
+                    if (uri == null) action else stringResource(R.string.kyc_scan_again),
+                    onTake, Modifier.weight(1f), tone = Pastel.Lime, strong = true, enabled = !busy,
+                )
+                TintPillButton(stringResource(R.string.kyc_upload_image), onUpload, Modifier.weight(1f), tone = Pastel.Sky, enabled = !busy)
             }
         }
     }

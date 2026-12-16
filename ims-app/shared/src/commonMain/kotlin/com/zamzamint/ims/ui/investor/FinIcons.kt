@@ -146,6 +146,7 @@ object FinIcons {
         P("M7 8 h10 M7 13 h6"),
     )
     val Feed = build("Feed", P(SQUARE), P("M2.5 9 h19 M8 14 h8 M8 17.5 h5"))
+    val FeedFill = build("FeedFill", P(SQUARE, fill = true, color = Ink), P(SQUARE, color = Ink), P("M2.5 9 h19 M8 14 h8 M8 17.5 h5", color = Color.White))
     val Task = build(
         "Task",
         P(SQUARE),

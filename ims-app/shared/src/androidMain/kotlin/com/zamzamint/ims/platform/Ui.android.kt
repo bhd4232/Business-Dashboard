@@ -30,6 +30,8 @@ actual fun LightStatusIcons() {
     }
 }
 
+actual fun fullScreenDialog(): DialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+
 actual fun fullWidthDialog(from: DialogProperties): DialogProperties = DialogProperties(
     dismissOnBackPress = from.dismissOnBackPress,
     dismissOnClickOutside = from.dismissOnClickOutside,
@@ -48,7 +50,7 @@ private val logoClient by lazy {
         .build()
 }
 
-actual suspend fun loadLogo(url: String): androidx.compose.ui.graphics.ImageBitmap? = kotlinx.coroutines.withContext(IoDispatcher) {
+actual suspend fun loadLogo(url: String, side: Int): androidx.compose.ui.graphics.ImageBitmap? = kotlinx.coroutines.withContext(IoDispatcher) {
     runCatching {
         val file = java.io.File(java.io.File(AndroidPlatform.context.filesDir, "logos"), sha1(url))
         val bytes = if (file.exists() && file.length() > 0) {
@@ -57,23 +59,23 @@ actual suspend fun loadLogo(url: String): androidx.compose.ui.graphics.ImageBitm
             val body = logoClient.newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r ->
                 if (!r.isSuccessful) null else r.body.bytes()
             } ?: return@runCatching null
-            // Logos are small; anything over 4 MB is not a logo.
-            if (body.size > 4 * 1024 * 1024) return@runCatching null
+            // Logos and product photos are small; anything over 8 MB is not one.
+            if (body.size > 8 * 1024 * 1024) return@runCatching null
             file.parentFile?.mkdirs()
             file.writeBytes(body)
             body
         }
-        decodeLogo(bytes)
+        decodeLogo(bytes, side)
     }.getOrNull()
 }
 
-/** Decoded small (about 256 px): a logo is never drawn bigger than a badge. */
-private fun decodeLogo(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+/** Decoded small (about [side] px): a logo is never drawn bigger than a badge, a product photo than a card. */
+private fun decodeLogo(bytes: ByteArray, side: Int): androidx.compose.ui.graphics.ImageBitmap? {
     val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
     android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
-    while (bounds.outWidth / (sample * 2) >= 256 && bounds.outHeight / (sample * 2) >= 256) sample *= 2
+    while (bounds.outWidth / (sample * 2) >= side && bounds.outHeight / (sample * 2) >= side) sample *= 2
     return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
         ?.asImageBitmap()
 }
