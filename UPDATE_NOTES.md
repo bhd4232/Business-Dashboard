@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-16 — IMS app for iPhone served from the ERP at `/zamzam-one/` (Phase 4)
+
+- **Reason:** owner: "হ্যাঁ, Phase 4 শুরু করো" — after the proposal to serve the web app from the ERP like the APK releases. Then: "তাড়াতাড়ি শেষ করো।"
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Changed:**
+  - Server: migration `2026_12_16_100000_create_ims_web_releases_table`, `app/Models/ImsWebRelease.php`, `app/Services/ImsWebReleaseService.php` (zip checks, unpack, gzip copies, live / kept, keeps 5 earlier builds), `app/Http/Controllers/Api/ImsWebReleaseUploadController.php` (`POST /api/ims-web-releases`, token = `AndroidReleaseUploadToken`), `app/Http/Controllers/ImsWebAppController.php` + `routes/ims-web.php` (loaded in `bootstrap/app.php` outside the `web` group), `config/ims.php` `web_app_hosts` (`IMS_WEB_APP_HOSTS`).
+  - Admin: Settings → **iPhone app releases** (`app/Filament/Resources/ImsWebReleases/`, super admin only, "Make live", no delete). Texts in `lang/en.json` + `lang/bn.json`.
+  - CI: `build-ims-web` job in `.github/workflows/deploy.yml` (after `tests`, `webAppProduction -PimsSampleMode=false`, zip, upload with `ERP_APK_UPLOAD_TOKEN`; a failed upload does not fail the run).
+  - Docs: `docs/mobile-app/WEB-IPHONE-PLAN.md` §5b + progress, `docs/mobile-app/CONTEXT.md` decision, `docs/android-app-update.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md`, `CHANGELOG.md`.
+- **Verification:** every new / changed PHP file passes `php -l` on PHP 8.4.28 (built in Docker from the official PHP 8.4 source, with the production extensions); lang files parse; `deploy.yml` parses. The production web build zips to 8.1 MB (under the 12 MB upload limit).
+- **Not run:** `php artisan test` (including the new `tests/Feature/ImsWebAppReleaseTest.php`): Composer cannot download the PHP packages in this session (GitHub zipballs of other repositories are blocked), so there is no `vendor/`. The suite runs in the `tests` job before `main` deploys; run it (or `php artisan test --filter=ImsWebApp`) before merging. Not checked on a real iPhone.
+- **Needs Bangla review:** the new "iPhone app releases" page texts and the web build error messages in `lang/bn.json`.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`).
+
 ## 2026-12-15 (c) — IMS web app for iPhone: browser back like Android (scheduled run)
 
 - **Reason:** the owner's scheduled resume (22:30 Asia/Dhaka) to keep fine-tuning per `docs/mobile-app/WEB-IPHONE-PLAN.md` Phase 3.

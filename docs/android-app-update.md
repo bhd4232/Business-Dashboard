@@ -24,6 +24,7 @@ installed, and pressing **Update** downloads the app and installs it. The APK fi
    newest 5 drafts are kept, older ones are removed. Nothing reaches the phones yet.
 3. **Settings → App releases → Publish** on the build that should go out. Edit "What is new" in plain words. Phones that are behind get
    the notification. Only a version newer than the published one can be published. **Retire** stops the app from offering a version.
+   The same secret also hands the iPhone web app to the ERP (`build-ims-web`, served at `/zamzam-one/`, see `docs/mobile-app/WEB-IPHONE-PLAN.md` §5b).
 4. Without CI (or without the secret) use **Upload APK** on the same page with the file, its version code and name.
 
 A web-only change needs no new app: the app shows the live ERP pages. Publish a new APK only when the native part (`android/`) changed.
