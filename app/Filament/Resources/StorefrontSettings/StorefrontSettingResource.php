@@ -9,6 +9,7 @@ use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\CreateStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
+use App\Filament\Resources\StorefrontSettings\Schemas\LogoColoursAction;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsDesignSections;
 use App\Models\Category;
@@ -400,6 +401,8 @@ class StorefrontSettingResource extends Resource
                     Grid::make(['default' => 1, 'lg' => 2])
                         ->schema([
                             Section::make(__('Brand & Interaction Colors'))
+                                ->key('brand_colours', isInheritable: false)
+                                ->headerActions([LogoColoursAction::make()])
                                 ->infoTip(__('Shared in both modes: actions, active navigation, focus, promotional highlights, and offer surfaces.'))
                                 ->schema([
                                     Select::make('theme_palette_preset')

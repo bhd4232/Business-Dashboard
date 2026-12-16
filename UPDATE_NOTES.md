@@ -4,8 +4,8 @@
 
 - **Reason:** the owner (Bangla) wants the look of offer.zamzamint.com and of every reseller's own store changed completely, following their Figma design ("Home 3"). The design's colours are the global default. A store can change its colour from the dashboard, or let the colour follow its uploaded logo. The reseller dashboard (`/portal`) is not part of this.
 - **Branch:** `claude/lucid-pasteur-vl06f0`.
-- **Files so far:** `docs/storefront-redesign/DESIGN.md`, `ARCHITECTURE.md`, `PLAN.md`, `reference/home-design.jpg`.
-- **Verification:** documentation only so far.
+- **Files so far:** `docs/storefront-redesign/DESIGN.md`, `ARCHITECTURE.md`, `PLAN.md`, `reference/home-design.jpg`. Store colour (PLAN C1–C4): `app/Support/LogoPalette.php`, migration `2026_12_16_100000_add_reseller_colour_mode_to_customers.php`, `app/Models/Customer.php` (modes, 6 ready colours), `app/Filament/Reseller/Pages/MyStore.php` + `resources/views/filament/reseller/colour-swatches.blade.php`, `app/Filament/Resources/StorefrontSettings/Schemas/LogoColoursAction.php` + `StorefrontSettingResource.php` (section key `brand_colours`, not inheritable, so the field names stay the same), 27 en/bn keys.
+- **Verification (colour part):** with PHP 8.4, `LogoPaletteTest` 12, `MyStoreColourTest` 13, `StorefrontLogoColoursActionTest` 6, `--filter=Reseller` 668, TranslationParity / InfoTip / MigrationIdentifierLength / MultiCompanyIsolation all pass. A full run had 8 failures outside these files. 7 of them (backup tests and one Next.js form test) pass when run alone; they collided with another test run going on at the same time. `OrderVariationsTest` (order-card picture) also fails alone; the picture tool seems to be missing in this container. The swatches have not been checked by eye in a browser yet.
 
 Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0` (not on `main`); work continues on the same branch.
 
