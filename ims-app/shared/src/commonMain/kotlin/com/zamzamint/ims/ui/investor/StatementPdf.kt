@@ -6,7 +6,7 @@ import com.zamzamint.ims.*
 
 import androidx.compose.runtime.Composable
 import com.zamzamint.ims.platform.stringResource
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.InvestorHome
 
 /*

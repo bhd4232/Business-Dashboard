@@ -84,6 +84,15 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
+      # The app's texts class must be inside the APK: a class named R compiled but was dropped from
+      # the APK, and the app crashed at start on every phone (CEO-035, 2026-12-16).
+      - name: Check the APK holds the app's texts
+        working-directory: ims-app
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          unzip -p "$apk" 'classes*.dex' | grep -aq 'Lcom/zamzamint/ims/Res$string;' \
+            || { echo "::error::com.zamzamint.ims.Res\$string is missing from $apk: the app would crash at start"; exit 1; }
+
       # The same app for iPhones (web, "Add to Home Screen"): built here so no change can break it unnoticed.
       - name: Build web app
         working-directory: ims-app

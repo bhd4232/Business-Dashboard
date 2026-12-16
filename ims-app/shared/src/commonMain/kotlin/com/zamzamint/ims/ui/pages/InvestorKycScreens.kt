@@ -47,7 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.zamzamint.ims.R
+import com.zamzamint.ims.Res as R
 import kotlinx.coroutines.launch
 import com.zamzamint.ims.data.AgreementList
 import com.zamzamint.ims.data.AgreementRow
