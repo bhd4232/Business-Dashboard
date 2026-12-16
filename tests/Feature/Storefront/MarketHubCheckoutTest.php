@@ -264,18 +264,23 @@ class MarketHubCheckoutTest extends TestCase
 
         $successUrl = $this->post($base.'/checkout', [
             'name' => 'Store Buyer', 'phone' => '01700333444', 'address' => 'Uttara, Dhaka', 'payment_method' => 'cod',
-        ])->assertRedirectContains('/checkout/success/')->headers->get('Location');
+        ])->assertRedirectContains($base.'/checkout/success/')->headers->get('Location');
 
         $order = Order::query()->where('source', Order::SOURCE_STOREFRONT)->latest('id')->firstOrFail();
         $this->assertSame($reseller->getKey(), $order->reseller_customer_id);
 
-        // The signed success URL is the shared storefront.checkout.success route (CheckoutController, unchanged).
+        // The signed success URL stays under /store/{slug}, so the thank-you page is drawn in the reseller's store.
         $this->get($successUrl)
             ->assertOk()
             ->assertViewIs('storefront.themes.market-hub.checkout.success')
             ->assertSee('data-mh-success', false)
+            ->assertSee('data-mh-store="reseller"', false)
+            ->assertSee('Rina Hub Store')
             ->assertSee('Thank you, Store Buyer.')
             ->assertSee($order->order_number);
+
+        // Without a valid signature the store's thank-you page is not shown to strangers.
+        $this->get($base.'/checkout/success/'.$order->getRouteKey())->assertNotFound();
     }
 
     public function test_the_pages_are_translated_to_bangla(): void

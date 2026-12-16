@@ -39,7 +39,7 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - Star ratings show on a card only when the query loaded `reviews_avg_rating` / `reviews_count`.
 
 - Checked inside the new layout, no override needed: pages/about, contact, complaints, offers, login, register, reseller join, reseller contact/about. The contact page hero is wider than 1300 px (optional later override).
-- After an order in a path-based reseller store, `CheckoutController::signedSuccessUrl()` sends the buyer to `/checkout/success/{order}` without the `/store/{slug}` prefix, so the success page shows the company look (true in every theme).
+- After an order in a path-based reseller store, `CheckoutController::signedSuccessUrl()` used to send the buyer to `/checkout/success/{order}` without the `/store/{slug}` prefix; fixed 2026-12-16 with the route `storefront.reseller_store.checkout.success`.
 
 ## Owner decisions (2026-12-16)
 - The redesign covers the Blade storefront (offer.zamzamint.com) **and** every reseller store. It does not cover the reseller dashboard (`/portal`).

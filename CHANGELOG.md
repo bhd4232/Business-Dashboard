@@ -9,6 +9,10 @@
 - **IMS Android app (ZamZam One) — updates itself from GitHub Releases.** The app is shared as an APK (not on the Play Store). A release build now checks the latest GitHub release when it opens; when that release is newer than the installed app it downloads the APK and opens Android's install screen (the first time, Android asks to allow "Install unknown apps" for the app). Nothing happens without internet or when GitHub cannot be reached; the app never crashes over it. Debug builds do not check.
 - `ims-app/release.ps1` builds a signed release APK and publishes it as the next release (2, 3, 4 …) with `gh`. The signing key and passwords are read from `ims-app/release.env`, which is never committed (template: `release.env.example`).
 
+### Fixed
+
+- **A reseller store's thank-you page now stays in the reseller's store.** After an order at `/store/{slug}/checkout`, the buyer used to land on the company's shared `/checkout/success/…` page, with the company's look, name and WhatsApp group card. The page now opens at `/store/{slug}/checkout/success/…` in the reseller's own look. It is still a signed link (a guessed link without a valid signature shows 404). A payment gateway's return still lands on the shared page.
+
 ### Technical Notes
 
 - Market Hub `cart/show`, `checkout/show`, `checkout/success`, `track/show` + `partials/checkout/page-head`, `resources/css/market-hub/checkout.css` (`mh-co-*`). They reuse the default pages' shared includes (`cart-script`, `checkout-alpine-state`, `checkout-script`, the `*-meta-events`). `MarketHubCheckoutTest` reads every input name and id of the default checkout and checks each one is present.
