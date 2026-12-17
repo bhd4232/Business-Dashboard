@@ -290,7 +290,7 @@ class InvestorResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->withSum('investments', 'amount')->with('investments.project:id,project_code,name'))
+        return $table->modifyQueryUsing(fn ($query) => $query->withLifetimeInvested()->with('investments.project:id,project_code,name'))
             // An NID typed with spaces ("1479 939 603") is one search term.
             ->splitSearchTerms(false)
             ->defaultSort('name')
@@ -339,8 +339,10 @@ class InvestorResource extends Resource
                         ->filter()->unique()->values()->all())
                     ->placeholder('-'),
 
-                TextColumn::make('investments_sum_amount')
+                // Group money once, not once per project (Investor::totalInvestedLifetime()).
+                TextColumn::make('lifetime_invested')
                     ->label(__('Lifetime invested'))
+                    ->state(fn (Investor $record): float => $record->totalInvestedLifetime())
                     ->moneyWithoutTrailingZeroes('BDT'),
 
                 TextColumn::make('investment_status')

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+
+- **An investor's "Lifetime invested" counted group money once per project (owner report 2026-12-17).** An investor with ৳10,00,000 in one group (4 projects so far) and ৳5,00,000 in another (2 projects) was shown about ৳50,00,000 instead of ৳15,00,000. Each project of a group keeps a copy of every member's money so the profit can be split per project, and the total added all those copies up. Group money now counts once, as the member's deposit, plus any investment outside a group; money still waiting to be confirmed is not counted. Fixed on the investor's page and the investor list in the dashboard, the investor list and investor page in the IMS app (CEO side), and "Active capital" / "Capital at work" on the partner's referred-investor lists. The investor portal and the investor's own app already counted it right and now read the same figure. Money records, profit sharing and payouts were not affected.
+
+### Technical Notes
+
+- `Investor::totalInvestedLifetime()` now adds non-pending `InvestorGroupMember.amount` plus non-pending investments with no `group_member_id`; new scope `Investor::withLifetimeInvested()` loads it for a list in one query (`lifetime_group_sum`, `lifetime_outside_sum`). Used by `InvestorResource` (column `lifetime_invested`, list card), `OfficeRecordsController::investors()` and `InvestorPortalService::totalInvested()`. New `InvestorPortalService::capitalAtWorkOf(int $investorId)`, used by `MyInvestors` and `ReferredInvestorsRelationManager`. Test: `InvestorPortalGroupViewTest::test_lifetime_invested_counts_group_money_once_on_every_office_page`.
+
 ## [2.171.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

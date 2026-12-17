@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-17 (latest) — Investor "Lifetime invested" counted group money once per project
+
+- **Reason:** the owner saw an investor with ৳10 lakh in Group 1 (4 settled projects) and ৳5 lakh in Group 4 (2 projects) shown as about ৳50–60 lakh invested instead of ৳15 lakh, and asked where the bug is and to fix it everywhere.
+- **Cause:** every project of a group holds a copy of each member's money (an `Investment` with `group_member_id`). `Investor::totalInvestedLifetime()` and the list queries (`withSum('investments', 'amount')`) added up all copies, so group money was counted once per project. The investor portal (`InvestorPortalService::totalInvested()`) already counted it once.
+- **Fix:** one rule for the figure — non-pending group deposits once plus non-pending investments outside a group — in `Investor::totalInvestedLifetime()` and the new scope `withLifetimeInvested()`. Used by the dashboard investor page and list (`InvestorResource`, `list-card`), the app's office investor list and page (`OfficeRecordsController`), and the portal. Partner lists ("Active capital" in `ReferredInvestorsRelationManager`, "Capital at work" in the portal's `MyInvestors`) now use the portal's capital at work (`InvestorPortalService::capitalAtWorkOf()`). The app needs no change: it shows the server's figure.
+- **Not affected:** money records, settlement, profit split and payouts (they work per project and were right).
+- **Verification:** new test `test_lifetime_invested_counts_group_money_once_on_every_office_page` (10 lakh + 5 lakh over 6 project copies = ৳15,00,000 on the model, list query, portal, capital at work and both app endpoints); investor / partner / app / ⓘ / translation tests 540 passed; full suite below.
+
+Commit status: committed on `feature/investor-lifetime-invested-fix`, merged with `origin/main` and pushed to `main` (owner approved 2026-12-17).
+
 ## 2026-12-17 — IMS app: no more loading on every section, fixed-size stock cards, hidden sample buttons, Feed post page
 
 - **Reason:** the owner (Bangla) is finalizing ZamZam One (no Play Store yet; it reaches everyone by self-update and "release দাও"). Mandatory fixes: (1) first and most important, the app loaded before and after every section; it must be light and instant on the users' good phones; (2) Warehouse → Stock product pictures made their cards very tall; (3) hide (not remove) the "Open as CEO / Staff / Investor / Manager" sample buttons, but keep an easy way for agents; (4) a CEO Feed post could not be opened to see its comments and who wrote them; (5) the same on the iPhone web app.

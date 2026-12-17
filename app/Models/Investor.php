@@ -398,9 +398,33 @@ class Investor extends Model
         return filled($this->display_name) ? (string) $this->display_name : (string) $this->name;
     }
 
+    /**
+     * Everything the investor has ever put in. Money in a group counts ONCE,
+     * as the member's deposit: each project of the group holds a copy of it
+     * (an investment with `group_member_id`), and adding those copies up
+     * counted the same money once per project (owner report 2026-12-17).
+     * Money still waiting to be confirmed is not counted. The investor portal
+     * reads the same figure (InvestorPortalService::totalInvested()).
+     */
     public function totalInvestedLifetime(): float
     {
-        return (float) $this->investments()->where('status', '!=', Investment::STATUS_PENDING)->sum('amount');
+        if (array_key_exists('lifetime_group_sum', $this->attributes) && array_key_exists('lifetime_outside_sum', $this->attributes)) {
+            return round((float) $this->attributes['lifetime_group_sum'] + (float) $this->attributes['lifetime_outside_sum'], 2);
+        }
+
+        return round(
+            (float) $this->groupMemberships()->where('status', '!=', InvestorGroupMember::STATUS_PENDING)->sum('amount')
+            + (float) $this->investments()->whereNull('group_member_id')->where('status', '!=', Investment::STATUS_PENDING)->sum('amount'),
+            2,
+        );
+    }
+
+    /** Loads what totalInvestedLifetime() needs for a whole list in one query. */
+    public function scopeWithLifetimeInvested(Builder $query): Builder
+    {
+        return $query
+            ->withSum(['groupMemberships as lifetime_group_sum' => fn (Builder $members): Builder => $members->where('status', '!=', InvestorGroupMember::STATUS_PENDING)], 'amount')
+            ->withSum(['investments as lifetime_outside_sum' => fn (Builder $investments): Builder => $investments->whereNull('group_member_id')->where('status', '!=', Investment::STATUS_PENDING)], 'amount');
     }
 
     public function totalProfitReceivedLifetime(): float
