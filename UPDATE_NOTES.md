@@ -1,10 +1,21 @@
 # Update Notes
 
+## 2026-12-17 — Audit of the online payment change (owner asked for a strict money audit)
+
+Found and fixed in this branch before it reached `main`:
+- The first version announced every `OrderPayment` without a staff user. That included bookkeeping rows that bring in no new money: a reseller's deposit or earnings used for an order (`applyDeposit()`, placed from the reseller portal) and imports. The observer is removed. Alerts now come only from the two places where online money is entered (`OnlinePaymentAlertService`).
+- The alert was sent inside the database transaction. A later failure could roll the order back after the staff had already been told the money was in, and the push calls held the payment row's lock. It is now sent after commit.
+- A full online payment is a Final row; the online row's note skips an empty transaction ID. Alert text is bilingual.
+- Orders paid online before this fix have the money only in `paid_amount`, and any later payment change drops it (checked: ৳650 order, ৳110 online, ৳90 cash added → due ৳560 instead of ৳450). New command `orders:record-online-payments` lists them, and with `--apply` adds the missing row only when the gap is exactly the online amount. Everything else is listed "to check by hand" and left as it is.
+- Tests: `OnlinePaymentNotificationTest` (10): history row and due, full payment, twice placed = once recorded, one alert with amount and due, no alert for staff-typed or reseller-balance rows, none after a rollback, reseller online advance once, SMS paid/due, backfill dry run / apply / rerun, backfill leaves mismatches alone.
+- Found, not changed (owner to decide): the Storefront Payments "Verify" button for a manual Send Money payment only marks the payment verified. Nothing is entered in the order's Payments History, so the order's due and the courier's collection amount stay at the full total.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-16 — Online payment alert; paid / due in the customer SMS
 
 Owner (Bangla): a Next.js website order with an advance or a gateway payment gave the staff no notification that the money arrived; and the customer's SMS showed the grand total instead of the due after the advance (the invoice was right).
 - Found: `placePaidCheckout()` only set `orders.paid_amount` (no `order_payments` row), so the order's Payments History was empty and nothing fired. It now creates an `OrderPayment` (advance, method other, note with gateway, transaction and `[payment #id]`).
-- New `OrderPaymentNotificationObserver`: a payment with no signed-in staff user (`received_by` null) alerts the company (`order.payment_received`, permission `notifications.orders`) with amount, order and what is still due.
+- Alert: `OnlinePaymentAlertService` (`order.payment_received`, permission `notifications.orders`), called from `placePaidCheckout()` and `ResellerOwnCourierService::recordOnlinePayment()`, sent with `DB::afterCommit()`.
 - SMS: the placed message already sent the due correctly (checked: total 650, paid 110, due 540). The suggested "confirmed" text used only `:total`, which is what the customer saw. New placeholder `:paid`; suggested texts for placed, confirmed and shipping now carry paid / due. Saved wording is not rewritten: the owner adds `:due` in Integrations → SMS templates.
 - Tests: `OnlinePaymentNotificationTest` (3).
 - Commit status: on the feature branch, not on `main` yet.

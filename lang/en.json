@@ -2364,6 +2364,8 @@
     "A product no SKU or mapping finds is created inactive with stock 0 and cost price 0, so no order is skipped. Set the cost price in the product afterwards.": "A product no SKU or mapping finds is created inactive with stock 0 and cost price 0, so no order is skipped. Set the cost price in the product afterwards.",
     "Customer Address": "Customer Address",
     "Company name": "Company name",
+    "Payment received online": "Payment received online",
+    "Tk :amount received online for order :order:customer. Still due: Tk :due.": "Tk :amount received online for order :order:customer. Still due: Tk :due.",
     "Amount already paid (advance)": "Amount already paid (advance)",
     "Amount still due": "Amount still due",
     "Courier tracking ID (empty until a parcel is booked)": "Courier tracking ID (empty until a parcel is booked)",
