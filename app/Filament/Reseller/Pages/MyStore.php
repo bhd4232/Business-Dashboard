@@ -13,6 +13,8 @@ use App\Services\ResellerDomainDnsChecker;
 use App\Services\ResellerSubdomainProbe;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
+use App\Support\Lang;
+use App\Support\LogoPalette;
 use App\Support\QrCodeSvg;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
@@ -23,15 +25,22 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Js;
 use Illuminate\Validation\Rules\Unique;
+use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
 /**
  * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 6): the store's
@@ -55,6 +64,14 @@ class MyStore extends Page
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    /**
+     * The colours found in the logo, shown as swatches under "Match my logo". Only the server sets it.
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $logoPalette = [];
 
     public function getTitle(): string
     {
@@ -84,7 +101,7 @@ class MyStore extends Page
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
             'reseller_banner_image' => $reseller->reseller_banner_image,
             'reseller_welcome_text' => $reseller->reseller_welcome_text,
-            'reseller_brand_color' => $reseller->reseller_brand_color,
+            ...$this->storeColourState($reseller),
             'reseller_about' => $reseller->reseller_about,
             'reseller_whatsapp' => $reseller->reseller_whatsapp,
             'reseller_phone' => $reseller->reseller_phone,
@@ -227,9 +244,7 @@ class MyStore extends Page
                             ->maxLength(300)
                             ->infoTip(__('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."')),
 
-                        ColorPicker::make('reseller_brand_color')
-                            ->label(__('Your colour'))
-                            ->infoTip(__('Leave it empty to keep the standard colour.')),
+                        ...$this->storeColourFields(),
                     ]),
 
                 Section::make(__('Footer'))
@@ -302,6 +317,7 @@ class MyStore extends Page
     {
         $data = $this->form->getState();
         $reseller = $this->reseller();
+        $colour = $this->storeColourToSave($data, $reseller);
 
         $customDomain = $this->company()?->reseller_custom_domains_enabled
             ? Company::normalizeDomain($data['reseller_custom_domain'] ?? null)
@@ -327,7 +343,7 @@ class MyStore extends Page
             'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
-            'reseller_brand_color' => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
+            ...$colour,
             'reseller_about' => $this->clean($data['reseller_about'] ?? null),
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
             'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
@@ -342,6 +358,291 @@ class MyStore extends Page
             ->title(__('Your store settings have been saved.'))
             ->success()
             ->send();
+
+        if ($colour['reseller_color_mode'] === Customer::RESELLER_COLOR_LOGO && $colour['reseller_brand_color'] === null) {
+            $this->warnNoLogoColours(filled($this->savedLogoPath($data)));
+        }
+
+        $this->logoPalette = $colour['reseller_logo_palette'] ?? [];
+        $this->data['reseller_logo_swatch'] = $this->swatchFor($colour['reseller_brand_color'], $this->logoPalette);
+    }
+
+    /**
+     * "Store colour" (storefront redesign, DESIGN.md §5.3): theme colour, one of the ready colours, an own colour,
+     * or a colour taken from the logo. Whatever is chosen, the colour the store uses is saved in
+     * reseller_brand_color, which is all the storefront reads.
+     *
+     * @return array<int, mixed>
+     */
+    protected function storeColourFields(): array
+    {
+        $mode = fn (Get $get): string => (string) ($get('reseller_color_mode') ?: Customer::RESELLER_COLOR_THEME);
+
+        return [
+            ToggleButtons::make('reseller_color_mode')
+                ->label(__('Store colour'))
+                ->options(Lang::map(Customer::RESELLER_COLOR_MODES))
+                ->icons([
+                    Customer::RESELLER_COLOR_THEME => Heroicon::OutlinedSwatch,
+                    Customer::RESELLER_COLOR_PRESET => Heroicon::OutlinedSquares2x2,
+                    Customer::RESELLER_COLOR_CUSTOM => Heroicon::OutlinedPaintBrush,
+                    Customer::RESELLER_COLOR_LOGO => Heroicon::OutlinedPhoto,
+                ])
+                ->inline()
+                ->default(Customer::RESELLER_COLOR_THEME)
+                ->live()
+                ->in(array_keys(Customer::RESELLER_COLOR_MODES))
+                ->afterStateUpdated(function (Set $set, ?string $state): void {
+                    // Theme colour means no own colour at all.
+                    if ($state === Customer::RESELLER_COLOR_THEME) {
+                        $set('reseller_brand_color', null);
+                    }
+
+                    if ($state === Customer::RESELLER_COLOR_LOGO && $this->logoPalette === []) {
+                        $this->detectLogoColours();
+                    }
+                })
+                ->infoTip(__('Theme colour keeps the standard colour of the store. Ready colour: tap one of our colours. Own colour: pick any colour. Match my logo: we take the colours from your logo.')),
+
+            ViewField::make('reseller_color_preset')
+                ->label(__('Ready colours'))
+                ->view('filament.reseller.colour-swatches')
+                ->viewData([
+                    'swatches' => collect(Customer::RESELLER_COLOR_PRESETS)
+                        ->map(fn (array $preset): array => ['label' => __($preset['label']), 'hex' => $preset['hex']])
+                        ->all(),
+                ])
+                ->visible(fn (Get $get): bool => $mode($get) === Customer::RESELLER_COLOR_PRESET)
+                ->required(fn (Get $get): bool => $mode($get) === Customer::RESELLER_COLOR_PRESET)
+                ->in(array_keys(Customer::RESELLER_COLOR_PRESETS))
+                ->validationMessages(['required' => __('Tap one of the colours.')])
+                ->infoTip(__('Each of these colours is checked so that white text on it stays easy to read.')),
+
+            ColorPicker::make('reseller_brand_color')
+                ->label(__('Your colour'))
+                ->visible(fn (Get $get): bool => $mode($get) === Customer::RESELLER_COLOR_CUSTOM)
+                // Kept while hidden: a colour filled in without choosing a mode (an older form) still counts as own colour.
+                ->dehydratedWhenHidden()
+                ->infoTip(__('Leave it empty to keep the standard colour.')),
+
+            ViewField::make('reseller_logo_swatch')
+                ->label(__('Colours from your logo'))
+                ->view('filament.reseller.colour-swatches')
+                ->viewData(fn (): array => [
+                    'swatches' => collect($this->logoPalette)
+                        ->mapWithKeys(fn (string $hex): array => [$hex => ['label' => $hex, 'hex' => $hex]])
+                        ->all(),
+                    'emptyText' => __('No colours found yet. Save your logo in the Logo section, or press Detect again.'),
+                ])
+                ->visible(fn (Get $get): bool => $mode($get) === Customer::RESELLER_COLOR_LOGO)
+                ->infoTip(__('We take these colours from your logo (the light-mode logo first). Tap the one you like; it is made a little darker if white text on it would be hard to read.')),
+
+            Actions::make([
+                Action::make('detectLogoColours')
+                    ->label(__('Detect again'))
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->color('gray')
+                    ->action(fn () => $this->detectLogoColours(notify: true)),
+            ])->visible(fn (Get $get): bool => $mode($get) === Customer::RESELLER_COLOR_LOGO),
+        ];
+    }
+
+    /**
+     * The colour fields as the form opens. A store saved before modes existed has no mode: a colour then means
+     * "own colour", none means "theme colour".
+     *
+     * @return array<string, mixed>
+     */
+    protected function storeColourState(Customer $reseller): array
+    {
+        $this->logoPalette = $this->cleanPalette($reseller->reseller_logo_palette);
+        $mode = $reseller->resellerColorMode();
+        $colour = ResellerStoreSetup::color($reseller->reseller_brand_color);
+
+        return [
+            'reseller_color_mode' => $mode,
+            'reseller_brand_color' => $colour,
+            'reseller_color_preset' => $mode === Customer::RESELLER_COLOR_PRESET ? $this->presetFor($colour) : null,
+            'reseller_logo_swatch' => $mode === Customer::RESELLER_COLOR_LOGO ? $this->swatchFor($colour, $this->logoPalette) : null,
+        ];
+    }
+
+    /**
+     * What save() writes for the store colour.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{reseller_color_mode: string, reseller_brand_color: ?string, reseller_logo_palette: ?array<int, string>}
+     */
+    protected function storeColourToSave(array $data, Customer $reseller): array
+    {
+        $mode = (string) ($data['reseller_color_mode'] ?? '');
+        $mode = array_key_exists($mode, Customer::RESELLER_COLOR_MODES) ? $mode : Customer::RESELLER_COLOR_THEME;
+        $palette = $this->cleanPalette($reseller->reseller_logo_palette);
+        $logoPath = $this->savedLogoPath($data);
+
+        // A palette belongs to the logo it was taken from.
+        if ($logoPath !== (filled($reseller->reseller_logo) ? $reseller->reseller_logo : $reseller->reseller_logo_dark)) {
+            $palette = [];
+        }
+
+        $colour = match ($mode) {
+            Customer::RESELLER_COLOR_PRESET => Customer::RESELLER_COLOR_PRESETS[$data['reseller_color_preset'] ?? '']['hex'] ?? null,
+            Customer::RESELLER_COLOR_CUSTOM => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
+            Customer::RESELLER_COLOR_LOGO => null,
+            // Theme colour clears the picker as soon as it is chosen, so a colour still here was filled in
+            // without choosing a mode: keep it as the reseller's own colour.
+            default => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
+        };
+
+        if ($mode === Customer::RESELLER_COLOR_THEME && $colour !== null) {
+            $mode = Customer::RESELLER_COLOR_CUSTOM;
+        }
+
+        if ($mode === Customer::RESELLER_COLOR_LOGO) {
+            $palette = LogoPalette::forPublicFile($logoPath, $this->company());
+            $chosen = LogoPalette::normalise($data['reseller_logo_swatch'] ?? null);
+            $colour = $chosen !== null && in_array($chosen, $palette, true) ? LogoPalette::readable($chosen) : LogoPalette::best($palette);
+        }
+
+        return [
+            'reseller_color_mode' => $mode,
+            'reseller_brand_color' => $colour,
+            'reseller_logo_palette' => $palette === [] ? null : $palette,
+        ];
+    }
+
+    /**
+     * Reads the colours of the logo in the form (just uploaded or already saved) and shows them as swatches,
+     * with the strongest one chosen. A palette of the saved logo is kept on the reseller at once; the store
+     * colour itself only changes on Save.
+     */
+    public function detectLogoColours(bool $notify = false): void
+    {
+        $reseller = $this->reseller();
+        [$palette, $hasLogo, $savedPath] = $this->paletteOfFormLogo();
+
+        $this->logoPalette = $palette;
+        $this->data['reseller_logo_swatch'] = $palette[0] ?? null;
+
+        if ($palette !== [] && $savedPath !== null && $savedPath === (filled($reseller->reseller_logo) ? $reseller->reseller_logo : $reseller->reseller_logo_dark)) {
+            $reseller->forceFill(['reseller_logo_palette' => $palette])->save();
+        }
+
+        if ($palette === []) {
+            $this->warnNoLogoColours($hasLogo);
+
+            return;
+        }
+
+        if ($notify) {
+            Notification::make()
+                ->title(count($palette) === 1
+                    ? __('We found one colour in your logo. Press Save to use it.')
+                    : __('We found :count colours in your logo. Tap one, then press Save.', ['count' => count($palette)]))
+                ->success()
+                ->send();
+        }
+    }
+
+    /**
+     * The colours of the light-mode logo in the form, else of the dark-mode one.
+     *
+     * @return array{0: list<string>, 1: bool, 2: ?string} the palette, whether there is a logo at all, the stored path read (null for a new upload)
+     */
+    protected function paletteOfFormLogo(): array
+    {
+        try {
+            $state = $this->form->getRawState();
+        } catch (Throwable) {
+            $state = $this->data ?? [];
+        }
+
+        $hasLogo = false;
+
+        foreach (['reseller_logo', 'reseller_logo_dark'] as $field) {
+            foreach (Arr::wrap($state[$field] ?? null) as $file) {
+                if (is_string($file) && str_starts_with($file, 'livewire-file:')) {
+                    $file = TemporaryUploadedFile::unserializeFromLivewireRequest($file);
+                }
+
+                if ($file instanceof TemporaryUploadedFile) {
+                    $hasLogo = true;
+
+                    try {
+                        $palette = LogoPalette::fromBinary((string) $file->get());
+                    } catch (Throwable) {
+                        $palette = [];
+                    }
+
+                    return [$palette, true, null];
+                }
+
+                if (is_string($file) && filled($file)) {
+                    return [LogoPalette::forPublicFile($file, $this->company()), true, $file];
+                }
+            }
+        }
+
+        return [[], $hasLogo, null];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function savedLogoPath(array $data): ?string
+    {
+        return $this->uploadedPath($data['reseller_logo'] ?? null) ?? $this->uploadedPath($data['reseller_logo_dark'] ?? null);
+    }
+
+    protected function warnNoLogoColours(bool $hasLogo): void
+    {
+        Notification::make()
+            ->title($hasLogo
+                ? __('We could not find clear colours in your logo, so your store keeps the theme colour for now.')
+                : __('Upload your logo in the Logo section first, then press Save. Until then your store keeps the theme colour.'))
+            ->warning()
+            ->send();
+    }
+
+    /** @return list<string> */
+    protected function cleanPalette(mixed $palette): array
+    {
+        return collect(is_array($palette) ? $palette : [])
+            ->map(fn (mixed $hex): ?string => is_string($hex) ? LogoPalette::normalise($hex) : null)
+            ->filter()
+            ->unique()
+            ->take(5)
+            ->values()
+            ->all();
+    }
+
+    protected function presetFor(?string $colour): ?string
+    {
+        foreach (Customer::RESELLER_COLOR_PRESETS as $key => $preset) {
+            if ($preset['hex'] === $colour) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The logo swatch a saved colour came from (the swatch itself, or the one it was darkened from).
+     *
+     * @param  list<string>  $palette
+     */
+    protected function swatchFor(?string $colour, array $palette): ?string
+    {
+        if ($colour === null) {
+            return null;
+        }
+
+        foreach ($palette as $hex) {
+            if ($hex === $colour || LogoPalette::readable($hex) === $colour) {
+                return $hex;
+            }
+        }
+
+        return null;
     }
 
     /**

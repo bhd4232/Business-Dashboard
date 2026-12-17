@@ -135,6 +135,24 @@ class StorefrontSetting extends Model
     ];
 
     public const THEME_PALETTE_PRESETS = [
+        // Market Hub (docs/storefront-redesign/DESIGN.md §2 and §5.1): the colours of the owner's reference design,
+        // the global default of the Market Hub theme.
+        'market_hub' => [
+            'label' => 'Market Hub',
+            'theme_color' => '#4B3EC4',
+            'theme_secondary_color' => '#222127',
+            'theme_accent_color' => '#F1352B',
+            'theme_background_color' => '#FFFFFF',
+            'theme_surface_color' => '#FFFFFF',
+            'theme_text_color' => '#111111',
+            'theme_muted_text_color' => '#666666',
+            'theme_border_color' => '#E5E7EB',
+            'theme_dark_background_color' => '#0F1117',
+            'theme_dark_surface_color' => '#1C1F2A',
+            'theme_dark_text_color' => '#F3F4F8',
+            'theme_dark_muted_text_color' => '#A1A5B3',
+            'theme_dark_border_color' => '#2A2E3B',
+        ],
         // Colours from the ERP Frontend Design System handoff
         // (design_handoff_storefront_themes/README.md, Theme 1).
         'marketplace_pro' => [
@@ -1156,7 +1174,7 @@ class StorefrontSetting extends Model
 
     public function normalizedThemeColor(): string
     {
-        return $this->normalizedColor('theme_color', '#0F766E');
+        return $this->paletteColor('theme_color', '#0F766E');
     }
 
     public function themeForegroundColor(): string
@@ -1229,11 +1247,72 @@ class StorefrontSetting extends Model
         return collect(self::APPEARANCE_PRESETS[$preset] ?? [])->except('label')->all();
     }
 
+    /**
+     * A theme whose own palette preset is the default when the company has not chosen colours of its own
+     * (owner request 2026-12-16: the Market Hub design's colours are the global default).
+     */
+    public const THEME_DEFAULT_PALETTES = [
+        StorefrontThemeRegistry::MARKET_HUB => 'market_hub',
+    ];
+
+    /** The palette columns' database defaults: a palette still holding all of these was never chosen by anyone. */
+    protected const UNSET_PALETTE_COLORS = [
+        'theme_color' => '#0F766E',
+        'theme_secondary_color' => '#0F172A',
+        'theme_accent_color' => '#F59E0B',
+        'theme_background_color' => '#FFFFFF',
+        'theme_surface_color' => '#FFFFFF',
+        'theme_text_color' => '#111827',
+        'theme_muted_text_color' => '#6B7280',
+        'theme_border_color' => '#E5E7EB',
+        'theme_dark_background_color' => '#030712',
+        'theme_dark_surface_color' => '#111827',
+        'theme_dark_text_color' => '#F3F4F6',
+        'theme_dark_muted_text_color' => '#9CA3AF',
+        'theme_dark_border_color' => '#374151',
+    ];
+
+    /**
+     * The theme's own palette preset key when the active theme has one and this store has not set its own colours
+     * (preset "custom" and every colour still the column default); null otherwise. A store that picked a preset or
+     * changed any colour keeps exactly what it chose.
+     */
+    public function themeDefaultPalettePreset(): ?string
+    {
+        $preset = self::THEME_DEFAULT_PALETTES[$this->storefrontTheme()] ?? null;
+
+        if ($preset === null || ! in_array($this->theme_palette_preset, [null, '', 'custom'], true)) {
+            return null;
+        }
+
+        foreach (self::UNSET_PALETTE_COLORS as $attribute => $default) {
+            $value = $this->getAttribute($attribute);
+
+            if (filled($value) && strtoupper((string) $value) !== $default) {
+                return null;
+            }
+        }
+
+        return $preset;
+    }
+
+    /** A palette colour: the theme's default preset colour while the store has none of its own, else the column. */
+    protected function paletteColor(string $attribute, string $fallback): string
+    {
+        $preset = $this->themeDefaultPalettePreset();
+
+        if ($preset !== null && isset(self::THEME_PALETTE_PRESETS[$preset][$attribute])) {
+            return strtoupper(self::THEME_PALETTE_PRESETS[$preset][$attribute]);
+        }
+
+        return $this->normalizedColor($attribute, $fallback);
+    }
+
     public function themePalette(): array
     {
         $primary = $this->normalizedThemeColor();
-        $secondary = $this->normalizedColor('theme_secondary_color', '#0F172A');
-        $accent = $this->normalizedColor('theme_accent_color', '#F59E0B');
+        $secondary = $this->paletteColor('theme_secondary_color', '#0F172A');
+        $accent = $this->paletteColor('theme_accent_color', '#F59E0B');
 
         return [
             'primary' => $primary,
@@ -1245,16 +1324,16 @@ class StorefrontSetting extends Model
             'secondary_deep' => self::relativeLuminance($secondary) > 0.179 ? '#0F172A' : $secondary,
             'accent' => $accent,
             'accent_contrast' => $this->contrastColor($accent),
-            'background' => $this->normalizedColor('theme_background_color', '#FFFFFF'),
-            'surface' => $this->normalizedColor('theme_surface_color', '#FFFFFF'),
-            'text' => $this->normalizedColor('theme_text_color', '#111827'),
-            'muted_text' => $this->normalizedColor('theme_muted_text_color', '#6B7280'),
-            'border' => $this->normalizedColor('theme_border_color', '#E5E7EB'),
-            'dark_background' => $this->normalizedColor('theme_dark_background_color', '#030712'),
-            'dark_surface' => $this->normalizedColor('theme_dark_surface_color', '#111827'),
-            'dark_text' => $this->normalizedColor('theme_dark_text_color', '#F3F4F6'),
-            'dark_muted_text' => $this->normalizedColor('theme_dark_muted_text_color', '#9CA3AF'),
-            'dark_border' => $this->normalizedColor('theme_dark_border_color', '#374151'),
+            'background' => $this->paletteColor('theme_background_color', '#FFFFFF'),
+            'surface' => $this->paletteColor('theme_surface_color', '#FFFFFF'),
+            'text' => $this->paletteColor('theme_text_color', '#111827'),
+            'muted_text' => $this->paletteColor('theme_muted_text_color', '#6B7280'),
+            'border' => $this->paletteColor('theme_border_color', '#E5E7EB'),
+            'dark_background' => $this->paletteColor('theme_dark_background_color', '#030712'),
+            'dark_surface' => $this->paletteColor('theme_dark_surface_color', '#111827'),
+            'dark_text' => $this->paletteColor('theme_dark_text_color', '#F3F4F6'),
+            'dark_muted_text' => $this->paletteColor('theme_dark_muted_text_color', '#9CA3AF'),
+            'dark_border' => $this->paletteColor('theme_dark_border_color', '#374151'),
         ];
     }
 

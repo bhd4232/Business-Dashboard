@@ -14,6 +14,44 @@
 - `ims-app.yml` also builds an unsigned release APK, so release-only failures show in CI. `ims-app.yml`, `docker-image.yml` and `mysql-migrations.yml` ignore the release tags (`tags-ignore`).
 - `ims-app/app`: direct `androidx.fragment:fragment-ktx:1.8.9` (`libs.androidx.fragment.ktx`).
 
+## [2.169.0] - 2026-12-16
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **New storefront theme "Market Hub" (Blade storefront and every reseller store), part 1.** It follows the owner's new design: a coloured announcement bar, a header with search plus a category select and a hotline, popular-category circles, a large dark hero card with promo cards, tabbed product rows, a call-to-action band, a trust row and a new footer. Its default colours (indigo `#4B3EC4`, dark `#222127`, sale red `#F1352B`) are the design's own. A store that sets its own palette, or a reseller with their own colour, keeps that colour. It is chosen in Storefront Settings → Theme. The product, cart and checkout pages follow in the next parts.
+- **Market Hub home page (offer.zamzamint.com).** In order: popular categories, a hero and promo cards from the hero slides, a "Best weekly deals" panel from the first homepage carousel (one large card, and a red countdown only while the store's Offer Countdown is running), popular-search chips, a wide banner (slide 6), a best-seller row with category tabs (second carousel), "Suggested today" tabs (the remaining carousels), a featured product band (the last carousel) and new arrivals. A section with no data is hidden. The Offer Countdown settings now also show when the theme is Market Hub.
+- **Market Hub product list, product page and the reseller store's front page.** A reseller store's first page is now a proper storefront built from the store's own data:
+  - a hero from the reseller's banner and welcome text (or the store name with a few product photos when there is no banner);
+  - the store's categories as circles;
+  - a deals panel of the products sold below the regular price;
+  - a "Best picks" row with category tabs, then all products with sort and pagination.
+
+  The product list has a new title area, category chips, a 2–5 column grid and page-number pagination, and the sort labels are now translated. The product page has a gallery, a price box (sale price in red, old price struck through, wholesale table, minimum order), Add to cart / Buy now / WhatsApp buttons, trust items, the same tabs as before and a "You may also like" row. Star ratings show only from approved reviews.
+- **Market Hub cart, checkout, order success and track pages.** The cart has a sticky summary card and, on phones, a bottom bar with the subtotal. The checkout has four numbered cards (contact, address, payment, note), payment methods as selectable cards, a sticky order summary and a Cart → Checkout → Done step row. The success page has a green confirmation panel. The track page has a step timeline that runs across on desktop and down on phones. Every field, payment rule, advance notice and Meta pixel event is the same as before; only the look changed.
+- **Store colour from the logo (reseller store and Blade storefront).** On Portal → My Store a reseller now chooses how the store is coloured: **Theme colour** (the standard colour), **Ready colour** (six colours that are checked for readable white text), **Own colour** (the colour picker), or **Match my logo**. With Match my logo, the system reads the colours of the uploaded logo, shows them as swatches and uses the chosen one. A colour that is too light is made a little darker so that white text stays readable. In Storefront Settings, the "Brand & Interaction Colors" section has a new **Use colours from logo** button: it fills the primary, secondary and accent colours from the company logo, and nothing is kept until Save is pressed. On the reseller dashboard, choosing Theme colour now counts as having chosen a colour for the store's "look" step.
+
+### Fixed
+
+- **A reseller store's thank-you page now stays in the reseller's store.** After an order at `/store/{slug}/checkout`, the buyer used to land on the company's shared `/checkout/success/…` page, with the company's look, name and WhatsApp group card. The page now opens at `/store/{slug}/checkout/success/…` in the reseller's own look. It is still a signed link (a guessed link without a valid signature shows 404). A payment gateway's return still lands on the shared page.
+
+### Technical Notes
+
+- Market Hub `products/index` (reseller front page when a reseller store is on page 1 with no category, search or filter; catalog otherwise) and `products/show`, partials `catalog/{store-home,listing,toolbar,product-grid,pagination}`, `resources/css/market-hub/catalog.css`. Only under Market Hub, `ProductIndexController` adds the approved-review avg/count and `storeCategoryIds` (the reseller store's categories), and `ProductShowController` adds review avg/count on the product and its related products (related limit 10 instead of 4). Test `MarketHubCatalogTest`.
+- Market Hub `cart/show`, `checkout/show`, `checkout/success`, `track/show` + `partials/checkout/page-head`, `resources/css/market-hub/checkout.css` (`mh-co-*`). They reuse the default pages' shared includes (`cart-script`, `checkout-alpine-state`, `checkout-script`, the `*-meta-events`). `MarketHubCheckoutTest` reads every input name and id of the default checkout and checks each one is present.
+- Market Hub home: `themes/market-hub/home.blade.php` + `partials/home/{deals,popular-searches,tab-grid,featured-band}`, `resources/css/market-hub/home.css` (`mh-home-*`). `HomeController`: the cached home listing gains `product_count`. Only under Market Hub, the home and carousel products also get `reviews_avg_rating` / `reviews_count` (approved reviews). `.mh-card-media` keeps a square box for tall photos (`min-height: 0; overflow: hidden`). Test `MarketHubHomeTest`.
+- Market Hub: `StorefrontThemeRegistry::MARKET_HUB` (layout `storefront.themes.market-hub.layout`, directory `market-hub`, banner spec 1600×850 / 900×600), palette preset `market_hub` plus `StorefrontSetting::THEME_DEFAULT_PALETTES`: a Market Hub store whose colours are still the defaults gets the design colours. CSS `resources/css/storefront-market-hub.css` (tokens on `body[data-storefront-theme='market_hub']`, components `mh-*` in `@layer components`), imported in `app.css`. Partials: header, mobile-nav, footer, reseller-footer, product-card, section-heading, category-circles, product-rail (Alpine tabs), hero, hero-card. The announcement uses `marketplace_utility_bar_*` and shows on the company store only. Test `MarketHubThemeTest`.
+- `App\Support\LogoPalette` (GD; SVG through Imagick, or by reading its hex colours): drops transparent, near-white, near-black and grey pixels, buckets the colours, merges close ones and darkens the chosen one until white text reaches 4.5:1. Migration `2026_12_16_100000_add_reseller_colour_mode_to_customers` adds `customers.reseller_color_mode` and `customers.reseller_logo_palette` (json). The colour the store uses is still `customers.reseller_brand_color`, so the storefront layout is unchanged. A row with a colour and no mode counts as Own colour. New `Schemas/LogoColoursAction` on the Storefront Settings form.
+- Storefront redesign (owner request 2026-12-16): plan documents in `docs/storefront-redesign/` (`DESIGN.md` look, colours and the data source of every section; `ARCHITECTURE.md` theme and colour-mechanism layout; `PLAN.md` steps and progress) and the owner's reference design `reference/home-design.jpg`. No code changed yet.
+## [2.168.1] - 2026-12-16
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
+
 ## [2.168.0] - 2026-12-16
 
 **Release type:** Minor Feature Update

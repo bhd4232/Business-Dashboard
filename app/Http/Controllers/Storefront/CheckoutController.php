@@ -18,6 +18,7 @@ use App\Services\StorefrontDeliveryService;
 use App\Services\StorefrontMetaTrackingService;
 use App\Services\StorefrontPaymentService;
 use App\Support\StorefrontThemeRegistry;
+use App\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -186,8 +187,31 @@ class CheckoutController extends Controller
         ]);
     }
 
+    /** /store/{resellerSlug}/checkout/success/{order}: read by name, so the leading reseller slug is not taken for the order. */
+    public function resellerSuccess(Request $request): View
+    {
+        $value = $request->route('order');
+        $order = $value instanceof Order ? $value : (new Order)->resolveRouteBinding($value);
+
+        abort_unless($order instanceof Order, 404);
+
+        return $this->success($request, $order);
+    }
+
     protected function signedSuccessUrl(Order $order): string
     {
+        // Inside a path-based reseller store (/store/{slug}) the thank-you page keeps the store's address, so it is
+        // drawn in the reseller's look. On the reseller's own subdomain or domain the host already names the store.
+        $resellerSlug = StorefrontUrl::currentResellerSlug();
+
+        if ($resellerSlug && ! StorefrontUrl::onResellerHost() && request()?->route('resellerSlug')) {
+            return URL::temporarySignedRoute(
+                'storefront.reseller_store.checkout.success',
+                now()->addDay(),
+                ['resellerSlug' => $resellerSlug, 'order' => $order->getRouteKey()],
+            );
+        }
+
         return URL::temporarySignedRoute(
             'storefront.checkout.success',
             now()->addDay(),
