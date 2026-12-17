@@ -3,17 +3,14 @@
 namespace App\Filament\Resources\ProjectSettlements\Pages;
 
 use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
-use App\Filament\Resources\InvestmentProjects\ProfitReportForm;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
-use App\Models\ProjectSettlement;
-use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Illuminate\Support\Facades\DB;
 
 class ViewProjectSettlement extends ViewRecord
 {
@@ -32,55 +29,41 @@ class ViewProjectSettlement extends ViewRecord
                 ->openUrlInNewTab(),
 
             Action::make('confirm')
-                ->label(__('Confirm Settlement'))
+                ->label(__('Show to the investors'))
                 ->button()
                 ->extraAttributes(['data-header-pinned' => true])
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === 'draft' && $canSettle())
-                ->modalHeading(__('Confirm the settlement of :project', ['project' => (string) $this->record->project?->name]))
-                ->modalDescription(__('Check and correct the figures of the profit share report. Profit and every investor\'s share are worked out for you. Confirming saves the report, works the settlement out again from it and locks the figures. Payouts can then be marked paid; only a void (before any payout is paid) can undo it.'))
-                ->modalWidth('3xl')
-                ->modalSubmitActionLabel(__('Confirm Settlement'))
-                ->fillForm(fn (): array => ProfitReportForm::fill($this->record->project))
-                ->schema(fn (): array => ProfitReportForm::components($this->record->project))
-                ->action(function (array $data, Action $action): void {
-                    abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
-
-                    try {
-                        $settlement = DB::transaction(function () use ($data): ProjectSettlement {
-                            ProfitReportForm::save($this->record->project, $data);
-
-                            return app(ProjectProfitShareService::class)->confirmDraftFromReport($this->record, (int) auth()->id());
-                        });
-                    } catch (\RuntimeException $exception) {
-                        Notification::make()->danger()->title($exception->getMessage())->send();
-                        $action->halt();
-
-                        return;
-                    }
-
-                    Notification::make()->success()->title(__('Settlement confirmed'))->send();
-                    $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));
+                ->requiresConfirmation()
+                ->modalDescription(__('Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account from the project page.'))
+                ->action(function (): void {
+                    app(SettlementService::class)->confirmSettlement($this->record, (int) auth()->id());
+                    Notification::make()->success()->title(__('The investors can see their profit now'))->send();
+                    $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $this->record]));
                 }),
 
-            Action::make('void')
-                ->label(__('Void Settlement'))
-                ->icon('heroicon-o-x-circle')
-                ->color('danger')
+            ActionGroup::make([Action::make('void')
+                ->label(__('Redo this account'))
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('gray')
                 ->visible(fn (): bool => $this->record->status !== 'paid_out' && ! $this->record->hasPaidPayouts() && (auth()->user()?->hasPermission('ims.settlement.void') ?? false))
                 ->schema([
                     // IMS v2 (PRD FR-48): Super Admin only, a reason of 10 letters or more.
-                    Textarea::make('reason')->label(__('Void reason'))->rows(2)->required()->minLength(10),
+                    Textarea::make('reason')->label(__('Why are you redoing it?'))->rows(2)->required()->minLength(10),
                 ])
                 ->requiresConfirmation()
-                ->modalDescription(__('This deletes the settlement and its payout schedule and re-opens the project as "closed" so it can be settled again. Only possible while no payout has been paid.'))
+                ->modalDescription(__('The figures of this account are set aside and the project goes back to waiting for its account, so it can be made again. You can bring the earlier account back from the project page. Not possible once anyone has been paid. Write why you are redoing it.'))
                 ->action(function (array $data): void {
                     $projectId = $this->record->project_id;
                     app(SettlementService::class)->voidSettlement($this->record, (string) $data['reason'], (int) auth()->id());
-                    Notification::make()->success()->title(__('Settlement voided'))->body(__('The project is re-openable for a fresh settlement.'))->send();
+                    Notification::make()->success()->title(__('Ready to redo'))->body(__('The project is ready for a new account. You can also bring the earlier one back from the project page.'))->send();
                     $this->redirect(InvestmentProjectResource::getUrl('view', ['record' => $projectId]));
-                }),
+                })])
+                ->label(__('More'))
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->color('gray')
+                ->iconButton(),
         ];
     }
 }

@@ -10,6 +10,40 @@
 
 Commit status: committed on `feature/investor-lifetime-invested-fix`, merged with `origin/main` and pushed to `main` (owner approved 2026-12-17).
 
+## 2026-12-17 — Settlement account form, keep-profit and bring-back go to main (merge)
+
+- **Reason:** the owner said (Bangla) to push all finished work of this session to main, except the invoice / report layout demos (which exist only as pictures and are not in the repository).
+- **What goes to main:** the three 2026-12-15 pieces below — keep the profit in the group, bring a deleted settlement back with plainer button words, and the one account form in two steps (gross, then net profit; show to the investors; change until someone is paid). The earlier nominee / company-investor / bank-import work was already on main.
+- **Conflict with main, resolved by hand (both sides kept):** another session had changed the same settlement files on 2026-12-13 (Confirm Settlement opens the profit share report: `ProfitReportForm`, `ProjectProfitShareService::confirmDraftFromReport()`, used by the app's settle pages). `ProjectProfitShareService` keeps both sets of methods. On the settlement page, the **Show to the investors** button of the owner's later decision (2026-12-15: the account is made and changed on the project page, Confirm only shows it) is kept; `ProfitReportForm` and `confirmDraftFromReport()` stay (the old Profit-share-report / Share-profit buttons and the app still use them). `lang/en.json`, `lang/bn.json` and the notes were merged key by key.
+- **Needs the owner's eye:** the two ways to settle now exist side by side; if the settlement page should again open the report form on Confirm, tell me.
+- **Deploy:** no new migration in these three pieces. Needs Bangla review: the keys listed in the entries below.
+Commit status: merge committed on `claude/beautiful-wright-8nw87u`, then pushed to `main` (owner's go-ahead in the conversation).
+
+## 2026-12-15 (evening) — One account form in two steps
+
+Owner: settlement was too complicated. Wanted two forms: gross profit (up to arrival in Bangladesh) and net profit (after Bangladesh expenses), the net shared among investors; answers: one button with two steps, check first then show to investors, a mistake is fixed by opening the same form again (before anyone is paid).
+Done: `calculateAccount` wizard on the project page (live preview of gross, net, share, rate per lakh and each investor's profit), `publishAccount`, `ProjectProfitShareService::calculate()` (replaces an unpaid account, keeps it published if it was), `SettlementService::discardUnpaid()`; settlement page "Confirm" is now "Show to the investors"; old report/share buttons hidden. The calculation itself (`ProfitShareReportService`) is unchanged.
+Verification: `ProfitShareReportTest` (new draft → publish → change → paid-locks test) and the info-tip / translation filters.
+Needs Bangla review: about 20 new keys.
+Commit status: committed on `claude/beautiful-wright-8nw87u`; merged into `main` on 2026-12-17 (see the entry above).
+
+## 2026-12-15 (later) — Bring a voided settlement back; plain words on the settlement buttons
+
+Owner: the Confirm and Void buttons were not understood; a test settlement was confirmed then voided and is gone; wants it restorable; asked whether past settlements can be added.
+Done: void record keeps `project_id`, `settled_on`, `basis`, loss fields; `SettlementService::lastVoided()` / `restoreVoided()`; **Bring the deleted account back** on the project view; settlement page buttons renamed in plain words, Void became "Redo this account" inside a small ⋯ menu (no word "void" on screen). Past settlements: already possible from the group's **Prepare pending settlements** (needs the project's profit share report).
+Verification: `KeepProfitInGroupTest` (4), settlement / translation / info-tip filters (195 passed).
+Needs Bangla review: 12 new keys (the button and modal texts). No migration.
+Commit status: committed on `claude/beautiful-wright-8nw87u`; merged into `main` on 2026-12-17 (see the entry above).
+
+## 2026-12-15 — Keep the profit in the group
+
+Owner: an investor who does not withdraw the cycle's profit keeps it in the group; it joins their capital and goes into the next project, growing each cycle. Decisions: the cycle timing stays as it is (no waiting for settlement); default stays "withdraw", an investor or staff chooses **Keep Profit in the Group** (full or partial) on the payout.
+Done: two new elections, `CycleElectionService::recordKeep()` (member found from the project's snapshot row; the next project's copy grows at once if it already started), kept amount off the payout voucher / notice, `InvestorGroupMember::keptProfit()` counted in `CapitalCalculator::forMember()` (so `snapshotMembers()` carries it), portal request and admin form options.
+Verification: `KeepProfitInGroupTest` (3).
+Needs Bangla review: 5 new keys ("Keep Profit in the Group (Full)" …). No migration.
+Commit status: committed on `claude/beautiful-wright-8nw87u`; merged into `main` on 2026-12-17 (see the entry above).
+
+
 ## 2026-12-17 — IMS app: no more loading on every section, fixed-size stock cards, hidden sample buttons, Feed post page
 
 - **Reason:** the owner (Bangla) is finalizing ZamZam One (no Play Store yet; it reaches everyone by self-update and "release দাও"). Mandatory fixes: (1) first and most important, the app loaded before and after every section; it must be light and instant on the users' good phones; (2) Warehouse → Stock product pictures made their cards very tall; (3) hide (not remove) the "Open as CEO / Staff / Investor / Manager" sample buttons, but keep an easy way for agents; (4) a CEO Feed post could not be opened to see its comments and who wrote them; (5) the same on the iPhone web app.

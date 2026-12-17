@@ -375,7 +375,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'ims.kyc.review' => 'IMS: Approve or Reject KYC',
         'ims.investments.confirm' => 'IMS: Confirm Money Received (make an investment active)',
         'ims.proposals.approve' => 'IMS: Approve or Dismiss Profit Proposals',
-        'ims.settlement.void' => 'IMS: Void a Settlement',
+        'ims.settlement.void' => 'IMS: Redo a Settlement',
         'ims.capital_returns.manage' => 'IMS: Return Capital and Void Returns',
         'ims.updates.manage' => 'IMS: Project Updates, Milestones and Reports',
         'ims.feed.write' => 'IMS: Post to the Feed',

@@ -22,7 +22,15 @@ class InvestorCycleElection extends Model
         'withdraw' => 'Withdraw',
         'reinvest' => 'Reinvest (Full)',
         'partial_reinvest' => 'Partial Reinvest',
+        'keep' => 'Keep Profit in the Group (Full)',
+        'partial_keep' => 'Keep Profit in the Group (Partial)',
     ];
+
+    /**
+     * The profit (all or part) stays in the investor's own group: it is added to
+     * the member's capital and goes into the next projects with it (owner, 2026-12-15).
+     */
+    public const KEEP_ELECTIONS = ['keep', 'partial_keep'];
 
     protected $fillable = ['company_id', 'settlement_payout_id', 'election', 'reinvest_amount', 'next_project_id', 'next_group_id', 'reinvestment_id', 'reinvestment_member_id', 'recorded_by'];
 
@@ -39,7 +47,7 @@ class InvestorCycleElection extends Model
                 throw ValidationException::withMessages(['next_project_id' => 'A next project or an open group is required to reinvest.']);
             }
 
-            if ($election->election === 'partial_reinvest' && (float) $election->reinvest_amount <= 0) {
+            if (in_array($election->election, ['partial_reinvest', 'partial_keep'], true) && (float) $election->reinvest_amount <= 0) {
                 throw ValidationException::withMessages(['reinvest_amount' => 'Enter how much of the payout is being reinvested.']);
             }
         });
