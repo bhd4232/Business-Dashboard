@@ -28,11 +28,16 @@ class DeployMigrate extends Command
      */
     protected $signature = 'deploy:migrate {--path= : Migration path to run instead of database/migrations}';
 
+    /** 1 GB: what the manual run on the server needed to finish. */
+    public const MEMORY_LIMIT_BYTES = 1024 * 1024 * 1024;
+
     protected $description = 'Runs pending migrations as part of a deploy; reports failures to super admins instead of failing the deploy.';
 
     public function handle(DeploymentErrorReporter $reporter, DatabaseBackupService $backups): int
     {
         $path = filled($this->option('path')) ? (string) $this->option('path') : null;
+
+        $this->raiseMemoryLimit();
 
         $this->backupBeforeMigrating($backups, $path);
 
@@ -59,6 +64,24 @@ class DeployMigrate extends Command
         // broken" notification above, rather than the whole site going down
         // because one migration failed.
         return self::SUCCESS;
+    }
+
+    /**
+     * The post-deployment command runs with the CLI's own memory limit, which on the server was 128 MB: the run of
+     * 2026-12-12 died there ("Allowed memory size exhausted") before it could finish or report anything, and the
+     * deploy stayed half-done; run by hand with 1 GB it got through. A higher limit set on the server is kept.
+     */
+    protected function raiseMemoryLimit(): void
+    {
+        $current = ini_get('memory_limit');
+
+        if ($current === false || $current === '-1') {
+            return;
+        }
+
+        if (ini_parse_quantity($current) < self::MEMORY_LIMIT_BYTES) {
+            ini_set('memory_limit', (string) self::MEMORY_LIMIT_BYTES);
+        }
     }
 
     /**

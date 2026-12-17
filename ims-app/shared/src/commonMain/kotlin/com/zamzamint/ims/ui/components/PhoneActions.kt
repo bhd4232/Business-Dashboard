@@ -1,0 +1,33 @@
+package com.zamzamint.ims.ui.components
+
+import com.zamzamint.ims.platform.*
+
+import com.zamzamint.ims.*
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.zamzamint.ims.platform.stringResource
+import androidx.compose.ui.unit.dp
+import com.zamzamint.ims.Res as R
+
+/**
+ * One-tap Call and WhatsApp next to a phone number (CEO-026). Call opens the phone's dialler
+ * with the number filled in (nothing is dialled without the user); WhatsApp opens a chat.
+ * Bangladeshi numbers (01…) get the 880 country code for WhatsApp.
+ */
+@Composable
+fun PhoneActions(phone: String?, modifier: Modifier = Modifier) {
+    val number = phone?.filter { it.isDigit() || it == '+' }?.takeIf { it.length >= 6 } ?: return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlassIconButton(CeoIcons.Call, stringResource(R.string.call), { com.zamzamint.ims.platform.dialNumber(number) }, 40.dp)
+        GlassIconButton(CeoIcons.Chat, stringResource(R.string.whatsapp), {
+            val digits = number.trimStart('+').let { if (it.startsWith("01")) "88$it" else it }
+            com.zamzamint.ims.platform.openUrl("https://wa.me/$digits")
+        }, 40.dp)
+    }
+}

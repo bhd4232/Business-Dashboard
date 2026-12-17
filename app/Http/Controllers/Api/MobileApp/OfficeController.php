@@ -18,6 +18,7 @@ use App\Services\ImsOfficeCompanies;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The office side of the IMS Android app (docs/mobile-app/ARCHITECTURE.md
@@ -38,27 +39,51 @@ class OfficeController extends Controller
     /** O1 CEO home: the four tiles (including live O20 Warehouse and O21 Website status) and the to-do count. */
     public function home(Request $request): JsonResponse
     {
-        [$rows, $totals, $currency] = $this->read($request);
-        $todo = $this->todo($rows);
-        [$inStock, $inTransit] = $this->warehouseStatus($request);
+        $build = function () use ($request): array {
+            [$rows, $totals, $currency] = $this->read($request);
+            $todo = $this->todo($rows);
+            [$inStock, $inTransit] = $this->warehouseStatus($request);
 
-        return response()->json([
-            'ok' => true,
-            'currency' => $currency,
-            'investment_pool' => $this->money($totals[$currency]['capital_at_work'] ?? 0),
-            'office_pending' => array_sum(array_column($todo, 'count')),
-            'todo' => $todo,
-            // The same lines, company by company, for the Approvals company tabs (owner 2026-12-10).
-            'todo_by_company' => $this->todoByCompany($rows),
-            'warehouse_in_stock' => $inStock,
-            'warehouse_in_transit' => $inTransit,
-            'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
-            // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
-            ...$this->health($request, $todo),
-            'companies' => count($rows),
-            'company_options' => $this->companyOptions($request),
-            'selected_company' => $this->selectedCompanyId($request),
-        ]);
+            return [
+                'ok' => true,
+                'currency' => $currency,
+                'investment_pool' => $this->money($totals[$currency]['capital_at_work'] ?? 0),
+                'office_pending' => array_sum(array_column($todo, 'count')),
+                'todo' => $todo,
+                // The same lines, company by company, for the Approvals company tabs (owner 2026-12-10).
+                'todo_by_company' => $this->todoByCompany($rows),
+                'warehouse_in_stock' => $inStock,
+                'warehouse_in_transit' => $inTransit,
+                'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
+                // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
+                ...$this->health($request, $todo),
+                'companies' => count($rows),
+                'company_options' => $this->companyOptions($request),
+                'selected_company' => $this->selectedCompanyId($request),
+            ];
+        };
+
+        $ttl = app()->runningUnitTests()
+            ? (int) config('ims.mobile_home_cache_seconds_in_tests', 0)
+            : (int) config('ims.mobile_home_cache_seconds', 20);
+
+        if ($ttl > 0 && ! $request->boolean('fresh')) {
+            /** @var User $user */
+            $user = $request->attributes->get('mobile_app_user');
+            $openIds = $this->openCompanies($request)->modelKeys();
+            sort($openIds);
+            $cacheKey = sprintf(
+                'mobile_app:office_home:u%d:c%s:o%s:l%s',
+                (int) $user->getKey(),
+                (string) ($this->selectedCompanyId($request) ?? 'all'),
+                implode(',', $openIds),
+                app()->getLocale(),
+            );
+
+            return response()->json(Cache::remember($cacheKey, now()->addSeconds($ttl), $build));
+        }
+
+        return response()->json($build());
     }
 
     /**
@@ -301,8 +326,7 @@ class OfficeController extends Controller
             'ok' => true,
             'items' => $user->notifications()->latest()->limit(100)->get()->map(fn ($notification): array => [
                 'id' => (string) $notification->getKey(),
-                'title' => (string) ($notification->data['title'] ?? ''),
-                'body' => (string) ($notification->data['body'] ?? ''),
+                ...$this->notificationText($notification->data),
                 'read' => $notification->read_at !== null,
                 'created_at' => $notification->created_at?->toIso8601String(),
                 // Which app page a tap opens (approvals, warehouse, proposals, courier); null = none (CEO-008).
@@ -310,6 +334,46 @@ class OfficeController extends Controller
                 'company_id' => isset($notification->data['viewData']['company_id']) ? (int) $notification->data['viewData']['company_id'] : null,
             ])->values()->all(),
         ]);
+    }
+
+    /** Marks one of this person's notifications read (a tap on the phone, CEO-030). */
+    public function readNotification(Request $request, string $notification): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $user->notifications()->whereKey($notification)->firstOrFail()->markAsRead();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Marks all of this person's notifications read ("Mark all read" on the phone, CEO-030). */
+    public function readAllNotifications(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * The title and body the phone shows. A server alert for the tech team (a failed deploy or
+     * backup step, DeploymentErrorAlert) gets a plain title instead of its technical source
+     * (CEO-030); the source stays in the body so the tech team can still find it on the website.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{title: string, body: string}
+     */
+    protected function notificationText(array $data): array
+    {
+        if (($data['kind'] ?? null) === 'deployment-error') {
+            return [
+                'title' => __('Server alert for the tech team'),
+                'body' => __('A background server task had a problem (:task). Business data is not affected by this alert. The full log is on the website under Deploy Error Logs.', ['task' => (string) ($data['source'] ?? '')]),
+            ];
+        }
+
+        return ['title' => (string) ($data['title'] ?? ''), 'body' => (string) ($data['body'] ?? '')];
     }
 
     /** C11 Company picker: every company this person may open, for the chips on the top of the pages. */

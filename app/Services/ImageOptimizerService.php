@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -43,14 +44,16 @@ class ImageOptimizerService
      *                     saveUploadedFile() null-on-missing-file contract)
      */
     public function optimizeAndStore(
-        TemporaryUploadedFile $file,
+        UploadedFile $file,
         string $directory,
         string $disk = 'public',
         int $maxWidth = self::MAX_WIDTH_STANDARD,
         int $quality = 82,
     ): ?string {
+        // A Livewire temporary upload (Filament) or a plain request upload (the
+        // app's API, e.g. the Trade letterhead): both are read the same way.
         try {
-            if (! $file->exists()) {
+            if ($file instanceof TemporaryUploadedFile ? ! $file->exists() : ! is_file((string) $file->getRealPath())) {
                 return null;
             }
         } catch (\Throwable) {
@@ -113,7 +116,7 @@ class ImageOptimizerService
         return (string) $image->toWebp($quality);
     }
 
-    protected function isAnimated(TemporaryUploadedFile $file): bool
+    protected function isAnimated(UploadedFile $file): bool
     {
         $mime = $file->getMimeType();
 
@@ -137,7 +140,7 @@ class ImageOptimizerService
      * it, never from the uploaded file's name: a file named "logo.php" must
      * not be stored under a name the web server would run as a script.
      */
-    protected function randomFilename(TemporaryUploadedFile $file): string
+    protected function randomFilename(UploadedFile $file): string
     {
         $extension = match ($file->getMimeType()) {
             'image/svg+xml' => 'svg',

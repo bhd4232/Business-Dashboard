@@ -195,6 +195,17 @@ class NoorImportSettingsTest extends TestCase
         $this->assertFalse((bool) $this->setting()->guest_reviews_enabled);
     }
 
+    public function test_sold_out_products_stay_on_the_site_as_on_request_like_the_old_website(): void
+    {
+        $this->import(dryRun: false);
+        $this->assertTrue((bool) $this->setting()->stock_out_on_request);
+
+        $this->setting()->forceFill(['stock_out_on_request' => false])->save();
+        $this->import(dryRun: false);
+
+        $this->assertFalse((bool) $this->setting()->stock_out_on_request, 'staff who turned it off are not overruled');
+    }
+
     public function test_an_old_false_leaves_the_switch_off(): void
     {
         $path = $this->export(function (array &$document): void {

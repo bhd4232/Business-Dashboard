@@ -47,6 +47,11 @@ class MobileAppOfficeGroupsTest extends TestCase
             ->assertJsonPath('items.0.current_project.sequence', 1)
             ->assertJsonCount(1, 'items.0.timeline');
         $this->assertArrayNotHasKey('notes', $list->json('items.0'));
+        // CEO-029: the timeline bar carries the project's money, the same as the current project.
+        $invested = number_format($group->projects()->first()->totalInvested(), 2, '.', '');
+        $this->assertSame($invested, $list->json('items.0.timeline.0.invested'));
+        $this->assertSame($invested, $list->json('items.0.current_project.invested'));
+        $this->assertNotSame('0.00', $invested);
 
         $this->getJson("/api/v1/app/office/groups/{$company->id}/{$group->id}", $headers)->assertOk()
             ->assertJsonPath('notes', 'Office only')

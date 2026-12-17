@@ -60,12 +60,19 @@ class MobileAppWarehouseJourneyTest extends TestCase
             ->assertJsonPath('flow.2.key', Purchase::STATUS_CHINA_AIRPORT_SHIPPED)
             ->assertJsonPath('flow.3.key', Purchase::STATUS_DHAKA_AIRPORT_ARRIVED)
             ->assertJsonPath('flow.4.key', Purchase::STATUS_CUSTOMS_CLEARED)
-            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'lc_copy', 'tt_copy'])
+            ->assertJsonPath('flow.0.papers', ['pi', 'payment', 'bank_letter', 'lc_copy', 'tt_copy'])
+            ->assertJsonPath('flow.1.papers', ['pi', 'bank_letter', 'lc_copy', 'tt_copy', 'factory_documents'])
             ->assertJsonPath('flow.3.papers', ['pl']);
         $id = (int) $created->json('id');
         $advance = fn (string $status) => $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/advance", ['status' => $status], $h);
 
-        $advance(Purchase::STATUS_FACTORY_PICKUP)->assertOk();
+        $advance(Purchase::STATUS_FACTORY_PICKUP)->assertOk()->assertJsonPath('needs_bank_copy', true);
+        // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
+        $advance(Purchase::STATUS_CHINA_AIRPORT_SHIPPED)->assertStatus(422);
+        $this->post("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/attachments", [
+            'file' => UploadedFile::fake()->createWithContent('swift.pdf', $this->bankPdf('SWIFT pacs.008 Creditor Name: NINGBO CO.')),
+            'kind' => 'tt_copy',
+        ], $h)->assertCreated()->assertJsonPath('needs_bank_copy', false);
         // The sea step is not on an air import's path.
         $advance(Purchase::STATUS_CHINA_PORT_SHIPPED)->assertStatus(422);
 
@@ -203,7 +210,8 @@ class MobileAppWarehouseJourneyTest extends TestCase
             ->assertJsonPath('payment_route', 'tt')
             ->assertJsonPath('payment_method_summary', '100% TT in advance');
 
-        $tt = UploadedFile::fake()->createWithContent('swift.pdf', '%PDF-1.4 swift');
+        $ttBytes = $this->bankPdf('Alliance Message Management SWIFTNet pacs.008 UETR d0471c5a Creditor Name: NINGBO CO.');
+        $tt = UploadedFile::fake()->createWithContent('swift.pdf', $ttBytes);
         $this->post("{$base}/attachments", ['file' => $tt, 'kind' => 'tt_copy'], $this->bearer($this->tokenFor($viewer)))->assertStatus(403);
         $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->create('a.txt', 1, 'text/plain'), 'kind' => 'tt_copy'], $h)->assertStatus(422);
         $this->post("{$base}/attachments", ['file' => $tt, 'kind' => 'wrong'], $h)->assertStatus(422);
@@ -212,12 +220,12 @@ class MobileAppWarehouseJourneyTest extends TestCase
             ->assertJsonPath('attachments.0.filename', 'swift.pdf');
         $paperId = (int) $res->json('attachments.0.id');
 
-        $this->assertSame('%PDF-1.4 swift', $this->get("{$base}/attachments/{$paperId}", $h)->assertOk()->getContent());
+        $this->assertSame($ttBytes, $this->get("{$base}/attachments/{$paperId}", $h)->assertOk()->getContent());
         $this->getJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$purchase->id}/attachments/{$paperId}", $this->bearer($this->tokenFor($stranger)))->assertStatus(404);
 
         // An LC file and the bank's LC copy: the LC file moves to "LC opened", the route reads LC.
         $lc = app(CompanyContext::class)->within($company, fn () => LcFile::query()->create(['company_id' => $company->id, 'purchase_id' => $purchase->id, 'stage' => 'pi_received', 'doc_status' => 'awaiting_docs']));
-        $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.jpg', 'JPEGDATA'), 'kind' => 'lc_copy', 'label' => 'LC from NCC'], $h)
+        $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', $this->bankPdf('MT700 Form of Documentary Credit IRREVOCABLE Beneficiary: Ningbo Co.')), 'kind' => 'lc_copy', 'label' => 'LC from NCC'], $h)
             ->assertCreated()
             ->assertJsonPath('payment_route', 'lc')
             ->assertJsonCount(2, 'attachments');
@@ -259,6 +267,12 @@ class MobileAppWarehouseJourneyTest extends TestCase
     }
 
     // ------------------------------------------------------------------ Fixtures
+
+    /** A small PDF with real text on it, like the bank's papers. */
+    private function bankPdf(string $text): string
+    {
+        return \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>'.e($text).'</p>')->output();
+    }
 
     /** @return array{0: Supplier, 1: Product, 2: Warehouse} */
     private function basics(Company $company): array

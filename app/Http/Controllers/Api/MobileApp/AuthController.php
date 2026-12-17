@@ -160,7 +160,12 @@ class AuthController extends Controller
         [, $plain] = MobileAppToken::issue($user, $data['device_name'] ?? null, $request->ip());
         $this->audit->record('mobile_app.signed_in', $user, null, ['side' => MobileAppToken::SIDE_OFFICE, 'device' => $data['device_name'] ?? null]);
 
-        return response()->json(['ok' => true, 'token' => $plain, 'user' => $this->officePayload($user)]);
+        return response()->json([
+            'ok' => true,
+            'token' => $plain,
+            'device_token' => $this->gate->issueDeviceToken(LoginGate::SURFACE_ADMIN, null, $user),
+            'user' => $this->officePayload($user),
+        ]);
     }
 
     /** @param  array<string, mixed>  $data */
@@ -182,7 +187,13 @@ class AuthController extends Controller
         app(CompanyContext::class)->within($match['company'], fn () => $this->accounts->recordLogin($account, $request->ip(), 'mobile_app'));
         [, $plain] = MobileAppToken::issue($account, $data['device_name'] ?? null, $request->ip());
 
-        return response()->json(['ok' => true, 'token' => $plain, 'user' => $this->investorPayload($account)]);
+        return response()->json([
+            'ok' => true,
+            'token' => $plain,
+            // Sent back as X-Device-Token: this phone is then a known device (company null, as attemptCentralLogin judges it).
+            'device_token' => $this->gate->issueDeviceToken(LoginGate::SURFACE_INVESTOR, null, $account),
+            'user' => $this->investorPayload($account),
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -192,11 +203,14 @@ class AuthController extends Controller
             'id' => (int) $user->getKey(),
             'name' => (string) $user->name,
             'role' => MobileAppToken::SIDE_OFFICE,
+            // Which side opens: "manager" (Trade-only role), "owner" (Super Admin) or "staff".
+            // is_owner stays for older app builds.
+            'portal' => $this->staffAccess->portalFor($user),
             'is_owner' => $this->staffAccess->isOwner($user),
             'erp_role' => $user->effectiveRole(),
             'has_ims_access' => $this->staffAccess->hasImsAccess($user),
             'permissions' => $this->staffAccess->permissionsFor($user),
-            'companies' => $this->staffAccess->companiesFor($user)
+            'companies' => $this->staffAccess->signInCompaniesFor($user)
                 ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
                 ->values()->all(),
         ];
@@ -215,14 +229,22 @@ class AuthController extends Controller
     /**
      * The phone talks to the ERP directly, so the address is the request's own;
      * the app may send back the device-trust token it got before.
+     *
+     * Every copy of the app sends the same User-Agent, so LoginGate saw all app
+     * phones on one network as ONE client: a few wrong passwords from other
+     * people made it refuse everybody's correct password (owner report
+     * 2026-12-14). The app's random per-install id (X-App-Install) is added, so
+     * each phone is judged on its own.
      */
     protected function client(Request $request): LoginClient
     {
         $deviceToken = $request->header('X-Device-Token');
+        $install = preg_replace('/[^A-Za-z0-9-]/', '', (string) $request->header('X-App-Install'));
+        $agent = trim((string) $request->userAgent()).($install !== '' ? ' install/'.mb_substr($install, 0, 64) : '');
 
         return new LoginClient(
             (string) $request->ip(),
-            mb_substr(trim((string) $request->userAgent()), 0, 255),
+            mb_substr($agent, 0, 255),
             mb_substr(trim((string) $request->header('Accept-Language')), 0, 255),
             is_string($deviceToken) && $deviceToken !== '' ? $deviceToken : null,
         );

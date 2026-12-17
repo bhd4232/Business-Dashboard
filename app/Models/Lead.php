@@ -38,12 +38,13 @@ class Lead extends Model
     protected $fillable = [
         'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
         'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',
-        'submitted_by_customer_id',
+        'submitted_by_customer_id', 'request_details',
         'interest', 'estimated_value', 'assigned_to', 'next_follow_up_at',
         'follow_up_reminded_at', 'opted_out_at', 'converted_customer_id', 'converted_order_id',
         'note', 'created_by',
         'qualification', 'temperature', 'qualification_score', 'qualification_summary',
         'temperature_locked',
+        'contact_attempts', 'last_contacted_at', 'last_contacted_by',
     ];
 
     protected $casts = [
@@ -52,8 +53,12 @@ class Lead extends Model
         'opted_out_at' => 'datetime',
         'estimated_value' => 'decimal:2',
         'qualification' => 'array',
+        // Tasneem move, step 2a: the website form's extra answers, [{label, value}].
+        'request_details' => 'array',
         'qualification_score' => 'integer',
         'temperature_locked' => 'boolean',
+        'contact_attempts' => 'integer',
+        'last_contacted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -105,23 +110,26 @@ class Lead extends Model
      * The next "Q-<year>-<serial>" number of a company; the serial restarts every year (the same
      * format the Noor Solar website used, so numbers carry over). Trash counts: a lead in Trash
      * still holds its number.
+     *
+     * Only numbers whose serial is all digits are counted. The Noor Solar website made a number from
+     * the time ("Q-2026-MIABC12X") when its counted one was taken, and the import keeps the numbers
+     * buyers hold: read as the highest (it is the longest), such a number gave serial 0 + 1 again and
+     * again, and every new request failed on the unique number (live, 2026-12-13).
      */
     public static function nextReference(?int $companyId = null): string
     {
         $prefix = 'Q-'.now()->format('Y').'-';
+        $pattern = '/^'.preg_quote($prefix, '/').'(\d+)$/';
 
-        $last = self::query()
+        $highest = self::query()
             ->withoutGlobalScopes()
             ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
             ->where('reference', 'like', $prefix.'%')
-            // Length first keeps the order numeric once the serial grows a digit.
-            ->orderByRaw('LENGTH(reference) desc')
-            ->orderByDesc('reference')
-            ->value('reference');
+            ->pluck('reference')
+            ->map(fn (string $reference): int => preg_match($pattern, $reference, $match) ? (int) $match[1] : 0)
+            ->max();
 
-        $serial = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
-
-        return $prefix.str_pad((string) $serial, 6, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) (((int) $highest) + 1), 6, '0', STR_PAD_LEFT);
     }
 
     public function items(): HasMany
@@ -143,6 +151,12 @@ class Lead extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** Who last reached the buyer (a call, WhatsApp, e-mail or visit logged as "Reached"). */
+    public function lastContactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_contacted_by');
     }
 
     public function creator(): BelongsTo

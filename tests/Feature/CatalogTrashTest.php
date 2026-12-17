@@ -53,6 +53,14 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
+use App\Filament\Resources\StorefrontCaseStudies\StorefrontCaseStudyResource;
+use App\Filament\Resources\StorefrontPortalRequests\StorefrontPortalRequestResource;
+use App\Filament\Resources\StorefrontRedirects\StorefrontRedirectResource;
+use App\Filament\Resources\StorefrontTeamMembers\StorefrontTeamMemberResource;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use Tests\TestCase;
 
 /**
@@ -94,6 +102,10 @@ class CatalogTrashTest extends TestCase
             'website partners' => [StorefrontPartnerResource::class, StorefrontPartner::class, 'storefront_partners'],
             'website projects' => [StorefrontProjectResource::class, StorefrontProject::class, 'storefront_projects'],
             'website blog posts' => [StorefrontBlogPostResource::class, StorefrontBlogPost::class, 'storefront_blog_posts'],
+            'website verified reviews' => [StorefrontCaseStudyResource::class, StorefrontCaseStudy::class, 'storefront_case_studies'],
+            'website management team' => [StorefrontTeamMemberResource::class, StorefrontTeamMember::class, 'storefront_team_members'],
+            'website redirects' => [StorefrontRedirectResource::class, StorefrontRedirect::class, 'storefront_redirects'],
+            'website guest-post requests' => [StorefrontPortalRequestResource::class, StorefrontPortalRequest::class, 'storefront_portal_requests'],
             'payment methods' => [StorefrontPaymentMethodResource::class, StorefrontPaymentMethod::class, 'storefront_payment_methods'],
             'faqs' => [CompanyFaqResource::class, CompanyFaq::class, 'company_faqs'],
             'quick replies' => [QuickReplyResource::class, QuickReply::class, 'company_quick_replies'],
@@ -128,6 +140,10 @@ class CatalogTrashTest extends TestCase
             'website partners' => [StorefrontPartnerResource::class],
             'website projects' => [StorefrontProjectResource::class],
             'website blog posts' => [StorefrontBlogPostResource::class],
+            'website verified reviews' => [StorefrontCaseStudyResource::class],
+            'website management team' => [StorefrontTeamMemberResource::class],
+            'website redirects' => [StorefrontRedirectResource::class],
+            'website guest-post requests' => [StorefrontPortalRequestResource::class],
             'payment methods' => [StorefrontPaymentMethodResource::class],
         ];
     }

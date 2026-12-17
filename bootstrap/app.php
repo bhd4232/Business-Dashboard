@@ -34,6 +34,12 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // The IMS app for iPhone (ZamZam One web app) at /zamzam-one/: app files, outside the "web" group
+            // (no session, cookie or company), see routes/ims-web.php.
+            \Illuminate\Support\Facades\Route::middleware([SecurityHeaders::class, 'throttle:600,1'])
+                ->group(base_path('routes/ims-web.php'));
+        },
     )
     ->withSchedule(function (Schedule $schedule): void {
         // Backups. The overlap locks expire (an hour for a dump, which stops at
@@ -108,6 +114,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->everyFifteenMinutes()
             ->withoutOverlapping()
             ->onOneServer();
+        // Unfinished website forms: "not sent" after 15 minutes (staff told), removed after 90 days.
+        $schedule->command('crm:process-form-leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:process-sales-follow-ups')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:revert-conversations')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:send-due')->everyMinute()->withoutOverlapping()->onOneServer();

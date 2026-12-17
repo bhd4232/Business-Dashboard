@@ -37,6 +37,17 @@ class ResellerStoreLookTest extends TestCase
         $this->assertTrue(ResellerStoreSetup::allDone($reseller->fresh()));
     }
 
+    public function test_choosing_the_theme_colour_on_purpose_counts_as_a_chosen_colour(): void
+    {
+        [, $reseller] = $this->shop('look-theme-colour.example.test');
+        $reseller->forceFill(['reseller_banner_image' => 'b.png', 'reseller_welcome_text' => 'Hi', 'reseller_brand_color' => null])->save();
+
+        $this->assertSame('partial', ResellerStoreSetup::states($reseller->fresh())['look']);
+
+        $reseller->forceFill(['reseller_color_mode' => 'theme'])->save();
+        $this->assertSame('done', ResellerStoreSetup::states($reseller->fresh())['look']);
+    }
+
     public function test_the_reminder_comes_back_after_a_day_of_later(): void
     {
         [$company, $reseller] = $this->shop('look-remind.example.test');

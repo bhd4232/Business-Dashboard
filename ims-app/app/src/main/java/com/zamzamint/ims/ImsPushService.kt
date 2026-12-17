@@ -10,7 +10,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.zamzamint.ims.android.R
 import com.zamzamint.ims.data.Repository
+import com.zamzamint.ims.platform.AndroidPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,18 +23,24 @@ import kotlinx.coroutines.launch
  * and hands a renewed Firebase token to the ERP.
  */
 class ImsPushService : FirebaseMessagingService() {
+    override fun onCreate() {
+        super.onCreate()
+        AndroidPlatform.init(applicationContext)
+    }
+
     override fun onNewToken(token: String) {
-        CoroutineScope(Dispatchers.IO).launch { Repository(applicationContext).registerPush() }
+        CoroutineScope(Dispatchers.IO).launch { Repository().registerPush() }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         val n = message.notification ?: return
         createChannel(this)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        // A tap opens the page the ERP named (e.g. "proposals"); MainActivity reads it from the "route" extra.
+        val launch = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        message.data["route"]?.let { launch.putExtra(PushRoute.EXTRA, it) }
+        val open = PendingIntent.getActivity(this, id, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val built = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(n.title)
@@ -41,7 +49,7 @@ class ImsPushService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
-        getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), built)
+        getSystemService(NotificationManager::class.java).notify(id, built)
     }
 
     companion object {

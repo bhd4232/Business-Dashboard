@@ -51,6 +51,11 @@ zamzamint.com (পাইকারি) আর zamzamgadgetbd.com (খুচরা
 - দোকানের সাইটের কোনো আলাদা on/off নেই। company বন্ধ করলেই সাইট বন্ধ হয়, আর সেটা app-এ রাখা হয়নি।
 - Health check (সাইট আসলে খুলছে কি না, ping) ERP-তে নেই, তাই বানানো হয়নি।
 
+## Website work (website-admin move step 4, 2026-12-12)
+
+- The page also lists the tools of `WebTool` (each by the web's permission): Leads and Unfinished forms (`crm.view`), Stock desk (`inventory.view`), Blog comments and Website settings (`settings.manage`), Website content (`settings.manage` or `website.blog`), Staff sheets (`sheets.use`). Without `settings.manage` the overview is not loaded and only the tools show.
+- Screens: `ui/pages/WebsiteWorkScreens.kt`; API `api/v1/app/office/websites/…` (TRD.md). Every change is the server's; the app keeps no rule.
+
 ## Test
 
 `tests/Feature/Api/MobileAppOfficeWebsiteTest.php`:

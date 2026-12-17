@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -17,11 +18,13 @@ use App\Services\MobileAppStaffAccess;
 use App\Services\PurchaseWorkflowService;
 use App\Services\StockMovementService;
 use App\Services\WarehouseTransferService;
+use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * ERP Inventory, Purchases & Suppliers on the mobile app
@@ -56,15 +59,47 @@ class OfficeInventoryController extends Controller
         $search = trim((string) $request->query('q', ''));
         $lowOnly = filter_var($request->query('low_stock', false), FILTER_VALIDATE_BOOLEAN);
         $warehouseFilter = (int) $request->query('warehouse_id', 0);
+        // The CEO Warehouse picks one company first (owner 2026-12-13): `company_id` keeps the list to it,
+        // and `category_id` to one product category of that company.
+        $companyFilter = (int) $request->query('company_id', 0);
+        $categoryFilter = (int) $request->query('category_id', 0);
         $canUpdate = $user->hasPermission('inventory.update');
 
+        $companies = $this->staffAccess->companiesFor($user);
+        if ($companyFilter > 0) {
+            $companies = $companies->filter(fn (Company $c): bool => (int) $c->getKey() === $companyFilter)->values();
+            if ($companies->isEmpty()) {
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+            }
+        }
+
         $warehouses = [];
+        $categories = [];
         $items = [];
         $inStockCount = 0;
         $lowStockCount = 0;
 
-        foreach ($this->staffAccess->companiesFor($user) as $company) {
-            $this->context->within($company, function () use ($company, $search, $lowOnly, $warehouseFilter, $canUpdate, &$warehouses, &$items, &$inStockCount, &$lowStockCount): void {
+        foreach ($companies as $company) {
+            $this->context->within($company, function () use ($company, $search, $lowOnly, $warehouseFilter, $categoryFilter, $canUpdate, &$warehouses, &$categories, &$items, &$inStockCount, &$lowStockCount): void {
+                // The categories that hold active products, with how many (for the chips under the search bar).
+                $categoryCounts = Product::query()
+                    ->where('is_active', true)
+                    ->whereNotNull('category_id')
+                    ->selectRaw('category_id, count(*) as aggregate')
+                    ->groupBy('category_id')
+                    ->pluck('aggregate', 'category_id');
+                if ($categoryCounts->isNotEmpty()) {
+                    Category::query()->whereIn('id', $categoryCounts->keys())->orderBy('name')->get(['id', 'name'])
+                        ->each(function (Category $category) use ($company, $categoryCounts, &$categories): void {
+                            $categories[] = [
+                                'company_id' => (int) $company->getKey(),
+                                'id' => (int) $category->getKey(),
+                                'name' => (string) $category->name,
+                                'count' => (int) ($categoryCounts[$category->getKey()] ?? 0),
+                            ];
+                        });
+                }
+
                 $companyWarehouses = Warehouse::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
                 foreach ($companyWarehouses as $w) {
                     $warehouses[] = [
@@ -84,6 +119,7 @@ class OfficeInventoryController extends Controller
 
                 $products = Product::query()
                     ->where('is_active', true)
+                    ->when($categoryFilter > 0, fn (Builder $q) => $q->where('category_id', $categoryFilter))
                     ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                         ->where('name', 'like', '%'.$search.'%')
                         ->orWhere('sku', 'like', '%'.$search.'%')))
@@ -118,6 +154,9 @@ class OfficeInventoryController extends Controller
                         'is_low_stock' => $isLow,
                         'price' => $this->decimal($product->sale_price ?: $product->price ?: 0),
                         'can_update' => $canUpdate,
+                        // The website's own picture and short text (owner 2026-12-15); none → the card shows no picture.
+                        'image_url' => $this->productImage($product, $company),
+                        'short_description' => $this->shortText($product->short_description),
                     ];
                 }
             });
@@ -131,6 +170,7 @@ class OfficeInventoryController extends Controller
             'low_stock_count' => $lowStockCount,
             'can_update' => $canUpdate,
             'warehouses' => $warehouses,
+            'categories' => $categories,
             'damage_sources' => array_values(array_map(fn (string $label, string $key): array => [
                 'key' => $key,
                 'label' => $label,
@@ -300,6 +340,15 @@ class OfficeInventoryController extends Controller
 
             $record = Purchase::query()->findOrFail($purchase);
 
+            // Owner 2026-12-13/14: the goods leave the factory only after the bank's LC or TT copy is saved.
+            if ($data['status'] !== Purchase::STATUS_CANCELLED && app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($record)) {
+                return response()->json([
+                    'ok' => false,
+                    'error' => 'refused',
+                    'message' => __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'),
+                ], 422);
+            }
+
             try {
                 $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null);
             } catch (ValidationException $exception) {
@@ -428,6 +477,28 @@ class OfficeInventoryController extends Controller
     }
 
     /** @return array{company_id: int, company_name: string, currency: string} */
+    /** The product's website picture as a full address, or null (a path that cannot be read is no picture). */
+    protected function productImage(Product $product, Company $company): ?string
+    {
+        if (blank($product->image)) {
+            return null;
+        }
+
+        try {
+            return CompanyMedia::filamentPublicUrl((string) $product->image, $company) ?: null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** The website's short description as one plain line (no HTML), at most 140 letters. */
+    protected function shortText(mixed $text): ?string
+    {
+        $plain = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
+        return $plain === '' ? null : mb_strimwidth($plain, 0, 140, '…');
+    }
+
     protected function companyKeys(Company $company): array
     {
         return [

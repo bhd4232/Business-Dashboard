@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Leads\Pages;
 
+use App\Filament\Resources\Leads\Actions\LeadOutreachActions;
 use App\Filament\Resources\Leads\LeadResource;
 use App\Models\Lead;
 use App\Services\Crm\LeadConversionService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -19,6 +21,15 @@ class ViewLead extends ViewRecord
     {
         return [
             EditAction::make()->button()->color('primary'),
+            LeadOutreachActions::logContact(),
+            ActionGroup::make([
+                LeadOutreachActions::setFollowUp(),
+                LeadOutreachActions::clearFollowUp(),
+            ])
+                ->label(__('Follow-up'))
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('gray')
+                ->button(),
             Action::make('convertToCustomer')
                 ->label(__('Convert to Customer'))
                 ->icon(Heroicon::OutlinedUserPlus)

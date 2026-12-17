@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\HtmlString;
 
 /**
  * A company post in the investors' feed (IMS-V2/PRD.md FR-63): text, news
@@ -48,6 +49,25 @@ class FeedPost extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * The post's text as safe HTML (owner 2026-12-15: the app's post writer has bold, italic and
+     * bullet lists). The light marks the app writes are `**bold**`, `_italic_` and lines that start
+     * with "• ". Everything is escaped first, so a post can never carry its own HTML.
+     */
+    public function bodyHtml(): HtmlString
+    {
+        return new HtmlString(self::formatBody((string) $this->body));
+    }
+
+    public static function formatBody(string $text): string
+    {
+        $html = e($text);
+        $html = preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/u', '<strong>$1</strong>', $html) ?? $html;
+        $html = preg_replace('/(?<![\p{L}\p{N}_])_(?=\S)([^_\n]+?)(?<=\S)_(?![\p{L}\p{N}_])/u', '<em>$1</em>', $html) ?? $html;
+
+        return $html;
     }
 
     public function scopePublished($query)

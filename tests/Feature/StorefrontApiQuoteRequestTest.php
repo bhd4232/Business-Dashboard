@@ -11,8 +11,10 @@ use App\Models\Product;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\Crm\FormLeadService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -165,6 +167,38 @@ class StorefrontApiQuoteRequestTest extends TestCase
         app(CompanyContext::class)->set($this->company);
 
         $this->assertSame(2, Lead::query()->count());
+    }
+
+    /**
+     * Live, 2026-12-13: the Noor Solar website made a number from the time ("Q-2026-MIABC12X") when its counted
+     * number was taken, and the import kept the numbers its buyers hold. The longest number was then read as
+     * the highest, its serial as 0, every new request was given "...-000001" again, and the insert failed on the
+     * unique number five times (a 500, which nginx turned into a 503): no Noor quote could be received.
+     */
+    public function test_an_imported_number_that_is_not_a_serial_does_not_block_new_requests(): void
+    {
+        $year = now()->format('Y');
+
+        foreach (["Q-{$year}-000001", "Q-{$year}-000002", "Q-{$year}-MIABC12X", "Q-{$year}-000009"] as $reference) {
+            Lead::query()->create(['name' => 'Imported', 'phone' => '01700000000', 'source' => 'website', 'reference' => $reference]);
+        }
+
+        $this->quote($this->payload())->assertCreated()->assertJsonPath('data.reference', "Q-{$year}-000010");
+        $this->quote($this->payload())->assertCreated()->assertJsonPath('data.reference', "Q-{$year}-000011");
+        $this->assertSame(6, Lead::query()->count());
+    }
+
+    public function test_closing_the_unfinished_form_failing_never_loses_the_request(): void
+    {
+        $this->mock(FormLeadService::class, function ($mock): void {
+            $mock->shouldReceive('markConverted')->andThrow(new \RuntimeException('form capture table locked'));
+        });
+        Log::spy();
+
+        $this->quote($this->payload(['capture_key' => 'tab-1']))->assertCreated();
+
+        $this->assertSame(1, Lead::query()->count());
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => str_contains($message, 'unfinished-form'))->once();
     }
 
     public function test_a_lead_in_trash_still_holds_its_number(): void

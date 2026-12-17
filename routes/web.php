@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\ReportPdfController;
 use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
 use App\Http\Controllers\Admin\ResellerPortalOpenController;
+use App\Http\Controllers\Admin\StorefrontBlogSubscriberCsvController;
 use App\Http\Controllers\Admin\SupplierCsvController;
 use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
@@ -499,6 +500,10 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
 
+        // The thank-you page stays inside the reseller's store (its look, name and contacts), not the company's.
+        Route::get('/checkout/success/{order}', [StorefrontCheckoutController::class, 'resellerSuccess'])
+            ->name('storefront.reseller_store.checkout.success');
+
         // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
         Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
             ->name('storefront.reseller_store.pages.show');
@@ -823,6 +828,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
         ->name('leads.export.website-requests');
+
+    Route::get('/admin/storefront/blog-subscribers/export/csv', [StorefrontBlogSubscriberCsvController::class, 'export'])
+        ->name('storefront-blog-subscribers.export');
 
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');

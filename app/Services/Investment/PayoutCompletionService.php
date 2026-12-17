@@ -67,8 +67,8 @@ class PayoutCompletionService
         }
 
         // IMS v2: "money sent to you" (one payout or a whole batch).
-        if ($payout instanceof SettlementPayout && $payout->investor && Company::query()->find($payout->company_id)?->imsIsLive() && (float) $payout->total_payout > 0) {
-            app(ImsNotifier::class)->send('payout_paid', $payout->investor, ['amount' => (float) $payout->total_payout]);
+        if ($payout instanceof SettlementPayout && $payout->investor && Company::query()->find($payout->company_id)?->imsIsLive() && $payout->payableAmount() > 0) {
+            app(ImsNotifier::class)->send('payout_paid', $payout->investor, ['amount' => $payout->payableAmount()]);
         }
     }
 

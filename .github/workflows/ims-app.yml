@@ -1,11 +1,20 @@
 name: Android (IMS App)
 
-# Builds the native Kotlin/Compose IMS Android app (ims-app/) whenever its
+# Builds the Kotlin/Compose IMS app (ims-app/: Android + the iPhone web app) whenever its
 # files change. Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09,
 # like deploy.yml's build-android job and android-mail.yml. A newer push to the
 # same ref cancels the older run that has not finished (saves billed minutes).
 on:
   push:
+    # Every branch push runs. GitHub runs a push workflow only for the kinds of refs its filters
+    # name, so `tags-ignore` alone (2026-12-16) silently stopped every branch push, `main`
+    # included, until 2026-12-17; `branches` must stay next to it.
+    branches:
+      - '**'
+    # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
+    tags-ignore:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
     paths:
       - 'ims-app/**'
       - '.github/workflows/ims-app.yml'
@@ -66,7 +75,8 @@ jobs:
         working-directory: ims-app
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+          # The app's code and its tests live in :shared since 2026-12-15 (Android + web, WEB-IPHONE-PLAN.md).
+          ./gradlew testDebugUnitTest :shared:testAndroidHostTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
       - name: Upload unit test report
         if: always()
@@ -74,7 +84,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: ims-app-unit-test-report
-          path: ims-app/app/build/reports/tests/testDebugUnitTest
+          path: ims-app/shared/build/reports/tests/testAndroidHostTest
+          retention-days: 3
 
       - name: Build debug APK
         working-directory: ims-app
@@ -82,9 +93,109 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
+      # The release build (R8 + release lint) fails in ways the debug build never shows: on 2026-12-16 main
+      # could not make a release APK at all (lint InvalidFragmentVersionForActivityResult). Unsigned here; the
+      # signed one is made by ims-app-release.yml.
+      - name: Build release APK (unsigned check)
+        working-directory: ims-app
+        run: |
+          ./gradlew assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+
+      # The app's texts class must be inside the APK: a class named R compiled but was dropped from
+      # the APK, and the app crashed at start on every phone (CEO-035, 2026-12-16).
+      - name: Check the APK holds the app's texts
+        working-directory: ims-app
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          unzip -p "$apk" 'classes*.dex' | grep -aq 'Lcom/zamzamint/ims/Res$string;' \
+            || { echo "::error::com.zamzamint.ims.Res\$string is missing from $apk: the app would crash at start"; exit 1; }
+
+      # The same app for iPhones (web, "Add to Home Screen"): built here so no change can break it unnoticed.
+      - name: Build web app
+        working-directory: ims-app
+        run: |
+          ./gradlew :shared:webAppDevelopment --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx3g
+
       - name: Upload debug APK
         continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: ims-app-debug-apk
           path: ims-app/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+
+  # The IMS app for iPhone (ZamZam One web app, docs/mobile-app/WEB-IPHONE-PLAN.md §5b, owner 2026-12-16): on every push to
+  # main that changes ims-app/, the optimised web build is handed to the ERP, which serves it at /zamzam-one/ and makes it
+  # live at once; phones pick it up on their next open. Here and not in deploy.yml, because deploy.yml skips pushes that only
+  # change ims-app/. Same secret as the APK (ERP_APK_UPLOAD_TOKEN); without it this job only builds. A failed upload never
+  # fails the run. The build number is this workflow's run number.
+  release-ims-web:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build-ims-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The shared module also has an Android target, so Gradle needs the SDK even for the web build.
+      - name: Setup Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      # No imsApiBaseUrl: the web app talks to the site it is served from. No sample sign-in buttons in this build.
+      - name: Build the web app (optimised)
+        working-directory: ims-app
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :shared:webAppProduction -PimsSampleMode=false --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx4g
+          (cd shared/build/webApp/production && zip -q -r -9 "${RUNNER_TEMP}/zamzam-one-web.zip" .)
+          ls -la "${RUNNER_TEMP}/zamzam-one-web.zip"
+
+      - name: Keep the web build
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: zamzam-one-web
+          path: ${{ runner.temp }}/zamzam-one-web.zip
+          retention-days: 3
+
+      - name: Hand the web app to the ERP
+        continue-on-error: true
+        env:
+          ERP_APK_UPLOAD_TOKEN: ${{ secrets.ERP_APK_UPLOAD_TOKEN }}
+        run: |
+          if [ -z "${ERP_APK_UPLOAD_TOKEN}" ]; then
+            echo "::notice::ERP_APK_UPLOAD_TOKEN is not set, so the web app is not handed to the ERP (docs/android-app-update.md)."
+            exit 0
+          fi
+          ERP_URL="$(node -p "require('./capacitor.config.json').server.url")"
+          NOTES="$(git log -1 --pretty=%s)"
+          STATUS="$(curl -sS -o "${RUNNER_TEMP}/web-upload.json" -w '%{http_code}' --max-time 300 \
+            -H "Authorization: Bearer ${ERP_APK_UPLOAD_TOKEN}" -H 'Accept: application/json' \
+            -F "bundle=@${RUNNER_TEMP}/zamzam-one-web.zip;type=application/zip" \
+            -F "build_number=${{ github.run_number }}" -F "git_commit=${{ github.sha }}" --form-string "notes=${NOTES}" \
+            "${ERP_URL}/api/ims-web-releases")"
+          cat "${RUNNER_TEMP}/web-upload.json"; echo
+          echo "- iPhone web app handed to the ERP (${ERP_URL}/zamzam-one/): HTTP ${STATUS}" >> "$GITHUB_STEP_SUMMARY"
+          [ "${STATUS}" = "201" ]

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Support\SpreadsheetCsv;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -22,6 +24,64 @@ class TradeImportService
     public const BUYER_HEADINGS = ['name', 'phone', 'address', 'opening_balance'];
 
     public const ITEM_HEADINGS = ['name', 'unit', 'sale_price', 'cost_price', 'stock', 'reorder_level'];
+
+    /** The two kinds of file, and the method that brings each in. */
+    public const KINDS = ['buyers' => 'importBuyers', 'items' => 'importItems'];
+
+    /** The file types the upload takes (ImportOldData's FileUpload, and the app). */
+    public const ACCEPTED_TYPES = ['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.oasis.opendocument.spreadsheet'];
+
+    /** The largest file, in KB: the web upload's limit (config/livewire.php temporary_file_upload rules), also used by the app. */
+    public const MAX_FILE_KB = 12288;
+
+    /**
+     * One "Bring in" press, answered as the web page answers it: a wrong file type,
+     * the rows to fix (the first 8, then "…"), or how many came in new / updated.
+     * Used by ImportOldData and by the app (Manager portal), so both say the same.
+     *
+     * @return array{ok: bool, title: string, body: string|null, errors: list<string>, created: int, updated: int}
+     */
+    public function bringIn(string $kind, string $path, ?string $extension): array
+    {
+        $method = self::KINDS[$kind] ?? throw new InvalidArgumentException("Unknown import kind [{$kind}].");
+        $extension = strtolower((string) $extension);
+        $answer = ['ok' => false, 'title' => '', 'body' => null, 'errors' => [], 'created' => 0, 'updated' => 0];
+
+        if (! in_array($extension, SpreadsheetCsv::EXTENSIONS, true)) {
+            return [...$answer, 'title' => __('Use a .csv or .xlsx file.')];
+        }
+
+        try {
+            $result = $this->{$method}($path, $extension);
+        } catch (ValidationException $exception) {
+            $messages = collect($exception->errors())->flatten()->map(fn ($message): string => (string) $message)->values();
+
+            return [
+                ...$answer,
+                'title' => __('Nothing was brought in. Fix these rows and try again:'),
+                'body' => $messages->take(8)->implode("\n").($messages->count() > 8 ? "\n…" : ''),
+                'errors' => $messages->all(),
+            ];
+        }
+
+        return [
+            ...$answer,
+            'ok' => true,
+            'title' => __('Done: :created new, :updated updated.', ['created' => $result['created'], 'updated' => $result['updated']]),
+            'created' => (int) $result['created'],
+            'updated' => (int) $result['updated'],
+        ];
+    }
+
+    /** The sample file of one kind (the web's "Sample file" button). */
+    public function sampleFor(string $kind): StreamedResponse
+    {
+        return match ($kind) {
+            'buyers' => $this->buyerSample(),
+            'items' => $this->itemSample(),
+            default => throw new InvalidArgumentException("Unknown import kind [{$kind}]."),
+        };
+    }
 
     /** @return array{created: int, updated: int} */
     public function importBuyers(string $path, ?string $extension): array

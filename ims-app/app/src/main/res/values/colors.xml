@@ -3,4 +3,5 @@
     <color name="ims_background">#FFF5F6F2</color>
     <color name="ims_lime">#FFB8F23A</color>
     <color name="ims_ink">#FF111311</color>
+    <color name="ims_lime_deep">#FF5C8A00</color>
 </resources>

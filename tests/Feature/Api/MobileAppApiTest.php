@@ -568,6 +568,41 @@ class MobileAppApiTest extends TestCase
         $this->assertNull($items->firstWhere('title', 'Plain')['target']);
     }
 
+    public function test_a_tap_marks_a_notification_read_and_server_alerts_get_a_plain_title(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $staff = $this->staffOf($company, 'super_admin');
+        $other = $this->staffOf($company, 'manager');
+        $token = $this->tokenFor($staff);
+
+        \Filament\Notifications\Notification::make()->title('One')->sendToDatabase($staff);
+        \Filament\Notifications\Notification::make()->title('Two')->sendToDatabase($staff);
+        \Filament\Notifications\Notification::make()->title('Theirs')->sendToDatabase($other);
+        $error = \App\Models\DeploymentError::query()->create(['source' => 'backup:health:daily', 'message' => 'Disk full', 'details' => 'trace', 'occurred_at' => now()]);
+        $staff->notify(new \App\Notifications\DeploymentErrorAlert($error));
+
+        // CEO-030: a server alert reads in plain words; its technical source stays in the body.
+        $items = collect($this->getJson('/api/v1/app/office/notifications', $this->bearer($token))->assertOk()->json('items'));
+        $alert = $items->firstWhere('title', 'Server alert for the tech team');
+        $this->assertNotNull($alert);
+        $this->assertStringContainsString('backup:health:daily', $alert['body']);
+        $this->assertNull($items->firstWhere('title', 'Deploy error: backup:health:daily'));
+
+        $one = $items->firstWhere('title', 'One')['id'];
+        $this->postJson("/api/v1/app/office/notifications/{$one}/read", [], $this->bearer($token))->assertOk();
+        $this->assertNotNull($staff->notifications()->whereKey($one)->value('read_at'));
+        $this->assertSame(2, $staff->unreadNotifications()->count());
+
+        // Someone else's notification is not found.
+        $theirs = $other->notifications()->value('id');
+        $this->postJson("/api/v1/app/office/notifications/{$theirs}/read", [], $this->bearer($token))->assertNotFound();
+        $this->assertNull($other->notifications()->whereKey($theirs)->value('read_at'));
+
+        $this->postJson('/api/v1/app/office/notifications/read-all', [], $this->bearer($token))->assertOk();
+        $this->assertSame(0, $staff->unreadNotifications()->count());
+        $this->assertSame(1, $other->unreadNotifications()->count());
+    }
+
     public function test_removing_waiting_money_needs_a_reason(): void
     {
         $company = $this->imsCompany('Alpha');

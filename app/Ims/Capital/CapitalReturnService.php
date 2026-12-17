@@ -130,7 +130,7 @@ class CapitalReturnService
         }
 
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['reason' => __('Write a reason of at least 10 letters for voiding.')]);
+            throw ValidationException::withMessages(['reason' => __('Write a reason of at least 10 letters.')]);
         }
 
         return DB::transaction(function () use ($return, $reason, $by): CapitalReturn {

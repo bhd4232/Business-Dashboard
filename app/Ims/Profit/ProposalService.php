@@ -11,6 +11,7 @@ use App\Models\Purchase;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\Investment\SettlementService;
+use App\Services\MobileAppPushService;
 use App\Support\ImsNumbers;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
@@ -169,12 +170,20 @@ class ProposalService
 
     private function tellStaff(Company $company, int $count): void
     {
+        $title = __(':count profit proposals are waiting', ['count' => ImsNumbers::count($count)]);
+        $body = __('A cycle has ended. Open the IMS office to check the figures and decide.');
+
         $company->users()->get()
             ->filter(fn (User $user): bool => $user->is_active !== false && $user->hasPermission('ims.proposals.approve'))
-            ->each(fn (User $user) => Notification::make()
-                ->title(__(':count profit proposals are waiting', ['count' => ImsNumbers::count($count)]))
-                ->body(__('A cycle has ended. Open the IMS office to check the figures and decide.'))
-                ->viewData(['company_id' => $company->getKey(), 'app_target' => 'proposals'])
-                ->sendToDatabase($user));
+            ->each(function (User $user) use ($company, $title, $body): void {
+                Notification::make()
+                    ->title($title)
+                    ->body($body)
+                    ->viewData(['company_id' => $company->getKey(), 'app_target' => 'proposals'])
+                    ->sendToDatabase($user);
+
+                // Owner (2026-12-11): the same news reaches the IMS app as a phone push; a tap opens Profit proposals.
+                app(MobileAppPushService::class)->toUser($user, $title, $body, ['route' => 'proposals']);
+            });
     }
 }

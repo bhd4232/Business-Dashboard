@@ -1,4 +1,6 @@
-{{-- The Delivery Challan to print (TradeChallanPrintController), laid out like the owner's pad. --}}
+{{-- The Delivery Challan to print (TradeChallanPrintController), laid out like the owner's pad.
+     $pdf: the same page drawn into a PDF for the app (DeliveryChallanService::pdf()); mPDF has no flexbox,
+     so the two side-by-side rows are tables there, and the Print button is left out. --}}
 @php
     use App\Support\ImsNumbers;
 
@@ -7,6 +9,7 @@
     // Machine serial numbers print once, under the first line of their item.
     $serialsByProduct = $challan->serials->groupBy('product_id');
     $shown = [];
+    $pdf = $pdf ?? false;
 @endphp
 <!doctype html>
 <html lang="en">
@@ -46,10 +49,16 @@
         .sign.right { text-align: right; }
         .tools { text-align: center; margin: 12px; }
         @media print { .tools { display: none; } .sheet { padding: 0; } }
+        table.row, table.row td { border: 0; padding: 0; margin: 0; }
+        table.row td.mid { text-align: center; }
+        table.row td.end { text-align: right; }
+        .title-pdf { padding: 4px 18px; background: #1e3a8a; color: #fff; font-weight: 700; border-radius: 12px; }
     </style>
 </head>
 <body>
+@unless ($pdf)
 <div class="tools"><button type="button" id="report-print">@include('partials.print-icon'){{ __('Print') }}</button></div>
+@endunless
 <div class="sheet">
     @if ($letterhead)
         <div class="letterhead"><img src="{{ $letterhead }}" alt="{{ $company?->name }}"></div>
@@ -65,11 +74,19 @@
         <div class="bin">{{ __('BIN NO: :bin', ['bin' => $company->challanBin()]) }}</div>
     @endif
 
-    <div class="title-row">
-        <div><b>{{ __('SL. No.') }}</b> {{ $challan->challan_number }}</div>
-        <div class="title">{{ __('DELIVERY CHALLAN') }}</div>
-        <div><b>{{ __('Date') }}:</b> {{ $challan->challan_date?->format('d.m.Y') }}</div>
-    </div>
+    @if ($pdf)
+        <table class="row"><tr>
+            <td style="width: 33%"><b>{{ __('SL. No.') }}</b> {{ $challan->challan_number }}</td>
+            <td class="mid" style="width: 34%"><span class="title-pdf">{{ __('DELIVERY CHALLAN') }}</span></td>
+            <td class="end" style="width: 33%"><b>{{ __('Date') }}:</b> {{ $challan->challan_date?->format('d.m.Y') }}</td>
+        </tr></table>
+    @else
+        <div class="title-row">
+            <div><b>{{ __('SL. No.') }}</b> {{ $challan->challan_number }}</div>
+            <div class="title">{{ __('DELIVERY CHALLAN') }}</div>
+            <div><b>{{ __('Date') }}:</b> {{ $challan->challan_date?->format('d.m.Y') }}</div>
+        </div>
+    @endif
 
     <div class="field"><b>{{ __('Buyer/Party Name') }}:</b><span>{{ $challan->buyer_name }}{{ $challan->buyer_phone ? ' · '.$challan->buyer_phone : '' }}</span></div>
     <div class="field"><b>{{ __('Address') }}:</b><span>{{ $challan->buyer_address }}</span></div>
@@ -123,16 +140,28 @@
         <div class="terms">{{ $terms }}</div>
     @endif
 
-    <div class="signs">
-        <div class="sign">{{ __('Received by') }}</div>
-        <div class="sign right">
-            {{ __('Authorised Signature') }}
-            @if ($challan->authorised_name)<br>{{ $challan->authorised_name }}@endif
-            @if ($challan->authorised_designation)<br>{{ $challan->authorised_designation }}@endif
-            @if ($challan->authorised_phone)<br>{{ $challan->authorised_phone }}@endif
+    @php($signer = collect([$challan->authorised_name, $challan->authorised_designation, $challan->authorised_phone])->filter())
+    @if ($pdf)
+        <table class="row" style="margin-top: 48px"><tr>
+            <td style="width: 45%; border-top: 1px dotted #333; padding-top: 4px">{{ __('Received by') }}</td>
+            <td style="width: 10%"></td>
+            <td class="end" style="width: 45%; border-top: 1px dotted #333; padding-top: 4px">
+                {{ __('Authorised Signature') }}
+                @foreach ($signer as $line)<br>{{ $line }}@endforeach
+            </td>
+        </tr></table>
+    @else
+        <div class="signs">
+            <div class="sign">{{ __('Received by') }}</div>
+            <div class="sign right">
+                {{ __('Authorised Signature') }}
+                @foreach ($signer as $line)<br>{{ $line }}@endforeach
+            </div>
         </div>
-    </div>
+    @endif
 </div>
+@unless ($pdf)
 @include('investments.reports.partials.print-script')
+@endunless
 </body>
 </html>

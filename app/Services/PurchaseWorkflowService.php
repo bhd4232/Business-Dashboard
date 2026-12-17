@@ -10,6 +10,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PurchaseWorkflowService
@@ -50,6 +51,38 @@ class PurchaseWorkflowService
 
         // One tap keeps the LC stage, the shipment and the container in step (owner 2026-12-10).
         app(ImportTrackerSync::class)->afterPurchaseStep($purchase);
+    }
+
+    /**
+     * "The goods are here" from the app's Manager portal (the web Trade "Goods arrived",
+     * owner 2026-12-11): the purchase walks every step left on its path up to Received,
+     * each one through transition(), so the history, the LC stage, the shipment and the
+     * container move along and Received books the stock. All or nothing.
+     */
+    public function receiveNow(Purchase $purchase, ?string $note = null): void
+    {
+        if (in_array($purchase->status, [Purchase::STATUS_RECEIVED, Purchase::STATUS_CANCELLED], true)) {
+            throw ValidationException::withMessages([
+                'status' => __('A purchase cannot move from :from to :to.', [
+                    'from' => __(Purchase::STATUSES[$purchase->status] ?? $purchase->status),
+                    'to' => __(Purchase::STATUSES[Purchase::STATUS_RECEIVED]),
+                ]),
+            ]);
+        }
+
+        if ($purchase->items()->doesntExist()) {
+            throw ValidationException::withMessages([
+                'status' => __('Add at least one item before receiving the purchase.'),
+            ]);
+        }
+
+        DB::transaction(function () use ($purchase, $note): void {
+            $steps = 0;
+
+            while ($purchase->status !== Purchase::STATUS_RECEIVED && ($next = $purchase->nextStatus()) !== null && $steps++ < count(Purchase::STATUSES)) {
+                $this->transition($purchase, $next, $note);
+            }
+        });
     }
 
     /**

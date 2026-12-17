@@ -15,4 +15,12 @@ return [
     // invite link opens the app instead of Chrome. Empty fingerprint = file answers 404.
     'android_package' => env('IMS_ANDROID_PACKAGE', 'com.zamzamint.app'),
     'android_cert_sha256' => env('IMS_ANDROID_CERT_SHA256', ''),
+
+    // Short server-side cache (seconds) for GET /api/v1/app/office/home to avoid
+    // repeating multi-company summary queries on rapid tab switches. Set 0 to disable.
+    'mobile_home_cache_seconds' => (int) env('IMS_MOBILE_HOME_CACHE_SECONDS', 20),
+
+    // The IMS app's web version (ZamZam One for iPhone) is served at /zamzam-one/ (WEB-IPHONE-PLAN.md §5b). The hosts
+    // that serve it, comma separated (for example app.zamzamint.com); empty = every host of this server.
+    'web_app_hosts' => env('IMS_WEB_APP_HOSTS', ''),
 ];

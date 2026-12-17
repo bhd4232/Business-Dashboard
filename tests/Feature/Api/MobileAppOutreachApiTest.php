@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Ims\Feed\FeedService;
 use App\Models\Company;
 use App\Models\FeedPost;
 use App\Models\Investment;
@@ -15,6 +16,7 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\InvestorPortalAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -124,6 +126,9 @@ class MobileAppOutreachApiTest extends TestCase
 
         $list = $this->getJson('/api/v1/app/office/feed', $this->bearer($token))->assertOk()->assertJsonPath('can_write', true);
         $this->assertSame(['Eid holiday'], array_column($list->json('items'), 'title'));
+        // The "Post as" switch: only the companies this person may open, with their logos.
+        $this->assertSame(['Alpha'], array_column($list->json('companies'), 'name'));
+        $this->assertArrayHasKey('logo_url', $list->json('companies.0'));
 
         $post = app(CompanyContext::class)->within($alpha, fn () => FeedPost::query()->withCount('images')->sole());
         $this->assertFalse($post->comments_enabled);
@@ -135,6 +140,94 @@ class MobileAppOutreachApiTest extends TestCase
         $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
         $this->getJson('/api/v1/app/office/feed', $this->bearer($accountant))->assertForbidden();
         $this->postJson("/api/v1/app/office/feed/{$alpha->id}", ['kind' => 'post', 'body' => 'x'], $this->bearer($accountant))->assertForbidden();
+    }
+
+    /**
+     * Owner 2026-12-16: a CEO post did not reach the investor portal. An investor reads only the feed
+     * of a company where they hold an account, so "Post as" puts the company with the most investors
+     * first (the app's default) and says how many will see it (the list used to go by name).
+     */
+    public function test_post_as_puts_the_company_whose_investors_read_the_feed_first(): void
+    {
+        $alpha = $this->company('Alpha');
+        $beta = $this->company('Beta');
+        $user = $this->staffOf($alpha, 'manager');
+        $user->companies()->attach($beta->getKey(), ['role' => 'manager', 'is_default' => false]);
+        $token = $this->tokenFor($user->fresh());
+
+        foreach (['01713990001', '01713990002'] as $phone) {
+            $investor = $this->investor($beta, $phone);
+            app(InvestorPortalAccountService::class)->ensureAccount($investor);
+        }
+
+        $list = $this->getJson('/api/v1/app/office/feed', $this->bearer($token))->assertOk();
+        $this->assertSame(['Beta', 'Alpha'], array_column($list->json('companies'), 'name'));
+        $this->assertSame([2, 0], array_column($list->json('companies'), 'investors'));
+    }
+
+    /**
+     * Owner 2026-12-17: a post on the CEO's Feed opens with its comments and who wrote them, as on the
+     * web's post page; a comment can be hidden by someone allowed to moderate the feed.
+     */
+    public function test_a_post_opens_with_its_comments_and_writers_and_a_comment_can_be_hidden(): void
+    {
+        $alpha = $this->company('Alpha');
+        $gamma = $this->company('Gamma');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+
+        $this->post("/api/v1/app/office/feed/{$alpha->id}", [
+            'kind' => 'news',
+            'title' => 'Eid holiday',
+            'body' => 'The office is closed for three days.',
+            'images' => [UploadedFile::fake()->image('eid.jpg')],
+        ], $this->bearer($token))->assertOk();
+
+        $investor = $this->investor($alpha, '01713990011');
+        $account = app(InvestorPortalAccountService::class)->ensureAccount($investor);
+        [$post, $comment] = app(CompanyContext::class)->within($alpha, function () use ($account): array {
+            $post = FeedPost::query()->sole();
+
+            return [$post, app(FeedService::class)->comment($post, $account, 'Alhamdulillah, great news')];
+        });
+
+        $page = $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('title', 'Eid holiday')
+            ->assertJsonPath('body', 'The office is closed for three days.')
+            ->assertJsonPath('comments_count', 1)
+            ->assertJsonPath('comments.0.author', $account->name)
+            ->assertJsonPath('comments.0.body', 'Alhamdulillah, great news')
+            ->assertJsonPath('comments.0.hidden', false);
+        $this->assertCount(1, $page->json('images'));
+        $this->get($page->json('images.0'), $this->bearer($token))->assertOk();
+
+        $canHide = $page->json('can_hide');
+        if ($canHide) {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))
+                ->assertOk()->assertJsonPath('message', 'Comment hidden');
+            $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))->assertJsonPath('comments.0.hidden', true);
+        } else {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))->assertForbidden();
+        }
+
+        // Another company's post, or a person without the feed permissions, gets nothing.
+        $hidden = app(CompanyContext::class)->within($gamma, fn () => FeedPost::query()->create(['company_id' => $gamma->id, 'kind' => 'post', 'body' => 'Hidden', 'published_at' => now()]));
+        $this->getJson("/api/v1/app/office/feed/{$gamma->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($accountant))->assertForbidden();
+        $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($accountant))->assertForbidden();
+    }
+
+    public function test_the_post_text_keeps_bold_and_italic_and_never_its_own_html(): void
+    {
+        $this->assertSame(
+            '<strong>Eid</strong> sale on <em>gift boxes</em> &lt;b&gt;now&lt;/b&gt;',
+            FeedPost::formatBody('**Eid** sale on _gift boxes_ <b>now</b>'),
+        );
+        // A web address or an e-mail with underscores stays as it is.
+        $this->assertSame('mail sales_team_bd@example.com', FeedPost::formatBody('mail sales_team_bd@example.com'));
+        $this->assertSame('a ** b ** c', FeedPost::formatBody('a ** b ** c'));
     }
 
     // ---- O18 Investor invites ------------------------------------------

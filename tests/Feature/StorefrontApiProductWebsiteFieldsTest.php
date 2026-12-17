@@ -139,6 +139,28 @@ class StorefrontApiProductWebsiteFieldsTest extends TestCase
         $this->api('/api/v1/storefront/products/'.Product::query()->where('sku', 'AUTO1')->value('slug'))->assertNotFound();
     }
 
+    public function test_a_site_that_keeps_sold_out_products_shows_them_as_on_request(): void
+    {
+        $setting = StorefrontSetting::nextjsFor($this->company->getKey());
+        $setting->stock_out_on_request = true;
+        $setting->save();
+
+        $category = Category::query()->create(['name' => 'Inverters', 'slug' => 'inverters', 'is_active' => true]);
+        $this->product('Sold out', 'AUTO1', ['stock' => 0, 'category_id' => $category->getKey()]);
+        $this->product('In stock', 'AUTO2', ['stock' => 5, 'category_id' => $category->getKey()]);
+        $this->product('Labelled incoming', 'INC1', ['stock' => 0, 'availability_mode' => Product::AVAILABILITY_INCOMING]);
+
+        $listed = collect($this->api('/api/v1/storefront/products')->assertOk()->json('data'))->keyBy('sku');
+
+        $this->assertEqualsCanonicalizing(['AUTO1', 'AUTO2', 'INC1'], $listed->keys()->all());
+        $this->assertSame('on_request', $listed['AUTO1']['availability']);
+        $this->assertNull($listed['AUTO2']['availability'], 'a product with stock still follows the stock');
+        $this->assertSame('incoming', $listed['INC1']['availability'], 'the owner\'s own label wins');
+        $this->assertFalse($listed['AUTO1']['orderable'], 'the label never makes it buyable');
+        $this->api('/api/v1/storefront/products/'.$listed['AUTO1']['slug'])->assertOk()->assertJsonPath('data.availability', 'on_request');
+        $this->assertSame(2, $this->api('/api/v1/storefront/categories')->assertOk()->json('data.0.products_count'));
+    }
+
     public function test_the_category_count_includes_labelled_products(): void
     {
         $category = Category::query()->create(['name' => 'Inverters', 'slug' => 'inverters', 'is_active' => true]);

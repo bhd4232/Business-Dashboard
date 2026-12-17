@@ -100,6 +100,11 @@ class OfficeInvestorManageController extends Controller
                 'nid_number' => [$isCompany ? 'nullable' : 'required', 'string', 'max:40'],
                 'nid_files' => ['nullable', 'array', 'max:10'],
                 'nid_files.*' => self::FILE_RULE,
+                // The nominees' NID copies (the web form's "Nominee NID / Passport copy"), each with the nominee's name.
+                'nominee_nid_files' => ['nullable', 'array', 'max:10'],
+                'nominee_nid_files.*' => self::FILE_RULE,
+                'nominee_nid_labels' => ['nullable', 'array', 'max:10'],
+                'nominee_nid_labels.*' => ['nullable', 'string', 'max:255'],
                 // A company
                 'trade_licence_number' => [$isCompany ? 'required' : 'nullable', 'string', 'max:80'],
                 'tin_number' => [$isCompany ? 'required' : 'nullable', 'string', 'max:40'],
@@ -144,7 +149,7 @@ class OfficeInvestorManageController extends Controller
             // Upload field => document category, a person's papers and a company's papers apart (InvestorResource).
             $papers = $isCompany
                 ? ['trade_licence_files' => InvestmentDocument::CATEGORY_TRADE_LICENCE, 'tin_files' => InvestmentDocument::CATEGORY_TIN_CERTIFICATE, 'representative_nid_files' => InvestmentDocument::CATEGORY_REPRESENTATIVE_NID]
-                : ['nid_files' => InvestmentDocument::CATEGORY_INVESTOR_NID];
+                : ['nid_files' => InvestmentDocument::CATEGORY_INVESTOR_NID, 'nominee_nid_files' => InvestmentDocument::CATEGORY_NOMINEE_NID];
 
             $clean = fn (string $key): ?string => filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
 
@@ -177,11 +182,14 @@ class OfficeInvestorManageController extends Controller
                     foreach ($papers as $field => $category) {
                         /** @var list<UploadedFile> $files */
                         $files = array_values(array_filter((array) $request->file($field, [])));
+                        // A nominee's copy says whose it is ("Rahim — NID front"); the other papers need no label.
+                        $labels = $field === 'nominee_nid_files' ? array_values((array) ($data['nominee_nid_labels'] ?? [])) : [];
 
-                        foreach ($files as $file) {
+                        foreach ($files as $index => $file) {
                             $investor->documents()->create([
                                 'company_id' => $company->getKey(),
                                 'category' => $category,
+                                'label' => filled($labels[$index] ?? null) ? trim((string) $labels[$index]) : null,
                                 'file_path' => $file->store($directory, $disk),
                                 'uploaded_by' => $this->user($request)->getKey(),
                             ]);
@@ -371,6 +379,13 @@ class OfficeInvestorManageController extends Controller
                 $owner instanceof InvestmentProject => trim($owner->project_code.' — '.$owner->name, ' —'),
                 default => null,
             },
+            // Who the paper belongs to, so the app can show each investor's papers together (owner 2026-12-13).
+            'owner_type' => match (true) {
+                $owner instanceof Investor => 'investor',
+                $owner instanceof InvestmentProject => 'project',
+                default => 'company',
+            },
+            'owner_id' => $owner instanceof Investor || $owner instanceof InvestmentProject ? (int) $owner->getKey() : null,
             // "about" and a plain date: the same row shape as the investor's own Documents page.
             'about' => $owner instanceof Investor ? (string) $owner->name
                 : ($owner instanceof InvestmentProject ? trim($owner->project_code.' — '.$owner->name, ' —') : (string) $company->name),

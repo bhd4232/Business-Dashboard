@@ -1,13 +1,14 @@
 # Tester Guide — read this first
 
 You are testing the **ZamZam International** Android app (package `com.zamzamint.app`).
-It has three sides, chosen by who signs in:
+It has four sides, chosen by who signs in:
 
 | Side | Who | Test file |
 |---|---|---|
 | CEO / Executive Command Center | The owner (CEO) | `01-CEO-COMMAND-CENTER.md` |
 | Investor portal | People who invest money with the company | `02-INVESTOR-PORTAL.md` |
 | Staff portal | Office employees | `03-STAFF-PORTAL.md` |
+| Manager portal (Trade) | The manager of the machine import and trading business | `04-MANAGER-PORTAL.md` |
 
 Your job is **not** to read the code and **not** to fix anything.
 Your job is to **use the app like a real person and write down every problem you meet.**
@@ -56,7 +57,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 | Mode | How | What you may do |
 |---|---|---|
-| **A. Sample mode** (default) | On the sign-in screen of the debug build, tap **Open as CEO**, **Open as Investor** or **Open as Staff**. A "SAMPLE DATA" badge shows. | Everything. Numbers are examples. Note when a button does nothing or says "not available in sample mode" — that is a finding only if it is confusing. |
+| **A. Sample mode** (default) | First show the hidden sample buttons: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` (web: add `?agent=sample` to the address). Then on the sign-in screen tap **Open as CEO**, **Open as Investor**, **Open as Staff** or **Open as Manager**. A "SAMPLE DATA" badge shows. People never see these buttons (owner 2026-12-17). | Everything. Numbers are examples. Note when a button does nothing or says "not available in sample mode" — that is a finding only if it is confusing. |
 | **B. Real account** | The owner gives you a sign-in for this run (never write it in any file). The app talks to the **live** server. | Look at everything, open every form and fill it, **but follow the safety rules in §3.** |
 
 **Working the phone from the terminal** (if you cannot touch the phone yourself):
@@ -123,7 +124,7 @@ Write down **everything** in these groups. Small things too.
 
 ## 5. What you must write (output)
 
-Use today's date `YYYY-MM-DD` and the test name (`ceo`, `investor`, `staff`).
+Use today's date `YYYY-MM-DD` and the test name (`ceo`, `investor`, `staff`, `manager`).
 
 1. **Screenshots** → `ims-app-testing/reports/shots/<YYYY-MM-DD>-<test>/`
 2. **The full report** → `ims-app-testing/reports/<YYYY-MM-DD>-<test>.md`, in the shape of
@@ -131,7 +132,7 @@ Use today's date `YYYY-MM-DD` and the test name (`ceo`, `investor`, `staff`).
    tried, what worked, what did not, and the CEO's overall feeling.
 3. **One fix file per problem** → `ims-app-testing/fixes/open/<ID>-<short-name>.md`, in the shape of
    `fixes/FIX-TEMPLATE.md`.
-   - ID: `CEO-NNN`, `INV-NNN` or `STF-NNN`. Look in `fixes/open`, `fixes/done` and `fixes/wont-fix`
+   - ID: `CEO-NNN`, `INV-NNN`, `STF-NNN` or `MGR-NNN`. Look in `fixes/open`, `fixes/done` and `fixes/wont-fix`
      for the highest number used for that side and continue from it.
    - **Before making a new file, check `fixes/open/` and `fixes/done/` for the same problem.** If it is
      already open, add a line "Seen again on <date>" to that file instead. If it is in `done/` but

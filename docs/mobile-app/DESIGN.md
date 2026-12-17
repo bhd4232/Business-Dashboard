@@ -161,7 +161,47 @@
 - **Projects (ছবির ৩য় "Cards" স্ক্রিন):** ডানে সাদা ছোট pill "New request" (ছবির "Order a card")। প্রজেক্টগুলো glass কার্ডের স্তূপ: সামনেরটায় কোম্পানি, অবস্থা, তারিখ, নাম, কোড (ছবির কার্ড নম্বর / VISA-র জায়গায়); পেছনেরগুলোর শুধু ওপরের লাইন দেখা যায়, চাপলে সামনে আসে (spring animation)। তিনটা গোল সাদা বোতাম Details / Profit / Documents (ছবির Show PIN / Card Details / Freeze Card), কালো pill "Open project" (ছবির Add to Apple Wallet), সাদা pill "Ask about this project" (ছবির Activate Card)।
 - **Activity:** পুরো statement — glass search, chip (সব / টাকা এসেছে / টাকা গেছে), সাদা sheet-এ দিনভিত্তিক সারি।
 - **Settings:** প্রোফাইল glass কার্ড, মেনু কার্ড, সেবা, ভাষা, পাসওয়ার্ড, সাইন আউট।
-- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · Projects · Activity · Settings। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
+- **Home-এর Menu (মালিক, 2026-12-15):** quick-action সারির নিচে glass কার্ডে "মেনু" — চার কলামের grid, প্রতিটা ঘরে সাদা গোল icon আর নিচে নাম: লাভের হিসাব, কাগজপত্র, ফিড, সাপোর্ট, লেনদেন, অনুরোধ, চুক্তি, কেওয়াইসি (`HomeMenu`)।
+- **নিচের bar (`FinBottomBar`):** সাদা bar, সমান পাঁচটা tab — Home · Analytics · **Feed** · Projects · More (মালিক 2026-12-15: Feed মাঝখানে; Activity bar থেকে সরে Menu / Transactions sheet / More থেকে খোলে, back বোতাম সহ)। বাছাই করা tab-এর icon ভরাট কালো আর লেখা কালো, বাকিগুলো outline ধূসর। Notifications এখন ঘণ্টা থেকে খোলে (back সহ)।
 - **Animation:** কার্ড পাশে সরে, sheet নিচ থেকে fade করে ওঠে, chart-এর দাগ বড় হয় / রেখা আঁকা হয়, স্তূপের কার্ড spring-এ জায়গা বদলায়।
 - **ⓘ:** ব্যাখ্যার লেখা পর্দায় সরাসরি থাকে না, `InfoTip` চাপলে দেখা যায়।
 - **হিসাব:** app কোনো যোগ-বিয়োগ করে না। Chart-এর উচ্চতা শুধু server থেকে আসা প্রতিটা সারির নিজের সংখ্যা; বড় সংখ্যাগুলো সব server-এর। ভুয়া সংখ্যা বা ভুয়া শতাংশ দেখানো চলবে না।
+
+## ১১. Sign-in পেজের লুক — মালিকের Login / Register ছবি (মালিক, 2026-12-13, চূড়ান্ত; 2026-12-11-এর glass কার্ড লুকের বদলে)
+
+সব sign-in পেজ মালিকের দেওয়া Login / Register ছবির মতো, সাদা পাতায়:
+
+- **Log in পেজ (ছবির Login):** উপরে ছবি (`auth_hero.webp`) — নিচের কিনারা ঢেউ (বাঁয়ে নিচু, ডানে উঁচু), মাঝখানে সাদা "ZamZam One" logo (চূড়ান্ত নাম ও logo, মালিক 2026-12-13; `logo_zamzam_one_white.webp`), ডান কোণে ছোট "বাংলা / English" pill। তারপর মাঝখানে মোটা navy "Welcome back", নিচে ধূসর "Log in to your account", ডানে ঢেউয়ের কিনারায় ছোট 3D জিনিস (`auth_accent.webp`, ছবির পাতার জায়গায়)। হালকা ধূসর field (12dp কোণ, বাঁয়ে ধূসর icon, পাসওয়ার্ডে চোখ), ডানদিকে "Forgot password?", পুরো চওড়া navy pill বোতাম "Log in"। নিচে "Authorized access only…" লেখা আর underline করা "Sign in with an SMS code"। মালিকের 2026-12-09 সিদ্ধান্তে app-এ নিজে account খোলা নেই, তাই ছবির "Signup" লাইন আর "Or sign in with Google / Facebook" বসানো হয়নি।
+- **বাকি পেজ (ছবির Register):** SMS code দিয়ে ঢোকা, পাসওয়ার্ড ভুলে গেলে, invite link দিয়ে join — উপরে বাঁয়ে গোল ধূসর back বোতাম, ডানে ভাষার pill; মাঝখানে শিরোনাম + ছোট লেখা, উপরে ডান কোণে একই 3D জিনিস; একই field আর বোতাম; নিচে underline করা "Back to sign in"।
+- **রং:** app logo থেকে — navy `#1B3263` (শিরোনাম, বোতাম), আকাশি নীল `#3D7BE0`, field `#F1F3F7`, পাতা সাদা। CEO-র lime বা Investor-এর আকাশ-glass ইচ্ছে করে নেওয়া হয়নি, যাতে sign-in পেজ দেখে কোনো একটা অংশের লুক মনে না হয় — তিন ধরনের user-ই এই পেজ দেখেন। Font Urbanist।
+- ছবি দুটোর prompt আর কোথায় রাখতে হবে: `IMAGE-PROMPTS.md` → "Sign-in পেজের দুটো ছবি"। Code: `ui/auth/AuthLook.kt` (`LocalAuthLook`, `AuthFrame(hero = …)`)।
+
+**CEO More (2026-12-11):** উপরে profile কার্ড (ছবি, নাম, পদ), তারপর ধূসর ছোট শিরোনামসহ তিনটা সাদা group কার্ড — Account (Manage profile, Password & security, Notifications), Preferences (Language switch, Companies, View), Other (App version, Sign out) — প্রতিটা সারিতে pastel icon, ডানে মান আর তীর। কোণে চুপচাপ "Switch to Staff view" আগের মতোই।
+
+## ১২. CEO-র line icon, চলন্ত নিচের বার আর More পেজ — মালিকের "More Options" ছবি (মালিক, 2026-12-14)
+
+- **রেফারেন্স:** `references/ceo-more-options-reference.jpg` (বাঁয়ের ফোন)। শুধু Executive Command Center-এর জন্য; Staff, Manager আর Investor আগের মতো।
+- **Icon:** ছবির বারের তিনটা icon-এর পরিবার — Hugeicons "stroke rounded" (বিনা মূল্যে, MIT; `ims-app/licenses/Hugeicons-MIT.txt`)। সরু (1.5) গোল কিনারার রেখা, 24-এর grid। CEO-র প্রতিটা পেজের প্রতিটা ছোট icon এই পরিবারের। Code: `ui/components/CeoLook.kt` (`LocalCeoLook`, `ceoIconSet`) আর generated `CeoIcons.kt` — `CeoLine.X` শুধু CEO-র জায়গায়, `CeoIcons.X` ভাগ করা পেজে (CEO-তে line icon, বাকিদের আগের icon)। নতুন icon: `ims-app/tools/ceo-icons.map`-এ এক লাইন, তারপর `node ims-app/tools/gen-ceo-icons.mjs`। হাতে `CeoIcons.kt` বদলানো যাবে না।
+- **নিচের বার:** ছবির মতো ফ্রস্টেড tray-এর মধ্যে গোল সাদা বোতাম, active-টা গাঢ় (`Ims.Ink`) গোল, ভেতরে lime icon; বদলালে গাঢ় গোলটা গড়িয়ে নতুন ট্যাবে যায়। রং আমাদের।
+- **More পেজ:** ছবির গঠন (বড় শিরোনাম + ডানে দুটো গোল বোতাম, বড় ছবিসহ profile কার্ড ও তথ্যের প্যানেল, ২-কলামের কার্ড), রং আমাদের (সাদা, ink, lime, pastel)। Settings-এর সারিগুলো icon সহ থাকে — দ্বিতীয় ফোনের শুধু-লেখার তালিকা নেওয়া হয়নি।
+- CEO-র চারটা 3D টাইল, তাদের ছবি আর hub মালিকের আগের ছবি অনুযায়ী যেমন আছে তেমন (§৯)।
+
+## ১৩. Pop-up, বার্তা আর ছোট উইন্ডো — সব এক লুকে (মালিক, 2026-12-14)
+
+> মালিক: ছোট pop-up বার্তাকেও গুরুত্ব দিয়ে ডিজাইন করতে হবে — শুধু একটা section না, প্রতিটা section-এ (Warehouse, Purchasing, Stock, Investment …)। খুব সহজ, বন্ধুসুলভ, থিম অনুযায়ী সুন্দর।
+
+- **সব উইন্ডো `ImsAlertDialog`** (`ui/components/ImsDialog.kt`): সাদা ৩০dp গোল কার্ড, পালকের মতো হালকা ছায়া, কোণে খুব হালকা lime আভা (investor-এ গোলাপি-কমলা পাপড়ি), ডানে গোল ✕, বড় পরিষ্কার শিরোনাম।
+- **উপরের গোল icon (`tone`)** বলে দেয় উইন্ডোটা কী নিয়ে: `Error` লাল, `Danger` (মুছে ফেলা / চিরতরে বাতিল) লাল সতর্কতা, `Info` (ⓘ) নীল, `Success` lime। সাধারণ ফর্মে icon নেই।
+- **নিচে দুইটা সমান বড় pill বোতাম** (৫০dp): প্রধান কাজ lime pill (investor-এ কালো pill, সাদা লেখা), বাতিল নরম ধূসর pill, মুছে ফেলার কাজ নরম লাল pill (`TextButton(danger = true)`)। বোতামের লেখায় নিজে রং দেবেন না, pill নিজেই রং ঠিক করে।
+- **ছোট বার্তা `AppToast`**: Android-এর ধূসর Toast নয়; নিচের বারের উপরে ভাসমান সাদা pill, বাঁয়ে রঙিন গোল icon (সবুজ টিক, নীল তথ্য, লাল ভুল)। `AppToast.show(...)` / `.info(...)` / `.error(...)`।
+- ভুলের বার্তা সবসময় সহজ ভাষায় (`errorText`), কখনো program-এর ভেতরের নাম বা HTML নয়।
+- Bottom sheet: সাদা, উপরে ৩২dp গোল, নরম ধূসর হাতল (`ImsSheetShape`, `ImsSheetHandle`)। ক্যালেন্ডারও একই সাদা গোল লুকে।
+- **নিয়ম:** screen-এ `androidx.compose.material3.AlertDialog` বা `android.widget.Toast` সরাসরি import করা যাবে না; `import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog` আর `… ImsTextButton as TextButton` ব্যবহার করুন।
+- **কোম্পানির লোগো (`CompanyLogo`)**: কোম্পানি বদলানোর জায়গায় নামের অক্ষরের বদলে কোম্পানির নিজের লোগো, ERP থেকে (Companies → Branding and Contact; না থাকলে storefront-এর লোগো, তাও না থাকলে নামের অক্ষর)। সাদা গোল-কোণা বাক্সে।
+
+## ১৪. Stock কার্ড, E-mail-এর কোম্পানি সুইচ ও Gmail বার, Feed-এর "Create post" (মালিক, 2026-12-15)
+
+- **Stock কার্ড** (মালিকের দেওয়া product-card ছবির মতো): সাদা ২৬dp কার্ড; বাঁয়ে ওয়েবসাইটের ছবি (`RemoteImage`, ২০dp গোল কোণা) — ছবি না থাকলে ছবির জায়গাই থাকে না; ডানে নাম, ওয়েবসাইটের short description-এর এক লাইন, রঙিন stock pill (সবুজ "In stock: 40", হলুদ-কমলা "Low stock: 10", লাল "Out of stock"), নিচে বড় দাম আর গোল বোতাম (move, adjust, open — শেষেরটা কালো গোল, lime icon)।
+- **E-mail**: উপরে Website সুইচের মতো সাদা কোম্পানি কার্ড (লোগো, নাম, মেইলবক্সের ঠিকানা, নরম "Change" pill → লোগোসহ কোম্পানির তালিকা, unread সংখ্যা, শেষে "All companies")। একই কার্ডে নিচে **New-mail alerts** on/off সুইচ (ⓘ-তে ব্যাখ্যা)। পেজের নিচে Gmail-এর মতো সাদা বার: Inbox (লাল unread ব্যাজ) · Sent · মাঝে উঁচু গোল lime **Compose** · Archive · Trash; বেছে নেওয়া ট্যাবের পেছনে নরম lime pill। Staff-এ একই বার: Inbox · Sent · Compose · SMS।
+- **Feed**: নিচে মাঝখানে গোল lime "+" (সাদা বর্ডার, নরম ছায়া)। চাপলে পুরো পেজ "Create post": উপরে ✕ · শিরোনাম · lime "Post" pill; কোম্পানির লোগো ও নাম (চাপলে কোম্পানি বদলানোর sheet) আর Post / News / Link chip; বড় "What's on your mind?" লেখা (ছোট লেখায় বড় অক্ষর, Facebook-এর মতো); ছবির টাইল ✕ সহ; কীবোর্ডের ঠিক উপরে tool সারি — gallery, camera, emoji, bold, italic, list, link, ⓘ। Bold `**…**`, italic `_…_`, তালিকা "• " — লেখার সময় চিহ্ন হালকা ধূসর আর শব্দ সঙ্গে সঙ্গে bold/italic; পড়ার সময় চিহ্ন দেখা যায় না (অ্যাপে `feedText`, ওয়েবসাইটে `FeedPost::bodyHtml()`)।
+
