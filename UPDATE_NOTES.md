@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-17 — Merge to main: update window, investor page, and the calendars / project Trash / updates feed session
+
+- **Reason:** the owner (Bangla) said to merge and deploy all of this session's work together with the other session's branch `claude/charming-ritchie-eygmab` (commit `5cbe36da`: calendars, project Trash, Facebook-like project updates, loading animation, smooth CEO home), and **not** to start an APK release now ("APK release দাও" later).
+- **How:** `origin/main` (v2.172.1: lifetime-invested fix, settlement account form) merged into `claude/gifted-galileo-ml8kz8`, then `origin/claude/charming-ritchie-eygmab` merged in. Only notes conflicted (`CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/investments-ims.md`, `docs/mobile-app/CONTEXT.md`); every side's entries kept. The other session's CHANGELOG notes were written under an `[Unreleased]` that `main` has since cut into 2.172.0, so they were put back under `[Unreleased]` by hand. Code merged without conflicts (both sessions touched `ImsApp.kt`, `Api.kt`, `Repository.kt`, `HomeScreens.kt`, `InvestmentManageScreens.kt`, `InvestmentFormScreens.kt`, `OutreachScreens.kt`, `OfficeInvestorManageController.php`, `OfficeRecordsController.php`, `OfficeOutreachController.php`, `routes/api.php`, strings); checked afterwards that the Feed post page, the update window, the investor table, the saved CEO home and the project Trash route are all still there.
+- **Deploy:** two migrations, both additive: `2026_12_17_100000_add_whatsapp_number_to_investors`, `2026_12_17_100000_add_soft_deletes_to_project_updates_table`.
+- **Verification after the merge:** `./gradlew :app:assembleDebug :app:compileReleaseKotlin :shared:testAndroidHostTest :shared:webAppDevelopment` passes; `php -l` on the merged PHP files; lang files 10937 keys each, app strings 2230 each, no duplicates; full `php artisan test` in GitHub CI before the push to `main` (see the status line).
+
+Commit status: merged on `claude/gifted-galileo-ml8kz8`; pushed to `main` with the owner's approval ("তোমার সব কাজসহ এই অন্য agent-এর কাজটাও merge এবং deploy করে দাও", 2026-12-17) once CI is green; no APK release.
+
 ## 2026-12-17 — Investor page: spreadsheet-style details, WhatsApp number, figures inside the top card
 
 - **Reason:** the owner (Bangla) gave a new set of tasks, to be merged together at the end. Task 1: in Executive Command Center → an investor, (a) the details card laid out like a corporate Excel sheet (names, mobile numbers … neatly aligned), (b) a WhatsApp icon next to the phone and message buttons, and a separate WhatsApp number field ("WhatsApp-এর জন্য আলাদা একটা নির্দিষ্ট কলামই রাখো") that opens WhatsApp, (c) the top figures (profit, investments, documents) smaller and inside the top card, taps unchanged.
