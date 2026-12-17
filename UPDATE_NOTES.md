@@ -9,7 +9,7 @@
 - **Files:** `app/Http/Controllers/Api/MobileApp/{OfficeSettleController,OfficeMoneyOutController,InvestorRequestsController}.php`, `routes/api.php`, `lang/{en,bn}.json` (3 keys), `tests/Feature/Api/MobileAppSettleApiTest.php`, `tests/Feature/KeepProfitInGroupTest.php`; app `ImsApp.kt`, `data/{Api,Repository}.kt`, `ui/pages/{SettleConfirmScreen,SettleScreens,MoneyOutScreens,InvestorRequestScreens,Pages}.kt`, strings (en + bn); docs `docs/codebase-map/investments-ims.md`, `docs/mobile-app/CONTEXT.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`.
 - **Verification:** `php -l` passes on the changed PHP files; app strings parse as XML and have the same keys in both languages. No PHP 8.4 and no Android SDK in this session, so both ran on GitHub: the app build (`ims-app.yml`) passes; the full PHP suite (CI workflow run by hand on the branch, which only tests and builds there) first had 2 failures, both in tests (an old test expecting the old confirm message, and a new test reading the kept profit without its company), fixed and run again. Not checked on a phone.
 
-Commit status: committed and pushed on `feature/ims-app-settlement-account-form`; not on `main` (needs the owner's approval).
+Commit status: committed and pushed on `feature/ims-app-settlement-account-form`; pushed to `main` (fast-forward, `main` had not moved) with the owner's approval ("আপাতত তুমি যে কাজগুলো একটু আগে করেছ, সেগুলা main-এ merge করে দাও", 2026-12-17) after the full PHP suite passed in CI; no APK release. The owner will fix the reported bugs later.
 
 ## 2026-12-17 — Merge to main: update window, investor page, and the calendars / project Trash / updates feed session
 
