@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.170.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **IMS Android app (ZamZam One) — "release দাও" works from anywhere.** A new app version can now be released from any session or computer (or the GitHub phone app), not only from the owner's PC: GitHub builds the app from `main`, signs it with the app's one release key and publishes it, and the phones update themselves when the app is opened. Releases go out only when someone starts one, never on their own.
@@ -13,7 +17,6 @@
 - New `.github/workflows/ims-app-release.yml` (manual: workflow_dispatch, or a tag `ims-release/**`; tests: `ims-release-test/**` or the "test" input make a pre-release phones never see). It checks the APK's certificate SHA-256, versionCode and package before handing it over. Secrets `IMS_RELEASE_KEYSTORE_BASE64`, `IMS_RELEASE_KEYSTORE_PASSWORD`, `IMS_RELEASE_KEY_ALIAS`, `IMS_RELEASE_KEY_PASSWORD`, `IMS_RELEASES_DEPLOY_KEY` (write deploy key of `bhd4232/zamzam-one-releases` only). That repository's `publish.yml` turns the handed-over tag into the release. Docs: `docs/mobile-app/RELEASES.md`.
 - `ims-app.yml` also builds an unsigned release APK, so release-only failures show in CI. `ims-app.yml`, `docker-image.yml` and `mysql-migrations.yml` ignore the release tags (`tags-ignore`).
 - `ims-app/app`: direct `androidx.fragment:fragment-ktx:1.8.9` (`libs.androidx.fragment.ktx`).
-
 ## [2.169.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
