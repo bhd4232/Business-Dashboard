@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OrderPayment;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Support\PaymentGatewayCheckFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -170,6 +173,59 @@ class StorefrontPaymentService
         app(CompanyContext::class)->set($payment->company()->withoutGlobalScopes()->firstOrFail());
 
         return $this->verifyAndFinalize($payment->fresh(), $setting);
+    }
+
+    /** The manual (Send Money / bank / merchant QR) gateways a person checks by hand; never confirmed automatically. */
+    public const MANUAL_GATEWAYS = ['manual', 'manual_bkash', 'manual_nagad'];
+
+    /**
+     * Staff checked a website customer's manual payment (Send Money, merchant QR, bank) and it arrived (owner rule
+     * 2026-12-17: a manual payment is only ever verified by a person). The payment is marked verified with the amount
+     * that really arrived, and that amount goes into the order's Payments History, into the account it was paid to, so
+     * the order's due, the courier's collection amount, the account's balance and the customer's balance all follow.
+     * Anything above the order total stays with the customer as credit (CustomerCreditService).
+     */
+    public function verifyManual(StorefrontPayment $payment, float $received, ?int $accountId = null): StorefrontPayment
+    {
+        return DB::transaction(function () use ($payment, $received, $accountId): StorefrontPayment {
+            $payment = StorefrontPayment::query()->lockForUpdate()->findOrFail($payment->getKey());
+            $received = round($received, 2);
+
+            if ($payment->status !== StorefrontPayment::STATUS_PENDING
+                || $payment->purpose === StorefrontPayment::PURPOSE_RESELLER_ADVANCE
+                || ! in_array($payment->gateway, self::MANUAL_GATEWAYS, true)) {
+                throw ValidationException::withMessages(['payment' => __('Only a manual payment that is still waiting can be verified here.')]);
+            }
+
+            if ($received <= 0) {
+                throw ValidationException::withMessages(['amount' => __('Enter the amount received.')]);
+            }
+
+            $payment->update(['status' => StorefrontPayment::STATUS_COMPLETED, 'amount' => $received]);
+
+            $order = $payment->order_id ? Order::query()->find($payment->order_id) : null;
+            $marker = StorefrontOrderPlacementService::paymentMarker($payment);
+
+            if ($order !== null && ! OrderPayment::query()->where('order_id', $order->getKey())->where('note', 'like', '%'.$marker.'%')->exists()) {
+                $due = round(max((float) $order->total_amount - (float) $order->payments()->sum('amount'), 0), 2);
+
+                OrderPayment::query()->create([
+                    'company_id' => $order->company_id,
+                    'order_id' => $order->getKey(),
+                    'type' => $received >= $due ? OrderPayment::TYPE_FINAL : OrderPayment::TYPE_ADVANCE,
+                    'method' => 'mobile_banking',
+                    'account_id' => $accountId,
+                    'amount' => $received,
+                    'note' => trim('Website payment verified by hand. '
+                        .($payment->paymentMethod?->name ? $payment->paymentMethod->name.', ' : '')
+                        .(filled($payment->payment_method) ? 'sender '.$payment->payment_method.', ' : '')
+                        .(filled($payment->transaction_id) ? 'transaction '.$payment->transaction_id.' ' : '')
+                        .$marker),
+                ]);
+            }
+
+            return $payment->fresh();
+        });
     }
 
     /** Every other payment of the same company and gateway. */

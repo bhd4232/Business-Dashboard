@@ -200,7 +200,7 @@ class MultiCompanyIsolationTest extends TestCase
         $models = [
             Account::class, AuditLog::class, Category::class, CourierBooking::class,
             CourierProvider::class, CourierStatusLog::class, CourierWebhookLog::class, CourierReturn::class,
-            Customer::class, CustomerPayment::class, Expense::class, ExpenseCategory::class,
+            Customer::class, CustomerPayment::class, \App\Models\CustomerCreditEntry::class, Expense::class, ExpenseCategory::class,
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class, OrderSample::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LcFileAttachment::class, PurchaseAttachment::class, LandedCostLine::class, MachineSerial::class,

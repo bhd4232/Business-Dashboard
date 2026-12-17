@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-17 — Customer credit; manual website payment Verify
+
+Owner: (1) a customer orders ৳54,000 and pays ৳1,00,000: the ৳46,000 must stay as their credit (customer section). (2) A manual Send Money / merchant QR / bank payment is always verified by a person, never automatically; the online gateway is only for website payments.
+- Before: the Payments History accepted any amount, but paid above the total simply made due 0 (the extra was lost to the customer's balance); `CustomerPayment` refuses more than the due. Storefront Payments "Verify" only set the payment's status.
+- Migration `2026_12_17_110000_create_customer_credit_entries_table`; `CustomerCreditEntry` (in `MultiCompanyIsolationTest`); `CustomerCreditService`; `OrderPayment::METHOD_CUSTOMER_CREDIT` (label "Customer credit", no money account) and `freshOrder()`; `Order::recalculatePaidAmount()` / `OrderWorkflowService::sync()` keep the credit; `Customer::syncCurrentBalance()` subtracts it; customer page Balance card shows "Customer credit" when the balance is below zero and the credit line; invoice (HTML + PDF) line "Kept as customer credit"; ViewOrder action `payFromCustomerCredit`.
+- Verify: `StorefrontPaymentService::verifyManual()` (amount received + account, required when the company has accounts) → `OrderPayment` with `[payment #id]`; the `Verify` modal in `StorefrontPaymentResource`. `orders:record-online-payments` lists manual payments verified before this as "check by hand" (staff may have typed them in already).
+- Not built (say if wanted): taking an advance with no order as credit (Customer Payments still refuse more than the due), refunding credit to the customer, cancelled orders' payments turning into credit.
+- Tests: `CustomerCreditTest` (7).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-17 — Courier costs on the order and in the reports
 
 Owner: the courier deducts its shipping charge and a 1% COD charge from what it collects (COD = grand total incl. delivery charge minus the advance), but neither shows in the order cost or the sales report.

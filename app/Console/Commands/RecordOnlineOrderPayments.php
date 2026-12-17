@@ -8,6 +8,7 @@ use App\Models\OrderPayment;
 use App\Models\StorefrontPayment;
 use App\Services\CompanyContext;
 use App\Services\StorefrontOrderPlacementService;
+use App\Services\StorefrontPaymentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -60,6 +61,29 @@ class RecordOnlineOrderPayments extends Command
                 if ($row !== null) {
                     $rows[] = $row;
                 }
+            }
+            // Manual website payments (Send Money, merchant QR, bank) that staff verified before 2026-12-17: the Verify
+            // button only marked them, nothing went into the order. Whether staff typed them in by hand is not known,
+            // so they are only listed, never added.
+            $manual = StorefrontPayment::withoutGlobalScopes()
+                ->whereIn('gateway', StorefrontPaymentService::MANUAL_GATEWAYS)
+                ->where('purpose', '!=', StorefrontPayment::PURPOSE_RESELLER_ADVANCE)
+                ->where('status', StorefrontPayment::STATUS_COMPLETED)
+                ->whereNotNull('order_id')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($manual as $payment) {
+                $marker = StorefrontOrderPlacementService::paymentMarker($payment);
+                $order = Order::withoutGlobalScopes()->withTrashed()->find($payment->order_id);
+
+                if ($order === null || OrderPayment::withoutGlobalScopes()->where('order_id', $order->getKey())->where('note', 'like', '%'.$marker.'%')->exists()) {
+                    continue;
+                }
+
+                $counts['check']++;
+                $history = round((float) OrderPayment::withoutGlobalScopes()->where('order_id', $order->getKey())->sum('amount'), 2);
+                $rows[] = $this->row('Manual payment verified before the fix: check by hand', $payment, $order, $history);
             }
         } finally {
             $context->set($previous);

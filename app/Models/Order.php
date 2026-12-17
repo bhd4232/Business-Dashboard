@@ -6,6 +6,7 @@ use App\Jobs\PushWooCommerceOrderStatusJob;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CompanyContext;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusEmailService;
@@ -840,15 +841,19 @@ class Order extends Model
         $paid = (float) $this->payments()->sum('amount');
         $due = max((float) $this->total_amount - $paid, 0);
 
+        // Money paid above the total stays with the customer as credit (owner request 2026-12-17).
+        app(CustomerCreditService::class)->syncOverpayment($this);
+
         if ((float) $this->paid_amount != $paid || (float) $this->due_amount != $due) {
             $this->forceFill([
                 'paid_amount' => $paid,
                 'due_amount' => $due,
             ])->saveQuietly();
-
-            // The customer's due is the sum of their orders' dues: it moves with every payment, not only on the next order save.
-            $this->syncCustomerBalance();
         }
+
+        // The customer's due is the sum of their orders' dues less their credit: it moves with every payment, not only
+        // on the next order save (also when only the credit moved, e.g. a credit payment replaced by a cash one).
+        $this->syncCustomerBalance();
 
         // An instant or pickup order is Completed once it is handed over and paid in full (owner decision 2026-11-06).
         // A payment must never fail because the status could not move, so a problem is reported and the order stays.

@@ -475,6 +475,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->hasMany(StorefrontCustomerActivity::class);
     }
 
+    /** Movements of the customer's credit (CustomerCreditService::balance() is their sum). */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CustomerCreditEntry::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);
@@ -566,9 +572,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
     public function syncCurrentBalance(): void
     {
+        // What the customer owes; below zero is money we hold for them. Their credit (paid above an order's total,
+        // less what it already paid) lowers it (CustomerCreditService, owner request 2026-12-17).
         $balance = (float) $this->opening_balance + (float) $this->orders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->sum('due_amount') - (float) $this->payments()->sum('amount');
+            ->sum('due_amount') - (float) $this->payments()->sum('amount')
+            - app(\App\Services\CustomerCreditService::class)->balance($this);
 
         if ($this->current_balance != $balance) {
             $this->forceFill(['current_balance' => $balance])->saveQuietly();

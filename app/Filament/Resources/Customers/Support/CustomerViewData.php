@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Customers\Support;
 
 use App\Models\Customer;
 use App\Models\CustomerRiskProfile;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerOrderSummaryService;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
@@ -46,6 +47,10 @@ class CustomerViewData
             'opening' => MoneyFormatter::screenCurrency($customer->opening_balance, 'BDT'),
             'due' => MoneyFormatter::screenCurrency($due, 'BDT'),
             'dueRaw' => $due,
+            // Money paid above order totals and not used yet (CustomerCreditService); the balance already counts it.
+            'credit' => MoneyFormatter::screenCurrency($credit = app(CustomerCreditService::class)->balance($customer), 'BDT'),
+            'creditRaw' => $credit,
+            'creditNet' => MoneyFormatter::screenCurrency(abs($due), 'BDT'),
             'paidPercent' => $summary['purchased'] > 0 ? (int) max(0, min(100, round($summary['paid'] / $summary['purchased'] * 100))) : null,
             'risk' => [
                 'evaluated' => $profile !== null && $profile->risk_score !== null,
