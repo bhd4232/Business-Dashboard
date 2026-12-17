@@ -42,9 +42,9 @@ class OfficeRecordsController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
 
-        // "Lifetime invested" as the web's investor list, without money still waiting to be confirmed (not invested yet).
+        // "Lifetime invested" as the web's investor list: group money once (not once per project), without money still waiting to be confirmed.
         $items = $this->eachCompany($request, 'investments.view', fn (Company $company): array => Investor::query()
-            ->withSum(['investments' => fn (Builder $query) => $query->where('status', '!=', Investment::STATUS_PENDING)], 'amount')
+            ->withLifetimeInvested()
             ->with(['investments:id,investor_id,status', 'groupMemberships' => fn ($query) => $query->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)->with('group:id,group_code')])
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', '%'.$search.'%')
@@ -59,7 +59,7 @@ class OfficeRecordsController extends Controller
                 'phone' => $investor->phone,
                 'kyc_status' => (string) $investor->kyc_status,
                 'status' => $investor->investmentStatus(),
-                'lifetime_invested' => $this->decimal($investor->investments_sum_amount ?? 0),
+                'lifetime_invested' => $this->decimal($investor->totalInvestedLifetime()),
                 // The groups this investor is in now (not those left), for the app's group chips.
                 'groups' => $investor->groupMemberships->map(fn (InvestorGroupMember $member): array => [
                     'id' => (int) $member->group_id,

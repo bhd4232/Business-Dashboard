@@ -94,6 +94,15 @@ class InvestorGroupMember extends Model
         });
     }
 
+    /** Total profit this member chose to keep in the group (election "Keep Profit in the Group"). */
+    public function keptProfit(): float
+    {
+        return round((float) InvestorCycleElection::query()
+            ->where('reinvestment_member_id', $this->getKey())
+            ->whereIn('election', InvestorCycleElection::KEEP_ELECTIONS)
+            ->sum('reinvest_amount'), 2);
+    }
+
     /** Set by GroupDepositCorrectionService only; lets `deleting` pass for a removal that reverses the money. */
     public bool $removalAllowed = false;
 

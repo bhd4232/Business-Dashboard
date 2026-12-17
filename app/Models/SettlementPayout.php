@@ -24,6 +24,22 @@ class SettlementPayout extends Model
         return (float) ($this->principal_returned_amount ?? $this->investment_amount);
     }
 
+    /** Profit the investor chose to keep in the group; it is not paid out (owner, 2026-12-15). */
+    public function keptInGroup(): float
+    {
+        $election = $this->cycleElection;
+
+        return $election && in_array($election->election, InvestorCycleElection::KEEP_ELECTIONS, true)
+            ? round((float) $election->reinvest_amount, 2)
+            : 0.0;
+    }
+
+    /** What is actually sent to the investor: the total payout minus the profit kept in the group. */
+    public function payableAmount(): float
+    {
+        return round(max(0.0, (float) $this->total_payout - $this->keptInGroup()), 2);
+    }
+
     public function settlement()
     {
         return $this->belongsTo(ProjectSettlement::class);

@@ -16,6 +16,7 @@ use App\Models\Investor;
 use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
 use App\Models\InvestorPortalAccount;
+use App\Models\MobileAppToken;
 use App\Models\ProjectCostItem;
 use App\Models\SettlementPayout;
 use App\Models\StorefrontSetting;
@@ -304,6 +305,39 @@ class InvestorPortalGroupViewTest extends TestCase
         $this->assertSame(32000.0, $summary['profit_received']);
         $this->assertSame(32000.0, $summary['paid_out'], 'only the profit was paid');
         $this->assertSame(0.0, $summary['profit_pending']);
+    }
+
+    public function test_lifetime_invested_counts_group_money_once_on_every_office_page(): void
+    {
+        // Owner report 2026-12-17: ৳10,00,000 in one group (4 projects so far) and ৳5,00,000 in another
+        // (2 projects) showed ৳50,00,000+ on the investor's office page: one copy per project was added up.
+        [$groupA, $me] = $this->startedGroup([1000000]);
+        $groupB = InvestorGroup::query()->create(['company_id' => $this->company->id, 'payout_fund_source_id' => $this->fundSource->id]);
+        $this->deposit($groupB, 500000, $me);
+        app(InvestorGroupService::class)->startGroup($groupB, Carbon::parse('2026-01-01'), $this->staff);
+        $groupB->fresh()->update(['auto_cycle' => true]);
+
+        foreach (['2026-03-01', '2026-05-01', '2026-07-01'] as $day) {
+            $this->advanceOn($groupA, $day);
+        }
+        $this->advanceOn($groupB, '2026-03-01');
+
+        $this->assertSame(6, $me->investments()->count(), 'one copy per project: 4 + 2');
+        $this->assertSame(1500000.0, $me->fresh()->totalInvestedLifetime());
+        $this->assertSame(1500000.0, Investor::query()->withLifetimeInvested()->findOrFail($me->id)->totalInvestedLifetime(), 'the list query gives the same figure');
+        $this->assertSame(1500000.0, app(InvestorPortalService::class)->investorSummary($this->signIn($me))['total_invested'], 'the portal shows the same figure');
+        $this->assertSame(1500000.0, app(InvestorPortalService::class)->capitalAtWorkOf($me->id), 'capital at work counts it once too');
+
+        // The IMS app's CEO pages: the investor list and the investor's own page.
+        $this->company->forceFill(['ims_enabled' => true, 'ims_domain' => 'ims-lifetime.test'])->save();
+        $manager = User::factory()->create(['role' => 'manager', 'is_active' => true]);
+        $manager->companies()->sync([$this->company->getKey() => ['role' => 'manager', 'is_default' => true]]);
+        $token = MobileAppToken::issue($manager->fresh(), 'test phone')[1];
+        $list = $this->getJson('/api/v1/app/office/investors', ['Authorization' => 'Bearer '.$token])->assertOk();
+        $row = collect($list->json('items'))->firstWhere('id', $me->id);
+        $this->assertSame('1500000.00', $row['lifetime_invested']);
+        $this->getJson("/api/v1/app/office/investors/{$this->company->id}/{$me->id}", ['Authorization' => 'Bearer '.$token])
+            ->assertOk()->assertJsonPath('lifetime_invested', '1500000.00');
     }
 
     public function test_a_leaving_member_stays_in_capital_at_work_until_the_last_payout_is_paid(): void

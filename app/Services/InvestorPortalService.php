@@ -103,7 +103,13 @@ class InvestorPortalService
      */
     public function capitalAtWork(InvestorPortalAccount $account): float
     {
-        return $this->workingCapital(fn (Builder $query): Builder => $query->where('investor_id', $account->investor_id ?? 0));
+        return $this->capitalAtWorkOf((int) ($account->investor_id ?? 0));
+    }
+
+    /** One investor's capital at work, group money counted once (partner pages list it per investor). */
+    public function capitalAtWorkOf(int $investorId): float
+    {
+        return $this->workingCapital(fn (Builder $query): Builder => $query->where('investor_id', $investorId));
     }
 
     /**
@@ -156,12 +162,10 @@ class InvestorPortalService
     /** Everything the person has ever put in: one deposit per group membership, plus investments outside any group. */
     public function totalInvested(InvestorPortalAccount $account): float
     {
-        // Money still waiting to be confirmed (IMS v2 "pending") is not counted.
-        return round(
-            (float) InvestorGroupMember::query()->where('investor_id', $account->investor_id ?? 0)->where('status', '!=', InvestorGroupMember::STATUS_PENDING)->sum('amount')
-            + (float) $this->investments($account)->whereNull('group_member_id')->where('status', '!=', Investment::STATUS_PENDING)->sum('amount'),
-            2,
-        );
+        // The same figure as the office pages (Investor::totalInvestedLifetime()).
+        $investor = $account->investor_id ? Investor::query()->find($account->investor_id) : null;
+
+        return $investor?->totalInvestedLifetime() ?? 0.0;
     }
 
     /** @return array{capital_at_work: float, total_invested: float, profit_received: float, profit_pending: float, paid_out: float} */
