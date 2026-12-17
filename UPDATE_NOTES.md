@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-17 — Product weight
+
+Owner: the weight typed on a product often does not show on the product page, invoice or order page, and courier cost is not right. Checked: the order page and the invoice already show a line's weight when the product or its variation has one (`OrderItem::unitWeightKg()`); what was missing:
+- Product page: variation weights were not shown, and a variable product with weights only on its variations showed "—". `ProductViewData` (`variants[].weight`, `variantWeights`, `kg()`), `view-variants` / `view-details` blades, theme CSS (one more column; phone row area `weight`).
+- Product CSV had no weight: `ProductCsvService::HEADINGS` + `weight_kg` (export, sample, import; empty or missing keeps the weight). Products made from a CSV or the office app never had a weight. Mobile `OfficeProductsController` create / update / payload take `weight_kg` (the Android app itself does not send it yet).
+- Couriers got a fixed 0.5 kg (Pathao) / 500 g (RedX): now `Order::courierWeightKg()` from `totalWeightKg()`.
+- Tests: `ProductWeightTest` (3).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-17 — Audit of the online payment change (owner asked for a strict money audit)
 
 Found and fixed in this branch before it reached `main`:

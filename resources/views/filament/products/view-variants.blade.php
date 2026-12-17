@@ -15,6 +15,7 @@
                 <span>{{ __('SKU') }}</span>
                 <span>{{ __('Sale price') }}</span>
                 <span>{{ __('Stock') }}</span>
+                <span>{{ __('Weight') }}</span>
                 <span>{{ __('Status') }}</span>
             </div>
             @foreach ($d['variants'] as $variant)
@@ -23,6 +24,7 @@
                     <span>{{ $variant['sku'] }}</span>
                     <b>{{ $variant['price'] }}</b>
                     <span class="{{ $variant['stock'] <= 0 ? 'zz-pd-low' : '' }}">{{ $variant['stock'] }}</span>
+                    <span class="zz-pd-variant-weight">{{ $variant['weight'] !== null ? $variant['weight'].' kg' : '—' }}</span>
                     <span class="zz-pd-chip zz-pd-chip-{{ $variant['active'] ? 'ok' : 'bad' }}">
                         {{ $variant['active'] ? __('Active') : __('Inactive') }}
                     </span>

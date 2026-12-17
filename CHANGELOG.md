@@ -4,11 +4,13 @@
 
 - Staff now get a "Payment received online" alert (bell and app push) when money arrives online: a website customer's advance or full payment through the gateway, or a reseller's online advance. It is sent only after the order is saved, never for a payment that is rolled back, and never for bookkeeping rows (a reseller's deposit or earnings used for an order, a payment typed by staff, an import).
 - SMS wording can use `:paid` (the amount already paid) next to `:total` and `:due`.
+- The product page shows each variation's weight, and "Set on each variation" when only the variations have one. The product CSV has a `weight_kg` column (an old file without it keeps the weight), and the office app's product API takes and returns `weight_kg`.
 - `php artisan orders:record-online-payments` (shows only; `--apply` writes): repairs website orders paid online before this release, whose online money was missing from the Payments History.
 
 ### Fixed
 
 - A website order paid online (delivery-charge advance, pre-order / risk advance, or full payment) now has the payment in its Payments History. Before, only the order's paid figure was set, so the history was empty and adding, editing or removing any later payment dropped the online money: the due and the amount the courier collects went up by it (a ৳650 order with ৳110 paid online and ৳90 cash later showed ৳560 due instead of ৳450). A full online payment is entered as a Final payment.
+- Pathao and RedX bookings get the order's real weight (quantity × each product's or variation's weight) instead of a fixed 0.5 kg / 500 g; an order with no weights keeps 0.5 kg.
 - The suggested "confirmed" and "on its way" SMS wording shows paid and due, not only the grand total (the owner's saved wording is kept as it is: add `:due` to it).
 
 ## [2.172.1] - 2026-12-17

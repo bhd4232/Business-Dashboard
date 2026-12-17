@@ -187,8 +187,8 @@ class CourierService
                 'sf_recipient_email' => $order->customer?->email,
                 'sf_delivery_type' => 0,
                 'ph_delivery_type' => 48,
-                'ph_item_weight' => 0.5,
-                'rx_parcel_weight' => 500,
+                'ph_item_weight' => $order->courierWeightKg(),
+                'rx_parcel_weight' => (int) round($order->courierWeightKg() * 1000),
             ],
         };
     }
@@ -478,7 +478,7 @@ class CourierService
             'delivery_type' => (int) ($data['delivery_type'] ?? 48),
             'item_type' => (int) ($data['item_type'] ?? 2),
             'item_quantity' => (int) ($data['item_quantity'] ?? max(1, (int) $order->items->sum('quantity'))),
-            'item_weight' => (float) ($data['item_weight'] ?? 0.5),
+            'item_weight' => (float) ($data['item_weight'] ?? $order->courierWeightKg()),
             'amount_to_collect' => (float) ($data['cod_amount'] ?? $order->courierCodAmount()),
             'item_description' => $data['item_description'] ?? $this->itemDescription($order),
             'special_instruction' => $this->courierNote($order, $data['note'] ?? null),
@@ -564,7 +564,7 @@ class CourierService
             'delivery_area_id' => isset($data['delivery_area_id']) ? (int) $data['delivery_area_id'] : null,
             'merchant_invoice_id' => $order->order_number,
             'cash_collection_amount' => (string) (float) ($data['cod_amount'] ?? $order->courierCodAmount()),
-            'parcel_weight' => (int) ($data['parcel_weight'] ?? 500),
+            'parcel_weight' => (int) ($data['parcel_weight'] ?? round($order->courierWeightKg() * 1000)),
             'instruction' => $this->courierNote($order, $data['note'] ?? null),
             'value' => (string) (float) ($order->total_amount ?? 0),
         ], fn ($value): bool => $value !== null && $value !== '');

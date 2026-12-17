@@ -1110,6 +1110,29 @@ class Order extends Model
     }
 
     /**
+     * The order's weight in kg (quantity x each line's variation or product weight), or null when no line has a
+     * weight. Shown on the order and the invoice, and sent to couriers that take a weight.
+     */
+    public function totalWeightKg(): ?float
+    {
+        $this->loadMissing(['items.product', 'items.productVariant']);
+
+        if (! $this->items->contains(fn (OrderItem $item): bool => $item->unitWeightKg() !== null)) {
+            return null;
+        }
+
+        return round($this->items->sum(fn (OrderItem $item): float => (int) $item->quantity * ($item->unitWeightKg() ?? 0.0)), 3);
+    }
+
+    /** The weight sent to a courier: the order's own weight, or 0.5 kg (the old fixed value) when no product has one. */
+    public function courierWeightKg(): float
+    {
+        $weight = $this->totalWeightKg();
+
+        return $weight !== null && $weight > 0 ? max(round($weight, 2), 0.1) : 0.5;
+    }
+
+    /**
      * What a courier should collect on delivery: the grand total minus the
      * advance / payments already received, so a customer who paid ৳200 up
      * front on a ৳560 order is asked for ৳360, and a fully paid order for
