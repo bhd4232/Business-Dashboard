@@ -107,6 +107,31 @@ class MobileAppOutreachApiTest extends TestCase
         $this->assertSame(0, ProjectUpdate::query()->withoutGlobalScopes()->count());
     }
 
+    public function test_a_posted_update_opens_with_its_photos_and_goes_to_trash_after_its_title_is_typed(): void
+    {
+        $alpha = $this->company('Alpha');
+        $project = $this->project($alpha, 'Dates import', 'running');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+
+        $this->post("/api/v1/app/office/project-updates/{$alpha->id}", [
+            'project_id' => $project->id, 'title' => 'Goods reached port', 'body' => 'All boxes are fine.', 'visible' => '1',
+            'photos' => [UploadedFile::fake()->image('a.jpg')],
+        ], $this->bearer($token))->assertOk();
+        $update = app(CompanyContext::class)->within($alpha, fn () => ProjectUpdate::query()->sole());
+
+        $one = $this->getJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}", $this->bearer($token))->assertOk()
+            ->assertJsonPath('title', 'Goods reached port')->assertJsonPath('can_delete', true);
+        $this->assertCount(1, $one->json('photo_urls'));
+
+        $this->postJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}/trash", ['title' => 'Goods'], $this->bearer($token))->assertStatus(422);
+        $this->assertNotSoftDeleted($update);
+
+        $this->postJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}/trash", ['title' => 'Goods reached port'], $this->bearer($token))
+            ->assertOk()->assertJsonPath('message', 'Moved to Trash');
+        $this->assertSoftDeleted($update);
+        $this->assertSame([], $this->getJson('/api/v1/app/office/project-updates', $this->bearer($token))->json('items'));
+    }
+
     // ---- O17 Feed posts ------------------------------------------------
 
     public function test_a_manager_posts_to_the_feed_with_a_picture(): void

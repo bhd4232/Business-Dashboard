@@ -227,6 +227,38 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->getJson("/api/v1/app/office/projects/{$company->id}/{$saved->id}", $headers)->assertOk()->assertJsonPath('name', 'Shearing machine import');
     }
 
+    public function test_a_test_project_goes_to_trash_only_after_its_name_is_typed(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $headers = $this->bearer($this->staffOf($company, 'super_admin'));
+        $project = InvestmentProject::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Test project', 'duration_type' => 'custom_days', 'trade_cycle_days' => 30,
+            'start_date' => '2026-12-01', 'investor_share_percent' => 40, 'channel_partner_share_percent' => 0, 'company_share_percent' => 60, 'status' => 'open',
+        ]);
+
+        $this->getJson("/api/v1/app/office/projects/{$company->id}/{$project->id}", $headers)->assertOk()->assertJsonPath('can_trash', true);
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Test'], $headers)->assertStatus(422);
+        $this->assertNotSoftDeleted($project);
+
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Test project'], $headers)
+            ->assertOk()->assertJsonPath('message', 'Moved to Trash');
+        $this->assertSoftDeleted($project);
+    }
+
+    public function test_a_viewer_cannot_move_a_project_to_trash(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        UserRole::query()->create(['name' => 'Viewer', 'slug' => 'ims_viewer3', 'permissions' => ['dashboard.view', 'ims.office.access', 'investments.view'], 'is_active' => true]);
+        $headers = $this->bearer($this->staffOf($company, 'ims_viewer3'));
+        $project = InvestmentProject::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Kept', 'duration_type' => 'custom_days', 'trade_cycle_days' => 30,
+            'start_date' => '2026-12-01', 'investor_share_percent' => 40, 'channel_partner_share_percent' => 0, 'company_share_percent' => 60, 'status' => 'open',
+        ]);
+
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Kept'], $headers)->assertStatus(403);
+        $this->assertNotSoftDeleted($project);
+    }
+
     public function test_without_investments_manage_no_project_or_nominee_is_saved(): void
     {
         $company = $this->imsCompany('Alpha');

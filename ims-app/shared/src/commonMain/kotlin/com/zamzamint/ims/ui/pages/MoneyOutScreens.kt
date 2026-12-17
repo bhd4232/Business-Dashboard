@@ -355,11 +355,7 @@ private fun PayBackDialog(
                     label = { Text(stringResource(R.string.capital_amount, due.currency)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
-                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
+                com.zamzamint.ims.ui.components.PickDateField(date, { date = it }, label = stringResource(R.string.capital_paid_on), max = LocalDate.now())
                 Text(stringResource(R.string.capital_account), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
                 if (accounts.isEmpty()) Text(stringResource(R.string.capital_no_account), color = Ims.Red, style = MaterialTheme.typography.bodyMedium)
                 accounts.forEach { a -> Choose(a.name, account == a.id) { account = a.id } }
@@ -527,11 +523,7 @@ private fun CompleteDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (Str
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = reference, onValueChange = { if (it.length <= 255) reference = it }, label = { Text(stringResource(R.string.batch_bank_reference)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
-                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
+                com.zamzamint.ims.ui.components.PickDateField(date, { date = it }, label = stringResource(R.string.capital_paid_on), max = LocalDate.now())
                 Muted(stringResource(R.string.batch_record_note))
             }
         },

@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -614,27 +615,30 @@ fun Slab3D(shape: Shape, modifier: Modifier = Modifier, depth: Dp = 12.dp) {
     Box(
         modifier
             .shadow(22.dp, shape, ambientColor = Color(0xFF2A3340).copy(alpha = 0.30f), spotColor = Color(0xFF2A3340).copy(alpha = 0.28f))
-            .drawBehind {
+            // Cached: the outline, the side layers and the brushes are built once per size, not on
+            // every frame, so the CEO home scrolls without rebuilding the four slabs (owner 2026-12-17).
+            .drawWithCache {
                 val d = depth.toPx()
                 val faceSize = Size(size.width, size.height - d)
                 val face = shape.createOutline(faceSize, layoutDirection, this).toPath()
-                // the white side: the face pushed down one pixel at a time, lighter at the top
                 val steps = d.toInt().coerceAtLeast(1)
-                for (i in steps downTo 1) {
-                    val t = i / steps.toFloat()
-                    val side = androidx.compose.ui.graphics.lerp(Color(0xFFF1F3F5), Color(0xFFD5DAE0), t)
-                    translate(top = i.toFloat()) { drawPath(face, side) }
+                val sides = (steps downTo 1).map { i -> i.toFloat() to androidx.compose.ui.graphics.lerp(Color(0xFFF1F3F5), Color(0xFFD5DAE0), i / steps.toFloat()) }
+                val floorLine = Stroke(1.dp.toPx())
+                val topFace = Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFBFC), Color(0xFFF2F4F6)), endY = faceSize.height)
+                val sheen = Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), center = Offset(size.width * 0.35f, 0f), radius = size.width * 0.9f)
+                val bevel = Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.6f), Color(0xFFDCE0E5)), endY = faceSize.height)
+                val bevelLine = Stroke(2.5.dp.toPx())
+                onDrawBehind {
+                    // the white side: the face pushed down one pixel at a time, lighter at the top
+                    sides.forEach { (top, side) -> translate(top = top) { drawPath(face, side) } }
+                    // a thin darker line where the side meets the floor
+                    translate(top = d) { drawPath(face, Color(0xFFC9CED5), style = floorLine) }
+                    // the top face: pearl white
+                    drawPath(face, topFace)
+                    drawPath(face, sheen)
+                    // bevel: bright on the upper edge, soft shade on the lower edge
+                    drawPath(face, bevel, style = bevelLine)
                 }
-                // a thin darker line where the side meets the floor
-                translate(top = d) { drawPath(face, Color(0xFFC9CED5), style = Stroke(1.dp.toPx())) }
-                // the top face: pearl white
-                drawPath(face, Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFBFC), Color(0xFFF2F4F6)), endY = faceSize.height))
-                drawPath(
-                    face,
-                    Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), center = Offset(size.width * 0.35f, 0f), radius = size.width * 0.9f),
-                )
-                // bevel: bright on the upper edge, soft shade on the lower edge
-                drawPath(face, Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.6f), Color(0xFFDCE0E5)), endY = faceSize.height), style = Stroke(2.5.dp.toPx()))
             },
     )
 }
