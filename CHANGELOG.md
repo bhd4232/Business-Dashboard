@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+### Added
+
+- **Staff now hear about a new reseller application and about an approval, in the ERP bell and in their phone apps.** Owner report 2026-12-17: nothing reached the apps when a reseller applied or was approved. A new application (someone applying, or a turned-down reseller applying again) and an approval now send an alert to the staff of that company who have the new permission **Notifications: Reseller Applications and Approvals**; the alert opens the pending applications (or the reseller). Managers and sales staff have the permission by default; add it to any custom role that should hear about resellers. Super Admins hear about every company, as for orders.
+- **Resellers have a notification bell in their own portal.** The approval of the application, a profit that became payable, a paid withdrawal, and balance taken for or given back from an order now also land in the bell at the top of the portal (the same text as the SMS, and it does not need an SMS gateway). Each message belongs to its company and is added once.
+- **The reseller portal installs as an app from the browser.** No store app and no Capacitor: on Android, Chrome offers **Install app** (a button on the dashboard card, under the sign-in card and on the landing page), and the portal then opens from the home screen like any other app, without the browser bar. The dashboard card **Use this portal as an app on your phone** has the steps in its ⓘ for the phone in use (Android Chrome button, iPhone Safari Share → Add to Home Screen, other browsers' menu) and can be hidden once; it is never shown inside the installed app. The app carries the company's name, store colour and logo (or a bag icon in the store colour when the logo cannot be read), and an installed app opened without internet says so instead of showing a browser error. It keeps nothing of the portal on the phone.
+
+### Technical Notes
+
+- New `App\Services\ResellerStaffAlertService` (called from `Customer`'s created/updated hooks, never throws), permission `notifications.resellers` in `User::CUSTOM_PERMISSION_OPTIONS` and the manager / sales staff defaults. `Customer` now uses `Notifiable` with a company-scoped `notifications()` relation (`DatabaseNotification`), the reseller panel has `databaseNotifications()` (30 s polling), and `ResellerNotificationService::sendInApp()` (run by `SendResellerNotificationJob` before the SMS, in its own try/catch) writes the bell message.
+- Installable portal: `ResellerPwaController` (public panel routes `portal/manifest.webmanifest`, `portal/pwa/icon-{192|512|maskable}.png`, `portal/sw.js` with `Service-Worker-Allowed: /`), `App\Support\ResellerPwa` (manifest, service worker text, GD icon drawing, cached as text), shared partials `reseller/partials/pwa-head` / `pwa-script` (also used by the landing page) and `filament/reseller/pwa/*`. Manifest scope is the whole portal host (everything outside the portal already redirects into it); start page is the dashboard.
+- Not included: a push message to the phone while the app is closed (Web Push needs its own keys); the bell updates while the app is open.
+- 21 new bilingual keys; 18 tests in `ResellerAppAlertsTest` and `ResellerPwaTest`.
+
 ## [2.169.0] - 2026-12-16
 
 **Release type:** Minor Feature Update

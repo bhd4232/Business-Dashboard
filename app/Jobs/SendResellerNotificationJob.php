@@ -9,11 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Throwable;
 
 /**
- * Sends one SMS to a reseller (see ResellerNotificationService). It runs once:
- * a failed send is logged, never retried, so a reseller cannot get the same
- * message twice.
+ * Sends one SMS to a reseller and adds the same message to the bell of the reseller portal (see
+ * ResellerNotificationService). It runs once: a failed send is logged, never retried, so a reseller cannot
+ * get the same message twice.
  */
 class SendResellerNotificationJob implements ShouldQueue
 {
@@ -43,6 +44,13 @@ class SendResellerNotificationJob implements ShouldQueue
         $context->set($company);
 
         try {
+            // The bell of the portal first, and on its own: a problem there must not stop the SMS, nor the SMS the bell.
+            try {
+                $notifications->sendInApp($this->companyId, $this->event, $this->resellerId, $this->subjectId, $this->once);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
             $notifications->send($this->companyId, $this->event, $this->resellerId, $this->subjectId, $this->once);
         } finally {
             match (true) {

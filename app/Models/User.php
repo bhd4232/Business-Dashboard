@@ -263,6 +263,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'notifications.order_status',
             'notifications.staff',
             'notifications.company',
+            'notifications.resellers',
             'sheets.use',
         ],
         'sales_staff' => [
@@ -278,6 +279,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'voucher.view',
             'notifications.orders',
             'notifications.order_status',
+            'notifications.resellers',
         ],
         'inventory_staff' => [
             'dashboard.view',
@@ -412,6 +414,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'notifications.order_status' => 'Notifications: Order Status Changes',
         'notifications.staff' => 'Notifications: New Staff/User Added',
         'notifications.company' => 'Notifications: Company Info Changes',
+        'notifications.resellers' => 'Notifications: Reseller Applications and Approvals',
     ];
 
     public const MODEL_MODULES = [

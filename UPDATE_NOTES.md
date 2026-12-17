@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-12-17 (latest) — Reseller alerts for staff, a bell in the reseller portal, and the portal as an installable app
+
+Owner request (Bangla): (1) when a reseller applies or is approved nothing reaches the apps; (2) the resellers' dashboard (`reseller.<domain>`) should be launchable as a browser app: Chrome's **Install** puts it on the phone, no dedicated Capacitor app, and the resellers need a direction telling them they can install it.
+
+What changed: **Staff alerts** -- `ResellerStaffAlertService` sends a `BusinessAlert` (ERP bell + the existing phone-app push) to the company's staff with the new permission `notifications.resellers` ("Notifications: Reseller Applications and Approvals"; default on manager and sales staff) when a Customer becomes `pending` (new application, or a rejected one applying again) and when one becomes `approved`. **Reseller bell** -- `Customer` is `Notifiable` (company-scoped `notifications()`), the reseller panel shows Filament's database-notification bell, and the five SMS moments (approved, profit payable, payout paid, balance taken / given back) also add a bell message with the SMS text, independent of the SMS gateway (`ResellerNotificationService::sendInApp()`, run first by `SendResellerNotificationJob` in its own try/catch). **Installable portal** -- manifest, icons and service worker as public panel routes (`ResellerPwaController`), tags in every portal page and the landing page, an **Install app** button (only where the browser can install at once), and the dashboard card "Use this portal as an app on your phone" with the steps in its ⓘ (Android Chrome / iPhone Safari / other), hideable once, not shown inside the installed app; also an offer under the sign-in card.
+
+Important files: `app/Services/ResellerStaffAlertService.php`, `app/Models/Customer.php`, `app/Models/User.php`, `app/Services/ResellerNotificationService.php`, `app/Jobs/SendResellerNotificationJob.php`, `app/Providers/Filament/ResellerPanelProvider.php`, `app/Http/Controllers/Reseller/ResellerPwaController.php`, `app/Support/ResellerPwa.php`, `resources/views/reseller/partials/pwa-head.blade.php`, `pwa-script.blade.php`, `resources/views/filament/reseller/pwa/{card,tips,login-install}.blade.php`, `resources/views/reseller/guide.blade.php`, `lang/en.json`, `lang/bn.json`.
+
+Owner actions after deploy: (1) a **custom role** that should hear about resellers needs the permission added (Users → Roles); managers and sales staff have it already. (2) To try the app: open `https://reseller.<your domain>` in Chrome on an Android phone, press **Install app** (or the browser menu → Install app); on an iPhone use Safari → Share → Add to Home Screen. (3) Nothing to migrate.
+
+Known limits: the bell and the staff alerts need the queue worker (the reseller messages) and, for phone pushes to staff, Firebase as before. A push message to a reseller's phone while the installed app is closed is **not** built (it needs Web Push keys); the bell updates every 30 seconds while the app is open. The icon is made from the company logo (PNG / JPG / WebP); an SVG logo cannot be read, so the icon is a bag in the store colour. Installing needs HTTPS and the portal host's own manifest, which each company's portal domain has.
+
+Needs Bangla review: the 21 new keys (notification titles and texts, "Reseller portal of :company", the offline page and the three ⓘ install texts).
+
+Verification: `ResellerAppAlertsTest` (7), `ResellerPwaTest` (11), the reseller / notification / permission / customer / translation / InfoTip groups (1182 tests, all pass after moving the shared partials where the landing-page stylesheet guard expects them). The card, the bell and the sign-in offer were checked in Chromium at phone and desktop width, and the install script's states (no offer yet, offer arrives, pressed, hidden once, installed app, iPhone) were driven in a real browser. Full suite: run before the push to `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main` (waits for the owner's approval).
+
 ## 2026-12-16 — Blade storefront + reseller store redesign ("Market Hub" theme) and store colours
 
 - **Reason:** the owner (Bangla) wants the look of offer.zamzamint.com and of every reseller's own store changed completely, following their Figma design ("Home 3"). The design's colours are the global default. A store can change its colour from the dashboard, or let the colour follow its uploaded logo. The reseller dashboard (`/portal`) is not part of this.

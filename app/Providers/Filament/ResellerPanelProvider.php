@@ -20,6 +20,7 @@ use App\Filament\Reseller\Pages\Statement;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
+use App\Http\Controllers\Reseller\ResellerPwaController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\RestrictPortalHosts;
@@ -98,12 +99,26 @@ class ResellerPanelProvider extends PanelProvider
                 Profile::class,
             ])
             ->homeUrl(Dashboard::class)
+            // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back
+            // (ResellerNotificationService::sendInApp(), owner request 2026-12-17).
+            ->databaseNotifications(isLazy: false)
+            ->databaseNotificationsPolling('30s')
+            // The portal as an installable app (owner request 2026-12-17): manifest, icons and service worker, asked for before sign-in.
+            ->routes(function (): void {
+                ResellerPwaController::routes();
+            })
             // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
             ->authenticatedRoutes(function (): void {
                 SupportChatController::routes(SupportSurface::RESELLER);
                 ResellerPortalGuideController::routes();
             })
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
+            // Installable as an app: the tags in every page's head and the script that registers the service worker and offers Install.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View|string => $this->pwaHead())
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->pwaScript())
+            // The offer on the dashboard (steps in an ⓘ) and under the sign-in card.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn (): View|string => $this->pwaCard(), scopes: Dashboard::class)
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View|string => $this->pwaLoginOffer())
             // The name at the top of the user menu opens the Profile page (owner request, 2026-10-10).
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action->url(fn (): string => Profile::getUrl()),
@@ -173,6 +188,26 @@ class ResellerPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    protected function pwaHead(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.pwa-head', fn (): View => view('reseller.partials.pwa-head', ['company' => $this->portalCompany()]), '');
+    }
+
+    protected function pwaScript(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.pwa-script', fn (): View => view('reseller.partials.pwa-script'), '');
+    }
+
+    protected function pwaCard(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.pwa-card', fn (): View => view('filament.reseller.pwa.card'), '');
+    }
+
+    protected function pwaLoginOffer(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.pwa-login-offer', fn (): View => view('filament.reseller.pwa.login-install'), '');
     }
 
     protected function portalCompany(): ?Company
