@@ -502,6 +502,8 @@ class CourierService
             'recipient_phone' => $payload['recipient_phone'] ?? null,
             'recipient_address' => $payload['recipient_address'] ?? null,
             'cod_amount' => $payload['amount_to_collect'],
+            // Pathao answers a new order with the delivery fee it will charge for it.
+            'courier_charge' => is_numeric($consignment['delivery_fee'] ?? null) ? round((float) $consignment['delivery_fee'], 2) : null,
             'note' => $payload['special_instruction'] ?? null,
         ], $status, $response['message'] ?? 'Pathao consignment created.');
     }
@@ -827,6 +829,9 @@ class CourierService
         $codPercent = data_get($settings, 'cod_charge_percent');
 
         if ($deliveryFee === null && $deliveryCost === null && $codPercent === null) {
+            // No rates on the provider: a charge the courier itself reported still goes on the order.
+            app(CourierCostService::class)->sync($booking);
+
             return;
         }
 
@@ -842,6 +847,9 @@ class CourierService
             'cod_charge_amount' => $codChargeAmount,
             'margin' => $margin,
         ])->save();
+
+        // The courier's delivery charge and COD charge become costs on the order (its profit and the reports).
+        app(CourierCostService::class)->sync($booking);
     }
 
     /**
@@ -926,6 +934,26 @@ class CourierService
      *                                       repeat "In Transit" and bury the lines that matter). Staff actions
      *                                       leave it null and are always recorded.
      */
+    /**
+     * Keeps the delivery charge a courier reported for a parcel (Steadfast sends `delivery_charge` with its status
+     * calls) and puts it on the order's costs. A missing or non-number value changes nothing.
+     */
+    public function recordCourierCharge(CourierBooking $booking, mixed $charge): void
+    {
+        if (! is_numeric($charge) || (float) $charge < 0) {
+            return;
+        }
+
+        $charge = round((float) $charge, 2);
+
+        if ($booking->courier_charge !== null && round((float) $booking->courier_charge, 2) === $charge) {
+            return;
+        }
+
+        $booking->forceFill(['courier_charge' => $charge])->saveQuietly();
+        app(CourierCostService::class)->sync($booking);
+    }
+
     public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true, ?string $providerStatus = null): CourierBooking
     {
         if (! array_key_exists($status, CourierBooking::STATUSES)) {
@@ -958,6 +986,8 @@ class CourierService
         ])->save();
 
         $this->logStatus($booking, $fromStatus, $status, $note);
+        // A returned / cancelled parcel changes what the courier charges (no COD charge, a return charge).
+        app(CourierCostService::class)->sync($booking);
         $this->expectReturnedParcel($booking, $fromStatus, $status, $providerStatus);
         if ($syncOrder && $booking->order) {
             // Only what the courier itself said (it passes its own word) cancels an order; a staff click on the booking does not.

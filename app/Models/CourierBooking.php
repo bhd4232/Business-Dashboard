@@ -63,6 +63,7 @@ class CourierBooking extends Model
         'cod_amount',
         'delivery_fee_charged',
         'delivery_cost',
+        'courier_charge',
         'cod_charge_amount',
         'margin',
         'status',
@@ -78,6 +79,7 @@ class CourierBooking extends Model
         'cod_amount' => 'decimal:2',
         'delivery_fee_charged' => 'decimal:2',
         'delivery_cost' => 'decimal:2',
+        'courier_charge' => 'decimal:2',
         'cod_charge_amount' => 'decimal:2',
         'margin' => 'decimal:2',
         'booked_at' => 'datetime',
@@ -91,6 +93,11 @@ class CourierBooking extends Model
         static::creating(function (CourierBooking $booking): void {
             $booking->company_id ??= $booking->order?->company_id;
             $booking->status ??= self::STATUS_BOOKING_PENDING;
+        });
+
+        // The courier costs kept from a booking go with it.
+        static::deleted(function (CourierBooking $booking): void {
+            app(\App\Services\CourierCostService::class)->forget($booking);
         });
     }
 

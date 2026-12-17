@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-17 — Courier costs on the order and in the reports
+
+Owner: the courier deducts its shipping charge and a 1% COD charge from what it collects (COD = grand total incl. delivery charge minus the advance), but neither shows in the order cost or the sales report.
+Found: `CourierService::applyMargin()` wrote `delivery_cost` / `cod_charge_amount` on the booking only (and `delivery_costs` had no field on the provider page); the Steadfast webhook's `delivery_charge` was ignored; `Order::profit()` and the reports only count `order_costs`; the Profit report also left out the delivery charge, packaging and discount.
+- Migration `2026_12_17_100000_add_courier_cost_links` (`courier_bookings.courier_charge`, `order_costs.courier_booking_id` FK `order_costs_courier_booking_fk`, cascade).
+- `CourierCostService` (see the map), `CourierService::recordCourierCharge()` (webhook job), Pathao `delivery_fee` on booking, provider section "Courier charge to us" (`settings.delivery_costs.*`) with ⓘ, COD % ⓘ. Automatic cost rows have no Edit / Delete in the Costs list.
+- Reports: `SalesReport` columns delivery_charge / courier_cost (courier delivery + extra shipment) / cod_charge / net; `ReportService::profitForExport()` adds a per-order line (shipping + packaging − discount, minus all order costs; VAT left out).
+- After deploy: set "Courier charge to us" and the COD percent (1) on each courier, then `php artisan couriers:sync-costs` (look) and `--apply`.
+- Not built: reading the charges from Steadfast's payment settlements (`/payments/{id}`), and a courier payout entry. When the courier pays out, the order's payment is the full amount collected; its charges are the costs above (do not enter the net payout as the payment, or the order keeps a due).
+- Tests: `CourierCostTest` (7).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-17 — Product weight
 
 Owner: the weight typed on a product often does not show on the product page, invoice or order page, and courier cost is not right. Checked: the order page and the invoice already show a line's weight when the product or its variation has one (`OrderItem::unitWeightKg()`); what was missing:

@@ -1,4 +1,8 @@
 {
+    "Delivery charge, discount and order costs": "ডেলিভারি চার্জ, ডিসকাউন্ট ও অর্ডারের খরচ",
+    "Courier charge": "কুরিয়ার চার্জ",
+    "COD charge": "COD চার্জ",
+    "Net after courier": "কুরিয়ার খরচের পর নিট",
     "A photo could not be read. Try again.": "একটা ছবি পড়া গেল না। আবার চেষ্টা করুন।",
     "Choose the day it was paid (today or earlier).": "যেদিন পরিশোধ হয়েছে সেই দিন বেছে নিন (আজ বা আগের দিন)।",
     "Choose the day it was paid.": "যেদিন পরিশোধ হয়েছে সেই দিন বেছে নিন।",
@@ -7134,6 +7138,9 @@
     "Tracking": "ট্র্যাকিং",
     ":count failures": ":count ব্যর্থতা",
     "API Integration": "এপিআই ইন্টিগ্রেশন",
+    "Courier charge to us": "কুরিয়ার আমাদের থেকে যে চার্জ নেয়",
+    "What the courier takes from the shop for one parcel. It goes on the order as a courier cost, so the order profit and the sales and profit reports include it. When the courier reports its own charge for a parcel (Steadfast, Pathao), that amount is used instead.": "একটি পার্সেলের জন্য কুরিয়ার দোকান থেকে যে টাকা নেয়। এটি অর্ডারে কুরিয়ার খরচ হিসেবে বসে, তাই অর্ডারের লাভ এবং সেলস ও প্রফিট রিপোর্টে ধরা হয়। কুরিয়ার নিজে কোনো পার্সেলের চার্জ জানালে (Steadfast, Pathao) সেই টাকাই নেওয়া হয়।",
+    "The percent the courier takes from the cash it collects (for example 1). It goes on each order as a COD cost.": "কুরিয়ার যে ক্যাশ তোলে তার থেকে কত শতাংশ কেটে নেয় (যেমন 1)। এটি প্রতিটি অর্ডারে COD খরচ হিসেবে বসে।",
     "Courier Return Cost": "কুরিয়ার রিটার্ন খরচ",
     "Default courier": "ডিফল্ট কুরিয়ার",
     "Delivery Partner": "ডেলিভারি পার্টনার",

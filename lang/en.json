@@ -1,4 +1,8 @@
 {
+    "Delivery charge, discount and order costs": "Delivery charge, discount and order costs",
+    "Courier charge": "Courier charge",
+    "COD charge": "COD charge",
+    "Net after courier": "Net after courier",
     "A photo could not be read. Try again.": "A photo could not be read. Try again.",
     "Choose the day it was paid (today or earlier).": "Choose the day it was paid (today or earlier).",
     "Choose the day it was paid.": "Choose the day it was paid.",
@@ -7134,6 +7138,9 @@
     "Tracking": "Tracking",
     ":count failures": ":count failures",
     "API Integration": "API Integration",
+    "Courier charge to us": "Courier charge to us",
+    "What the courier takes from the shop for one parcel. It goes on the order as a courier cost, so the order profit and the sales and profit reports include it. When the courier reports its own charge for a parcel (Steadfast, Pathao), that amount is used instead.": "What the courier takes from the shop for one parcel. It goes on the order as a courier cost, so the order profit and the sales and profit reports include it. When the courier reports its own charge for a parcel (Steadfast, Pathao), that amount is used instead.",
+    "The percent the courier takes from the cash it collects (for example 1). It goes on each order as a COD cost.": "The percent the courier takes from the cash it collects (for example 1). It goes on each order as a COD cost.",
     "Courier Return Cost": "Courier Return Cost",
     "Default courier": "Default courier",
     "Delivery Partner": "Delivery Partner",
