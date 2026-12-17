@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.173.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Investors — WhatsApp number of their own.** An investor now has a separate "WhatsApp number" (often not the phone), set on the web investor form (Investors → Edit) and in the app's "Add investor" form, shown on the web investor page and in the app. In the app's investor page a tap on it opens WhatsApp with that number.
@@ -19,7 +23,6 @@
 - Migration `2026_12_17_100000_add_whatsapp_number_to_investors` (`investors.whatsapp_number`, nullable string 40). API: the office investor detail returns `whatsapp_number`; the app's add-investor accepts it. App: `ui/components/DetailTable.kt` (`DetailTable`, `DetailRow`, `DetailAction`, `whatsAppLink`), `CeoLine.WhatsApp` (Hugeicons line icon); `ims-app/tools/gen-ceo-icons.mjs` now writes to the shared module (its output path still pointed at the old Android-only folder).
 - `ims-app/app/.../Updater.kt` rewritten: nothing is downloaded before the person taps Update; `DownloadManager` progress is polled (no exported broadcast receiver any more); an unfinished download from an earlier start is followed instead of started again (its id is kept in the `app_update` preferences); MainActivity checks in `onResume` (release builds only, as before). Shared state `data/AppUpdate.kt`, window `ui/components/AppUpdateDialog.kt` (`ImsAlertDialog`, so the Fin look on investor pages), drawn once in `ImsApp`. Agents can see the window without a real release: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_update true`, web `?agent=update` (`AppUpdate.preview`, walks through every step, no download). 16 new app texts (English + Bangla), `AppUpdateTest`.
 - Migration `2026_12_17_100000_add_soft_deletes_to_project_updates_table` adds `deleted_at` to `project_updates` (`ProjectUpdate` uses `SoftDeletes`). `Gate::before` decides project-update deletes with `ims.updates.manage`. Tests: `MobileAppOutreachApiTest::test_a_posted_update_opens_with_its_photos_and_goes_to_trash_after_its_title_is_typed`, `MobileAppOfficeInvestorManageTest::test_a_test_project_goes_to_trash_only_after_its_name_is_typed`, `test_a_viewer_cannot_move_a_project_to_trash`.
-
 ## [2.172.1] - 2026-12-17
 
 **Release type:** Patch/Fix Update
