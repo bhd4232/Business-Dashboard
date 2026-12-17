@@ -317,7 +317,7 @@
                             <li class="py-2" wire:key="email-import-{{ $import->id }}">
                                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                     <span class="min-w-0 flex-1 truncate font-medium">{{ $import->username }} · {{ $import->host }}</span>
-                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $import->created_at?->timezone($this->company()->timezone ?: 'UTC')->translatedFormat('M j, g:i A') }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ \App\Support\LocalTime::dateTime($import->created_at) }}</span>
                                 </div>
                                 <div class="text-xs text-gray-500 dark:text-gray-400">
                                     @if ($import->status === \App\Models\EmailImport::DONE)
@@ -355,7 +355,7 @@
                         <li class="py-2" wire:key="ai-run-{{ $run->id }}">
                             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                 <span class="min-w-0 flex-1 truncate font-medium">{{ $run->subject !== null && $run->subject !== '' ? $run->subject : __('(no subject)') }}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $run->created_at?->timezone($this->company()->timezone ?: 'UTC')->translatedFormat('M j, g:i A') }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ \App\Support\LocalTime::dateTime($run->created_at) }}</span>
                             </div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ \App\Models\EmailAiRun::statusLabel($run->status) }}

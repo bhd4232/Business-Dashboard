@@ -135,6 +135,10 @@ Production migration note:
 - The isolation contract test covers every current company-owned model, including courier, shipment, and container records.
 - Current business decision: no bulk legacy reassignment is planned because almost all records will be entered fresh under the correct company. Any small number of historical exceptions should be reviewed and moved manually; do not run the bulk migration command without a new explicit decision.
 
+### One timezone and the local date style (2026-12-17)
+
+The app, the database session and every screen use one timezone from the configuration (`APP_TIMEZONE`, default `Asia/Dhaka`) and one local date style (`APP_DATE_FORMAT` `d M Y`, `APP_TIME_FORMAT` `h:i A`). Use `App\Support\LocalTime`; never a company's timezone, UTC, or the US / ISO style on a screen. The migration `2026_12_17_120000_move_stored_times_to_the_app_timezone` moved the times stored before. See `CLAUDE.md`.
+
 ### Company Media and Cloudflare R2 Storage
 
 Cloud credentials are global infrastructure settings, while every stored business object is company-scoped. Do not create one R2 credential set per company and do not rebind Laravel's stable `public` or `local` disks at runtime.
@@ -306,6 +310,8 @@ app/Filament/Pages/CourierPaymentHistory.php
 tests/Feature/CourierIntegrationTest.php
 tests/Feature/OrderStatusWorkflowTest.php
 ```
+
+- **Courier costs (2026-12-17):** the courier's delivery charge (as the courier reports it, else the provider's "Courier charge to us" rate) and its COD charge (`cod_charge_percent` of the cash it collects) are kept as order costs (`CourierCostService`), so the order profit and the Sales / Profit reports include them; `couriers:sync-costs --apply` fills past bookings. Pathao and RedX get the order's own weight.
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
@@ -1173,6 +1179,9 @@ Order detail page (`ViewOrder` / `OrderInfolist`) — metrics parity work added 
 - **Activity feed** — `app/Services/OrderActivityFeedService.php` narrates the order's existing `AuditLog` rows (including its `OrderPayment`/`OrderCost` children) plus `latestCourierBooking.statusLogs` into short sentences on a new Activity section. `AuditLogService::record()` takes an arbitrary action string with no schema change, so `ViewOrder::mount()` now logs `'viewed'` (deduped 5 minutes per user per order via cache) and both `orders.print`/`orders.print.bulk` routes log `'printed'`.
 - **Previous/Next** — two header icon-button actions on `ViewOrder` resolve the id-adjacent `Order` (company-scoped) and link to it.
 - New models follow the standard `BelongsToCompany`/`CompanyScope` contract and are registered in `MultiCompanyIsolationTest`. Verify with `php artisan test tests/Feature/OrderLedgersTest.php`.
+
+- **Customer credit (2026-12-17):** money paid above an order's total stays with the customer as credit (`customer_credit_entries`, `CustomerCreditService`); the customer page shows it, the invoice says "Kept as customer credit", and staff use it on another order with "Pay from customer credit" (Payments History method "Customer credit", no money account). Reseller orders keep their own deposit instead.
+- **Website payments (2026-12-17):** a gateway payment is entered in the order's Payments History and alerts the staff ("Payment received online"); a manual Send Money / merchant QR / bank payment is verified by a person on Storefront Payments, who enters the amount and the account, and it goes into the Payments History. `orders:record-online-payments` repairs / lists older ones.
 
 ### Accounts and Ledger
 

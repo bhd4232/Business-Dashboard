@@ -64,7 +64,7 @@
                         <li wire:key="cust-order-{{ $order->id }}">
                             {{-- ZamZam Mail has no order page: there the row has no href, so it is text, not a link (same styling). --}}
                             <a @if ($contact['erpLinks']) href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]) }}" target="_blank" rel="noopener" @endif>
-                                <span><b>{{ $order->order_number }}</b><small>{{ $order->order_date?->translatedFormat('M j, Y') }} · {{ __(\App\Support\Lang::map(\App\Models\Order::STATUSES)[$order->status] ?? ucfirst((string) $order->status)) }}</small></span>
+                                <span><b>{{ $order->order_number }}</b><small>{{ \App\Support\LocalTime::date($order->order_date) }} · {{ __(\App\Support\Lang::map(\App\Models\Order::STATUSES)[$order->status] ?? ucfirst((string) $order->status)) }}</small></span>
                                 <span>{{ $this->money($order->total_amount) }}</span>
                             </a>
                         </li>

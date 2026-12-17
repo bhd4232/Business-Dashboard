@@ -1,4 +1,5 @@
 {
+    "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.": "পুরো অ্যাপের জন্য একবারই সার্ভারের কনফিগারেশনে (APP_TIMEZONE ও APP_DATE_FORMAT) ঠিক করা থাকে, যাতে প্রতিটি স্ক্রিন, রিপোর্ট ও মেসেজে একই স্থানীয় সময় ও তারিখের ধরন দেখায়।",
     "Customer credit": "কাস্টমার ক্রেডিট",
     "Paid above order totals (credit)": "অর্ডারের মোটের চেয়ে বেশি দেওয়া (ক্রেডিট)",
     "Pay from customer credit": "কাস্টমার ক্রেডিট থেকে পরিশোধ",

@@ -85,6 +85,12 @@ Applies to every delete in every panel.
 - **Who may delete is decided by the Gate, not by the Resource:** the model needs a module in `User::MODEL_MODULES` or its own rule in `Gate::before`, with a test that a role without the permission sees no Delete and no Trash.
 - **Before writing any delete action, any model users can delete, or any `withoutGlobalScopes()` query on a soft-deleting model, read `docs/rules/delete-and-trash.md`** (page registration order, record titles, how tests pass the confirmation, the full list of cases).
 
+## One timezone, local date style (owner rule 2026-12-17)
+
+- **Every time is in the one configured timezone** (`APP_TIMEZONE`, default `Asia/Dhaka`; the database session follows it): never UTC on one screen and local time on another, never a company's own timezone. Use `App\Support\LocalTime` (`zone()`, `today()`, `date()`, `dateTime()`, `time()`); never hardcode `'UTC'` / `'Asia/Dhaka'`, never `->utc()` a time before a query.
+- **Dates are shown in the local style from the configuration** (`APP_DATE_FORMAT` `d M Y`, `APP_TIME_FORMAT` `h:i A`; Filament's defaults and date pickers use them): never the US "Dec 17, 2026" or ISO "2026-12-17" on a screen (ISO only for files, APIs and identifiers). Enforced by `tests/Unit/LocalTimeGuardTest.php`.
+- Changing the timezone of a running install needs the stored times moved (migration `2026_12_17_120000_move_stored_times_to_the_app_timezone`), never only the setting.
+
 ## Multi-company isolation
 
 - Every new company-owned model must use `BelongsToCompany` + `CompanyScope` and be added to `MultiCompanyIsolationTest::test_every_company_owned_model_uses_the_company_scope_contract`.

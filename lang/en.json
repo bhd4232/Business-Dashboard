@@ -1,4 +1,5 @@
 {
+    "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.": "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.",
     "Customer credit": "Customer credit",
     "Paid above order totals (credit)": "Paid above order totals (credit)",
     "Pay from customer credit": "Pay from customer credit",

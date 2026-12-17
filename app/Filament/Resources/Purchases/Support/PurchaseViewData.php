@@ -136,7 +136,7 @@ class PurchaseViewData
         return [
             'papers' => $papers,
             'number' => $purchase->purchase_number,
-            'date' => $purchase->purchase_date?->localFormat('M j, Y'),
+            'date' => \App\Support\LocalTime::date($purchase->purchase_date),
             'status' => $status,
             'statusLabel' => __(Lang::map(Purchase::STATUSES)[$status] ?? str($status)->headline()->toString()),
             'statusTone' => match ($status) {
@@ -155,7 +155,7 @@ class PurchaseViewData
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => $transition->created_at?->copy()->timezone($purchase->company?->timezone ?: 'Asia/Dhaka')->localFormat('d M Y, H:i'),
+                    'when' => \App\Support\LocalTime::dateTime($transition->created_at),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

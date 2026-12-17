@@ -120,6 +120,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Every time bound into a query is written in the app's one timezone (owner rule 2026-12-17).
+        \Illuminate\Database\Connection::resolverFor('mysql', fn ($pdo, $database, $prefix, $config) => new \App\Database\MySqlConnection($pdo, $database, $prefix, $config));
+        \Illuminate\Database\Connection::resolverFor('mariadb', fn ($pdo, $database, $prefix, $config) => new \App\Database\MariaDbConnection($pdo, $database, $prefix, $config));
+        \Illuminate\Database\Connection::resolverFor('sqlite', fn ($pdo, $database, $prefix, $config) => new \App\Database\SQLiteConnection($pdo, $database, $prefix, $config));
+
         $this->app->singleton(CompanyContext::class);
         $this->app->alias(CompanyContext::class, 'company.context');
 
@@ -157,6 +162,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One timezone (owner rule 2026-12-17): every date the app makes through Laravel's Date factory -- which is
+        // what models use when a time is saved or read, and what now() returns -- is in the app's timezone. A time
+        // that arrives with another offset (a courier or Meta webhook "...Z", a release manifest "+00:00") is moved
+        // to it before it is written, instead of its UTC clock time being stored as if it were local.
+        \Illuminate\Support\Facades\Date::useCallable(
+            fn (\Carbon\CarbonInterface $date): \Carbon\CarbonInterface => $date->getTimezone()->getName() === \App\Support\LocalTime::zone()
+                ? $date
+                : $date->setTimezone(\App\Support\LocalTime::zone()),
+        );
+
         $this->bindPanelSignInResponses();
 
         // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
@@ -373,17 +388,29 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
-        // Filament's default date, date-time and time formats: month names in Bangla, "16 November 2026".
-        $bangla = fn (): bool => app()->getLocale() === 'bn';
-        Table::configureUsing(function (Table $table) use ($bangla): void {
-            $table->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
-                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
-                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        // Filament's default date, date-time and time formats (owner rule 2026-12-17): the one local style from the
+        // configuration (LocalTime, "17 Dec 2026, 08:30 PM"), never the US "Dec 17, 2026"; month names in Bangla.
+        // Times are in the app's one timezone (config/app.php), so nothing is shown in UTC.
+        Table::configureUsing(function (Table $table): void {
+            $table->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
+                ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
+                ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
         });
-        \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema) use ($bangla): void {
-            $schema->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
-                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
-                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema): void {
+            $schema->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
+                ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
+                ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
+        });
+        // Date pickers show the same local style on every phone and computer: a browser's own date box shows the
+        // browser's style (often the US month-first one), so Filament's picker is used, with the configured format.
+        \Filament\Forms\Components\DateTimePicker::configureUsing(function (\Filament\Forms\Components\DateTimePicker $picker): void {
+            $format = match (true) {
+                $picker instanceof \Filament\Forms\Components\DatePicker => \App\Support\LocalTime::dateFormat(),
+                $picker instanceof \Filament\Forms\Components\TimePicker => \App\Support\LocalTime::timeFormat(),
+                default => \App\Support\LocalTime::dateTimeFormat(),
+            };
+
+            $picker->native(false)->displayFormat($format);
         });
 
         // Bangla admin (owner request 2026-11-16): a label Filament builds itself from a field or column name

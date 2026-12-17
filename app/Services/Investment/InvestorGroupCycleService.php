@@ -45,10 +45,11 @@ class InvestorGroupCycleService
 
     public function __construct(private InvestorGroupService $groups) {}
 
-    /** Today's date in the company's own timezone, as a day (what the daily run uses). */
+    /** Today's date in the app's timezone, as a day (what the daily run uses). */
     public static function today(?string $timezone = null): CarbonImmutable
     {
-        return CarbonImmutable::now($timezone ?: config('app.timezone'))->startOfDay();
+        // The app's one timezone (owner rule 2026-12-17); an older caller's zone is ignored.
+        return CarbonImmutable::now(\App\Support\LocalTime::zone())->startOfDay();
     }
 
     /**

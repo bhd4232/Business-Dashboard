@@ -29,7 +29,7 @@
     $isSuperAdmin = auth()->user()?->isSuperAdmin() ?? false;
     $canCreateManualConversation = $canManage && app(\App\Services\CompanyContext::class)->company() !== null;
     $conversationCompany = $conversation?->company ?? $conversation?->channel?->company;
-    $conversationTimezone = $conversationCompany?->timezone ?: config('app.timezone', 'UTC');
+    $conversationTimezone = \App\Support\LocalTime::zone();
     $conversationCurrency = $conversationCompany?->currency ?: 'BDT';
     $isExternalConversation = $conversation && in_array($conversation->provider, ['whatsapp', 'messenger'], true);
     $replyWindowOpen = ! $isExternalConversation || $conversation->withinReplyWindow();
@@ -400,7 +400,7 @@
                                             : __('No messages yet');
                                         $isSelected = $selectedConversationId === $item->getKey();
                                         $itemCompany = $item->company ?? $item->channel?->company;
-                                        $itemLastMessageAt = $item->last_message_at?->copy()->timezone($itemCompany?->timezone ?: config('app.timezone', 'UTC'));
+                                        $itemLastMessageAt = $item->last_message_at?->copy()->timezone(\App\Support\LocalTime::zone());
                                     @endphp
                                     <li wire:key="conversation-{{ $item->getKey() }}">
                                         <div x-show="! railCollapsed()">
@@ -647,8 +647,8 @@
                                                 {{ __('Last inbound') }}
                                                 <time
                                                     datetime="{{ $mobileLastInboundAt->toIso8601String() }}"
-                                                    aria-label="{{ $mobileLastInboundAt->format('d M Y, H:i:s T') }}"
-                                                    title="{{ $mobileLastInboundAt->format('d M Y, H:i:s T') }}"
+                                                    aria-label="{{ \App\Support\LocalTime::dateTime($mobileLastInboundAt) }}"
+                                                    title="{{ \App\Support\LocalTime::dateTime($mobileLastInboundAt) }}"
                                                 >
                                                     {{ $mobileLastInboundAt->diffForHumans() }}
                                                 </time>
@@ -868,8 +868,8 @@
                                                 @endif
                                                 <time
                                                     datetime="{{ $messageAt->toIso8601String() }}"
-                                                    aria-label="{{ $messageAt->format('d M Y, H:i:s T') }}"
-                                                    title="{{ $messageAt->format('d M Y, H:i:s T') }}"
+                                                    aria-label="{{ \App\Support\LocalTime::dateTime($messageAt) }}"
+                                                    title="{{ \App\Support\LocalTime::dateTime($messageAt) }}"
                                                 >
                                                     {{ $messageAt->format('H:i') }}
                                                 </time>
@@ -1275,8 +1275,8 @@
                                             {{ __('Last inbound') }}
                                             <time
                                                 datetime="{{ $lastInboundAt->toIso8601String() }}"
-                                                aria-label="{{ $lastInboundAt->format('d M Y, H:i:s T') }}"
-                                                title="{{ $lastInboundAt->format('d M Y, H:i:s T') }}"
+                                                aria-label="{{ \App\Support\LocalTime::dateTime($lastInboundAt) }}"
+                                                title="{{ \App\Support\LocalTime::dateTime($lastInboundAt) }}"
                                             >
                                                 {{ $lastInboundAt->diffForHumans() }}
                                             </time>

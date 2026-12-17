@@ -61,13 +61,13 @@ class ViewInvestorGroup extends ViewRecord
                 ->icon('heroicon-o-forward')
                 ->color('warning')
                 ->visible(fn (): bool => InvestorGroupResource::canManage() && $this->record->isRunning()
-                    && app(InvestorGroupCycleService::class)->decide($this->record, InvestorGroupCycleService::today($this->record->company?->timezone))['action'] === InvestorGroupCycleService::BEHIND)
+                    && app(InvestorGroupCycleService::class)->decide($this->record, InvestorGroupCycleService::today())['action'] === InvestorGroupCycleService::BEHIND)
                 ->requiresConfirmation()
                 ->modalDescription(__('One or more whole cycles were missed, so the project did not start on its own. This closes the finished project and starts exactly one next project, dated from the group\'s start day. Check the dates first.'))
                 ->action(function (): void {
                     abort_unless(InvestorGroupResource::canManage(), 403);
 
-                    $result = app(InvestorGroupCycleService::class)->advance($this->record, InvestorGroupCycleService::today($this->record->company?->timezone), confirmCatchUp: true);
+                    $result = app(InvestorGroupCycleService::class)->advance($this->record, InvestorGroupCycleService::today(), confirmCatchUp: true);
 
                     Notification::make()->success()
                         ->title($result['created'] ? __('Project :project started.', ['project' => $result['created']->project_code]) : __('Nothing to start.'))

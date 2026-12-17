@@ -10,6 +10,10 @@
 - **A manual website payment is verified with the amount and the account.** "Verify" on Storefront Payments (Send Money, bKash / Nagad merchant QR, bank) stays a person's job; it now asks what arrived and which account it arrived in, and puts it into the order's Payments History, so the order's due, the courier's collection amount, the account balance and the customer's balance follow. Payments verified before this release are listed by `orders:record-online-payments` to check by hand.
 - `php artisan orders:record-online-payments` (shows only; `--apply` writes): repairs website orders paid online before this release, whose online money was missing from the Payments History.
 
+### Changed
+
+- **One timezone and the local date style everywhere (owner rule 2026-12-17).** The whole app now runs in the configured timezone (`APP_TIMEZONE`, Bangladesh time by default; the database session follows it), so every time is stored, worked out and shown in Bangladesh time: no more UTC on some screens, and an order, payment or report made after midnight belongs to the Bangladesh day, not the day before. Dates are shown in one local style from the configuration (`APP_DATE_FORMAT` "17 Dec 2026", `APP_TIME_FORMAT` "08:30 PM") in every table, page and date picker, never the US "Dec 17, 2026" style. Company Settings, Product Setup and the company form show the timezone and date style read-only. On MySQL the times stored before this release are moved once by the migration (DATETIME columns by the timezone's offset; TIMESTAMP columns only if the database server was not on UTC). Scheduled jobs (backups, the morning digest, reminders) now run at Bangladesh times.
+
 ### Fixed
 
 - A website order paid online (delivery-charge advance, pre-order / risk advance, or full payment) now has the payment in its Payments History. Before, only the order's paid figure was set, so the history was empty and adding, editing or removing any later payment dropped the online money: the due and the amount the courier collects went up by it (a ৳650 order with ৳110 paid online and ৳90 cash later showed ৳560 due instead of ৳450). A full online payment is entered as a Final payment.
