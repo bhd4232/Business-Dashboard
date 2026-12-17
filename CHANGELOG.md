@@ -6,6 +6,10 @@
 - **IMS app — Warehouse → Stock: every product card has the same size.** The product picture sits in one fixed square and is scaled to fit inside it, so a tall or wide picture no longer makes its card long. The whole price now always shows (a long price is drawn a little smaller instead of being cut).
 - **IMS app — the "Open as CEO / Staff / Investor / Manager" sample buttons are hidden** on the sign-in page in every build. They are kept for testing: an agent shows them with `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` on Android or `?agent=sample` on the web app, for as long as the app runs.
 
+### Fixed
+
+- **The iPhone app (ZamZam One on the web) and the app's checks were no longer started by pushes.** Since the release workflow change of 2026-12-16, GitHub started the "Android (IMS App)", "MySQL migrations" and "Docker image" workflows only when someone started them by hand: a push to `main` did not build and publish the iPhone web app, and branch pushes were not checked. They run on every push again (the IMS release tags still start nothing).
+
 ### Added
 
 - **IMS app — Feed post page on the CEO / office side.** Tapping a post on the Feed opens the whole post: full text, pictures (tap to see large), link, how many saw and liked it, and every comment with the investor who wrote it, as on the web's post page. People allowed to moderate the feed can hide a comment (the web's "Hide").

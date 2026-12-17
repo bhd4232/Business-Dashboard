@@ -7,6 +7,11 @@ name: Docker image
 
 on:
   push:
+    # Every branch push runs. GitHub runs a push workflow only for the kinds of refs its filters
+    # name, so `tags-ignore` alone (2026-12-16) silently stopped every branch push, `main`
+    # included, until 2026-12-17; `branches` must stay next to it.
+    branches:
+      - '**'
     # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
     tags-ignore:
       - 'ims-release/**'
