@@ -44,6 +44,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
             'guardian_name' => 'Abdul Karim',
             'date_of_birth' => '1985-05-10',
             'phone' => '01811000501',
+            'whatsapp_number' => '01911000501',
             'nid_number' => '1234567890123',
             'address' => 'Dhaka',
             'nid_files' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.jpg')],
@@ -58,6 +59,9 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $detail = $this->getJson("/api/v1/app/office/investors/{$company->id}/{$investor->id}", $headers)
             ->assertOk()
             ->assertJsonPath('guardian_name', 'Abdul Karim')
+            // Owner 2026-12-17: the WhatsApp number is its own field, apart from the phone.
+            ->assertJsonPath('phone', '01811000501')
+            ->assertJsonPath('whatsapp_number', '01911000501')
             ->assertJsonPath('can_manage', true)
             ->assertJsonPath('kyc_can_open', false)
             ->assertJsonCount(2, 'documents');

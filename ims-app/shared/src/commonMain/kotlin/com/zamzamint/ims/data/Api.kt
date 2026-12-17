@@ -1132,6 +1132,8 @@ data class InvestorDetail(
     @SerialName("representative_name") val representativeName: String? = null,
     @SerialName("representative_designation") val representativeDesignation: String? = null,
     @SerialName("representative_phone") val representativePhone: String? = null,
+    /** The investor's own WhatsApp number, apart from the phone (owner 2026-12-17); null = not given. */
+    @SerialName("whatsapp_number") val whatsappNumber: String? = null,
 ) {
     val isCompany: Boolean get() = investorType == "company"
 }
@@ -1179,6 +1181,8 @@ data class NewInvestor(
     val representativeDesignation: String = "",
     val representativeNid: String = "",
     val representativePhone: String = "",
+    /** Optional: the investor's WhatsApp number when it is not the phone (owner 2026-12-17). */
+    val whatsappNumber: String = "",
     val tradeLicencePictures: List<Photo> = emptyList(),
     val tinPictures: List<Photo> = emptyList(),
     val representativeNidPictures: List<Photo> = emptyList(),

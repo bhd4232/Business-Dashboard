@@ -108,6 +108,8 @@ class InvestorResource extends Resource
                 DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now())
                     ->hidden($isCompany),
                 TextInput::make('phone')->tel()->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
+                TextInput::make('whatsapp_number')->label(__('WhatsApp number'))->tel()->maxLength(40)
+                    ->infoTip(__('The number the investor uses on WhatsApp, if it is not the phone above. The app opens WhatsApp with it.')),
                 TextInput::make('email')->email(),
                 TextInput::make('nid_number')
                     ->label(__('NID / Passport (Investor ID)'))

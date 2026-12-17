@@ -819,6 +819,7 @@
     <string name="investor_add_rules">ওয়েবসাইটের নতুন বিনিয়োগকারী ফর্মের মতোই। ব্যক্তির জন্য নাম, ফোন ও এনআইডি লাগবে; কোম্পানির জন্য ট্রেড লাইসেন্স, টিআইএন ও প্রতিনিধি লাগবে। একটি ফোন, এনআইডি, লাইসেন্স বা টিআইএন শুধু একজনের জন্যই ব্যবহার করা যাবে।</string>
     <string name="investor_field_name">নাম</string>
     <string name="investor_field_phone">ফোন</string>
+    <string name="investor_field_whatsapp">WhatsApp নম্বর</string>
     <string name="investor_field_guardian">পিতা / স্বামীর নাম</string>
     <string name="investor_field_email">ইমেইল</string>
     <string name="investor_field_address">ঠিকানা</string>

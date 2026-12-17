@@ -68,6 +68,11 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.components.BentoCard
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.CeoLine
+import com.zamzamint.ims.ui.components.DetailAction
+import com.zamzamint.ims.ui.components.DetailActionTone
+import com.zamzamint.ims.ui.components.DetailRow
+import com.zamzamint.ims.ui.components.DetailTable
 import com.zamzamint.ims.ui.components.GlassIconButton
 import com.zamzamint.ims.ui.components.LimeActionButton
 import com.zamzamint.ims.ui.components.Pastel
@@ -239,31 +244,64 @@ fun InvestorFullScreen(
                             onClick = if (d.canManage) { { papersOf = d } } else null,
                         ),
                     ),
+                    // The three small figures sit inside the lime card, smaller (owner 2026-12-17); taps work as before.
+                    statsInside = true,
                 )
 
                 SoftSection(stringResource(R.string.investor_section_details))
-                BentoCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) }
-                        d.phone?.let {
-                            Line(stringResource(R.string.investor_field_phone), it)
-                            // Call / WhatsApp the investor in one tap (CEO-026).
-                            com.zamzamint.ims.ui.components.PhoneActions(it)
+                // Laid out like a neat office spreadsheet, with Call / SMS / WhatsApp by the phone and the
+                // investor's own WhatsApp number in a row of its own (owner 2026-12-17).
+                val whatsApp = d.whatsappNumber?.takeIf { com.zamzamint.ims.ui.components.dialable(it) != null }
+                val whatsAppLink = com.zamzamint.ims.ui.components.whatsAppLink(whatsApp ?: d.phone)
+                val lCall = stringResource(R.string.call)
+                val lSms = stringResource(R.string.email_tab_sms)
+                val lWhatsApp = stringResource(R.string.whatsapp)
+                DetailTable(
+                    buildList {
+                        add(DetailRow(stringResource(R.string.status), content = { Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) } }))
+                        val phone = com.zamzamint.ims.ui.components.dialable(d.phone)
+                        add(
+                            DetailRow(
+                                stringResource(R.string.investor_field_phone), d.phone, oneLine = true,
+                                actions = if (phone == null) null else ({
+                                    DetailAction(CeoIcons.Call, lCall, DetailActionTone.CallBg, DetailActionTone.CallFg) { dialNumber(phone) }
+                                    DetailAction(CeoIcons.Sms, lSms, DetailActionTone.SmsBg, DetailActionTone.SmsFg) { openUrl("sms:$phone") }
+                                    whatsAppLink?.let { link -> DetailAction(CeoLine.WhatsApp, lWhatsApp, DetailActionTone.WhatsAppBg, DetailActionTone.WhatsAppFg) { openUrl(link) } }
+                                }),
+                            ),
+                        )
+                        val ownLink = com.zamzamint.ims.ui.components.whatsAppLink(whatsApp)
+                        add(
+                            DetailRow(
+                                stringResource(R.string.investor_field_whatsapp), whatsApp, oneLine = true,
+                                onClick = ownLink?.let { link -> { openUrl(link) } },
+                                actions = ownLink?.let { link -> { DetailAction(CeoLine.WhatsApp, lWhatsApp, DetailActionTone.WhatsAppBg, DetailActionTone.WhatsAppFg) { openUrl(link) } } },
+                            ),
+                        )
+                        d.email?.let { mail -> add(DetailRow(stringResource(R.string.investor_field_email), mail, onClick = { openUrl("mailto:$mail") })) }
+                        d.investorId?.let { add(DetailRow(stringResource(R.string.investor_field_id), it)) }
+                        if (d.isCompany) add(DetailRow(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company)))
+                        d.tradeLicenceNumber?.let { add(DetailRow(stringResource(R.string.investor_trade_licence), it)) }
+                        d.tinNumber?.let { add(DetailRow(stringResource(R.string.investor_tin), it)) }
+                        d.representativeName?.let { rep -> add(DetailRow(stringResource(R.string.investor_rep_title), listOfNotNull(rep, d.representativeDesignation).joinToString(" · "))) }
+                        d.representativePhone?.let { rep ->
+                            val repPhone = com.zamzamint.ims.ui.components.dialable(rep)
+                            add(
+                                DetailRow(
+                                    stringResource(R.string.investor_rep_phone), rep, oneLine = true,
+                                    actions = if (repPhone == null) null else ({
+                                        DetailAction(CeoIcons.Call, lCall, DetailActionTone.CallBg, DetailActionTone.CallFg) { dialNumber(repPhone) }
+                                    }),
+                                ),
+                            )
                         }
-                        d.email?.let { Line(stringResource(R.string.investor_field_email), it) }
-                        d.investorId?.let { Line(stringResource(R.string.investor_field_id), it) }
-                        if (d.isCompany) Line(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company))
-                        d.tradeLicenceNumber?.let { Line(stringResource(R.string.investor_trade_licence), it) }
-                        d.tinNumber?.let { Line(stringResource(R.string.investor_tin), it) }
-                        d.representativeName?.let { rep -> Line(stringResource(R.string.investor_rep_title), listOfNotNull(rep, d.representativeDesignation).joinToString(" · ")) }
-                        d.representativePhone?.let { Line(stringResource(R.string.investor_rep_phone), it) }
-                        d.guardianName?.let { Line(stringResource(R.string.investor_field_guardian), it) }
-                        d.dateOfBirth?.let { Line(stringResource(R.string.kyc_date_of_birth), it) }
-                        d.address?.let { Line(stringResource(R.string.investor_field_address), it) }
-                        if (d.payoutAccounts.isEmpty()) Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
-                        if (d.company.isNotBlank()) Line(stringResource(R.string.company_label), d.company)
-                    }
-                }
+                        d.guardianName?.let { add(DetailRow(stringResource(R.string.investor_field_guardian), it)) }
+                        d.dateOfBirth?.let { add(DetailRow(stringResource(R.string.kyc_date_of_birth), it)) }
+                        d.address?.let { add(DetailRow(stringResource(R.string.investor_field_address), it)) }
+                        if (d.payoutAccounts.isEmpty()) add(DetailRow(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString()))
+                        if (d.company.isNotBlank()) add(DetailRow(stringResource(R.string.company_label), d.company))
+                    },
+                )
 
                 // The payout accounts themselves, number masked to the last 4 digits (CEO-023).
                 if (d.payoutAccounts.isNotEmpty()) {

@@ -171,3 +171,5 @@ Mail = Mail01 -
 Call2 = Call02 -
 # Feed post writer (owner 2026-12-15): the emoji button.
 EmojiEmotions = Smile
+# Investor details (owner 2026-12-17): the WhatsApp button next to Call and SMS (a brand mark, line icon on every side).
+WhatsApp = Whatsapp -

@@ -2,10 +2,16 @@
 
 ### Added
 
+- **Investors — WhatsApp number of their own.** An investor now has a separate "WhatsApp number" (often not the phone), set on the web investor form (Investors → Edit) and in the app's "Add investor" form, shown on the web investor page and in the app. In the app's investor page a tap on it opens WhatsApp with that number.
 - **IMS Android app (ZamZam One) — "A new version is ready" window.** When a newer app release is out, the app now says so in its own window, on every page and on the sign-in page, in English and Bangla, in the side's own look (lime on CEO / Staff, the investor look on investor pages): **Update** / **Later**. *Update* downloads it while the window shows the percent (it can be hidden; the download goes on), then Android's install screen opens; when Android first needs the "install apps" permission, the window explains it and its *Allow* opens the setting, and the install goes on when the person comes back. A failed download offers *Try again*. Before, the update was downloaded silently and the install screen appeared without warning. The app also looks for a new version when it is brought back from the background (at most every 30 minutes), not only when it is started.
+
+### Changed
+
+- **IMS app — investor page (Executive Command Center → an investor).** The details are now laid out like a neat office spreadsheet: one label column, one value column, a fine line between rows, values that no longer break in odd places (an e-mail was cut in two). The phone row has Call, SMS and WhatsApp buttons; the WhatsApp row opens the investor's own WhatsApp number. The three small figures (profit received, investments, documents) now sit inside the top card, smaller; tapping them works as before.
 
 ### Technical Notes
 
+- Migration `2026_12_17_100000_add_whatsapp_number_to_investors` (`investors.whatsapp_number`, nullable string 40). API: the office investor detail returns `whatsapp_number`; the app's add-investor accepts it. App: `ui/components/DetailTable.kt` (`DetailTable`, `DetailRow`, `DetailAction`, `whatsAppLink`), `CeoLine.WhatsApp` (Hugeicons line icon); `ims-app/tools/gen-ceo-icons.mjs` now writes to the shared module (its output path still pointed at the old Android-only folder).
 - `ims-app/app/.../Updater.kt` rewritten: nothing is downloaded before the person taps Update; `DownloadManager` progress is polled (no exported broadcast receiver any more); an unfinished download from an earlier start is followed instead of started again (its id is kept in the `app_update` preferences); MainActivity checks in `onResume` (release builds only, as before). Shared state `data/AppUpdate.kt`, window `ui/components/AppUpdateDialog.kt` (`ImsAlertDialog`, so the Fin look on investor pages), drawn once in `ImsApp`. Agents can see the window without a real release: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_update true`, web `?agent=update` (`AppUpdate.preview`, walks through every step, no download). 16 new app texts (English + Bangla), `AppUpdateTest`.
 
 ## [2.171.0] - 2026-12-17

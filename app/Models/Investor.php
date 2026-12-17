@@ -42,7 +42,7 @@ class Investor extends Model
         self::KYC_REJECTED => 'Not accepted',
     ];
 
-    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'emergency_withdrawal_allowed', 'investor_type', 'trade_licence_number', 'tin_number', 'representative_name', 'representative_designation', 'representative_nid', 'representative_phone'];
+    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'whatsapp_number', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'emergency_withdrawal_allowed', 'investor_type', 'trade_licence_number', 'tin_number', 'representative_name', 'representative_designation', 'representative_nid', 'representative_phone'];
 
     protected $attributes = ['kyc_status' => self::KYC_NOT_SUBMITTED, 'investor_type' => self::TYPE_INDIVIDUAL];
 

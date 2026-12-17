@@ -819,6 +819,7 @@
     <string name="investor_add_rules">Same as the website\'s New investor form. A person needs name, phone and NID; a company needs its trade licence, TIN and representative. One phone, NID, licence or TIN belongs to one investor only.</string>
     <string name="investor_field_name">Name</string>
     <string name="investor_field_phone">Phone</string>
+    <string name="investor_field_whatsapp">WhatsApp number</string>
     <string name="investor_field_guardian">Father / spouse name</string>
     <string name="investor_field_email">E-mail</string>
     <string name="investor_field_address">Address</string>

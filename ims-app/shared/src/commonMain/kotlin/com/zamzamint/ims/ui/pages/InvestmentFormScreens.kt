@@ -89,6 +89,7 @@ fun AddInvestorScreen(
             var type by rememberSaveable { mutableStateOf("individual") }
             var name by rememberSaveable { mutableStateOf("") }
             var phone by rememberSaveable { mutableStateOf("") }
+            var whatsapp by rememberSaveable { mutableStateOf("") }
             var email by rememberSaveable { mutableStateOf("") }
             var address by rememberSaveable { mutableStateOf("") }
             // A person
@@ -176,6 +177,8 @@ fun AddInvestorScreen(
                 }
                 FormSection(req(lName)) { PlainField(name, { name = it }) }
                 FormSection(req(lPhone)) { PlainField(phone, { phone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
+                // Optional: the investor's WhatsApp number when it is not the phone (owner 2026-12-17).
+                FormSection(stringResource(R.string.investor_field_whatsapp)) { PlainField(whatsapp, { whatsapp = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
 
                 if (isCompany) {
                     FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) }
@@ -225,7 +228,7 @@ fun AddInvestorScreen(
                             }
                             onSave(
                                 NewInvestor(
-                                    companyId = company.toLong(), name = name, guardianName = guardian, dateOfBirth = dob, phone = phone, email = email,
+                                    companyId = company.toLong(), name = name, guardianName = guardian, dateOfBirth = dob, phone = phone, email = email, whatsappNumber = whatsapp,
                                     nidNumber = nid, address = address,
                                     nidPictures = if (isCompany) emptyList() else read(listOf(front, back)),
                                     isCompany = isCompany,

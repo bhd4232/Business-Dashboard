@@ -92,6 +92,7 @@ class OfficeInvestorManageController extends Controller
                 'investor_type' => ['nullable', 'in:'.implode(',', array_keys(Investor::TYPES))],
                 'name' => ['required', 'string', 'max:255'],
                 'phone' => ['required', 'string', 'max:40'],
+                'whatsapp_number' => ['nullable', 'string', 'max:40'],
                 'email' => ['nullable', 'email', 'max:255'],
                 'address' => ['nullable', 'string', 'max:2000'],
                 // A person
@@ -160,6 +161,7 @@ class OfficeInvestorManageController extends Controller
                         'investor_type' => $isCompany ? Investor::TYPE_COMPANY : Investor::TYPE_INDIVIDUAL,
                         'name' => trim($data['name']),
                         'phone' => trim($data['phone']),
+                        'whatsapp_number' => $clean('whatsapp_number'),
                         'email' => $clean('email'),
                         'address' => $clean('address'),
                         ...($isCompany ? [

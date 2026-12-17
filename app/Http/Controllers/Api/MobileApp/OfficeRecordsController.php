@@ -91,6 +91,8 @@ class OfficeRecordsController extends Controller
                 'id' => (int) $record->getKey(),
                 'name' => (string) $record->name,
                 'phone' => $record->phone,
+                // Owner 2026-12-17: the investor's own WhatsApp number (null = not given).
+                'whatsapp_number' => $record->whatsapp_number,
                 'email' => $record->email,
                 'kyc_status' => (string) $record->kyc_status,
                 'status' => $record->investmentStatus(),

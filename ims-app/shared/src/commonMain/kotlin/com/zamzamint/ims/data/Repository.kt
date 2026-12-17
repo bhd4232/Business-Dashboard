@@ -996,6 +996,7 @@ class Repository {
             add("investor_type", if (form.isCompany) "company" else "individual")
             add("name", form.name)
             add("phone", form.phone)
+            add("whatsapp_number", form.whatsappNumber)
             add("email", form.email)
             add("address", form.address)
             if (form.isCompany) {
@@ -1812,6 +1813,7 @@ object SampleData {
                 InvestorInvestment(row.id * 10, "P-001 — Solar fan import", invested, "active", "2026-09-01"),
             ),
             guardianName = "Abdul Karim", dateOfBirth = "1985-05-10", address = "House 12, Road 5, Mirpur, Dhaka",
+            whatsappNumber = row.phone?.let { "0181" + it.takeLast(7) },
             investorId = "•••••••••4521", kycSubmittedAt = if (row.kycStatus == "not_submitted") null else "2026-11-20T10:00:00+06:00",
             kycCanOpen = row.kycStatus != "not_submitted",
             nominees = listOf(NomineeLine("Ayesha Begum", "Wife", 60.0), NomineeLine("Rafiq Uddin", "Son", 40.0)),
