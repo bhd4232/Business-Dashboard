@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-17 — iPhone app: autocorrect off in the sign-in and password boxes
+
+- **Reason:** the owner (Bangla) could not sign in to `/zamzam-one/` with the right super admin password ("password is wrong"), then could a moment later: "মাঝে মাঝে একটু ডিস্টার্ব করছে".
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Cause:** the app shows "password is wrong" only when the server answers `invalid_credentials`, so the request reached the ERP and its database. Compose's web text input (`ui-wasm-js` 1.10.3) writes `autocorrect="on"` on its hidden `<input>` for every field, a password too (seen in Chromium with iPhone 13 emulation: `inputmode="password"`, `autocorrect="on"`), and ignores `KeyboardOptions.autoCorrectEnabled`. iPhone Safari's autocorrect then changes the typed text now and then; the server does not trim a password.
+- **Changed:** `ims-app/shared/src/wasmJsMain/resources/index.html` (a `focusin` listener sets `autocorrect="off"` and `autocapitalize="off"` on boxes whose `inputmode` is password, email, tel, numeric, decimal or url, before the keyboard opens); `KeyboardOptions(autoCorrectEnabled = false)` on the sign-in, code and password fields for Android (`ui/auth/AuthScreens.kt`, `ui/auth/AuthLook.kt`, `ui/auth/CodeScreens.kt`, `ui/investor/FinComponents.kt`, `ui/staff/StaffAccount.kt`).
+- **Verification:** `:shared:webAppDevelopment` builds; in Chromium (iPhone 13 emulation) the login and password boxes now have `autocorrect="off"` and typing still fills the fields; `:app:assembleDebug` builds. Not yet checked on a real iPhone.
+
+Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
+
 ## 2026-12-16 — iPhone app (/zamzam-one/): the ERP refused the first build over the `.cvr` string files
 
 - **Reason:** after the owner's VPS/GitHub agent set the `ERP_APK_UPLOAD_TOKEN` secret and re-ran "Android (IMS App)" run 49746457430, the `release-ims-web` upload was refused: "The web build contains a file that is not allowed: composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr". `/zamzam-one/` stayed at 404 and Settings → iPhone app releases was empty. Deploy (`723217d`) and the `ims_web_releases` migration were confirmed done by that agent.

@@ -72,7 +72,7 @@ fun OtpBoxes(code: String, onChange: (String) -> Unit) {
     BasicTextField(
         value = code,
         onValueChange = { v -> onChange(v.filter { it.isDigit() }.take(CODE_LENGTH)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, autoCorrectEnabled = false),
         singleLine = true,
         modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
         decorationBox = {

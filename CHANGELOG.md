@@ -3,6 +3,7 @@
 ### Fixed
 
 - **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
+- **iPhone app (ZamZam One web) — sign-in no longer fails now and then with "password is wrong" (owner, 2026-12-17).** On iPhone, Safari's autocorrect sometimes changed what was typed in the password, e-mail, phone or code box (a swapped word, an added space), so the right password was refused. Autocorrect and automatic capitals are now off in those boxes, in the web app and in the Android app.
 
 ## [2.168.0] - 2026-12-16
 
