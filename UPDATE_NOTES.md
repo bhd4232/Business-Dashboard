@@ -8,7 +8,7 @@
 - **Changed:** `ims-app/shared/src/wasmJsMain/resources/index.html` (a `focusin` listener sets `autocorrect="off"` and `autocapitalize="off"` on boxes whose `inputmode` is password, email, tel, numeric, decimal or url, before the keyboard opens); `KeyboardOptions(autoCorrectEnabled = false)` on the sign-in, code and password fields for Android (`ui/auth/AuthScreens.kt`, `ui/auth/AuthLook.kt`, `ui/auth/CodeScreens.kt`, `ui/investor/FinComponents.kt`, `ui/staff/StaffAccount.kt`).
 - **Verification:** `:shared:webAppDevelopment` builds; in Chromium (iPhone 13 emulation) the login and password boxes now have `autocorrect="off"` and typing still fills the fields; `:app:assembleDebug` builds. Not yet checked on a real iPhone.
 
-Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
+Commit status: committed on `claude/epic-ride-jtp6jm`; Android (IMS App) CI green on the branch (run 49994260606); pushed to `main` with the owner's approval ("Push to main").
 
 ## 2026-12-16 — IMS app: "release দাও" from anywhere (GitHub Actions release)
 
