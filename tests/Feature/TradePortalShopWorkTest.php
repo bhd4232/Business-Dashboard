@@ -8,6 +8,7 @@ use App\Filament\Trade\Resources\Dues\Pages\ListDues;
 use App\Filament\Trade\Resources\GoodsIn\Pages\CreateGoodsIn;
 use App\Filament\Trade\Resources\GoodsIn\Pages\ListGoodsIn;
 use App\Filament\Trade\Resources\StockItems\Pages\CreateStockItem;
+use App\Filament\Trade\Resources\StockItems\Pages\EditStockItem;
 use App\Filament\Trade\Resources\StockItems\Pages\ListStockItems;
 use App\Http\Middleware\SetTradePortalLocale;
 use App\Models\Account;
@@ -260,6 +261,22 @@ class TradePortalShopWorkTest extends TestCase
             ->assertHasNoTableActionErrors();
 
         $this->assertSame(480, (int) $needle->refresh()->stock);
+    }
+
+    public function test_editing_an_item_changes_its_details_but_not_its_count(): void
+    {
+        $needle = $this->product('Needle', 40);
+        $this->inPortal();
+
+        Livewire::test(EditStockItem::class, ['record' => $needle->getKey()])
+            ->fillForm(['name' => 'Needle VO 71', 'unit' => 'pcs', 'sale_price' => 15, 'reorder_level' => 10])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $needle->refresh();
+        $this->assertSame('Needle VO 71', $needle->name);
+        $this->assertSame(10, (int) $needle->reorder_level);
+        $this->assertSame(40, (int) $needle->stock);
     }
 
     public function test_old_buyers_with_dues_and_items_with_stock_come_in_from_csv_and_excel(): void

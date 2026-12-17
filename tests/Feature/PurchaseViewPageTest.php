@@ -141,6 +141,30 @@ class PurchaseViewPageTest extends TestCase
         $this->assertSame(Purchase::STATUS_WAREHOUSE_UNLOADED, $this->purchase->fresh()->status);
     }
 
+    public function test_the_goods_leave_the_factory_only_after_the_bank_copy_is_saved(): void
+    {
+        $this->purchase->update(['status' => Purchase::STATUS_FACTORY_PICKUP]);
+        $message = __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.');
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->mountAction('advanceStatus')
+            ->tap(fn ($component) => $this->assertSame($message, $component->instance()->getMountedAction()->getModalHeading()));
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('advanceStatus')
+            ->assertNotified($message);
+        $this->assertSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
+
+        \App\Models\PurchaseAttachment::query()->create([
+            'company_id' => $this->purchase->company_id, 'purchase_id' => $this->purchase->id, 'kind' => 'tt_copy',
+            'filename' => 'swift.pdf', 'mime' => 'application/pdf', 'size' => 10, 'path' => 'purchase-papers/swift.pdf',
+        ]);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('advanceStatus');
+        $this->assertNotSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
+    }
+
     public function test_cancel_purchase_cancels_a_draft_and_keeps_its_shipments(): void
     {
         Shipment::query()->create(['purchase_id' => $this->purchase->id, 'tracking_number' => 'YT-1', 'status' => 'planned', 'transport_mode' => 'sea']);
@@ -181,5 +205,17 @@ class PurchaseViewPageTest extends TestCase
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
             ->assertDontSeeHtml('zz-pv-lock')
             ->assertSee('Chattogram');
+    }
+
+    public function test_the_status_history_shows_the_time_in_the_company_timezone(): void
+    {
+        $this->purchase->statusTransitions()->create([
+            'company_id' => $this->purchase->company_id, 'from_status' => 'draft', 'to_status' => 'china_purchased', 'source' => 'workflow',
+        ]);
+        $this->purchase->statusTransitions()->update(['created_at' => '2026-12-07 12:28:00']);
+
+        $when = \App\Filament\Resources\Purchases\Support\PurchaseViewData::for($this->purchase->fresh())['history'][0]['when'];
+
+        $this->assertStringContainsString('18:28', $when, 'the company is on Asia/Dhaka (UTC+6)');
     }
 }

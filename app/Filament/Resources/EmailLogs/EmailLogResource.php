@@ -80,6 +80,7 @@ class EmailLogResource extends Resource
             EmailLog::KIND_ORDER => __('Order email'),
             EmailLog::KIND_QUOTE_REQUEST => __('Quotation request acknowledgment'),
             EmailLog::KIND_QUOTE_ALERT => __('New quotation request alert'),
+            EmailLog::KIND_PORTAL_ALERT => __('New guest-post request alert'),
             EmailLog::KIND_TEMPLATE => __('Email from a template'),
             EmailLog::KIND_STAFF_REPLY => __('Reply from the Email inbox'),
             EmailLog::KIND_TEST => __('Test email'),

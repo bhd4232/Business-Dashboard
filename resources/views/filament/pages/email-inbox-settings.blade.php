@@ -75,6 +75,47 @@
                             <x-filament::button color="gray" wire:click="sendTestMail" wire:loading.attr="disabled" wire:target="sendTestMail">{{ __('Send a test mail to this address') }}</x-filament::button>
                         </div>
 
+                        {{-- Worker variables: first make the address, then copy each variable into the Worker. --}}
+                        <div class="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-white/10"
+                            x-data="{ done: null, copy(text, key) { navigator.clipboard.writeText(text).then(() => { this.done = key; setTimeout(() => { if (this.done === key) this.done = null }, 2500) }) } }">
+                            <p class="font-medium">{{ __('Worker variables') }}</p>
+                            @if (! $this->forwardingUrl)
+                                <div class="rounded-lg bg-gray-50 p-3 text-gray-600 dark:bg-white/5 dark:text-gray-300">
+                                    <p class="font-medium">{{ __('Step 1: make the forwarding address') }}</p>
+                                    <p class="mt-1 text-xs">{{ __('Press "New token" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.') }}</p>
+                                </div>
+                            @else
+                                {{-- info-tip:keep (step-by-step guide the owner asked to see) --}}
+                                <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into "Variable name", copy the value into "Value", choose the type shown, then press Deploy. Keep the forwarding address secret.') }}</p>
+                                @php
+                                    $workerVars = [
+                                        ['name' => 'INBOX_URL', 'type' => __('Secret'), 'value' => $this->forwardingUrl, 'hint' => __('Required. The forwarding address of this mailbox.')],
+                                        ['name' => 'FALLBACK', 'type' => __('Text'), 'value' => null, 'hint' => __('Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.')],
+                                        ['name' => 'COPY_TO', 'type' => __('Text'), 'value' => null, 'hint' => __('Optional. A verified address that also gets a copy of every mail.')],
+                                    ];
+                                @endphp
+                                <div class="space-y-2">
+                                    @foreach ($workerVars as $i => $var)
+                                        <div class="rounded-lg border border-gray-200 p-2 dark:border-white/10" wire:key="worker-var-{{ $var['name'] }}">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <code class="rounded bg-gray-100 px-2 py-1 text-xs dark:bg-white/10">{{ $var['name'] }}</code>
+                                                <x-filament::badge :color="$var['type'] === __('Secret') ? 'danger' : 'gray'" size="sm">{{ $var['type'] }}</x-filament::badge>
+                                                <x-filament::button color="gray" size="xs" x-on:click="copy(@js($var['name']), 'n{{ $i }}')">
+                                                    <span x-show="done !== 'n{{ $i }}'">{{ __('Copy name') }}</span><span x-show="done === 'n{{ $i }}'" x-cloak>{{ __('Copied') }}</span>
+                                                </x-filament::button>
+                                                @if ($var['value'])
+                                                    <x-filament::button size="xs" x-on:click="copy(@js($var['value']), 'v{{ $i }}')">
+                                                        <span x-show="done !== 'v{{ $i }}'">{{ __('Copy value') }}</span><span x-show="done === 'v{{ $i }}'" x-cloak>{{ __('Copied') }}</span>
+                                                    </x-filament::button>
+                                                @endif
+                                            </div>
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $var['hint'] }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
                         <details class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                             <summary class="cursor-pointer font-medium">{{ __('Show setup steps') }}</summary>
                             <ol class="mt-3 list-decimal space-y-2 ps-5 text-gray-600 dark:text-gray-300">

@@ -56,7 +56,7 @@ class Feed extends Page
             ->orderByDesc('is_pinned')->latest('published_at')->limit(30)->get();
 
         if (! $this->isStaffPreview()) {
-            $posts->each(fn (FeedPost $post) => app(FeedService::class)->seen($post, $this->account()));
+            app(FeedService::class)->seenMany($posts, $this->account());
         }
 
         return $posts;

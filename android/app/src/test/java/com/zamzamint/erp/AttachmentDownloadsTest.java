@@ -2,6 +2,7 @@ package com.zamzamint.erp;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -36,6 +37,16 @@ public class AttachmentDownloadsTest {
         assertFalse(AttachmentDownloads.isAllowedUrl(null, SERVER));
         assertFalse(AttachmentDownloads.isAllowedUrl("https://app.zamzamint.com/a b", SERVER));
         assertFalse(AttachmentDownloads.isAllowedUrl("https://app.zamzamint.com/a.pdf", null));
+    }
+
+    @Test
+    public void opensDocumentsByTheirEndingAndNeverAnAppOrAWebPage() {
+        assertEquals("application/pdf", AttachmentDownloads.openableType("Invoice.PDF"));
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", AttachmentDownloads.openableType("price.xlsx"));
+        assertNull(AttachmentDownloads.openableType("update.apk"));
+        assertNull(AttachmentDownloads.openableType("offer.html"));
+        assertNull(AttachmentDownloads.openableType("noending"));
+        assertNull(AttachmentDownloads.openableType(null));
     }
 
     @Test

@@ -7,6 +7,8 @@ use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 
@@ -18,9 +20,13 @@ class Category extends Model
     use SoftDeletes;
 
     /** Text with a Bangla version (HasTranslations). */
-    protected array $translatable = ['name', 'description', 'tagline'];
+    protected array $translatable = ['name', 'description', 'tagline', 'key_fact', 'tags'];
 
-    protected $fillable = ['company_id', 'name', 'slug', 'description', 'tagline', 'image', 'icon', 'is_active', 'translations'];
+    /**
+     * `parent_id`, `key_fact` and `tags` came with the Tasneem Knit website (Tasneem move, step 2a): a category may sit
+     * under another one, and its card may show one short fact and a few labels (comma separated).
+     */
+    protected $fillable = ['company_id', 'parent_id', 'name', 'slug', 'description', 'tagline', 'key_fact', 'tags', 'image', 'icon', 'is_active', 'translations'];
 
     protected $casts = ['translations' => 'json:unicode'];
 
@@ -39,5 +45,29 @@ class Category extends Model
     public function products()
     {
         return $this->hasMany(Product::class);
+    }
+
+    /** The category this one sits under (empty = a top-level category). */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * The labels of `tags` in the visitor's language, split at commas, blanks dropped.
+     *
+     * @return list<string>
+     */
+    public function tagList(?string $locale = null): array
+    {
+        return array_values(array_filter(
+            array_map('trim', explode(',', (string) $this->translated('tags', $locale))),
+            fn (string $tag): bool => $tag !== '',
+        ));
     }
 }

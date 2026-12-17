@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the Android shell's own texts (launcher name, push channel). Every app text is in
+     shared/src/commonMain/composeResources/values/strings.xml. -->
+<resources>
+    <string name="app_name">ZamZam One</string>
+    <string name="push_channel_name">ZamZam updates</string>
+    <string name="update_download_title">Downloading the app update</string>
+</resources>

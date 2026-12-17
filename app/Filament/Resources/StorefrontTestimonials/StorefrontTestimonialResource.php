@@ -10,11 +10,13 @@ use App\Filament\Resources\StorefrontTestimonials\Pages\EditStorefrontTestimonia
 use App\Filament\Resources\StorefrontTestimonials\Pages\ListStorefrontTestimonials;
 use App\Filament\Resources\StorefrontTestimonials\Pages\TrashedStorefrontTestimonials;
 use App\Models\StorefrontTestimonial;
+use App\Support\Lang;
 use App\Support\StorefrontApi\Media;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -97,6 +99,13 @@ class StorefrontTestimonialResource extends Resource
                     ),
                     static::pictureUpload('photo', __('Photo'), 'storefront/testimonials', __('A portrait or the company\'s logo, shown beside the quote. Optional.'))
                         ->columnSpanFull(),
+                    // Tasneem move, step 2a: a star rating (the Tasneem Knit website's visitor reviews have one).
+                    Select::make('rating')
+                        ->label(__('Rating'))
+                        ->options([5 => '5', 4 => '4', 3 => '3', 2 => '2', 1 => '1'])
+                        ->placeholder(__('No rating'))
+                        ->native(false)
+                        ->infoTip(__('Optional stars from 1 to 5. A review a visitor sent through the website carries the stars they chose.')),
                 ])
                 ->columns(2),
         ]);
@@ -120,6 +129,16 @@ class StorefrontTestimonialResource extends Resource
                 TextColumn::make('quote')
                     ->label(__('Quote'))
                     ->limit(60)
+                    ->toggleable(),
+                TextColumn::make('rating')
+                    ->label(__('Rating'))
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('source')
+                    ->label(__('Sent by'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(StorefrontTestimonial::SOURCES)[$state] ?? (string) $state)
+                    ->color(fn (?string $state): string => $state === StorefrontTestimonial::SOURCE_VISITOR ? 'warning' : 'gray')
                     ->toggleable(),
                 static::companyColumn(),
                 static::activeColumn(),

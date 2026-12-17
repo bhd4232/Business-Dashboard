@@ -3,7 +3,6 @@
 namespace App\Filament\Trade\Pages;
 
 use App\Services\TradeImportService;
-use App\Support\SpreadsheetCsv;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -11,7 +10,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
@@ -68,47 +66,38 @@ class ImportOldData extends Page
 
     protected function importAction(string $name, string $label, string $method): Action
     {
+        $kind = array_search($method, TradeImportService::KINDS, true);
+
         return Action::make($name)
             ->label($label)
             ->icon('heroicon-o-arrow-up-tray')
             ->schema([
                 FileUpload::make('file')
                     ->label(__('CSV or Excel file'))
-                    ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.oasis.opendocument.spreadsheet'])
+                    ->acceptedFileTypes(TradeImportService::ACCEPTED_TYPES)
                     ->storeFiles(false)
                     ->required(),
             ])
-            ->action(function (array $data) use ($method): void {
+            ->action(function (array $data) use ($kind): void {
                 $file = Arr::first(Arr::wrap($data['file'] ?? null));
                 abort_unless($file instanceof TemporaryUploadedFile, 422);
 
-                $extension = strtolower($file->getClientOriginalExtension());
+                // The checks and the answer live in TradeImportService::bringIn(), shared with the app.
+                $answer = app(TradeImportService::class)->bringIn($kind, $file->getRealPath(), $file->getClientOriginalExtension());
 
-                if (! in_array($extension, SpreadsheetCsv::EXTENSIONS, true)) {
-                    Notification::make()->title(__('Use a .csv or .xlsx file.'))->danger()->send();
-
-                    return;
-                }
-
-                try {
-                    $result = app(TradeImportService::class)->{$method}($file->getRealPath(), $extension);
-                } catch (ValidationException $exception) {
-                    $messages = collect($exception->errors())->flatten();
-
-                    Notification::make()
-                        ->title(__('Nothing was brought in. Fix these rows and try again:'))
-                        ->body($messages->take(8)->implode("\n").($messages->count() > 8 ? "\n…" : ''))
-                        ->danger()
-                        ->persistent()
-                        ->send();
+                if ($answer['ok']) {
+                    Notification::make()->title($answer['title'])->success()->send();
 
                     return;
                 }
 
-                Notification::make()
-                    ->title(__('Done: :created new, :updated updated.', ['created' => $result['created'], 'updated' => $result['updated']]))
-                    ->success()
-                    ->send();
+                $notice = Notification::make()->title($answer['title'])->danger();
+
+                if ($answer['body'] !== null) {
+                    $notice->body($answer['body'])->persistent();
+                }
+
+                $notice->send();
             });
     }
 }

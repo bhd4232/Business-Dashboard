@@ -116,6 +116,12 @@
         </label>
         <span class="zz-mail-saved" wire:loading wire:target="composeUploads">{{ __('Uploading…') }}</span>
 
+        @if ($this->composeQuotationLead)
+            <button type="button" class="zz-mail-tb" wire:click="attachLatestQuotation" wire:loading.attr="disabled" wire:target="attachLatestQuotation">
+                <x-filament::icon icon="heroicon-o-document-arrow-up" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />{{ __('Attach quotation PDF') }}
+            </button>
+        @endif
+
         @if ($this->canSuggestReply)
             <button type="button" class="zz-mail-tb" wire:click="suggestReply" wire:loading.attr="disabled" wire:target="suggestReply">
                 <x-filament::icon icon="heroicon-o-sparkles" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />

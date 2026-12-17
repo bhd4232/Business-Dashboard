@@ -233,7 +233,7 @@ class StorefrontApiContentListsTest extends TestCase
 
         $english = $this->api('projects')->json('data.0');
         $this->assertSame(
-            ['id', 'slug', 'title', 'client_name', 'location', 'project_type', 'products_supplied', 'capacity', 'completion_date', 'summary', 'image_url'],
+            ['id', 'slug', 'title', 'client_name', 'location', 'project_type', 'products_supplied', 'capacity', 'completion_date', 'summary', 'image_url', 'media_type', 'video_url', 'thumbnail_url', 'category', 'updated_at'],
             array_keys($english),
         );
         $this->assertSame('500 kWp rooftop plant', $english['title']);

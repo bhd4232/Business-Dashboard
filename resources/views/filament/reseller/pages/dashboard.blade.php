@@ -45,6 +45,7 @@
             $bestSellers = $this->bestSellers();
             $storeUrl = $this->storeUrl();
             $storeQr = $this->storeQrCode();
+            $storeSetUp = $this->storeIsSetUp();
             // Whole class names, so Tailwind's scanner finds them.
             $tones = [
                 'primary' => 'bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400',
@@ -288,7 +289,12 @@
                                 <button
                                     type="button"
                                     class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 shadow-sm ring-1 ring-gray-950/10 transition hover:bg-gray-50 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/20"
-                                    x-on:click="{{ ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                                    @if ($storeSetUp)
+                                        x-on:click="{{ ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                                    @else
+                                        wire:click="warnStoreNotSetUp"
+                                        data-store-not-set-up
+                                    @endif
                                 >
                                     <x-filament::icon icon="heroicon-m-clipboard-document" class="h-4 w-4" />
                                     {{ __('Copy link') }}
@@ -296,19 +302,32 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2">
-                                <x-filament::button tag="a" size="sm" icon="heroicon-m-arrow-top-right-on-square" :href="$storeUrl" target="_blank" rel="noopener">
-                                    {{ __('Visit store') }}
-                                </x-filament::button>
-                                <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" href="https://wa.me/?text={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
-                                    {{ __('Share on WhatsApp') }}
-                                </x-filament::button>
-                                <x-filament::button tag="a" size="sm" color="info" icon="heroicon-m-user-group" href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
-                                    {{ __('Share on Facebook') }}
-                                </x-filament::button>
+                                @if ($storeSetUp)
+                                    <x-filament::button tag="a" size="sm" icon="heroicon-m-arrow-top-right-on-square" :href="$storeUrl" target="_blank" rel="noopener">
+                                        {{ __('Visit store') }}
+                                    </x-filament::button>
+                                    <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" href="https://wa.me/?text={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
+                                        {{ __('Share on WhatsApp') }}
+                                    </x-filament::button>
+                                    <x-filament::button tag="a" size="sm" color="info" icon="heroicon-m-user-group" href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
+                                        {{ __('Share on Facebook') }}
+                                    </x-filament::button>
+                                @else
+                                    {{-- The minimum store setup is not done: every button only warns (owner request 2026-12-10). --}}
+                                    <x-filament::button size="sm" icon="heroicon-m-arrow-top-right-on-square" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Visit store') }}
+                                    </x-filament::button>
+                                    <x-filament::button size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Share on WhatsApp') }}
+                                    </x-filament::button>
+                                    <x-filament::button size="sm" color="info" icon="heroicon-m-user-group" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Share on Facebook') }}
+                                    </x-filament::button>
+                                @endif
                             </div>
                         </div>
 
-                        @if ($storeQr)
+                        @if ($storeQr && $storeSetUp)
                             <div class="flex shrink-0 items-center gap-3 md:flex-col md:gap-2">
                                 <img src="{{ $storeQr }}" alt="{{ __('QR code of your store link') }}" class="h-28 w-28 rounded-2xl bg-white p-2 ring-1 ring-gray-950/10" width="112" height="112">
                                 <p class="max-w-28 text-center text-xs text-gray-500 dark:text-gray-400">{{ __('Scan to open your store') }}</p>

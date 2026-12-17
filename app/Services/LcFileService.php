@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Models\LcFile;
 use App\Models\Purchase;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -30,6 +33,49 @@ class LcFileService
         'supplier_phone' => 'phone',
         'supplier_email' => 'email',
     ];
+
+    /**
+     * The LC file form's fields and their checks, as the web form (LcFileResource::form())
+     * sets them: the app's Manager portal checks a form with these before save(). The
+     * purchase is chosen only when the file is new.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function formRules(bool $creating): array
+    {
+        $text = ['nullable', 'string', 'max:255'];
+        $long = ['nullable', 'string', 'max:5000'];
+        $date = ['nullable', 'date'];
+        $amount = ['nullable', 'numeric', 'min:0'];
+
+        return [
+            ...($creating ? ['purchase_id' => ['required', 'integer']] : []),
+            // Purchase and PI
+            'pi_number' => $text, 'pi_date' => $date, 'lc_value_usd' => $amount, 'delivery_terms' => $text,
+            'goods_description' => $long, 'goods_used' => ['nullable', 'boolean'], 'country_of_origin' => $text,
+            // Supplier
+            'supplier_company_name' => $text, 'supplier_country' => $text, 'supplier_address' => $long,
+            'supplier_phone' => $text, 'supplier_email' => ['nullable', 'email', 'max:255'],
+            // LC and bank
+            'lc_number' => $text, 'lc_date' => $date, 'lc_bank' => $long, 'lc_account_name' => $text, 'lc_account_number' => $text,
+            'margin_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'margin_amount_bdt' => $amount,
+            'opening_letter_date' => $date, 'bank_branch' => $text, 'bank_bin' => $text,
+            // Insurance and inspection
+            'insurer_name' => $text, 'insurer_address' => $long, 'cover_note_number' => $text, 'cover_note_date' => $date,
+            'psi_agency' => $text, 'psi_date' => $date,
+            // Shipment
+            'port_of_loading' => $text, 'port_of_shipment' => $text, 'port_of_discharge' => $text, 'place_of_delivery' => $text,
+            'carrier' => $text, 'vessel_name' => $text, 'etd' => $date, 'eta' => $date, 'bl_number' => $text, 'bl_date' => $date,
+            'container_number' => $text, 'seal_number' => $text, 'total_packages' => $text,
+            'net_weight_kg' => $amount, 'gross_weight_kg' => $amount, 'cbm' => $amount,
+            // Shipping papers
+            'ci_number' => $text, 'ci_date' => $date, 'certificate_date' => $date, 'shipment_advice_date' => $date, 'drl_date' => $date,
+            'note' => $long,
+            // Where it stands
+            'stage' => ['required', 'string', Rule::in(array_keys(LcFile::STAGES))],
+            'doc_status' => ['required', 'string', Rule::in(array_keys(LcFile::DOC_STATUSES))],
+        ];
+    }
 
     /** @param  array<string, mixed>  $data */
     public function save(?LcFile $file, array $data): LcFile
@@ -108,5 +154,39 @@ class LcFileService
         }
 
         return $data;
+    }
+
+    /**
+     * One of the five import papers (LcFile::DOCUMENTS) as an A4 PDF, with the samples'
+     * English wording, filled from the file, its purchase, the supplier and the business
+     * profile: the web Trade page (TradeLcDocumentController) and the app print the same.
+     * The caller checks LcFile::missingFor() first.
+     *
+     * @return array{0: string, 1: string} the PDF bytes and its file name
+     */
+    public function paperPdf(LcFile $file, string $document): array
+    {
+        $file->loadMissing(['purchase.supplier', 'purchase.company', 'purchase.items.product']);
+        $purchase = $file->purchase;
+        $company = $purchase->company;
+        $settings = app(CompanySettingsService::class);
+        $previousLocale = app()->getLocale();
+        app()->setLocale('en');
+
+        try {
+            $bytes = Pdf::loadView('trade.lc.'.$document, [
+                'file' => $file,
+                'purchase' => $purchase,
+                'supplier' => $purchase->supplier,
+                'company' => $company,
+                'letterheadPath' => $settings->documentImagePath($company?->letterhead_path, $company),
+                'signaturePath' => $settings->documentImagePath($company?->signature_path, $company),
+                'supplierSignaturePath' => $settings->documentImagePath($purchase->supplier?->signature_path, $company),
+            ])->setPaper('a4')->output();
+        } finally {
+            app()->setLocale($previousLocale);
+        }
+
+        return [$bytes, Str::slug(LcFile::DOCUMENTS[$document].' '.($purchase->lc_number ?: $purchase->purchase_number)).'.pdf'];
     }
 }

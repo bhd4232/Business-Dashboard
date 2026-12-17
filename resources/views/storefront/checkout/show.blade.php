@@ -86,7 +86,7 @@
                     </span>
                 </label>
 
-                @if ($setting->new_customer_delivery_advance_enabled ?? true)
+                @if (($advanceApplies ?? true) && ($setting->new_customer_delivery_advance_enabled ?? true))
                     <div class="rounded-xl border border-[var(--storefront-brand)]/30 bg-[var(--storefront-brand)]/5 p-4 sm:col-span-2" role="note">
                         <div class="flex gap-3">
                             <svg class="mt-0.5 h-5 w-5 shrink-0 text-[var(--storefront-brand)]" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
@@ -103,7 +103,7 @@
                     </div>
                 @endif
 
-                @if ($setting->risk_payment_enabled ?? false)
+                @if (($advanceApplies ?? true) && ($setting->risk_payment_enabled ?? false))
                     <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 sm:col-span-2 dark:border-white/10 dark:bg-white/5" role="note">
                         <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Verified advance eligibility') }}</h2>
                         <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">{{ $setting->riskPaymentCustomerMessage() }}</p>
@@ -246,7 +246,7 @@
                 </div>
             @endif
 
-            @if ($setting->new_customer_delivery_advance_enabled ?? true)
+            @if (($advanceApplies ?? true) && ($setting->new_customer_delivery_advance_enabled ?? true))
                 <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
                     <span class="font-semibold text-gray-900 dark:text-white">{{ __('Weight-based rate:') }}</span>
                     {{ __('first 1 kg BDT :delivery_first_kg_inside inside Dhaka / BDT :delivery_first_kg_outside outside Dhaka, then BDT :delivery_additional_per_kg per additional started kg.', ['delivery_first_kg_inside' => \App\Support\MoneyFormatter::number($setting->delivery_first_kg_inside), 'delivery_first_kg_outside' => \App\Support\MoneyFormatter::number($setting->delivery_first_kg_outside), 'delivery_additional_per_kg' => \App\Support\MoneyFormatter::number($setting->delivery_additional_per_kg)]) }}

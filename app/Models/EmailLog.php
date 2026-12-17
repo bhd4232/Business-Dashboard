@@ -52,6 +52,9 @@ class EmailLog extends Model
     /** The alert staff get for a new quotation request, to the addresses on the Next.js site row. */
     public const KIND_QUOTE_ALERT = 'quote_alert';
 
+    /** The alert staff get for a new guest-post / backlink portal request, to the portal's contact e-mail (Tasneem move). */
+    public const KIND_PORTAL_ALERT = 'portal_alert';
+
     /** One of the owner's own templates, sent by hand from an order. */
     public const KIND_TEMPLATE = 'template';
 

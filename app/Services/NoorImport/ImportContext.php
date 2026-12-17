@@ -8,21 +8,30 @@ use App\Services\CompanyStorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-/** What every importer of one run shares: the company, the export, the report, the owner's confirmations and the files. */
+/**
+ * What every importer of one run shares: the company, the export, the report, the owner's confirmations and the files.
+ *
+ * Shared by the Noor Solar import and the Tasneem Knit import (`tasneem:import`): `$source` is what `import_records`
+ * remembers the rows under ("noor-solar" unless another import says otherwise), so the two never see each other's rows.
+ */
 final class ImportContext
 {
     public const SOURCE = 'noor-solar';
 
     /**
+     * @param  ExportFile|ExportSource  $export  the Noor Solar importers read ExportFile's own parts too
      * @param  array<string, array<string, mixed>>  $confirmations  entity => source id => true, or {confirm: true}
      */
     public function __construct(
         public readonly Company $company,
-        public readonly ExportFile $export,
+        public readonly ExportSource $export,
         public readonly ImportReport $report,
         public readonly bool $dryRun,
         private readonly array $confirmations,
         private readonly CompanyStorageService $storage,
+        public readonly string $source = self::SOURCE,
+        /** Run options of one import, for example `mailbox` (Noor Solar `--mailbox=`). @var array<string, mixed> */
+        public readonly array $options = [],
     ) {}
 
     /** Whether the owner confirmed this row (or the whole kind of row with "*"). */
@@ -41,11 +50,30 @@ final class ImportContext
         return false;
     }
 
+    /**
+     * A value the owner wrote next to "confirm" in the review file for this row (or for "*"), for example the status a
+     * closed quotation request is to get. The row's own value wins over the one of "*".
+     */
+    public function choice(string $entity, string $sourceId, string $key): mixed
+    {
+        $own = $this->confirmations[$entity] ?? [];
+
+        foreach ([$sourceId, '*'] as $row) {
+            $value = $own[$row] ?? null;
+
+            if (is_array($value) && array_key_exists($key, $value) && $value[$key] !== null && $value[$key] !== '') {
+                return $value[$key];
+            }
+        }
+
+        return null;
+    }
+
     /** The record an earlier run already made from this row, if there is one. */
     public function known(string $entity, string $sourceId): ?ImportRecord
     {
         return ImportRecord::query()
-            ->where('source', self::SOURCE)
+            ->where('source', $this->source)
             ->where('entity', $entity)
             ->where('source_id', $sourceId)
             ->first();
@@ -54,7 +82,7 @@ final class ImportContext
     public function remember(string $entity, string $sourceId, Model $record): void
     {
         ImportRecord::query()->updateOrCreate(
-            ['source' => self::SOURCE, 'entity' => $entity, 'source_id' => $sourceId],
+            ['source' => $this->source, 'entity' => $entity, 'source_id' => $sourceId],
             ['record_type' => $record::class, 'record_id' => $record->getKey()],
         );
     }

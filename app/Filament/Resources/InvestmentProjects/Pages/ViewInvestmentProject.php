@@ -3,10 +3,11 @@
 namespace App\Filament\Resources\InvestmentProjects\Pages;
 
 use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
+use App\Filament\Resources\InvestmentProjects\ProfitReportForm;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
 use App\Models\InvestmentProject;
-use App\Models\ProjectSettlement;
 use App\Models\ProjectProfitReport;
+use App\Models\ProjectSettlement;
 use App\Services\Investment\ProfitShareReportService;
 use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
@@ -195,50 +196,12 @@ class ViewInvestmentProject extends ViewRecord
                 ->modalHeading(__('Profit share report of :project', ['project' => $this->record->name]))
                 ->modalDescription(__('Type every figure by hand. Profit, net profit, the investors\' share and the rate per lakh are worked out for you.'))
                 ->modalWidth('3xl')
-                ->fillForm(fn (): array => [
-                    'machine_name' => $this->record->profitReport?->machine_name,
-                    'purchase_items' => $this->record->profitReport?->purchase_items ?? [['label' => '', 'amount' => null]],
-                    'selling_amount' => $this->record->profitReport?->selling_amount,
-                    'local_items' => $this->record->profitReport?->local_items ?? [['label' => '', 'amount' => null]],
-                ])
-                ->schema([
-                    TextInput::make('machine_name')->label(__('Machine / goods name'))->maxLength(255),
-                    Repeater::make('purchase_items')->label(__('Purchase (what the investors\' money bought)'))
-                        ->schema([
-                            TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
-                            TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳'),
-                        ])->table([
-                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),
-                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Amount BDT'))->width('12rem'),
-                        ])->addActionLabel(__('Add a line'))->defaultItems(1)->reorderable(),
-                    TextInput::make('selling_amount')->label(__('Selling amount'))->numeric()->minValue(0)->prefix('৳')->required(),
-                    Repeater::make('local_items')->label(__('Local BD expenses'))
-                        ->schema([
-                            TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
-                            TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳'),
-                        ])->table([
-                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),
-                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Amount BDT'))->width('12rem'),
-                        ])->addActionLabel(__('Add a line'))->defaultItems(0)->reorderable(),
-                ])
+                ->fillForm(fn (): array => ProfitReportForm::fill($this->record))
+                ->schema(fn (): array => ProfitReportForm::components($this->record))
                 ->action(function (array $data): void {
                     abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
 
-                    $clean = fn (?array $items): array => collect($items ?? [])
-                        ->filter(fn (array $item): bool => filled($item['label'] ?? null))
-                        ->map(fn (array $item): array => ['label' => trim((string) $item['label']), 'amount' => round((float) ($item['amount'] ?? 0), 2)])
-                        ->values()->all();
-
-                    ProjectProfitReport::query()->updateOrCreate(
-                        ['project_id' => $this->record->getKey()],
-                        [
-                            'company_id' => $this->record->company_id,
-                            'machine_name' => filled($data['machine_name'] ?? null) ? trim((string) $data['machine_name']) : null,
-                            'purchase_items' => $clean($data['purchase_items'] ?? []),
-                            'selling_amount' => round((float) ($data['selling_amount'] ?? 0), 2),
-                            'local_items' => $clean($data['local_items'] ?? []),
-                        ],
-                    );
+                    ProfitReportForm::save($this->record, $data);
 
                     Notification::make()->success()->title(__('Profit share report saved'))->send();
                 }),
@@ -257,22 +220,26 @@ class ViewInvestmentProject extends ViewRecord
                 ->visible(fn (): bool => (auth()->user()?->hasPermission('investments.settle') ?? false)
                     && app(ProjectProfitShareService::class)->canShare($this->record))
                 ->modalHeading(__('Share the profit of :project', ['project' => $this->record->name]))
-                ->modalDescription(__('Closes the project, works out every investor\'s share and confirms it in one step. Then pay the shares from the payout list.'))
-                ->schema([
-                    TextInput::make('net_profit')
-                        ->label(__('Net profit to distribute'))
-                        ->numeric()->prefix('৳')->minValue(0)->required()
-                        ->default(fn () => app(ProfitShareReportService::class)->settlementInputs($this->record)['net'] ?? null)
-                        ->readOnly(fn (): bool => $this->record->profitReport !== null)
-                        ->infoTip(__('The profit before the split. Investors get their percentage of it, shared by capital.')),
+                ->modalDescription(__('Check and correct the figures of the profit share report. Profit and every investor\'s share are worked out for you. Confirming closes the project, saves the report and confirms the settlement in one step. Then pay the shares from the payout list.'))
+                ->modalWidth('3xl')
+                ->modalSubmitActionLabel(__('Confirm and share'))
+                ->fillForm(fn (): array => ProfitReportForm::fill($this->record) + ['settled_on' => now()->toDateString()])
+                ->schema(fn (): array => [
+                    ...ProfitReportForm::components($this->record),
                     DatePicker::make('settled_on')
                         ->label(__('Settlement date'))
-                        ->default(now())->maxDate(now())->required()
+                        ->maxDate(now())->required()
                         ->infoTip(__('The day this settlement is recorded on. Choose the real day for an old settlement.')),
                 ])
                 ->action(function (array $data, Action $action): void {
                     try {
-                        $settlement = app(ProjectProfitShareService::class)->share($this->record, (float) $data['net_profit'], (int) auth()->id(), \Illuminate\Support\Carbon::parse($data['settled_on']));
+                        abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
+                        $settlement = \Illuminate\Support\Facades\DB::transaction(function () use ($data): ProjectSettlement {
+                            ProfitReportForm::save($this->record, $data);
+                            $net = (float) (app(ProfitShareReportService::class)->settlementInputs($this->record->refresh())['net'] ?? 0);
+
+                            return app(ProjectProfitShareService::class)->share($this->record, $net, (int) auth()->id(), \Illuminate\Support\Carbon::parse($data['settled_on']));
+                        });
                     } catch (\RuntimeException $exception) {
                         Notification::make()->danger()->title($exception->getMessage())->send();
                         $action->halt();

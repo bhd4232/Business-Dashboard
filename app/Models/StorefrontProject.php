@@ -7,6 +7,7 @@ use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\ListedOnWebsite;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -37,6 +38,11 @@ class StorefrontProject extends Model
         'completion_date',
         'summary',
         'image',
+        'media_type',
+        'video_path',
+        'video_url',
+        'thumbnail',
+        'category_id',
         'translations',
         'sort_order',
         'is_active',
@@ -46,11 +52,43 @@ class StorefrontProject extends Model
         'translations' => 'json:unicode',
     ];
 
+    /**
+     * Tasneem move, step 2a: the website's gallery of installations is kept here too. A project's main medium is a
+     * picture (`image`, every project before) or a video (an uploaded file or a link, with a still picture).
+     */
+    public const MEDIA_IMAGE = 'image';
+
+    public const MEDIA_VIDEO = 'video';
+
+    public const MEDIA_TYPES = [
+        self::MEDIA_IMAGE => 'Picture',
+        self::MEDIA_VIDEO => 'Video',
+    ];
+
     protected static function booted(): void
     {
+        static::creating(function (StorefrontProject $project): void {
+            $project->media_type ??= self::MEDIA_IMAGE;
+        });
+
         static::saving(function (StorefrontProject $project): void {
             $project->slug = static::normalizeSlug($project->slug ?: $project->title);
+
+            if (! array_key_exists((string) $project->media_type, self::MEDIA_TYPES)) {
+                $project->media_type = self::MEDIA_IMAGE;
+            }
         });
+    }
+
+    /** The machine category the installation belongs to (the gallery's "related category"). */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function isVideo(): bool
+    {
+        return $this->media_type === self::MEDIA_VIDEO;
     }
 
     /** The address part of the project page: lower case, hyphens, at most 120 characters. */

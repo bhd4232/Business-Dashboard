@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
+use App\Support\PaymentGatewayCheckFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 class StorefrontPaymentService
 {
@@ -62,7 +65,16 @@ class StorefrontPaymentService
             StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE,
             StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY,
         ], true)) {
-            return $this->orders->placePaidCheckout($payment->fresh());
+            try {
+                return $this->orders->placePaidCheckout($payment->fresh());
+            } catch (Throwable $exception) {
+                // The customer's money is taken but the order could not be made: keep the reason on the
+                // payment (the Payments list shows it) and tell the staff, instead of only a log line.
+                $this->recordProblem($payment, 'placement_error', $exception->getMessage());
+                report($exception);
+
+                throw $exception;
+            }
         }
 
         return $payment->order()->withoutGlobalScopes()->first();
@@ -75,7 +87,16 @@ class StorefrontPaymentService
         // with ($payment->gateway) — never the setting's *currently*
         // selected gateway, so an admin switching gateways mid-flight
         // can't break a payment already in progress.
-        $verified = $this->gateways->byKey($payment->gateway)->verifyPayment($setting, $invoiceId, $transactionId);
+        try {
+            $verified = $this->gateways->byKey($payment->gateway)->verifyPayment($setting, $invoiceId, $transactionId);
+        } catch (Throwable $exception) {
+            // Nothing is known about the payment: say so (it is neither paid nor unpaid), and keep the reason for
+            // the Payments list instead of the previous, now stale, answer.
+            $this->recordProblem($payment, 'last_check', 'The gateway could not be asked: '.$exception->getMessage());
+
+            throw new PaymentGatewayCheckFailed($exception->getMessage(), 0, $exception);
+        }
+
         $status = strtoupper((string) ($verified['status'] ?? ''));
         $amountMatches = abs(((float) ($verified['amount'] ?? 0)) - (float) $payment->amount) < 0.01;
 
@@ -86,6 +107,11 @@ class StorefrontPaymentService
         }
 
         if ($status !== 'COMPLETED' || ! $amountMatches) {
+            // Say why this check did not complete the payment (e.g. the gateway reports another amount).
+            $this->recordProblem($payment, 'last_check', $status !== 'COMPLETED'
+                ? 'The gateway reports the status "'.$status.'"'.(filled($verified['message'] ?? null) ? ' ('.$verified['message'].')' : '').'.'
+                : 'The gateway reports the amount '.($verified['amount'] ?? '?').' but this payment is for '.$payment->amount.'.');
+
             return false;
         }
 
@@ -107,6 +133,43 @@ class StorefrontPaymentService
         ]);
 
         return true;
+    }
+
+    /** Keeps a short reason (and when) in the payment's payload, for the Payments list. */
+    public function recordProblem(StorefrontPayment $payment, string $key, string $message): void
+    {
+        try {
+            $fresh = StorefrontPayment::withoutGlobalScopes()->find($payment->getKey());
+
+            if (! $fresh) {
+                return;
+            }
+
+            $payload = is_array($fresh->payload) ? $fresh->payload : [];
+            $payload[$key] = ['message' => Str::limit($message, 400), 'at' => now()->toIso8601String()];
+            $fresh->update(['payload' => $payload]);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /**
+     * Tries once more to finish a checkout payment that has no order: asks the gateway, and when the money is
+     * there, places the order. Returns the order, or null when the gateway does not confirm the payment.
+     *
+     * @throws Throwable when the money is confirmed but the order still cannot be placed
+     */
+    public function recover(StorefrontPayment $payment): ?Order
+    {
+        $setting = $payment->siteSetting();
+
+        if (! $setting) {
+            throw new RuntimeException('The site of this payment is gone.');
+        }
+
+        app(CompanyContext::class)->set($payment->company()->withoutGlobalScopes()->firstOrFail());
+
+        return $this->verifyAndFinalize($payment->fresh(), $setting);
     }
 
     /** Every other payment of the same company and gateway. */

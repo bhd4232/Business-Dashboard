@@ -86,6 +86,38 @@ class FeedService
         );
     }
 
+    /**
+     * Marks many posts seen at once: one read and one insert instead of two queries per post
+     * (the feed opens with up to 30 posts; lightweight, 2026-12-16). Same rows as seen().
+     *
+     * @param  iterable<FeedPost>  $posts
+     */
+    public function seenMany(iterable $posts, InvestorPortalAccount $account): void
+    {
+        $posts = collect($posts);
+
+        if ($posts->isEmpty()) {
+            return;
+        }
+
+        $already = FeedPostView::query()
+            ->where('investor_portal_account_id', $account->getKey())
+            ->whereIn('post_id', $posts->pluck('id'))
+            ->pluck('post_id')
+            ->flip();
+
+        $now = now();
+
+        foreach ($posts as $post) {
+            if (! $already->has($post->getKey())) {
+                FeedPostView::query()->firstOrCreate(
+                    ['post_id' => $post->getKey(), 'investor_portal_account_id' => $account->getKey()],
+                    ['company_id' => $post->company_id, 'viewed_at' => $now],
+                );
+            }
+        }
+    }
+
     /** Likes or un-likes; returns whether the post is now liked. */
     public function toggleLike(FeedPost $post, InvestorPortalAccount $account): bool
     {

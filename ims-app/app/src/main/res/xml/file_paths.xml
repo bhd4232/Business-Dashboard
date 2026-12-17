@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloaded documents (app cache) are shared, read-only, with the viewer app the person picks;
+     photos/ is where the camera app writes a photo for a project update or feed post;
+     apk is the self-update download (getExternalFilesDir(null)/update.apk), opened by the package installer. -->
+<paths>
+    <cache-path name="documents" path="documents/" />
+    <cache-path name="photos" path="photos/" />
+    <external-files-path name="apk" path="." />
+</paths>

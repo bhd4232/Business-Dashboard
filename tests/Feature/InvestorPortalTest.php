@@ -571,6 +571,50 @@ class InvestorPortalTest extends TestCase
             ->assertActionHidden('portalSetPassword');
     }
 
+    public function test_a_changed_phone_moves_the_portal_sign_in_to_the_new_number(): void
+    {
+        $company = $this->company('newphone.example.test');
+        $investor = $this->investor($company, 'New Phone', '01711000050');
+        app(CompanyContext::class)->set($company);
+        $accounts = app(InvestorPortalAccountService::class);
+        $accounts->setPasswordByStaff($investor, 'a-strong-password-1');
+
+        // Editing the phone on the investor's record moves the sign-in with it.
+        $investor->update(['phone' => '+880 1811-000051']);
+
+        $this->assertNotNull($accounts->attemptPasswordLogin('01811000051', 'a-strong-password-1'));
+        $this->assertNull($accounts->attemptPasswordLogin('01711000050', 'a-strong-password-1'));
+
+        // An account left on an old number (a phone edited before this rule)
+        // follows the record when staff set the password.
+        $investor->forceFill(['phone' => '01911000052'])->saveQuietly();
+        $accounts->setPasswordByStaff($investor->fresh(), 'a-strong-password-2');
+
+        $this->assertNotNull($accounts->attemptPasswordLogin('01911000052', 'a-strong-password-2'));
+        $this->assertSame(1, InvestorPortalAccount::query()->withoutGlobalScopes()->where('investor_id', $investor->id)->count());
+    }
+
+    public function test_a_phone_that_signs_in_for_someone_else_is_not_taken_over(): void
+    {
+        $company = $this->company('takenphone.example.test');
+        $investor = $this->investor($company, 'Mover', '01711000061');
+        app(CompanyContext::class)->set($company);
+        $accounts = app(InvestorPortalAccountService::class);
+        $accounts->setPasswordByStaff($investor, 'a-strong-password-1');
+        // Someone else's portal application already uses the number.
+        InvestorPortalAccount::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Applicant', 'phone' => '01711000060', 'status' => InvestorPortalAccount::STATUS_PENDING,
+        ]);
+
+        $investor->update(['phone' => '01711000060']);
+
+        // The investor's account stays on its number instead of taking over the other one.
+        $this->assertSame('01711000061', $accounts->accountFor($investor)->phone);
+
+        $this->expectException(ValidationException::class);
+        $accounts->setPasswordByStaff($investor->fresh(), 'a-strong-password-2');
+    }
+
     public function test_the_login_page_has_a_forgot_password_link(): void
     {
         $company = $this->company('forgot.example.test');

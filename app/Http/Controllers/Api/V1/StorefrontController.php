@@ -34,6 +34,9 @@ class StorefrontController extends Controller
 
     public const MAX_SLUGS = 50;
 
+    /** The most `spec[...]` filters one product list request may carry. */
+    public const MAX_SPEC_FILTERS = 6;
+
     public function __construct(protected CompanyContext $context) {}
 
     public function site(Request $request): JsonResponse
@@ -55,7 +58,8 @@ class StorefrontController extends Controller
      * Query: category (slug), q, sort (latest|price_asc|price_desc|discount),
      * on_sale (1 = only products with a sale price below the regular price),
      * collection (flash-sale|trending|new-arrivals), slugs (comma list, for
-     * refreshing cart/wishlist lines), page, per_page.
+     * refreshing cart/wishlist lines), page, per_page; brand, spec[Label]=value
+     * and include=specs (Tasneem move, step 2a).
      */
     public function products(Request $request): JsonResponse
     {
@@ -78,7 +82,30 @@ class StorefrontController extends Controller
                 return $this->error('category_not_found', 404);
             }
 
-            $query->whereBelongsTo($categoryModel);
+            // A main category also lists the products of the categories under it (Tasneem move, step 2a).
+            $query->whereIn('category_id', Category::query()->where('is_active', true)
+                ->where(fn (Builder $inner) => $inner->whereKey($categoryModel->getKey())->orWhere('parent_id', $categoryModel->getKey()))
+                ->select('id'));
+        }
+
+        // Tasneem move, step 2a: the machine list filters on the brand and on rows of the specification table
+        // (`spec[Gauge]=28G&spec[Cylinder diameter]=34"`), each matched as typed, without regard to letter case.
+        if (filled($brand = $request->query('brand')) && is_string($brand)) {
+            $query->whereRaw('LOWER(TRIM(products.brand)) = ?', [mb_strtolower(trim(mb_substr($brand, 0, 120)))]);
+        }
+
+        $specs = $request->query('spec');
+
+        if (is_array($specs)) {
+            foreach (array_slice($specs, 0, self::MAX_SPEC_FILTERS, true) as $label => $value) {
+                if (! is_string($label) || ! is_string($value) || trim($label) === '' || trim($value) === '') {
+                    continue;
+                }
+
+                $query->whereHas('specs', fn (Builder $spec) => $spec
+                    ->whereRaw('LOWER(TRIM(product_specs.label)) = ?', [mb_strtolower(trim(mb_substr($label, 0, 191)))])
+                    ->whereRaw('LOWER(TRIM(product_specs.value)) = ?', [mb_strtolower(trim(mb_substr($value, 0, 191)))]));
+            }
         }
 
         if (filled($collection = $request->query('collection'))) {
@@ -119,9 +146,12 @@ class StorefrontController extends Controller
         };
 
         $paginator = $query->paginate($this->perPage($request));
+        $withSpecs = $this->includes($request, 'specs');
 
         return response()->json([
-            'data' => $paginator->getCollection()->map(fn (Product $product): array => $catalog->card($product))->all(),
+            'data' => $paginator->getCollection()->map(fn (Product $product): array => $withSpecs
+                ? $catalog->card($product) + ['specs' => $catalog->specRows($product)]
+                : $catalog->card($product))->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -170,6 +200,8 @@ class StorefrontController extends Controller
             'product' => ($product = $products->get($slide->product_id))
                 ? ['slug' => $product->slug, 'name' => $product->translated('name')]
                 : null,
+            // The website keeps its bundled design slides until a slide is saved after that design's release.
+            'updated_at' => $slide->updated_at?->toIso8601String(),
         ])->values()->all()]);
     }
 
@@ -229,6 +261,14 @@ class StorefrontController extends Controller
     protected function catalog(): StorefrontCatalogService
     {
         return new StorefrontCatalogService($this->context->company());
+    }
+
+    /** Whether `?include=` (a comma list) names the given part. */
+    protected function includes(Request $request, string $part): bool
+    {
+        $include = $request->query('include');
+
+        return is_string($include) && in_array($part, array_map('trim', explode(',', $include)), true);
     }
 
     protected function perPage(Request $request): int

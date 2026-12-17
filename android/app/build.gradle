@@ -47,7 +47,7 @@ android {
         erp {
             dimension "app"
             applicationId "com.zamzamint.erp"
-            // MAIL_APP switches on the app lock and attachment downloads (MainActivity).
+            // MAIL_APP switches on the app lock (MainActivity).
             buildConfigField "boolean", "MAIL_APP", "false"
         }
         mail {

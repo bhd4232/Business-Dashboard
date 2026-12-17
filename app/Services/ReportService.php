@@ -397,7 +397,7 @@ class ReportService
     protected function purchasesInProgressQuery(): Builder
     {
         return Purchase::query()
-            ->whereIn('status', array_slice(Purchase::FLOW, 0, -1));
+            ->whereIn('status', Purchase::ALL_OPEN_FLOW_STATUSES);
     }
 
     protected function expensesQuery(CarbonInterface $from, CarbonInterface $to): Builder

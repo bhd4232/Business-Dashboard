@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!--
+  ZamZam One for the web (iPhone "Add to Home Screen"): the same Kotlin/Compose app as the Android
+  app, drawn into one canvas (docs/mobile-app/WEB-IPHONE-PLAN.md). This page only shows a white
+  screen with the app's icon while the app, its fonts and its texts load.
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- viewport-fit=cover: the app fills the whole screen; it keeps clear of the notch and home bar itself (SafeArea.kt). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>ZamZam One</title>
+    <meta name="theme-color" content="#FFFFFF">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ZamZam One">
+    <!-- "default": a white status bar with dark text, readable on every page (iOS cannot change it page by page). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <style>
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #FFFFFF;
+            /* The app scrolls inside its own canvas: no rubber-band bounce, no text selection, no tap flash. */
+            overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        #zz-splash {
+            position: fixed; inset: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+            background: #FFFFFF;
+            transition: opacity 220ms ease-out;
+        }
+        #zz-splash img { width: 88px; height: 88px; border-radius: 22px; }
+        #zz-splash.done { opacity: 0; pointer-events: none; }
+    </style>
+    <script>
+        // The address shows the open page (browser back); a reload or a saved link always starts the app
+        // from its start page, which checks the sign-in first.
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        // Hides the white start screen once the app has drawn its first page (called by main.kt).
+        window.zzAppReady = function () {
+            // Saves the app on the phone for a fast next start (sw.js); after the first page, so it never slows this one.
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(function () { /* development folder: no sw.js */ });
+            }
+            var s = document.getElementById('zz-splash');
+            if (!s) return;
+            requestAnimationFrame(function () {
+                s.classList.add('done');
+                setTimeout(function () { s.remove(); }, 260);
+            });
+        };
+        // Compose writes autocorrect="on" on every text box it types into, whatever the field asks for. iPhone Safari then
+        // changes a password, e-mail, phone or code now and then (a swapped word, an added space), and the server refuses
+        // the sign-in as "password is wrong". Turn it off on those boxes as they get the focus, before the keyboard opens.
+        document.addEventListener('focusin', function (e) {
+            var box = e.composedPath ? e.composedPath()[0] : e.target;
+            if (!box || (box.tagName !== 'INPUT' && box.tagName !== 'TEXTAREA')) return;
+            var mode = box.getAttribute('inputmode');
+            if (mode === 'password' || mode === 'email' || mode === 'tel' || mode === 'numeric' || mode === 'decimal' || mode === 'url') {
+                box.setAttribute('autocorrect', 'off');
+                box.setAttribute('autocapitalize', 'off');
+            }
+        }, true);
+    </script>
+</head>
+<body>
+<div id="zz-splash"><img src="icons/icon-192.png" alt=""></div>
+<!-- The only outside package the app's code imports (by kotlinx-datetime), served from vendor/. -->
+<script type="importmap">
+    { "imports": { "@js-joda/core": "./vendor/js-joda-core-3.2.0.mjs" } }
+</script>
+<script type="module" src="zamzamone.mjs"></script>
+</body>
+</html>

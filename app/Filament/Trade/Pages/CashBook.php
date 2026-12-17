@@ -5,11 +5,8 @@ namespace App\Filament\Trade\Pages;
 use App\Filament\Trade\Resources;
 use App\Filament\Trade\Resources\Dues\DueResource;
 use App\Filament\Trade\TradeErrors;
-use App\Models\ExpenseCategory;
 use App\Models\OrderPayment;
-use App\Models\Supplier;
 use App\Services\TradeCashBookService;
-use App\Support\ImsNumbers;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -27,7 +24,8 @@ use Filament\Support\Icons\Heroicon;
  * end) or a whole month, read by TradeCashBookService from the ERP's account
  * ledger. The buttons record what the book is missing: a bank deposit or any
  * move between accounts, a supplier payment and a cost. Money from buyers
- * comes in through challans and Dues.
+ * comes in through challans and Dues. The app's Manager portal shows the same
+ * book and records the same entries through TradeCashBookService.
  */
 class CashBook extends Page
 {
@@ -80,21 +78,12 @@ class CashBook extends Page
     /** One day or one month back (-1) or forward (+1); never past today. */
     public function step(int $direction): void
     {
-        $current = $this->day();
-        $moved = $this->mode === 'month' ? $current->addMonthsNoOverflow($direction) : $current->addDays($direction);
-
-        $this->date = ($moved->greaterThan(CarbonImmutable::today()) ? CarbonImmutable::today() : $moved)->toDateString();
+        $this->date = app(TradeCashBookService::class)->step($this->mode, $this->day(), $direction)->toDateString();
     }
 
     public function day(): CarbonImmutable
     {
-        try {
-            $day = CarbonImmutable::parse($this->date ?: 'today')->startOfDay();
-        } catch (\Throwable) {
-            $day = CarbonImmutable::today();
-        }
-
-        return $day->greaterThan(CarbonImmutable::today()) ? CarbonImmutable::today() : $day;
+        return app(TradeCashBookService::class)->dayOf($this->date);
     }
 
     /** @return array<string, mixed> */
@@ -106,7 +95,7 @@ class CashBook extends Page
             'book' => $this->mode === 'day' ? $service->day($this->day()) : null,
             'month' => $this->mode === 'month' ? $service->month($this->day()) : null,
             'hasAccounts' => $service->accounts()->isNotEmpty(),
-            'atToday' => $this->mode === 'month' ? $this->day()->isSameMonth(CarbonImmutable::today()) : $this->day()->isToday(),
+            'atToday' => $service->atToday($this->mode, $this->day()),
             'accountsUrl' => Resources\MoneyAccounts\MoneyAccountResource::canAccess() ? Resources\MoneyAccounts\MoneyAccountResource::getUrl(panel: 'trade') : null,
         ];
     }
@@ -136,9 +125,7 @@ class CashBook extends Page
                 ->schema([
                     Select::make('supplier_id')
                         ->label(__('Supplier'))
-                        ->options(fn (): array => Supplier::query()->where('current_balance', '>', 0)->orderBy('name')->get()
-                            ->mapWithKeys(fn (Supplier $supplier): array => [$supplier->getKey() => __(':name — owed :due', ['name' => $supplier->name, 'due' => ImsNumbers::money($supplier->current_balance)])])
-                            ->all())
+                        ->options(fn (): array => app(TradeCashBookService::class)->supplierOptions())
                         ->searchable()
                         ->required(),
                     TextInput::make('amount')->label(__('Amount'))->numeric()->minValue(1)->required(),
@@ -158,7 +145,7 @@ class CashBook extends Page
                 ->schema([
                     Select::make('expense_category_id')
                         ->label(__('What for'))
-                        ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                        ->options(fn (): array => app(TradeCashBookService::class)->costCategoryOptions())
                         ->searchable()
                         ->live()
                         ->infoTip(__('Not in the list? Leave it empty and write the name below.')),

@@ -104,8 +104,16 @@ subheadline}`; `photos` — a map of the slots that have a picture to an absolut
 support, claim}`, the three sentences the product page shows under a product's warranty. Every text is in the
 visitor's language (§2.1). Where each old Noor Solar setting went: [`../noor-solar-website-settings-map.md`](../noor-solar-website-settings-map.md).
 
+`content.company` (admin: *Storefront Settings → Next.js row → Company details*; added 2026-12-11 for the Tasneem Knit Industry move)
+is the company's own record: `legal_name`; `offices[{key, name, title, address, short_address, map_url}]` (up to 8, in the
+admin's order, texts in the visitor's language); `registrations[{key, label, value, valid_until, document_url}]` (up to 20:
+BIN, ETIN, trade licence …; `value` is never translated); `emails[{label, email}]` (up to 5); and `map {embed_url, latitude,
+longitude}`. `key` is the admin's short code (`a-z`, `0-9`, `_`) so the website can pick one item (`head_office`, `bin`).
+A link that is not `http(s)` is `null`.
+
 ### `GET /categories`
-Active categories: `id, name, slug, description, tagline, image_url, icon, products_count` (visible products). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
+Active categories: `id, name, slug, description, tagline, key_fact, tags, parent, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
+`parent` is `{id, slug}` of the category it sits under (one level only), or `null` for a top-level category or when the parent is switched off. `key_fact` is one short line for the card ("Gauge 18G–28G") and `tags` a list of short words ("T-shirt", "Fleece"), both in the visitor's language (admin: category form → *Website card details*). Filtering products by a parent category also returns the products of its active child categories.
 
 ### `GET /products`
 Paginated product **cards**. Query:
@@ -118,6 +126,9 @@ Paginated product **cards**. Query:
 | `on_sale` | `1` = only products whose `sale_price` is below `price` (never a product whose price is hidden) |
 | `collection` | `flash-sale`, `trending`, `new-arrivals` — only products in a **live** collection of that kind |
 | `slugs` | comma list (max 50); returns those products in that order, unpaginated — use it to refresh cart/wishlist lines |
+| `brand` | only products of this brand (case and outer spaces ignored) |
+| `spec[<label>]` | only products whose specification table has a row with this label and value, e.g. `spec[Gauge]=24G` (case and outer spaces ignored; up to 6, all must match). Labels are the English labels the admin typed. |
+| `include` | `specs` adds the full `specs[{label, value}]` table to every card (a comparison page) |
 | `page`, `per_page` | `per_page` default 24, max 48 |
 
 Card fields: `id, sku, slug, name, brand, model, short_description, unit, category{id,name,slug}, image_url,
@@ -131,7 +142,7 @@ collection_kinds, rating{average,count}, created_at`. `key_specs` is the first t
   `model` is the maker's model / part number. `short_description`, `lead_time` and `moq_text` are plain text in the visitor's
   language (see §2.1). `moq_text` is the minimum order as the owner words it ("31 pcs (1 Pallet)"), only text for the page and
   the card: `null` when none was written; `moq` stays the whole number the cart enforces. `availability` is `null` while the product follows the stock (then `stock_status` is the
-  answer) or the owner's own label `in_stock`, `incoming` or `on_request`. A labelled product **stays in every list
+  answer) or the owner's own label `in_stock`, `incoming`, `on_request` or `out_of_stock` (added 2026-12-11: shown as out of stock but still listed). A labelled product **stays in every list
   with no stock** (a quotation-only product); a product that follows the stock is hidden at zero stock and no
   pre-order, as before. The label never changes `stock` or `orderable`: a product with no stock is not orderable
   whatever its label says.
@@ -162,7 +173,8 @@ inject), `description_text` (the same text on one line; a plain text with a "<" 
 
 ### `GET /slides`
 The Hero Slides for the company's active theme/template (schedule respected):
-`id, image_url, image_mobile_url, fit_to_frame, eyebrow, heading, subheading, cta_label, cta_url, product{slug,name}`.
+`id, image_url, image_mobile_url, fit_to_frame, eyebrow, heading, subheading, cta_label, cta_url, product{slug,name}, updated_at`.
+`updated_at` (ISO 8601) is when the slide was last saved: the website shows the design slides it ships with until a slide is saved after that design's release (2026-12-04).
 A link to a product that is no longer visible comes back as `product: null`.
 `cta_url` is stored by the admin and may be a Blade path (`/products`, `/category/x`, `/product/x`,
 `/pages/x`) — the website mirrors those routes.
@@ -191,13 +203,39 @@ Images are absolute links, `null` when there is none.
 
 | Call | Each item |
 |---|---|
-| `GET /testimonials` | `id, quote, author_name, author_role, company, photo_url` |
+| `GET /testimonials` | `id, quote, author_name, author_role, company, photo_url, rating, created_at` (`rating` 1–5 or `null`; `created_at` ISO-8601, the date a website shows on a review card) |
 | `GET /faqs` | `id, question, answer` (plain text, keep the line breaks) |
 | `GET /stats` | `id, label, value, prefix, suffix, description`. `value` is a JSON number (`250`, `4.75`). The owner types it; it is never counted from the ERP. |
 | `GET /certifications` | `id, name, issuer, description, image_url` |
 | `GET /partners` | `id, name, logo_url, url`. A partner has no Bangla version. `url` is an `http(s)` link or `null`. |
-| `GET /projects` | `id, slug, title, client_name, location, project_type, products_supplied, capacity, completion_date, summary, image_url`. `capacity` and `completion_date` are text as the owner typed them (`"500 kWp"`, `"Q3 2024"`); `completion_date` has no Bangla version. |
+| `GET /projects` | `id, slug, title, client_name, location, project_type, products_supplied, capacity, completion_date, summary, image_url, media_type, video_url, thumbnail_url, category, updated_at`. The gallery fields (2026-12-11): `media_type` is `image` or `video`; for a video, `video_url` is the uploaded file (absolute link) or else the link the admin typed, and `thumbnail_url` its cover picture (both `null` for a picture); `category` is `{id, slug, name}` or `null`. `capacity` and `completion_date` are text as the owner typed them (`"500 kWp"`, `"Q3 2024"`); `completion_date` has no Bangla version. |
 | `GET /projects/{slug}` | One project, the same fields, in `{ "data": {...} }`. `404 {"ok":false,"error":"project_not_found"}` for a slug that is switched off, in Trash, unknown, or another company's. A slug is unique per company, so two companies can both have `rooftop`. |
+
+### More content lists (2026-12-11, the Tasneem Knit Industry move)
+
+| Call | Answer |
+|---|---|
+| `GET /team` | Management team (admin: *Website content → Management team*), active, in the admin's order: `data[{id, name, role, bio, photo_url, profile_url}]`. `name` may be `null` (a role-only card). |
+| `GET /redirects` | Old-address redirects (admin: *Website content → Redirects*), active only, by `source`: `data[{source, destination, permanent, status, updated_at}]`. `source` is a path (`/old-page`, no query, no trailing slash); `destination` is a path or an `http(s)` link; `status` is `308` (permanent) or `307`. The website applies them in its middleware. |
+| `GET /case-studies` | Verified customer reviews (admin: *Website content → Verified reviews*), **approved** only, in the admin's order then newest: `data[{id, slug, name, role, company, location, district, machine_model, rating, headline, excerpt, person_image_url, has_video, updated_at}]`. |
+| `GET /case-studies/{slug}` | One approved review: the card plus `summary`, `story` (plain text, keep the line breaks), `gallery[{url, caption, tag}]` (up to 12) and `video` (`{type: youtube\|drive\|direct, url, title, thumbnail_url}` or `null`). `404 case_study_not_found` for an unknown, pending, rejected, trashed or other company's slug. |
+
+### The guest-post portal: `GET /portal` and `POST /portal/requests`
+
+`GET /portal` (admin: *Storefront Settings → Next.js row → Guest-post portal*):
+`data{open, domain_rating, domain_rating_checked_at, min_partner_domain_rating, services, niches, contact{phone, whatsapp, email}}`.
+`services` is the list of keys `backlink_exchange`, `guest_post`, `page`, `ad` (the website words them); `niches` is a list of words;
+`min_partner_domain_rating` is the site's own `domain_rating` (a backlink partner needs at least that).
+
+`POST /portal/requests` body: `service` (one of the keys), `name` (max 100, no `<` `>`), `email`, `phone?` (max 40),
+`site_url` (an `http(s)` link; `https://` is added when no scheme is typed), `site_dr` (0–100, required for
+`backlink_exchange`), `niche?`, `target_url?`, `anchor_text?` (max 150), `message` (10–3000), `client_ip`.
+Answers: `201 {data:{received: true, id, status: "new"}}`; `422 {"ok":false,"error":"portal_closed"}` while the owner has
+the portal closed; `422 {"ok":false,"error":"domain_rating_too_low","min_domain_rating":N}` for a backlink exchange
+below the site's rating; `422` with `errors` for field mistakes; `429` after 5 requests in 15 minutes from one visitor.
+The website sends the hidden spam-trap field as `website` (or `website2`): when it is filled the answer is a `201`
+and nothing is saved. Staff see the request under *Website content → Guest-post requests*; the address in
+*Portal contact e-mail* gets an e-mail (nothing is sent when it is empty).
 
 ### The blog: `GET /blog` and `GET /blog/{slug}`
 Admin: *Site → Website content → Blog posts*. Only **Published** posts, newest first by their publish date (the same
@@ -216,6 +254,28 @@ the text in the shown language at 200 words a minute (at least 1), and `excerpt`
 `meta_title` and `meta_description` fall back to the title and the summary (`null` when there is no summary);
 `related` is the three newest other published posts. A draft, a post in Trash, an unknown slug or another company's slug is
 `404 {"ok":false,"error":"post_not_found"}`.
+
+### Blog engagement: comments, likes, views, the newsletter
+The calls the Noor Solar website had under its own `/api/blog/...` (website-admin move step 1b). Only **published**
+posts of the key's company; anything else is `404 {"ok":false,"error":"post_not_found"}`. Send the visitor's address
+as `client_ip` on every call: each limit counts per visitor. Every blog **card** (the items of `GET /blog`, the
+`related` posts and `GET /blog/{slug}` itself) carries `likes_count`, `views_count` and `comments_count` (approved
+comments only), so the list pages can show them too (added 2026-12-11, step 1b part 2).
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /blog/{slug}/engagement` | – | `{data: {likes_count, views_count, comments_count, comments: [comment, ...]}}` |
+| `GET /blog/{slug}/comments` | – | `{data: [comment, ...]}`: the approved comments and replies, newest first, at most 500. |
+| `POST /blog/{slug}/comments` | `author_name` (2–80), `author_email?` (e-mail, never shown), `company?` (max 100), `content` (3–2000), `parent_id?` | `201 {data: comment}`. A reply's `parent_id` must be an approved comment of the same post (`422 {"ok":false,"error":"parent_not_found"}`). Field mistakes: `422` with `errors`. Limit 8 in 10 minutes per visitor (`429`). |
+| `POST /blog/{slug}/like` | `action?`: `like` (default) or `unlike` | `{data: {likes_count}}`; never below 0. Limit 30 a minute per visitor and post. |
+| `POST /blog/{slug}/view` | – | `{data: {views_count}}`. More than 10 a minute from one visitor for one post are not counted and answer `{data: {views_count: null}}` (200, with the `X-RateLimit-*` headers): route throttle `storefront-blog-view`, per key, visitor and slug. |
+| `POST /blog/comments/{id}/like` | `action?`: `like` or `unlike` | `{data: {likes_count}}`; `404 {"ok":false,"error":"comment_not_found"}` unless the comment is approved and its post published. Limit 20 a minute per visitor and comment. |
+| `POST /blog/subscribe` | `email`, `locale?` (`en` default, or `bn`) | `{data: {subscribed: true, already_subscribed}}`; the address is kept in lower case, one per company. Limit 5 in 10 minutes per visitor. |
+
+A `comment` is `{id, parent_id, author_name, company, content, likes_count, created_at}`; render `content` as plain text.
+A new comment is shown at once (as on the old website); staff hide it, set it to wait, or approve it again under
+**Site → Website content → Blog comments**, and see the subscribers (with a CSV download) under **Site → Website content → Blog subscribers**.
+The website keeps "already liked" in the visitor's browser; the ERP only keeps the counters.
 
 ### `POST /api/v1/blog/articles` (the daily article automation)
 Publishes one article, for the GitHub workflow that posts the files of `articles/queue/`. It needs a key of the type
@@ -255,6 +315,8 @@ unsafe links). A site with nothing saved gets the defaults below; the default la
 **`home_sections`** — the sections to show, in the admin's order, as `[{ "type", "data" }]`. Sections the admin switched
 off, a row for a category that is gone, banners without a usable image and text sections without any words are left out.
 A `null` title means "use the website's own default heading".
+**`home_sections_updated_at`** (ISO 8601 or `null`) — when the sections last changed (not any other save of the row); the
+website shows its bundled promo banners until the builder is saved after that design's release (2026-12-04).
 
 | `type` | `data` |
 | --- | --- |
@@ -511,7 +573,9 @@ Body (only `name` and `phone` are required):
 | `company?`, `location?`, `quantity?` | The buyer's company, place and quantity in their own words (`"2 containers"`). |
 | `message?` | Free text (max 4000). Becomes the lead's note. |
 | `items?` | Up to 50 lines: `{ "product_slug"?, "name"?, "model"?, "quantity"?, "unit_note"? }`. A line needs a `product_slug` or a `name`. |
+| `details?` | Up to 20 more answers from the form as `[{label, value}]` (label max 60, value max 500), e.g. `{"label":"Fabric type","value":"Single jersey"}`. A pair with an empty label or value is dropped. Staff see them on the lead under *Other answers*; the staff e-mail lists them. |
 | `source_page?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where on the site it was sent from and the campaign that brought the buyer. |
+| `capture_key?` | The browser tab's key of the unfinished-form capture (`POST /form-captures`): its rows are marked converted. |
 | `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead, and its file is not stored again). |
 | `attachment?` | One file (a BOQ, datasheet or photo), sent as `multipart/form-data` instead of JSON. PDF, `xlsx`, `xls`, `csv`, `jpg`, `jpeg`, `png` or `webp`, up to 10 MB, and the first bytes must match the type. |
 | `client_ip` | The visitor's address. The limiter (`storefront-lead`, 10 a minute) counts per visitor, not per website server. |
@@ -534,6 +598,13 @@ or `upload_failed`; nothing is saved then. If the file could not be stored (the 
 request is still saved and `attachments_count` is `0`, so the website can ask the buyer to send the file another
 way. Staff see the request on the lead's page, under **Website request**, and download the file there: it is on
 the company's private storage, offered only as a download, only to staff of that company who may use CRM.
+
+### `POST /quote-requests/track` (public)
+A buyer looks up a request without an account: body `reference` (the `Q-…` reference **or** the website's
+`external_reference`) and `phone` (the phone the request was sent with, any common form). Answers `200
+{data:{reference, external_reference, status, company, quantity, items[{name, model, quantity}], details, created_at,
+updated_at}}`, or `404 request_not_found` when either does not match (also for another company's or a trashed
+request). No quotation, money, notes or files are shown. Limit: 30 in 15 minutes per visitor (`client_ip`).
 
 ### `GET /account/quote-requests` (needs `X-Customer-Token`)
 The signed-in customer's own requests, newest first, 10 a page (`?page=`): `data[{reference, status, company,
@@ -581,6 +652,44 @@ of `GET /products/{slug}`, now with `title`, `author_role` and `company`) and co
 the owner approves it under Reviews. Limit: 5 in 10 minutes per visitor (`client_ip`), wrong input counts too.
 Answers `201 {data:{status:"pending", rating}}`. A spam-trap field is the website's job. Reviews from customers
 with an order stay on `POST /account/orders/{order_number}/reviews`.
+
+### `POST /testimonials` (a general review of the company)
+Same switch as `POST /reviews` (`403 guest_reviews_disabled` while off) and the same limiter. Body: `author_name`
+(2–100), `rating` (1–5), `comment` (10–1500, no `<` `>`), optional `author_role`, `company`, `client_ip`. Stored as
+an **inactive** testimonial with source *Website visitor*; it appears in `GET /testimonials` only after the owner
+switches it on. Answers `201 {data:{status:"pending", rating}}`.
+
+### `POST /form-captures` (unfinished forms)
+What a visitor typed into a form **before sending it** (the website's `<FormCapture>` sends it with
+`navigator.sendBeacon`; the Next.js server forwards it here with the company key). Only contact fields and the
+page context, never a password or the message text. Staff see the rows under **CRM → Unfinished forms**.
+
+Body (JSON, every field optional except the first two and a phone or an e-mail):
+
+| Field | Meaning |
+|---|---|
+| `capture_key` | A random key per browser tab, 8–64 characters of `A–Z a–z 0–9 -`. |
+| `form_id` | `quote`, `contact`, `closing-cta`, `advisor`, `affiliate`, `register` or `footer`. |
+| `phone?`, `email?` | At least one. The phone is stored as `01XXXXXXXXX`, the e-mail in lower case. |
+| `name?`, `location?` | As typed (max 120 / 150). |
+| `product_slug?`, `product_name?` | The product the form was opened from. A slug of one of the company's products links it (and gives its name when `product_name` is empty). |
+| `page_path?`, `locale?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where it was typed and the campaign that brought the visitor. |
+| `user_agent?` | The visitor's browser (the Next.js server's own is no use). |
+| `client_ip` | The visitor's address: the limit (`storefront-capture`, 30 in 10 minutes) counts per visitor. Only a hash of it is kept. |
+| `website` | The honeypot: a real browser leaves it empty; anything in it and nothing is stored. |
+
+The answer is always **`204 No Content`** (also when the call is ignored: honeypot, bad `capture_key`, unknown
+`form_id`, neither phone nor e-mail), except `401`/`403` for the key and `429` for the limit. One row is kept per
+`capture_key` + `form_id`: a later call updates it while it is still being typed or "not sent", and never reopens
+a row staff already handled or put in Trash. A call that comes after the visitor already sent a quotation request
+(same phone or e-mail, last 30 minutes) is stored as converted.
+
+**Send `capture_key` with the real form too:** `POST /quote-requests` and `POST /account/register` accept an optional
+`capture_key` (the same tab's key). The rows of that tab, and the rows with the same phone or e-mail touched in the
+last 7 days, are then marked converted, so nobody chases a visitor who did send the form. A form untouched for 15
+minutes becomes "not sent" and the CRM staff get an alert (bell, ERP app and IMS app), unless the phone or e-mail is
+already a customer or a lead; forms never converted are removed after 90 days (`crm:process-form-leads`, every 5
+minutes).
 
 ## 6.1 Support chat (the website chat button)
 

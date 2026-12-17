@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Purchases\Support;
 use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Filament\Trade\Resources\LcFiles\LcFileResource;
 use App\Models\Purchase;
+use App\Models\PurchaseAttachment;
 use App\Models\PurchaseItem;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
@@ -30,9 +31,9 @@ class PurchaseViewData
         $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
         $status = (string) $purchase->status;
         $isDraft = $status === 'draft';
-        $flowIndex = array_search($status, Purchase::FLOW, true);
+        $flowIndex = array_search($status, $purchase->flow(), true);
         $nextStatus = $purchase->nextStatus();
-        $flow = collect(Purchase::FLOW)->map(function (string $step, int $index) use ($status, $flowIndex): array {
+        $flow = collect($purchase->flow())->map(function (string $step, int $index) use ($status, $flowIndex): array {
             $state = match (true) {
                 $status === $step => 'current',
                 $flowIndex !== false && $index < $flowIndex => 'done',
@@ -99,6 +100,7 @@ class PurchaseViewData
         }
 
         $trade = array_filter([
+            __('Shipped by') => __(Purchase::TRANSPORT_MODES[$purchase->transport_mode ?: Purchase::MODE_SEA] ?? 'By sea'),
             __('Delivery terms') => $purchase->delivery_terms,
             __('Country of origin') => $purchase->country_of_origin,
             __('Port of loading') => $purchase->port_of_loading,
@@ -120,7 +122,19 @@ class PurchaseViewData
             $lcUrl = LcFileResource::getUrl('view', ['record' => $purchase->lcFile], panel: 'trade');
         }
 
+        // The journey's papers (owner 2026-12-10): LC / TT copy, factory documents, other.
+        $papers = $purchase->attachments()->with('uploader:id,name')->latest('id')->get()
+            ->map(fn (PurchaseAttachment $paper): array => [
+                'kind' => PurchaseAttachment::kindLabel($paper->kind),
+                'name' => $paper->label ?: $paper->filename,
+                'url' => route('purchases.papers', ['purchase' => $purchase, 'attachment' => $paper->getKey()]),
+                'by' => $paper->uploader?->name,
+                'date' => $paper->created_at?->localFormat('d M Y'),
+                'fromEmail' => $paper->email_attachment_id !== null,
+            ])->all();
+
         return [
+            'papers' => $papers,
             'number' => $purchase->purchase_number,
             'date' => $purchase->purchase_date?->localFormat('M j, Y'),
             'status' => $status,
@@ -141,7 +155,7 @@ class PurchaseViewData
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => $transition->created_at?->localFormat('d M Y, H:i'),
+                    'when' => $transition->created_at?->copy()->timezone($purchase->company?->timezone ?: 'Asia/Dhaka')->localFormat('d M Y, H:i'),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

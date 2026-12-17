@@ -28,6 +28,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -52,6 +53,32 @@ class StorefrontBlogPostResource extends Resource
     public static function getNavigationLabel(): string
     {
         return __('Blog posts');
+    }
+
+    /**
+     * Besides whoever manages settings, a blog writer (`website.blog`, the role "Blog writer"; Noor Solar move, step 1b
+     * part 2) opens, writes and edits the posts, and nothing else of the website. Deleting stays with a Super Admin.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::tableExists() && static::writesTheBlog();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::tableExists() && static::writesTheBlog();
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::tableExists() && static::writesTheBlog();
+    }
+
+    protected static function writesTheBlog(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && ($user->canManageSettings() || $user->hasPermission('website.blog'));
     }
 
     public static function getModelLabel(): string
@@ -186,6 +213,20 @@ class StorefrontBlogPostResource extends Resource
                     ->label(__('Publish date'))
                     ->date()
                     ->sortable(),
+                // Engagement from the website (step 1b): approved comments, likes and views.
+                TextColumn::make('comments_count')
+                    ->label(__('Comments'))
+                    ->counts(['comments' => fn ($query) => $query->where('status', 'approved')])
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('likes_count')
+                    ->label(__('Likes'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('views_count')
+                    ->label(__('Views'))
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('tags')
                     ->label(__('Tags'))
                     ->limit(40)

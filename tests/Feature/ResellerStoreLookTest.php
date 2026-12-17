@@ -37,6 +37,17 @@ class ResellerStoreLookTest extends TestCase
         $this->assertTrue(ResellerStoreSetup::allDone($reseller->fresh()));
     }
 
+    public function test_choosing_the_theme_colour_on_purpose_counts_as_a_chosen_colour(): void
+    {
+        [, $reseller] = $this->shop('look-theme-colour.example.test');
+        $reseller->forceFill(['reseller_banner_image' => 'b.png', 'reseller_welcome_text' => 'Hi', 'reseller_brand_color' => null])->save();
+
+        $this->assertSame('partial', ResellerStoreSetup::states($reseller->fresh())['look']);
+
+        $reseller->forceFill(['reseller_color_mode' => 'theme'])->save();
+        $this->assertSame('done', ResellerStoreSetup::states($reseller->fresh())['look']);
+    }
+
     public function test_the_reminder_comes_back_after_a_day_of_later(): void
     {
         [$company, $reseller] = $this->shop('look-remind.example.test');
@@ -87,7 +98,7 @@ class ResellerStoreLookTest extends TestCase
         $this->assertNull(ResellerStoreSetup::color('red; background:url(x)'));
     }
 
-    public function test_a_store_without_a_footer_shows_a_default_whose_links_do_nothing_and_never_the_companys(): void
+    public function test_a_store_without_a_footer_shows_a_default_with_its_own_pages_and_never_the_companys(): void
     {
         [$company, $reseller] = $this->shop('look-footer-default.example.test');
         $this->pick($reseller, $this->product($company, 'Footer Product'));
@@ -95,7 +106,9 @@ class ResellerStoreLookTest extends TestCase
 
         $response = $this->get('http://look-footer-default.example.test/store/look-shop/products')->assertOk();
 
+        // The store's own About / Privacy / Contact pages are real links even before the footer is filled in.
         $response->assertSee('data-reseller-footer="default"', false)
+            ->assertSee('data-reseller-footer-page', false)
             ->assertSee('data-reseller-footer-placeholder', false)
             ->assertDontSee('Company Own Footer Text')
             ->assertDontSee('Our other brands');

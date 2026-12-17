@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import './storefront-market-hub.css';
+@import './market-hub/home.css';
+@import './market-hub/catalog.css';
+@import './market-hub/checkout.css';
 @plugin '@tailwindcss/typography';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

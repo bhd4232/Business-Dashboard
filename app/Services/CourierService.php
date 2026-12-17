@@ -940,8 +940,10 @@ class CourierService
         ])->save();
 
         $this->logStatus($booking, $fromStatus, $status, $note);
+        $this->expectReturnedParcel($booking, $fromStatus, $status, $providerStatus);
         if ($syncOrder && $booking->order) {
-            $this->syncOrderDeliveryStatus($booking->order, $status, $note);
+            // Only what the courier itself said (it passes its own word) cancels an order; a staff click on the booking does not.
+            $this->syncOrderDeliveryStatus($booking->order, $status, $note, $providerStatus !== null);
         }
 
         if ($booking->order) {
@@ -983,7 +985,42 @@ class CourierService
         $order->refresh();
     }
 
-    protected function syncOrderDeliveryStatus(Order $order, string $status, ?string $note = null): void
+    /** Courier states that mean the parcel had left the warehouse, so a Cancelled after one of them is a parcel on its way back. */
+    private const PARCEL_LEFT_STATUSES = [
+        CourierBooking::STATUS_PICKED_UP,
+        CourierBooking::STATUS_IN_TRANSIT,
+        CourierBooking::STATUS_PARTIAL_DELIVERED,
+    ];
+
+    /**
+     * A parcel coming back is listed as an expected return (owner request 2026-11-21), one record per booking, so
+     * the warehouse can scan it in on Scan returns and the Courier Returns page shows what the courier reported by
+     * webhook, not only the returns requested from the ERP. It is made when the courier says Returned, when it says
+     * Cancelled for a parcel that had left, and when a partly delivered parcel starts coming back
+     * (`partial_delivered_return_*`: the pieces the customer kept are not part of it, staff count what arrives).
+     */
+    protected function expectReturnedParcel(CourierBooking $booking, ?string $fromStatus, string $status, ?string $providerStatus): void
+    {
+        $comingBack = $status === CourierBooking::STATUS_RETURNED
+            || ($status === CourierBooking::STATUS_CANCELLED && in_array($fromStatus, self::PARCEL_LEFT_STATUSES, true))
+            || ($status === CourierBooking::STATUS_PARTIAL_DELIVERED && str_contains(strtolower((string) $providerStatus), '_return'));
+
+        if (! $comingBack || $booking->returns()->exists()) {
+            return;
+        }
+
+        CourierReturn::query()->create([
+            'company_id' => $booking->company_id,
+            'courier_provider_id' => $booking->courier_provider_id,
+            'courier_booking_id' => $booking->getKey(),
+            'provider_reference' => (string) ($booking->provider_reference ?? ''),
+            'status' => CourierReturn::STATUS_EXPECTED,
+            'reason' => 'Courier reported: '.($providerStatus ?: CourierBooking::STATUSES[$status]),
+            'note' => 'Parcel is coming back from the courier. Scan it in on Scan returns when it arrives.',
+        ]);
+    }
+
+    protected function syncOrderDeliveryStatus(Order $order, string $status, ?string $note = null, bool $fromCourier = false): void
     {
         $this->confirmDraftOrder($order, $status);
 
@@ -993,6 +1030,8 @@ class CourierService
             CourierBooking::STATUS_PARTIAL_DELIVERED => Order::STAGE_SHIPPING,
             CourierBooking::STATUS_DELIVERED => Order::STAGE_DELIVERED,
             CourierBooking::STATUS_RETURNED => Order::STAGE_RETURNED,
+            // Owner decision 2026-11-21: a courier's Cancelled cancels the order too.
+            CourierBooking::STATUS_CANCELLED => $fromCourier ? Order::STAGE_CANCELLED : null,
             default => null,
         };
 
@@ -1000,7 +1039,11 @@ class CourierService
             app(OrderStatusWorkflowService::class)->transition(
                 $order,
                 $stage,
-                $stage === Order::STAGE_RETURNED ? ($note ?: 'Courier reported the order as returned.') : $note,
+                match ($stage) {
+                    Order::STAGE_RETURNED => $note ?: 'Courier reported the order as returned.',
+                    Order::STAGE_CANCELLED => $note ?: 'Courier reported the order as cancelled.',
+                    default => $note,
+                },
                 'courier',
             );
 

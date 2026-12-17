@@ -4,7 +4,9 @@ namespace App\Filament\Pages\Concerns;
 
 use App\Models\EmailAttachment;
 use App\Models\EmailMessage;
+use App\Models\Lead;
 use App\Models\QuickReply;
+use App\Services\Crm\QuotationPdfService;
 use App\Services\Email\Inbox\EmailReplySuggester;
 use App\Services\Email\Inbox\EmailSendException;
 use App\Services\Email\Inbox\OutboundEmailService;
@@ -261,6 +263,48 @@ trait ComposesEmail
             $this->outbound()->removeAttachment($file);
             $this->forgetData();
         }
+    }
+
+    /**
+     * Puts the newest quotation of the conversation's lead on the draft as a PDF (Noor Solar move, step 1b part 2: the
+     * website replied with its quotation PDF).
+     */
+    public function attachLatestQuotation(): void
+    {
+        $this->authorizeManage();
+        $draft = $this->composeDraft();
+        $lead = $draft?->thread?->lead_id ? Lead::query()->find($draft->thread->lead_id) : null;
+
+        if ($draft === null || $lead === null) {
+            return;
+        }
+
+        try {
+            $file = app(QuotationPdfService::class)->attachLatest($draft, $lead);
+        } catch (EmailSendException $exception) {
+            Notification::make()->title($exception->getMessage())->danger()->send();
+
+            return;
+        }
+
+        if ($file === null) {
+            Notification::make()->title(__('This lead has no quotation yet.'))->warning()->send();
+
+            return;
+        }
+
+        $this->forgetData();
+        Notification::make()->title(__('Quotation attached: :file', ['file' => $file->filename]))->success()->send();
+    }
+
+    /** The lead of the conversation the draft answers, when it has a quotation to attach. */
+    #[Computed]
+    public function composeQuotationLead(): ?Lead
+    {
+        $draft = $this->composeId === null ? null : $this->composeDraft();
+        $lead = $draft?->thread?->lead_id ? Lead::query()->find($draft->thread->lead_id) : null;
+
+        return $lead !== null && app(QuotationPdfService::class)->latestFor($lead) !== null ? $lead : null;
     }
 
     /** @return Collection<int, EmailAttachment> */

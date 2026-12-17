@@ -10,9 +10,14 @@
     // The controller fills StorefrontSeo with the page's own title, description,
     // image, indexing and structured data; the site-wide values are the fallback.
     $seo = \App\Support\StorefrontSeo::current();
-    $siteTitle = $setting->meta_title ?: $company->name;
+    // Inside a reseller's store the tab title, the share name and the default description name the reseller's store,
+    // never the company (owner request 2026-12-10).
+    $titleReseller = request()->attributes->get('storefront_reseller');
+    $siteTitle = $titleReseller ? $titleReseller->resellerStoreName() : ($setting->meta_title ?: $company->name);
     $title = $seo->documentTitle($siteTitle);
-    $description = $seo->description($setting->meta_description ?: __('Shop products from :name', ['name' => $company->name]));
+    $description = $seo->description($titleReseller
+        ? __('Shop products from :name', ['name' => $titleReseller->resellerStoreName()])
+        : ($setting->meta_description ?: __('Shop products from :name', ['name' => $company->name])));
     $bannerImage = \App\Models\StorefrontSlide::forCompany($company->getKey())->first()?->image;
     $shareImageUrl = $seo->image(\App\Support\CompanyMedia::publicUrl($bannerImage, $company) ?: ($logoUrl ?: null));
     // Staff preview URLs must never compete with the live domain in search results.

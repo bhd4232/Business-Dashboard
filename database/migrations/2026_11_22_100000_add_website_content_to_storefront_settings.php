@@ -12,28 +12,32 @@ use Illuminate\Support\Facades\Schema;
  * Texts with a Bangla version are plain columns with their Bangla text in `translations` (HasTranslations); the three
  * lists (`contact_lines`, `process_steps`, `business_photos`) are JSON, and a list item carries its own Bangla text
  * as `translations` inside the item.
+ *
+ * Short texts are `text` columns, not `string`: `storefront_settings` is already wide, and eight more utf8mb4
+ * varchar columns pushed it over MySQL's 65535-byte row limit (SQLSTATE 1118), which blocked every later migration.
+ * `text` is stored off-row, so it costs almost nothing against that limit.
  */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('storefront_settings', function (Blueprint $table): void {
-            $table->string('tagline', 191)->nullable();
+            $table->text('tagline')->nullable();
             $table->text('contact_address')->nullable();
             $table->json('contact_lines')->nullable();
-            $table->string('hero_secondary_cta_label', 60)->nullable();
-            $table->string('process_headline', 191)->nullable();
+            $table->text('hero_secondary_cta_label')->nullable();
+            $table->text('process_headline')->nullable();
             $table->text('process_subheadline')->nullable();
             $table->json('process_steps')->nullable();
-            $table->string('closing_cta_headline', 191)->nullable();
+            $table->text('closing_cta_headline')->nullable();
             $table->text('closing_cta_subheadline')->nullable();
-            $table->string('about_headline', 191)->nullable();
+            $table->text('about_headline')->nullable();
             $table->text('about_body')->nullable();
             $table->json('business_photos')->nullable();
-            $table->string('google_business_profile_url', 500)->nullable();
-            $table->string('google_review_url', 500)->nullable();
-            $table->string('google_maps_url', 500)->nullable();
-            $table->string('google_place_id', 191)->nullable();
+            $table->text('google_business_profile_url')->nullable();
+            $table->text('google_review_url')->nullable();
+            $table->text('google_maps_url')->nullable();
+            $table->text('google_place_id')->nullable();
             $table->text('warranty_manufacturer_text')->nullable();
             $table->text('warranty_support_text')->nullable();
             $table->text('warranty_claim_text')->nullable();

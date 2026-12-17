@@ -135,6 +135,24 @@ class StorefrontSetting extends Model
     ];
 
     public const THEME_PALETTE_PRESETS = [
+        // Market Hub (docs/storefront-redesign/DESIGN.md §2 and §5.1): the colours of the owner's reference design,
+        // the global default of the Market Hub theme.
+        'market_hub' => [
+            'label' => 'Market Hub',
+            'theme_color' => '#4B3EC4',
+            'theme_secondary_color' => '#222127',
+            'theme_accent_color' => '#F1352B',
+            'theme_background_color' => '#FFFFFF',
+            'theme_surface_color' => '#FFFFFF',
+            'theme_text_color' => '#111111',
+            'theme_muted_text_color' => '#666666',
+            'theme_border_color' => '#E5E7EB',
+            'theme_dark_background_color' => '#0F1117',
+            'theme_dark_surface_color' => '#1C1F2A',
+            'theme_dark_text_color' => '#F3F4F8',
+            'theme_dark_muted_text_color' => '#A1A5B3',
+            'theme_dark_border_color' => '#2A2E3B',
+        ],
         // Colours from the ERP Frontend Design System handoff
         // (design_handoff_storefront_themes/README.md, Theme 1).
         'marketplace_pro' => [
@@ -378,6 +396,7 @@ class StorefrontSetting extends Model
         'x' => 'X (Twitter)',
         'linkedin' => 'LinkedIn',
         'whatsapp' => 'WhatsApp',
+        'trustpilot' => 'Trustpilot',
     ];
 
     protected $fillable = [
@@ -407,6 +426,21 @@ class StorefrontSetting extends Model
         'warranty_manufacturer_text',
         'warranty_support_text',
         'warranty_claim_text',
+        // Tasneem move, step 2a: company facts (Website Content → Company profile) and the guest-post portal.
+        'legal_name',
+        'offices',
+        'registration_details',
+        'contact_emails',
+        'google_maps_embed_url',
+        'geo_latitude',
+        'geo_longitude',
+        'portal_is_open',
+        'portal_domain_rating',
+        'portal_dr_checked_at',
+        'portal_contact_phone',
+        'portal_contact_whatsapp',
+        'portal_contact_email',
+        'portal_niches',
         'storefront_theme',
         'homepage_template',
         'marketplace_announcement_enabled',
@@ -471,6 +505,7 @@ class StorefrontSetting extends Model
         'favicon',
         'customer_accounts_enabled',
         'guest_reviews_enabled',
+        'stock_out_on_request',
         'quote_alert_emails',
         'whatsapp_number',
         'phone_number',
@@ -566,6 +601,9 @@ class StorefrontSetting extends Model
         'reseller_return_charge',
         'reseller_min_withdrawal',
         'reseller_payout_user_id',
+        'reseller_store_advance_enabled',
+        'reseller_page_about',
+        'reseller_page_privacy',
         'reseller_subdomain_setup_minutes',
         'reseller_guide_enabled',
         'reseller_guide_intro',
@@ -595,6 +633,7 @@ class StorefrontSetting extends Model
         'nextjs_site_domain_verified' => 'boolean',
         'customer_accounts_enabled' => 'boolean',
         'guest_reviews_enabled' => 'boolean',
+        'stock_out_on_request' => 'boolean',
         'marketplace_announcement_enabled' => 'boolean',
         'marketplace_quote_enabled' => 'boolean',
         'marketplace_business_accounts_enabled' => 'boolean',
@@ -661,8 +700,10 @@ class StorefrontSetting extends Model
         'footer_menu' => 'array',
         'footer_blocks' => 'array',
         'home_sections' => 'array',
+        'home_sections_updated_at' => 'datetime',
         'site_design' => 'array',
         'reseller_program_enabled' => 'boolean',
+        'reseller_store_advance_enabled' => 'boolean',
         'reseller_cost_per_unit' => 'decimal:2',
         'reseller_packaging_cost_per_unit' => 'decimal:2',
         'reseller_return_charge' => 'decimal:2',
@@ -677,10 +718,37 @@ class StorefrontSetting extends Model
         'contact_lines' => 'array',
         'process_steps' => 'array',
         'business_photos' => 'array',
+        'offices' => 'array',
+        'registration_details' => 'array',
+        'contact_emails' => 'array',
+        'geo_latitude' => 'decimal:7',
+        'geo_longitude' => 'decimal:7',
+        'portal_is_open' => 'boolean',
+        'portal_domain_rating' => 'integer',
+        'portal_dr_checked_at' => 'date',
         'typography_base_size' => 'integer',
         'typography_heading_weight' => 'integer',
         'typography_body_weight' => 'integer',
     ];
+
+    /**
+     * A copy for drawing a reseller's store: the ways to reach the store (phone, WhatsApp, helpline, e-mail, hours)
+     * are the reseller's own, and empty where the reseller gave none, so a visitor is never sent to the company
+     * (owner request 2026-12-10). The copy is only read by views; it is never saved.
+     */
+    public function forResellerStore(Customer $reseller): static
+    {
+        $phone = trim((string) $reseller->reseller_phone) ?: null;
+
+        $copy = clone $this;
+        $copy->setAttribute('phone_number', $phone);
+        $copy->setAttribute('whatsapp_number', trim((string) $reseller->reseller_whatsapp) ?: null);
+        $copy->setAttribute('marketplace_helpline', $phone);
+        $copy->setAttribute('contact_email', trim((string) $reseller->reseller_company_email) ?: null);
+        $copy->setAttribute('contact_hours', null);
+
+        return $copy;
+    }
 
     public function customerAdvanceMessage(): string
     {
@@ -974,6 +1042,14 @@ class StorefrontSetting extends Model
             $setting->reseller_subdomain_setup_minutes ??= 10;
         });
 
+        // When the Home Page Builder last changed: the Next.js site lets ERP banners saved after a design release
+        // win over the design's bundled pictures (owner request 2026-12-04, "code provides the default, ERP overrides").
+        static::saving(function (StorefrontSetting $setting): void {
+            if ($setting->isDirty('home_sections')) {
+                $setting->home_sections_updated_at = now();
+            }
+        });
+
         static::saved(function (StorefrontSetting $setting): void {
             Cache::forget("storefront-home:{$setting->company_id}");
             StorefrontListingCache::forgetCompany($setting->company_id);
@@ -1098,7 +1174,7 @@ class StorefrontSetting extends Model
 
     public function normalizedThemeColor(): string
     {
-        return $this->normalizedColor('theme_color', '#0F766E');
+        return $this->paletteColor('theme_color', '#0F766E');
     }
 
     public function themeForegroundColor(): string
@@ -1171,11 +1247,72 @@ class StorefrontSetting extends Model
         return collect(self::APPEARANCE_PRESETS[$preset] ?? [])->except('label')->all();
     }
 
+    /**
+     * A theme whose own palette preset is the default when the company has not chosen colours of its own
+     * (owner request 2026-12-16: the Market Hub design's colours are the global default).
+     */
+    public const THEME_DEFAULT_PALETTES = [
+        StorefrontThemeRegistry::MARKET_HUB => 'market_hub',
+    ];
+
+    /** The palette columns' database defaults: a palette still holding all of these was never chosen by anyone. */
+    protected const UNSET_PALETTE_COLORS = [
+        'theme_color' => '#0F766E',
+        'theme_secondary_color' => '#0F172A',
+        'theme_accent_color' => '#F59E0B',
+        'theme_background_color' => '#FFFFFF',
+        'theme_surface_color' => '#FFFFFF',
+        'theme_text_color' => '#111827',
+        'theme_muted_text_color' => '#6B7280',
+        'theme_border_color' => '#E5E7EB',
+        'theme_dark_background_color' => '#030712',
+        'theme_dark_surface_color' => '#111827',
+        'theme_dark_text_color' => '#F3F4F6',
+        'theme_dark_muted_text_color' => '#9CA3AF',
+        'theme_dark_border_color' => '#374151',
+    ];
+
+    /**
+     * The theme's own palette preset key when the active theme has one and this store has not set its own colours
+     * (preset "custom" and every colour still the column default); null otherwise. A store that picked a preset or
+     * changed any colour keeps exactly what it chose.
+     */
+    public function themeDefaultPalettePreset(): ?string
+    {
+        $preset = self::THEME_DEFAULT_PALETTES[$this->storefrontTheme()] ?? null;
+
+        if ($preset === null || ! in_array($this->theme_palette_preset, [null, '', 'custom'], true)) {
+            return null;
+        }
+
+        foreach (self::UNSET_PALETTE_COLORS as $attribute => $default) {
+            $value = $this->getAttribute($attribute);
+
+            if (filled($value) && strtoupper((string) $value) !== $default) {
+                return null;
+            }
+        }
+
+        return $preset;
+    }
+
+    /** A palette colour: the theme's default preset colour while the store has none of its own, else the column. */
+    protected function paletteColor(string $attribute, string $fallback): string
+    {
+        $preset = $this->themeDefaultPalettePreset();
+
+        if ($preset !== null && isset(self::THEME_PALETTE_PRESETS[$preset][$attribute])) {
+            return strtoupper(self::THEME_PALETTE_PRESETS[$preset][$attribute]);
+        }
+
+        return $this->normalizedColor($attribute, $fallback);
+    }
+
     public function themePalette(): array
     {
         $primary = $this->normalizedThemeColor();
-        $secondary = $this->normalizedColor('theme_secondary_color', '#0F172A');
-        $accent = $this->normalizedColor('theme_accent_color', '#F59E0B');
+        $secondary = $this->paletteColor('theme_secondary_color', '#0F172A');
+        $accent = $this->paletteColor('theme_accent_color', '#F59E0B');
 
         return [
             'primary' => $primary,
@@ -1187,16 +1324,16 @@ class StorefrontSetting extends Model
             'secondary_deep' => self::relativeLuminance($secondary) > 0.179 ? '#0F172A' : $secondary,
             'accent' => $accent,
             'accent_contrast' => $this->contrastColor($accent),
-            'background' => $this->normalizedColor('theme_background_color', '#FFFFFF'),
-            'surface' => $this->normalizedColor('theme_surface_color', '#FFFFFF'),
-            'text' => $this->normalizedColor('theme_text_color', '#111827'),
-            'muted_text' => $this->normalizedColor('theme_muted_text_color', '#6B7280'),
-            'border' => $this->normalizedColor('theme_border_color', '#E5E7EB'),
-            'dark_background' => $this->normalizedColor('theme_dark_background_color', '#030712'),
-            'dark_surface' => $this->normalizedColor('theme_dark_surface_color', '#111827'),
-            'dark_text' => $this->normalizedColor('theme_dark_text_color', '#F3F4F6'),
-            'dark_muted_text' => $this->normalizedColor('theme_dark_muted_text_color', '#9CA3AF'),
-            'dark_border' => $this->normalizedColor('theme_dark_border_color', '#374151'),
+            'background' => $this->paletteColor('theme_background_color', '#FFFFFF'),
+            'surface' => $this->paletteColor('theme_surface_color', '#FFFFFF'),
+            'text' => $this->paletteColor('theme_text_color', '#111827'),
+            'muted_text' => $this->paletteColor('theme_muted_text_color', '#6B7280'),
+            'border' => $this->paletteColor('theme_border_color', '#E5E7EB'),
+            'dark_background' => $this->paletteColor('theme_dark_background_color', '#030712'),
+            'dark_surface' => $this->paletteColor('theme_dark_surface_color', '#111827'),
+            'dark_text' => $this->paletteColor('theme_dark_text_color', '#F3F4F6'),
+            'dark_muted_text' => $this->paletteColor('theme_dark_muted_text_color', '#9CA3AF'),
+            'dark_border' => $this->paletteColor('theme_dark_border_color', '#374151'),
         ];
     }
 

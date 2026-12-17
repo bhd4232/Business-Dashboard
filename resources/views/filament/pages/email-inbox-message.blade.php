@@ -131,11 +131,15 @@
                 @if ($files->isNotEmpty())
                     <ul class="zz-mail-files" aria-label="{{ __('Files') }}">
                         @foreach ($files as $file)
-                            <li wire:key="file-{{ $file->id }}">
-                                <a class="zz-mail-file" href="{{ route('email-attachments.download', $file) }}" download>
+                            <li class="zz-mail-fileitem" wire:key="file-{{ $file->id }}">
+                                <a class="zz-mail-file" href="{{ route('email-attachments.download', $file) }}" target="_blank" rel="noopener">
                                     <x-filament::icon icon="heroicon-o-paper-clip" class="zz-mail-i" aria-hidden="true" />
                                     <span class="zz-mail-filename">{{ $file->filename }}</span>
                                     <small>{{ \Illuminate\Support\Number::fileSize($file->size, 1) }}</small>
+                                </a>
+                                <a class="zz-mail-file zz-mail-filesave" href="{{ route('email-attachments.download', ['attachment' => $file, 'download' => 1]) }}" download
+                                    title="{{ __('Download :file', ['file' => $file->filename]) }}" aria-label="{{ __('Download :file', ['file' => $file->filename]) }}">
+                                    <x-filament::icon icon="heroicon-o-arrow-down-tray" class="zz-mail-i" aria-hidden="true" />
                                 </a>
                             </li>
                         @endforeach

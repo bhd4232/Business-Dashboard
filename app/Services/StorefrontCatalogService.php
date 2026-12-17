@@ -10,6 +10,7 @@ use App\Models\ProductDocument;
 use App\Models\ProductReview;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Models\StorefrontSetting;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\RichText;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,7 +50,29 @@ class StorefrontCatalogService
     /** @var array<int, array<string, string>>|null product_id => the live collection kinds it is in */
     protected ?array $kinds = null;
 
+    /** The site's "Show sold-out products as On request" setting, read once. */
+    protected ?bool $soldOutOnRequest = null;
+
     public function __construct(protected Company $company) {}
+
+    /**
+     * True when the company's Next.js site keeps a product that follows the stock listed, labelled "On request", once
+     * its stock runs out (the Noor Solar website's rule). Off: a sold-out product is hidden (owner request 2026-11-05).
+     */
+    public function soldOutOnRequest(): bool
+    {
+        return $this->soldOutOnRequest ??= (bool) StorefrontSetting::nextjsFor((int) $this->company->getKey())?->stock_out_on_request;
+    }
+
+    /** The availability label the website shows: the owner's own label, "on_request" for a sold-out product when the site keeps those, or null. */
+    protected function availabilityFor(Product $product, int $stock, bool $isPreorder): ?string
+    {
+        if ($product->hasManualAvailability()) {
+            return $product->availability_mode;
+        }
+
+        return $stock <= 0 && ! $isPreorder && $this->soldOutOnRequest() ? Product::AVAILABILITY_ON_REQUEST : null;
+    }
 
     public static function kindSlug(?string $kind): ?string
     {
@@ -65,7 +88,7 @@ class StorefrontCatalogService
             ->with(['category', 'specs'])
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
-            ->listedOnWebsite()
+            ->listedOnWebsite($this->soldOutOnRequest())
             ->withCount(['reviews as approved_reviews_count' => fn (Builder $query) => $query->approved()])
             ->withAvg(['reviews as approved_reviews_avg' => fn (Builder $query) => $query->approved()], 'rating');
     }
@@ -113,9 +136,9 @@ class StorefrontCatalogService
                 $product->isLowStock() => 'low_stock',
                 default => 'in_stock',
             },
-            // The owner's own label (in_stock | incoming | on_request), or null while the product follows the stock
-            // (then `stock_status` above is the answer).
-            'availability' => $product->hasManualAvailability() ? $product->availability_mode : null,
+            // The owner's own label (in_stock | incoming | on_request), "on_request" for a sold-out product when the site
+            // keeps those (soldOutOnRequest), or null while the product follows the stock (then `stock_status` is the answer).
+            'availability' => $this->availabilityFor($product, $stock, $isPreorder),
             'lead_time' => $product->translated('lead_time'),
             // The first rows of the specification table, for the key facts a listing card prints under the name.
             'key_specs' => $product->specs->take(self::CARD_SPEC_COUNT)->map(fn (ProductSpec $spec): array => [
@@ -190,10 +213,7 @@ class StorefrontCatalogService
                     'created_at' => $review->created_at?->toIso8601String(),
                 ])->all(),
             'related' => $related->map(fn (Product $item): array => $this->card($item))->all(),
-            'specs' => $product->specs->map(fn (ProductSpec $spec): array => [
-                'label' => $spec->translated('label'),
-                'value' => $spec->translated('value'),
-            ])->values()->all(),
+            'specs' => $this->specRows($product),
             'documents' => $product->documents->map(fn (ProductDocument $document): array => [
                 'kind' => $document->kind,
                 'title' => $document->displayTitle(),
@@ -210,6 +230,30 @@ class StorefrontCatalogService
         ];
     }
 
+    /**
+     * Every row of the product's specification table in the visitor's language. A listing that filters on the rows
+     * itself (the Tasneem Knit machine list filters on gauge and cylinder diameter) asks for them with
+     * `GET /products?include=specs`.
+     *
+     * @return list<array{label: ?string, value: ?string}>
+     */
+    public function specRows(Product $product): array
+    {
+        $product->loadMissing('specs');
+
+        return $product->specs->map(fn (ProductSpec $spec): array => [
+            'label' => $spec->translated('label'),
+            'value' => $spec->translated('value'),
+        ])->values()->all();
+    }
+
+    private function blankToNull(?string $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
+    }
+
     private function filledOr(?string $value, ?string $fallback): ?string
     {
         return filled($value) ? $value : $fallback;
@@ -220,10 +264,11 @@ class StorefrontCatalogService
     {
         return Category::query()
             ->where('is_active', true)
+            ->with('parent')
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
-                ->listedOnWebsite()])
+                ->listedOnWebsite($this->soldOutOnRequest())])
             ->orderBy('name')
             ->get()
             ->map(fn (Category $category): array => [
@@ -235,6 +280,16 @@ class StorefrontCatalogService
                 'image_url' => Media::url($category->image, $this->company),
                 'icon' => $category->icon,
                 'products_count' => (int) $category->visible_products_count,
+                // Tasneem move, step 2a: the main category this one sits under (null = a main category), one short
+                // fact and the labels for the category card. An inactive parent is sent as null, like a missing one.
+                'parent' => $category->parent && $category->parent->is_active ? [
+                    'id' => $category->parent->getKey(),
+                    'slug' => $category->parent->slug,
+                ] : null,
+                'key_fact' => $this->blankToNull($category->translated('key_fact')),
+                'tags' => $category->tagList(),
+                // The website keeps its bundled design picture until the category is saved after that design's release.
+                'updated_at' => $category->updated_at?->toIso8601String(),
             ])->values()->all();
     }
 
