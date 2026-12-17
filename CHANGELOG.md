@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.175.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **ZamZam One app: a new investor always joins a group or project, with the money.** Owner request 2026-12-17 ("কোন গ্রুপে বা কোন project-এ add করতে চাই, সেটা mandatory থাকবে"; with the money). Executive Command Center → Add investor now has a "Group or project" section: an open group or a stand-alone project that still takes money, the amount, the date (today or earlier), how it was paid, the transaction ID and "The money has not arrived yet" (then it waits on Money to confirm; a new investor's money also waits for a verified KYC while IMS is on). It follows the web's Add member / New investment rules and is saved together with the investor, or not at all. An investor's page also has **Add to a group or project** for later money.
@@ -18,7 +22,6 @@
 - Investor placement: `App\Services\Investment\InvestorPlacementService`; `POST api/v1/app/office/investors/{company}/{investor}/place`; `new-options` returns `places` and `payment_methods`; the add-investor and invite endpoints of the app require `place` (`group:<id>` / `project:<id>`); migration `2026_12_17_110000_add_place_to_investor_invites` (nullable `group_id`, `project_id`, additive); the office investor detail returns `invited_for`; `investor_invites.project_id` is in `LinkedRecordsGuard::NOT_LINKS` (an invite never stops a project going to Trash). App: `ui/pages/PlaceMoneyForm.kt` (shared section, `PlaceInvestorScreen`, route `investors/{company}/{id}/place`). Tests: `MobileAppOfficeInvestorManageTest`, `MobileAppOutreachApiTest`.
 - CEO home: `CompositingStrategy.Offscreen` on the tile block (Android only; the web keeps a plain layer), `Slab3D` side in one step per dp.
 - `AppUpdate.versionFromReleaseUrl()` (common code, tested in `AppUpdateTest`), `Updater.fetchLatestFromPage()`; `docs/mobile-app/RELEASES.md` records that a release must keep the tag = version number and the file name `app-release.apk`.
-
 ## [2.174.0] - 2026-12-17
 
 **Release type:** Minor Feature Update
