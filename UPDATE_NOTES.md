@@ -11,7 +11,7 @@
 - **Files:** `app/Services/Investment/InvestorPlacementService.php`, `app/Http/Controllers/Api/MobileApp/{OfficeInvestorManageController,OfficeOutreachController,OfficeRecordsController}.php`, `app/Models/InvestorInvite.php`, `app/Ims/Onboarding/InviteService.php`, `database/migrations/2026_12_17_110000_add_place_to_investor_invites.php`, `routes/api.php`, `lang/{en,bn}.json`, `tests/Feature/Api/{MobileAppOfficeInvestorManageTest,MobileAppOutreachApiTest}.php`; app `ui/pages/{PlaceMoneyForm,InvestmentFormScreens,InvestmentManageScreens,OutreachScreens}.kt`, `ui/home/HomeScreens.kt`, `ui/components/Components.kt`, `ImsApp.kt`, `data/{Api,Repository}.kt`, strings (en + bn); docs `docs/codebase-map/investments-ims.md`, `docs/mobile-app/CONTEXT.md`, `CHANGELOG.md`.
 - **Verification:** `php -l` on the changed PHP files; the first full CI run had 1 failure of 6130 (`FinanceTrashTest`: the new `investor_invites.project_id` was not listed in `LinkedRecordsGuard`; added to `NOT_LINKS`, an invite never blocks Trash) and was run again; `./gradlew :app:assembleDebug :app:compileReleaseKotlin :shared:testAndroidHostTest :shared:webAppDevelopment` passes; web build in headless Chromium (sample): the CEO home looks the same at 1× and 3×, the Add investor form shows the new section. The PHP suite runs in GitHub CI (no PHP 8.4 here). The Android offscreen layer and the scroll feel are not checked on a phone (no emulator here).
 
-Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; to `main` after the full CI is green (owner: "সবকিছু মেইনে মার্জ করবা"); no APK release.
+Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; full CI green (6128 passed, 2 skipped; Android and MySQL checks green; `build-android` re-run once after Maven Central answered 429); pushed to `main` as a fast-forward with the owner's approval ("সবকিছু মেইনে মার্জ করবা", 2026-12-17), together with the update-check fallback; no APK release.
 
 ## 2026-12-17 — ZamZam One app: update check falls back to the releases page
 
@@ -21,7 +21,7 @@ Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; to `main`
 - **Files:** `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/data/AppUpdate.kt`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/AppUpdateTest.kt`, `docs/mobile-app/RELEASES.md`, `CHANGELOG.md`.
 - **Verification:** `./gradlew :app:assembleDebug :app:compileReleaseKotlin :shared:testAndroidHostTest` passes (`AppUpdateTest` 5/5). github.com pages cannot be opened from this session's network, so the redirect was not tried live here; no emulator (no KVM), not checked on a phone.
 
-Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; not on `main` yet (waiting for the owner); no APK release.
+Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; pushed to `main` with the next entry's work and the owner's approval ("সবকিছু মেইনে মার্জ করবা", 2026-12-17); no APK release.
 
 ## 2026-12-17 — ZamZam One app: two-step settlement account form and keep profit in the group
 
