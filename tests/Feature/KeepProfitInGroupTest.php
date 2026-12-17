@@ -201,6 +201,7 @@ class KeepProfitInGroupTest extends TestCase
         $this->assertSame(number_format($payout->fresh()->payableAmount(), 2, '.', ''), $rows[$payout->id]['payable']);
         $this->assertFalse($rows[$payout->id]['can_keep'], 'one choice per payout');
         $this->assertSame('partial_keep', $rows[$other->id]['election']);
+        app(CompanyContext::class)->set($this->company); // the API request clears the company of the test
         $this->assertEqualsWithDelta($profit, $member->fresh()->keptProfit(), 0.001, 'the member of the fully kept payout');
 
         // A second choice on the same payout is refused.
