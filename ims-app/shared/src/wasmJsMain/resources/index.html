@@ -56,6 +56,18 @@
                 setTimeout(function () { s.remove(); }, 260);
             });
         };
+        // Compose writes autocorrect="on" on every text box it types into, whatever the field asks for. iPhone Safari then
+        // changes a password, e-mail, phone or code now and then (a swapped word, an added space), and the server refuses
+        // the sign-in as "password is wrong". Turn it off on those boxes as they get the focus, before the keyboard opens.
+        document.addEventListener('focusin', function (e) {
+            var box = e.composedPath ? e.composedPath()[0] : e.target;
+            if (!box || (box.tagName !== 'INPUT' && box.tagName !== 'TEXTAREA')) return;
+            var mode = box.getAttribute('inputmode');
+            if (mode === 'password' || mode === 'email' || mode === 'tel' || mode === 'numeric' || mode === 'decimal' || mode === 'url') {
+                box.setAttribute('autocorrect', 'off');
+                box.setAttribute('autocapitalize', 'off');
+            }
+        }, true);
     </script>
 </head>
 <body>

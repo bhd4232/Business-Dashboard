@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- **iPhone app (ZamZam One web) — sign-in no longer fails now and then with "password is wrong" (owner, 2026-12-17).** On iPhone, Safari's autocorrect sometimes changed what was typed in the password, e-mail, phone or code box (a swapped word, an added space), so the right password was refused. Autocorrect and automatic capitals are now off in those boxes, in the web app and in the Android app.
 - **The iPhone app (ZamZam One on the web) and the app's checks were no longer started by pushes.** Since the release workflow change of 2026-12-16, GitHub started the "Android (IMS App)", "MySQL migrations" and "Docker image" workflows only when someone started them by hand: a push to `main` did not build and publish the iPhone web app, and branch pushes were not checked. They run on every push again (the IMS release tags still start nothing).
 
 ### Added

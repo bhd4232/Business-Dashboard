@@ -17,7 +17,18 @@
 - **Not done:** first opening of a section in a session still waits for the server once (the answer is then kept); the Investor and Staff homes are not kept on the phone yet (only the CEO home).
 - **Needs Bangla review:** `feed_hide_confirm`, `feed_open_post`.
 
-Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; CI green (tests, IMS App, MySQL); not on `main` (needs the owner's approval).
+Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; CI green (tests, IMS App, MySQL); merged with `origin/main` (the iPhone autocorrect fix, notes only conflicted, both kept) and pushed to `main` with the owner's approval ("হ্যাঁ merge করো", 2026-12-17).
+
+## 2026-12-17 — iPhone app: autocorrect off in the sign-in and password boxes
+
+- **Reason:** the owner (Bangla) could not sign in to `/zamzam-one/` with the right super admin password ("password is wrong"), then could a moment later: "মাঝে মাঝে একটু ডিস্টার্ব করছে".
+- **Branch:** `claude/epic-ride-jtp6jm`.
+- **Cause:** the app shows "password is wrong" only when the server answers `invalid_credentials`, so the request reached the ERP and its database. Compose's web text input (`ui-wasm-js` 1.10.3) writes `autocorrect="on"` on its hidden `<input>` for every field, a password too (seen in Chromium with iPhone 13 emulation: `inputmode="password"`, `autocorrect="on"`), and ignores `KeyboardOptions.autoCorrectEnabled`. iPhone Safari's autocorrect then changes the typed text now and then; the server does not trim a password.
+- **Changed:** `ims-app/shared/src/wasmJsMain/resources/index.html` (a `focusin` listener sets `autocorrect="off"` and `autocapitalize="off"` on boxes whose `inputmode` is password, email, tel, numeric, decimal or url, before the keyboard opens); `KeyboardOptions(autoCorrectEnabled = false)` on the sign-in, code and password fields for Android (`ui/auth/AuthScreens.kt`, `ui/auth/AuthLook.kt`, `ui/auth/CodeScreens.kt`, `ui/investor/FinComponents.kt`, `ui/staff/StaffAccount.kt`).
+- **Verification:** `:shared:webAppDevelopment` builds; in Chromium (iPhone 13 emulation) the login and password boxes now have `autocorrect="off"` and typing still fills the fields; `:app:assembleDebug` builds. Not yet checked on a real iPhone.
+
+Commit status: committed on `claude/epic-ride-jtp6jm`; Android (IMS App) CI green on the branch (run 49994260606); pushed to `main` with the owner's approval ("Push to main").
+
 ## 2026-12-16 — IMS app: "release দাও" from anywhere (GitHub Actions release)
 
 - **Reason:** the owner (Bangla) works from cloud sessions and other computers too, where the signing key is not; "release দাও" must work from anywhere, only when the owner asks, as automated as possible. The owner approved putting the key into GitHub secrets.

@@ -218,7 +218,12 @@ internal fun AuthField(
         singleLine = true,
         textStyle = TextStyle(fontFamily = Urbanist, fontSize = 16.sp, color = Auth.Ink),
         cursorBrush = SolidColor(Auth.Ink),
-        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+        // No autocorrect on a password, e-mail, phone or code: iPhone Safari would change the text (a swapped word, an added
+        // space) and the server would then refuse the sign-in as "password is wrong".
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (password) KeyboardType.Password else keyboard,
+            autoCorrectEnabled = if (password || keyboard != KeyboardType.Text) false else null,
+        ),
         visualTransformation = if (password && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         decorationBox = { inner ->
