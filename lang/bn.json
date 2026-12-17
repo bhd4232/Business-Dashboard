@@ -10938,5 +10938,7 @@
     "You do not have permission to move projects to Trash.": "প্রজেক্ট ট্র্যাশে সরানোর অনুমতি আপনার নেই।",
     "This project belongs to an investor group: the group made it for its cycle, so it stays.": "এই প্রজেক্টটি একটি ইনভেস্টর গ্রুপের: গ্রুপ তার চক্রের জন্য এটি বানিয়েছে, তাই এটি থাকবে।",
     "Update posted. :count investors were told.": "আপডেট পোস্ট হয়েছে। :count জন ইনভেস্টরকে জানানো হয়েছে।",
-    "Type the title exactly as shown to delete it.": "মুছতে শিরোনামটি হুবহু যেমন দেখানো আছে তেমন লিখুন।"
+    "Type the title exactly as shown to delete it.": "মুছতে শিরোনামটি হুবহু যেমন দেখানো আছে তেমন লিখুন।",
+    "Choose the group or project the investor joins.": "ইনভেস্টর কোন গ্রুপ বা প্রজেক্টে যোগ দেবেন, সেটি বেছে নিন।",
+    "This project does not take new money now. Choose an open group or project.": "এই প্রজেক্টে এখন নতুন টাকা নেওয়া হয় না। একটি খোলা গ্রুপ বা প্রজেক্ট বেছে নিন।"
 }

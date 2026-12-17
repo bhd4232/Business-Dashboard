@@ -2336,4 +2336,21 @@
     <string name="request_keep_note">রাখা প্রফিট পরিশোধ হয় না: এটা আপনার গ্রুপে আপনার মূলধনে যোগ হয় এবং পরের প্রজেক্টগুলোতে সাথে যায়। শুধু চলমান গ্রুপেই প্রফিট রাখা যায়।</string>
     <string name="payout_choice_keep">আপনার পছন্দ: প্রফিট গ্রুপে রাখা</string>
     <string name="payout_choice_partial_keep">আপনার পছন্দ: প্রফিটের একটা অংশ গ্রুপে রাখা</string>
+    <string name="place_money_title">বিনিয়োগ</string>
+    <string name="place_section">গ্রুপ বা প্রজেক্ট</string>
+    <string name="place_kind_group">গ্রুপ</string>
+    <string name="place_kind_project">প্রজেক্ট</string>
+    <string name="place_none">এই কোম্পানিতে এখন টাকা নেওয়ার মতো কোনো খোলা গ্রুপ বা প্রজেক্ট নেই। আগে ওয়েবসাইটে একটি খুলুন।</string>
+    <string name="place_amount">টাকার পরিমাণ</string>
+    <string name="place_date">টাকা দেওয়ার তারিখ</string>
+    <string name="place_method">কীভাবে টাকা দিয়েছেন</string>
+    <string name="place_reference">ট্রানজেকশন আইডি (ঐচ্ছিক)</string>
+    <string name="place_pending">টাকা এখনো আসেনি</string>
+    <string name="place_note">ইনভেস্টর এই টাকা নিয়ে এই গ্রুপ বা প্রজেক্টে যোগ দেবেন, ঠিক ওয়েবসাইটের Add member আর New investment-এর মতো। গ্রুপ শুধু Open থাকা অবস্থায় নতুন টাকা নেয়। যে টাকা এখনো আসেনি, সেটা Money to confirm-এ অপেক্ষা করবে; IMS চালু থাকলে নতুন ইনভেস্টরের টাকা KYC যাচাই না হওয়া পর্যন্তও অপেক্ষা করবে।</string>
+    <string name="place_invite_note">এই মানুষটিকে এই গ্রুপ বা প্রজেক্টের জন্য দাওয়াত দেওয়া হচ্ছে। তিনি যোগ দিলে অ্যাপে তাঁর পেজে এটা দেখাবে, আর টাকা এলে সেখান থেকে যোগ করবেন।</string>
+    <string name="place_add">গ্রুপ বা প্রজেক্টে যোগ করুন</string>
+    <string name="place_save">সেভ করুন</string>
+    <string name="place_invited_for">%1$s-এর জন্য দাওয়াত</string>
+    <string name="place_invited_add">দাওয়াতের লিংক দিয়ে যোগ দিয়েছেন। টাকা এলে এখান থেকে যোগ করুন।</string>
+    <string name="invite_for">যার জন্য: %1$s</string>
 </resources>

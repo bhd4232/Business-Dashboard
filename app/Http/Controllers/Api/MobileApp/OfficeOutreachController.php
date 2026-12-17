@@ -20,6 +20,7 @@ use App\Models\ProjectUpdate;
 use App\Models\ProjectUpdatePhoto;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\Investment\InvestorPlacementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -412,9 +413,11 @@ class OfficeOutreachController extends OfficeRecordsController
                 ...$this->companyKeys($company),
                 'ims_live' => (bool) $company->imsIsLive(),
                 'joining_on' => (bool) ImsSettings::get($company, 'invite_registration_enabled', false),
+                // Owner 2026-12-17: every invite made in the app names the group or project the person joins.
+                'places' => app(InvestorPlacementService::class)->choices(),
             ];
 
-            return InvestorInvite::query()->with('inviter')->latest('id')->limit(self::LIST_LIMIT)->get()
+            return InvestorInvite::query()->with(['inviter', 'group', 'project'])->latest('id')->limit(self::LIST_LIMIT)->get()
                 ->map(fn (InvestorInvite $invite): array => [...$this->companyKeys($company), ...$this->inviteRow($invite)])
                 ->all();
         });
@@ -439,7 +442,9 @@ class OfficeOutreachController extends OfficeRecordsController
             }
 
             try {
-                $result = app(InviteService::class)->invite($company, (string) $request->input('contact', ''), $name === '' ? null : $name, $this->user($request));
+                // Owner 2026-12-17: the group or project is a must; the money is added once the person has joined.
+                $place = app(InvestorPlacementService::class)->resolve((string) $request->input('place', ''));
+                $result = app(InviteService::class)->invite($company, (string) $request->input('contact', ''), $name === '' ? null : $name, $this->user($request), $place);
             } catch (ValidationException $exception) {
                 return $this->refused($exception);
             }
@@ -531,6 +536,7 @@ class OfficeOutreachController extends OfficeRecordsController
             'contact' => (string) $invite->contact,
             'contact_type' => (string) $invite->contact_type,
             'name' => $invite->name,
+            'place' => ($place = $invite->group ?? $invite->project) ? app(InvestorPlacementService::class)->label($place) : null,
             'status' => match (true) {
                 $invite->used_at !== null => 'joined',
                 $invite->revoked_at !== null => 'cancelled',

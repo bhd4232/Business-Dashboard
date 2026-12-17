@@ -82,6 +82,7 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import com.zamzamint.ims.ui.pages.WebCommentsScreen
 import com.zamzamint.ims.ui.pages.WebContentEditScreen
 import com.zamzamint.ims.ui.pages.WebContentListScreen
@@ -247,6 +248,7 @@ import com.zamzamint.ims.ui.theme.FinTheme
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import kotlinx.coroutines.launch
 import androidx.savedstate.read
 import com.zamzamint.ims.Res as R
@@ -356,6 +358,7 @@ private object Routes {
     const val WebSheetOne = "web/sheets/{company}/{id}"
     const val AddInvestor = "investors/add"
     const val InvestorNominees = "investors/{company}/{id}/nominees"
+    const val InvestorPlace = "investors/{company}/{id}/place"
     const val AddProject = "projects/add"
     const val ProfitHub = "profit-distribution"
     const val Groups = "groups"
@@ -1308,7 +1311,7 @@ fun ImsApp() {
                 InvitesScreen(
                     s,
                     load = { repo.invites(s) },
-                    invite = { company, contact, name -> repo.invite(s, company, contact, name) },
+                    invite = { company, contact, name, place -> repo.invite(s, company, contact, name, place) },
                     cancel = { row -> repo.cancelInvite(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -1903,6 +1906,19 @@ fun ImsApp() {
                     download = { doc -> repo.downloadOfficeDocument(s, doc) },
                     onOpenKyc = { d -> nav.navigate("kyc/${d.companyId}/${d.id}") },
                     onEditNominees = { d -> nav.navigate("investors/${d.companyId}/${d.id}/nominees") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onPlace = { d -> nav.navigate("investors/${d.companyId}/${d.id}/place") },
+                )
+            }
+            composable(Routes.InvestorPlace, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                PlaceInvestorScreen(
+                    s,
+                    load = { repo.investor(s, company, id) to repo.manageOptions(s) },
+                    onSave = { d, money -> repo.placeInvestor(s, d.companyId, d.id, money) },
+                    onSaved = back,
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )

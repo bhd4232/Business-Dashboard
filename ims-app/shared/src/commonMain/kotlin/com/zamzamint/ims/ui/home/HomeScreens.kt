@@ -270,15 +270,23 @@ fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
 @Composable
 private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
     val soon = stringResource(R.string.soon)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, bottom = LocalBarSpace.current)) {
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBarSpace.current)) {
         // Laid out like the owner's image (references/ceo-four-tiles-final.png, 2026-12-10). Everything
         // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
         // narrow channel between the columns, a wider one between the rows, and the hub in the round
         // recess where the four plates meet.
-        // Its own render layer: while the page scrolls the four tiles, the hub and its glow are moved as
-        // one finished picture instead of being drawn again every frame (owner 2026-12-17: smooth scroll).
-        BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer()) {
+        // Drawn once into its own picture (an offscreen layer) and only moved while the page scrolls: the four
+        // 3D slabs, their shadows, the hub and its glow are not drawn again every frame (owner 2026-12-17:
+        // "scroll করতে একটু lag"). The picture is the full width with room above and below, so the slabs'
+        // soft shadows are never cut at its edge. The web draws on its own canvas, where an offscreen layer
+        // would cost more, so it keeps the plain layer.
+        Box(
+            Modifier.fillMaxWidth().graphicsLayer {
+                compositingStrategy = if (com.zamzamint.ims.platform.isWeb) androidx.compose.ui.graphics.CompositingStrategy.Auto
+                else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+            },
+        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 22.dp)) {
             val gapX = 12.dp
             val gapY = 12.dp
             val tileWidth = (maxWidth - gapX) / 2
@@ -353,11 +361,11 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = topHeight + halfY - hub / 2),
             )
         }
+        }
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
-        Spacer(Modifier.height(22.dp))
-        Column(Modifier.padding(horizontal = 10.dp).graphicsLayer()) {
+        Column(Modifier.padding(horizontal = 16.dp).graphicsLayer()) {
             Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
             Spacer(Modifier.height(10.dp))
             if (tools.isNotEmpty()) {

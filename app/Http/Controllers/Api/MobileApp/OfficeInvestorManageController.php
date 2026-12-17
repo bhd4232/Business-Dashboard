@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\InvestmentDocument;
 use App\Ims\Onboarding\NomineeService;
+use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
 use App\Models\InvestorNominee;
@@ -14,6 +15,7 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\ImsOfficeCompanies;
+use App\Services\Investment\InvestorPlacementService;
 use App\Services\LinkedRecordsGuard;
 use App\Support\InvestorIdentity;
 use Illuminate\Http\JsonResponse;
@@ -40,6 +42,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *     (Investor::checkCompanyDetails); no nominees (owner 2026-11-28).
  *   - Paper copies are saved in the company's private storage under the same categories
  *     as the form's "Paper copies" upload (a person's and a company's papers differ).
+ * - Owner 2026-12-17: a new investor is always put in a group or a project, with the money (amount, date, how it
+ *   was paid, "the money has not arrived yet"), by the web's own rules (InvestorPlacementService). The same form
+ *   puts an existing investor in another group or project.
  * - Nominees of a person are replaced all at once, as the web's "Edit nominees".
  * - A new project follows ERP → Investments → Projects → New (InvestmentProjectResource):
  *   `investments.manage`; the code is made on save; the three profit shares must add up to
@@ -77,6 +82,12 @@ class OfficeInvestorManageController extends Controller
                 'key' => (string) $company->getKey(),
                 'label' => (string) $company->name,
             ])->values()->all(),
+            // Owner 2026-12-17: the open groups and projects of each company, one of which the new investor joins.
+            'places' => $this->companies->for($user)->flatMap(fn (Company $company): array => $this->context->within(
+                $company,
+                fn (): array => array_map(fn (array $place): array => ['company_id' => (int) $company->getKey(), ...$place], app(InvestorPlacementService::class)->choices()),
+            ))->values()->all(),
+            'payment_methods' => collect(Investment::PAYMENT_METHODS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
             'max_nominees' => InvestorNominee::MAX,
             'durations' => collect(InvestmentProject::DURATIONS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
             'project_statuses' => collect(InvestmentProject::STATUSES)->except('settled')->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
@@ -120,6 +131,7 @@ class OfficeInvestorManageController extends Controller
                 'tin_files.*' => self::FILE_RULE,
                 'representative_nid_files' => ['nullable', 'array', 'max:10'],
                 'representative_nid_files.*' => self::FILE_RULE,
+                ...self::placeRules(),
             ]);
 
             if ($validator->fails()) {
@@ -140,6 +152,12 @@ class OfficeInvestorManageController extends Controller
                 }
             }
 
+            try {
+                $place = app(InvestorPlacementService::class)->resolve($data['place']);
+            } catch (ValidationException $exception) {
+                return $this->refusedMessage((string) collect($exception->errors())->flatten()->first());
+            }
+
             $nominees = $isCompany ? [] : $this->nomineeRows($request->input('nominees'));
 
             try {
@@ -156,7 +174,7 @@ class OfficeInvestorManageController extends Controller
             $clean = fn (string $key): ?string => filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
 
             try {
-                $investor = DB::transaction(function () use ($company, $data, $papers, $request, $isCompany, $clean, $nominees): Investor {
+                $investor = DB::transaction(function () use ($company, $data, $papers, $request, $isCompany, $clean, $nominees, $place): Investor {
                     $investor = Investor::query()->create([
                         'company_id' => $company->getKey(),
                         'investor_type' => $isCompany ? Investor::TYPE_COMPANY : Investor::TYPE_INDIVIDUAL,
@@ -204,6 +222,9 @@ class OfficeInvestorManageController extends Controller
                         app(NomineeService::class)->replace($investor, $nominees, 'staff');
                     }
 
+                    // The group or project and the money (owner 2026-12-17), all or nothing with the investor.
+                    app(InvestorPlacementService::class)->place($investor, $place, $data, $this->user($request));
+
                     return $investor;
                 });
             } catch (ValidationException $exception) {
@@ -212,6 +233,46 @@ class OfficeInvestorManageController extends Controller
 
             return response()->json(['ok' => true, 'message' => __('Saved'), 'id' => (int) $investor->getKey(), 'company_id' => (int) $company->getKey()]);
         });
+    }
+
+    /**
+     * Puts an existing investor in a group or project with the money (owner 2026-12-17), e.g. one who joined
+     * through an invite made for a group: the web's Add member / New investment (InvestorPlacementService).
+     */
+    public function place(Request $request, int $company, int $investor): JsonResponse
+    {
+        return $this->inCompany($request, $company, function () use ($request, $investor): JsonResponse {
+            $record = Investor::query()->findOrFail($investor);
+            $validator = Validator::make($request->all(), self::placeRules());
+
+            if ($validator->fails()) {
+                return $this->refusedMessage((string) $validator->errors()->first());
+            }
+
+            $placement = app(InvestorPlacementService::class);
+
+            try {
+                $place = $placement->resolve($validator->validated()['place']);
+                $placement->place($record, $place, $validator->validated(), $this->user($request));
+            } catch (ValidationException $exception) {
+                return $this->refusedMessage((string) collect($exception->errors())->flatten()->first());
+            }
+
+            return response()->json(['ok' => true, 'message' => __('Saved')]);
+        });
+    }
+
+    /** The group or project and the money, as on the web's Add member / New investment forms. */
+    public static function placeRules(): array
+    {
+        return [
+            'place' => ['required', 'string', 'max:40'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999'],
+            'invested_at' => ['required', 'date', 'before_or_equal:today'],
+            'payment_method' => ['required', 'in:'.implode(',', array_keys(Investment::PAYMENT_METHODS))],
+            'payment_reference' => ['nullable', 'string', 'max:255'],
+            'pending' => ['nullable', 'boolean'],
+        ];
     }
 
     /** The web's "Edit nominees" (NomineesRelationManager): the whole list is replaced at once. */

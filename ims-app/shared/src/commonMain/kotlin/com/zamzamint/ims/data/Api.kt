@@ -1134,6 +1134,8 @@ data class InvestorDetail(
     @SerialName("representative_phone") val representativePhone: String? = null,
     /** The investor's own WhatsApp number, apart from the phone (owner 2026-12-17); null = not given. */
     @SerialName("whatsapp_number") val whatsappNumber: String? = null,
+    /** Joined through an invite made for this group or project and not in it yet (owner 2026-12-17). */
+    @SerialName("invited_for") val invitedFor: InvitedFor? = null,
 ) {
     val isCompany: Boolean get() = investorType == "company"
 }
@@ -1190,6 +1192,8 @@ data class NewInvestor(
     /** The nominees' NID pictures (owner 2026-12-15), each with a label saying whose it is ("Rahima — NID front"). */
     val nomineeNidPictures: List<Photo> = emptyList(),
     val nomineeNidLabels: List<String> = emptyList(),
+    /** The group or project and the money; a must (owner 2026-12-17). */
+    val place: PlaceMoney? = null,
 )
 
 /** ERP → Investments → Projects → New, the fields the phone sends. */
@@ -1219,7 +1223,35 @@ data class CompanyChoices(
     val durations: List<Choice> = emptyList(),
     @SerialName("project_statuses") val projectStatuses: List<Choice> = emptyList(),
     @SerialName("default_shares") val defaultShares: DefaultShares = DefaultShares(),
+    /** Owner 2026-12-17: the open groups and projects of each company; a new investor joins one of them. */
+    val places: List<PlaceChoice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
 )
+
+/** An open group ("group:12") or project ("project:5") that takes new money now (InvestorPlacementService). */
+@Serializable
+data class PlaceChoice(
+    @SerialName("company_id") val companyId: Long = 0,
+    val key: String,
+    val kind: String = "group",
+    val label: String = "",
+)
+
+/** The group or project and the money, as the web's Add member / New investment (owner 2026-12-17). */
+@Serializable
+data class PlaceMoney(
+    val place: String,
+    val amount: String,
+    @SerialName("invested_at") val investedAt: String,
+    @SerialName("payment_method") val paymentMethod: String,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    /** "The money has not arrived yet": it waits on Money to confirm. */
+    val pending: Boolean = false,
+)
+
+/** The group or project of the invite an investor joined through, not paid in yet. */
+@Serializable
+data class InvitedFor(val key: String, val label: String = "")
 
 @Serializable
 data class ProjectRow(
@@ -1990,6 +2022,8 @@ data class InviteRow(
     @SerialName("sent_by") val sentBy: String? = null,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("can_cancel") val canCancel: Boolean = false,
+    /** The group or project the person is invited to (owner 2026-12-17). */
+    val place: String? = null,
 )
 
 @Serializable
@@ -1998,6 +2032,7 @@ data class InviteCompany(
     val company: String = "",
     @SerialName("ims_live") val imsLive: Boolean = false,
     @SerialName("joining_on") val joiningOn: Boolean = false,
+    val places: List<PlaceChoice> = emptyList(),
 )
 
 @Serializable
@@ -2008,7 +2043,7 @@ data class InviteList(
 )
 
 @Serializable
-data class InviteRequest(val contact: String, val name: String? = null)
+data class InviteRequest(val contact: String, val name: String? = null, val place: String? = null)
 
 @Serializable
 data class InviteMade(
@@ -2225,6 +2260,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     suspend fun addInvestor(company: Long, fields: Map<String, RequestBody>, files: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}", body = http.multipart(fields = fields, parts = files))
+
+    suspend fun placeInvestor(company: Long, id: Long, body: PlaceMoney): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}/${http.path(id)}/place", body = http.json(body))
 
     suspend fun saveNominees(company: Long, id: Long, body: NomineesRequest): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}/${http.path(id)}/nominees", body = http.json(body))

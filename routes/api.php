@@ -426,6 +426,7 @@ Route::prefix('v1/app')
             // Add an investor by the office, and the investment papers (investments.manage, as on the web).
             Route::get('investors/new-options', [MobileAppOfficeInvestorManageController::class, 'options']);
             Route::post('investors/{company}', [MobileAppOfficeInvestorManageController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('investors/{company}/{investor}/place', [MobileAppOfficeInvestorManageController::class, 'place'])->whereNumber(['company', 'investor'])->middleware('throttle:20,1');
             Route::post('investors/{company}/{investor}/nominees', [MobileAppOfficeInvestorManageController::class, 'nominees'])->whereNumber(['company', 'investor'])->middleware('throttle:30,1');
             Route::post('projects/{company}', [MobileAppOfficeInvestorManageController::class, 'storeProject'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('projects/{company}/{project}/trash', [MobileAppOfficeInvestorManageController::class, 'trashProject'])->whereNumber(['company', 'project'])->middleware('throttle:20,1');

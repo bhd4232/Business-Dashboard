@@ -125,6 +125,11 @@ fun AddInvestorScreen(
             val pickTin = rememberImagePicker { tinPic = it }
             val pickRepNid = rememberImagePicker { repNidPic = it }
 
+            // Owner 2026-12-17: the group or project the investor joins, with the money, is a must.
+            val money = rememberPlaceMoney()
+            val places = options.places.filter { it.companyId.toString() == company }
+            val moneyMissing = placeMoneyMissing(money, places)
+
             val isCompany = type == "company"
             val dobOk = dob.isBlank() || DateShape.matches(dob)
 
@@ -158,6 +163,7 @@ fun AddInvestorScreen(
                     if (!dobOk) add(lDob)
                     if (!nomineesOk(nominees)) add(lNominees)
                 }
+                addAll(moneyMissing)
             }
             fun req(label: String) = "$label *"
             val sideFront = stringResource(R.string.kyc_nid_front)
@@ -209,6 +215,9 @@ fun AddInvestorScreen(
                     NomineeEditor(nominees, options.maxNominees, nomineePics)
                 }
 
+                SoftSection(stringResource(R.string.place_money_title))
+                PlaceMoneyFields(money, places, options.paymentMethods)
+
                 if (tried && missing.isNotEmpty()) {
                     ErrorLine(stringResource(R.string.form_missing, missing.joinToString(", ")))
                 }
@@ -242,6 +251,7 @@ fun AddInvestorScreen(
                                     nominees = if (isCompany) emptyList() else cleanNominees(nominees),
                                     nomineeNidPictures = if (isCompany) emptyList() else read(nomineeShots.map { it.second }),
                                     nomineeNidLabels = if (isCompany) emptyList() else nomineeShots.map { it.first },
+                                    place = money.toMoney(),
                                 ),
                             )
                         }

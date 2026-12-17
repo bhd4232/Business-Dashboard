@@ -222,6 +222,8 @@ fun InvestorFullScreen(
     onEditNominees: (InvestorDetail) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Owner 2026-12-17: put this investor in a group or project with the money. */
+    onPlace: (InvestorDetail) -> Unit = {},
 ) {
     val open = rememberDocumentOpener(download)
     var papersOf by remember { mutableStateOf<InvestorDetail?>(null) }
@@ -247,6 +249,15 @@ fun InvestorFullScreen(
                     // The three small figures sit inside the lime card, smaller (owner 2026-12-17); taps work as before.
                     statsInside = true,
                 )
+
+                // Joined through an invite made for a group or project, and not in it yet (owner 2026-12-17).
+                if (d.canManage) d.invitedFor?.let { f ->
+                    SoftListRow(
+                        CeoIcons.Groups, Pastel.Lime, stringResource(R.string.place_invited_for, f.label),
+                        subtitle = stringResource(R.string.place_invited_add), subtitleLines = 3,
+                        onClick = { onPlace(d) },
+                    )
+                }
 
                 SoftSection(stringResource(R.string.investor_section_details))
                 // Laid out like a neat office spreadsheet, with Call / SMS / WhatsApp by the phone and the
@@ -368,6 +379,9 @@ fun InvestorFullScreen(
                 }
 
                 SoftSection(stringResource(R.string.investments_title))
+                if (d.canManage) {
+                    SoftListRow(CeoIcons.Add, Pastel.Mint, stringResource(R.string.place_add), onClick = { onPlace(d) })
+                }
                 if (d.investments.isEmpty()) Muted(stringResource(R.string.empty_list))
                 d.investments.forEach { inv ->
                     BentoCard(Modifier.fillMaxWidth()) {

@@ -2336,4 +2336,21 @@
     <string name="request_keep_note">The kept profit is not paid out: it joins your capital in your group and goes into the next projects with it. Profit can be kept only in a group that is running.</string>
     <string name="payout_choice_keep">Your choice: Keep profit in the group</string>
     <string name="payout_choice_partial_keep">Your choice: Keep part of the profit in the group</string>
+    <string name="place_money_title">Investment</string>
+    <string name="place_section">Group or project</string>
+    <string name="place_kind_group">Group</string>
+    <string name="place_kind_project">Project</string>
+    <string name="place_none">This company has no open group or project that takes money now. Open one on the website first.</string>
+    <string name="place_amount">Amount</string>
+    <string name="place_date">Invested on</string>
+    <string name="place_method">Paid by</string>
+    <string name="place_reference">Transaction ID (optional)</string>
+    <string name="place_pending">The money has not arrived yet</string>
+    <string name="place_note">The investor joins this group or project with this money, as on the website\'s Add member and New investment. A group takes new money only while it is Open. Money that has not arrived yet waits on Money to confirm; while IMS is on, a new investor\'s money also waits for a verified KYC.</string>
+    <string name="place_invite_note">The person is invited to this group or project. Once they join, their page in the app shows it, and the money is added there when it arrives.</string>
+    <string name="place_add">Add to a group or project</string>
+    <string name="place_save">Save</string>
+    <string name="place_invited_for">Invited for %1$s</string>
+    <string name="place_invited_add">Joined through the invite. Add the money here once it arrives.</string>
+    <string name="invite_for">For: %1$s</string>
 </resources>

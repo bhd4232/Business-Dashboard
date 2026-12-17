@@ -857,9 +857,9 @@ class Repository {
     suspend fun invites(session: Session): InviteList =
         if (session.sample) SampleData.invites else call { it.invites() }
 
-    suspend fun invite(session: Session, company: Long, contact: String, name: String): InviteMade {
+    suspend fun invite(session: Session, company: Long, contact: String, name: String, place: String): InviteMade {
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
-        return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null })) }
+        return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null }, place)) }
     }
 
     suspend fun cancelInvite(session: Session, row: InviteRow): String? =
@@ -1004,6 +1004,10 @@ class Repository {
     suspend fun manageOptions(session: Session): CompanyChoices =
         if (session.sample) SampleData.manageOptions else call { it.newInvestorOptions() }
 
+    /** Puts an investor in a group or project with the money (owner 2026-12-17). */
+    suspend fun placeInvestor(session: Session, company: Long, id: Long, money: PlaceMoney): String? =
+        sampleGuard(session) { call { it.placeInvestor(company, id, money) }.message }
+
     suspend fun saveNominees(session: Session, company: Long, id: Long, nominees: List<NomineeInput>): String? =
         sampleGuard(session) { call { it.saveNominees(company, id, NomineesRequest(nominees)) }.message }
 
@@ -1037,6 +1041,14 @@ class Repository {
                 add("date_of_birth", form.dateOfBirth)
                 if (form.nominees.isNotEmpty()) put("nominees", ApiFactory.json.encodeToString(kotlinx.serialization.builtins.ListSerializer(NomineeInput.serializer()), form.nominees).toRequestBody(text))
                 form.nomineeNidLabels.forEachIndexed { i, label -> put("nominee_nid_labels[$i]", label.toRequestBody(text)) }
+            }
+            form.place?.let { p ->
+                add("place", p.place)
+                add("amount", p.amount)
+                add("invested_at", p.investedAt)
+                add("payment_method", p.paymentMethod)
+                add("payment_reference", p.paymentReference.orEmpty())
+                add("pending", if (p.pending) "1" else "0")
             }
         }
         val parts = if (form.isCompany) {
@@ -1921,10 +1933,17 @@ object SampleData {
         )
     }
 
+    private val samplePlaces get() = listOf(
+        PlaceChoice(1, "group:1", "group", "G-001 — Gadget group"),
+        PlaceChoice(1, "project:2", "project", "P-0002 — Gift items for Eid"),
+    )
+
     val manageOptions = CompanyChoices(
         companies = listOf(Choice("1", "Sample Company")),
         durations = listOf(Choice("2_month", "2 months"), Choice("6_month", "6 months"), Choice("12_month", "12 months"), Choice("custom_days", "Custom days")),
         projectStatuses = listOf(Choice("open", "Open"), Choice("running", "Running"), Choice("closed", "Closed")),
+        places = samplePlaces,
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
     )
 
     /** Splits a sample project's money between its investors so the shares add up to the project's total. */
@@ -2095,7 +2114,7 @@ object SampleData {
             InviteRow(1, "Sample Company", 2, "01700000005", "phone", "Selim Reza", "waiting", "Waiting", "2026-12-20", "CEO", "2026-12-06T10:00:00+06:00", true),
             InviteRow(1, "Sample Company", 1, "nasima@example.com", "email", "Nasima Akter", "joined", "Joined", "2026-12-10", "CEO", "2026-11-26T10:00:00+06:00", false),
         ),
-        companies = listOf(InviteCompany(1, "Sample Company", true, true)),
+        companies = listOf(InviteCompany(1, "Sample Company", true, true, samplePlaces)),
     )
     val companies = listOf(
         CompanyBoard(

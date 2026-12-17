@@ -621,8 +621,10 @@ fun Slab3D(shape: Shape, modifier: Modifier = Modifier, depth: Dp = 12.dp) {
                 val d = depth.toPx()
                 val faceSize = Size(size.width, size.height - d)
                 val face = shape.createOutline(faceSize, layoutDirection, this).toPath()
-                val steps = d.toInt().coerceAtLeast(1)
-                val sides = (steps downTo 1).map { i -> i.toFloat() to androidx.compose.ui.graphics.lerp(Color(0xFFF1F3F5), Color(0xFFD5DAE0), i / steps.toFloat()) }
+                // One layer per dp of depth, not per pixel: on a sharp phone that is 12 instead of ~36 fills a tile,
+                // and the side looks the same (owner 2026-12-17: the home must scroll smoothly).
+                val steps = depth.value.toInt().coerceIn(1, 16)
+                val sides = (steps downTo 1).map { i -> d * i / steps to androidx.compose.ui.graphics.lerp(Color(0xFFF1F3F5), Color(0xFFD5DAE0), i / steps.toFloat()) }
                 val floorLine = Stroke(1.dp.toPx())
                 val topFace = Brush.verticalGradient(listOf(Color.White, Color(0xFFFBFBFC), Color(0xFFF2F4F6)), endY = faceSize.height)
                 val sheen = Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), center = Offset(size.width * 0.35f, 0f), radius = size.width * 0.9f)
