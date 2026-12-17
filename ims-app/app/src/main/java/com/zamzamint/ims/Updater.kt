@@ -41,6 +41,10 @@ object Updater {
     private const val PREFS = "app_update"
     private const val KEY_DOWNLOAD = "download_id"
     private const val CHECK_EVERY_MS = 30 * 60 * 1000L
+    /** After a failed look (no internet, GitHub busy) the next return to the app tries again after this. */
+    private const val RETRY_AFTER_MS = 2 * 60 * 1000L
+    /** The one file of every release (bhd4232/zamzam-one-releases publish.yml uploads app-release.apk). */
+    private const val ASSET_NAME = "app-release.apk"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var lastCheck = 0L
@@ -76,7 +80,12 @@ object Updater {
     }
 
     private suspend fun check(app: Context) {
-        val release = withContext(Dispatchers.IO) { fetchLatest() } ?: return
+        val release = withContext(Dispatchers.IO) { runCatching { fetchLatest() }.getOrNull() ?: runCatching { fetchLatestFromPage() }.getOrNull() }
+        if (release == null) {
+            // Nothing learned: try again soon instead of in 30 minutes.
+            lastCheck = SystemClock.elapsedRealtime() - CHECK_EVERY_MS + RETRY_AFTER_MS
+            return
+        }
         val installed = installedVersionCode(app)
         val apk = apkFile(app)
         if (release.version <= installed) {
@@ -112,6 +121,27 @@ object Updater {
             val apkUrl = assets.getJSONObject(0).optString("browser_download_url")
             if (apkUrl.isBlank()) return null
             return Release(version, apkUrl)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * Fallback without GitHub's API (its unauthenticated limit is 60 an hour per internet address, shared by
+     * every phone behind one mobile or office network): github.com/<repo>/releases/latest answers with a
+     * redirect to .../releases/tag/<n>, and the file is at .../releases/download/<n>/app-release.apk.
+     */
+    private fun fetchLatestFromPage(): Release? {
+        val repo = BuildConfig.UPDATE_REPO
+        val conn = (URL("https://github.com/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 10_000
+            readTimeout = 10_000
+        }
+        try {
+            if (conn.responseCode !in 301..308) return null
+            val version = AppUpdate.versionFromReleaseUrl(conn.getHeaderField("Location")) ?: return null
+            return Release(version, "https://github.com/$repo/releases/download/$version/$ASSET_NAME")
         } finally {
             conn.disconnect()
         }

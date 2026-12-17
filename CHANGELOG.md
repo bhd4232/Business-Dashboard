@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+
+- **ZamZam One app: the update check no longer depends on GitHub's API alone.** Owner request 2026-12-17 (the app is now handed to everyone; updates must arrive on their own). GitHub's API allows 60 free looks an hour per internet address, and every phone on one mobile or office network shares that address, so a look could fail and the update window would wait 30 minutes. The app now falls back to the address of the releases page (`github.com/<repo>/releases/latest` → `/releases/tag/<n>`, file `/releases/download/<n>/app-release.apk`), and after a failed look tries again 2 minutes later. Reaches phones with the next APK release (release 4 keeps the API-only check).
+
+### Technical Notes
+
+- `AppUpdate.versionFromReleaseUrl()` (common code, tested in `AppUpdateTest`), `Updater.fetchLatestFromPage()`; `docs/mobile-app/RELEASES.md` records that a release must keep the tag = version number and the file name `app-release.apk`.
+
 ## [2.174.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-17 — ZamZam One app: update check falls back to the releases page
+
+- **Reason:** the owner (Bangla) installed release 4 and is giving it to everyone: "সামনে থেকে 4 নাম্বার version যেটা, এটাই আপডেট যাতে auto হয়ে যায়, এই বিষয়টা একটু make sure করো".
+- **Checked for release 4:** the releases repository is public; releases 2, 3, 4 are tagged with the plain number and hold one file `app-release.apk`; FileProvider path, `REQUEST_INSTALL_PACKAGES` and `INTERNET` are in place; release 4 looks on every start and every return to the app (at most every 30 minutes) and shows the update window. Its one weak point: it asks only GitHub's API, whose free limit (60 an hour) is shared by every phone on one network, so a look can fail; it then tries again on the next start or after 30 minutes.
+- **Built (for release 5 onward):** when the API does not answer, `Updater.fetchLatestFromPage()` reads the redirect of `github.com/<repo>/releases/latest` (`AppUpdate.versionFromReleaseUrl()`) and downloads `/releases/download/<n>/app-release.apk`; a failed look is retried 2 minutes later.
+- **Files:** `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/data/AppUpdate.kt`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/AppUpdateTest.kt`, `docs/mobile-app/RELEASES.md`, `CHANGELOG.md`.
+- **Verification:** `./gradlew :app:assembleDebug :app:compileReleaseKotlin :shared:testAndroidHostTest` passes (`AppUpdateTest` 5/5). github.com pages cannot be opened from this session's network, so the redirect was not tried live here; no emulator (no KVM), not checked on a phone.
+
+Commit status: committed and pushed on `claude/gifted-galileo-ml8kz8`; not on `main` yet (waiting for the owner); no APK release.
+
 ## 2026-12-17 — ZamZam One app: two-step settlement account form and keep profit in the group
 
 - **Reason:** the owner (Bangla) asked to bring two web features into the Android app first, before anything else: the two-step account form (draft → "Show to the investors" → "Change the account" until someone is paid, web commit 8cbd6650) and keep profit in the group (full / partial) on payouts. Before merging to `main`, report the decisions, recommendations and bugs seen.

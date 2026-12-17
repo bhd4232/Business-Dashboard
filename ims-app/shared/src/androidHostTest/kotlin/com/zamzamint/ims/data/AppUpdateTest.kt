@@ -56,6 +56,15 @@ class AppUpdateTest {
     }
 
     @Test
+    fun the_release_number_is_read_from_the_latest_release_page_address() {
+        assertEquals(5L, AppUpdate.versionFromReleaseUrl("https://github.com/bhd4232/zamzam-one-releases/releases/tag/5"))
+        assertEquals(12L, AppUpdate.versionFromReleaseUrl("https://github.com/o/r/releases/tag/12/"))
+        assertNull(AppUpdate.versionFromReleaseUrl("https://github.com/o/r/releases"))
+        assertNull(AppUpdate.versionFromReleaseUrl("https://github.com/o/r/releases/tag/test-123"))
+        assertNull(AppUpdate.versionFromReleaseUrl(null))
+    }
+
+    @Test
     fun the_agent_switch_is_read_from_the_address() {
         assertTrue(AppUpdate.wantedBy("?agent=update"))
         assertTrue(AppUpdate.wantedBy("?x=1&agent=update"))

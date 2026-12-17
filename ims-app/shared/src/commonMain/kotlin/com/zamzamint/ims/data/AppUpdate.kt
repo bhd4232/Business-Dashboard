@@ -55,6 +55,14 @@ object AppUpdate {
         hiddenVersion = 0L
     }
 
+    /**
+     * The release number from GitHub's "latest release" page address (".../releases/tag/5" → 5), the
+     * fallback when GitHub's API does not answer (its hourly limit is shared by everyone on one mobile
+     * or office network). Null for anything else.
+     */
+    fun versionFromReleaseUrl(url: String?): Long? =
+        url?.substringAfterLast("/releases/tag/", "")?.trim('/')?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.toLongOrNull()
+
     /** Download progress in whole percent, or null while the size is unknown. */
     fun percent(done: Long, total: Long): Int? =
         if (total <= 0L) null else (done.coerceIn(0L, total) * 100 / total).toInt()
