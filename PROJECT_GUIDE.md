@@ -883,6 +883,14 @@ Test note:
 - **Bangla/English:** follow `docs/i18n-bangla-english-plan.md`. Every new visible string goes through `__()` with keys in both `lang/en.json` and `lang/bn.json`. `TranslationParityTest` enforces this.
 - **Verify:** `php artisan test --filter='StorefrontThemeTest|StorefrontVatAndDeliveryTimeTest|TranslationParityTest'`.
 
+### Storefront theme "Market Hub" and store colours (2026-12-16)
+
+- **What:** a new Blade storefront theme following the owner's design (`docs/storefront-redesign/reference/home-design.jpg`). It is used by offer.zamzamint.com and every reseller store once the company picks **Market Hub** in Storefront Settings → Theme (Blade row). The plan, design tokens and the data source of every section are in `docs/storefront-redesign/DESIGN.md`, `ARCHITECTURE.md` and `PLAN.md`.
+- **Files:** `app/Support/StorefrontThemeRegistry.php` (`market_hub`), `resources/views/storefront/themes/market-hub/**`, `resources/css/storefront-market-hub.css` + `resources/css/market-hub/{home,catalog,checkout}.css`. The theme overrides the layout, home, products index/show, cart, checkout, success and track. Other pages fall back to the default views.
+- **Colours:** the default is the design palette (preset `market_hub`, primary `#4B3EC4`). It applies while a Market Hub store keeps the database default colours. A company changes colours in Storefront Settings, where **Use colours from logo** fills the form from the logo. A reseller chooses on My Store between Theme colour, Ready colour (six checked swatches), Own colour or Match my logo. The result is always written to `customers.reseller_brand_color`, which the layout already uses.
+- **Reseller store:** `/store/{slug}` (ProductIndexController) draws a store front page on its first page. The thank-you page stays under `/store/{slug}/checkout/success/{order}`.
+- **Verify:** `php artisan test --filter='MarketHub|LogoPalette|MyStoreColour|StorefrontLogoColoursAction|ResellerStoreLook|TranslationParity'`, and `npm run build`.
+
 ### IMS Android app (2026-12-06, phase 1 in progress)
 
 - **What:** a native Android app (`ims-app/`, Kotlin + Jetpack Compose) for the IMS. One sign-in screen: an e-mail signs staff in to the CEO/office side, a phone number signs investors in to the investor side. Final design: lime + black (`docs/mobile-app/DESIGN.md`); the investor side follows the owner's glass image (`DESIGN.md` §10, 2026-12-10). Start with `docs/mobile-app/CONTEXT.md`; the page plan is `docs/mobile-app/ARCHITECTURE.md`.

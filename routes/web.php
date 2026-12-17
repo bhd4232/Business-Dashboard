@@ -500,6 +500,10 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
 
+        // The thank-you page stays inside the reseller's store (its look, name and contacts), not the company's.
+        Route::get('/checkout/success/{order}', [StorefrontCheckoutController::class, 'resellerSuccess'])
+            ->name('storefront.reseller_store.checkout.success');
+
         // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
         Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
             ->name('storefront.reseller_store.pages.show');

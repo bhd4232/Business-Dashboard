@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-16 (store colour: `customers.reseller_color_mode` theme/preset/custom/logo and `customers.reseller_logo_palette`, `Customer::RESELLER_COLOR_PRESETS`, My Store "Store colour" with `resources/views/filament/reseller/colour-swatches.blade.php`, logo colours from `App\Support\LogoPalette`; Theme colour counts as chosen in `ResellerStoreSetup::states()`; thank-you page `storefront.reseller_store.checkout.success` = `CheckoutController::resellerSuccess`; the store looks follow the company's Blade theme, now also Market Hub: `docs/storefront-redesign/`)
 > Last checked: 2026-12-10 (store link warning: `Filament/Reseller/Concerns/WarnsWhenStoreNotSetUp.php` on Dashboard / MyStore / Products, minimum setup in `ResellerStoreSetup::mandatory()`); 2026-12-10 (later: reseller company details on My Store, `customers.reseller_company_*`, and the store's own About us / Privacy policy / Contact us pages: `Support/ResellerStorePages.php`, wording boxes on Reseller Settings `storefront_settings.reseller_page_about / _privacy`); 2026-12-10 (advance in a reseller's store is a switch: `storefront_settings.reseller_store_advance_enabled` on Reseller Settings, `customers.reseller_advance_enabled` on My Store, rule in `StorefrontCheckoutService::advanceApplies()`)
 > Last checked: 2026-11-21 (Reseller Settings uses compact section cards, desktop header Save and phone Save bar; no setting or permission changed)
 > Last checked: 2026-11-21 (Reseller Sales Report uses compact KPI cards and phone reseller cards; no sales, paid-out or period rule changed)
@@ -71,7 +72,8 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Filament/Reseller/Pages/Earnings.php` | Detailed financial breakdown of pending, earned, and withdrawn commissions. |
 | `app/Filament/Reseller/Pages/Withdrawals.php` | Reseller withdrawal request submission form and history. |
 | `app/Filament/Reseller/Pages/PayoutAccounts.php` | Management interface for reseller bank and mobile wallet payout accounts. |
-| `app/Filament/Reseller/Pages/MyStore.php` | Reseller affiliate store settings (subdomain, custom domain, store name, banner). |
+| `app/Filament/Reseller/Pages/MyStore.php` | Reseller affiliate store settings (subdomain, custom domain, store name, banner, store colour: Theme / Ready / Own / Match my logo, with "Detect again"). |
+| `app/Support/LogoPalette.php` | Reads a logo's main colours (GD; SVG via Imagick or its hex values) and makes the chosen one readable under white text (4.5:1). Used by My Store and by the Storefront Settings "Use colours from logo" action. |
 | `app/Filament/Reseller/Pages/Profile.php` | Reseller personal profile, contact information, and business details. |
 | `app/Filament/Reseller/Pages/FraudChecker.php` | Embedded courier fraud checker allowing resellers to verify customer phone numbers. |
 | `app/Filament/Reseller/Pages/Auth/Login.php` | Custom authentication page for resellers. |

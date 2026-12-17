@@ -10,6 +10,39 @@
 
 Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`; waiting for the owner's approval).
 
+## 2026-12-16 — IMS app: "release দাও" from anywhere (GitHub Actions release)
+
+- **Reason:** the owner (Bangla) works from cloud sessions and other computers too, where the signing key is not; "release দাও" must work from anywhere, only when the owner asks, as automated as possible. The owner approved putting the key into GitHub secrets.
+- **Branch:** `feature/ims-app-release-ci` (from `main` `f712db03`).
+- **Done outside git:** GitHub secrets `IMS_RELEASE_KEYSTORE_BASE64`, `IMS_RELEASE_KEYSTORE_PASSWORD`, `IMS_RELEASE_KEY_ALIAS`, `IMS_RELEASE_KEY_PASSWORD` (from the owner's PC, never shown), `IMS_RELEASES_DEPLOY_KEY` (new ed25519 key; its public half is a read-write deploy key on `bhd4232/zamzam-one-releases` only; the private half exists only in the secret). `bhd4232/zamzam-one-releases` got `.github/workflows/publish.yml` (commit `40f8456`).
+- **Files:** `.github/workflows/ims-app-release.yml` (new), `ims-app.yml` (+ unsigned release build; release tags ignored), `docker-image.yml`, `mysql-migrations.yml` (release tags ignored), `ims-app/app/build.gradle.kts` + `gradle/libs.versions.toml` (direct `fragment-ktx`), `CLAUDE.md` (rule for every agent), `docs/mobile-app/RELEASES.md` (new), `RELEASE-KEY-BN.md` (the planned second key is not to be made), `CONTEXT.md`, `CHANGELOG.md`.
+- **Found:** `main` could not build a release APK at all (`lintVitalRelease`: `InvalidFragmentVersionForActivityResult` in `MainActivity`, the shared-code move dropped the direct dependencies; the resolved Fragment is 1.3.6 but lint only looks at direct ones). Fixed with a direct `androidx.fragment:fragment-ktx:1.8.9`.
+- **Fix found by the first test run:** the handover commit must sit on top of the releases repository's `main` (GitHub starts a tag-push workflow from the pushed commit's own files; an orphan commit had no `publish.yml`, so nothing ran).
+- **Verification:** signed `assembleRelease` passes locally. The release code was opened on the owner's Nokia G10 (Android 13) as a side-by-side copy (`applicationIdSuffix .releasetest`, never committed; the installed debug app was not touched), reached the sign-in page with all texts, no crash in `logcat -b crash`; the copy was uninstalled. End-to-end run of the workflow: see below.
+
+- **Second test run:** build, checks, handover and `publish.yml` worked (pre-release `test-49794574665` made, transport tag removed, phones still saw 2; the pre-release was then deleted). The wait step did not see it (unauthenticated API calls from shared runners are rate-limited); now sends the job token.
+- **Third test run (2026-12-17, run 49978567051, tag `ims-release-test/20261217-0448`):** every step passed, including the wait step; pre-release `test-49978567051` was made while `releases/latest` stayed `2`, then deleted with its tag. No `apk-*` transport tag left behind.
+
+Commit status: committed and pushed on `feature/ims-app-release-ci`; merged with `origin/main` (v2.169.0) and pushed to `main` with the owner's approval ("হ্যাঁ, merge করো", 2026-12-17).
+
+## 2026-12-16 — Blade storefront + reseller store redesign ("Market Hub" theme) and store colours
+
+- **Reason:** the owner (Bangla) wants the look of offer.zamzamint.com and of every reseller's own store changed completely, following their Figma design ("Home 3"). The design's colours are the global default. A store can change its colour from the dashboard, or let the colour follow its uploaded logo. The reseller dashboard (`/portal`) is not part of this.
+- **Branch:** `claude/lucid-pasteur-vl06f0`.
+- **Files so far:** `docs/storefront-redesign/DESIGN.md`, `ARCHITECTURE.md`, `PLAN.md`, `reference/home-design.jpg`. Store colour (PLAN C1–C4): `app/Support/LogoPalette.php`, migration `2026_12_16_100000_add_reseller_colour_mode_to_customers.php`, `app/Models/Customer.php` (modes, 6 ready colours), `app/Filament/Reseller/Pages/MyStore.php` + `resources/views/filament/reseller/colour-swatches.blade.php`, `app/Filament/Resources/StorefrontSettings/Schemas/LogoColoursAction.php` + `StorefrontSettingResource.php` (section key `brand_colours`, not inheritable, so the field names stay the same), 27 en/bn keys.
+- **Market Hub foundation (PLAN F1–F5):** `StorefrontThemeRegistry.php`, `StorefrontSetting.php` (preset + default palette), `resources/css/storefront-market-hub.css` + `app.css` import, `resources/views/storefront/themes/market-hub/` (layout, placeholder home, partials), `tests/Feature/Storefront/MarketHubThemeTest.php`, 22 en/bn keys. Verified: `MarketHubThemeTest` 4, `--filter=Storefront` 704, `--filter=Theme` 48, InfoTip, TranslationParity, `npm run build`; screenshots at 1440 / 390 px and in dark mode compared with the reference. In the full run, 5 failures are outside these files: the order-card PNG fails because ImageMagick here has no Pango; 2 backup tests (a backup file could not be opened, an off-site notice was not sent); and 2 upload tests that pass when run alone.
+- **Market Hub home (PLAN P1):** `home.blade.php`, `partials/home/*`, `market-hub/home.css`, `HomeController.php`, `MarketHubHomeTest` (6), Offer Countdown section visible for Market Hub in `StorefrontSettingResource.php`, 10 en/bn keys. Verified: `--filter=MarketHub` 23, `--filter=Home` 54, InfoTip, TranslationParity, screenshots at 1440 / 390 px and in dark mode.
+- **Market Hub cart / checkout / success / track (PLAN P3):** views under `themes/market-hub/{cart,checkout,track}`, `partials/checkout/page-head`, `market-hub/checkout.css`, `MarketHubCheckoutTest` (8), 2 en/bn keys. Verified: `--filter=Checkout` 94, `--filter=Cart` 41, `--filter=Track` 94, `--filter=Storefront` 722, InfoTip, screenshots at 1440 / 390 px and in dark mode.
+- **Reseller thank-you page fix:** new route `storefront.reseller_store.checkout.success` (`/store/{resellerSlug}/checkout/success/{order}`, `CheckoutController::resellerSuccess`, reads the order by name). `signedSuccessUrl()` uses it inside a path-based reseller store. Verified: `--filter='MarketHubCheckout|Checkout|ResellerStore'` 136 passed.
+- **Market Hub catalog / product page / reseller front page (PLAN P2):** views under `themes/market-hub/products` and `partials/catalog`, `market-hub/catalog.css`, `ProductIndexController.php`, `ProductShowController.php`, `MarketHubCatalogTest` (4), 11 en/bn keys. Verified: `--filter=Product` 393, `--filter=ResellerStore` 42, `--filter=MarketHub`, InfoTip, screenshots at 1440 / 390 px and in dark mode.
+- **Full suite (PHP 8.4, after all parts):** 6092 passed, 7 skipped, 1 failed: `OrderVariationsTest` (order-card PNG), because ImageMagick in this container has no Pango. It fails alone too and is not touched by this work. `npm run build` passes.
+- **To switch it on:** Storefront Settings → the Blade row (offer.zamzamint.com) → Theme → **Market Hub** → Save. Every reseller store follows the company's Blade theme.
+- **Verification (colour part):** with PHP 8.4, `LogoPaletteTest` 12, `MyStoreColourTest` 13, `StorefrontLogoColoursActionTest` 6, `--filter=Reseller` 668, TranslationParity / InfoTip / MigrationIdentifierLength / MultiCompanyIsolation all pass. A full run had 8 failures outside these files. 7 of them (backup tests and one Next.js form test) pass when run alone; they collided with another test run going on at the same time. `OrderVariationsTest` (order-card picture) also fails alone; the picture tool seems to be missing in this container. The swatches have not been checked by eye in a browser yet.
+
+- **Merge with `main` (owner approved 2026-12-16):** `origin/main` (36 commits, mostly IMS app work) merged into the branch with a normal merge commit, and later the next 7 `main` commits (the IMS web `.cvr` fix and the v2.168.0 release cut) the same way. Only `lang/en.json` / `lang/bn.json` conflicted, and both sides' keys were kept. After the merge: `npm run build` passes, and the full `php artisan test` has 6105 passed, 7 skipped and 1 failed (the same `OrderVariationsTest` PNG test, no Pango in this container).
+
+Commit status: committed and pushed on `claude/lucid-pasteur-vl06f0`, then fast-forwarded to `main` (owner approved 2026-12-16).
+
 ## 2026-12-16 — iPhone app (/zamzam-one/): the ERP refused the first build over the `.cvr` string files
 
 - **Reason:** after the owner's VPS/GitHub agent set the `ERP_APK_UPLOAD_TOKEN` secret and re-ran "Android (IMS App)" run 49746457430, the `release-ims-web` upload was refused: "The web build contains a file that is not allowed: composeResources/com.zamzamint.ims/values-bn/strings.commonMain.cvr". `/zamzam-one/` stayed at 404 and Settings → iPhone app releases was empty. Deploy (`723217d`) and the `ims_web_releases` migration were confirmed done by that agent.
@@ -20,6 +53,7 @@ Commit status: committed and pushed on `claude/epic-ride-jtp6jm` (not on `main`;
 - **Next (on the live ERP, after this reaches `main`):** re-run run 49746457430 (`release-ims-web`) with the existing secret and look for `HTTP 201`; then `/zamzam-one/` opens and the build shows as live. After that the owner rotates the CI token once.
 
 Commit status: committed on `claude/epic-ride-jtp6jm`; CI green (run 49787264034: tests + build-android); pushed to `main` with the owner's approval ("সবুজ হলে main-এ push করো").
+
 
 ## 2026-12-15 — IMS app: self-update from GitHub Releases
 

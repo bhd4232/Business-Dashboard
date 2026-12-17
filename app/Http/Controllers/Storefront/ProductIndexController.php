@@ -45,6 +45,11 @@ class ProductIndexController extends Controller
         $search = trim((string) $request->string('q'));
         $filters = StorefrontListingFilters::fromRequest($request);
 
+        // The Market Hub theme draws star ratings on its product cards and
+        // keeps a reseller's category chips to the categories the store
+        // carries; other themes skip both extra queries.
+        $marketHub = $company->storefrontSetting->storefrontTheme() === StorefrontThemeRegistry::MARKET_HUB;
+
         $productsQuery = Product::query()
             ->with('category')
             ->where('is_active', true)
@@ -57,6 +62,9 @@ class ProductIndexController extends Controller
                     ->where('is_active', true)
                     ->select('product_id')),
             )
+            ->when($marketHub, fn ($query) => $query
+                ->withAvg(['reviews as reviews_avg_rating' => fn ($reviews) => $reviews->approved()], 'rating')
+                ->withCount(['reviews as reviews_count' => fn ($reviews) => $reviews->approved()]))
             ->when($category, fn ($query) => $query->whereBelongsTo($category))
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))
             ->tap(fn ($query) => $filters->apply($query))
@@ -87,6 +95,23 @@ class ProductIndexController extends Controller
             fn () => Category::query()->where('is_active', true)->orderBy('name')->get(),
         );
 
+        // Market Hub only: the categories a reseller's store actually carries.
+        $storeCategoryIds = $marketHub && $reseller instanceof Customer
+            ? Product::query()
+                ->where('is_active', true)
+                ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()
+                ->whereIn('id', ResellerProduct::query()
+                    ->where('customer_id', $reseller->getKey())
+                    ->where('is_active', true)
+                    ->select('product_id'))
+                ->whereNotNull('category_id')
+                ->distinct()
+                ->pluck('category_id')
+                ->map(fn ($id): int => (int) $id)
+                ->all()
+            : null;
+
         $this->describe($request, $company, $category, $search, $sort, $filters);
 
         return StorefrontThemeRegistry::page('products.index', [
@@ -98,6 +123,7 @@ class ProductIndexController extends Controller
             'sort' => $sort,
             'search' => $search,
             'filters' => $filters,
+            'storeCategoryIds' => $storeCategoryIds,
         ]);
     }
 

@@ -46,6 +46,15 @@ class ProductShowController extends Controller
             )
             ->firstOrFail();
 
+        // The Market Hub theme shows the approved-review rating on the page
+        // and its cards, and a longer "related" row; other themes are unchanged.
+        $marketHub = $company->storefrontSetting->storefrontTheme() === StorefrontThemeRegistry::MARKET_HUB;
+
+        if ($marketHub) {
+            $product->loadAvg(['reviews as reviews_avg_rating' => fn ($reviews) => $reviews->approved()], 'rating')
+                ->loadCount(['reviews as reviews_count' => fn ($reviews) => $reviews->approved()]);
+        }
+
         $related = Product::query()
             ->with('category')
             ->where('is_active', true)
@@ -60,8 +69,11 @@ class ProductShowController extends Controller
                     ->where('is_active', true)
                     ->select('product_id')),
             )
+            ->when($marketHub, fn ($query) => $query
+                ->withAvg(['reviews as reviews_avg_rating' => fn ($reviews) => $reviews->approved()], 'rating')
+                ->withCount(['reviews as reviews_count' => fn ($reviews) => $reviews->approved()]))
             ->latest()
-            ->limit(4)
+            ->limit($marketHub ? 10 : 4)
             ->get();
 
         $this->describe($company, $product, $reseller instanceof Customer);
