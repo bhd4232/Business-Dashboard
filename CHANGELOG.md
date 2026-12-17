@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **IMS Android app (ZamZam One) — "A new version is ready" window.** When a newer app release is out, the app now says so in its own window, on every page and on the sign-in page, in English and Bangla, in the side's own look (lime on CEO / Staff, the investor look on investor pages): **Update** / **Later**. *Update* downloads it while the window shows the percent (it can be hidden; the download goes on), then Android's install screen opens; when Android first needs the "install apps" permission, the window explains it and its *Allow* opens the setting, and the install goes on when the person comes back. A failed download offers *Try again*. Before, the update was downloaded silently and the install screen appeared without warning. The app also looks for a new version when it is brought back from the background (at most every 30 minutes), not only when it is started.
+
+### Technical Notes
+
+- `ims-app/app/.../Updater.kt` rewritten: nothing is downloaded before the person taps Update; `DownloadManager` progress is polled (no exported broadcast receiver any more); an unfinished download from an earlier start is followed instead of started again (its id is kept in the `app_update` preferences); MainActivity checks in `onResume` (release builds only, as before). Shared state `data/AppUpdate.kt`, window `ui/components/AppUpdateDialog.kt` (`ImsAlertDialog`, so the Fin look on investor pages), drawn once in `ImsApp`. Agents can see the window without a real release: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_update true`, web `?agent=update` (`AppUpdate.preview`, walks through every step, no download). 16 new app texts (English + Bangla), `AppUpdateTest`.
+
 ## [2.171.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

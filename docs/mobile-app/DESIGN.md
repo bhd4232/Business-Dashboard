@@ -193,6 +193,7 @@
 - **সব উইন্ডো `ImsAlertDialog`** (`ui/components/ImsDialog.kt`): সাদা ৩০dp গোল কার্ড, পালকের মতো হালকা ছায়া, কোণে খুব হালকা lime আভা (investor-এ গোলাপি-কমলা পাপড়ি), ডানে গোল ✕, বড় পরিষ্কার শিরোনাম।
 - **উপরের গোল icon (`tone`)** বলে দেয় উইন্ডোটা কী নিয়ে: `Error` লাল, `Danger` (মুছে ফেলা / চিরতরে বাতিল) লাল সতর্কতা, `Info` (ⓘ) নীল, `Success` lime। সাধারণ ফর্মে icon নেই।
 - **নিচে দুইটা সমান বড় pill বোতাম** (৫০dp): প্রধান কাজ lime pill (investor-এ কালো pill, সাদা লেখা), বাতিল নরম ধূসর pill, মুছে ফেলার কাজ নরম লাল pill (`TextButton(danger = true)`)। বোতামের লেখায় নিজে রং দেবেন না, pill নিজেই রং ঠিক করে।
+- **অ্যাপের আপডেট (`AppUpdateHost`, মালিক 2026-12-17):** নতুন সংস্করণ এলে একই `ImsAlertDialog` — উপরে গোল download icon (CEO-তে line icon), "আপডেট করুন" / "পরে"; ডাউনলোডের সময় পাতলা গোল bar আর ডানে শতাংশ (CEO / Staff-এ lime, investor-এ কালো)।
 - **ছোট বার্তা `AppToast`**: Android-এর ধূসর Toast নয়; নিচের বারের উপরে ভাসমান সাদা pill, বাঁয়ে রঙিন গোল icon (সবুজ টিক, নীল তথ্য, লাল ভুল)। `AppToast.show(...)` / `.info(...)` / `.error(...)`।
 - ভুলের বার্তা সবসময় সহজ ভাষায় (`errorText`), কখনো program-এর ভেতরের নাম বা HTML নয়।
 - Bottom sheet: সাদা, উপরে ৩২dp গোল, নরম ধূসর হাতল (`ImsSheetShape`, `ImsSheetHandle`)। ক্যালেন্ডারও একই সাদা গোল লুকে।

@@ -57,6 +57,8 @@ private fun jsAppReady() {
 fun main() {
     // An agent's switch for the hidden sample sign-in buttons: the address ends in ?agent=sample (AgentSample).
     com.zamzamint.ims.data.AgentSample.unlocked = com.zamzamint.ims.data.AgentSample.wantedBy(kotlinx.browser.window.location.search)
+    // An agent's look at the update window (the web itself never has one): ?agent=update (AppUpdate.preview).
+    if (com.zamzamint.ims.data.AppUpdate.wantedBy(kotlinx.browser.window.location.search)) com.zamzamint.ims.data.AppUpdate.preview()
     MainScope().launch {
         val fonts = APP_FONTS.map { name -> async { name to R.readBytes("font/$name.ttf") } }
         val bangla = async { runCatching { Uint8Array(jsFetchBytes(BANGLA_FONT).await<ArrayBuffer>()).toByteArray() }.getOrNull() }

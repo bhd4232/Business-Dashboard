@@ -2296,6 +2296,8 @@ fun ImsApp() {
                 containerColor = Ims.Surface,
             )
         }
+        // "A new version is ready" (owner 2026-12-17): over every page, in this side's window look.
+        com.zamzamint.ims.ui.components.AppUpdateHost()
         if (showBar && !investor) {
             // Approvals shows the waiting count, Notifications the unread count (CEO-030).
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, when (it.route) { Routes.OfficeWork -> pending; Routes.Notifications -> unread; else -> 0 }) }
