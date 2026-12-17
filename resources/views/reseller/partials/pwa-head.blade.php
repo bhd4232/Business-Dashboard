@@ -9,4 +9,4 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{{ \App\Support\ResellerPwa::shortName($company) }}">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="{{ route('filament.reseller.pwa.icon', ['variant' => '192'], false) }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ route('filament.reseller.pwa.icon', ['variant' => \App\Support\ResellerPwa::TOUCH_ICON], false) }}">

@@ -27,6 +27,9 @@ class ResellerPwa
     /** The icons the manifest lists: two square ones and one with the safe zone of a masked (round, squircle) icon. */
     public const ICON_VARIANTS = ['192', '512', 'maskable'];
 
+    /** The iPhone's home-screen icon (apple-touch-icon): Apple's own size; not in the manifest, which lists the others. */
+    public const TOUCH_ICON = '180';
+
     public static function themeColor(?Company $company): string
     {
         return $company?->storefrontSetting?->normalizedThemeColor() ?? DynamicColorService::DEFAULT_COLOR;
@@ -109,7 +112,7 @@ class ResellerPwa
      */
     public static function iconPng(?Company $company, string $variant): string
     {
-        $variant = in_array($variant, self::ICON_VARIANTS, true) ? $variant : '512';
+        $variant = in_array($variant, [...self::ICON_VARIANTS, self::TOUCH_ICON], true) ? $variant : '512';
         $logoPath = $company ? app(CompanySettingsService::class)->logoPath($company) : null;
         $color = self::themeColor($company);
         // A logo on a remote disk arrives as a data: URI (CompanySettingsService::logoPath()), a local one as a file path.

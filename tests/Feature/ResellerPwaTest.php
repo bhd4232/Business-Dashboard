@@ -104,7 +104,8 @@ class ResellerPwaTest extends TestCase
     {
         $this->portal('pwa-icons.example.test', '#0F766E');
 
-        foreach (['192' => 192, '512' => 512, 'maskable' => 512] as $variant => $pixels) {
+        // 180 is the iPhone's own home-screen icon size (apple-touch-icon); the manifest lists the other three.
+        foreach (['180' => 180, '192' => 192, '512' => 512, 'maskable' => 512] as $variant => $pixels) {
             $response = $this->get("http://reseller.pwa-icons.example.test/portal/pwa/icon-{$variant}.png")->assertOk();
             $this->assertSame('image/png', $response->headers->get('Content-Type'));
 
@@ -156,15 +157,17 @@ class ResellerPwaTest extends TestCase
         $login->assertSee('rel="manifest"', false)
             ->assertSee('/portal/manifest.webmanifest', false)
             ->assertSee('name="theme-color" content="#0F766E"', false)
-            ->assertSee('apple-touch-icon', false)
+            ->assertSee('rel="apple-touch-icon" sizes="180x180"', false)
+            ->assertSee('/portal/pwa/icon-180.png', false)
             ->assertSee('sw.js', false)
             ->assertSee('data-pwa-install', false);
 
         $this->actingAs($reseller, 'customer');
         $dashboard = $this->get('http://reseller.pwa-pages.example.test/portal/dashboard')->assertOk();
-        $dashboard->assertSee('<div data-pwa-card', false)->assertSee('data-pwa-dismiss', false)->assertSee('data-pwa-tip="ios"', false);
+        $dashboard->assertSee('<div data-pwa-card', false)->assertSee('data-pwa-dismiss', false)->assertSee('data-pwa-tip="ios"', false)->assertSee('data-pwa-tip="ios-app"', false);
         // The steps are in the ⓘ (the tooltip), not printed as a line of text on the page.
-        $dashboard->assertSee(__('On iPhone, open this page in Safari, press the Share button, then Add to Home Screen. The portal is then on your home screen and opens like any other app.'), false);
+        $dashboard->assertSee(__('On iPhone, use Safari: press the Share button (the square with an arrow, or under the three-dot menu), choose Add to Home Screen, keep Open as Web App on, then press Add. Open the portal from your home screen and sign in once more there.'), false);
+        $dashboard->assertSee(__('This page is open inside another app (Facebook, Messenger, Instagram and the like), which cannot add it to your home screen. Press the menu there (the three dots or the compass icon), choose Open in Safari, then press Share and Add to Home Screen.'), false);
         // The notification bell is on the same page (owner request 2026-12-17).
         $dashboard->assertSee('database-notifications', false);
 

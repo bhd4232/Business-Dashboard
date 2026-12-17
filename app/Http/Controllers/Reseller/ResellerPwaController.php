@@ -20,7 +20,7 @@ class ResellerPwaController extends Controller
     public static function routes(): void
     {
         Route::get('manifest.webmanifest', [self::class, 'manifest'])->name('pwa.manifest');
-        Route::get('pwa/icon-{variant}.png', [self::class, 'icon'])->where('variant', '192|512|maskable')->name('pwa.icon');
+        Route::get('pwa/icon-{variant}.png', [self::class, 'icon'])->where('variant', '180|192|512|maskable')->name('pwa.icon');
         Route::get('sw.js', [self::class, 'serviceWorker'])->name('pwa.service-worker');
     }
 
