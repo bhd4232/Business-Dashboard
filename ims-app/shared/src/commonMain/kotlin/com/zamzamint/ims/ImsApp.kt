@@ -168,6 +168,7 @@ import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
 import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.SettleConfirmScreen
+import com.zamzamint.ims.ui.pages.AccountFormScreen
 import com.zamzamint.ims.ui.pages.ConfirmMode
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
@@ -313,6 +314,7 @@ private object Routes {
     const val Settle = "settle"
     const val SettleReport = "settle/{company}/{id}"
     const val SettleConfirm = "settle/{company}/{id}/confirm"
+    const val SettleAccount = "settle/{company}/{id}/account"
     const val SettleDraftConfirm = "settlements/{company}/{id}/confirm/{project}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
@@ -1116,6 +1118,7 @@ fun ImsApp() {
                     s,
                     load = { repo.finishedProjects(s) },
                     onShare = { r -> nav.navigate("settle/${r.companyId}/${r.id}/confirm") },
+                    onAccount = { r -> nav.navigate("settle/${r.companyId}/${r.id}/account") },
                     // One call per company: the web settles one company's projects at a time.
                     settleMany = { rows, confirm ->
                         rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
@@ -1137,6 +1140,31 @@ fun ImsApp() {
                     preview = { input -> repo.previewProfitReport(s, company, id, input) },
                     save = { input -> repo.saveProfitReport(s, company, id, input) },
                     onShare = { nav.navigate("settle/$company/$id/confirm") },
+                    onAccount = { nav.navigate("settle/$company/$id/account") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // The account form (owner 2026-12-15): gross, then net; saved as a draft, changed until someone is paid.
+            composable(Routes.SettleAccount, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                AccountFormScreen(
+                    s,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, id, input) },
+                    submit = { input, day -> repo.saveAccount(s, company, id, input, day) },
+                    onDone = { settlement ->
+                        if (settlement == null) {
+                            nav.popBackStack()
+                        } else {
+                            // Changing an account replaces its settlement: the old settlement page goes too.
+                            val fromSettlement = nav.previousBackStackEntry?.destination?.route == Routes.SettlementOne
+                            nav.navigate("settlements/$company/$settlement") {
+                                popUpTo(if (fromSettlement) Routes.SettlementOne else Routes.SettleAccount) { inclusive = true }
+                            }
+                        }
+                    },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -1188,9 +1216,10 @@ fun ImsApp() {
                     load = { repo.settlement(s, company, id) },
                     confirm = { repo.confirmSettlement(s, company, id) },
                     markPaid = { payout -> repo.payoutPaid(s, company, id, payout) },
+                    keepProfit = { payout, amount -> repo.keepProfit(s, company, id, payout, amount) },
                     onSignedOut = ::signedOut,
                     onBack = back,
-                    onConfirmWithReport = { d -> nav.navigate("settlements/$company/$id/confirm/${d.projectId}") },
+                    onChangeAccount = { d -> nav.navigate("settle/$company/${d.projectId}/account") },
                 )
             }
             composable(Routes.Capital) {

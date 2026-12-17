@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-17 — ZamZam One app: two-step settlement account form and keep profit in the group
+
+- **Reason:** the owner (Bangla) asked to bring two web features into the Android app first, before anything else: the two-step account form (draft → "Show to the investors" → "Change the account" until someone is paid, web commit 8cbd6650) and keep profit in the group (full / partial) on payouts. Before merging to `main`, report the decisions, recommendations and bugs seen.
+- **Branch:** `feature/ims-app-settlement-account-form` (from `main` e3735bdb, v2.173.0).
+- **Built:** server — `OfficeSettleController::account()` + `accountOut()` / `accountDay()`, `can_account` on the finished list and report; `OfficeMoneyOutController::payoutKeep()`, keep fields on each payout row, `can_change_account`; `InvestorRequestsController` keeps the amount of a `partial_keep`; routes `POST office/settle/{company}/{id}/account`, `POST office/settlements/{company}/{id}/payouts/{payout}/keep`. App — `AccountFormScreen` (two steps, server preview, Save → settlement page), Show to the investors / Change the account on the settlement page, `KeepProfitDialog`, keep pills on the investor's payouts, the investor's partial keep asks for the amount.
+- **Chosen while building:** the app's form saves a draft (like the web) and "Show to the investors" is a separate, asked step; the account date cannot be in the future; changing an account already shown asks first and it stays shown; Keep is offered only for an unpaid payout of a running group, not in a batch, with no choice yet; the staff side does not offer "reinvest into another group" or "Undo the choice" (web only for now).
+- **Files:** `app/Http/Controllers/Api/MobileApp/{OfficeSettleController,OfficeMoneyOutController,InvestorRequestsController}.php`, `routes/api.php`, `lang/{en,bn}.json` (3 keys), `tests/Feature/Api/MobileAppSettleApiTest.php`, `tests/Feature/KeepProfitInGroupTest.php`; app `ImsApp.kt`, `data/{Api,Repository}.kt`, `ui/pages/{SettleConfirmScreen,SettleScreens,MoneyOutScreens,InvestorRequestScreens,Pages}.kt`, strings (en + bn); docs `docs/codebase-map/investments-ims.md`, `docs/mobile-app/CONTEXT.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`.
+- **Verification:** `php -l` passes on the changed PHP files; app strings parse as XML and have the same keys in both languages. No PHP 8.4 and no Android SDK in this session, so the PHP tests (CI workflow run by hand on the branch, which only tests and builds there) and the app build (`ims-app.yml`) run on GitHub. Not checked on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-settlement-account-form`; not on `main` (needs the owner's approval).
+
 ## 2026-12-17 — Merge to main: update window, investor page, and the calendars / project Trash / updates feed session
 
 - **Reason:** the owner (Bangla) said to merge and deploy all of this session's work together with the other session's branch `claude/charming-ritchie-eygmab` (commit `5cbe36da`: calendars, project Trash, Facebook-like project updates, loading animation, smooth CEO home), and **not** to start an APK release now ("APK release দাও" later).

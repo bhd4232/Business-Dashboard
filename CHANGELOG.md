@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+### Added
+
+- **ZamZam One app: the settlement account form in two steps, as on the web.** Owner request 2026-12-17 ("এই দুইটা কাজ Android-এ আনো"). Investment → Finished projects / a project's profit report now has **Make the account**: step 1 the purchase costs (with the machine field) and the selling amount, with the gross profit; step 2 the local costs, the **account date** (today or earlier) and the net profit, the pool and each investor's share, worked out by the server while typing. **Save** keeps it as a **draft** that the investors do not see yet; the settlement page then has **Show to the investors** (asked first) and **Change the account**, which opens the same form again and replaces the account until someone is paid. Changing an account that the investors already see asks first and keeps it shown. Server: `POST api/v1/app/office/settle/{company}/{id}/account` (`ProjectProfitShareService::calculate()`, like the web's two-step form); the report carries `can_account`, `account` and `account_day`, the settlement page `can_change_account`.
+- **ZamZam One app: keep profit in the group.** Owner request 2026-12-17. On the settlement page each unpaid payout of a running group has **Keep in the group** (full profit, or part of it with an amount), as the web's "Keep Profit in the Group". The payout card then shows the choice, the amount kept and what is still to be paid. The investor's own app shows the keep choices on a payout, and a request to keep **part** of the profit now sends the amount (it was dropped, so the request was always refused); a note explains that kept profit joins the capital in the group. Server: `POST api/v1/app/office/settlements/{company}/{id}/payouts/{payout}/keep` (`CycleElectionService::recordElection()`); each payout row carries `election`, `election_label`, `kept_in_group`, `payable` and `can_keep`.
+
+### Fixed
+
+- **Investor app: a request to keep part of the profit in the group was always refused** because the server dropped its amount (only a partial reinvest kept one). `InvestorRequestsController::store()` now keeps the amount for `partial_keep` too.
+
+### Technical Notes
+
+- App: `AccountFormScreen` (in `ui/pages/SettleConfirmScreen.kt`), route `settle/{company}/{id}/account`; `KeepProfitDialog` in `ui/pages/MoneyOutScreens.kt`; `Repository.saveAccount()` / `keepProfit()`; 36 new app texts and 2 changed (English + Bangla). The old one-page "confirm with report" route is no longer reached from the settlement page. Lang: 3 new keys. Tests: `MobileAppSettleApiTest::test_the_account_form_makes_a_draft_that_is_shown_and_can_change_until_someone_is_paid`, `KeepProfitInGroupTest::test_the_app_keeps_profit_in_the_group_from_the_settlement_page`, `KeepProfitInGroupTest::test_an_investor_asks_from_the_app_to_keep_part_of_the_profit`.
+
 ## [2.173.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

@@ -1558,6 +1558,13 @@ data class SettlementPayoutRow(
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("in_batch") val inBatch: String? = null,
     @SerialName("can_mark_paid") val canMarkPaid: Boolean = false,
+    // The investor's choice for this payout; profit can stay in the group (owner 2026-12-15).
+    val election: String? = null,
+    @SerialName("election_label") val electionLabel: String? = null,
+    @SerialName("kept_in_group") val keptInGroup: String = "0",
+    /** What is paid out after the profit kept in the group (an older server sends none: the total payout). */
+    val payable: String? = null,
+    @SerialName("can_keep") val canKeep: Boolean = false,
 )
 
 @Serializable
@@ -1584,6 +1591,8 @@ data class SettlementDetail(
     @SerialName("can_confirm") val canConfirm: Boolean = false,
     val payouts: List<SettlementPayoutRow> = emptyList(),
     @SerialName("project_id") val projectId: Long = 0,
+    /** "Change the account" (owner 2026-12-15): the account form again, until someone is paid. */
+    @SerialName("can_change_account") val canChangeAccount: Boolean = false,
 )
 
 // ---- Settling a finished project from the phone (owner 2026-12-11) --------
@@ -1611,6 +1620,8 @@ data class FinishedProjectRow(
     @SerialName("can_report") val canReport: Boolean = false,
     @SerialName("can_share") val canShare: Boolean = false,
     @SerialName("can_settle_many") val canSettleMany: Boolean = false,
+    /** "Make the account" (owner 2026-12-15): the two-step account form. */
+    @SerialName("can_account") val canAccount: Boolean = false,
 )
 
 @Serializable
@@ -1677,7 +1688,35 @@ data class ProfitReportDetail(
     val report: ProfitReportInput? = null,
     val figures: ReportFigures? = null,
     val lines: List<ReportLine> = emptyList(),
+    /** The account form may be opened (owner 2026-12-15): no account yet, or one nobody has been paid from. */
+    @SerialName("can_account") val canAccount: Boolean = false,
+    /** The project's account, when made. */
+    val account: AccountInfo? = null,
+    /** The day the account form starts on (the account's own day, else the project's end). */
+    @SerialName("account_day") val accountDay: String? = null,
 )
+
+/** A project's account (its settlement): draft until it is shown to the investors ("confirmed"). */
+@Serializable
+data class AccountInfo(
+    val id: Long = 0,
+    val status: String = "draft",
+    @SerialName("settled_on") val settledOn: String? = null,
+    @SerialName("has_paid") val hasPaid: Boolean = false,
+)
+
+/** What "Save the account" answers: the account made or changed, and whether the investors see it. */
+@Serializable
+data class AccountReply(
+    val ok: Boolean = true,
+    val message: String? = null,
+    @SerialName("settlement_id") val settlementId: Long? = null,
+    val status: String = "draft",
+)
+
+/** "Keep the profit in the group" on one payout: all of it, or the amount typed. */
+@Serializable
+data class KeepProfitRequest(val full: Boolean, val amount: String? = null)
 
 @Serializable
 data class FiguresReply(val ok: Boolean = true, val figures: ReportFigures = ReportFigures(), val lines: List<ReportLine> = emptyList())
@@ -2085,7 +2124,7 @@ data class PayoutRow(
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("stays_invested") val staysInvested: Boolean = false,
     @SerialName("payment_reference") val paymentReference: String? = null,
-    /** withdraw, reinvest or partial_reinvest (InvestorCycleElection::ELECTIONS), or none. */
+    /** withdraw, reinvest, partial_reinvest, keep or partial_keep (InvestorCycleElection::ELECTIONS), or none. */
     val election: String? = null,
 )
 
@@ -2326,6 +2365,13 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     suspend fun payoutPaid(company: Long, id: Long, payout: Long): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/settlements/${http.path(company)}/${http.path(id)}/payouts/${http.path(payout)}/paid")
+
+    suspend fun payoutKeep(company: Long, id: Long, payout: Long, body: KeepProfitRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/settlements/${http.path(company)}/${http.path(id)}/payouts/${http.path(payout)}/keep", body = http.json(body))
+
+    /** The account form's "Save the account" (owner 2026-12-15): the report as typed and the account date. */
+    suspend fun saveAccount(company: Long, id: Long, body: ShareWithReportRequest): AccountReply =
+        http.call<AccountReply>("POST", "api/v1/app/office/settle/${http.path(company)}/${http.path(id)}/account", body = http.json(body))
 
     suspend fun capitalReturns(): CapitalReturns =
         http.call<CapitalReturns>("GET", "api/v1/app/office/capital-returns")

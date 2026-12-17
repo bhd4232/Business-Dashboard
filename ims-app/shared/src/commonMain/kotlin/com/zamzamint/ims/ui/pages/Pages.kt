@@ -1038,6 +1038,8 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
                             "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
                             "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
                             "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                            "keep" -> StatusPill(stringResource(R.string.payout_choice_keep), PillTone.Neutral)
+                            "partial_keep" -> StatusPill(stringResource(R.string.payout_choice_partial_keep), PillTone.Neutral)
                         }
                     }
                 }

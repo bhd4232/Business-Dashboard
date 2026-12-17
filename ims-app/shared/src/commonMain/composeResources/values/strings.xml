@@ -1433,12 +1433,12 @@
     <string name="mail_saved_to_import">Saved to %1$s.</string>
     <!-- Settling a finished project from the phone (owner 2026-12-11) -->
     <string name="settle_title">Finished projects to settle</string>
-    <string name="settle_info">When a project\'s period is over, its profit is shared in three steps: write its profit share report, then share the profit (one project) or settle several at once. The figures are worked out by the ERP, the same as on the website.</string>
+    <string name="settle_info">When a project\'s period is over, press \"Make the account\": the gross profit first, then the net profit. The account is saved as a draft; check it and press \"Show to the investors\". Several projects can also be settled at once. The figures are worked out by the ERP, the same as on the website.</string>
     <string name="settle_summary">Projects whose period is over</string>
     <string name="settle_open_proposals">Profit proposals</string>
     <string name="settle_need_report">Need a report</string>
     <string name="settle_ready">Ready to share</string>
-    <string name="settle_steps_note">1. Open a project and write its profit share report. 2. Press \"Share profit\" — the project closes, each investor\'s share is worked out and confirmed. 3. Pay the shares from Settlements.</string>
+    <string name="settle_steps_note">1. Press \"Make the account\" on a project: the gross profit, then the net profit. 2. Check the draft and press \"Show to the investors\". 3. Pay the shares from Settlements. Until someone is paid, \"Change the account\" still works.</string>
     <string name="settle_many_title">Settle several at once</string>
     <string name="settle_many_pick">Tick the projects with a ready report</string>
     <string name="settle_many_picked">%1$d chosen</string>
@@ -2299,4 +2299,41 @@
     <string name="pu_which_project">Which project is it about?</string>
     <string name="pu_investors_n">%1$d investors</string>
     <string name="pu_publish">Publish</string>
+    <!-- Account form and keeping profit in the group (owner 2026-12-15, brought to the app 2026-12-17). -->
+    <string name="acct_title">Project account</string>
+    <string name="acct_make">Make the account</string>
+    <string name="acct_change">Change the account</string>
+    <string name="acct_info">Step 1: the cost up to arrival in Bangladesh and the selling amount (gross profit). Step 2: the expenses in Bangladesh and the account date (net profit, the investors\' share and each investor\'s profit). Every figure is worked out by the server while you type. Saving makes the account as a draft to check; then "Show to the investors". Until someone is paid, the account can still be changed.</string>
+    <string name="acct_step_gross">Gross profit (up to arrival in Bangladesh)</string>
+    <string name="acct_step_net">Net profit (after the expenses in Bangladesh)</string>
+    <string name="acct_costs">Cost up to arrival in Bangladesh</string>
+    <string name="acct_local">Expenses in Bangladesh</string>
+    <string name="acct_local_hint">e.g. Unload to warehouse</string>
+    <string name="acct_date">Account date</string>
+    <string name="acct_gross">Gross profit</string>
+    <string name="acct_selling">Selling amount</string>
+    <string name="acct_next">Next</string>
+    <string name="acct_back">Back</string>
+    <string name="acct_save">Save the account</string>
+    <string name="acct_new_pill">New account</string>
+    <string name="acct_draft_pill">Draft: not shown yet</string>
+    <string name="acct_shown_pill">Investors see it</string>
+    <string name="acct_change_shown_q">The investors already see this account. Saving replaces it with the new figures: net profit %1$s, the investors get %2$s. Continue?</string>
+    <string name="acct_show">Show to the investors</string>
+    <string name="acct_show_q">Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account.</string>
+    <string name="acct_draft_note">This account is a draft: check it, then show it to the investors.</string>
+    <string name="acct_change_note">Nobody has been paid yet, so the account can still be changed.</string>
+    <string name="keep_button">Keep in the group</string>
+    <string name="keep_title">Keep the profit in the group</string>
+    <string name="keep_info">The kept profit is not paid out: it joins %1$s\'s capital in the group and goes into the next projects with it. Profit %2$s.</string>
+    <string name="keep_full">All of the profit</string>
+    <string name="keep_partial">Part of it</string>
+    <string name="keep_amount">Amount to keep</string>
+    <string name="keep_amount_wrong">Enter an amount from 1 up to the profit.</string>
+    <string name="keep_kept">Kept in the group</string>
+    <string name="keep_payable">To pay out</string>
+    <string name="keep_choice">Choice: %1$s</string>
+    <string name="request_keep_note">The kept profit is not paid out: it joins your capital in your group and goes into the next projects with it. Profit can be kept only in a group that is running.</string>
+    <string name="payout_choice_keep">Your choice: Keep profit in the group</string>
+    <string name="payout_choice_partial_keep">Your choice: Keep part of the profit in the group</string>
 </resources>

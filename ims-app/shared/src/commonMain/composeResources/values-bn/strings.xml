@@ -1433,12 +1433,12 @@
     <string name="mail_saved_to_import">%1$s-এ রাখা হয়েছে।</string>
     <!-- Settling a finished project from the phone (owner 2026-12-11) -->
     <string name="settle_title">সেটেল করার প্রজেক্ট</string>
-    <string name="settle_info">প্রজেক্টের সময় শেষ হলে তিন ধাপে লাভ ভাগ হয়: আগে প্রফিট শেয়ার রিপোর্ট লিখুন, তারপর লাভ ভাগ করুন (একটা প্রজেক্ট) অথবা কয়েকটা একসাথে সেটেল করুন। হিসাব ERP করে, ওয়েবসাইটের মতোই।</string>
+    <string name="settle_info">প্রজেক্টের সময় শেষ হলে \"হিসাব করুন\" চাপুন: আগে গ্রস প্রফিট, তারপর নেট প্রফিট। হিসাবটা খসড়া হিসেবে সংরক্ষণ হয়; যাচাই করে \"ইনভেস্টরদের দেখান\" চাপুন। কয়েকটা প্রজেক্ট একসাথেও সেটেল করা যায়। হিসাব ERP করে, ওয়েবসাইটের মতোই।</string>
     <string name="settle_summary">যেসব প্রজেক্টের সময় শেষ</string>
     <string name="settle_open_proposals">লাভের প্রস্তাব</string>
     <string name="settle_need_report">রিপোর্ট লাগবে</string>
     <string name="settle_ready">ভাগের জন্য তৈরি</string>
-    <string name="settle_steps_note">১. প্রজেক্ট খুলে প্রফিট শেয়ার রিপোর্ট লিখুন। ২. \"লাভ ভাগ করুন\" চাপুন — প্রজেক্ট বন্ধ হবে, প্রত্যেক ইনভেস্টরের ভাগ হিসাব হয়ে নিশ্চিত হবে। ৩. সেটেলমেন্ট থেকে ভাগের টাকা পাঠান।</string>
+    <string name="settle_steps_note">১. প্রজেক্টে \"হিসাব করুন\" চাপুন: আগে গ্রস প্রফিট, তারপর নেট প্রফিট। ২. খসড়াটা যাচাই করে \"ইনভেস্টরদের দেখান\" চাপুন। ৩. সেটেলমেন্ট থেকে ভাগের টাকা পাঠান। কাউকে টাকা দেওয়ার আগ পর্যন্ত \"হিসাব বদলান\" কাজ করে।</string>
     <string name="settle_many_title">একসাথে কয়েকটা সেটেল</string>
     <string name="settle_many_pick">রিপোর্ট তৈরি এমন প্রজেক্টে টিক দিন</string>
     <string name="settle_many_picked">%1$dটা বাছাই করা হয়েছে</string>
@@ -2299,4 +2299,41 @@
     <string name="pu_which_project">কোন প্রজেক্ট নিয়ে লিখছেন?</string>
     <string name="pu_investors_n">%1$d জন ইনভেস্টর</string>
     <string name="pu_publish">প্রকাশ করুন</string>
+    <!-- Account form and keeping profit in the group (owner 2026-12-15, brought to the app 2026-12-17). -->
+    <string name="acct_title">প্রজেক্টের হিসাব</string>
+    <string name="acct_make">হিসাব করুন</string>
+    <string name="acct_change">হিসাব বদলান</string>
+    <string name="acct_info">ধাপ ১: বাংলাদেশে আসা পর্যন্ত খরচ আর বিক্রয়ের পরিমাণ (গ্রস প্রফিট)। ধাপ ২: বাংলাদেশের খরচ আর হিসাবের তারিখ (নেট প্রফিট, ইনভেস্টরদের ভাগ আর প্রত্যেক ইনভেস্টরের প্রফিট)। লেখার সময় সব অঙ্ক সার্ভার হিসাব করে দেয়। সংরক্ষণ করলে হিসাবটা যাচাইয়ের জন্য খসড়া হয়; তারপর "ইনভেস্টরদের দেখান"। কাউকে টাকা দেওয়ার আগ পর্যন্ত হিসাব বদলানো যায়।</string>
+    <string name="acct_step_gross">গ্রস প্রফিট (বাংলাদেশে আসা পর্যন্ত)</string>
+    <string name="acct_step_net">নেট প্রফিট (বাংলাদেশের খরচ বাদ দিয়ে)</string>
+    <string name="acct_costs">বাংলাদেশে আসা পর্যন্ত খরচ</string>
+    <string name="acct_local">বাংলাদেশের খরচ</string>
+    <string name="acct_local_hint">যেমন: গুদামে আনলোড</string>
+    <string name="acct_date">হিসাবের তারিখ</string>
+    <string name="acct_gross">গ্রস প্রফিট</string>
+    <string name="acct_selling">বিক্রয়ের পরিমাণ</string>
+    <string name="acct_next">পরবর্তী ধাপ</string>
+    <string name="acct_back">পেছনে</string>
+    <string name="acct_save">হিসাব সংরক্ষণ করুন</string>
+    <string name="acct_new_pill">নতুন হিসাব</string>
+    <string name="acct_draft_pill">খসড়া: এখনো দেখানো হয়নি</string>
+    <string name="acct_shown_pill">ইনভেস্টররা দেখছেন</string>
+    <string name="acct_change_shown_q">ইনভেস্টররা এই হিসাবটা এখন দেখছেন। সংরক্ষণ করলে নতুন অঙ্ক বসবে: নেট প্রফিট %1$s, ইনভেস্টররা পাবেন %2$s। চালিয়ে যাবেন?</string>
+    <string name="acct_show">ইনভেস্টরদের দেখান</string>
+    <string name="acct_show_q">প্রত্যেক ইনভেস্টর তাঁর পোর্টালে নিজের প্রফিট দেখবেন এবং তাঁকে জানানো হবে। তারপর টাকা দিতে পারবেন। কাউকে টাকা দেওয়ার আগ পর্যন্ত হিসাব বদলানো যাবে।</string>
+    <string name="acct_draft_note">এই হিসাবটা খসড়া: যাচাই করে ইনভেস্টরদের দেখান।</string>
+    <string name="acct_change_note">এখনো কাউকে টাকা দেওয়া হয়নি, তাই হিসাব এখনো বদলানো যায়।</string>
+    <string name="keep_button">গ্রুপে রাখুন</string>
+    <string name="keep_title">প্রফিট গ্রুপে রাখুন</string>
+    <string name="keep_info">রাখা প্রফিট পরিশোধ হয় না: এটা গ্রুপে %1$s-এর মূলধনে যোগ হয় এবং পরের প্রজেক্টগুলোতে সাথে যায়। প্রফিট %2$s।</string>
+    <string name="keep_full">পুরো প্রফিট</string>
+    <string name="keep_partial">একটা অংশ</string>
+    <string name="keep_amount">কত টাকা রাখবেন</string>
+    <string name="keep_amount_wrong">১ থেকে প্রফিটের সমান পর্যন্ত একটা অঙ্ক লিখুন।</string>
+    <string name="keep_kept">গ্রুপে রাখা হয়েছে</string>
+    <string name="keep_payable">পরিশোধ করতে হবে</string>
+    <string name="keep_choice">পছন্দ: %1$s</string>
+    <string name="request_keep_note">রাখা প্রফিট পরিশোধ হয় না: এটা আপনার গ্রুপে আপনার মূলধনে যোগ হয় এবং পরের প্রজেক্টগুলোতে সাথে যায়। শুধু চলমান গ্রুপেই প্রফিট রাখা যায়।</string>
+    <string name="payout_choice_keep">আপনার পছন্দ: প্রফিট গ্রুপে রাখা</string>
+    <string name="payout_choice_partial_keep">আপনার পছন্দ: প্রফিটের একটা অংশ গ্রুপে রাখা</string>
 </resources>

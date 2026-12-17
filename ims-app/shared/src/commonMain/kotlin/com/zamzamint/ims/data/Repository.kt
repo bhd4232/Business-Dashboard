@@ -708,6 +708,16 @@ class Repository {
     suspend fun payoutPaid(session: Session, company: Long, id: Long, payout: Long): String? =
         sampleGuard(session) { call { it.payoutPaid(company, id, payout) }.message }
 
+    /** "Keep the profit in the group" (owner 2026-12-15): all of it ([amount] null) or the amount typed. */
+    suspend fun keepProfit(session: Session, company: Long, id: Long, payout: Long, amount: String?): String? =
+        sampleGuard(session) { call { it.payoutKeep(company, id, payout, KeepProfitRequest(full = amount == null, amount = amount)) }.message }
+
+    /** The account form (owner 2026-12-15): saves the report and makes or changes the project's account. */
+    suspend fun saveAccount(session: Session, company: Long, id: Long, input: ProfitReportInput, settledOn: String): AccountReply {
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
+        return call { it.saveAccount(company, id, ShareWithReportRequest(settledOn, input.machineName, input.purchaseItems, input.sellingAmount, input.localItems)) }
+    }
+
     // Settling a finished project from the phone (owner 2026-12-11): the web's report, share and settle-many steps.
     suspend fun finishedProjects(session: Session): FinishedProjects =
         if (session.sample) SampleData.finishedProjects else call { it.finishedProjects() }
