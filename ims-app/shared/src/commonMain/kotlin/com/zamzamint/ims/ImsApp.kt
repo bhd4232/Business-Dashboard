@@ -4,6 +4,9 @@ import com.zamzamint.ims.platform.*
 
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
@@ -706,10 +709,12 @@ fun ImsApp() {
             initialState.destination.route in barRoutes && targetState.destination.route in barRoutes
         NavHost(
             nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner),
-            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
-            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
-            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
-            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+            // Page to page (owner 2026-12-17): the new page slides in a little from the right while it fades in,
+            // the old one drifts left and fades; Back plays it the other way. Short, so it never feels slow.
+            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
+            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
+            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
+            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
         ) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
@@ -720,7 +725,7 @@ fun ImsApp() {
                         nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
                     }
                 }
-                ImsBackground { CircularProgressIndicator(color = Ims.Ink, modifier = Modifier.align(Alignment.Center)) }
+                ImsBackground { com.zamzamint.ims.ui.components.ImsLoader(Modifier.align(Alignment.Center)) }
             }
             composable(Routes.Login) {
                 LoginScreen(
@@ -1226,6 +1231,9 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadOne = { row -> repo.update(s, row) },
+                    loadPhoto = { url -> repo.updatePhoto(s, url) },
+                    trash = { row, title -> repo.trashUpdate(s, row, title) },
                 )
             }
             composable("${Routes.Updates}/write/{project}", arguments = listOf(navArgument("project") { type = NavType.LongType })) { e ->
@@ -1237,6 +1245,9 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadOne = { row -> repo.update(s, row) },
+                    loadPhoto = { url -> repo.updatePhoto(s, url) },
+                    trash = { row, title -> repo.trashUpdate(s, row, title) },
                     writeFor = e.argLong("project"),
                 )
             }
@@ -1944,6 +1955,7 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenGroup = { c, g -> nav.navigate("groups/$c/$g") },
+                    onTrash = { p, name -> repo.trashProject(s, p.companyId, p.id, name) },
                 )
             }
             composable(Routes.Money) {

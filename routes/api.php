@@ -428,6 +428,7 @@ Route::prefix('v1/app')
             Route::post('investors/{company}', [MobileAppOfficeInvestorManageController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('investors/{company}/{investor}/nominees', [MobileAppOfficeInvestorManageController::class, 'nominees'])->whereNumber(['company', 'investor'])->middleware('throttle:30,1');
             Route::post('projects/{company}', [MobileAppOfficeInvestorManageController::class, 'storeProject'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('projects/{company}/{project}/trash', [MobileAppOfficeInvestorManageController::class, 'trashProject'])->whereNumber(['company', 'project'])->middleware('throttle:20,1');
             Route::get('documents', [MobileAppOfficeInvestorManageController::class, 'documents']);
             Route::get('documents/{company}/{document}/download', [MobileAppOfficeInvestorManageController::class, 'download'])->whereNumber(['company', 'document']);
             // O22 Investor groups (read only).
@@ -482,6 +483,9 @@ Route::prefix('v1/app')
             Route::get('project-updates', [MobileAppOfficeOutreachController::class, 'updates']);
             Route::post('project-updates/{company}', [MobileAppOfficeOutreachController::class, 'updateCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('project-updates/{company}/{id}/show', [MobileAppOfficeOutreachController::class, 'updateShow'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('project-updates/{company}/{id}', [MobileAppOfficeOutreachController::class, 'updateOne'])->whereNumber(['company', 'id']);
+            Route::get('project-updates/{company}/photos/{photo}', [MobileAppOfficeOutreachController::class, 'updatePhoto'])->whereNumber(['company', 'photo'])->name('api.mobile.office.update.photo');
+            Route::post('project-updates/{company}/{id}/trash', [MobileAppOfficeOutreachController::class, 'updateTrash'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::get('feed', [MobileAppOfficeOutreachController::class, 'feed']);
             Route::post('feed/{company}', [MobileAppOfficeOutreachController::class, 'feedCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('feed/{company}/{id}', [MobileAppOfficeOutreachController::class, 'feedPost'])->whereNumber(['company', 'id']);

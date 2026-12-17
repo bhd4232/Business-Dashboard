@@ -10929,5 +10929,10 @@
     "The profit period of this project is not over yet, or someone has already been paid.": "The profit period of this project is not over yet, or someone has already been paid.",
     "Investors' share (:percent%)": "Investors' share (:percent%)",
     "Gross profit (up to arrival in Bangladesh)": "Gross profit (up to arrival in Bangladesh)",
-    "Net profit (after the expenses in Bangladesh)": "Net profit (after the expenses in Bangladesh)"
+    "Net profit (after the expenses in Bangladesh)": "Net profit (after the expenses in Bangladesh)",
+    "Type the name exactly as shown to move it to Trash.": "Type the name exactly as shown to move it to Trash.",
+    "You do not have permission to move projects to Trash.": "You do not have permission to move projects to Trash.",
+    "This project belongs to an investor group: the group made it for its cycle, so it stays.": "This project belongs to an investor group: the group made it for its cycle, so it stays.",
+    "Update posted. :count investors were told.": "Update posted. :count investors were told.",
+    "Type the title exactly as shown to delete it.": "Type the title exactly as shown to delete it."
 }

@@ -175,6 +175,8 @@ class OfficeRecordsController extends Controller
                 ...$this->companyKeys($company),
                 ...$this->projectRow($record),
                 'investor_count' => $record->investments->pluck('investor_id')->unique()->count(),
+                // "Move to Trash" for a project made by mistake or for testing (owner 2026-12-17).
+                'can_trash' => $canManage && OfficeInvestorManageController::trashRefusal($this->user($request), $record) === null,
                 'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
                     ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investors' => $record->investments->sortByDesc('amount')->values()->map(fn (Investment $investment): array => [

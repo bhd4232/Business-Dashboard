@@ -5,6 +5,8 @@ import com.zamzamint.ims.platform.*
 import com.zamzamint.ims.*
 
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.SoftListRow
+import com.zamzamint.ims.ui.components.Pastel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -193,7 +195,7 @@ fun AddInvestorScreen(
                     PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront, pickFront)
                     PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack, pickBack)
                     FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
-                    FormSection(stringResource(R.string.kyc_date_of_birth)) { PlainField(dob, { dob = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "1990-01-31", keyboard = KeyboardType.Number) }
+                    FormSection(stringResource(R.string.kyc_date_of_birth)) { com.zamzamint.ims.ui.components.PickDateField(dob, { dob = it }, title = stringResource(R.string.kyc_date_of_birth), max = LocalDate.now().minusYears(18), startOn = LocalDate.now().minusYears(30), optional = true) }
                 }
 
                 FormSection(stringResource(R.string.investor_field_email)) { PlainField(email, { email = it.trim() }, keyboard = KeyboardType.Email) }
@@ -406,6 +408,12 @@ fun AddProjectScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 NoteBento(stringResource(R.string.project_add_rules))
+                // Where the new project goes (owner 2026-12-17: "it does not say which group it goes to").
+                SoftListRow(
+                    CeoIcons.Workspaces, Pastel.Mint, stringResource(R.string.project_no_group),
+                    subtitle = stringResource(R.string.project_goes_into),
+                    trailing = { com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.project_group_info), title = stringResource(R.string.project_goes_into)) },
+                )
                 if (options.companies.size > 1) {
                     FormSection(stringResource(R.string.support_which_company)) { PickList(options.companies, company) { company = it } }
                 }
@@ -415,8 +423,8 @@ fun AddProjectScreen(
                 if (duration == "custom_days") {
                     FormSection(stringResource(R.string.project_field_days)) { PlainField(days, { days = it.filter { c -> c.isDigit() }.take(4) }, keyboard = KeyboardType.Number) }
                 }
-                FormSection(stringResource(R.string.project_field_start)) { PlainField(start, { start = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "2026-12-01", keyboard = KeyboardType.Number) }
-                FormSection(stringResource(R.string.project_field_end)) { PlainField(end, { end = it.filter { c -> c.isDigit() || c == '-' }.take(10) }, hint = "2027-05-31", keyboard = KeyboardType.Number) }
+                FormSection(stringResource(R.string.project_field_start)) { com.zamzamint.ims.ui.components.PickDateField(start, { start = it; if (end.isNotBlank() && end < it) end = "" }, title = stringResource(R.string.project_field_start)) }
+                FormSection(stringResource(R.string.project_field_end)) { com.zamzamint.ims.ui.components.PickDateField(end, { end = it }, title = stringResource(R.string.project_field_end), min = runCatching { LocalDate.parse(start) }.getOrNull(), optional = true) }
                 FormSection(stringResource(R.string.project_field_target)) { MoneyField(target) { target = it } }
                 FormSection(stringResource(R.string.project_field_status)) { ChipPick(options.projectStatuses, status) { status = it } }
 

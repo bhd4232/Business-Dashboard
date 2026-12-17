@@ -810,6 +810,17 @@ class Repository {
     suspend fun showUpdate(session: Session, row: UpdateRow): String? =
         sampleGuard(session) { call { it.showUpdate(row.companyId, row.id) }.message }
 
+    /** One update with every photo (owner 2026-12-17: "view it"). */
+    suspend fun update(session: Session, row: UpdateRow): UpdateRow =
+        if (session.sample) row.copy(writtenBy = "Sample CEO") else call { it.update(row.companyId, row.id) }
+
+    /** Deletes an update (to Trash); [title] is typed to confirm. */
+    suspend fun trashUpdate(session: Session, row: UpdateRow, title: String): String? =
+        sampleGuard(session) { call { it.trashUpdate(row.companyId, row.id, UpdateTrashRequest(title)) }.message }
+
+    /** An update's photo, fetched with the sign-in like a feed picture. */
+    suspend fun updatePhoto(session: Session, url: String): ByteArray = feedImage(session, url)
+
     suspend fun feed(session: Session): FeedList =
         if (session.sample) SampleData.feed else call { it.feed() }
 
@@ -988,6 +999,10 @@ class Repository {
 
     suspend fun addProject(session: Session, company: Long, project: NewProject): String? =
         sampleGuard(session) { call { it.addProject(company, project) }.message }
+
+    /** Moves a project made by mistake or for testing to Trash; [name] is typed to confirm. */
+    suspend fun trashProject(session: Session, company: Long, id: Long, name: String): String? =
+        sampleGuard(session) { call { it.trashProject(company, id, TrashRequest(name)) }.message }
 
     suspend fun addInvestor(session: Session, form: NewInvestor): String? = sampleGuard(session) {
         val text = "text/plain".toMediaType()
@@ -1850,6 +1865,7 @@ object SampleData {
             investors = sampleShares(people, p.invested),
             investorCount = people.size,
             documents = listOf(DocumentRow(1, 3, "Sample Company", "Project contract", "${p.code} — ${p.name}", "2026-09-01")),
+            canTrash = !inGroup && people.isEmpty(),
         )
     }
     val projectDetail get() = projectDetail(1)
@@ -2033,10 +2049,13 @@ object SampleData {
     )
     val updates = UpdateList(
         items = listOf(
-            UpdateRow(1, "Sample Company", 2, "Solar fan import", "Ship left Dubai", "The goods are on the way to Chattogram.", null, false, 3, "2026-12-06"),
-            UpdateRow(1, "Sample Company", 1, "Solar fan import", "Goods arrived", "All 400 cartons are in the warehouse.", null, true, 5, "2026-10-15"),
+            UpdateRow(1, "Sample Company", 2, "Solar fan import", "Ship left Dubai", "The goods are on the way to Chattogram. **Arrival in about 9 days.**\n• 400 cartons\n• Insurance done", null, false, 3, "2026-12-06", projectId = 1, group = "G1 — Gadget import", writtenAt = "2026-12-06T10:30:00+06:00", canDelete = true, investors = 3),
+            UpdateRow(1, "Sample Company", 1, "Solar fan import", "Goods arrived", "All 400 cartons are in the warehouse. Sales start next week, _in sha Allah_.", null, true, 5, "2026-10-15", projectId = 1, group = "G1 — Gadget import", writtenAt = "2026-10-15T16:05:00+06:00", canDelete = true, investors = 3),
         ),
-        projects = listOf(ProjectChoice(1, 1, "Solar fan import"), ProjectChoice(1, 2, "Gift items for Eid")),
+        projects = listOf(
+            ProjectChoice(1, 1, "Solar fan import", "Sample Company", "G1-P03", "G1 — Gadget import", 3),
+            ProjectChoice(1, 2, "Gift items for Eid", "Sample Company", "P-002", null, 0),
+        ),
     )
     fun feedPost(id: Long): FeedPostDetail {
         val row = feed.items.firstOrNull { it.id == id } ?: feed.items.first()

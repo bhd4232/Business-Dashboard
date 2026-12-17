@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -166,11 +167,21 @@ fun <T> Loadable(
     val r = state
     val signedOut = r?.exceptionOrNull()?.let { (it as? AppException)?.error == AppError.SignedOut } == true
     LaunchedEffect(signedOut) { if (signedOut) onSignedOut() }
+    // A page that had to wait fades and rises into place once its figures arrive (owner 2026-12-17);
+    // a page shown from the cache appears at once, with no animation.
+    val waited = remember(cacheKey) { initialHit == null }
     when {
-        r == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Ims.Ink, strokeWidth = 3.dp)
+        r == null -> com.zamzamint.ims.ui.components.PageSkeleton()
+        r.isSuccess -> if (waited) {
+            val appear = remember(cacheKey) { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(cacheKey) { appear.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            // A Column keeps the content stacked exactly as before (no Box overlap).
+            Column(Modifier.graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 18.dp.toPx() }) {
+                content(r.getOrThrow())
+            }
+        } else {
+            content(r.getOrThrow())
         }
-        r.isSuccess -> content(r.getOrThrow())
         else -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(errorText(r.exceptionOrNull()!!), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
             Spacer(Modifier.height(16.dp))
@@ -265,7 +276,9 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
         // narrow channel between the columns, a wider one between the rows, and the hub in the round
         // recess where the four plates meet.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Its own render layer: while the page scrolls the four tiles, the hub and its glow are moved as
+        // one finished picture instead of being drawn again every frame (owner 2026-12-17: smooth scroll).
+        BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer()) {
             val gapX = 12.dp
             val gapY = 12.dp
             val tileWidth = (maxWidth - gapX) / 2
@@ -344,7 +357,7 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
         Spacer(Modifier.height(22.dp))
-        Column(Modifier.padding(horizontal = 10.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp).graphicsLayer()) {
             Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
             Spacer(Modifier.height(10.dp))
             if (tools.isNotEmpty()) {

@@ -14,6 +14,7 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\ImsOfficeCompanies;
+use App\Services\LinkedRecordsGuard;
 use App\Support\InvestorIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -284,6 +285,48 @@ class OfficeInvestorManageController extends Controller
 
             return response()->json(['ok' => true, 'message' => __('Saved'), 'id' => (int) $project->getKey(), 'company_id' => (int) $company->getKey(), 'code' => (string) $project->project_code]);
         });
+    }
+
+    /**
+     * Moves a project made by mistake or for testing to Trash (owner 2026-12-17), the web's own rules:
+     * the name typed first (TypeToConfirmDelete), the Gate decides who may delete (`investments`
+     * module), and a project with money, costs, a settlement or anything else that relies on it
+     * is never deleted (GuardedDelete / LinkedRecordsGuard). A group's project was made by the
+     * group's cycle and stays with it. Restore and delete-for-good stay on the web's Trash page.
+     */
+    public function trashProject(Request $request, int $company, int $project): JsonResponse
+    {
+        return $this->inCompany($request, $company, function () use ($request, $project): JsonResponse {
+            $record = InvestmentProject::query()->findOrFail($project);
+            $refusal = static::trashRefusal($this->user($request), $record);
+
+            if ($refusal !== null) {
+                return $this->refusedMessage($refusal);
+            }
+
+            if (trim((string) $request->input('name')) !== trim((string) $record->name)) {
+                return $this->refusedMessage(__('Type the name exactly as shown to move it to Trash.'));
+            }
+
+            app(AuditLogService::class)->record('ims.project_trashed_from_app', $record, null, ['code' => $record->project_code, 'name' => $record->name]);
+            $record->delete();
+
+            return response()->json(['ok' => true, 'message' => __('Moved to Trash')]);
+        });
+    }
+
+    /** Why this project cannot go to Trash from the app, or null when it can. */
+    public static function trashRefusal(User $user, InvestmentProject $project): ?string
+    {
+        if (! $user->can('delete', $project)) {
+            return __('You do not have permission to move projects to Trash.');
+        }
+
+        if ($project->isGrouped()) {
+            return __('This project belongs to an investor group: the group made it for its cycle, so it stays.');
+        }
+
+        return app(LinkedRecordsGuard::class)->refusal($project);
     }
 
     /**

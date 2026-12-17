@@ -310,7 +310,7 @@
     <string name="capital_void_short">কমপক্ষে ১০ অক্ষর লিখুন।</string>
     <string name="capital_left_to_pay">ফেরত বাকি: %1$s</string>
     <string name="capital_amount">টাকার পরিমাণ (%1$s)</string>
-    <string name="capital_paid_on">দেওয়ার তারিখ (YYYY-MM-DD)</string>
+    <string name="capital_paid_on">দেওয়ার তারিখ</string>
     <string name="capital_account">যে অ্যাকাউন্ট থেকে দেওয়া হলো</string>
     <string name="capital_no_account">এই কোম্পানির কোনো মানি অ্যাকাউন্ট নেই। ওয়েবসাইটে যোগ করুন।</string>
     <string name="capital_method">কীভাবে দেওয়া হয়েছে</string>
@@ -360,7 +360,7 @@
     <string name="join_link_bad">এটি সঠিক ইনভাইট লিংক মনে হচ্ছে না।</string>
     <string name="field_full_name_nid">পুরো নাম (এনআইডি অনুযায়ী)</string>
     <string name="field_email_optional">ইমেইল (ঐচ্ছিক)</string>
-    <string name="field_dob">জন্ম তারিখ (YYYY-MM-DD, ১৮+ বছর)</string>
+    <string name="field_dob">জন্ম তারিখ (১৮+ বছর)</string>
     <string name="field_nid_number">এনআইডি নম্বর</string>
     <string name="field_guardian">পিতা বা স্বামীর নাম</string>
     <string name="field_address">ঠিকানা</string>
@@ -667,7 +667,7 @@
     <string name="request_group">গ্রুপ</string>
     <string name="request_how_sent">কীভাবে টাকা পাঠিয়েছেন</string>
     <string name="request_reference">লেনদেন / স্লিপ রেফারেন্স</string>
-    <string name="request_sent_on">পাঠানোর তারিখ (বছর-মাস-দিন)</string>
+    <string name="request_sent_on">পাঠানোর তারিখ</string>
     <string name="request_payout">পে-আউট</string>
     <string name="request_your_choice">আপনার পছন্দ</string>
     <string name="request_reinvest_into">আবার বিনিয়োগ করবেন</string>
@@ -719,7 +719,7 @@
     <string name="kyc_not_open">আপনার কোম্পানিতে নতুন সিস্টেম চালু হলে এখানে কেওয়াইসি খুলবে। এর আগে অফিস থেকে এটি করা হবে।</string>
     <string name="kyc_tip">কার্ডটি ভালো আলোতে সমান জায়গায় রাখুন, যাতে আলো না চমকায়। স্ক্যানার নিজেই কার্ডের চারপাশ খুঁজে সোজা করে নেবে।</string>
     <string name="kyc_nid_number">এনআইডি নম্বর</string>
-    <string name="kyc_date_of_birth">জন্ম তারিখ (বছর-মাস-দিন)</string>
+    <string name="kyc_date_of_birth">জন্ম তারিখ</string>
     <string name="kyc_nid_front">এনআইডি কার্ডের সামনের দিক</string>
     <string name="kyc_nid_back">এনআইডি কার্ডের পিছনের দিক</string>
     <string name="kyc_selfie">সেলফি (আপনার মুখ পরিষ্কার দেখা যাবে)</string>
@@ -909,7 +909,7 @@
     <string name="project_field_deal">কাজ (মেশিন, শিপমেন্ট …)</string>
     <string name="project_field_duration">মেয়াদ</string>
     <string name="project_field_days">দিন সংখ্যা</string>
-    <string name="project_field_start">শুরুর তারিখ (বছর-মাস-দিন)</string>
+    <string name="project_field_start">শুরুর তারিখ</string>
     <string name="project_field_end">শেষের তারিখ (নিশ্চিত না হলে খালি রাখুন)</string>
     <string name="project_field_target">লক্ষ্যমাত্রা</string>
     <string name="project_field_status">অবস্থা</string>
@@ -2241,4 +2241,45 @@
     <string name="web_blog_latest">সর্বশেষ</string>
     <string name="feed_audience">যত জন বিনিয়োগকারী দেখবেন: %1$d</string>
     <string name="feed_no_company">কোনো কোম্পানির বিনিয়োগকারী পোর্টাল চালু নেই, তাই এখন পোস্ট বিনিয়োগকারীরা দেখতে পাবেন না।</string>
+    <!-- Calendar (owner 2026-12-17) -->
+    <string name="cal_choose_day">একটা দিন বাছুন</string>
+    <string name="cal_today">আজ</string>
+    <string name="cal_yesterday">গতকাল</string>
+    <string name="cal_tomorrow">আগামীকাল</string>
+    <string name="cal_week_later">এক সপ্তাহ পরে</string>
+    <string name="cal_month_later">এক মাস পরে</string>
+    <string name="cal_choose">বাছাই করুন</string>
+    <string name="cal_range_from">প্রথম দিন</string>
+    <string name="cal_range_to">শেষ দিন</string>
+    <string name="cal_pick_dates">তারিখ বাছুন</string>
+    <!-- Projects: group and Trash (owner 2026-12-17) -->
+    <string name="project_no_group">কোনো গ্রুপ নেই — আলাদা একটা প্রজেক্ট</string>
+    <string name="project_no_group_short">কোনো গ্রুপ নেই</string>
+    <string name="project_goes_into">এই প্রজেক্ট কোথায় যাবে</string>
+    <string name="project_group_info">ইনভেস্টর গ্রুপের ভেতরের প্রজেক্ট গ্রুপ নিজেই খোলে, প্রতি সাইকেলে একটা, গ্রুপের পাতায়। এখানে বানানো প্রজেক্ট কোনো গ্রুপে থাকে না: এটা আলাদা, আর এর ইনভেস্টর একজন একজন করে যোগ হয়।</string>
+    <string name="project_trash">ট্র্যাশে সরান</string>
+    <string name="project_trash_note">ভুল করে বা পরীক্ষার জন্য বানানো প্রজেক্টের জন্য। ওয়েবসাইটের ট্র্যাশ থেকে আবার ফিরিয়ে আনা যায়।</string>
+    <string name="project_trash_type">ট্র্যাশে সরাতে প্রজেক্টের নামটা লিখুন:</string>
+    <!-- Project updates like Facebook; loading (owner 2026-12-17) -->
+    <string name="loading_page">লোড হচ্ছে…</string>
+    <string name="pu_whats_new">প্রজেক্টে নতুন কী হলো?</string>
+    <string name="pu_filter_shown">দেখানো হয়েছে</string>
+    <string name="pu_will_tell">%1$d জন ইনভেস্টরকে জানানো হবে</string>
+    <string name="pu_told">ইনভেস্টররা দেখছেন · %1$d জনকে জানানো হয়েছে</string>
+    <string name="pu_saved_hidden">না দেখিয়ে রাখা হবে</string>
+    <string name="pu_view">দেখুন</string>
+    <string name="pu_delete">মুছুন</string>
+    <string name="pu_delete_title">এই আপডেট মুছবেন?</string>
+    <string name="pu_delete_type">এটা ট্র্যাশে যাবে আর ইনভেস্টররা আর দেখবেন না। মুছতে শিরোনামটা লিখুন:</string>
+    <string name="pu_see_more">আরও দেখুন</string>
+    <string name="pu_video">ভিডিও</string>
+    <string name="pu_open_video">ভিডিও খুলুন</string>
+    <string name="pu_update">আপডেট</string>
+    <string name="pu_written_by">লিখেছেন %1$s</string>
+    <string name="pu_title_hint">শিরোনাম, যেমন মাল বন্দরে পৌঁছেছে</string>
+    <string name="pu_body_hint">কী হলো? সহজ কথায় ইনভেস্টরদের জানান।</string>
+    <string name="pu_choose_project">প্রজেক্ট বাছুন</string>
+    <string name="pu_which_project">কোন প্রজেক্ট নিয়ে লিখছেন?</string>
+    <string name="pu_investors_n">%1$d জন ইনভেস্টর</string>
+    <string name="pu_publish">প্রকাশ করুন</string>
 </resources>

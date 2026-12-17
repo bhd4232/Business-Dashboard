@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -124,13 +125,20 @@ fun StaffReportsScreen(
     var companyIndex by rememberSaveable { mutableIntStateOf(0) }
 
     StaffPageFrame(session, stringResource(R.string.staff_report_a), stringResource(R.string.staff_report_b), onBack) {
+        // A picked range is the last chip: bring it into view (owner 2026-12-17).
+        val chipScroll = rememberScrollState()
+        LaunchedEffect(period) { if (period.startsWith("range:")) chipScroll.animateScrollTo(chipScroll.maxValue) }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StaffChip(stringResource(R.string.report_today), period == "today") { period = "today" }
             StaffChip(stringResource(R.string.report_week), period == "week") { period = "week" }
             StaffChip(stringResource(R.string.report_month), period == "month") { period = "month" }
+            // Any days on the calendar (owner 2026-12-17).
+            val range = com.zamzamint.ims.platform.rangeOf(period)
+            val pickRange = com.zamzamint.ims.platform.rememberDateRangePicker { from, to -> period = "range:$from:$to" }
+            StaffChip(range?.let { (f, t) -> com.zamzamint.ims.platform.rangeText(f, t) } ?: stringResource(R.string.cal_pick_dates), range != null) { pickRange(range?.first, range?.second) }
         }
         Loadable(load = { load(period) }, onSignedOut = onSignedOut, reloadKey = period) { report ->
             val companies = report.companies

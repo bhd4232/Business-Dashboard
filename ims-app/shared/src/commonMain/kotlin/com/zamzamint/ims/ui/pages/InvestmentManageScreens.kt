@@ -476,8 +476,13 @@ fun ProjectFullScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenGroup: ((companyId: Long, groupId: Long) -> Unit)? = null,
+    /** Moves a project made by mistake or for testing to Trash (owner 2026-12-17); null = not offered. */
+    onTrash: (suspend (ProjectDetail, String) -> String?)? = null,
 ) {
     val open = rememberDocumentOpener(download)
+    val actions = rememberActions()
+    var trashing by remember { mutableStateOf<ProjectDetail?>(null) }
+    val runTrash = runner(actions) { trashing = null; onBack() }
     PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { p ->
             Column(
@@ -518,7 +523,7 @@ fun ProjectFullScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { projectPill(p.status) }
                         // The group already has its own row above when it can be opened (CEO-024: shown twice).
-                        if (p.groupId == null || onOpenGroup == null) p.group?.let { Line(stringResource(R.string.project_group), it) }
+                        if (p.groupId == null || onOpenGroup == null) Line(stringResource(R.string.project_group), p.group ?: stringResource(R.string.project_no_group_short))
                         dates(p.startDate, p.endDate).takeIf { it.isNotBlank() }?.let { Line(stringResource(R.string.project_dates), it) }
                         if (p.company.isNotBlank()) Line(stringResource(R.string.company_label), p.company)
                     }
@@ -546,11 +551,39 @@ fun ProjectFullScreen(
                     SoftSection(stringResource(R.string.tile_documents))
                     p.documents.forEach { doc -> DocumentLine(doc, open) }
                 }
+                if (p.canTrash && onTrash != null) {
+                    SoftListRow(
+                        CeoIcons.DeleteOutline, Pastel.Rose, stringResource(R.string.project_trash),
+                        subtitle = stringResource(R.string.project_trash_note), onClick = { trashing = p },
+                    )
+                }
                 Spacer(Modifier.height(pageBottom()))
             }
         }
     }
     open.ErrorDialog()
+    trashing?.let { p ->
+        var typed by remember(p.id) { mutableStateOf("") }
+        AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
+            onDismissRequest = { if (!actions.busy) trashing = null },
+            title = { Text(stringResource(R.string.project_trash)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.project_trash_type))
+                    Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                    OutlinedTextField(typed, { typed = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(danger = true, onClick = { onTrash?.let { t -> runTrash { t(p, typed.trim()) } } }, enabled = !actions.busy && typed.trim() == p.name.trim()) {
+                    Text(stringResource(R.string.project_trash))
+                }
+            },
+            dismissButton = { TextButton(onClick = { trashing = null }, enabled = !actions.busy) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    ActionErrorDialog(actions)
 }
 
 // ================================================================ Profit distribution

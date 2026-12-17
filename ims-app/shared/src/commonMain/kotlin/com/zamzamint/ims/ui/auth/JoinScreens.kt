@@ -141,7 +141,7 @@ fun JoinScreen(
                             ImsField(phone, { phone = it }, stringResource(R.string.field_phone), KeyboardType.Phone)
                         }
                         if (i.contactType != "email") ImsField(email, { email = it }, stringResource(R.string.field_email_optional), KeyboardType.Email)
-                        ImsField(dob, { dob = it }, stringResource(R.string.field_dob), KeyboardType.Number)
+                        com.zamzamint.ims.ui.components.PickDateField(dob, { dob = it }, label = stringResource(R.string.field_dob), max = com.zamzamint.ims.platform.time.LocalDate.now().minusYears(18), startOn = com.zamzamint.ims.platform.time.LocalDate.now().minusYears(30))
                         ImsField(nid, { nid = it }, stringResource(R.string.field_nid_number), KeyboardType.Number)
                         ImsField(guardian, { guardian = it }, stringResource(R.string.field_guardian))
                         ImsField(address, { address = it }, stringResource(R.string.field_address))

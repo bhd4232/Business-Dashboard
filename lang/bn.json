@@ -10929,5 +10929,10 @@
     "The profit period of this project is not over yet, or someone has already been paid.": "এই প্রজেক্টের মেয়াদ এখনও শেষ হয়নি, অথবা কাউকে টাকা দেওয়া হয়ে গেছে।",
     "Investors' share (:percent%)": "ইনভেস্টরদের ভাগ (:percent%)",
     "Gross profit (up to arrival in Bangladesh)": "গ্রস প্রফিট (বাংলাদেশে আসা পর্যন্ত)",
-    "Net profit (after the expenses in Bangladesh)": "নেট প্রফিট (বাংলাদেশের খরচ বাদ দিয়ে)"
+    "Net profit (after the expenses in Bangladesh)": "নেট প্রফিট (বাংলাদেশের খরচ বাদ দিয়ে)",
+    "Type the name exactly as shown to move it to Trash.": "ট্র্যাশে সরাতে নামটি হুবহু যেমন দেখানো আছে তেমন লিখুন।",
+    "You do not have permission to move projects to Trash.": "প্রজেক্ট ট্র্যাশে সরানোর অনুমতি আপনার নেই।",
+    "This project belongs to an investor group: the group made it for its cycle, so it stays.": "এই প্রজেক্টটি একটি ইনভেস্টর গ্রুপের: গ্রুপ তার চক্রের জন্য এটি বানিয়েছে, তাই এটি থাকবে।",
+    "Update posted. :count investors were told.": "আপডেট পোস্ট হয়েছে। :count জন ইনভেস্টরকে জানানো হয়েছে।",
+    "Type the title exactly as shown to delete it.": "মুছতে শিরোনামটি হুবহু যেমন দেখানো আছে তেমন লিখুন।"
 }

@@ -1259,7 +1259,12 @@ data class ProjectDetail(
     val investors: List<ProjectInvestor> = emptyList(),
     @SerialName("investor_count") val investorCount: Int = 0,
     val documents: List<DocumentRow> = emptyList(),
+    /** A project made by mistake or for testing may go to Trash (owner 2026-12-17); the server decides. */
+    @SerialName("can_trash") val canTrash: Boolean = false,
 )
+
+@Serializable
+data class TrashRequest(val name: String)
 
 @Serializable
 data class MoneyRow(
@@ -1821,10 +1826,30 @@ data class UpdateRow(
     val visible: Boolean = false,
     val photos: Int = 0,
     @SerialName("written_on") val writtenOn: String? = null,
+    @SerialName("project_id") val projectId: Long = 0,
+    val group: String? = null,
+    /** The first photos (all of them on the one-update page), as app addresses that need the sign-in. */
+    @SerialName("photo_urls") val photoUrls: List<String> = emptyList(),
+    @SerialName("written_at") val writtenAt: String? = null,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+    /** The project's investors: the people told when it is shown. */
+    val investors: Int = 0,
+    @SerialName("written_by") val writtenBy: String? = null,
 )
 
 @Serializable
-data class ProjectChoice(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+data class ProjectChoice(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+    val company: String = "",
+    val code: String = "",
+    val group: String? = null,
+    val investors: Int = 0,
+)
+
+@Serializable
+data class UpdateTrashRequest(val title: String)
 
 @Serializable
 data class UpdateList(
@@ -2164,6 +2189,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun addProject(company: Long, body: NewProject): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/projects/${http.path(company)}", body = http.json(body))
 
+    suspend fun trashProject(company: Long, id: Long, body: TrashRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/projects/${http.path(company)}/${http.path(id)}/trash", body = http.json(body))
+
     suspend fun officeDocuments(): ItemList<DocumentRow> =
         http.call<ItemList<DocumentRow>>("GET", "api/v1/app/office/documents")
 
@@ -2325,6 +2353,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun updates(): UpdateList =
         http.call<UpdateList>("GET", "api/v1/app/office/project-updates")
 
+    suspend fun update(company: Long, id: Long): UpdateRow =
+        http.call<UpdateRow>("GET", "api/v1/app/office/project-updates/${http.path(company)}/${http.path(id)}")
+
+    suspend fun trashUpdate(company: Long, id: Long, body: UpdateTrashRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/project-updates/${http.path(company)}/${http.path(id)}/trash", body = http.json(body))
+
     suspend fun writeUpdate(company: Long, fields: Map<String, RequestBody>, photos: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/project-updates/${http.path(company)}", body = http.multipart(fields = fields, parts = photos))
 
@@ -2435,7 +2469,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     // ERP Sales Reports
     suspend fun salesReport(period: String = "today"): SalesReportResponse =
-        http.call<SalesReportResponse>("GET", "api/v1/app/office/reports/sales", query = listOf("period" to period))
+        http.call<SalesReportResponse>(
+            "GET", "api/v1/app/office/reports/sales",
+            // A calendar range ("range:2026-12-01:2026-12-10") goes as period=range&from=…&to=….
+            query = com.zamzamint.ims.platform.rangeOf(period)?.let { (from, to) -> listOf("period" to "range", "from" to from.toString(), "to" to to.toString()) }
+                ?: listOf("period" to period),
+        )
 
     // O21 Website (read only)
     suspend fun website(): WebsiteResponse =

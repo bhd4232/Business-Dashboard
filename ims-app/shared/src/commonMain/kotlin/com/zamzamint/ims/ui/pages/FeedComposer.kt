@@ -97,11 +97,11 @@ import kotlinx.coroutines.withContext
  * same form as before (FeedService decides), so the website and the app keep one rule.
  */
 
-private val FeedLine = Color(0xFFECEEE9)
-private val FeedSoft = Color(0xFFF3F4F0)
+internal val FeedLine = Color(0xFFECEEE9)
+internal val FeedSoft = Color(0xFFF3F4F0)
 
 /** Emoji the office uses most in posts; a short, fixed set keeps the panel quick to scan. */
-private val FeedEmoji = listOf(
+internal val FeedEmoji = listOf(
     "😀", "😊", "😍", "🥳", "👍", "👏", "🙏", "💪", "🎉", "🎁", "🔥", "✨",
     "❤️", "💚", "⭐", "✅", "📢", "📣", "📦", "🚚", "🛍️", "💰", "📈", "📊",
     "🤝", "🏢", "🕌", "🌙", "☀️", "🌧️", "⏰", "📅", "📌", "📍", "📞", "✉️",
@@ -222,7 +222,7 @@ internal fun FeedComposer(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                PlainField(title, { if (it.length <= 255) title = it }, stringResource(R.string.feed_title_optional), TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ims.Ink), enabled = !locked)
+                ComposerLine(title, { if (it.length <= 255) title = it }, stringResource(R.string.feed_title_optional), TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ims.Ink), enabled = !locked)
                 Spacer(Modifier.height(6.dp))
                 // The big text box: large letters while the post is short, like Facebook.
                 val big = body.text.length < 90 && photos.isEmpty()
@@ -258,7 +258,7 @@ internal fun FeedComposer(
                         Icon(CeoIcons.Link.ceoSized(20.dp), contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Box(Modifier.weight(1f)) {
-                            PlainField(link, { if (it.length <= 500) link = it }, stringResource(R.string.feed_link_label), TextStyle(fontSize = 15.sp, color = Ims.Ink), enabled = !locked, uri = true)
+                            ComposerLine(link, { if (it.length <= 500) link = it }, stringResource(R.string.feed_link_label), TextStyle(fontSize = 15.sp, color = Ims.Ink), enabled = !locked, uri = true)
                         }
                     }
                 }
@@ -334,7 +334,7 @@ internal fun FeedComposer(
 }
 
 @Composable
-private fun RoundTool(icon: ImageVector, description: String, enabled: Boolean, tint: Color = Ims.Ink, selected: Boolean = false, onClick: () -> Unit) {
+internal fun RoundTool(icon: ImageVector, description: String, enabled: Boolean, tint: Color = Ims.Ink, selected: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.size(42.dp).clip(CircleShape)
             .background(if (selected) Pastel.Lime.bg else Color.Transparent)
@@ -347,7 +347,7 @@ private fun RoundTool(icon: ImageVector, description: String, enabled: Boolean, 
 }
 
 @Composable
-private fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, style: TextStyle, enabled: Boolean, uri: Boolean = false) {
+internal fun ComposerLine(value: String, onChange: (String) -> Unit, placeholder: String, style: TextStyle, enabled: Boolean, uri: Boolean = false) {
     BasicTextField(
         value = value, onValueChange = onChange, enabled = enabled, singleLine = true, textStyle = style,
         cursorBrush = SolidColor(Ims.Ink),
@@ -363,7 +363,7 @@ private fun PlainField(value: String, onChange: (String) -> Unit, placeholder: S
 }
 
 @Composable
-private fun OptionRow(icon: ImageVector, label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun OptionRow(icon: ImageVector, label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(FeedSoft), contentAlignment = Alignment.Center) {
             Icon(icon.ceoSized(19.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(19.dp))
@@ -379,7 +379,7 @@ private fun OptionRow(icon: ImageVector, label: String, checked: Boolean, enable
 
 /** A chosen photo as a small tile with a round "×" to take it out. */
 @Composable
-private fun PhotoTile(uri: PlatformFile, enabled: Boolean, onRemove: () -> Unit) {
+internal fun PhotoTile(uri: PlatformFile, enabled: Boolean, onRemove: () -> Unit) {
     val thumb by produceState<ImageBitmap?>(null, uri) { value = uri.thumbnail(300) }
     Box(Modifier.size(104.dp).clip(RoundedCornerShape(18.dp)).background(FeedSoft)) {
         thumb?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
