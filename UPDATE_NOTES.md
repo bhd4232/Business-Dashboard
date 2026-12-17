@@ -12,7 +12,7 @@ Found: `config/app.php` timezone was `UTC`; a per-company timezone and date form
 - `CLAUDE.md` gets the rule; `tests/Unit/LocalTimeGuardTest.php` fails on a company-zone fallback, a UTC fallback or the US date style; `tests/Feature/LocalTimeTest.php` (7).
 - Before deploying: take a database backup. During the deploy the old code may write a few times in UTC between the migration and the switch; they are minutes, not data loss. Scheduled jobs now run at Bangladesh times (e.g. the 08:05 owner digest at 08:05 Dhaka instead of 14:05).
 - Not changed: the IMS Android app turns API times into the phone's own zone (a phone in China shows China time); say if it should always show the configured zone. Official trade documents (LC letters, packing list, bank letter) keep the formats the banks expect; ISO dates stay in file names, APIs and identifiers.
-- Full suite: 6156 pass, 2 skipped after these fixes (the run before them: 7 failures, all tests reading UTC clock text, fixed as above).
+- Full suite (last whole run, before the last test fixes): 6149 passed, 2 skipped, 7 failed; the 7 were tests reading UTC clock text, fixed as above and passing on their own (with the Noor / email / import tests: 800 passed). The whole suite is run again before this goes to `main`.
 - Commit status: on the feature branch, not on `main` yet.
 
 ## 2026-12-17 — Customer credit; manual website payment Verify
