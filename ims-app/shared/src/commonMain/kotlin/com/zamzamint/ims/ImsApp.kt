@@ -44,7 +44,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import com.zamzamint.ims.ui.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -179,6 +179,7 @@ import com.zamzamint.ims.ui.pages.EmailThreadScreen
 import com.zamzamint.ims.ui.pages.EmailInboxScreen
 import com.zamzamint.ims.ui.pages.EmailConversationScreen
 import com.zamzamint.ims.ui.pages.FeedScreen
+import com.zamzamint.ims.ui.pages.FeedPostScreen
 import com.zamzamint.ims.ui.pages.InventoryScreen
 import com.zamzamint.ims.ui.pages.InvitesScreen
 import com.zamzamint.ims.ui.pages.OrderDetailScreen
@@ -315,6 +316,8 @@ private object Routes {
     const val BatchOne = "payout-batches/{company}/{id}"
     const val Updates = "project-updates"
     const val Feed = "feed"
+    /** One post of the Feed with its comments (owner 2026-12-17). */
+    const val FeedPost = "feed/{company}/{id}"
     const val Invites = "invites"
     const val AllCompanies = "all-companies"
     const val Health = "business-health"
@@ -675,10 +678,9 @@ fun ImsApp() {
     }
 
     // webCompany: the website picked on the Website page decides what the web/* lists hold (2026-12-13).
-    val cacheScope = remember(entry, session?.user?.id, session?.user?.role, session?.sample, AppLanguage.activeTag, webCompany) {
-        val args = entry?.arguments
-        val argPart = args?.read { toMap() }?.entries?.sortedBy { it.key }?.joinToString("&") { (k, v) -> "$k=$v" }.orEmpty()
-        "${session?.user?.role}:${session?.user?.id}:${session?.sample}:${AppLanguage.activeTag}:${entry?.destination?.route.orEmpty()}:$argPart:web=$webCompany"
+    // Each page adds its own route and arguments to this (ui/StableScreen.kt), not the page on top.
+    val cacheScope = remember(session?.user?.id, session?.user?.role, session?.sample, AppLanguage.activeTag, webCompany) {
+        "${session?.user?.role}:${session?.user?.id}:${session?.sample}:${AppLanguage.activeTag}:web=$webCompany"
     }
 
     FinTheme(enabled = investor) {
@@ -755,7 +757,7 @@ fun ImsApp() {
                 val titles = mapOf(
                     CeoArea.Warehouse to stringResource(R.string.tile_warehouse),
                 )
-                CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut, photo = myPhoto) { area ->
+                CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut, photo = myPhoto, saved = { repo.savedCeoHome(s) }) { area ->
                     when (area) {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
@@ -1244,7 +1246,22 @@ fun ImsApp() {
             }
             composable(Routes.Feed) {
                 val s = session ?: return@composable
-                FeedScreen(s, load = { repo.feed(s) }, write = { company, form -> repo.writePost(s, company, form) }, onSignedOut = ::signedOut, onBack = back)
+                FeedScreen(
+                    s, load = { repo.feed(s) }, write = { company, form -> repo.writePost(s, company, form) }, onSignedOut = ::signedOut, onBack = back,
+                    onOpen = { p -> nav.navigate("feed/${p.companyId}/${p.id}") },
+                )
+            }
+            composable(Routes.FeedPost, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                FeedPostScreen(
+                    s,
+                    load = { repo.feedPost(s, company, id) },
+                    loadImage = { url -> repo.feedImage(s, url) },
+                    hide = { post, comment -> repo.hideFeedComment(s, post.companyId, comment.id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.Invites) {
                 val s = session ?: return@composable

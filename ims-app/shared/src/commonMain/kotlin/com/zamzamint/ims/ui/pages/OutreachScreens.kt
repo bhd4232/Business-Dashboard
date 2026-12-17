@@ -46,6 +46,7 @@ import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.Choice
 import com.zamzamint.ims.data.CompanyBoard
 import com.zamzamint.ims.data.FeedList
+import com.zamzamint.ims.data.FeedRow
 import com.zamzamint.ims.data.InviteList
 import com.zamzamint.ims.data.InviteMade
 import com.zamzamint.ims.data.InviteRow
@@ -281,6 +282,8 @@ fun FeedScreen(
     write: suspend (Long, NewPost) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Opens the post with its comments and who wrote them (owner 2026-12-17). */
+    onOpen: (FeedRow) -> Unit = {},
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
@@ -294,7 +297,8 @@ fun FeedScreen(
         Loadable(load, onSignedOut, reloadKey = reload) { list ->
             data = list
             CardList(list.items, emptyArt = "ill_notifications", bottomExtra = if (list.canWrite) 56.dp else 0.dp) { p ->
-                SoftPanel(Modifier.fillMaxWidth()) {
+                // A tap opens the whole post with its comments (owner 2026-12-17).
+                SoftPanel(Modifier.fillMaxWidth().pressable { onOpen(p) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pills {
                             StatusPill(list.kinds.firstOrNull { it.key == p.kind }?.label ?: p.kind, PillTone.Neutral)
@@ -303,7 +307,11 @@ fun FeedScreen(
                         p.title?.takeIf { it.isNotBlank() }?.let { Title(it) }
                         Text(feedText(p.body), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 4)
                         Muted(stringResource(R.string.feed_counts, p.seen, p.likes, p.comments))
-                        Muted(Money.digits(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.postedOn).joinToString(" · ")))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Muted(Money.digits(listOfNotNull(p.company.takeIf { it.isNotBlank() }, p.postedOn).joinToString(" · "))) }
+                            Text(stringResource(R.string.feed_open_post), color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Icon(CeoIcons.ChevronRight.ceoSized(18.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }

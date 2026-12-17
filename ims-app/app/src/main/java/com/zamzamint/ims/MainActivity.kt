@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         ImsPushService.createChannel(this)
         askNotificationPermission()
         takePushRoute(intent)
+        takeAgentSample(intent)
         // Pictures used to be kept in the app's files for ever; they now live in the cache (2026-12-16).
         Thread { runCatching { java.io.File(filesDir, "logos").takeIf { it.exists() }?.deleteRecursively() } }.start()
         // The texts are read before the first frame, so the app opens straight onto its page as before.
@@ -80,6 +81,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takePushRoute(intent)
+        takeAgentSample(intent)
+    }
+
+    /** An agent's switch for the hidden sample sign-in buttons (AgentSample), from `adb shell am start ... --ez agent_sample true`. */
+    private fun takeAgentSample(intent: Intent?) {
+        if (intent?.hasExtra(com.zamzamint.ims.data.AgentSample.EXTRA) != true) return
+        com.zamzamint.ims.data.AgentSample.unlocked = intent.getBooleanExtra(com.zamzamint.ims.data.AgentSample.EXTRA, false)
+        intent.removeExtra(com.zamzamint.ims.data.AgentSample.EXTRA)
     }
 
     /** The page a tapped push asks for; the launch intent carries it while the app was closed. */

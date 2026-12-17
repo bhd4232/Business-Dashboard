@@ -484,6 +484,9 @@ Route::prefix('v1/app')
             Route::post('project-updates/{company}/{id}/show', [MobileAppOfficeOutreachController::class, 'updateShow'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::get('feed', [MobileAppOfficeOutreachController::class, 'feed']);
             Route::post('feed/{company}', [MobileAppOfficeOutreachController::class, 'feedCreate'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('feed/{company}/{id}', [MobileAppOfficeOutreachController::class, 'feedPost'])->whereNumber(['company', 'id']);
+            Route::get('feed/{company}/images/{image}', [MobileAppOfficeOutreachController::class, 'feedImage'])->whereNumber(['company', 'image'])->name('api.mobile.office.feed.image');
+            Route::post('feed/{company}/comments/{comment}/hide', [MobileAppOfficeOutreachController::class, 'feedCommentHide'])->whereNumber(['company', 'comment'])->middleware('throttle:30,1');
             Route::get('invites', [MobileAppOfficeOutreachController::class, 'invites']);
             Route::post('invites/{company}', [MobileAppOfficeOutreachController::class, 'inviteCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('invites/{company}/{id}/cancel', [MobileAppOfficeOutreachController::class, 'inviteRevoke'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');

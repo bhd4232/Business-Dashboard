@@ -80,6 +80,10 @@ class DocFile(val name: String, val bytes: ByteArray, val mime: String) {
     val extension: String get() = name.substringAfterLast('.', "")
 }
 
+/** Prefs file and key of the CEO home kept on the phone (Repository.savedCeoHome). */
+private const val SAVED_FILE = "screens"
+private const val SAVED_CEO_HOME = "ceo_home"
+
 class Repository {
     // The token is stored encrypted with a key kept in the Android Keystore (TokenCipher, TRD.md §3).
     // Android keeps using the same DataStore keys, so an updated phone stays signed in.
@@ -190,8 +194,31 @@ class Repository {
     suspend fun ceoHome(session: Session, narrowed: Boolean = false): CeoHome {
         val company = if (narrowed) CompanyFilter.selected else null
         return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company)
-        else cached(session, "ceoHome:${company ?: "all"}") { call { it.ceoHome(company) } }
+        else cached(session, "ceoHome:${company ?: "all"}") {
+            call { it.ceoHome(company) }.also { home -> if (company == null) saveCeoHome(session, home) }
+        }
     }
+
+    /**
+     * The CEO home as last seen on this phone (owner 2026-12-17: the app must open without
+     * waiting): shown at once when the app is opened again, then refreshed from the server.
+     * One copy, for the person and language it was saved for; removed on sign-out. Kept in the
+     * app's own storage (Android backups are off for this app).
+     */
+    fun savedCeoHome(session: Session): CeoHome? {
+        if (session.sample) return null
+        val text = Prefs.get(SAVED_FILE, SAVED_CEO_HOME) ?: return null
+        val owner = text.substringBefore('\n')
+        if (owner != savedOwner(session)) return null
+        return runCatching { ApiFactory.json.decodeFromString(CeoHome.serializer(), text.substringAfter('\n')) }.getOrNull()
+    }
+
+    private suspend fun saveCeoHome(session: Session, home: CeoHome) {
+        val text = savedOwner(session) + "\n" + ApiFactory.json.encodeToString(CeoHome.serializer(), home)
+        withContext(IoDispatcher) { runCatching { Prefs.put(SAVED_FILE, SAVED_CEO_HOME, text) } }
+    }
+
+    private fun savedOwner(session: Session) = "${session.user.role}:${session.user.id}:${AppLanguage.activeTag}"
 
     suspend fun investmentCenter(session: Session): InvestmentCenter {
         // Every company together (owner 2026-12-10): no company chips here any more.
@@ -785,6 +812,13 @@ class Repository {
 
     suspend fun feed(session: Session): FeedList =
         if (session.sample) SampleData.feed else call { it.feed() }
+
+    /** One post with its comments and their writers (owner 2026-12-17). */
+    suspend fun feedPost(session: Session, company: Long, id: Long): FeedPostDetail =
+        if (session.sample) SampleData.feedPost(id) else call { it.feedPost(company, id) }
+
+    suspend fun hideFeedComment(session: Session, company: Long, comment: Long): String? =
+        sampleGuard(session) { call { it.hideFeedComment(company, comment) }.message }
 
     suspend fun writePost(session: Session, company: Long, form: NewPost): String? = sampleGuard(session) {
         val fields = buildMap {
@@ -1440,6 +1474,7 @@ class Repository {
 
     suspend fun clear() {
         AppCache.clear()
+        withContext(IoDispatcher) { runCatching { Prefs.put(SAVED_FILE, SAVED_CEO_HOME, null) } }
         CompanyFilter.selected = null
         token = null
         SessionStore.clear()
@@ -2003,6 +2038,19 @@ object SampleData {
         ),
         projects = listOf(ProjectChoice(1, 1, "Solar fan import"), ProjectChoice(1, 2, "Gift items for Eid")),
     )
+    fun feedPost(id: Long): FeedPostDetail {
+        val row = feed.items.firstOrNull { it.id == id } ?: feed.items.first()
+        return FeedPostDetail(
+            companyId = row.companyId, company = row.company, id = row.id, kind = row.kind, kindLabel = row.kind.replaceFirstChar { it.uppercase() },
+            title = row.title, body = row.body, pinned = row.pinned, publishedAt = row.postedOn,
+            seen = row.seen, likes = row.likes, commentsCount = 2, canHide = true,
+            comments = listOf(
+                FeedPostComment(1, "Rahim Uddin", "Alhamdulillah, great to hear!", false, "2026-12-07T11:00:00+06:00"),
+                FeedPostComment(2, "Karim Ahmed", "When does the next cycle start?", false, "2026-12-07T12:15:00+06:00"),
+            ),
+        )
+    }
+
     val feed = FeedList(
         canWrite = true,
         items = listOf(

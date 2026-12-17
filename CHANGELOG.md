@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+### Changed
+
+- **IMS app (ZamZam One, Android and iPhone) — sections open without waiting.** A section opened before now shows at once with its last figures and refreshes quietly in the background; before, every opening waited for the server again (the page's saved answer was filed under a key that changed on every visit). Big lists are read off the screen's thread, so pages and animations no longer stall while data arrives. The CEO Command Center opens straight onto its last figures when the app is started again, then refreshes. All animations stay.
+- **IMS app — Warehouse → Stock: every product card has the same size.** The product picture sits in one fixed square and is scaled to fit inside it, so a tall or wide picture no longer makes its card long. The whole price now always shows (a long price is drawn a little smaller instead of being cut).
+- **IMS app — the "Open as CEO / Staff / Investor / Manager" sample buttons are hidden** on the sign-in page in every build. They are kept for testing: an agent shows them with `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` on Android or `?agent=sample` on the web app, for as long as the app runs.
+
+### Added
+
+- **IMS app — Feed post page on the CEO / office side.** Tapping a post on the Feed opens the whole post: full text, pictures (tap to see large), link, how many saw and liked it, and every comment with the investor who wrote it, as on the web's post page. People allowed to moderate the feed can hide a comment (the web's "Hide").
+
+### Technical Notes
+
+- API: `GET api/v1/app/office/feed/{company}/{id}`, `GET api/v1/app/office/feed/{company}/images/{image}` (`api.mobile.office.feed.image`), `POST api/v1/app/office/feed/{company}/comments/{comment}/hide` in `OfficeOutreachController` (`ims.feed.write` or `ims.feed.moderate` to read; `ims.feed.moderate` to hide, through `FeedService::hide()`). Test: `MobileAppOutreachApiTest::test_a_post_opens_with_its_comments_and_writers_and_a_comment_can_be_hidden`.
+- App: `ui/StableScreen.kt` (the NavHost's `composable` draws each page as movable content, so `Loadable`'s cache key no longer contains Navigation's per-visit entry id; the cache scope is the page's own route and arguments), `ApiHttp.decodeOffMain()`, `Loadable(saved = …)` + `Repository.savedCeoHome()` (Prefs file `screens`, cleared on sign-out), `data/AgentSample.kt`, `ui/pages/FeedPostScreen.kt`, route `feed/{company}/{id}`, 9 new texts (English + Bangla).
+
 ## [2.170.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

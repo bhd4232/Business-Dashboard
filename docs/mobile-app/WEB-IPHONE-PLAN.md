@@ -67,7 +67,7 @@ cd ims-app
 ./gradlew :shared:webAppDevelopment      # → shared/build/webApp/development
 ```
 
-Serve that folder with any static web server (`.wasm` must be sent as `application/wasm`, `.mjs` as `text/javascript`) and open it at phone size. Debug builds show the "Open as CEO / Staff / Investor / Manager" sample buttons, so no server is needed to look around. `webAppProduction` makes the optimized folder to deploy.
+Serve that folder with any static web server (`.wasm` must be sent as `application/wasm`, `.mjs` as `text/javascript`) and open it at phone size. Open it as `…/?agent=sample` to show the hidden "Open as CEO / Staff / Investor / Manager" sample buttons (owner 2026-12-17: hidden from people, agents switch them on), so no server is needed to look around. `webAppProduction` makes the optimized folder to deploy.
 
 How it is built: the Kotlin compiler's own `.mjs` + `.wasm`, Compose's drawing engine (`skiko.mjs` / `skiko.wasm`) and `wasmJsMain/resources` are copied into one folder (no webpack, no npm install). The one outside package the code imports, `@js-joda/core` (used by kotlinx-datetime), is kept in `resources/vendor/` and mapped by the import map in `index.html`. Bangla on the web uses the same Noto Sans Bengali that Android phones use (`resources/fonts/`, SIL Open Font License), loaded as the fallback font before the app draws.
 

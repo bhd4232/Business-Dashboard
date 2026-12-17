@@ -57,7 +57,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 | Mode | How | What you may do |
 |---|---|---|
-| **A. Sample mode** (default) | On the sign-in screen of the debug build, tap **Open as CEO**, **Open as Investor** or **Open as Staff**. A "SAMPLE DATA" badge shows. | Everything. Numbers are examples. Note when a button does nothing or says "not available in sample mode" — that is a finding only if it is confusing. |
+| **A. Sample mode** (default) | First show the hidden sample buttons: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` (web: add `?agent=sample` to the address). Then on the sign-in screen tap **Open as CEO**, **Open as Investor**, **Open as Staff** or **Open as Manager**. A "SAMPLE DATA" badge shows. People never see these buttons (owner 2026-12-17). | Everything. Numbers are examples. Note when a button does nothing or says "not available in sample mode" — that is a finding only if it is confusing. |
 | **B. Real account** | The owner gives you a sign-in for this run (never write it in any file). The app talks to the **live** server. | Look at everything, open every form and fill it, **but follow the safety rules in §3.** |
 
 **Working the phone from the terminal** (if you cannot touch the phone yourself):

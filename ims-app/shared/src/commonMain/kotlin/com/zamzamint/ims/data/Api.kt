@@ -1848,6 +1848,38 @@ data class FeedRow(
     @SerialName("posted_on") val postedOn: String? = null,
 )
 
+/** One comment on a post, with the investor who wrote it (the office sees names; investors do not). */
+@Serializable
+data class FeedPostComment(
+    val id: Long,
+    val author: String = "",
+    val body: String = "",
+    val hidden: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+/** One post opened from the office's Feed (owner 2026-12-17): the whole post and its comments. */
+@Serializable
+data class FeedPostDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    @SerialName("kind_label") val kindLabel: String? = null,
+    val title: String? = null,
+    val body: String = "",
+    @SerialName("link_url") val linkUrl: String? = null,
+    val pinned: Boolean = false,
+    @SerialName("comments_enabled") val commentsEnabled: Boolean = true,
+    @SerialName("published_at") val publishedAt: String? = null,
+    val seen: Int = 0,
+    val likes: Int = 0,
+    @SerialName("comments_count") val commentsCount: Int = 0,
+    @SerialName("can_hide") val canHide: Boolean = false,
+    val images: List<String> = emptyList(),
+    val comments: List<FeedPostComment> = emptyList(),
+)
+
 /** A company a post can go to, with its logo, for the "Post as" switch (owner 2026-12-15). */
 @Serializable
 data class FeedCompany(
@@ -2304,6 +2336,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     suspend fun writePost(company: Long, fields: Map<String, RequestBody>, images: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/feed/${http.path(company)}", body = http.multipart(fields = fields, parts = images))
+
+    suspend fun feedPost(company: Long, id: Long): FeedPostDetail =
+        http.call<FeedPostDetail>("GET", "api/v1/app/office/feed/${http.path(company)}/${http.path(id)}")
+
+    suspend fun hideFeedComment(company: Long, comment: Long): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/feed/${http.path(company)}/comments/${http.path(comment)}/hide")
 
     suspend fun invites(): InviteList =
         http.call<InviteList>("GET", "api/v1/app/office/invites")

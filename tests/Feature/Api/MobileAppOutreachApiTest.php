@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Ims\Feed\FeedService;
 use App\Models\Company;
 use App\Models\FeedPost;
 use App\Models\Investment;
@@ -162,6 +163,60 @@ class MobileAppOutreachApiTest extends TestCase
         $list = $this->getJson('/api/v1/app/office/feed', $this->bearer($token))->assertOk();
         $this->assertSame(['Beta', 'Alpha'], array_column($list->json('companies'), 'name'));
         $this->assertSame([2, 0], array_column($list->json('companies'), 'investors'));
+    }
+
+    /**
+     * Owner 2026-12-17: a post on the CEO's Feed opens with its comments and who wrote them, as on the
+     * web's post page; a comment can be hidden by someone allowed to moderate the feed.
+     */
+    public function test_a_post_opens_with_its_comments_and_writers_and_a_comment_can_be_hidden(): void
+    {
+        $alpha = $this->company('Alpha');
+        $gamma = $this->company('Gamma');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+
+        $this->post("/api/v1/app/office/feed/{$alpha->id}", [
+            'kind' => 'news',
+            'title' => 'Eid holiday',
+            'body' => 'The office is closed for three days.',
+            'images' => [UploadedFile::fake()->image('eid.jpg')],
+        ], $this->bearer($token))->assertOk();
+
+        $investor = $this->investor($alpha, '01713990011');
+        $account = app(InvestorPortalAccountService::class)->ensureAccount($investor);
+        [$post, $comment] = app(CompanyContext::class)->within($alpha, function () use ($account): array {
+            $post = FeedPost::query()->sole();
+
+            return [$post, app(FeedService::class)->comment($post, $account, 'Alhamdulillah, great news')];
+        });
+
+        $page = $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('title', 'Eid holiday')
+            ->assertJsonPath('body', 'The office is closed for three days.')
+            ->assertJsonPath('comments_count', 1)
+            ->assertJsonPath('comments.0.author', $account->name)
+            ->assertJsonPath('comments.0.body', 'Alhamdulillah, great news')
+            ->assertJsonPath('comments.0.hidden', false);
+        $this->assertCount(1, $page->json('images'));
+        $this->get($page->json('images.0'), $this->bearer($token))->assertOk();
+
+        $canHide = $page->json('can_hide');
+        if ($canHide) {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))
+                ->assertOk()->assertJsonPath('message', 'Comment hidden');
+            $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))->assertJsonPath('comments.0.hidden', true);
+        } else {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))->assertForbidden();
+        }
+
+        // Another company's post, or a person without the feed permissions, gets nothing.
+        $hidden = app(CompanyContext::class)->within($gamma, fn () => FeedPost::query()->create(['company_id' => $gamma->id, 'kind' => 'post', 'body' => 'Hidden', 'published_at' => now()]));
+        $this->getJson("/api/v1/app/office/feed/{$gamma->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($accountant))->assertForbidden();
+        $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($accountant))->assertForbidden();
     }
 
     public function test_the_post_text_keeps_bold_and_italic_and_never_its_own_html(): void

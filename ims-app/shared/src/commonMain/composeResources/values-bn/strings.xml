@@ -773,6 +773,15 @@
     <string name="feed_not_open">আপনার কোম্পানিতে নতুন সিস্টেম চালু হলে এখানে কোম্পানির ফিড দেখা যাবে।</string>
     <string name="feed_empty">এখনো কোনো পোস্ট নেই। কোম্পানির খবর এখানে দেখা যাবে।</string>
     <string name="feed_open_link">লিংক খুলুন</string>
+    <string name="feed_post_title">পোস্ট</string>
+    <string name="feed_open_post">কমেন্ট</string>
+    <string name="feed_seen_by">দেখেছেন</string>
+    <string name="feed_comments_title">কমেন্ট</string>
+    <string name="feed_no_comments">এখনো কোনো কমেন্ট নেই।</string>
+    <string name="feed_hide">লুকান</string>
+    <string name="feed_hidden">লুকানো</string>
+    <string name="feed_hide_title">এই কমেন্ট লুকাবেন?</string>
+    <string name="feed_hide_confirm">যিনি লিখেছেন তিনি আর অন্য বিনিয়োগকারীরা এটা আর দেখবেন না।</string>
     <string name="feed_comment_you">আপনি</string>
     <string name="feed_comment_other">একজন বিনিয়োগকারী</string>
     <string name="feed_kind_news">খবর</string>

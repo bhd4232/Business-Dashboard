@@ -116,19 +116,26 @@ val LocalCacheScope = compositionLocalOf { "" }
  * A token the server no longer accepts calls [onSignedOut] (back to the sign-in screen).
  */
 @Composable
-fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any = Unit, content: @Composable (T) -> Unit) {
+fun <T> Loadable(
+    load: suspend () -> T,
+    onSignedOut: () -> Unit,
+    reloadKey: Any = Unit,
+    /** The last answer kept on the phone (the CEO home after the app is opened again): shown at once, then refreshed. */
+    saved: (() -> T?)? = null,
+    content: @Composable (T) -> Unit,
+) {
     var attempt by remember { mutableIntStateOf(0) }
     val currentScope = LocalCacheScope.current
     val lockedScope = remember { currentScope }
     val keyHash = currentCompositeKeyHash
     val cacheKey = remember(lockedScope, keyHash, reloadKey) { listOf(lockedScope, keyHash, reloadKey) }
-    val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) }
+    val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) ?: saved?.invoke()?.let { AppCache.ScreenHit(it, isFresh = false) } }
     // Typing in a search box changes the key on every letter: a key that changes again within a
     // moment waits a little first, so a word costs one request, not one per letter (lightweight,
     // owner 2026-12-16). One tap on a tab or filter still loads at once.
     val keyTimes = remember { LongArray(2) } // [0] = last key change, [1] = 1 once the first load ran
     val state by produceState<Result<T>?>(initialHit?.let { Result.success(it.value) }, attempt, cacheKey) {
-        val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) else null
+        val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) ?: initialHit?.takeIf { !it.isFresh } else null
         if (hit != null && hit.isFresh) {
             value = Result.success(hit.value)
             return@produceState
@@ -214,10 +221,18 @@ enum class CeoArea {
 }
 
 @Composable
-fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (CeoArea) -> Unit) {
+fun CeoHomeScreen(
+    session: Session,
+    load: suspend () -> CeoHome,
+    onSignedOut: () -> Unit,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** The home as last seen on this phone, so the app opens straight onto it (owner 2026-12-17). */
+    saved: (() -> CeoHome?)? = null,
+    onOpen: (CeoArea) -> Unit,
+) {
     // Clean top (owner 2026-12-10): no title, no profile / settings icons; both stay in the More tab.
     PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo, showHeader = false) {
-        Loadable(load, onSignedOut) { home ->
+        Loadable(load, onSignedOut, saved = saved) { home ->
             // No company chips on the Command Center home (owner 2026-12-10): every tile is for all companies.
             Column {
                 CeoBody(home, session.user, onOpen)

@@ -773,6 +773,15 @@
     <string name="feed_not_open">Company feed opens here once your company runs the new investor system.</string>
     <string name="feed_empty">Nothing posted yet. Company news will show here.</string>
     <string name="feed_open_link">Open link</string>
+    <string name="feed_post_title">Post</string>
+    <string name="feed_open_post">Comments</string>
+    <string name="feed_seen_by">Seen by</string>
+    <string name="feed_comments_title">Comments</string>
+    <string name="feed_no_comments">No comments yet.</string>
+    <string name="feed_hide">Hide</string>
+    <string name="feed_hidden">Hidden</string>
+    <string name="feed_hide_title">Hide this comment?</string>
+    <string name="feed_hide_confirm">The investor who wrote it and other investors will no longer see it.</string>
     <string name="feed_comment_you">You</string>
     <string name="feed_comment_other">An investor</string>
     <string name="feed_kind_news">News</string>

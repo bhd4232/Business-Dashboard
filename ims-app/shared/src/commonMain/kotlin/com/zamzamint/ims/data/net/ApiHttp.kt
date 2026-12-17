@@ -124,13 +124,22 @@ class ApiHttp internal constructor(
     suspend inline fun <reified T> call(method: String, url: String, query: List<Pair<String, Any?>> = emptyList(), body: OutgoingContent? = null): T {
         val raw = exchange(method, url, query, body)
         if (raw.code !in 200..299) throw HttpException(Response<T>(raw.code, null, ResponseBody(raw.bytes, raw.contentType), raw.headers))
-        return decode(raw)
+        return decodeOffMain(raw)
     }
+
+    /**
+     * A big answer (a stock list, a statement) is read off the main thread, so the page and its
+     * animations never stall while the JSON is turned into objects (owner 2026-12-17, lightweight).
+     * Pages call the ERP from the screen's own coroutine, which runs on the main thread.
+     */
+    @PublishedApi
+    internal suspend inline fun <reified T> decodeOffMain(raw: Raw): T =
+        if (raw.bytes.size < 8 * 1024) decode(raw) else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { decode<T>(raw) }
 
     /** A call that returns the whole [Response] (Retrofit's Response<T>), success or not. */
     suspend inline fun <reified T> response(method: String, url: String, query: List<Pair<String, Any?>> = emptyList(), body: OutgoingContent? = null): Response<T> {
         val raw = exchange(method, url, query, body)
-        return if (raw.code in 200..299) Response(raw.code, decode<T>(raw), null, raw.headers)
+        return if (raw.code in 200..299) Response(raw.code, decodeOffMain<T>(raw), null, raw.headers)
         else Response(raw.code, null, ResponseBody(raw.bytes, raw.contentType), raw.headers)
     }
 }

@@ -8,7 +8,10 @@ use App\Ims\Onboarding\InviteService;
 use App\Ims\Settings\ImsSettings;
 use App\Ims\Transparency\ProjectUpdateService;
 use App\Models\Company;
+use App\Ims\Files\ImsFiles;
+use App\Models\FeedComment;
 use App\Models\FeedPost;
+use App\Models\FeedPostImage;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
 use App\Models\InvestorInvite;
@@ -18,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Phase 2 office pages (docs/mobile-app/ARCHITECTURE.md O17, O18, O19): news
@@ -26,8 +30,9 @@ use RuntimeException;
  * The rules are the web's own (ProjectUpdateResource, FeedPostResource,
  * InvestorInviteResource, AllCompanies page) and the same services do the
  * work (ProjectUpdateService, FeedService, InviteService, AllCompaniesFigures).
- * Pinning, closing comments, hiding comments and deleting a post stay on the
- * web.
+ * A post opens with its comments and their writers, and a comment can be
+ * hidden (owner 2026-12-17). Pinning, closing comments and deleting a post
+ * stay on the web.
  */
 class OfficeOutreachController extends OfficeRecordsController
 {
@@ -208,6 +213,91 @@ class OfficeOutreachController extends OfficeRecordsController
 
             return $this->decide(fn () => app(FeedService::class)->post($company, $data, $images, $this->user($request)), __('Posted'));
         });
+    }
+
+    /**
+     * One post opened from the app's Feed (owner 2026-12-17): the whole text, the pictures, the
+     * counts and every comment with its writer's name, as the web's post page and its Comments
+     * list show them to the office (investors see each other's comments without a name).
+     */
+    public function feedPost(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, $this->feedPermission($request), function (Company $company) use ($request, $id): JsonResponse {
+            $post = FeedPost::query()
+                ->with(['images', 'comments' => fn ($query) => $query->with('account')->oldest('id')])
+                ->withCount(['views', 'likes', 'comments'])
+                ->findOrFail($id);
+
+            return response()->json([
+                'ok' => true,
+                ...$this->companyKeys($company),
+                'id' => (int) $post->getKey(),
+                'kind' => (string) $post->kind,
+                'kind_label' => __(FeedPost::KINDS[$post->kind] ?? (string) $post->kind),
+                'title' => $post->title,
+                'body' => (string) $post->body,
+                'link_url' => $post->link_url,
+                'pinned' => (bool) $post->is_pinned,
+                'comments_enabled' => (bool) $post->comments_enabled,
+                'published_at' => $post->published_at?->toIso8601String(),
+                'seen' => (int) $post->views_count,
+                'likes' => (int) $post->likes_count,
+                'comments_count' => (int) $post->comments_count,
+                'can_hide' => $this->user($request)->hasPermission('ims.feed.moderate'),
+                'images' => $post->images->map(fn (FeedPostImage $image): string => route(
+                    'api.mobile.office.feed.image',
+                    ['company' => $company->getKey(), 'image' => $image->getKey()],
+                    false,
+                ))->values()->all(),
+                'comments' => $post->comments->map(fn (FeedComment $comment): array => [
+                    'id' => (int) $comment->getKey(),
+                    'author' => (string) ($comment->account?->name ?: __('An investor')),
+                    'body' => (string) $comment->body,
+                    'hidden' => $comment->hidden_at !== null,
+                    'created_at' => $comment->created_at?->toIso8601String(),
+                ])->values()->all(),
+            ]);
+        });
+    }
+
+    /** A post's picture for the app's post page (the same file the web shows). */
+    public function feedImage(Request $request, int $company, int $image): JsonResponse|StreamedResponse
+    {
+        return $this->inCompanyFile($request, $company, $this->feedPermission($request), function (Company $company) use ($image): StreamedResponse {
+            $record = FeedPostImage::query()->findOrFail($image);
+
+            return app(ImsFiles::class)->response($company, $record->path, 'image-'.$record->getKey());
+        });
+    }
+
+    /** The web's "Hide" on a comment (ims.feed.moderate); the writer and other investors no longer see it. */
+    public function feedCommentHide(Request $request, int $company, int $comment): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.feed.moderate', function () use ($request, $comment): JsonResponse {
+            $record = FeedComment::query()->findOrFail($comment);
+
+            return $this->decide(fn () => app(FeedService::class)->hide($record, $this->user($request)), __('Comment hidden'));
+        });
+    }
+
+    /** The Feed page opens with either feed permission; the post page and its pictures follow it. */
+    private function feedPermission(Request $request): string
+    {
+        return $this->user($request)->hasPermission('ims.feed.write') ? 'ims.feed.write' : 'ims.feed.moderate';
+    }
+
+    /** [inCompany] for a file: a company this person may not open is a 404, a missing permission a 403. */
+    private function inCompanyFile(Request $request, int $companyId, string $permission, callable $callback): JsonResponse|StreamedResponse
+    {
+        $user = $this->user($request);
+        $company = $this->companies->for($user)->first(fn (Company $open): bool => (int) $open->getKey() === $companyId);
+        abort_if($company === null, 404);
+
+        if (! $user->hasPermission($permission)) {
+            return $this->forbidden();
+        }
+
+        return $this->context->within($company, fn () => $callback($company));
     }
 
     /** How many investors read this company's feed: the ones FeedService::post() notifies (an investor with a portal account). */
