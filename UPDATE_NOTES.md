@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-17 (latest) — Reseller team and referral commission: design plan (`21_RESELLER_TEAM_REFERRAL_PLAN.md`)
+
+Reason -- owner request (Bangla, 2026-12-17): any reseller can lead a team of resellers through a referral link carrying the leader's name; the company pays the leader a share (about 10%) of what the team sells; every reseller stays independent; only the direct referrer earns; it must be tracked, advanced and exact ("no mistakes in any calculation"). The owner asked for a plan first, taking as long as needed.
+
+Documentation only: no code, migrations or lang keys. The plan reads the existing commission code (`ResellerCommissionService`, one `reseller_commissions` row per order, `balances()`, the statement, the sales report, the Apply page, `RestrictPortalHosts`) and designs: a separate `reseller_team_commissions` ledger (the one-row-per-order rule of the old ledger stays), exact decimal money with half-up rounding once per order, rate and leader snapshots, an immutable `referral_code` and `/portal/join/{code}` link, funnel tracking, a "My team" portal page, admin settings (off by default) with a cost simulation, a nightly reconciliation command, anti-fraud checks and a test plan. Section 12 holds twelve open owner decisions with a recommendation each; no code starts before they are answered. Section 13 notes the multi-level-marketing legal caution (one level only, paid on delivered product sales only).
+
+Important files: `21_RESELLER_TEAM_REFERRAL_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: documentation only; no tests affected.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (plan only; the feature work waits for the owner's answers).
+
 ## 2026-12-17 (latest) — Reseller alerts for staff, a bell in the reseller portal, and the portal as an installable app
 
 Owner request (Bangla): (1) when a reseller applies or is approved nothing reaches the apps; (2) the resellers' dashboard (`reseller.<domain>`) should be launchable as a browser app: Chrome's **Install** puts it on the phone, no dedicated Capacitor app, and the resellers need a direction telling them they can install it.
