@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.174.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **ZamZam One app: the settlement account form in two steps, as on the web.** Owner request 2026-12-17 ("এই দুইটা কাজ Android-এ আনো"). Investment → Finished projects / a project's profit report now has **Make the account**: step 1 the purchase costs (with the machine field) and the selling amount, with the gross profit; step 2 the local costs, the **account date** (today or earlier) and the net profit, the pool and each investor's share, worked out by the server while typing. **Save** keeps it as a **draft** that the investors do not see yet; the settlement page then has **Show to the investors** (asked first) and **Change the account**, which opens the same form again and replaces the account until someone is paid. Changing an account that the investors already see asks first and keeps it shown. Server: `POST api/v1/app/office/settle/{company}/{id}/account` (`ProjectProfitShareService::calculate()`, like the web's two-step form); the report carries `can_account`, `account` and `account_day`, the settlement page `can_change_account`.
@@ -12,7 +16,6 @@
 ### Technical Notes
 
 - App: `AccountFormScreen` (in `ui/pages/SettleConfirmScreen.kt`), route `settle/{company}/{id}/account`; `KeepProfitDialog` in `ui/pages/MoneyOutScreens.kt`; `Repository.saveAccount()` / `keepProfit()`; 36 new app texts and 2 changed (English + Bangla). The old one-page "confirm with report" route is no longer reached from the settlement page. Lang: 3 new keys. Tests: `MobileAppSettleApiTest::test_the_account_form_makes_a_draft_that_is_shown_and_can_change_until_someone_is_paid`, `KeepProfitInGroupTest::test_the_app_keeps_profit_in_the_group_from_the_settlement_page`, `KeepProfitInGroupTest::test_an_investor_asks_from_the_app_to_keep_part_of_the_profit`.
-
 ## [2.173.0] - 2026-12-17
 
 **Release type:** Minor Feature Update
