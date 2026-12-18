@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-18 (latest, last) — HR plan: staff purchase is an ordinary sale, debt posted at order confirmation (decision 50)
+
+Reason — owner: a staff purchase is not salary; the order form must offer "staff or customer"; once the order is confirmed the staff member takes the goods, so it is payable then; a cancelled order must be returned.
+
+What changed in `13_HR_MODULE_PLAN.md`:
+- New decision 50 (section 2), section 6.5, step 2.3, section 12 (D5 is now fully resolved), the test table and appendix গ.4.
+- The order form shows a customer/staff choice at the top (default customer, so nothing changes for existing work). A staff order is an ordinary sale. It is not part of salary, and the salary deduction is only how an unpaid debt is collected.
+- The debt is booked when the order becomes `confirmed` (also when it is created already confirmed, once). It is reversed when the order is `cancelled`, `returned` or `refunded`.
+- The setting `staff_purchase_recorded_at` is removed; the stage is fixed.
+- Still open: D2, the early-leave part of D4, the rest of D6, and D11/D16 for the accountant.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-18 (latest, later) — HR plan: staff always buy at the wholesale price (decision 44 made exact)
 
 Reason — owner: "staff always get the wholesale price, the same price at which we sell wholesale."
