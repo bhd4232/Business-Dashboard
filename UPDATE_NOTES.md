@@ -1,6 +1,20 @@
 # Update Notes
 
-## 2026-12-18 (latest) — HR plan: owner's answers recorded (decisions 31–49)
+## 2026-12-18 (latest, later) — HR plan: staff always buy at the wholesale price (decision 44 made exact)
+
+Reason — owner: "staff always get the wholesale price, the same price at which we sell wholesale."
+
+What changed in `13_HR_MODULE_PLAN.md`:
+- Decision 44 and section 6.5: the staff price is always the wholesale price, taken from the existing `StorefrontCatalogService::unitPrice()` (variation price, live deal price, quantity tier price, normal selling price). No separate staff price, no cost price, no discount percentage, and no `staff_purchase_price_basis` setting.
+- Proposal, flagged for the owner to confirm: the price is filled in automatically on a staff order and cannot be edited by hand.
+- Step 2.3 gets a first-task code check: which site's offers feed the deal price, and that the staff order's company matches.
+- D5 now only waits on the stage at which the debt is posted (created, confirmed or delivered). Test row for `StaffPurchaseTest` and the "who decides" list are updated.
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-18 (earlier today) — HR plan: owner's answers recorded (decisions 31–49)
 
 Reason — owner: "ask your questions here and I will answer them." The owner answered the open decisions in six rounds; this entry writes those answers into `13_HR_MODULE_PLAN.md` and updates every section they touch.
 
