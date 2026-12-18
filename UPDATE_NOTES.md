@@ -1,6 +1,40 @@
 # Update Notes
 
-## 2026-12-18 (later, latest) — HR plan: deep check of calculations and the finance link
+## 2026-12-18 (latest) — HR plan: owner's answers recorded (decisions 31–49)
+
+Reason — owner: "ask your questions here and I will answer them." The owner answered the open decisions in six rounds; this entry writes those answers into `13_HR_MODULE_PLAN.md` and updates every section they touch.
+
+What changed in `13_HR_MODULE_PLAN.md`:
+- Section 2 gains decisions 31–49 (dated 2026-12-18), with a note on which earlier decisions they refine (9, 17, 22, 24).
+- Login (31, 32): no separate `/employee` panel. Employees sign in to the same ERP and see only "My HR" pages. A panel-level middleware for employee-only users, plus `EmployeeOnlyUserAccessTest`, which walks every registered admin page. Employees without e-mail get an internal `.invalid` address (no mail is ever sent to it). The admin gives the first password, and the employee must change it at first login.
+- Payslip (33): visible after the month ends and the run is approved, before payment. The `payslip_visible_from` setting is removed.
+- Pay basis (34, 38, 39, 40, 41):
+  - One day's pay = gross ÷ that month's working days (W = days − weekly off − public holidays). Each month closes on its own.
+  - Calendar and fixed bases are removed, along with `salary_day_basis`, `fixed_days_count`, `fixed_days_join_mode` and the pro-rating toggle.
+  - Joiners and leavers are always pro-rated. Pay is zero with no paid day. Net rounds to the nearest taka. Late deductions are not needed for now.
+- Leave and absence (35, 36, 37):
+  - Approved leave is not deducted; absence without permission is.
+  - For days beyond the balance, the approver chooses paid or unpaid each time (new `extra_paid_days`, which does not reduce the balance).
+  - An absence approved as leave before the run is approved removes the deduction; after approval it does not.
+- Dues (42–45): recovery order advance → charges → purchases → trips, with the monthly cap set in admin. Extra advance up to one month's gross including what is outstanding, approved by the owner only. Staff purchases at the wholesale price. An employee can repay in cash at any time (`cash_repaid`); only the remainder is deducted from salary.
+- Expense month (46):
+  - Salary expense is dated the last day of the work month. Cash still leaves on the payment day.
+  - New finding (F19): `Expense::syncLedger()` dates the cash ledger row from the expense date, so back-dating an Expense would back-date the cash too.
+  - Design: a new non-expense Voucher type `hr_salary_payment` pays from the account on the payment day. The expense is booked on the clearing account through `hr_noncash_settlement`, dated the month end. Both move into step 1.7, together with `voucher_noncash_lines`.
+  - Until the accountant answers D11, step 1.7 falls back to `business_expense` on the payment day.
+- Bonus (47): both modes (separate run or with salary), chosen by admin per event. Whether a bonus is paid, who gets it and how much is decided by the company each time; `hr_bonus_events` gains approval, eligibility, amount, mode and a deduct-dues flag.
+- Trips (48): bills, or daily allowance plus travel bills, chosen per trip (`official_trips.expense_mode`).
+- Examples recomputed in code on the working-day basis:
+  - E1 2,307.69; E2 15,000.00; E3 6,730.77 (October 2026); E4 15,000.00 (February 2027); mid-month raise 31,500.00; one line vs two 1,666.67.
+  - Full example: net 13,923.00, salary expense 19,230.69 dated 30 September, 1,192.31 carried to the next month.
+- Section 12 now has a status column. Still open: D2 (leave numbers), D4 early-leave part, the rest of D5 (posting stage, exact wholesale price), the rest of D6, and D11/D16 for the accountant (49).
+- Updated accordingly: step cards (Phase 1 no longer waits on owner answers), tests (§13), risks (§14), appendix গ (F19, F20, resolved C items, new verified numbers, who still decides what).
+
+Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
+## 2026-12-18 (later) — HR plan: deep check of calculations and the finance link
 
 Reason — owner: "look at the plan more deeply so there is no flaw or problem, especially in the calculations; this is part of finance and directly connected to it, so analyse it deeply and give me the final output."
 
