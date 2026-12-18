@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.176.0] - 2026-12-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - Staff now get a "Payment received online" alert (bell and app push) when money arrives online: a website customer's advance or full payment through the gateway, or a reseller's online advance. It is sent only after the order is saved, never for a payment that is rolled back, and never for bookkeeping rows (a reseller's deposit or earnings used for an order, a payment typed by staff, an import).
@@ -21,7 +25,6 @@
 - A payment edited or removed right after the order's total changed could work out the due from the old total; the paid and due amounts are now always worked out from the order as it is saved (`OrderPayment::freshOrder()`).
 - Pathao and RedX bookings get the order's real weight (quantity × each product's or variation's weight) instead of a fixed 0.5 kg / 500 g; an order with no weights keeps 0.5 kg.
 - The suggested "confirmed" and "on its way" SMS wording shows paid and due, not only the grand total (the owner's saved wording is kept as it is: add `:due` to it).
-
 ## [2.175.0] - 2026-12-17
 
 **Release type:** Minor Feature Update
