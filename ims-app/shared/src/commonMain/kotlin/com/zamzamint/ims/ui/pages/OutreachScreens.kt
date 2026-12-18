@@ -162,115 +162,7 @@ private fun Field(value: String, label: String, onChange: (String) -> Unit, max:
     )
 }
 
-// ================================================================ O17 Project updates
-
-/** O17 Project updates: write one with photos, and show a hidden one to investors. */
-@Composable
-fun UpdatesScreen(
-    session: Session,
-    load: suspend () -> UpdateList,
-    write: suspend (Long, NewUpdate) -> String?,
-    show: suspend (UpdateRow) -> String?,
-    onSignedOut: () -> Unit,
-    onBack: () -> Unit,
-    /** Opened from a project's "Write a project update": the form opens at once for that project (CEO-024). */
-    writeFor: Long? = null,
-) {
-    val actions = rememberActions()
-    var reload by remember { mutableIntStateOf(0) }
-    var writing by remember { mutableStateOf(writeFor != null) }
-    var showing by remember { mutableStateOf<UpdateRow?>(null) }
-    var data by remember { mutableStateOf<UpdateList?>(null) }
-    val run = runner(actions) { writing = false; showing = null; reload++ }
-
-    PageFrame(stringResource(R.string.project_updates_title), session, onBack, art = "ill_my_projects") {
-        Loadable(load, onSignedOut, reloadKey = reload) { list ->
-            data = list
-            CardList(list.items, header = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Muted(stringResource(R.string.updates_note))
-                    if (list.projects.isEmpty()) Muted(stringResource(R.string.updates_no_project))
-                    else Buttons { InkButton(stringResource(R.string.update_write), onClick = { writing = true }, enabled = !actions.busy) }
-                }
-            }, emptyArt = "ill_my_projects") { u ->
-                SoftPanel(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pills {
-                            if (u.visible) StatusPill(stringResource(R.string.update_visible), PillTone.Lime)
-                            else StatusPill(stringResource(R.string.update_hidden), PillTone.Amber)
-                            if (u.photos > 0) StatusPill(stringResource(R.string.update_photos, u.photos), PillTone.Neutral)
-                        }
-                        Title(u.title)
-                        Muted(listOfNotNull(u.project.takeIf { it.isNotBlank() }, u.company.takeIf { it.isNotBlank() }, u.writtenOn).joinToString(" · "))
-                        u.body?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, maxLines = 4) }
-                        u.videoUrl?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-                        if (!u.visible) Buttons { InkButton(stringResource(R.string.update_show), onClick = { showing = u }, enabled = !actions.busy) }
-                    }
-                }
-            }
-        }
-    }
-
-    if (writing && data != null) {
-        WriteUpdateDialog(data?.projects.orEmpty(), data?.maxPhotos ?: 12, actions.busy, initial = writeFor, onDismiss = { writing = false }) { company, form -> run { write(company, form) } }
-    }
-    showing?.let { u ->
-        ConfirmDialog(
-            stringResource(R.string.update_show), stringResource(R.string.update_show_q), stringResource(R.string.update_show),
-            actions.busy, onDismiss = { showing = null },
-        ) { run { show(u) } }
-    }
-    ActionErrorDialog(actions)
-}
-
-/** The web's "Write an update": project, title, what happened, video link, photos, "Show to investors now". */
-@Composable
-private fun WriteUpdateDialog(projects: List<ProjectChoice>, maxPhotos: Int, busy: Boolean, initial: Long? = null, onDismiss: () -> Unit, onConfirm: (Long, NewUpdate) -> Unit) {
-    val scope = rememberCoroutineScope()
-    var project by remember { mutableStateOf(projects.firstOrNull { it.id == initial } ?: projects.singleOrNull()) }
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var video by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(true) }
-    val photos = remember { mutableStateListOf<com.zamzamint.ims.platform.PlatformFile>() }
-    var reading by remember { mutableStateOf(false) }
-    val unreadable = stringResource(R.string.photo_unreadable)
-    val ok = project != null && title.isNotBlank()
-
-    AlertDialog(
-        onDismissRequest = { if (!busy && !reading) onDismiss() },
-        title = { Text(stringResource(R.string.update_write)) },
-        text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.update_project), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
-                projects.forEach { p -> Choose(p.name, project == p) { project = p } }
-                Field(title, stringResource(R.string.update_title_label), { title = it })
-                Field(body, stringResource(R.string.update_body_label), { body = it }, max = 5000, lines = 3)
-                Field(video, stringResource(R.string.update_video_label), { video = it }, max = 500, uri = true)
-                PhotoPicker(photos, maxPhotos, enabled = !busy && !reading)
-                Toggle(stringResource(R.string.update_show_now), visible) { visible = it }
-                if (visible) Muted(stringResource(R.string.update_show_now_note))
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val p = project ?: return@TextButton
-                    reading = true
-                    scope.launch {
-                        val read = readPhotos(photos.toList())
-                        reading = false
-                        if (read == null) com.zamzamint.ims.ui.components.AppToast.info(unreadable)
-                        else onConfirm(p.companyId, NewUpdate(p.id, title, body, video, visible, read))
-                    }
-                },
-                enabled = !busy && !reading && ok,
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy && !reading) { Text(stringResource(R.string.cancel)) } },
-        containerColor = Ims.Surface,
-    )
-}
+// O17 Project updates: ProjectUpdateScreens.kt (owner 2026-12-17).
 
 // ================================================================ O17 Feed posts
 
@@ -368,7 +260,7 @@ private fun invitePill(row: InviteRow) = StatusPill(
 fun InvitesScreen(
     session: Session,
     load: suspend () -> InviteList,
-    invite: suspend (Long, String, String) -> InviteMade,
+    invite: suspend (Long, String, String, String) -> InviteMade,
     cancel: suspend (InviteRow) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
@@ -403,6 +295,7 @@ fun InvitesScreen(
                         Pills { invitePill(r) }
                         Title(r.name?.takeIf { it.isNotBlank() } ?: r.contact)
                         Muted(listOfNotNull(r.contact.takeIf { r.name?.isNotBlank() == true }, r.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+                        r.place?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.invite_for, it)) }
                         if (r.status == "waiting") r.worksUntil?.let { Muted(Money.digits(stringResource(R.string.invite_works_until, it))) }
                         r.sentBy?.let { Muted(Money.digits(stringResource(R.string.invite_sent_by, it, day(r.sentAt)))) }
                         if (r.canCancel) TintPillButton(stringResource(R.string.invite_cancel), onClick = { cancelling = r }, modifier = Modifier.padding(top = 4.dp), tone = Pastel.Rose, enabled = !actions.busy)
@@ -413,14 +306,15 @@ fun InvitesScreen(
     }
 
     if (inviting) {
+        val live = data?.companies.orEmpty().filter { it.imsLive }
         InviteDialog(
-            data?.companies.orEmpty().filter { it.imsLive }.map { Choice(it.companyId.toString(), it.company) }, actions.busy,
+            live.map { Choice(it.companyId.toString(), it.company) }, live.associate { it.companyId.toString() to it.places }, actions.busy,
             onDismiss = { inviting = false },
-        ) { company, contact, name ->
+        ) { company, contact, name, place ->
             if (!actions.busy) {
                 actions.busy = true
                 scope.launch {
-                    runCatching { invite(company, contact, name) }
+                    runCatching { invite(company, contact, name, place) }
                         .onSuccess { inviting = false; made = it; reload++ }
                         .onFailure { actions.error = it }
                     actions.busy = false
@@ -440,15 +334,26 @@ fun InvitesScreen(
 
 /** The web's "Invite an investor": a mobile number or e-mail, and the name if known. */
 @Composable
-private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -> Unit, onConfirm: (Long, String, String) -> Unit) {
+private fun InviteDialog(
+    companies: List<Choice>,
+    placesOf: Map<String, List<com.zamzamint.ims.data.PlaceChoice>>,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Long, String, String, String) -> Unit,
+) {
     var company by remember { mutableStateOf(companies.singleOrNull()?.key) }
     var contact by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    // Owner 2026-12-17: the group or project the person is invited to is a must; the money comes after joining.
+    val place = rememberPlaceMoney()
+    val places = placesOf[company].orEmpty()
     // Pressing the button on an unfinished form says what is missing (CEO-013).
     var tried by remember { mutableStateOf(false) }
+    val lPlace = stringResource(R.string.place_section)
     val missing = buildList {
         if (company == null) add(stringResource(R.string.company_label))
         if (contact.isBlank()) add(stringResource(R.string.invite_contact))
+        if (places.none { it.key == place.place }) add(lPlace)
     }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -466,13 +371,17 @@ private fun InviteDialog(companies: List<Choice>, busy: Boolean, onDismiss: () -
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
                 )
                 Field(name, stringResource(R.string.invite_name), { name = it })
+                if (company != null) {
+                    Text(stringResource(R.string.place_section) + " *", style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
+                    PlacePicker(place, places)
+                }
                 Muted(stringResource(R.string.invite_dialog_note), maxLines = 4)
                 if (tried && missing.isNotEmpty()) com.zamzamint.ims.ui.auth.ErrorLine(stringResource(R.string.form_missing, missing.joinToString(", ")))
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { if (missing.isNotEmpty()) tried = true else company?.toLongOrNull()?.let { onConfirm(it, contact, name) } },
+                onClick = { if (missing.isNotEmpty()) tried = true else company?.toLongOrNull()?.let { onConfirm(it, contact, name, place.place) } },
                 enabled = !busy,
             ) { Text(stringResource(R.string.invite_make)) }
         },

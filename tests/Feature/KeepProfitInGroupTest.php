@@ -168,6 +168,69 @@ class KeepProfitInGroupTest extends TestCase
         $this->assertEqualsWithDelta($before + (float) $payout->profit_share_amount, (float) $next->investments()->where('group_member_id', $member->id)->value('amount'), 0.001);
     }
 
+    public function test_the_app_keeps_profit_in_the_group_from_the_settlement_page(): void
+    {
+        // Owner 2026-12-15: the web's "Keep Profit in the Group" also on the IMS app's settlement page.
+        [, $member, $payout] = $this->settledGroupCycle();
+        $other = SettlementPayout::query()->where('settlement_id', $payout->settlement_id)->whereKeyNot($payout->id)->firstOrFail();
+        $profit = (float) $payout->profit_share_amount;
+        $this->company->forceFill(['ims_enabled' => true, 'ims_domain' => 'ims-keep.test'])->save();
+        $manager = User::factory()->create(['role' => 'manager', 'is_active' => true]);
+        $manager->companies()->sync([$this->company->getKey() => ['role' => 'manager', 'is_default' => true]]);
+        $headers = ['Authorization' => 'Bearer '.\App\Models\MobileAppToken::issue($manager->fresh(), 'test phone')[1], 'Accept' => 'application/json'];
+        $base = "/api/v1/app/office/settlements/{$this->company->id}/{$payout->settlement_id}";
+
+        $rows = collect($this->getJson($base, $headers)->assertOk()->json('payouts'))->keyBy('id');
+        $this->assertTrue($rows[$payout->id]['can_keep']);
+        $this->assertNull($rows[$payout->id]['election']);
+
+        $this->postJson("{$base}/payouts/{$payout->id}/keep", ['full' => false], $headers)
+            ->assertStatus(422)->assertJsonPath('message', 'Enter the amount to keep in the group.');
+        $this->postJson("{$base}/payouts/{$payout->id}/keep", ['full' => false, 'amount' => $profit + 1], $headers)
+            ->assertStatus(422)->assertJsonPath('message', 'The amount kept cannot be more than the profit of the payout.');
+
+        $this->postJson("{$base}/payouts/{$payout->id}/keep", ['full' => true], $headers)
+            ->assertOk()->assertJsonPath('message', 'The profit stays in the group');
+        $kept = round($profit / 2, 2);
+        $this->postJson("{$base}/payouts/{$other->id}/keep", ['full' => false, 'amount' => $kept], $headers)->assertOk();
+
+        $rows = collect($this->getJson($base, $headers)->assertOk()->json('payouts'))->keyBy('id');
+        $this->assertSame('keep', $rows[$payout->id]['election']);
+        $this->assertSame('Keep Profit in the Group (Full)', $rows[$payout->id]['election_label']);
+        $this->assertSame(number_format($profit, 2, '.', ''), $rows[$payout->id]['kept_in_group']);
+        $this->assertSame(number_format($payout->fresh()->payableAmount(), 2, '.', ''), $rows[$payout->id]['payable']);
+        $this->assertFalse($rows[$payout->id]['can_keep'], 'one choice per payout');
+        $this->assertSame('partial_keep', $rows[$other->id]['election']);
+        app(CompanyContext::class)->set($this->company); // the API request clears the company of the test
+        $this->assertEqualsWithDelta($profit, $member->fresh()->keptProfit(), 0.001, 'the member of the fully kept payout');
+
+        // A second choice on the same payout is refused.
+        $this->postJson("{$base}/payouts/{$payout->id}/keep", ['full' => true], $headers)->assertStatus(422);
+    }
+
+    public function test_an_investor_asks_from_the_app_to_keep_part_of_the_profit(): void
+    {
+        \Illuminate\Support\Facades\Http::fake();
+        // Before this the app's request form dropped the amount of a partial keep, so it was always refused.
+        [, $member, $payout] = $this->settledGroupCycle();
+        $profit = (float) $payout->profit_share_amount;
+        $account = app(InvestorPortalAccountService::class)->ensureAccount($member->investor);
+        $account->forceFill(['status' => InvestorPortalAccount::STATUS_ACTIVE, 'password' => 'a-strong-password-1'])->save();
+        $headers = ['Authorization' => 'Bearer '.\App\Models\MobileAppToken::issue($account->fresh(), 'test phone')[1], 'Accept' => 'application/json'];
+        $choice = $this->company->id.':'.$payout->id;
+
+        $this->postJson('/api/v1/app/investor/requests', ['type' => InvestorRequest::TYPE_REINVEST, 'settlement_payout_id' => $choice, 'election' => 'partial_keep'], $headers)
+            ->assertStatus(422);
+
+        $kept = round($profit / 4, 2);
+        $this->postJson('/api/v1/app/investor/requests', ['type' => InvestorRequest::TYPE_REINVEST, 'settlement_payout_id' => $choice, 'election' => 'partial_keep', 'amount' => $kept], $headers)
+            ->assertOk();
+
+        $request = InvestorRequest::query()->where('settlement_payout_id', $payout->id)->firstOrFail();
+        $this->assertEqualsWithDelta($kept, (float) $request->amount, 0.001);
+        $this->assertSame('partial_keep', $request->payload['election'] ?? null);
+    }
+
     public function test_a_voided_settlement_can_be_brought_back_with_the_same_profit(): void
     {
         [$group, , $payout] = $this->settledGroupCycle();

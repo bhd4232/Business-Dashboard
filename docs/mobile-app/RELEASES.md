@@ -29,7 +29,7 @@ Only a change in `ims-app/` needs a release. Server / ERP changes reach every ap
 | Version = latest release in the releases repository + 1 (at least 2) | same |
 | APK handed over as a tag `apk-<run>` (a one-file commit) with a write deploy key for that repository only | secret `IMS_RELEASES_DEPLOY_KEY` |
 | Tag turned into the GitHub Release `<version>` with the APK; the transport tag is deleted | `bhd4232/zamzam-one-releases` → `.github/workflows/publish.yml` |
-| App on the phone: on every start of a release build, `releases/latest` → newer than installed → DownloadManager → Android's install screen | `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt` |
+| App on the phone (release builds): on start and on every return to the app (at most every 30 minutes), `releases/latest` → newer than installed → the app's window "A new version is ready" (owner 2026-12-17) → *Update* → DownloadManager with the percent in the window → Android's install screen (first time: the window explains Android's "install apps" permission) | `ims-app/app/src/main/java/com/zamzamint/ims/Updater.kt`, `shared/.../data/AppUpdate.kt`, `shared/.../ui/components/AppUpdateDialog.kt` |
 
 A **test run** (workflow "test" ticked, or a tag `ims-release-test/<anything>`, any branch) makes a pre-release `test-<run>`.
 `releases/latest` never returns a pre-release, so phones never see it. Delete test pre-releases afterwards.
@@ -51,6 +51,13 @@ The local way still works on the owner's PC: `cd ims-app; .\release.ps1` (reads 
 
 ## Things to know
 
+- To look at the update window without a real release: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_update true` (web: `?agent=update`). It shows "version 99" and walks through every step; nothing is downloaded.
+- **Every release must keep the tag = the plain version number and the one file `app-release.apk`** (as `publish.yml` makes them).
+  The app reads `api.github.com/repos/<repo>/releases/latest`; when GitHub's API does not answer (its free limit is 60 an hour per
+  internet address, shared by every phone on one mobile or office network), the app from release 5 on reads the address
+  `github.com/<repo>/releases/latest` redirects to (`…/releases/tag/<n>`) and downloads `…/releases/download/<n>/app-release.apk`.
+  After a failed look it tries again 2 minutes later (not 30). Release 4 has only the API way and retries on the next start or after 30 minutes.
+- Phones on release 3 have the old updater (silent download, then the install screen); from the release after the window was added, every update asks first.
 - Debug builds never check for updates. A debug-signed app cannot be updated by a release APK: uninstall it first.
 - `ims-app.yml` (CI) also builds an unsigned release APK on every app change, so a release-only failure shows at once
   (on 2026-12-16 `main` could not make a release at all: lint `InvalidFragmentVersionForActivityResult`, fixed with a

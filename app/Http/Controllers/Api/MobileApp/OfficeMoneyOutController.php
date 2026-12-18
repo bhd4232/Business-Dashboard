@@ -9,14 +9,17 @@ use App\Models\CapitalReturn;
 use App\Models\Company;
 use App\Models\FundSource;
 use App\Models\Investment;
+use App\Models\InvestorCycleElection;
 use App\Models\InvestorGroupMember;
 use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\ProjectSettlement;
 use App\Models\SettlementPayout;
 use App\Models\User;
+use App\Services\Investment\CycleElectionService;
 use App\Services\Investment\PayoutBatchService;
 use App\Services\Investment\PayoutCompletionService;
+use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
 use App\Support\Lang;
 use Carbon\CarbonImmutable;
@@ -72,8 +75,10 @@ class OfficeMoneyOutController extends OfficeRecordsController
                 ->withCount(['payouts as pending_payouts' => fn ($query) => $query->where('payment_status', 'pending')])
                 ->findOrFail($id);
             $maySettle = $this->user($request)->hasPermission('investments.settle');
-            $payouts = $settlement->payouts()->with('investor')->orderBy('id')->get();
+            $payouts = $settlement->payouts()->with(['investor', 'cycleElection'])->orderBy('id')->get();
             $completion = app(PayoutCompletionService::class);
+            // Profit can be kept only in a running group (CycleElectionService::recordKeep()).
+            $groupRunning = (bool) $settlement->project?->group?->isRunning();
 
             return response()->json([
                 'ok' => true,
@@ -84,8 +89,11 @@ class OfficeMoneyOutController extends OfficeRecordsController
                 'channel_partner_amount' => $this->decimal($settlement->channel_partner_amount),
                 'loss_reason' => $settlement->loss_reason,
                 'can_confirm' => $maySettle && $settlement->status === 'draft',
-                'payouts' => $payouts->map(function (SettlementPayout $payout) use ($settlement, $maySettle, $completion): array {
+                // "Change the account" (owner 2026-12-15): the account form again, until someone is paid.
+                'can_change_account' => $maySettle && $settlement->project !== null && app(ProjectProfitShareService::class)->canCalculate($settlement->project),
+                'payouts' => $payouts->map(function (SettlementPayout $payout) use ($settlement, $maySettle, $completion, $groupRunning): array {
                     $batch = $payout->payment_status === 'pending' ? $completion->liveBatchItem($payout)?->batch : null;
+                    $election = $payout->cycleElection;
 
                     return [
                         'id' => (int) $payout->getKey(),
@@ -99,6 +107,14 @@ class OfficeMoneyOutController extends OfficeRecordsController
                         'in_batch' => $batch?->label(),
                         // The web's "Mark as Paid": a pending payout of a confirmed settlement, not held by a batch.
                         'can_mark_paid' => $maySettle && $settlement->status === 'confirmed' && $payout->payment_status === 'pending' && $batch === null,
+                        // The investor's choice for this payout (owner 2026-12-15: profit can stay in the group).
+                        'election' => $election?->election,
+                        'election_label' => $election ? (Lang::map(InvestorCycleElection::ELECTIONS)[$election->election] ?? (string) $election->election) : null,
+                        'kept_in_group' => $this->decimal($payout->keptInGroup()),
+                        'payable' => $this->decimal($payout->payableAmount()),
+                        // The web's "Record Election" with a keep choice: a pending payout with a profit, no choice yet, not in a batch.
+                        'can_keep' => $maySettle && $groupRunning && $election === null && $payout->payment_status === 'pending'
+                            && $batch === null && (float) $payout->profit_share_amount > 0,
                     ];
                 })->all(),
             ]);
@@ -110,7 +126,34 @@ class OfficeMoneyOutController extends OfficeRecordsController
         return $this->inCompany($request, $company, 'investments.settle', function () use ($request, $id): JsonResponse {
             $settlement = ProjectSettlement::query()->findOrFail($id);
 
-            return $this->decide(fn () => app(SettlementService::class)->confirmSettlement($settlement, (int) $this->user($request)->getKey()), __('Settlement confirmed'));
+            // "Show to the investors" (owner 2026-12-15): the draft account is published.
+            return $this->decide(fn () => app(SettlementService::class)->confirmSettlement($settlement, (int) $this->user($request)->getKey()), __('The investors can see their profit now'));
+        });
+    }
+
+    /**
+     * "Keep the profit in the group" on one payout (owner 2026-12-15, the web's Record Election
+     * with Keep Profit in the Group): all of the profit, or the amount typed, stays in the
+     * investor's running group and joins their capital; the rest is paid as usual.
+     */
+    public function payoutKeep(Request $request, int $company, int $id, int $payout): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'investments.settle', function () use ($request, $id, $payout): JsonResponse {
+            $record = SettlementPayout::query()->where('settlement_id', $id)->findOrFail($payout);
+            $full = $request->boolean('full');
+            $amount = $request->input('amount');
+
+            if (! $full && (! is_numeric($amount) || (float) $amount <= 0)) {
+                return $this->refusedWith(__('Enter the amount to keep in the group.'));
+            }
+
+            return $this->decide(fn () => app(CycleElectionService::class)->recordElection(
+                $record,
+                $full ? 'keep' : 'partial_keep',
+                $full ? null : round((float) $amount, 2),
+                null,
+                (int) $this->user($request)->getKey(),
+            ), __('The profit stays in the group'));
         });
     }
 

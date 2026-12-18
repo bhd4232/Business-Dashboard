@@ -68,6 +68,11 @@ import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.ui.components.BentoCard
 import com.zamzamint.ims.ui.components.BentoStat
 import com.zamzamint.ims.ui.components.BentoSummary
+import com.zamzamint.ims.ui.components.CeoLine
+import com.zamzamint.ims.ui.components.DetailAction
+import com.zamzamint.ims.ui.components.DetailActionTone
+import com.zamzamint.ims.ui.components.DetailRow
+import com.zamzamint.ims.ui.components.DetailTable
 import com.zamzamint.ims.ui.components.GlassIconButton
 import com.zamzamint.ims.ui.components.LimeActionButton
 import com.zamzamint.ims.ui.components.Pastel
@@ -217,6 +222,8 @@ fun InvestorFullScreen(
     onEditNominees: (InvestorDetail) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** Owner 2026-12-17: put this investor in a group or project with the money. */
+    onPlace: (InvestorDetail) -> Unit = {},
 ) {
     val open = rememberDocumentOpener(download)
     var papersOf by remember { mutableStateOf<InvestorDetail?>(null) }
@@ -239,31 +246,73 @@ fun InvestorFullScreen(
                             onClick = if (d.canManage) { { papersOf = d } } else null,
                         ),
                     ),
+                    // The three small figures sit inside the lime card, smaller (owner 2026-12-17); taps work as before.
+                    statsInside = true,
                 )
 
-                SoftSection(stringResource(R.string.investor_section_details))
-                BentoCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) }
-                        d.phone?.let {
-                            Line(stringResource(R.string.investor_field_phone), it)
-                            // Call / WhatsApp the investor in one tap (CEO-026).
-                            com.zamzamint.ims.ui.components.PhoneActions(it)
-                        }
-                        d.email?.let { Line(stringResource(R.string.investor_field_email), it) }
-                        d.investorId?.let { Line(stringResource(R.string.investor_field_id), it) }
-                        if (d.isCompany) Line(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company))
-                        d.tradeLicenceNumber?.let { Line(stringResource(R.string.investor_trade_licence), it) }
-                        d.tinNumber?.let { Line(stringResource(R.string.investor_tin), it) }
-                        d.representativeName?.let { rep -> Line(stringResource(R.string.investor_rep_title), listOfNotNull(rep, d.representativeDesignation).joinToString(" · ")) }
-                        d.representativePhone?.let { Line(stringResource(R.string.investor_rep_phone), it) }
-                        d.guardianName?.let { Line(stringResource(R.string.investor_field_guardian), it) }
-                        d.dateOfBirth?.let { Line(stringResource(R.string.kyc_date_of_birth), it) }
-                        d.address?.let { Line(stringResource(R.string.investor_field_address), it) }
-                        if (d.payoutAccounts.isEmpty()) Line(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString())
-                        if (d.company.isNotBlank()) Line(stringResource(R.string.company_label), d.company)
-                    }
+                // Joined through an invite made for a group or project, and not in it yet (owner 2026-12-17).
+                if (d.canManage) d.invitedFor?.let { f ->
+                    SoftListRow(
+                        CeoIcons.Groups, Pastel.Lime, stringResource(R.string.place_invited_for, f.label),
+                        subtitle = stringResource(R.string.place_invited_add), subtitleLines = 3,
+                        onClick = { onPlace(d) },
+                    )
                 }
+
+                SoftSection(stringResource(R.string.investor_section_details))
+                // Laid out like a neat office spreadsheet, with Call / SMS / WhatsApp by the phone and the
+                // investor's own WhatsApp number in a row of its own (owner 2026-12-17).
+                val whatsApp = d.whatsappNumber?.takeIf { com.zamzamint.ims.ui.components.dialable(it) != null }
+                val whatsAppLink = com.zamzamint.ims.ui.components.whatsAppLink(whatsApp ?: d.phone)
+                val lCall = stringResource(R.string.call)
+                val lSms = stringResource(R.string.email_tab_sms)
+                val lWhatsApp = stringResource(R.string.whatsapp)
+                DetailTable(
+                    buildList {
+                        add(DetailRow(stringResource(R.string.status), content = { Pills { moneyStatusPill(d.status); kycPill(d.kycStatus) } }))
+                        val phone = com.zamzamint.ims.ui.components.dialable(d.phone)
+                        add(
+                            DetailRow(
+                                stringResource(R.string.investor_field_phone), d.phone, oneLine = true,
+                                actions = if (phone == null) null else ({
+                                    DetailAction(CeoIcons.Call, lCall, DetailActionTone.CallBg, DetailActionTone.CallFg) { dialNumber(phone) }
+                                    DetailAction(CeoIcons.Sms, lSms, DetailActionTone.SmsBg, DetailActionTone.SmsFg) { openUrl("sms:$phone") }
+                                    whatsAppLink?.let { link -> DetailAction(CeoLine.WhatsApp, lWhatsApp, DetailActionTone.WhatsAppBg, DetailActionTone.WhatsAppFg) { openUrl(link) } }
+                                }),
+                            ),
+                        )
+                        val ownLink = com.zamzamint.ims.ui.components.whatsAppLink(whatsApp)
+                        add(
+                            DetailRow(
+                                stringResource(R.string.investor_field_whatsapp), whatsApp, oneLine = true,
+                                onClick = ownLink?.let { link -> { openUrl(link) } },
+                                actions = ownLink?.let { link -> { DetailAction(CeoLine.WhatsApp, lWhatsApp, DetailActionTone.WhatsAppBg, DetailActionTone.WhatsAppFg) { openUrl(link) } } },
+                            ),
+                        )
+                        d.email?.let { mail -> add(DetailRow(stringResource(R.string.investor_field_email), mail, onClick = { openUrl("mailto:$mail") })) }
+                        d.investorId?.let { add(DetailRow(stringResource(R.string.investor_field_id), it)) }
+                        if (d.isCompany) add(DetailRow(stringResource(R.string.investor_type_label), stringResource(R.string.investor_type_company)))
+                        d.tradeLicenceNumber?.let { add(DetailRow(stringResource(R.string.investor_trade_licence), it)) }
+                        d.tinNumber?.let { add(DetailRow(stringResource(R.string.investor_tin), it)) }
+                        d.representativeName?.let { rep -> add(DetailRow(stringResource(R.string.investor_rep_title), listOfNotNull(rep, d.representativeDesignation).joinToString(" · "))) }
+                        d.representativePhone?.let { rep ->
+                            val repPhone = com.zamzamint.ims.ui.components.dialable(rep)
+                            add(
+                                DetailRow(
+                                    stringResource(R.string.investor_rep_phone), rep, oneLine = true,
+                                    actions = if (repPhone == null) null else ({
+                                        DetailAction(CeoIcons.Call, lCall, DetailActionTone.CallBg, DetailActionTone.CallFg) { dialNumber(repPhone) }
+                                    }),
+                                ),
+                            )
+                        }
+                        d.guardianName?.let { add(DetailRow(stringResource(R.string.investor_field_guardian), it)) }
+                        d.dateOfBirth?.let { add(DetailRow(stringResource(R.string.kyc_date_of_birth), it)) }
+                        d.address?.let { add(DetailRow(stringResource(R.string.investor_field_address), it)) }
+                        if (d.payoutAccounts.isEmpty()) add(DetailRow(stringResource(R.string.investor_bank_accounts), d.bankAccounts.toString()))
+                        if (d.company.isNotBlank()) add(DetailRow(stringResource(R.string.company_label), d.company))
+                    },
+                )
 
                 // The payout accounts themselves, number masked to the last 4 digits (CEO-023).
                 if (d.payoutAccounts.isNotEmpty()) {
@@ -330,6 +379,9 @@ fun InvestorFullScreen(
                 }
 
                 SoftSection(stringResource(R.string.investments_title))
+                if (d.canManage) {
+                    SoftListRow(CeoIcons.Add, Pastel.Mint, stringResource(R.string.place_add), onClick = { onPlace(d) })
+                }
                 if (d.investments.isEmpty()) Muted(stringResource(R.string.empty_list))
                 d.investments.forEach { inv ->
                     BentoCard(Modifier.fillMaxWidth()) {
@@ -476,8 +528,13 @@ fun ProjectFullScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenGroup: ((companyId: Long, groupId: Long) -> Unit)? = null,
+    /** Moves a project made by mistake or for testing to Trash (owner 2026-12-17); null = not offered. */
+    onTrash: (suspend (ProjectDetail, String) -> String?)? = null,
 ) {
     val open = rememberDocumentOpener(download)
+    val actions = rememberActions()
+    var trashing by remember { mutableStateOf<ProjectDetail?>(null) }
+    val runTrash = runner(actions) { trashing = null; onBack() }
     PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { p ->
             Column(
@@ -518,7 +575,7 @@ fun ProjectFullScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { projectPill(p.status) }
                         // The group already has its own row above when it can be opened (CEO-024: shown twice).
-                        if (p.groupId == null || onOpenGroup == null) p.group?.let { Line(stringResource(R.string.project_group), it) }
+                        if (p.groupId == null || onOpenGroup == null) Line(stringResource(R.string.project_group), p.group ?: stringResource(R.string.project_no_group_short))
                         dates(p.startDate, p.endDate).takeIf { it.isNotBlank() }?.let { Line(stringResource(R.string.project_dates), it) }
                         if (p.company.isNotBlank()) Line(stringResource(R.string.company_label), p.company)
                     }
@@ -546,11 +603,39 @@ fun ProjectFullScreen(
                     SoftSection(stringResource(R.string.tile_documents))
                     p.documents.forEach { doc -> DocumentLine(doc, open) }
                 }
+                if (p.canTrash && onTrash != null) {
+                    SoftListRow(
+                        CeoIcons.DeleteOutline, Pastel.Rose, stringResource(R.string.project_trash),
+                        subtitle = stringResource(R.string.project_trash_note), onClick = { trashing = p },
+                    )
+                }
                 Spacer(Modifier.height(pageBottom()))
             }
         }
     }
     open.ErrorDialog()
+    trashing?.let { p ->
+        var typed by remember(p.id) { mutableStateOf("") }
+        AlertDialog(
+            tone = com.zamzamint.ims.ui.components.DialogTone.Danger,
+            onDismissRequest = { if (!actions.busy) trashing = null },
+            title = { Text(stringResource(R.string.project_trash)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.project_trash_type))
+                    Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                    OutlinedTextField(typed, { typed = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(danger = true, onClick = { onTrash?.let { t -> runTrash { t(p, typed.trim()) } } }, enabled = !actions.busy && typed.trim() == p.name.trim()) {
+                    Text(stringResource(R.string.project_trash))
+                }
+            },
+            dismissButton = { TextButton(onClick = { trashing = null }, enabled = !actions.busy) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    ActionErrorDialog(actions)
 }
 
 // ================================================================ Profit distribution

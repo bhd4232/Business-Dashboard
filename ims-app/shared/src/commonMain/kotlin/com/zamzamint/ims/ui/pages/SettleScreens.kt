@@ -107,6 +107,8 @@ fun FinishedProjectsScreen(
     load: suspend () -> FinishedProjects,
     /** Opens the confirm page (the report with live figures) of this project (owner 2026-12-13). */
     onShare: (FinishedProjectRow) -> Unit,
+    /** Opens the two-step account form of this project (owner 2026-12-15). */
+    onAccount: (FinishedProjectRow) -> Unit = onShare,
     settleMany: suspend (List<FinishedProjectRow>, Boolean) -> String?,
     onOpenReport: (FinishedProjectRow) -> Unit,
     onOpenSettlement: (Long, Long) -> Unit,
@@ -152,6 +154,7 @@ fun FinishedProjectsScreen(
                     onPick = { on -> if (on) picked.add(r.id) else picked.remove(r.id) },
                     onReport = { onOpenReport(r) },
                     onShare = { onShare(r) },
+                    onAccount = { onAccount(r) },
                 )
             }
         }
@@ -187,6 +190,7 @@ private fun FinishedCard(
     onPick: (Boolean) -> Unit,
     onReport: () -> Unit,
     onShare: () -> Unit,
+    onAccount: () -> Unit,
 ) {
     BentoCard(Modifier.fillMaxWidth(), onClick = onReport) {
         Row(verticalAlignment = Alignment.Top) {
@@ -223,7 +227,9 @@ private fun FinishedCard(
                     Text(stringResource(if (r.hasReport) R.string.settle_edit_report else R.string.settle_write_report), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
                 }
             }
-            if (r.canShare) InkButton(stringResource(R.string.settle_share), onClick = onShare, enabled = !busy, compact = true)
+            // The account form (owner 2026-12-15) replaces "Share profit"; an older server still offers Share.
+            if (r.canAccount) InkButton(stringResource(R.string.acct_make), onClick = onAccount, enabled = !busy, compact = true)
+            else if (r.canShare) InkButton(stringResource(R.string.settle_share), onClick = onShare, enabled = !busy, compact = true)
         }
     }
 }
@@ -286,6 +292,8 @@ fun ProfitReportScreen(
     save: suspend (ProfitReportInput) -> String?,
     /** Opens the confirm page, where the saved report can still be corrected before sharing (owner 2026-12-13). */
     onShare: () -> Unit,
+    /** Opens the two-step account form (owner 2026-12-15). */
+    onAccount: () -> Unit = onShare,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -295,7 +303,7 @@ fun ProfitReportScreen(
 
     PageFrame(stringResource(R.string.pshare_title), session, onBack, art = "ill_profit_coins", info = stringResource(R.string.pshare_info)) {
         Loadable(load, onSignedOut, reloadKey = reload) { d ->
-            ReportBody(d, actions.busy, preview, onSave = { input -> run { save(input) } }, onShare = onShare)
+            ReportBody(d, actions.busy, preview, onSave = { input -> run { save(input) } }, onShare = if (d.canAccount) onAccount else onShare)
         }
     }
     ActionErrorDialog(actions)
@@ -309,6 +317,9 @@ private fun ReportBody(
     onSave: (ProfitReportInput) -> Unit,
     onShare: () -> Unit,
 ) {
+    // The account form (owner 2026-12-15) takes the place of "Share profit" when the server offers it.
+    val canGoOn = d.canAccount || d.canShare
+    val goOnLabel = stringResource(if (d.canAccount) R.string.acct_make else R.string.settle_share)
     val purchase = remember(d) { mutableStateListOf<EditLine>().apply { addAll(d.report?.purchaseItems?.toEdit().orEmpty().ifEmpty { listOf(EditLine("", "")) }) } }
     val local = remember(d) { mutableStateListOf<EditLine>().apply { addAll(d.report?.localItems?.toEdit().orEmpty()) } }
     var machine by remember(d) { mutableStateOf(d.report?.machineName.orEmpty()) }
@@ -363,16 +374,20 @@ private fun ReportBody(
             LinesEditor(stringResource(R.string.pshare_local), stringResource(R.string.pshare_local_note), local, busy)
             Buttons {
                 InkButton(stringResource(R.string.pshare_save), onClick = { onSave(input()) }, enabled = !busy && sellingOk)
-                if (d.canShare && !changed) {
-                    TextButton(onClick = onShare, enabled = !busy) { Text(stringResource(R.string.settle_share), color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
+                if (canGoOn && !changed) {
+                    TextButton(onClick = onShare, enabled = !busy) { Text(goOnLabel, color = Ims.Ink, style = MaterialTheme.typography.labelLarge) }
                 }
             }
-            if (d.canShare && changed) Muted(stringResource(R.string.pshare_save_first), maxLines = 3)
+            if (canGoOn && changed) Muted(stringResource(R.string.pshare_save_first), maxLines = 3)
         } else if (d.report != null) {
             ReadOnlyLines(stringResource(R.string.pshare_purchase), d.report.purchaseItems, d.currency)
             ReadOnlyLines(stringResource(R.string.pshare_local), d.report.localItems, d.currency)
         } else {
             NoteBento(stringResource(R.string.pshare_no_permission))
+        }
+        // A made account nobody has been paid from can still be changed (owner 2026-12-15).
+        if (!d.canEdit && d.canAccount) {
+            Buttons { InkButton(stringResource(R.string.acct_change), onClick = onShare, enabled = !busy) }
         }
 
         if (d.lines.isNotEmpty()) {

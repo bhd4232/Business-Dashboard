@@ -122,7 +122,11 @@ fun SettlementsScreen(session: Session, load: suspend () -> List<SettlementRow>,
     }
 }
 
-/** O11 One settlement: the figures, "Confirm" for a draft, and each investor's payout. */
+/**
+ * O11 One settlement (the project's account): the figures, "Show to the investors" for a draft,
+ * "Change the account" until someone is paid (owner 2026-12-15), and each investor's payout with
+ * "Keep in the group" (the web's Keep Profit in the Group).
+ */
 @Composable
 fun SettlementDetailScreen(
     session: Session,
@@ -131,14 +135,17 @@ fun SettlementDetailScreen(
     markPaid: suspend (Long) -> String?,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
-    /** Opens the confirm page of a draft (its project's report with live figures), owner 2026-12-13. */
-    onConfirmWithReport: ((SettlementDetail) -> Unit)? = null,
+    /** Keeps a payout's profit in the group: all of it (null) or the amount typed. */
+    keepProfit: (suspend (Long, String?) -> String?)? = null,
+    /** Opens the project's account form again (owner 2026-12-15). */
+    onChangeAccount: ((SettlementDetail) -> Unit)? = null,
 ) {
     val actions = rememberActions()
     var reload by remember { mutableIntStateOf(0) }
     var confirming by remember { mutableStateOf(false) }
     var paying by remember { mutableStateOf<SettlementPayoutRow?>(null) }
-    val run = runner(actions) { confirming = false; paying = null; reload++ }
+    var keeping by remember { mutableStateOf<SettlementPayoutRow?>(null) }
+    val run = runner(actions) { confirming = false; paying = null; keeping = null; reload++ }
     var currency by remember { mutableStateOf("BDT") }
 
     PageFrame(stringResource(R.string.settlement_title), session, onBack, art = "ill_approvals") {
@@ -164,13 +171,19 @@ fun SettlementDetailScreen(
                             Line(stringResource(R.string.settlement_company_net), Money.full(d.companyNet, d.currency))
                             d.settledAt?.let { Line(stringResource(R.string.settlement_settled_on), day(it)) }
                             d.lossReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.reason_given, it), color = Ims.Red, style = MaterialTheme.typography.bodyMedium) }
-                            if (d.canConfirm) {
-                                Muted(stringResource(R.string.settlement_confirm_note))
+                            // Owner 2026-12-15, as on the web: a draft is shown to the investors with one question;
+                            // the figures are corrected with "Change the account" until someone is paid.
+                            val canChange = onChangeAccount != null && d.canChangeAccount && d.projectId > 0
+                            if (d.canConfirm) Muted(stringResource(R.string.acct_draft_note))
+                            else if (canChange) Muted(stringResource(R.string.acct_change_note))
+                            if (d.canConfirm || canChange) {
                                 Buttons {
-                                    InkButton(stringResource(R.string.confirm), onClick = {
-                                        // A server that names the project opens the confirm page; an older one keeps the plain question.
-                                        if (onConfirmWithReport != null && d.projectId > 0) onConfirmWithReport(d) else confirming = true
-                                    }, enabled = !actions.busy)
+                                    if (d.canConfirm) InkButton(stringResource(R.string.acct_show), onClick = { confirming = true }, enabled = !actions.busy)
+                                    if (canChange) {
+                                        TextButton(onClick = { onChangeAccount?.invoke(d) }, enabled = !actions.busy) {
+                                            Text(stringResource(R.string.acct_change), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -184,16 +197,32 @@ fun SettlementDetailScreen(
                             if (p.status == "paid") StatusPill(stringResource(R.string.payout_paid), PillTone.Lime)
                             else StatusPill(stringResource(R.string.payout_not_paid), PillTone.Amber)
                             p.inBatch?.let { StatusPill(stringResource(R.string.payout_in_batch, it), PillTone.Neutral) }
+                            p.electionLabel?.let { StatusPill(stringResource(R.string.keep_choice, it), PillTone.Neutral) }
                         }
                         Title(p.investor)
-                        Amount(Money.full(p.totalPayout, d.currency))
+                        val kept = (p.keptInGroup.toBigDecimalOrNull()?.signum() ?: 0) > 0
+                        Amount(Money.full(p.payable ?: p.totalPayout, d.currency))
                         Line(stringResource(R.string.payout_invested), Money.full(p.investmentAmount, d.currency))
                         Line(stringResource(R.string.payout_profit_share), Money.full(p.profitShare, d.currency))
                         if ((p.capitalLoss.toBigDecimalOrNull()?.signum() ?: 0) != 0) {
                             Line(stringResource(R.string.payout_capital_loss), Money.full(p.capitalLoss, d.currency))
                         }
+                        if (kept) {
+                            Line(stringResource(R.string.keep_kept), Money.full(p.keptInGroup, d.currency))
+                            Line(stringResource(R.string.keep_payable), Money.full(p.payable ?: p.totalPayout, d.currency))
+                        }
                         p.paidAt?.let { Muted(stringResource(R.string.payout_paid_on, day(it))) }
-                        if (p.canMarkPaid) Buttons { InkButton(stringResource(R.string.payout_mark_paid), onClick = { paying = p }, enabled = !actions.busy) }
+                        val canKeep = keepProfit != null && p.canKeep
+                        if (p.canMarkPaid || canKeep) {
+                            Buttons {
+                                if (p.canMarkPaid) InkButton(stringResource(R.string.payout_mark_paid), onClick = { paying = p }, enabled = !actions.busy)
+                                if (canKeep) {
+                                    TextButton(onClick = { keeping = p }, enabled = !actions.busy) {
+                                        Text(stringResource(R.string.keep_button), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -202,17 +231,59 @@ fun SettlementDetailScreen(
 
     if (confirming) {
         ConfirmDialog(
-            stringResource(R.string.confirm), stringResource(R.string.settlement_confirm_q), stringResource(R.string.confirm),
+            stringResource(R.string.acct_show), stringResource(R.string.acct_show_q), stringResource(R.string.acct_show),
             actions.busy, onDismiss = { confirming = false },
         ) { run { confirm() } }
     }
+    keeping?.let { p ->
+        KeepProfitDialog(p, currency, actions.busy, onDismiss = { keeping = null }) { amount -> run { keepProfit?.invoke(p.id, amount) } }
+    }
     paying?.let { p ->
         ConfirmDialog(
-            stringResource(R.string.payout_mark_paid), stringResource(R.string.payout_mark_paid_q, p.investor, Money.full(p.totalPayout, currency)),
+            stringResource(R.string.payout_mark_paid), stringResource(R.string.payout_mark_paid_q, p.investor, Money.full(p.payable ?: p.totalPayout, currency)),
             stringResource(R.string.payout_mark_paid), actions.busy, onDismiss = { paying = null },
         ) { run { markPaid(p.id) } }
     }
     ActionErrorDialog(actions)
+}
+
+/**
+ * "Keep the profit in the group" (owner 2026-12-15, the web's Record Election with Keep Profit in
+ * the Group): all of the profit, or part of it; the kept profit joins the investor's capital in
+ * the group and the rest is paid as usual. The server checks the amount and the group.
+ */
+@Composable
+private fun KeepProfitDialog(p: SettlementPayoutRow, currency: String, busy: Boolean, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+    var full by remember { mutableStateOf(true) }
+    var amount by remember { mutableStateOf("") }
+    val profit = p.profitShare.toBigDecimalOrNull()
+    val typed = amount.trim().toBigDecimalOrNull()
+    val amountOk = typed != null && typed.signum() > 0 && (profit == null || typed <= profit)
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.keep_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(p.investor, style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+                Muted(stringResource(R.string.keep_info, p.investor, Money.full(p.profitShare, currency)), maxLines = 6)
+                Choose(stringResource(R.string.keep_full), full) { full = true }
+                Choose(stringResource(R.string.keep_partial), !full) { full = false }
+                if (!full) {
+                    OutlinedTextField(
+                        value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                        label = { Text(stringResource(R.string.keep_amount)) }, prefix = { Text("৳") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (amount.isNotBlank() && !amountOk) Text(stringResource(R.string.keep_amount_wrong), color = Ims.Red, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(if (full) null else amount.trim()) }, enabled = !busy && (full || amountOk)) { Text(stringResource(R.string.keep_button)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+        containerColor = Ims.Surface,
+    )
 }
 
 // ================================================================ O12 Capital returns
@@ -355,11 +426,7 @@ private fun PayBackDialog(
                     label = { Text(stringResource(R.string.capital_amount, due.currency)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
-                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
+                com.zamzamint.ims.ui.components.PickDateField(date, { date = it }, label = stringResource(R.string.capital_paid_on), max = LocalDate.now())
                 Text(stringResource(R.string.capital_account), style = MaterialTheme.typography.titleSmall, color = Ims.Ink)
                 if (accounts.isEmpty()) Text(stringResource(R.string.capital_no_account), color = Ims.Red, style = MaterialTheme.typography.bodyMedium)
                 accounts.forEach { a -> Choose(a.name, account == a.id) { account = a.id } }
@@ -527,11 +594,7 @@ private fun CompleteDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: (Str
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = reference, onValueChange = { if (it.length <= 255) reference = it }, label = { Text(stringResource(R.string.batch_bank_reference)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    value = date, onValueChange = { date = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
-                    label = { Text(stringResource(R.string.capital_paid_on)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
+                com.zamzamint.ims.ui.components.PickDateField(date, { date = it }, label = stringResource(R.string.capital_paid_on), max = LocalDate.now())
                 Muted(stringResource(R.string.batch_record_note))
             }
         },

@@ -241,7 +241,9 @@ fun NewRequestScreen(
             val isWithdrawal = type == "withdrawal" || type == "emergency_withdrawal"
             val isReinvest = type == "reinvest"
             val needsNext = isReinvest && (election == "reinvest" || election == "partial_reinvest")
-            val needsAmount = isTopUp || (isReinvest && election == "partial_reinvest")
+            // Keeping part of the profit in the group also asks how much (owner 2026-12-15).
+            val needsAmount = isTopUp || (isReinvest && (election == "partial_reinvest" || election == "partial_keep"))
+            val keeps = isReinvest && (election == "keep" || election == "partial_keep")
             // Reinvested money stays in the payout's own company (same rule as the web form).
             val payoutCompany = payout.substringBefore(':', "")
             val nextChoices = opts.targets.filter { it.key.substringBefore(':') == payoutCompany }
@@ -290,6 +292,7 @@ fun NewRequestScreen(
                     FormSection(stringResource(R.string.request_your_choice)) { ChipPick(opts.elections, election) { election = it } }
                     if (needsNext) FormSection(stringResource(R.string.request_reinvest_into)) { PickList(nextChoices, nextTarget) { nextTarget = it } }
                     if (needsAmount) FormSection(stringResource(R.string.request_amount)) { MoneyField(amount) { amount = it } }
+                    if (keeps) NoteBento(stringResource(R.string.request_keep_note))
                 }
                 FormSection(stringResource(if (type == "support") R.string.request_your_question else R.string.my_request_note)) {
                     PlainField(message, { message = it.take(2000) }, minLines = 3)

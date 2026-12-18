@@ -26,6 +26,7 @@
                 <div><dt>{{ __('Date of birth') }}</dt><dd>{{ $investor->date_of_birth?->format('d M Y') ?: '—' }}</dd></div>
             @endif
             <div><dt>{{ __('Phone') }}</dt><dd>{{ $investor->phone ?: '—' }}</dd></div>
+            <div><dt>{{ __('WhatsApp number') }}</dt><dd>{{ $investor->whatsapp_number ?: '—' }}</dd></div>
             <div><dt>{{ __('Email') }}</dt><dd>{{ $investor->email ?: '—' }}</dd></div>
             @unless ($isCompany)
                 <div><dt>{{ __('NID / Passport') }}</dt><dd>{{ InvestorIdentity::normalize($investor->nid_number) ?? '—' }}</dd></div>

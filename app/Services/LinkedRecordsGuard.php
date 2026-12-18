@@ -83,12 +83,15 @@ class LinkedRecordsGuard
 
     /**
      * Foreign keys to a guarded table that are the record's own papers, not links to other modules
-     * (the test that compares LINKS with the real foreign keys skips them).
+     * (the test that compares LINKS with the real foreign keys skips them). An invite only names the
+     * project a person is invited to (owner 2026-12-17): no money hangs on it, so it never stops a
+     * project going to Trash, and deleting the project for good empties it (null on delete).
      *
      * @var array<class-string<Model>, list<string>>
      */
     public const NOT_LINKS = [
         Investment::class => ['investment_witnesses.investment_id', 'investor_security_instruments.investment_id'],
+        InvestmentProject::class => ['investor_invites.project_id'],
     ];
 
     /**

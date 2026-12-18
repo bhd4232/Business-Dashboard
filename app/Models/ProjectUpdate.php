@@ -6,15 +6,17 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * News about a project for its investors (IMS-V2/PRD.md FR-30): text, up to
  * twelve photos, a video link. Investors see it only once "Show to
- * investors" is ticked.
+ * investors" is ticked. A deleted update goes to Trash first (owner 2026-12-17);
+ * investors never see one in Trash.
  */
 class ProjectUpdate extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const MAX_PHOTOS = 12;
 

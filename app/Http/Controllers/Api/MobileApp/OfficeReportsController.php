@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\MobileAppStaffAccess;
 use App\Services\ReportService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,12 +40,13 @@ class OfficeReportsController extends Controller
 
         $period = (string) $request->query('period', 'today');
         $today = now();
-        [$from, $to] = match ($period) {
+        $range = $period === 'range' ? $this->calendarRange($request) : null;
+        [$from, $to] = $range ?? match ($period) {
             'week' => [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()],
             'month' => [$today->copy()->startOfMonth(), $today->copy()->endOfDay()],
             default => [$today->copy()->startOfDay(), $today->copy()->endOfDay()],
         };
-        $period = in_array($period, ['today', 'week', 'month'], true) ? $period : 'today';
+        $period = $range !== null ? 'range' : (in_array($period, ['today', 'week', 'month'], true) ? $period : 'today');
 
         $companies = [];
 
@@ -102,5 +104,29 @@ class OfficeReportsController extends Controller
     protected function decimal(float|int|string $value): string
     {
         return number_format((float) $value, 2, '.', '');
+    }
+
+    /**
+     * Days picked on the app's calendar (owner 2026-12-17): `from` and `to` as Y-m-d, `to` not before
+     * `from`, nothing after today, at most 366 days. Anything else falls back to today.
+     *
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    protected function calendarRange(Request $request): ?array
+    {
+        try {
+            $from = Carbon::createFromFormat('!Y-m-d', (string) $request->query('from'));
+            $to = Carbon::createFromFormat('!Y-m-d', (string) $request->query('to'));
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if (! $from || ! $to || $to->lt($from) || $from->gt(now()->endOfDay()) || $from->diffInDays($to) > 366) {
+            return null;
+        }
+
+        $to = $to->gt(now()) ? now() : $to;
+
+        return [$from->copy()->startOfDay(), $to->copy()->endOfDay()];
     }
 }

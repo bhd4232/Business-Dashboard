@@ -51,6 +51,7 @@ use App\Models\Product;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectReport;
+use App\Models\ProjectUpdate;
 use App\Models\ProjectSettlement;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -469,12 +470,13 @@ class AppServiceProvider extends ServiceProvider
                 return $user->canDeleteContentRecords();
             }
 
-            // Milestones and project reports are not in MODEL_MODULES (reports belong to the IMS Office
-            // staff, not to the investments module): only deleting them, and their Trash, is decided here.
-            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class], true)
+            // Milestones, project reports and project updates are not in MODEL_MODULES (reports and updates belong
+            // to the IMS Office staff, not to the investments module): only deleting them, and their Trash, is decided here.
+            // Project updates: whoever writes them (ims.updates.manage) deletes them (owner 2026-12-17).
+            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class, ProjectUpdate::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->isSuperAdmin()
-                    || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
+                    || $user->hasPermission($modelClass === ProjectMilestone::class ? 'investments.manage' : 'ims.updates.manage');
             }
 
             // Blog comments and newsletter subscribers sit with the website content (Site → Website content): whoever

@@ -4,6 +4,9 @@ import com.zamzamint.ims.platform.*
 
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
@@ -79,6 +82,7 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import com.zamzamint.ims.ui.pages.WebCommentsScreen
 import com.zamzamint.ims.ui.pages.WebContentEditScreen
 import com.zamzamint.ims.ui.pages.WebContentListScreen
@@ -165,6 +169,7 @@ import com.zamzamint.ims.ui.pages.FinishedProjectsScreen
 import com.zamzamint.ims.ui.pages.ProfitReportScreen
 import com.zamzamint.ims.ui.pages.SettlementDetailScreen
 import com.zamzamint.ims.ui.pages.SettleConfirmScreen
+import com.zamzamint.ims.ui.pages.AccountFormScreen
 import com.zamzamint.ims.ui.pages.ConfirmMode
 import com.zamzamint.ims.ui.pages.CapitalReturnsScreen
 import com.zamzamint.ims.ui.pages.BatchesScreen
@@ -243,6 +248,7 @@ import com.zamzamint.ims.ui.theme.FinTheme
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.zamzamint.ims.ui.pages.DocumentsScreen
+import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import kotlinx.coroutines.launch
 import androidx.savedstate.read
 import com.zamzamint.ims.Res as R
@@ -310,6 +316,7 @@ private object Routes {
     const val Settle = "settle"
     const val SettleReport = "settle/{company}/{id}"
     const val SettleConfirm = "settle/{company}/{id}/confirm"
+    const val SettleAccount = "settle/{company}/{id}/account"
     const val SettleDraftConfirm = "settlements/{company}/{id}/confirm/{project}"
     const val Capital = "capital-returns"
     const val Batches = "payout-batches"
@@ -351,6 +358,7 @@ private object Routes {
     const val WebSheetOne = "web/sheets/{company}/{id}"
     const val AddInvestor = "investors/add"
     const val InvestorNominees = "investors/{company}/{id}/nominees"
+    const val InvestorPlace = "investors/{company}/{id}/place"
     const val AddProject = "projects/add"
     const val ProfitHub = "profit-distribution"
     const val Groups = "groups"
@@ -706,10 +714,12 @@ fun ImsApp() {
             initialState.destination.route in barRoutes && targetState.destination.route in barRoutes
         NavHost(
             nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner),
-            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
-            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
-            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(220)) },
-            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(160)) },
+            // Page to page (owner 2026-12-17): the new page slides in a little from the right while it fades in,
+            // the old one drifts left and fades; Back plays it the other way. Short, so it never feels slow.
+            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
+            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
+            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
+            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
         ) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {
@@ -720,7 +730,7 @@ fun ImsApp() {
                         nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true } }
                     }
                 }
-                ImsBackground { CircularProgressIndicator(color = Ims.Ink, modifier = Modifier.align(Alignment.Center)) }
+                ImsBackground { com.zamzamint.ims.ui.components.ImsLoader(Modifier.align(Alignment.Center)) }
             }
             composable(Routes.Login) {
                 LoginScreen(
@@ -1111,6 +1121,7 @@ fun ImsApp() {
                     s,
                     load = { repo.finishedProjects(s) },
                     onShare = { r -> nav.navigate("settle/${r.companyId}/${r.id}/confirm") },
+                    onAccount = { r -> nav.navigate("settle/${r.companyId}/${r.id}/account") },
                     // One call per company: the web settles one company's projects at a time.
                     settleMany = { rows, confirm ->
                         rows.groupBy { it.companyId }.map { (company, list) -> repo.settleMany(s, company, list.map { it.id }, confirm) }
@@ -1132,6 +1143,31 @@ fun ImsApp() {
                     preview = { input -> repo.previewProfitReport(s, company, id, input) },
                     save = { input -> repo.saveProfitReport(s, company, id, input) },
                     onShare = { nav.navigate("settle/$company/$id/confirm") },
+                    onAccount = { nav.navigate("settle/$company/$id/account") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // The account form (owner 2026-12-15): gross, then net; saved as a draft, changed until someone is paid.
+            composable(Routes.SettleAccount, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                AccountFormScreen(
+                    s,
+                    load = { repo.profitReport(s, company, id) },
+                    preview = { input -> repo.previewProfitReportFull(s, company, id, input) },
+                    submit = { input, day -> repo.saveAccount(s, company, id, input, day) },
+                    onDone = { settlement ->
+                        if (settlement == null) {
+                            nav.popBackStack()
+                        } else {
+                            // Changing an account replaces its settlement: the old settlement page goes too.
+                            val fromSettlement = nav.previousBackStackEntry?.destination?.route == Routes.SettlementOne
+                            nav.navigate("settlements/$company/$settlement") {
+                                popUpTo(if (fromSettlement) Routes.SettlementOne else Routes.SettleAccount) { inclusive = true }
+                            }
+                        }
+                    },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -1183,9 +1219,10 @@ fun ImsApp() {
                     load = { repo.settlement(s, company, id) },
                     confirm = { repo.confirmSettlement(s, company, id) },
                     markPaid = { payout -> repo.payoutPaid(s, company, id, payout) },
+                    keepProfit = { payout, amount -> repo.keepProfit(s, company, id, payout, amount) },
                     onSignedOut = ::signedOut,
                     onBack = back,
-                    onConfirmWithReport = { d -> nav.navigate("settlements/$company/$id/confirm/${d.projectId}") },
+                    onChangeAccount = { d -> nav.navigate("settle/$company/${d.projectId}/account") },
                 )
             }
             composable(Routes.Capital) {
@@ -1226,6 +1263,9 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadOne = { row -> repo.update(s, row) },
+                    loadPhoto = { url -> repo.updatePhoto(s, url) },
+                    trash = { row, title -> repo.trashUpdate(s, row, title) },
                 )
             }
             composable("${Routes.Updates}/write/{project}", arguments = listOf(navArgument("project") { type = NavType.LongType })) { e ->
@@ -1237,6 +1277,9 @@ fun ImsApp() {
                     show = { row -> repo.showUpdate(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    loadOne = { row -> repo.update(s, row) },
+                    loadPhoto = { url -> repo.updatePhoto(s, url) },
+                    trash = { row, title -> repo.trashUpdate(s, row, title) },
                     writeFor = e.argLong("project"),
                 )
             }
@@ -1268,7 +1311,7 @@ fun ImsApp() {
                 InvitesScreen(
                     s,
                     load = { repo.invites(s) },
-                    invite = { company, contact, name -> repo.invite(s, company, contact, name) },
+                    invite = { company, contact, name, place -> repo.invite(s, company, contact, name, place) },
                     cancel = { row -> repo.cancelInvite(s, row) },
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -1865,6 +1908,19 @@ fun ImsApp() {
                     onEditNominees = { d -> nav.navigate("investors/${d.companyId}/${d.id}/nominees") },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onPlace = { d -> nav.navigate("investors/${d.companyId}/${d.id}/place") },
+                )
+            }
+            composable(Routes.InvestorPlace, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                PlaceInvestorScreen(
+                    s,
+                    load = { repo.investor(s, company, id) to repo.manageOptions(s) },
+                    onSave = { d, money -> repo.placeInvestor(s, d.companyId, d.id, money) },
+                    onSaved = back,
+                    onSignedOut = ::signedOut,
+                    onBack = back,
                 )
             }
             composable(Routes.InvestorNominees, arguments = idArgs) { e ->
@@ -1944,6 +2000,7 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenGroup = { c, g -> nav.navigate("groups/$c/$g") },
+                    onTrash = { p, name -> repo.trashProject(s, p.companyId, p.id, name) },
                 )
             }
             composable(Routes.Money) {
@@ -2296,6 +2353,8 @@ fun ImsApp() {
                 containerColor = Ims.Surface,
             )
         }
+        // "A new version is ready" (owner 2026-12-17): over every page, in this side's window look.
+        com.zamzamint.ims.ui.components.AppUpdateHost()
         if (showBar && !investor) {
             // Approvals shows the waiting count, Notifications the unread count (CEO-030).
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, when (it.route) { Routes.OfficeWork -> pending; Routes.Notifications -> unread; else -> 0 }) }

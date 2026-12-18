@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -113,10 +114,17 @@ fun ReportsScreen(
 
     PageFrame(stringResource(R.string.erp_reports), session, onBack) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // A picked range is the last chip: bring it into view (owner 2026-12-17).
+            val chipScroll = rememberScrollState()
+            LaunchedEffect(period) { if (period.startsWith("range:")) chipScroll.animateScrollTo(chipScroll.maxValue) }
+            Row(Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OpsChip(stringResource(R.string.report_today), period == "today") { period = "today" }
                 OpsChip(stringResource(R.string.report_week), period == "week") { period = "week" }
                 OpsChip(stringResource(R.string.report_month), period == "month") { period = "month" }
+                // Any days on the calendar (owner 2026-12-17).
+                val range = com.zamzamint.ims.platform.rangeOf(period)
+                val pickRange = com.zamzamint.ims.platform.rememberDateRangePicker { from, to -> period = "range:$from:$to" }
+                OpsChip(range?.let { (f, t) -> com.zamzamint.ims.platform.rangeText(f, t) } ?: stringResource(R.string.cal_pick_dates), range != null) { pickRange(range?.first, range?.second) }
             }
 
             Loadable(load = { load(period) }, onSignedOut = onSignedOut, reloadKey = period) { report ->
