@@ -64,8 +64,8 @@ class ProductSetup extends Page
         $this->companyName = (string) $profile['name'];
         $this->companyEmail = $profile['email'];
         $this->currency = (string) $profile['currency'];
-        $this->timezone = (string) $profile['timezone'];
-        $this->dateFormat = (string) $profile['date_format'];
+        $this->timezone = \App\Support\LocalTime::zone();
+        $this->dateFormat = \App\Support\LocalTime::dateFormat();
         $this->onboardingCompleted = $setup->onboardingCompleted();
         $this->demoMode = $setup->demoMode();
         $this->demoNotice = $setup->demoNotice();
@@ -111,11 +111,16 @@ class ProductSetup extends Page
                                 Select::make('timezone')
                                     ->label(__('Timezone'))
                                     ->options($this->timezoneOptions())
+                                    ->disabled()
+                                    ->dehydrated()
+                                    ->infoTip(__('Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.'))
                                     ->required()
                                     ->searchable(),
                                 Select::make('dateFormat')
                                     ->label(__('Date Format'))
                                     ->options($this->dateFormatOptions())
+                                    ->disabled()
+                                    ->dehydrated()
                                     ->required(),
                                 Toggle::make('onboardingCompleted')
                                     ->label(__('Mark onboarding complete')),
@@ -294,24 +299,11 @@ class ProductSetup extends Page
 
     public function dateFormatOptions(): array
     {
-        return [
-            'd M Y' => now()->format('d M Y'),
-            'd/m/Y' => now()->format('d/m/Y'),
-            'Y-m-d' => now()->format('Y-m-d'),
-            'M d, Y' => now()->format('M d, Y'),
-        ];
+        return [\App\Support\LocalTime::dateFormat() => \App\Support\LocalTime::date(now())];
     }
 
     public function timezoneOptions(): array
     {
-        return [
-            'Asia/Dhaka' => 'Asia/Dhaka',
-            'UTC' => 'UTC',
-            'Asia/Dubai' => 'Asia/Dubai',
-            'Asia/Kolkata' => 'Asia/Kolkata',
-            'Asia/Shanghai' => 'Asia/Shanghai',
-            'Europe/London' => 'Europe/London',
-            'America/New_York' => 'America/New_York',
-        ];
+        return [\App\Support\LocalTime::zone() => \App\Support\LocalTime::zone()];
     }
 }

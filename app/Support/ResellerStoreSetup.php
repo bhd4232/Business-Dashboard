@@ -26,8 +26,14 @@ class ResellerStoreSetup
         return [
             'header' => self::state([filled($reseller->reseller_store_name), filled($reseller->reseller_logo)]),
             'footer' => self::footer($reseller),
-            'look' => self::state([filled($reseller->reseller_banner_image), filled($reseller->reseller_welcome_text), filled($reseller->reseller_brand_color)]),
+            'look' => self::state([filled($reseller->reseller_banner_image), filled($reseller->reseller_welcome_text), self::colourChosen($reseller)]),
         ];
+    }
+
+    /** A colour counts as chosen when one is set, or when the reseller picked "Theme colour" on purpose (2026-12-16). */
+    protected static function colourChosen(Customer $reseller): bool
+    {
+        return filled($reseller->reseller_brand_color) || $reseller->reseller_color_mode === Customer::RESELLER_COLOR_THEME;
     }
 
     /** Footer is done with an about text and a contact (WhatsApp or phone); any one filled = started. */

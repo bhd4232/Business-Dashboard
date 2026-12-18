@@ -60,7 +60,7 @@ class StorefrontSiteConfigService
                 'name' => $this->company->name,
                 'slug' => $this->company->slug,
                 'currency' => $this->company->currency,
-                'timezone' => $this->company->timezone,
+                'timezone' => \App\Support\LocalTime::zone(),
             ],
             'sites' => [
                 'blade_domain' => $this->company->domain,

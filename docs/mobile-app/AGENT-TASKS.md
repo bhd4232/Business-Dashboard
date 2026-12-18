@@ -346,7 +346,7 @@
 - নতুন file: `ims-app/tools/phone-shots.ps1` (Windows PowerShell 5.1) আর `ims-app/tools/README.md` (২–৩ লাইনে ব্যবহার)। app code ছোঁবে না।
 - ADB path parameter হিসেবে (ডিফল্ট `C:\Users\USER\AndroidDev\sdk\platform-tools\adb.exe`)। Script যা করবে:
   - ঐচ্ছিক `-Install` দিলে debug APK install, তারপর app চালু।
-  - login পেজে "Open as CEO" / "Open as Staff" / "Open as Investor" (parameter) চাপা: `uiautomator dump` থেকে লেখা খুঁজে bounds-এর মাঝখানে `input tap`।
+  - আগে `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` (sample বোতাম মানুষের কাছে লুকানো, মালিক 2026-12-17), তারপর login পেজে "Open as CEO" / "Open as Staff" / "Open as Investor" (parameter) চাপা: `uiautomator dump` থেকে লেখা খুঁজে bounds-এর মাঝখানে `input tap`।
   - parameter-এ দেওয়া বোতামের নাম (যেমন `Approvals,Notifications,More`) একে একে চেপে প্রতিটার screenshot `cmd /c "adb exec-out screencap -p > file.png"` দিয়ে, repo-র **বাইরের** একটা folder-এ।
   - ফোন আড়াআড়ি থাকলে (dump-এর bounds `wm size`-এর চেয়ে চওড়া হলে) থেমে বলবে "ফোন খাড়া করুন"। **ফোনের কোনো setting বদলাবে না** (মালিক rotation lock চাননি)।
 - ফোন না পেলে শুকনো চালানো (`-WhatIf`) দেখিয়ে commit করো।

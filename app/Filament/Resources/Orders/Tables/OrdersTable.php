@@ -1008,13 +1008,14 @@ class OrdersTable
                 'recipient_zone' => $data['ph_recipient_zone'] ?? null,
                 'recipient_area' => $data['ph_recipient_area'] ?? null,
                 'delivery_type' => $data['ph_delivery_type'] ?? 48,
-                'item_weight' => $data['ph_item_weight'] ?? 0.5,
+                // Empty = each order's own weight (CourierService falls back to the order's products).
+                'item_weight' => filled($data['ph_item_weight'] ?? null) ? $data['ph_item_weight'] : null,
             ],
             CourierProvider::DRIVER_REDX => [
                 ...$common,
                 'delivery_area' => $data['rx_delivery_area'] ?? null,
                 'delivery_area_id' => $data['rx_delivery_area_id'] ?? null,
-                'parcel_weight' => $data['rx_parcel_weight'] ?? 500,
+                'parcel_weight' => filled($data['rx_parcel_weight'] ?? null) ? $data['rx_parcel_weight'] : null,
             ],
             CourierProvider::DRIVER_ECOURIER => [
                 ...$common,

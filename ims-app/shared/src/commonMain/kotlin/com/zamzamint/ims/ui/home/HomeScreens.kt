@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -116,19 +117,26 @@ val LocalCacheScope = compositionLocalOf { "" }
  * A token the server no longer accepts calls [onSignedOut] (back to the sign-in screen).
  */
 @Composable
-fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any = Unit, content: @Composable (T) -> Unit) {
+fun <T> Loadable(
+    load: suspend () -> T,
+    onSignedOut: () -> Unit,
+    reloadKey: Any = Unit,
+    /** The last answer kept on the phone (the CEO home after the app is opened again): shown at once, then refreshed. */
+    saved: (() -> T?)? = null,
+    content: @Composable (T) -> Unit,
+) {
     var attempt by remember { mutableIntStateOf(0) }
     val currentScope = LocalCacheScope.current
     val lockedScope = remember { currentScope }
     val keyHash = currentCompositeKeyHash
     val cacheKey = remember(lockedScope, keyHash, reloadKey) { listOf(lockedScope, keyHash, reloadKey) }
-    val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) }
+    val initialHit = remember(cacheKey) { AppCache.peekScreen<T>(cacheKey) ?: saved?.invoke()?.let { AppCache.ScreenHit(it, isFresh = false) } }
     // Typing in a search box changes the key on every letter: a key that changes again within a
     // moment waits a little first, so a word costs one request, not one per letter (lightweight,
     // owner 2026-12-16). One tap on a tab or filter still loads at once.
     val keyTimes = remember { LongArray(2) } // [0] = last key change, [1] = 1 once the first load ran
     val state by produceState<Result<T>?>(initialHit?.let { Result.success(it.value) }, attempt, cacheKey) {
-        val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) else null
+        val hit = if (attempt == 0) AppCache.peekScreen<T>(cacheKey) ?: initialHit?.takeIf { !it.isFresh } else null
         if (hit != null && hit.isFresh) {
             value = Result.success(hit.value)
             return@produceState
@@ -159,11 +167,21 @@ fun <T> Loadable(load: suspend () -> T, onSignedOut: () -> Unit, reloadKey: Any 
     val r = state
     val signedOut = r?.exceptionOrNull()?.let { (it as? AppException)?.error == AppError.SignedOut } == true
     LaunchedEffect(signedOut) { if (signedOut) onSignedOut() }
+    // A page that had to wait fades and rises into place once its figures arrive (owner 2026-12-17);
+    // a page shown from the cache appears at once, with no animation.
+    val waited = remember(cacheKey) { initialHit == null }
     when {
-        r == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Ims.Ink, strokeWidth = 3.dp)
+        r == null -> com.zamzamint.ims.ui.components.PageSkeleton()
+        r.isSuccess -> if (waited) {
+            val appear = remember(cacheKey) { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(cacheKey) { appear.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            // A Column keeps the content stacked exactly as before (no Box overlap).
+            Column(Modifier.graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 18.dp.toPx() }) {
+                content(r.getOrThrow())
+            }
+        } else {
+            content(r.getOrThrow())
         }
-        r.isSuccess -> content(r.getOrThrow())
         else -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(errorText(r.exceptionOrNull()!!), style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
             Spacer(Modifier.height(16.dp))
@@ -214,10 +232,18 @@ enum class CeoArea {
 }
 
 @Composable
-fun CeoHomeScreen(session: Session, load: suspend () -> CeoHome, onSignedOut: () -> Unit, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onOpen: (CeoArea) -> Unit) {
+fun CeoHomeScreen(
+    session: Session,
+    load: suspend () -> CeoHome,
+    onSignedOut: () -> Unit,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** The home as last seen on this phone, so the app opens straight onto it (owner 2026-12-17). */
+    saved: (() -> CeoHome?)? = null,
+    onOpen: (CeoArea) -> Unit,
+) {
     // Clean top (owner 2026-12-10): no title, no profile / settings icons; both stay in the More tab.
     PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo, showHeader = false) {
-        Loadable(load, onSignedOut) { home ->
+        Loadable(load, onSignedOut, saved = saved) { home ->
             // No company chips on the Command Center home (owner 2026-12-10): every tile is for all companies.
             Column {
                 CeoBody(home, session.user, onOpen)
@@ -244,13 +270,23 @@ fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
 @Composable
 private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
     val soon = stringResource(R.string.soon)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, bottom = LocalBarSpace.current)) {
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBarSpace.current)) {
         // Laid out like the owner's image (references/ceo-four-tiles-final.png, 2026-12-10). Everything
         // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
         // narrow channel between the columns, a wider one between the rows, and the hub in the round
         // recess where the four plates meet.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Drawn once into its own picture (an offscreen layer) and only moved while the page scrolls: the four
+        // 3D slabs, their shadows, the hub and its glow are not drawn again every frame (owner 2026-12-17:
+        // "scroll করতে একটু lag"). The picture is the full width with room above and below, so the slabs'
+        // soft shadows are never cut at its edge. The web draws on its own canvas, where an offscreen layer
+        // would cost more, so it keeps the plain layer.
+        Box(
+            Modifier.fillMaxWidth().graphicsLayer {
+                compositingStrategy = if (com.zamzamint.ims.platform.isWeb) androidx.compose.ui.graphics.CompositingStrategy.Auto
+                else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+            },
+        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 22.dp)) {
             val gapX = 12.dp
             val gapY = 12.dp
             val tileWidth = (maxWidth - gapX) / 2
@@ -325,11 +361,11 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = topHeight + halfY - hub / 2),
             )
         }
+        }
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
-        Spacer(Modifier.height(22.dp))
-        Column(Modifier.padding(horizontal = 10.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).graphicsLayer()) {
             Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
             Spacer(Modifier.height(10.dp))
             if (tools.isNotEmpty()) {

@@ -380,8 +380,8 @@ class NextjsSiteDesignTest extends TestCase
         $this->category('Solar Fan');
         StorefrontSlide::query()->create(['image' => 'storefront/slides/hero.jpg', 'is_active' => true]);
 
-        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('categories')->assertOk()->json('data.0.updated_at'));
-        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('slides')->assertOk()->json('data.0.updated_at'));
+        $this->assertSame('2026-12-01T10:00:00+06:00', $this->api('categories')->assertOk()->json('data.0.updated_at'));
+        $this->assertSame('2026-12-01T10:00:00+06:00', $this->api('slides')->assertOk()->json('data.0.updated_at'));
         $this->assertNull($this->api('site')->assertOk()->json('data.home_sections_updated_at'));
 
         // Another setting on the row does not count as a Home Page Builder change.
@@ -393,7 +393,7 @@ class NextjsSiteDesignTest extends TestCase
         $this->nextjs->update(['home_sections' => [['type' => 'hero', 'enabled' => true]]]);
         Cache::flush();
 
-        $this->assertSame('2026-12-05T09:30:00+00:00', $this->api('site')->assertOk()->json('data.home_sections_updated_at'));
+        $this->assertSame('2026-12-05T09:30:00+06:00', $this->api('site')->assertOk()->json('data.home_sections_updated_at'));
     }
 
     public function test_categories_carry_their_tagline(): void

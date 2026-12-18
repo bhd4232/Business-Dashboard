@@ -6,6 +6,15 @@ name: Android (IMS App)
 # same ref cancels the older run that has not finished (saves billed minutes).
 on:
   push:
+    # Every branch push runs. GitHub runs a push workflow only for the kinds of refs its filters
+    # name, so `tags-ignore` alone (2026-12-16) silently stopped every branch push, `main`
+    # included, until 2026-12-17; `branches` must stay next to it.
+    branches:
+      - '**'
+    # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
+    tags-ignore:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
     paths:
       - 'ims-app/**'
       - '.github/workflows/ims-app.yml'
@@ -83,6 +92,14 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
+
+      # The release build (R8 + release lint) fails in ways the debug build never shows: on 2026-12-16 main
+      # could not make a release APK at all (lint InvalidFragmentVersionForActivityResult). Unsigned here; the
+      # signed one is made by ims-app-release.yml.
+      - name: Build release APK (unsigned check)
+        working-directory: ims-app
+        run: |
+          ./gradlew assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m"
 
       # The app's texts class must be inside the APK: a class named R compiled but was dropped from
       # the APK, and the app crashed at start on every phone (CEO-035, 2026-12-16).

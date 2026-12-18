@@ -6,6 +6,7 @@ use App\Jobs\CheckExternalCourierFraudJob;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StorefrontCartRecord;
@@ -115,7 +116,11 @@ class StorefrontOrderPlacementService
             }
 
             $order->refresh();
-            $order->update(['paid_amount' => min((float) $lockedPayment->amount, (float) $order->total_amount)]);
+            // The money taken online goes into the order's Payments History (not only paid_amount), so the order shows
+            // it and a later payment cannot wipe it (the paid amount is always the sum of the history). The staff are
+            // told once the order is really saved, never for a transaction that is rolled back.
+            $onlinePayment = OrderPayment::query()->create(self::onlinePaymentRow($order, $lockedPayment) + ['paid_at' => now()->toDateString()]);
+            app(OnlinePaymentAlertService::class)->afterCommit($onlinePayment);
             $lockedPayment->update(['order_id' => $order->getKey(), 'checkout_data' => null]);
 
             $cartRecordId = (int) ($data['cart_record_id'] ?? 0);
@@ -149,5 +154,35 @@ class StorefrontOrderPlacementService
 
             return $order->fresh(['items.product', 'customer', 'storefrontPayments']);
         });
+    }
+
+    /**
+     * The Payments History row of a website checkout paid online. It is never more than the order's total; the note
+     * names the gateway and the transaction and carries "[payment #id]", which is how the row is found again (the
+     * backfill command uses the same row, so an old order is repaired exactly as a new one is written).
+     *
+     * @return array<string, mixed>
+     */
+    public static function onlinePaymentRow(Order $order, StorefrontPayment $payment): array
+    {
+        $amount = round(min((float) $payment->amount, (float) $order->total_amount), 2);
+
+        return [
+            'company_id' => $order->company_id,
+            'order_id' => $order->getKey(),
+            'type' => $amount >= round((float) $order->total_amount, 2) ? OrderPayment::TYPE_FINAL : OrderPayment::TYPE_ADVANCE,
+            'method' => 'other',
+            'amount' => $amount,
+            'note' => trim('Paid online ('.$payment->gateway.'). '
+                .($payment->payment_method ? $payment->payment_method.', ' : '')
+                .(filled($payment->transaction_id) ? 'transaction '.$payment->transaction_id.' ' : '')
+                .self::paymentMarker($payment)),
+        ];
+    }
+
+    /** What the Payments History note of an online payment carries, so the row can be found again. */
+    public static function paymentMarker(StorefrontPayment $payment): string
+    {
+        return '[payment #'.$payment->getKey().']';
     }
 }

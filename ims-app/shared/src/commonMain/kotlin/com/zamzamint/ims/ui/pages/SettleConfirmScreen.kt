@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -463,6 +465,275 @@ private fun ConfirmBar(f: ReportFigures?, currency: String, mode: ConfirmMode, e
                 stringResource(if (mode == ConfirmMode.Share) R.string.sconf_button_share else R.string.sconf_button_draft),
                 onClick = onClick, enabled = enabled, compact = true,
             )
+        }
+    }
+}
+
+// ================================================================ The account form (owner 2026-12-15)
+
+/*
+ * The web project page's "Make the account" / "Change the account" on the phone: one form in
+ * two steps. Step 1 is the gross profit (cost up to arrival in Bangladesh and the selling
+ * amount), step 2 the net profit (expenses in Bangladesh and the account date), with the
+ * investors' share and each investor's profit. Every figure is the server's, worked out a moment
+ * after the typing stops. "Save the account" makes it as a draft to check ("Show to the
+ * investors" is on the settlement page); until someone is paid the same form changes it, and an
+ * account the investors already see stays shown.
+ */
+@Composable
+fun AccountFormScreen(
+    session: Session,
+    load: suspend () -> ProfitReportDetail,
+    preview: suspend (ProfitReportInput) -> FiguresReply,
+    submit: suspend (ProfitReportInput, String) -> com.zamzamint.ims.data.AccountReply,
+    onDone: (Long?) -> Unit,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val actions = rememberActions()
+    var asking by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf<Long?>(null) }
+    var finished by remember { mutableStateOf(false) }
+    val run = runner(actions) { asking = false; finished = true }
+    LaunchedEffect(finished) { if (finished) onDone(done) }
+
+    PageFrame(stringResource(R.string.acct_title), session, onBack, info = stringResource(R.string.acct_info)) {
+        Loadable(load, onSignedOut) { d ->
+            AccountBody(d, actions.busy, preview, asking, onAsk = { asking = it }) { input, day ->
+                run { submit(input, day).also { done = it.settlementId }.message }
+            }
+        }
+    }
+    ActionErrorDialog(actions)
+}
+
+@Composable
+private fun AccountBody(
+    d: ProfitReportDetail,
+    busy: Boolean,
+    preview: suspend (ProfitReportInput) -> FiguresReply,
+    asking: Boolean,
+    onAsk: (Boolean) -> Unit,
+    onSave: (ProfitReportInput, String) -> Unit,
+) {
+    val purchase = remember(d) { mutableStateListOf<ConfirmLine>().apply { addAll(d.report?.purchaseItems?.toConfirmLines().orEmpty().ifEmpty { listOf(ConfirmLine("", "")) }) } }
+    val local = remember(d) { mutableStateListOf<ConfirmLine>().apply { addAll(d.report?.localItems?.toConfirmLines().orEmpty()) } }
+    var machine by remember(d) { mutableStateOf(d.report?.machineName.orEmpty()) }
+    var selling by remember(d) { mutableStateOf(d.report?.sellingAmount?.removeSuffix(".00").orEmpty()) }
+    var figures by remember(d) { mutableStateOf(d.figures) }
+    var lines by remember(d) { mutableStateOf(d.lines) }
+    var working by remember { mutableStateOf(false) }
+    var day by remember(d) { mutableStateOf(d.accountDay ?: LocalDate.now().toString()) }
+    var step by remember { mutableIntStateOf(1) }
+    val scroll = rememberScrollState()
+
+    fun input() = ProfitReportInput(machine.trim().ifBlank { null }, purchase.toItems(), selling.trim(), local.toItems())
+    val typed = input()
+    val sellingOk = selling.trim().toBigDecimalOrNull()?.let { it.signum() >= 0 } == true
+    val grossAmountsOk = purchase.all { it.amount.isBlank() || it.amount.trim().toBigDecimalOrNull() != null }
+    val amountsOk = grossAmountsOk && local.all { it.amount.isBlank() || it.amount.trim().toBigDecimalOrNull() != null }
+    val grossReady = sellingOk && grossAmountsOk
+    val ready = sellingOk && amountsOk && figures != null && !working && !busy
+    val shown = d.account?.status == "confirmed"
+
+    // The server's figures and lines, a moment after the typing stops (the app adds nothing up).
+    LaunchedEffect(typed) {
+        if (!sellingOk || !amountsOk) return@LaunchedEffect
+        if (typed == d.report && d.figures != null) {
+            figures = d.figures; lines = d.lines; return@LaunchedEffect
+        }
+        delay(450)
+        working = true
+        runCatching { preview(typed) }.onSuccess { figures = it.figures; lines = it.lines }
+        working = false
+    }
+    // A new step starts at its top; Back on the phone goes from step 2 to step 1.
+    LaunchedEffect(step) { scroll.animateScrollTo(0) }
+    com.zamzamint.ims.platform.PlatformBackHandler(enabled = step == 2) { step = 1 }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            AccountHeader(d)
+            AccountSteps(step, canGoNet = grossReady && !busy) { step = it }
+            Crossfade(step, label = "account-step") { current ->
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (current == 1) {
+                        CostCard(
+                            title = stringResource(R.string.acct_costs), icon = CeoIcons.Inventory2, tone = Pastel.Peach,
+                            total = purchase.typedTotal(), currency = d.currency, lines = purchase, busy = busy,
+                            hint = stringResource(R.string.sconf_cost_hint),
+                        ) {
+                            OutlinedTextField(
+                                value = machine, onValueChange = { if (it.length <= 255) machine = it },
+                                label = { Text(stringResource(R.string.pshare_machine)) }, singleLine = true,
+                                shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        BentoCard(Modifier.fillMaxWidth()) {
+                            CardHeading(stringResource(R.string.acct_selling), CeoIcons.Sell, Pastel.Mint, value = null)
+                            Spacer(Modifier.height(10.dp))
+                            MoneyField(selling) { selling = it }
+                            AnimatedVisibility(selling.isNotBlank() && !sellingOk) {
+                                Text(stringResource(R.string.sconf_selling_wrong), color = Ims.Red, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                            }
+                        }
+                        GrossFigures(figures, d.currency)
+                    } else {
+                        CostCard(
+                            title = stringResource(R.string.acct_local), icon = CeoIcons.LocalShipping, tone = Pastel.Sky,
+                            total = local.typedTotal(), currency = d.currency, lines = local, busy = busy,
+                            hint = stringResource(R.string.acct_local_hint),
+                        )
+                        BentoCard(Modifier.fillMaxWidth()) {
+                            CardHeading(stringResource(R.string.acct_date), CeoIcons.Event, Pastel.Lavender, value = null)
+                            Spacer(Modifier.height(10.dp))
+                            DateField(day) { day = it }
+                        }
+                        HeroFigures(figures, d.currency, working)
+                        InvestorsCard(lines, d.currency, figures)
+                    }
+                }
+            }
+            Spacer(Modifier.height(150.dp + pageBottom()))
+        }
+
+        AccountBar(
+            figures, d.currency, step,
+            enabled = if (step == 1) grossReady && !busy else ready,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            when {
+                step == 1 -> step = 2
+                shown -> onAsk(true)
+                else -> onSave(input(), day)
+            }
+        }
+    }
+
+    // Changing an account the investors already see is asked first; a new or draft one is only saved.
+    if (asking) {
+        val f = figures
+        ConfirmDialog(
+            stringResource(R.string.acct_change),
+            stringResource(R.string.acct_change_shown_q, Money.full(f?.net ?: "0", d.currency), Money.full(f?.pool ?: "0", d.currency)),
+            stringResource(R.string.acct_save), busy, onDismiss = { onAsk(false) },
+        ) { onSave(input(), day) }
+    }
+}
+
+/** The project and where its account stands: new, a draft not shown yet, or shown to the investors. */
+@Composable
+private fun AccountHeader(d: ProfitReportDetail) {
+    BentoCard(Modifier.fillMaxWidth()) {
+        Pills {
+            when (d.account?.status) {
+                null -> StatusPill(stringResource(R.string.acct_new_pill), PillTone.Lime)
+                "confirmed" -> StatusPill(stringResource(R.string.acct_shown_pill), PillTone.Lime)
+                else -> StatusPill(stringResource(R.string.acct_draft_pill), PillTone.Amber)
+            }
+            StatusPill(stringResource(R.string.sconf_investor_percent, pct(d.investorSharePercent)), PillTone.Neutral)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(listOf(d.code, d.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Muted(listOfNotNull(d.group, d.company.takeIf { it.isNotBlank() }).joinToString(" · "))
+        Spacer(Modifier.height(4.dp))
+        Line(stringResource(R.string.settle_period), dates(d.startDate, d.endDate).ifBlank { "—" })
+        Line(stringResource(R.string.settle_invested), Money.full(d.invested, d.currency))
+    }
+}
+
+/** The two steps as soft tabs, like the web's wizard: a lime tick on a finished step; step 2 opens once step 1 is filled. */
+@Composable
+private fun AccountSteps(step: Int, canGoNet: Boolean, onStep: (Int) -> Unit) {
+    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            StepChip(1, stringResource(R.string.acct_step_gross), active = step == 1, done = step > 1, enabled = true, modifier = Modifier.weight(1f)) { onStep(1) }
+            StepChip(2, stringResource(R.string.acct_step_net), active = step == 2, done = false, enabled = canGoNet, modifier = Modifier.weight(1f)) { onStep(2) }
+        }
+    }
+}
+
+@Composable
+private fun StepChip(number: Int, label: String, active: Boolean, done: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier
+            .background(if (active) Ims.Lime.copy(alpha = 0.22f) else Color.Transparent, shape)
+            .border(1.dp, if (active) Ims.LimeDeep.copy(alpha = 0.35f) else Color.Transparent, shape)
+            .clickable(enabled = enabled && !active, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .background(if (done) Ims.LimeDeep else Color.White, CircleShape)
+                .border(1.5.dp, if (active || done) Ims.LimeDeep else Ims.TextMuted.copy(alpha = 0.4f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) Icon(CeoIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            else Text(Money.digits("0$number"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (active) Ims.LimeDeep else Ims.TextMuted)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            label, fontSize = 12.5.sp, lineHeight = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) Ims.Ink else if (enabled) Ims.Ink.copy(alpha = 0.7f) else Ims.TextMuted,
+        )
+    }
+}
+
+/** Step 1's figures: the cost up to arrival, the selling amount and the gross profit, each gliding to its new value. */
+@Composable
+private fun GrossFigures(f: ReportFigures?, currency: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LimeHighlightCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.acct_gross), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
+                    PastelBadge(CeoIcons.TrendingUp, Pastel.Lime, 32.dp)
+                }
+                Spacer(Modifier.height(4.dp))
+                val gross = Money.full(glide(f?.gross), currency)
+                Text(gross, fontSize = if (gross.length > 13) 30.sp else 36.sp, fontWeight = FontWeight.ExtraBold, color = if (isNegative(f?.gross)) Ims.Red else Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WhiteFact(stringResource(R.string.acct_costs), Money.full(glide(f?.purchaseTotal), currency), modifier = Modifier.weight(1f))
+                    WhiteFact(stringResource(R.string.acct_selling), Money.full(glide(f?.selling), currency), modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** The pinned frosted bar: step 1 shows the gross profit and "Next", step 2 what the investors get and "Save the account". */
+@Composable
+private fun AccountBar(f: ReportFigures?, currency: String, step: Int, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .navigationBarsPadding()
+            .padding(bottom = pageBottom() - 48.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                .background(Color.White.copy(alpha = 0.96f), RoundedCornerShape(28.dp))
+                .border(1.dp, Color.White, RoundedCornerShape(28.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(if (step == 1) R.string.acct_gross else R.string.sconf_bar_label), fontSize = 12.5.sp, color = Ims.TextMuted, maxLines = 1)
+                Text(Money.full(glide(if (step == 1) f?.gross else f?.pool), currency), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(10.dp))
+            LimeActionButton(stringResource(if (step == 1) R.string.acct_next else R.string.acct_save), onClick = onClick, enabled = enabled, compact = true)
         }
     }
 }

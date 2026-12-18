@@ -618,7 +618,7 @@ fun ProjectsScreen(session: Session, load: suspend () -> List<ProjectRow>, onSig
             }) { p ->
                 RowCard(onClick = { onOpen(p) }) {
                     Title(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "))
-                    Muted(listOfNotNull(p.group, dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
+                    Muted(listOfNotNull(p.group ?: stringResource(R.string.project_no_group_short), dates(p.startDate, p.endDate).ifBlank { null }).joinToString(" · "))
                     Spacer(Modifier.height(4.dp))
                     Amount(Money.full(p.invested, p.currency) + (p.target?.let { " / " + Money.short(it, p.currency) } ?: ""))
                     Pills { projectPill(p.status) }
@@ -1038,6 +1038,8 @@ fun PayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>, onSigne
                             "withdraw" -> StatusPill(stringResource(R.string.payout_choice_withdraw), PillTone.Neutral)
                             "reinvest" -> StatusPill(stringResource(R.string.payout_choice_reinvest), PillTone.Neutral)
                             "partial_reinvest" -> StatusPill(stringResource(R.string.payout_choice_partial), PillTone.Neutral)
+                            "keep" -> StatusPill(stringResource(R.string.payout_choice_keep), PillTone.Neutral)
+                            "partial_keep" -> StatusPill(stringResource(R.string.payout_choice_partial_keep), PillTone.Neutral)
                         }
                     }
                 }

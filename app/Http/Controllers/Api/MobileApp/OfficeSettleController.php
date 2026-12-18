@@ -82,6 +82,10 @@ class OfficeSettleController extends OfficeMoneyOutController
                 ...$this->projectRow($project),
                 'settled' => $project->settlement()->exists(),
                 'can_edit' => $maySettle && ! $project->settlement()->exists(),
+                // The account form (owner 2026-12-15, the web's "Make the account" / "Change the account").
+                'can_account' => $maySettle && app(ProjectProfitShareService::class)->canCalculate($project),
+                'account' => $this->accountOut($project),
+                'account_day' => $this->accountDay($project),
                 'can_share' => $maySettle && app(ProjectProfitShareService::class)->canShare($project),
                 'report' => $report ? [
                     'machine_name' => $report->machine_name,
@@ -203,6 +207,42 @@ class OfficeSettleController extends OfficeMoneyOutController
         });
     }
 
+    /**
+     * The account form (owner 2026-12-15, as the web project page's "Make the account" /
+     * "Change the account"): the report as typed in its two steps is saved and the project's
+     * account made from it as a draft to check. Changing an account nobody has been paid from
+     * replaces it with the new figures; an account the investors already see stays shown.
+     */
+    public function account(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'investments.settle', function () use ($request, $id): JsonResponse {
+            $project = InvestmentProject::query()->findOrFail($id);
+            $day = (string) $request->input('settled_on', '');
+
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) || $day > now()->toDateString()) {
+                return $this->refusedWith(__('Choose the account date (today or earlier).'));
+            }
+
+            try {
+                $typed = $this->reportInput($request);
+                $settlement = app(ProjectProfitShareService::class)->calculate($project, $typed, Carbon::parse($day), (int) $this->user($request)->getKey());
+            } catch (ValidationException $exception) {
+                return $this->refused($exception);
+            } catch (RuntimeException $exception) {
+                return $this->refusedWith(__($exception->getMessage()));
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => $settlement->status === 'confirmed'
+                    ? __('The account is saved and the investors can see it')
+                    : __('The account is saved. Check it, then show it to the investors.'),
+                'settlement_id' => (int) $settlement->getKey(),
+                'status' => (string) $settlement->status,
+            ]);
+        });
+    }
+
     /** "Settle finished projects": the chosen ready projects of one company, settled from their reports. */
     public function settleMany(Request $request, int $company): JsonResponse
     {
@@ -242,6 +282,27 @@ class OfficeSettleController extends OfficeMoneyOutController
         });
     }
 
+    /** @return array{id: int, status: string, settled_on: ?string, has_paid: bool}|null the project's account, if made */
+    protected function accountOut(InvestmentProject $project): ?array
+    {
+        $settlement = $project->settlement;
+
+        return $settlement === null ? null : [
+            'id' => (int) $settlement->getKey(),
+            'status' => (string) $settlement->status,
+            'settled_on' => $settlement->settled_at?->toDateString(),
+            'has_paid' => $settlement->hasPaidPayouts(),
+        ];
+    }
+
+    /** The day the account form starts on, as on the web: the account's own day, else the project's end, never after today. */
+    protected function accountDay(InvestmentProject $project): string
+    {
+        $day = ($project->settlement?->settled_at ?? $project->end_date ?? now())->toDateString();
+
+        return min($day, now()->toDateString());
+    }
+
     /** @return list<array<string, mixed>> each investor's line of the project at this rate per lakh */
     protected function linesOut(InvestmentProject $project, int $rate): array
     {
@@ -266,6 +327,7 @@ class OfficeSettleController extends OfficeMoneyOutController
             'rate_per_lac' => $inputs === null ? null : (int) $inputs['rate'],
             'can_report' => $maySettle,
             'can_share' => $maySettle && app(ProjectProfitShareService::class)->canShare($project),
+            'can_account' => $maySettle && app(ProjectProfitShareService::class)->canCalculate($project),
             // Ready for "Settle finished projects" (the web lists only these there).
             'can_settle_many' => $maySettle && $ready,
         ];

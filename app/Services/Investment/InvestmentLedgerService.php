@@ -102,7 +102,8 @@ class InvestmentLedgerService
         $fundSource = $this->payoutFundSource($payout->settlement?->project);
         $submitter = User::query()->find($paidByUserId);
 
-        if (! $fundSource || ! $submitter || (float) $payout->total_payout <= 0) {
+        // The profit an investor keeps in the group is not sent, so no money leaves for it.
+        if (! $fundSource || ! $submitter || $payout->payableAmount() <= 0) {
             return;
         }
 
@@ -111,7 +112,7 @@ class InvestmentLedgerService
                 'company_id' => $payout->company_id,
                 'type' => Voucher::TYPE_DEBIT,
                 'transaction_type' => 'investor_payout',
-                'amount' => (float) $payout->total_payout,
+                'amount' => $payout->payableAmount(),
                 'fund_source_id' => $fundSource->id,
                 'account_id' => $fundSource->account_id,
                 'payment_method' => $payout->payment_method,

@@ -6,11 +6,14 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\StorefrontPayments\Pages\ListStorefrontPayments;
 use App\Models\Customer;
+use App\Models\OrderPayment;
 use App\Models\StorefrontPayment;
 use App\Services\StorefrontPaymentService;
 use App\Support\PaymentGatewayCheckFailed;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -172,10 +175,47 @@ class StorefrontPaymentResource extends Resource
                     ->visible(fn (StorefrontPayment $record): bool => $record->status === StorefrontPayment::STATUS_PENDING
                         && $record->purpose !== StorefrontPayment::PURPOSE_RESELLER_ADVANCE
                         && in_array($record->gateway, ['manual', 'manual_bkash', 'manual_nagad'], true))
-                    ->requiresConfirmation()
-                    ->action(function (StorefrontPayment $record): void {
-                        $record->update(['status' => StorefrontPayment::STATUS_COMPLETED]);
-                        Notification::make()->title(__('Payment verified.'))->success()->send();
+                    // Always checked by a person (owner rule 2026-12-17). What arrived, and the account it arrived in
+                    // (bKash / Nagad merchant QR, bank), go into the order's Payments History, so its due drops.
+                    ->modalHeading(__('Verify this payment'))
+                    ->modalDescription(fn (StorefrontPayment $record): string => __(':amount by :method from :sender, transaction :transaction.', [
+                        'amount' => \App\Support\BanglaDigits::numberFormat((float) $record->amount, 2),
+                        'method' => $record->paymentMethod?->name ?? __('Manual'),
+                        'sender' => $record->payment_method ?: '—',
+                        'transaction' => $record->transaction_id ?: '—',
+                    ]))
+                    ->fillForm(fn (StorefrontPayment $record): array => ['amount_received' => (float) $record->amount])
+                    ->schema([
+                        TextInput::make('amount_received')
+                            ->label(__('Amount received'))
+                            ->numeric()
+                            ->prefix('৳')
+                            ->minValue(0.01)
+                            ->required()
+                            ->infoTip(__('Change it if a different amount arrived. It goes into the order\'s Payments History; anything above the order total stays with the customer as credit.')),
+                        Select::make('account_id')
+                            ->label(__('Received into'))
+                            ->options(fn (): array => OrderPayment::accountOptions())
+                            ->visible(fn (): bool => OrderPayment::accountOptions() !== [])
+                            ->required(fn (): bool => OrderPayment::accountOptions() !== [])
+                            ->native(false)
+                            ->infoTip(__('The account the customer paid into: the bKash or Nagad merchant account, or the bank account. Its balance goes up by the amount.')),
+                    ])
+                    ->action(function (StorefrontPayment $record, array $data, Action $action): void {
+                        try {
+                            app(StorefrontPaymentService::class)->verifyManual(
+                                $record,
+                                (float) $data['amount_received'],
+                                filled($data['account_id'] ?? null) ? (int) $data['account_id'] : null,
+                            );
+                        } catch (\Illuminate\Validation\ValidationException $exception) {
+                            Notification::make()->title(__('Could not verify the payment'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
+                            $action->halt();
+
+                            return;
+                        }
+
+                        Notification::make()->title(__('Payment verified.'))->body($record->order_id ? __('It is in the order\'s Payments History.') : null)->success()->send();
                     }),
                 Action::make('reject')
                     ->label(__('Reject'))

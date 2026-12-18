@@ -50,7 +50,7 @@ class CourierHandoverSheet extends Page
         abort_unless(static::canAccess(), 403);
 
         $company = app(CompanyContext::class)->company();
-        $this->date = now($company?->timezone ?: 'Asia/Dhaka')->toDateString();
+        $this->date = \App\Support\LocalTime::today();
         $this->providerId = $this->providers()->first()?->getKey();
     }
 

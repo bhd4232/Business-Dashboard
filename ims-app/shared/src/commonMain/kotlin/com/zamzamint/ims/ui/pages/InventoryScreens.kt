@@ -290,6 +290,9 @@ private fun WarehousePickRow(name: String, selected: Boolean, onClick: () -> Uni
  * with the stock pill (green "In stock", amber "Low stock"), the website's short text, and at
  * the bottom the price with round buttons for open / adjust / transfer.
  */
+/** The picture frame of a stock card: the same for every product. */
+private val StockPhotoSize = 96.dp
+
 @Composable
 private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit, onTransfer: () -> Unit, onOpen: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(26.dp)
@@ -307,12 +310,21 @@ private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit,
         if (!row.imageUrl.isNullOrBlank()) {
             var hasPicture by remember(row.imageUrl) { mutableStateOf(true) }
             if (hasPicture) {
-                com.zamzamint.ims.ui.components.RemoteImage(
-                    row.imageUrl, row.name,
-                    Modifier.width(112.dp).fillMaxHeight().heightIn(min = 112.dp).clip(RoundedCornerShape(20.dp)),
-                    onMissing = { SideEffect { hasPicture = false } },
-                )
-                Spacer(Modifier.width(14.dp))
+                // One fixed frame for every card (owner 2026-12-17): a tall or wide picture is scaled to
+                // fit inside it, so no picture makes its card longer than the others.
+                Box(
+                    Modifier.size(StockPhotoSize).clip(RoundedCornerShape(20.dp)).background(Color(0xFFF4F6F1)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    com.zamzamint.ims.ui.components.RemoteImage(
+                        row.imageUrl, row.name,
+                        Modifier.fillMaxSize().padding(6.dp),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        side = 336,
+                        onMissing = { SideEffect { hasPicture = false } },
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
             }
         }
         Column(Modifier.weight(1f).padding(start = if (row.imageUrl.isNullOrBlank()) 6.dp else 0.dp, top = 4.dp, bottom = 2.dp)) {
@@ -333,18 +345,25 @@ private fun StockCard(row: StockRow, canTransfer: Boolean, onAdjust: () -> Unit,
             Spacer(Modifier.weight(1f).heightIn(min = 10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(Money.full(row.price, row.currency), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.stock_reorder_at, row.reorderLevel), fontSize = 11.sp, color = Ims.TextMuted, maxLines = 1)
+                    // The whole price always shows (owner 2026-12-17): a long one is drawn a little smaller.
+                    val price = Money.full(row.price, row.currency)
+                    val priceSize = when {
+                        price.length <= 7 -> 20.sp
+                        price.length <= 9 -> 17.sp
+                        else -> 15.sp
+                    }
+                    Text(price, fontSize = priceSize, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.stock_reorder_at, row.reorderLevel), fontSize = 11.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (row.canUpdate && canTransfer) {
                     RoundAction(CeoIcons.SwapHoriz, stringResource(R.string.stock_transfer_btn), dark = false, onClick = onTransfer)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                 }
                 if (row.canUpdate) {
                     RoundAction(CeoIcons.EditNote, stringResource(R.string.stock_adjust_btn), dark = onOpen == null, onClick = onAdjust)
                 }
                 if (onOpen != null) {
-                    if (row.canUpdate) Spacer(Modifier.width(8.dp))
+                    if (row.canUpdate) Spacer(Modifier.width(6.dp))
                     RoundAction(CeoIcons.NorthEast, stringResource(R.string.stock_open_product), dark = true, onClick = onOpen)
                 }
             }
@@ -370,13 +389,13 @@ private fun StockPill(row: StockRow) {
 @Composable
 private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(46.dp).clip(CircleShape)
+        Modifier.size(42.dp).clip(CircleShape)
             .background(if (dark) Ims.Ink else Color(0xFFF1F3EE))
             .pressable(onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(icon.ceoSized(21.dp), contentDescription = null, tint = if (dark) Ims.Lime else Ims.Ink, modifier = Modifier.size(21.dp))
+        androidx.compose.material3.Icon(icon.ceoSized(20.dp), contentDescription = null, tint = if (dark) Ims.Lime else Ims.Ink, modifier = Modifier.size(20.dp))
     }
 }
 

@@ -274,14 +274,24 @@ class SettlementService
 
         // IMS v2 (PRD FR-48): only a Super Admin voids, with a reason of 10 letters or more.
         if (mb_strlen(trim($reason)) < 10) {
-            throw new RuntimeException(__('Write a reason of at least 10 letters for voiding.'));
+            throw new RuntimeException(__('Write a reason of at least 10 letters.'));
         }
 
         if (! User::query()->find($userId)?->hasPermission('ims.settlement.void')) {
-            throw new RuntimeException(__('Only a Super Admin can void a settlement.'));
+            throw new RuntimeException(__('Only a Super Admin can redo an account.'));
         }
 
-        DB::transaction(function () use ($settlement, $reason, $userId): void {
+        $this->discardUnpaid($settlement, $reason, $userId);
+    }
+
+    /**
+     * Clears a settlement nobody has been paid from and sets the project back to
+     * "closed". The checks (who, why) are the caller's; `$action` is the audit action
+     * ("settlement_voided" can be brought back, "settlement_edited" is a plain edit).
+     */
+    public function discardUnpaid(ProjectSettlement $settlement, string $reason, int $userId, string $action = 'settlement_voided'): void
+    {
+        DB::transaction(function () use ($settlement, $reason, $userId, $action): void {
             $locked = ProjectSettlement::query()->whereKey($settlement)->lockForUpdate()->firstOrFail();
 
             if ($locked->hasPaidPayouts()) {
@@ -289,15 +299,22 @@ class SettlementService
             }
 
             $snapshot = $locked->only(['status', 'outcome', 'net_profit', 'investor_pool_amount', 'channel_partner_amount', 'company_net_amount']);
+            $settledAt = $locked->settled_at;
             $project = $locked->project()->lockForUpdate()->first();
 
             $locked->payouts()->delete();
             $locked->channelPartnerPayouts()->delete();
             $locked->documents()->delete();
 
-            app(AuditLogService::class)->record('settlement_voided', $locked, $snapshot, [
+            app(AuditLogService::class)->record($action, $locked, $snapshot, [
                 'reason' => $reason,
                 'voided_by' => $userId,
+                // What "Bring the voided settlement back" needs (restoreVoided()).
+                'project_id' => $locked->project_id,
+                'settled_on' => $settledAt?->toDateString(),
+                'basis' => $locked->basis,
+                'investor_loss_percent' => $locked->investor_loss_percent,
+                'loss_reason' => $locked->loss_reason,
             ]);
 
             $locked->delete();
@@ -308,6 +325,64 @@ class SettlementService
                 app(GroupCapitalSync::class)->afterSettlementOf($project);
             }
         });
+    }
+
+    /** The latest void record of this project that can still be brought back, or null. */
+    public function lastVoided(InvestmentProject $project): ?\App\Models\AuditLog
+    {
+        if ($project->status !== 'closed' || $project->settlement()->exists()) {
+            return null;
+        }
+
+        return \App\Models\AuditLog::query()
+            ->where('company_id', $project->company_id)
+            ->where('action', 'settlement_voided')
+            ->where('auditable_type', ProjectSettlement::class)
+            ->where('new_values->project_id', $project->getKey())
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Brings back the settlement that was voided: it is worked out again with the same
+     * profit and date, and confirmed again if it had been confirmed. Payout choices
+     * (e.g. "keep profit in the group") are not brought back; choose them again.
+     */
+    public function restoreVoided(InvestmentProject $project, int $userId): ProjectSettlement
+    {
+        $log = $this->lastVoided($project);
+
+        if (! $log) {
+            throw new RuntimeException(__('There is no earlier account to bring back for this project.'));
+        }
+
+        $was = (array) $log->old_values;
+
+        if (($was['outcome'] ?? 'profit') !== 'profit') {
+            throw new RuntimeException(__('A loss account cannot be brought back here. Make the account of this project again by hand.'));
+        }
+
+        $info = (array) $log->new_values;
+        $fromReport = app(ProfitShareReportService::class)->settlementInputs($project);
+
+        $settlement = $this->calculateAndSettle(
+            $project,
+            0,
+            $userId,
+            outcome: (string) ($was['outcome'] ?? 'profit'),
+            lossReason: $info['loss_reason'] ?? null,
+            manualNetProfit: (float) ($fromReport['net'] ?? $was['net_profit'] ?? 0),
+            settledOn: filled($info['settled_on'] ?? null) ? \Carbon\Carbon::parse($info['settled_on']) : null,
+            fixedRatePerLac: $fromReport['rate'] ?? null,
+        );
+
+        if (($was['status'] ?? 'draft') === 'confirmed') {
+            $settlement = $this->confirmSettlement($settlement, $userId);
+        }
+
+        app(AuditLogService::class)->record('settlement_restored', $settlement, null, ['from_void_log' => $log->getKey(), 'restored_by' => $userId]);
+
+        return $settlement;
     }
 
     /**

@@ -34,7 +34,7 @@
 
   দুটোর একটাও না মিললে tap করবে না। (আগে একবার Telegram সামনে ছিল, tap ভুল জায়গায় পড়েছিল।)
 - Screenshot: `adb exec-out screencap -p > file.png`, bash থেকে।
-- Sample login বোতাম: "Open as CEO", "Open as Staff", "Open as Investor"। দেখতে না পেলে উপরে swipe করো।
+- Sample login বোতাম: "Open as CEO", "Open as Staff", "Open as Investor"। এগুলো মানুষের কাছে লুকানো (মালিক, 2026-12-17); আগে `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` চালাও (ওয়েবে ঠিকানার শেষে `?agent=sample`)। দেখতে না পেলে উপরে swipe করো।
 
 ## Build আর test
 ```powershell

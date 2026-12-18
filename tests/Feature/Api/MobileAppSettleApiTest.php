@@ -193,6 +193,74 @@ class MobileAppSettleApiTest extends TestCase
         $this->assertSame('150000.00', (string) $project->fresh()->profitReport->selling_amount);
     }
 
+    public function test_the_account_form_makes_a_draft_that_is_shown_and_can_change_until_someone_is_paid(): void
+    {
+        // Owner 2026-12-15, on the phone as on the web: the account form (gross, then net) saves a
+        // draft; "Show to the investors" publishes it; it can be changed until someone is paid.
+        $alpha = $this->company('Alpha');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $ended = $this->project($alpha, 'Ended trade', 'running', endedDaysAgo: 2);
+        $url = "/api/v1/app/office/settle/{$alpha->id}/{$ended->id}";
+
+        $this->getJson('/api/v1/app/office/settle', $this->bearer($token))->assertOk()->assertJsonPath('items.0.can_account', true);
+        $this->getJson("{$url}/report", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('can_account', true)
+            ->assertJsonPath('account', null)
+            ->assertJsonPath('account_day', $ended->end_date->toDateString());
+
+        // A day in the future or a wrong figure refuses the whole form: nothing saved.
+        $this->postJson("{$url}/account", [...self::REPORT, 'settled_on' => now()->addDay()->toDateString()], $this->bearer($token))
+            ->assertStatus(422)->assertJsonPath('message', 'Choose the account date (today or earlier).');
+        $this->postJson("{$url}/account", [...self::REPORT, 'selling_amount' => '-5', 'settled_on' => now()->toDateString()], $this->bearer($token))
+            ->assertStatus(422);
+        $this->assertSame(0, ProjectSettlement::query()->withoutGlobalScopes()->count());
+
+        $made = $this->postJson("{$url}/account", [...self::REPORT, 'settled_on' => now()->subDay()->toDateString()], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('status', 'draft')
+            ->assertJsonPath('message', 'The account is saved. Check it, then show it to the investors.');
+        $draft = ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($made->json('settlement_id'));
+        $this->assertSame(25000.0, (float) $draft->net_profit);
+        $this->assertSame(now()->subDay()->toDateString(), $draft->settled_at->toDateString());
+
+        $this->getJson("/api/v1/app/office/settlements/{$alpha->id}/{$draft->id}", $this->bearer($token))
+            ->assertOk()->assertJsonPath('can_confirm', true)->assertJsonPath('can_change_account', true);
+        $this->getJson("{$url}/report", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('account.status', 'draft')
+            ->assertJsonPath('account_day', now()->subDay()->toDateString());
+
+        // Changing the draft replaces it: still one account, with the new figures.
+        $changed = $this->postJson("{$url}/account", [...self::REPORT, 'selling_amount' => '150000', 'settled_on' => now()->toDateString()], $this->bearer($token))
+            ->assertOk()->assertJsonPath('status', 'draft');
+        $this->assertSame(1, ProjectSettlement::query()->withoutGlobalScopes()->where('project_id', $ended->id)->count());
+        $this->assertSame(45000.0, (float) ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($changed->json('settlement_id'))->net_profit);
+
+        $this->postJson("/api/v1/app/office/settlements/{$alpha->id}/{$changed->json('settlement_id')}/confirm", [], $this->bearer($token))
+            ->assertOk()->assertJsonPath('message', 'The investors can see their profit now');
+
+        // A shown account stays shown when it is changed.
+        $again = $this->postJson("{$url}/account", [...self::REPORT, 'selling_amount' => '140000', 'settled_on' => now()->toDateString()], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('status', 'confirmed')
+            ->assertJsonPath('message', 'The account is saved and the investors can see it');
+        $settlement = ProjectSettlement::query()->withoutGlobalScopes()->findOrFail($again->json('settlement_id'));
+        $this->assertSame(35000.0, (float) $settlement->net_profit);
+
+        // Once someone is paid, the account no longer changes.
+        $settlement->payouts()->firstOrFail()->forceFill(['payment_status' => 'paid', 'paid_at' => now()])->saveQuietly();
+        $this->getJson("{$url}/report", $this->bearer($token))->assertOk()->assertJsonPath('can_account', false)->assertJsonPath('account.has_paid', true);
+        $this->getJson("/api/v1/app/office/settlements/{$alpha->id}/{$settlement->id}", $this->bearer($token))->assertOk()->assertJsonPath('can_change_account', false);
+        $this->postJson("{$url}/account", [...self::REPORT, 'settled_on' => now()->toDateString()], $this->bearer($token))->assertStatus(422);
+        $this->assertSame(35000.0, (float) $settlement->fresh()->net_profit);
+
+        // Someone who may not settle cannot make an account.
+        $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
+        $other = $this->project($alpha, 'Other trade', 'closed', endedDaysAgo: 3);
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$other->id}/account", [...self::REPORT, 'settled_on' => now()->toDateString()], $this->bearer($accountant))->assertForbidden();
+    }
+
     public function test_only_people_allowed_to_settle_may_and_other_companies_stay_closed(): void
     {
         $alpha = $this->company('Alpha');

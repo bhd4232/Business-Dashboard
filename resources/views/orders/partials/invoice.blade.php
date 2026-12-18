@@ -239,6 +239,13 @@
                             <td class="num">{{ $money(-$paid) }}</td>
                         </tr>
                     @endif
+                    {{-- Paid above the total: the rest is the customer's credit (CustomerCreditService), not lost. --}}
+                    @if (! $buyerView && round($paid - $grandTotal, 2) > 0)
+                        <tr class="row">
+                            <td class="t-label">Kept as customer credit</td>
+                            <td class="num">{{ $money(round($paid - $grandTotal, 2)) }}</td>
+                        </tr>
+                    @endif
                     <tr class="due">
                         <td class="t-label">Due Amount</td>
                         <td class="num">{{ $money($due) }}</td>

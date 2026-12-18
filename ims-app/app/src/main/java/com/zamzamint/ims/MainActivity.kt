@@ -34,18 +34,28 @@ class MainActivity : ComponentActivity() {
         ImsPushService.createChannel(this)
         askNotificationPermission()
         takePushRoute(intent)
+        takeAgentSample(intent)
         // Pictures used to be kept in the app's files for ever; they now live in the cache (2026-12-16).
         Thread { runCatching { java.io.File(filesDir, "logos").takeIf { it.exists() }?.deleteRecursively() } }.start()
         // The texts are read before the first frame, so the app opens straight onto its page as before.
         runBlocking { Strings.load(AppLanguage.current()) }
-        // Self-update from GitHub Releases (Updater.kt). Release builds only: a debug build is signed with the
-        // debug key and could not install a release APK over itself. runCatching: no error ever crashes the app.
+        takeAgentUpdate(intent)
+        setContent { AppRoot() }
+    }
+
+    /**
+     * Self-update from GitHub Releases (Updater.kt): on start and on every return to the app (at most every
+     * 30 minutes) it looks for a newer release and the app's own window asks the person (owner 2026-12-17).
+     * Release builds only: a debug build is signed with the debug key and could not install a release APK
+     * over itself. runCatching: no error ever crashes the app.
+     */
+    override fun onResume() {
+        super.onResume()
         if (!com.zamzamint.ims.android.BuildConfig.DEBUG) {
             lifecycleScope.launch {
-                runCatching { Updater.checkForUpdate(this@MainActivity) }
+                runCatching { Updater.onResume(this@MainActivity) }
             }
         }
-        setContent { AppRoot() }
     }
 
     /**
@@ -80,6 +90,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takePushRoute(intent)
+        takeAgentSample(intent)
+        takeAgentUpdate(intent)
+    }
+
+    /** An agent's look at the update window (AppUpdate.preview), from `adb shell am start ... --ez agent_update true`. */
+    private fun takeAgentUpdate(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.zamzamint.ims.data.AppUpdate.EXTRA, false) != true) return
+        intent.removeExtra(com.zamzamint.ims.data.AppUpdate.EXTRA)
+        com.zamzamint.ims.data.AppUpdate.preview()
+    }
+
+    /** An agent's switch for the hidden sample sign-in buttons (AgentSample), from `adb shell am start ... --ez agent_sample true`. */
+    private fun takeAgentSample(intent: Intent?) {
+        if (intent?.hasExtra(com.zamzamint.ims.data.AgentSample.EXTRA) != true) return
+        com.zamzamint.ims.data.AgentSample.unlocked = intent.getBooleanExtra(com.zamzamint.ims.data.AgentSample.EXTRA, false)
+        intent.removeExtra(com.zamzamint.ims.data.AgentSample.EXTRA)
     }
 
     /** The page a tapped push asks for; the launch intent carries it while the app was closed. */

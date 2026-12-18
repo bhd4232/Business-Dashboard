@@ -2,6 +2,10 @@
 
 use Illuminate\Support\Str;
 
+// The database session runs in the app's timezone (config/app.php), so MySQL's TIMESTAMP columns and NOW() agree with
+// the app. A fixed offset ("+06:00"), because MySQL may not have its named time zones loaded.
+$appTimezoneOffset = (new DateTimeImmutable('now', new DateTimeZone((string) (env('APP_TIMEZONE') ?: 'Asia/Dhaka'))))->format('P');
+
 return [
 
     /*
@@ -55,6 +59,7 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
+            'timezone' => $appTimezoneOffset,
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -92,6 +97,7 @@ return [
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
+            'timezone' => $appTimezoneOffset,
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),

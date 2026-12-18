@@ -332,7 +332,7 @@ class ResellerOwnCourierService
 
                 $order = Order::withoutGlobalScopes()->findOrFail($payment->order_id);
 
-                OrderPayment::query()->create([
+                $orderPayment = OrderPayment::query()->create([
                     'company_id' => $payment->company_id,
                     'order_id' => $order->getKey(),
                     'type' => OrderPayment::TYPE_ADVANCE,
@@ -344,6 +344,9 @@ class ResellerOwnCourierService
                 ]);
 
                 $this->creditOverpayment($order, $payment);
+
+                // The staff hear that the money arrived, once this transaction is committed.
+                app(OnlinePaymentAlertService::class)->afterCommit($orderPayment);
             });
         } finally {
             $context->set($previous);

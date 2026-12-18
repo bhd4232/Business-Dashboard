@@ -239,16 +239,14 @@ class CompanyResource extends Resource
                         ->suffix('৳')
                         ->infoTip(__('Currency code, for example BDT (Tk).')),
                     Select::make('timezone')
-                        ->options([
-                            'Asia/Dhaka' => 'Asia/Dhaka',
-                            'UTC' => 'UTC',
-                            'Asia/Dubai' => 'Asia/Dubai',
-                            'Asia/Kolkata' => 'Asia/Kolkata',
-                            'Asia/Shanghai' => 'Asia/Shanghai',
-                            'Europe/London' => 'Europe/London',
-                            'America/New_York' => 'America/New_York',
-                        ])
-                        ->default('Asia/Dhaka')
+                        ->options(fn (): array => [\App\Support\LocalTime::zone() => \App\Support\LocalTime::zone()])
+                        // One timezone for the whole app (owner rule 2026-12-17): shown here, set in the configuration.
+                        ->default(fn (): string => \App\Support\LocalTime::zone())
+                        ->formatStateUsing(fn (): string => \App\Support\LocalTime::zone())
+                        ->dehydrateStateUsing(fn (): string => \App\Support\LocalTime::zone())
+                        ->disabled()
+                        ->dehydrated()
+                        ->infoTip(__('Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.'))
                         ->required()
                         ->searchable(),
                 ])

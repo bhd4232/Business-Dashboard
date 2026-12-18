@@ -617,7 +617,7 @@ fun FinPasswordField(value: String, onChange: (String) -> Unit, label: String) {
         label = { Text(label, fontFamily = Urbanist) },
         singleLine = true,
         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         trailingIcon = {
             Icon(
                 if (show) FinIcons.EyeSlash else FinIcons.Eye, contentDescription = null, tint = Fin.Muted,

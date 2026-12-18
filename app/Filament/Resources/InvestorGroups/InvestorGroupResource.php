@@ -151,7 +151,7 @@ class InvestorGroupResource extends Resource
             return null;
         }
 
-        $decision = app(InvestorGroupCycleService::class)->decide($group, InvestorGroupCycleService::today($group->company?->timezone));
+        $decision = app(InvestorGroupCycleService::class)->decide($group, InvestorGroupCycleService::today());
 
         return match ($decision['action']) {
             InvestorGroupCycleService::BEHIND => __('Behind by :count cycle(s). The next project was not started on its own; use "Start the next project now" after checking the dates.', ['count' => $decision['behind_by']]),

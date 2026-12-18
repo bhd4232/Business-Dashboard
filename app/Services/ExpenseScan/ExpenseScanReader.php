@@ -60,7 +60,7 @@ class ExpenseScanReader
 
         $categories = ExpenseCategory::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $accounts = Account::query()->manual()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $today = CarbonImmutable::now($company->timezone ?: config('app.timezone'));
+        $today = CarbonImmutable::now(\App\Support\LocalTime::zone());
 
         $client = new AiLlmClient(
             $config['api_format'],

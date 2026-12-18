@@ -161,6 +161,7 @@ class OfficeProductsController extends Controller
                 'cost_price' => ['required', 'numeric', 'min:0'],
                 'sale_price' => ['required', 'numeric', 'min:0'],
                 'unit' => ['nullable', 'string', 'max:30'],
+                'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:100000'],
                 'opening_stock' => ['nullable', 'integer', 'min:0'],
                 'reorder_level' => ['nullable', 'integer', 'min:0'],
                 'status' => ['nullable', 'string', Rule::in(array_keys(Product::STATUSES))],
@@ -205,6 +206,7 @@ class OfficeProductsController extends Controller
                     'sale_price' => $salePrice,
                     'stock' => 0,
                     'unit' => filled($data['unit'] ?? null) ? trim((string) $data['unit']) : 'pcs',
+                    'weight_kg' => filled($data['weight_kg'] ?? null) ? round((float) $data['weight_kg'], 3) : null,
                     'reorder_level' => (int) ($data['reorder_level'] ?? 5),
                     'vat_rate' => 0,
                     'status' => (string) ($data['status'] ?? Product::STATUS_AVAILABLE),
@@ -238,6 +240,7 @@ class OfficeProductsController extends Controller
                 'cost_price' => ['sometimes', 'required', 'numeric', 'min:0'],
                 'sale_price' => ['sometimes', 'required', 'numeric', 'min:0'],
                 'reorder_level' => ['sometimes', 'required', 'integer', 'min:0'],
+                'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:100000'],
                 'status' => ['sometimes', 'required', 'string', Rule::in(array_keys(Product::STATUSES))],
                 'is_active' => ['sometimes', 'boolean'],
                 'description' => ['nullable', 'string', 'max:2000'],
@@ -271,6 +274,9 @@ class OfficeProductsController extends Controller
             }
             if (array_key_exists('reorder_level', $data)) {
                 $record->reorder_level = (int) $data['reorder_level'];
+            }
+            if (array_key_exists('weight_kg', $data)) {
+                $record->weight_kg = filled($data['weight_kg']) ? round((float) $data['weight_kg'], 3) : null;
             }
             if (array_key_exists('status', $data)) {
                 $record->status = (string) $data['status'];
@@ -327,6 +333,7 @@ class OfficeProductsController extends Controller
             'sku' => $product->sku,
             'barcode' => $product->barcode,
             'unit' => (string) ($product->unit ?: 'pcs'),
+            'weight_kg' => $product->weight_kg !== null ? (float) $product->weight_kg : null,
             'category_id' => $product->category_id ? (int) $product->category_id : null,
             'category_name' => $product->category?->name,
             'cost_price' => $this->decimal($product->cost_price ?? 0),

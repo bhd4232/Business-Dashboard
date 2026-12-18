@@ -201,8 +201,10 @@ class CompanySettingsTest extends TestCase
         $this->assertSame('ZamZam Trading', $profile['name']);
         $this->assertSame('Dhaka, Bangladesh', $profile['address']);
         $this->assertSame('USD', $profile['currency']);
+        // One timezone and one date style for the whole app, from the configuration (owner rule 2026-12-17): a saved
+        // per-company value is not used.
         $this->assertSame('Asia/Dhaka', $profile['timezone']);
-        $this->assertSame('Y-m-d', $profile['date_format']);
+        $this->assertSame('d M Y', $profile['date_format']);
     }
 
     public function test_company_settings_saves_the_dashboard_color_and_button_text_style(): void
@@ -581,8 +583,6 @@ class CompanySettingsTest extends TestCase
                 'phone' => '+8801800000000',
                 'email' => 'info@example.com',
                 'currency' => 'BDT',
-                'timezone' => 'Asia/Dhaka',
-                'date_format' => 'Y-m-d',
                 'invoice_prefix' => 'LWT',
             ])
             ->call('save')
@@ -593,7 +593,7 @@ class CompanySettingsTest extends TestCase
         $this->assertSame('Livewire Trading', $profile['name']);
         $this->assertSame('Chattogram, Bangladesh', $profile['address']);
         $this->assertSame('BDT', $profile['currency']);
-        $this->assertSame('Y-m-d', $profile['date_format']);
+        $this->assertSame('d M Y', $profile['date_format'], 'The configured local style, not a per-company one.');
         $this->assertSame('LWT', $profile['invoice_prefix']);
     }
 

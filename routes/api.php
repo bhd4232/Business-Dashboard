@@ -426,8 +426,10 @@ Route::prefix('v1/app')
             // Add an investor by the office, and the investment papers (investments.manage, as on the web).
             Route::get('investors/new-options', [MobileAppOfficeInvestorManageController::class, 'options']);
             Route::post('investors/{company}', [MobileAppOfficeInvestorManageController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('investors/{company}/{investor}/place', [MobileAppOfficeInvestorManageController::class, 'place'])->whereNumber(['company', 'investor'])->middleware('throttle:20,1');
             Route::post('investors/{company}/{investor}/nominees', [MobileAppOfficeInvestorManageController::class, 'nominees'])->whereNumber(['company', 'investor'])->middleware('throttle:30,1');
             Route::post('projects/{company}', [MobileAppOfficeInvestorManageController::class, 'storeProject'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::post('projects/{company}/{project}/trash', [MobileAppOfficeInvestorManageController::class, 'trashProject'])->whereNumber(['company', 'project'])->middleware('throttle:20,1');
             Route::get('documents', [MobileAppOfficeInvestorManageController::class, 'documents']);
             Route::get('documents/{company}/{document}/download', [MobileAppOfficeInvestorManageController::class, 'download'])->whereNumber(['company', 'document']);
             // O22 Investor groups (read only).
@@ -462,11 +464,13 @@ Route::prefix('v1/app')
             Route::get('settlements/{company}/{id}', [MobileAppOfficeMoneyOutController::class, 'settlementShow'])->whereNumber(['company', 'id']);
             Route::post('settlements/{company}/{id}/confirm', [MobileAppOfficeMoneyOutController::class, 'settlementConfirm'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settlements/{company}/{id}/payouts/{payout}/paid', [MobileAppOfficeMoneyOutController::class, 'payoutPaid'])->whereNumber(['company', 'id', 'payout'])->middleware('throttle:30,1');
+            Route::post('settlements/{company}/{id}/payouts/{payout}/keep', [MobileAppOfficeMoneyOutController::class, 'payoutKeep'])->whereNumber(['company', 'id', 'payout'])->middleware('throttle:30,1');
             // Settling a finished project from the phone (owner 2026-12-11): report, share profit, settle many.
             Route::get('settle', [MobileAppOfficeSettleController::class, 'finished']);
             Route::get('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'report'])->whereNumber(['company', 'id']);
             Route::post('settle/{company}/{id}/report/preview', [MobileAppOfficeSettleController::class, 'preview'])->whereNumber(['company', 'id'])->middleware('throttle:120,1');
             Route::post('settle/{company}/{id}/report', [MobileAppOfficeSettleController::class, 'saveReport'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::post('settle/{company}/{id}/account', [MobileAppOfficeSettleController::class, 'account'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settle/{company}/{id}/share', [MobileAppOfficeSettleController::class, 'share'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settle/{company}/settlements/{id}/confirm', [MobileAppOfficeSettleController::class, 'confirmDraft'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::post('settle/{company}/many', [MobileAppOfficeSettleController::class, 'settleMany'])->whereNumber('company')->middleware('throttle:30,1');
@@ -482,8 +486,14 @@ Route::prefix('v1/app')
             Route::get('project-updates', [MobileAppOfficeOutreachController::class, 'updates']);
             Route::post('project-updates/{company}', [MobileAppOfficeOutreachController::class, 'updateCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('project-updates/{company}/{id}/show', [MobileAppOfficeOutreachController::class, 'updateShow'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
+            Route::get('project-updates/{company}/{id}', [MobileAppOfficeOutreachController::class, 'updateOne'])->whereNumber(['company', 'id']);
+            Route::get('project-updates/{company}/photos/{photo}', [MobileAppOfficeOutreachController::class, 'updatePhoto'])->whereNumber(['company', 'photo'])->name('api.mobile.office.update.photo');
+            Route::post('project-updates/{company}/{id}/trash', [MobileAppOfficeOutreachController::class, 'updateTrash'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');
             Route::get('feed', [MobileAppOfficeOutreachController::class, 'feed']);
             Route::post('feed/{company}', [MobileAppOfficeOutreachController::class, 'feedCreate'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('feed/{company}/{id}', [MobileAppOfficeOutreachController::class, 'feedPost'])->whereNumber(['company', 'id']);
+            Route::get('feed/{company}/images/{image}', [MobileAppOfficeOutreachController::class, 'feedImage'])->whereNumber(['company', 'image'])->name('api.mobile.office.feed.image');
+            Route::post('feed/{company}/comments/{comment}/hide', [MobileAppOfficeOutreachController::class, 'feedCommentHide'])->whereNumber(['company', 'comment'])->middleware('throttle:30,1');
             Route::get('invites', [MobileAppOfficeOutreachController::class, 'invites']);
             Route::post('invites/{company}', [MobileAppOfficeOutreachController::class, 'inviteCreate'])->whereNumber('company')->middleware('throttle:20,1');
             Route::post('invites/{company}/{id}/cancel', [MobileAppOfficeOutreachController::class, 'inviteRevoke'])->whereNumber(['company', 'id'])->middleware('throttle:30,1');

@@ -151,7 +151,12 @@ internal fun ImsField(
         label = { Text(label) },
         singleLine = true,
         shape = RoundedCornerShape(18.dp),
-        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+        // No autocorrect on a password, e-mail, phone or code: iPhone Safari would change the text (a swapped word, an added
+        // space) and the server would then refuse the sign-in as "password is wrong".
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (password) KeyboardType.Password else keyboard,
+            autoCorrectEnabled = if (password || keyboard != KeyboardType.Text) false else null,
+        ),
         visualTransformation = if (password && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (password) {
             {
@@ -247,7 +252,8 @@ fun LoginScreen(
         ErrorLine(if (fillAll) stringResource(R.string.error_fill_all) else error?.let { errorText(it) })
         AuthSubmit(stringResource(R.string.action_log_in), busy, ::submit, note = stringResource(R.string.login_authorized_note))
         if (smsCodes) AuthLink(stringResource(R.string.action_sign_in_with_code), onCodeSignIn)
-        if (BuildConfig.SAMPLE_MODE) {
+        // Hidden from people (owner 2026-12-17); an agent shows them with its switch (data/AgentSample.kt).
+        if (com.zamzamint.ims.data.AgentSample.unlocked) {
             Text(stringResource(R.string.sample_mode_title), fontFamily = Urbanist, fontSize = 12.sp, color = Auth.Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SampleChip(stringResource(R.string.sample_as_ceo), Modifier.weight(1f)) { onSample(SampleSide.Ceo) }
@@ -260,7 +266,7 @@ fun LoginScreen(
     }
 }
 
-/** Debug builds only: open the screens with example numbers (light-grey pill, like the fields). */
+/** Agents only (AgentSample): open the screens with example numbers (light-grey pill, like the fields). */
 @Composable
 private fun SampleChip(text: String, modifier: Modifier, onClick: () -> Unit) {
     Box(

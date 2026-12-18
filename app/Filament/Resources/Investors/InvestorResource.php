@@ -108,6 +108,8 @@ class InvestorResource extends Resource
                 DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now())
                     ->hidden($isCompany),
                 TextInput::make('phone')->tel()->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
+                TextInput::make('whatsapp_number')->label(__('WhatsApp number'))->tel()->maxLength(40)
+                    ->infoTip(__('The number the investor uses on WhatsApp, if it is not the phone above. The app opens WhatsApp with it.')),
                 TextInput::make('email')->email(),
                 TextInput::make('nid_number')
                     ->label(__('NID / Passport (Investor ID)'))
@@ -290,7 +292,7 @@ class InvestorResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->withSum('investments', 'amount')->with('investments.project:id,project_code,name'))
+        return $table->modifyQueryUsing(fn ($query) => $query->withLifetimeInvested()->with('investments.project:id,project_code,name'))
             // An NID typed with spaces ("1479 939 603") is one search term.
             ->splitSearchTerms(false)
             ->defaultSort('name')
@@ -339,8 +341,10 @@ class InvestorResource extends Resource
                         ->filter()->unique()->values()->all())
                     ->placeholder('-'),
 
-                TextColumn::make('investments_sum_amount')
+                // Group money once, not once per project (Investor::totalInvestedLifetime()).
+                TextColumn::make('lifetime_invested')
                     ->label(__('Lifetime invested'))
+                    ->state(fn (Investor $record): float => $record->totalInvestedLifetime())
                     ->moneyWithoutTrailingZeroes('BDT'),
 
                 TextColumn::make('investment_status')

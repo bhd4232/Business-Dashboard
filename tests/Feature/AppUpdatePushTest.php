@@ -198,7 +198,7 @@ class AppUpdatePushTest extends TestCase
         $this->assertSame($commit, $user->acknowledged_app_commit);
         $this->assertSame(
             '2026-07-23T06:00:00+00:00',
-            $user->acknowledged_app_built_at?->toIso8601String(),
+            $user->acknowledged_app_built_at?->copy()->utc()->toIso8601String(), // the same moment, stored in the app's timezone
         );
     }
 
@@ -217,7 +217,7 @@ class AppUpdatePushTest extends TestCase
         $this->assertSame($commit, $user->acknowledged_app_commit);
         $this->assertSame(
             '2026-07-23T07:00:00+00:00',
-            $user->acknowledged_app_built_at?->toIso8601String(),
+            $user->acknowledged_app_built_at?->copy()->utc()->toIso8601String(), // the same moment, stored in the app's timezone
         );
     }
 

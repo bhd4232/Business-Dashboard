@@ -113,6 +113,6 @@ trait SnoozesEmail
 
     protected function snoozeZone(): string
     {
-        return $this->company()?->timezone ?: config('app.timezone');
+        return \App\Support\LocalTime::zone();
     }
 }

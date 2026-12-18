@@ -66,8 +66,9 @@ class CompanySettingsService
             'phone' => $this->value(self::PHONE),
             'email' => $this->value(self::EMAIL),
             'currency' => $this->value(self::CURRENCY, 'BDT'),
-            'timezone' => $this->value(self::TIMEZONE, config('app.timezone', 'UTC')),
-            'date_format' => $this->value(self::DATE_FORMAT, 'd M Y'),
+            // One timezone and one date style for the whole app, from the configuration (owner rule 2026-12-17).
+            'timezone' => \App\Support\LocalTime::zone(),
+            'date_format' => \App\Support\LocalTime::dateFormat(),
             'invoice_prefix' => 'INV',
             'dashboard_color' => DynamicColorService::DEFAULT_COLOR,
             'dashboard_color_foreground' => DynamicColorService::FOREGROUND_AUTO,
@@ -167,7 +168,7 @@ class CompanySettingsService
                 'phone' => trim((string) ($data['phone'] ?? '')),
                 'email' => trim((string) ($data['email'] ?? '')),
                 'currency' => trim((string) ($data['currency'] ?? 'BDT')),
-                'timezone' => trim((string) ($data['timezone'] ?? config('app.timezone', 'UTC'))),
+                'timezone' => \App\Support\LocalTime::zone(),
                 'invoice_prefix' => $invoicePrefix,
                 'dashboard_color' => trim((string) ($data['dashboard_color'] ?? ($company->dashboard_color ?: DynamicColorService::DEFAULT_COLOR))),
                 'dashboard_color_foreground' => in_array(
@@ -190,7 +191,7 @@ class CompanySettingsService
         AppSetting::setValue(self::PHONE, trim((string) ($data['phone'] ?? '')));
         AppSetting::setValue(self::EMAIL, trim((string) ($data['email'] ?? '')));
         AppSetting::setValue(self::CURRENCY, trim((string) ($data['currency'] ?? 'BDT')));
-        AppSetting::setValue(self::TIMEZONE, trim((string) ($data['timezone'] ?? config('app.timezone', 'UTC'))));
+        AppSetting::setValue(self::TIMEZONE, \App\Support\LocalTime::zone());
         AppSetting::setValue(self::DATE_FORMAT, trim((string) ($data['date_format'] ?? 'd M Y')));
     }
 
@@ -421,8 +422,8 @@ class CompanySettingsService
             'phone' => $company->phone,
             'email' => $company->email,
             'currency' => $company->currency ?: 'BDT',
-            'timezone' => $company->timezone ?: config('app.timezone', 'UTC'),
-            'date_format' => $settings['date_format'] ?? 'd M Y',
+            'timezone' => \App\Support\LocalTime::zone(),
+            'date_format' => \App\Support\LocalTime::dateFormat(),
             'invoice_prefix' => $company->invoice_prefix ?: 'INV',
             'dashboard_color' => $company->dashboard_color ?: DynamicColorService::DEFAULT_COLOR,
             'dashboard_color_foreground' => $company->dashboard_color_foreground ?: DynamicColorService::FOREGROUND_AUTO,

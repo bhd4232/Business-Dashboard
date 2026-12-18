@@ -430,7 +430,7 @@ class ResellerOrderPlacementService
             $phoneChanged = (int) $customer->getKey() !== (int) $order->customer_id;
             $address = str_replace(["\r", "\n"], ' ', trim($buyer['address']));
             $note = preg_replace('/^Delivery address: .*$/m', 'Delivery address: '.$address, (string) $order->note, 1);
-            $note = trim(preg_replace('/^Changed by the reseller on .*$/m', '', (string) $note)."\nChanged by the reseller on ".now()->format('Y-m-d H:i'));
+            $note = trim(preg_replace('/^Changed by the reseller on .*$/m', '', (string) $note)."\nChanged by the reseller on ".now()->format(\App\Support\LocalTime::dateTimeFormat()));
 
             if ($changed) {
                 $label = match ($method) {

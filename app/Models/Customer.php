@@ -80,6 +80,8 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_banner_image',
         'reseller_welcome_text',
         'reseller_brand_color',
+        'reseller_color_mode',
+        'reseller_logo_palette',
         'reseller_about',
         'reseller_whatsapp',
         'reseller_phone',
@@ -110,6 +112,35 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'rejected' => 'Rejected',
     ];
 
+    /** Store colour modes (storefront redesign, DESIGN.md §5.3). Null on an older row means theme, or custom when a colour is set. */
+    public const RESELLER_COLOR_THEME = 'theme';
+
+    public const RESELLER_COLOR_PRESET = 'preset';
+
+    public const RESELLER_COLOR_CUSTOM = 'custom';
+
+    public const RESELLER_COLOR_LOGO = 'logo';
+
+    public const RESELLER_COLOR_MODES = [
+        self::RESELLER_COLOR_THEME => 'Theme colour',
+        self::RESELLER_COLOR_PRESET => 'Ready colour',
+        self::RESELLER_COLOR_CUSTOM => 'Own colour',
+        self::RESELLER_COLOR_LOGO => 'Match my logo',
+    ];
+
+    /**
+     * The ready store colours a reseller can tap. Each one is checked for white text at a contrast of at least
+     * 4.5:1 (LogoPaletteTest), so buttons and links stay readable.
+     */
+    public const RESELLER_COLOR_PRESETS = [
+        'indigo' => ['label' => 'Indigo', 'hex' => '#4B3EC4'],
+        'ocean' => ['label' => 'Ocean blue', 'hex' => '#0B63B6'],
+        'emerald' => ['label' => 'Emerald', 'hex' => '#047857'],
+        'sunset' => ['label' => 'Sunset orange', 'hex' => '#C2410C'],
+        'rose' => ['label' => 'Rose', 'hex' => '#BE123C'],
+        'charcoal' => ['label' => 'Charcoal', 'hex' => '#374151'],
+    ];
+
     protected $casts = [
         'opening_balance' => 'decimal:2',
         'current_balance' => 'decimal:2',
@@ -125,6 +156,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_subdomain_changed_at' => 'datetime',
         'reseller_subdomain_live_at' => 'datetime',
         'reseller_guide_seen_at' => 'datetime',
+        'reseller_logo_palette' => 'array',
     ];
 
     protected static function booted(): void
@@ -313,6 +345,16 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->logoUrl($this->reseller_banner_image);
     }
 
+    /** The mode the store colour is in, also for rows saved before modes existed. */
+    public function resellerColorMode(): string
+    {
+        if (array_key_exists((string) $this->reseller_color_mode, self::RESELLER_COLOR_MODES)) {
+            return $this->reseller_color_mode;
+        }
+
+        return filled($this->reseller_brand_color) ? self::RESELLER_COLOR_CUSTOM : self::RESELLER_COLOR_THEME;
+    }
+
     protected function logoUrl(?string $path): ?string
     {
         return filled($path) ? CompanyMedia::publicUrl($path, $this->company) : null;
@@ -433,6 +475,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->hasMany(StorefrontCustomerActivity::class);
     }
 
+    /** Movements of the customer's credit (CustomerCreditService::balance() is their sum). */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CustomerCreditEntry::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);
@@ -524,9 +572,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
     public function syncCurrentBalance(): void
     {
+        // What the customer owes; below zero is money we hold for them. Their credit (paid above an order's total,
+        // less what it already paid) lowers it (CustomerCreditService, owner request 2026-12-17).
         $balance = (float) $this->opening_balance + (float) $this->orders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->sum('due_amount') - (float) $this->payments()->sum('amount');
+            ->sum('due_amount') - (float) $this->payments()->sum('amount')
+            - app(\App\Services\CustomerCreditService::class)->balance($this);
 
         if ($this->current_balance != $balance) {
             $this->forceFill(['current_balance' => $balance])->saveQuietly();

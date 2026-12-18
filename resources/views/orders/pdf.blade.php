@@ -148,6 +148,9 @@
         @if ($paid > 0)
             <tr><td>Paid</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($paid) }}</td></tr>
         @endif
+        @if (round($paid - $grandTotal, 2) > 0)
+            <tr><td>Kept as customer credit</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number(round($paid - $grandTotal, 2)) }}</td></tr>
+        @endif
         <tr><td>Due</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($due) }}</td></tr>
     </table>
 

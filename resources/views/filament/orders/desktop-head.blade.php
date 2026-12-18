@@ -39,7 +39,7 @@
     <div class="zz-od-head">
         <div class="zz-od-titleblock">
             <h2>{{ $order->order_number }}</h2>
-            <div class="zz-od-sub">{{ $order->order_date?->localFormat('M j, Y') }}</div>
+            <div class="zz-od-sub">{{ \App\Support\LocalTime::date($order->order_date) }}</div>
             <div class="zz-od-chips">
                 <span class="zz-od-chip zz-od-chip-{{ $statusTone }}">{{ __(Order::STATUSES[$order->status] ?? str($order->status)->headline()) }}</span>
                 <span class="zz-od-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>

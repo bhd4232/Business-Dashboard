@@ -1232,12 +1232,18 @@ private fun FieldInput(f: WebField, values: MutableMap<String, String>, flags: M
             Muted(label)
             OptionChips(f.options.orEmpty().map { WebOption(it, fieldLabel(it)) }, values[f.name]) { if (editable) values[f.name] = it }
         }
+        // A date is picked on the calendar, never typed (owner 2026-12-17).
+        "date" -> if (editable) {
+            com.zamzamint.ims.ui.components.PickDateField(values[f.name].orEmpty(), { values[f.name] = it }, label = label, optional = !f.required)
+        } else {
+            OutlinedTextField(value = values[f.name].orEmpty(), onValueChange = {}, label = { Text(label) }, enabled = false, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
         else -> {
             val long = f.kind == "long"
             OutlinedTextField(
                 value = values[f.name].orEmpty(),
                 onValueChange = { v -> values[f.name] = f.max?.takeIf { f.kind != "int" }?.let { v.take(it) } ?: v },
-                label = { Text(label + if (f.kind == "date") " (YYYY-MM-DD)" else "") },
+                label = { Text(label) },
                 enabled = editable,
                 singleLine = !long,
                 minLines = if (long) 3 else 1,

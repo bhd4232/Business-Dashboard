@@ -16,7 +16,7 @@
             <div><dt>{{ __('Main supplier') }}</dt><dd>{{ $d['supplier'] ?: '—' }}</dd></div>
             <div><dt>{{ __('HS Code') }}</dt><dd>{{ $d['hsCode'] ?: '—' }}</dd></div>
             <div><dt>{{ __('Pcs per carton') }}</dt><dd>{{ $d['pcsPerCarton'] ?: '—' }}</dd></div>
-            <div><dt>{{ __('Weight (kg)') }}</dt><dd>{{ $d['weight'] !== null ? $d['weight'].' kg' : '—' }}</dd></div>
+            <div><dt>{{ __('Weight (kg)') }}</dt><dd>{{ $d['weight'] !== null ? $d['weight'].' kg' : ($d['variantWeights'] ? __('Set on each variation') : '—') }}</dd></div>
             <div><dt>{{ __('VAT Rate') }}</dt><dd>{{ $d['vatRate'] }}</dd></div>
         </dl>
     </section>

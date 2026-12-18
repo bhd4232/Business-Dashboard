@@ -113,7 +113,7 @@ class NoorImportStaffToolsTest extends TestCase
 
         $activity = LeadActivity::query()->where('lead_id', $this->lead()->getKey())->where('type', 'whatsapp')->where('note', 'like', 'Old website:%')->sole();
         $this->assertSame($this->sales->getKey(), (int) $activity->user_id);
-        $this->assertSame('2026-12-02 10:00', $activity->created_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-02 10:00', $activity->created_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertStringContainsString('01722222222', $activity->note);
 
         $call = LeadActivity::query()->where('lead_id', $this->lead()->getKey())->where('type', 'call')->where('note', 'like', 'Old website:%')->sole();
@@ -130,7 +130,7 @@ class NoorImportStaffToolsTest extends TestCase
 
         $lead = $this->lead();
         $this->assertSame(2, $lead->contact_attempts);
-        $this->assertSame('2026-12-02 10:00', $lead->last_contacted_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-02 10:00', $lead->last_contacted_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertSame($this->sales->getKey(), (int) $lead->last_contacted_by);
         $this->assertSame('2026-12-05', $lead->next_follow_up_at->format('Y-m-d'));
         $this->assertNotNull($lead->follow_up_reminded_at);

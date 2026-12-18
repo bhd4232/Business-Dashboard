@@ -108,8 +108,8 @@ class PayoutsRelationManager extends RelationManager
                     TextInput::make('reinvest_amount')
                         ->label(__('Reinvest Amount'))
                         ->numeric()->prefix('৳')->minValue(0.01)
-                        ->required(fn (Get $get): bool => $get('election') === 'partial_reinvest')
-                        ->visible(fn (Get $get): bool => $get('election') === 'partial_reinvest')
+                        ->required(fn (Get $get): bool => in_array($get('election'), ['partial_reinvest', 'partial_keep'], true))
+                        ->visible(fn (Get $get): bool => in_array($get('election'), ['partial_reinvest', 'partial_keep'], true))
                         // info-tip:keep (live value: the investor total payout)
                         ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::screenCurrency((float) $record->total_payout)),
                     Select::make('next_target')
