@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-18 — iPhone web app: say why it cannot start instead of a white screen
+
+Owner (Bangla): the iPhone web app (`/zamzam-one/`) works on PC and Android, but the boss's iPhone shows only a white screen.
+Found: the live build loads and starts fine in a browser (checked at iPhone size); the server sends every file correctly. The app is Kotlin/Wasm and needs WasmGC, which Safari has only from iOS 18.2, and Lockdown Mode turns WebAssembly off completely. In those cases `index.html` kept its white start screen for ever, with no reason shown.
+- `ims-app/shared/src/wasmJsMain/resources/index.html`: before the app loads, checks WebAssembly and WasmGC (`WebAssembly.validate` of the smallest WasmGC module); listens for start errors (`error`, `unhandledrejection`, the app script's `onerror`) until the first page; after 25 s shows "Still opening…" (replaced by the app when it starts). The message sits on the start screen under the icon, in the app's language (`zz.ims_language.lang`, else the browser language), with "Try again" (after an error it also unregisters `sw.js` and deletes the `zamzam-one-*` caches) and a grey line: reason · iOS version · error. `<noscript>` note for JavaScript off. `zzAppReady` now sets `window.zzReady`.
+- Verification: headless Chromium at iPhone size against the live build with this `index.html`: normal start (no message, app starts), WebAssembly removed (Lockdown text), WasmGC refused (iOS update text), `zamzamone.mjs` 404 and `zamzamone.wasm` 404 (start error text), Bangla, and a wasm held 28 s ("Still opening…" at 25 s, then the app replaced it). Not checked on a real iPhone; the Gradle web build was not run in this session (only `index.html` changed, it is copied as it is).
+- Next step for the owner: after this is live, the boss opens the link again; the message (or its screenshot) tells which fix is needed.
+- Commit status: on the feature branch `feature/iphone-web-start-check`, not on `main` yet.
+
 ## 2026-12-17 — One timezone and the local date style everywhere
 
 Owner (Bangla): Dhaka time on every action, Bangladesh time only; the app is used in Bangladesh and China; keep it in the configuration, strictly: never UTC in one place and something else in another; always the local date format, never an international one.

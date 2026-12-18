@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **iPhone web app (ZamZam One): no more endless white screen when the app cannot start.** The start screen now says why, in the app's language (Bangla or English), with a "Try again" button: Lockdown Mode / WebAssembly turned off, an iOS older than 18.2 (the app needs WebAssembly with garbage collection), no internet, a start error, or "Still opening…" after 25 seconds on a slow first download (the app still replaces it when it finishes). A small grey line (reason, iOS version, error) helps the office read a screenshot. "Try again" after a start error also clears the phone's saved copy of the app. A `<noscript>` note covers JavaScript turned off.
+
 ## [2.176.0] - 2026-12-18
 
 **Release type:** Minor Feature Update
