@@ -161,6 +161,8 @@ class StorefrontCatalogService
                 'count' => (int) ($product->approved_reviews_count ?? 0),
             ],
             'created_at' => $product->created_at?->toIso8601String(),
+            // When the product was last saved (the website's sitemap tells search engines when each product changed).
+            'updated_at' => $product->updated_at?->toIso8601String(),
         ];
     }
 
@@ -262,7 +264,7 @@ class StorefrontCatalogService
     /** @return list<array<string, mixed>> */
     public function categories(): array
     {
-        return Category::query()
+        $categories = Category::query()
             ->where('is_active', true)
             ->with('parent')
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
@@ -270,7 +272,10 @@ class StorefrontCatalogService
                 ->where('status', Product::STATUS_AVAILABLE)
                 ->listedOnWebsite($this->soldOutOnRequest())])
             ->orderBy('name')
-            ->get()
+            ->get();
+        $active = $categories->keyBy('id');
+
+        return $categories
             ->map(fn (Category $category): array => [
                 'id' => $category->getKey(),
                 'name' => $category->translated('name'),
@@ -286,6 +291,9 @@ class StorefrontCatalogService
                     'id' => $category->parent->getKey(),
                     'slug' => $category->parent->slug,
                 ] : null,
+                // 1 = main category, 2 = under a main one, 3 = under a level-2 one (at most three levels, 2026-12-18),
+                // counted along active categories only, like `parent`.
+                'depth' => count(Category::pathIn($active, (int) $category->getKey())),
                 'key_fact' => $this->blankToNull($category->translated('key_fact')),
                 'tags' => $category->tagList(),
                 // The website keeps its bundled design picture until the category is saved after that design's release.

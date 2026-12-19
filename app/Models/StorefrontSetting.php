@@ -503,6 +503,7 @@ class StorefrontSetting extends Model
         'logo',
         'logo_dark',
         'favicon',
+        'og_image',
         'customer_accounts_enabled',
         'guest_reviews_enabled',
         'stock_out_on_request',

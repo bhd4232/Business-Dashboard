@@ -82,10 +82,10 @@ class StorefrontController extends Controller
                 return $this->error('category_not_found', 404);
             }
 
-            // A main category also lists the products of the categories under it (Tasneem move, step 2a).
-            $query->whereIn('category_id', Category::query()->where('is_active', true)
-                ->where(fn (Builder $inner) => $inner->whereKey($categoryModel->getKey())->orWhere('parent_id', $categoryModel->getKey()))
-                ->select('id'));
+            // A category also lists the products of every active category under it, down to the third level
+            // (Tasneem move, step 2a; three levels 2026-12-18). An inactive sub-category hides what sits under it.
+            $active = Category::query()->where('is_active', true)->get(['id', 'parent_id', 'name'])->keyBy('id');
+            $query->whereIn('category_id', [$categoryModel->getKey(), ...Category::descendantIdsIn($active, (int) $categoryModel->getKey())]);
         }
 
         // Tasneem move, step 2a: the machine list filters on the brand and on rows of the specification table
@@ -121,8 +121,11 @@ class StorefrontController extends Controller
 
         if (($search = trim((string) $request->query('q'))) !== '') {
             $search = mb_substr($search, 0, 100);
+            $banglaName = $query->getQuery()->getGrammar()->wrap('translations->name->bn');
+            // The Bangla name too (the admin's Bangla version of the product name), so a Bangla search finds it.
             $query->where(fn (Builder $q) => $q
                 ->where('name', 'like', "%{$search}%")
+                ->orWhereRaw("{$banglaName} like ?", ["%{$search}%"])
                 ->orWhere('sku', 'like', "%{$search}%")
                 ->orWhere('model_number', 'like', "%{$search}%")
                 ->orWhere('brand', 'like', "%{$search}%"));

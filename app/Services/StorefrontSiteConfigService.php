@@ -8,6 +8,7 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
+use App\Support\LocalTime;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\StorefrontWebsiteContent;
 use App\Support\StorefrontSiteDesign;
@@ -60,7 +61,7 @@ class StorefrontSiteConfigService
                 'name' => $this->company->name,
                 'slug' => $this->company->slug,
                 'currency' => $this->company->currency,
-                'timezone' => \App\Support\LocalTime::zone(),
+                'timezone' => LocalTime::zone(),
             ],
             'sites' => [
                 'blade_domain' => $this->company->domain,
@@ -165,6 +166,12 @@ class StorefrontSiteConfigService
             'seo' => [
                 'meta_title' => $setting->translated('meta_title'),
                 'meta_description' => $setting->translated('meta_description'),
+                // The default share picture (1200×630) for the home page and the category pages; null until uploaded.
+                'og_image_url' => Media::url($setting->og_image, $this->company),
+            ],
+            // The Meta Pixel for the visitor's browser (Storefront Settings → Next.js row → Meta tracking). No token.
+            'tracking' => [
+                'meta' => app(StorefrontMetaTrackingService::class)->websiteConfig($setting),
             ],
         ];
     }

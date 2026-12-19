@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Order;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
+use App\Services\StorefrontMetaTrackingService;
 
 /** The customer-facing order summary the headless success page shows (same facts as the Blade success page). */
 final class OrderSummary
@@ -52,6 +53,8 @@ final class OrderSummary
                     && (float) $payment->amount >= (float) $order->total_amount - 0.01,
             ] : null,
             'whatsapp_group' => ['url' => $setting->whatsappGroupUrl(), 'message' => $setting->whatsappGroupMessage()],
+            // The browser Purchase event: its id matches the server-side event's, so Meta counts the order once.
+            'meta' => app(StorefrontMetaTrackingService::class)->websitePurchase($setting, $order),
         ];
     }
 }

@@ -902,7 +902,7 @@ class StorefrontSettingResource extends Resource
                 ->schema([
                     FileUpload::make('logo')
                         ->label(__('Logo (light mode)'))
-                        ->infoTip(__('Full horizontal logo, transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
+                        ->infoTip(__('Full horizontal logo with dark text, for a white or light header (the Next.js site sends it as logo_url). Put the white version in Logo (dark mode). Transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -920,7 +920,7 @@ class StorefrontSettingResource extends Resource
                         ->openable(),
                     FileUpload::make('logo_dark')
                         ->label(__('Logo (dark mode)'))
-                        ->infoTip(__('Optional. Light-colored logo version for dark mode visitors. Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
+                        ->infoTip(__('Optional. White or light-colored logo for a dark header and dark mode visitors (the Next.js site sends it as logo_dark_url). Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -1525,6 +1525,24 @@ class StorefrontSettingResource extends Resource
                             ->columnSpanFull(),
                         'meta_description',
                     ),
+                    FileUpload::make('og_image')
+                        ->label(__('Share picture'))
+                        ->infoTip(__('The picture Facebook and WhatsApp show when someone shares the home page or a category page of the website. Recommended: 1200x630px (1.91:1). Raster images are automatically compressed to WebP.'))
+                        ->image()
+                        ->tap(static::browserImagePrecompression())
+                        ->disk(fn (): string => CompanyMedia::publicDiskName())
+                        ->directory(fn (Get $get, ?StorefrontSetting $record): string => CompanyMedia::publicDirectory('storefront/share', $record, $get('company_id')))
+                        ->fetchFileInformation(false)
+                        ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+                        ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->disabled(fn (Get $get, ?StorefrontSetting $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
+                        ->saveUploadedFileUsing(static::optimizeImageUpload())
+                        ->hintAction(static::selectFromMediaHubAction())
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->downloadable()
+                        ->openable()
+                        ->columnSpanFull(),
                 ])
                 ->columns(2)
                 ->collapsible(),

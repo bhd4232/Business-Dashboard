@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-18 — Website API requests of the ZamZam Gadget Next.js site (part 1)
+
+The new Next.js site for ZamZam Gadget (`bhd4232/zamzamgadgetbd-web`) sent a list of API gaps (items 1–12). Owner answers in this session: coupons wait until the owner gives the rules (not built); categories go three levels deep.
+- #5 three category levels: `Category::MAX_DEPTH` (3), `parentOptions()` / `descendantIdsIn()` / `pathIn()`; `CategoryForm::parentField()` offers sub-categories ("Gadgets › Fan"), refuses a fourth level and a loop; `GET /categories` → `depth`; `GET /products?category=` includes every active level under the category. The Tasneem importer keeps its own one-level rule (its source has one level).
+- #2 Bangla search (`translations->name->bn`), #12 `updated_at` on product cards, #11 `storefront_settings.og_image` (migration `2026_12_19_090000_add_og_image_to_storefront_settings_table`, *Share picture* on the Next.js row's SEO section) → `seo.og_image_url`.
+- #9 Meta: the ERP already used `meta.fbp` / `fbc` on API checkouts. New `GET /site` → `tracking.meta` (`StorefrontMetaTrackingService::websiteConfig()`, no token) and order summary `meta{purchase_event_id, fire_browser_purchase}` (`websitePurchase()`).
+- #8 `product.updated` carries `slug`, plus `previous_slug` after a slug change (a slug change now sends the webhook).
+- #3 logo: both uploads already existed (Logo light mode = `logo_url`, dark mode = `logo_dark_url`); the owner put the white logo in the light-mode slot. Only the help texts were made clearer. Operations: upload the dark-text logo in *Logo (light mode)* and the white one in *Logo (dark mode)* on the Next.js row.
+- #4 coupon: not built, waits for the owner's rules (percentage or fixed, minimum order, delivery fee included or not, together with deals / tier prices or not, usage limits).
+- Contract: `docs/api/storefront-api.md`. Tests: `StorefrontApiGadgetSiteRequestsTest` (4), `WebsiteWebhookDispatchTest` (+1), `StorefrontApiCheckoutTest` (summary meta), `StorefrontApiTasneemContentTest` (+1), `TasneemWebsiteAdminScreensTest` (three levels).
+- Commit status: on the session branch `claude/dazzling-bohr-8pn3aq`, not on `main` yet.
+
 ## 2026-12-18 — iPhone web app: say why it cannot start instead of a white screen
 
 Owner (Bangla): the iPhone web app (`/zamzam-one/`) works on PC and Android, but the boss's iPhone shows only a white screen.

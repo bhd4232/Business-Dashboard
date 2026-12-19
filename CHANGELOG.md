@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Website API for the ZamZam Gadget Next.js site (requests of 2026-12-18).** Categories can now go three levels deep (Gadgets → Fan → Solar): the Parent category picker offers sub-categories too (shown as "Gadgets › Fan"), refuses a fourth level and a loop, and `GET /categories` says each category's `depth`; a category's product list includes every level under it. `GET /products?q=` also finds a product by its Bangla name. Product cards carry `updated_at` (for the website's sitemap). New **Share picture** (1200×630) in Storefront Settings → SEO on the Next.js row, sent as `seo.og_image_url`. `GET /site` → `tracking.meta` gives the website the Meta Pixel settings its browser code needs (pixel ids, events, consent; never a token), and the order summary gives the Purchase `event_id` the server event uses, so Meta counts an order once. The `product.updated` webhook carries the product `slug` (and `previous_slug` after a slug change).
+
+### Changed
+
+- **Logo help text** on Storefront Settings says which logo goes where: *Logo (light mode)* is the dark-text logo for a white header (`logo_url`), *Logo (dark mode)* the white one (`logo_dark_url`).
+
 ### Fixed
 
 - **iPhone web app (ZamZam One): no more endless white screen when the app cannot start.** The start screen now says why, in the app's language (Bangla or English), with a "Try again" button: Lockdown Mode / WebAssembly turned off, an iOS older than 18.2 (the app needs WebAssembly with garbage collection), no internet, a start error, or "Still opening…" after 25 seconds on a slow first download (the app still replaces it when it finishes). A small grey line (reason, iOS version, error) helps the office read a screenshot. "Try again" after a start error also clears the phone's saved copy of the app. A `<noscript>` note covers JavaScript turned off.

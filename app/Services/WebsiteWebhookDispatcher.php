@@ -23,16 +23,29 @@ use Illuminate\Support\Facades\Cache;
  */
 class WebsiteWebhookDispatcher
 {
+    /**
+     * `slug` lets the website refresh the one product page instead of the whole catalogue. When this save changed the
+     * slug, `previous_slug` is the address the website still has cached (the old page must be dropped too).
+     */
     public function dispatchProductUpdated(Product $product): void
     {
-        $this->dispatch($product->company_id, 'product.updated', [
+        $data = [
             'sku' => $product->sku,
+            'slug' => $product->slug,
             'name' => $product->name,
             'price' => (float) $product->price,
             'sale_price' => $product->sale_price !== null ? (float) $product->sale_price : null,
             'stock' => (int) $product->stock,
             'updated_at' => $product->updated_at?->toIso8601String(),
-        ]);
+        ];
+
+        $previousSlug = $product->wasChanged('slug') ? ($product->getPrevious()['slug'] ?? null) : null;
+
+        if (is_string($previousSlug) && $previousSlug !== '') {
+            $data['previous_slug'] = $previousSlug;
+        }
+
+        $this->dispatch($product->company_id, 'product.updated', $data);
     }
 
     /**
@@ -44,6 +57,7 @@ class WebsiteWebhookDispatcher
     {
         $this->dispatch($product->company_id, 'product.updated', [
             'sku' => $product->sku,
+            'slug' => $product->slug,
             'name' => $product->name,
             'removed' => true,
             'updated_at' => now()->toIso8601String(),
