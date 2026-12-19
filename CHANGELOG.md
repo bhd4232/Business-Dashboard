@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.178.0] - 2026-12-19
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Staff now hear about a new reseller application and about an approval, in the ERP bell and in their phone apps.** Owner report 2026-12-17: nothing reached the apps when a reseller applied or was approved. A new application (someone applying, or a turned-down reseller applying again) and an approval now send an alert to the staff of that company who have the new permission **Notifications: Reseller Applications and Approvals**; the alert opens the pending applications (or the reseller). Managers and sales staff have the permission by default; add it to any custom role that should hear about resellers. Super Admins hear about every company, as for orders.
@@ -15,7 +19,6 @@
 - Added the reseller team leader and referral design plan (`21_RESELLER_TEAM_REFERRAL_PLAN.md`, version 3), with the owner's answers of 2026-12-17/18: one level only; **price-markup model** -- the company keeps selling at its normal wholesale price and its profit does not change; a team member buys at the company price plus 10% (set in admin; 200 becomes 220) and the leader earns the difference (20 per piece, 10% of the company price) out of the member's own profit; a member never sees the leader's cost; a reseller becomes a leader by applying after 50 delivered orders of their own, accepting the rules, and staff approval; the leader is fixed by the referral at the moment of applying and nobody, staff included, can change it; staff can block a leader (the members' price stays, the leader's commission is frozen until the appeal is decided) while the reseller keeps selling normally (if an appeal is rejected, staff decide what happens to the frozen commission case by case); a team member who becomes a leader keeps earning from their own new team while the former leader keeps earning from that member's own purchases (never from the new leader's team, so it stays one level), with an admin setting for the premium on the new leader's own purchases; a separate team-commission ledger, exact decimal money with one half-up rounding per unit price so that what the member pays equals the company's share plus the leader's share to the paisa, a freeze when an order becomes payable, funnel tracking, anti-fraud checks, nightly reconciliation, and a switched-off-by-default rollout with an impact preview. It is documentation only; nothing changes in the app yet.
 - iPhone: `ResellerPwa::TOUCH_ICON` (`portal/pwa/icon-180.png`, linked as `apple-touch-icon`, not in the manifest), tip variants `ios` and `ios-app` (`inApp()` in the install script looks at the user agent: no `Safari/` token, or Facebook / Messenger / Instagram / Line / TikTok names).
 - 22 new bilingual keys; 18 tests in `ResellerAppAlertsTest` and `ResellerPwaTest`.
-
 ## [2.177.0] - 2026-12-19
 
 **Release type:** Minor Feature Update
