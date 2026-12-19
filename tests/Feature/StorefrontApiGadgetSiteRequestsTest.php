@@ -161,6 +161,56 @@ class StorefrontApiGadgetSiteRequestsTest extends TestCase
         $this->assertSame('Fast delivery', $this->api('site?lang=en')->json('data.trust_items.0.title'));
     }
 
+    public function test_the_owners_menu_design_home_and_footer_texts_come_in_bangla_for_a_bangla_visitor(): void
+    {
+        $this->setting->update([
+            'header_menu' => [
+                ['label' => 'Offers', 'type' => 'offers', 'translations' => ['label' => ['bn' => 'অফার']]],
+                ['label' => 'Shop', 'type' => 'shop'],
+            ],
+            'site_design' => [
+                'header' => ['tagline' => 'Gadgets for everyone', 'translations' => ['tagline' => ['bn' => 'সবার জন্য গ্যাজেট']]],
+                'topbar' => ['links' => [['label' => 'Track order', 'type' => 'custom', 'url' => '/track', 'translations' => ['label' => ['bn' => 'অর্ডার ট্র্যাক']]]]],
+            ],
+            'home_sections' => [
+                ['type' => 'text', 'data' => ['heading' => 'Why us', 'body' => 'We care.', 'translations' => ['heading' => ['bn' => 'কেন আমরা']]]],
+            ],
+            'footer_blocks' => [
+                ['type' => 'custom_text', 'data' => ['heading' => 'About', 'text' => 'Since 2010.', 'translations' => ['heading' => ['bn' => 'আমাদের কথা'], 'text' => ['bn' => '২০১০ থেকে।']]]],
+            ],
+        ]);
+
+        $bangla = $this->api('site?lang=bn')->assertOk()->json('data');
+        $this->assertSame(['অফার', 'Shop'], array_column($bangla['menus']['header'], 'label'), 'No Bangla version: the English label.');
+        $this->assertSame('সবার জন্য গ্যাজেট', $bangla['design']['header']['tagline']);
+        $this->assertSame('অর্ডার ট্র্যাক', $bangla['design']['topbar']['links'][0]['label']);
+        $text = collect($bangla['home_sections'])->firstWhere('type', 'text')['data'];
+        $this->assertSame('কেন আমরা', $text['heading']);
+        $this->assertSame('We care.', $text['body']);
+        $this->assertArrayNotHasKey('translations', $text, 'The response shape stays the same.');
+        $footer = collect($bangla['footer_blocks'])->firstWhere('type', 'custom_text')['data'];
+        $this->assertSame('আমাদের কথা', $footer['heading']);
+        $this->assertSame('২০১০ থেকে।', $footer['text']);
+
+        $english = $this->api('site?lang=en')->assertOk()->json('data');
+        $this->assertSame('Offers', $english['menus']['header'][0]['label']);
+        $this->assertSame('Gadgets for everyone', $english['design']['header']['tagline']);
+        $this->assertSame('Why us', collect($english['home_sections'])->firstWhere('type', 'text')['data']['heading']);
+        $this->assertSame('About', collect($english['footer_blocks'])->firstWhere('type', 'custom_text')['data']['heading']);
+        $this->assertArrayNotHasKey('translations', $english['design']['header']);
+    }
+
+    public function test_a_variation_shows_its_bangla_name_to_a_bangla_visitor(): void
+    {
+        $product = $this->product('T-Shirt', 'TS-1', ['has_variants' => true]);
+        $product->variants()->create(['options' => ['Size' => 'M'], 'sku' => 'TS-1-M', 'stock' => 5, 'translations' => ['label' => ['bn' => 'সাইজ: M']]]);
+        $product->variants()->create(['options' => ['Size' => 'L'], 'sku' => 'TS-1-L', 'stock' => 5]);
+
+        $bangla = $this->api('products/'.$product->slug.'?lang=bn')->assertOk()->json('data.variants');
+        $this->assertSame(['সাইজ: M', 'Size: L'], array_column($bangla, 'label'));
+        $this->assertSame(['Size: M', 'Size: L'], array_column($this->api('products/'.$product->slug.'?lang=en')->json('data.variants'), 'label'));
+    }
+
     protected function api(string $path): TestResponse
     {
         $response = $this->getJson('/api/v1/storefront/'.$path, ['Authorization' => 'Bearer '.$this->token]);

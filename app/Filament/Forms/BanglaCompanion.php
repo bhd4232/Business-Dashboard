@@ -54,6 +54,41 @@ final class BanglaCompanion
         return "translations.{$field}.bn";
     }
 
+    /**
+     * Like pair(), for an English field whose name is a path inside a JSON column ("site_design.header.tagline"): the
+     * Bangla text is kept next to it, in "site_design.header.translations.tagline.bn", where the column's cleaner keeps
+     * it (StorefrontSiteDesign; 2026-12-18), instead of in the record's own `translations`.
+     *
+     * @return array<int, Field>
+     */
+    public static function nested(Field $english, ?Closure $visible = null): array
+    {
+        $name = $english->getName();
+        $cut = strrpos($name, '.');
+        $path = ($cut === false ? '' : substr($name, 0, $cut + 1)).'translations.'.($cut === false ? $name : substr($name, $cut + 1)).'.bn';
+
+        $action = Action::make('translateToBangla'.str_replace(['.', '-'], '_', ucfirst($name)))
+            ->label(__('Translate to Bangla'))
+            ->icon('heroicon-o-sparkles')
+            ->iconButton()
+            ->tooltip(__('Translate to Bangla'))
+            ->action(function (Get $get, Set $set) use ($name, $path): void {
+                self::translateInto($name, $get($name), $set, $path);
+            });
+
+        $companion = $english instanceof Textarea
+            ? Textarea::make($path)->rows(2)->hintAction($action)
+            : TextInput::make($path)->suffixAction($action);
+
+        $companion->label(__('Bangla version'))->infoTip(self::hint())->columnSpanFull();
+
+        if ($visible !== null) {
+            $companion->visible($visible);
+        }
+
+        return [$english, $companion];
+    }
+
     public static function text(string $field): TextInput
     {
         return TextInput::make(self::path($field))
@@ -170,6 +205,9 @@ final class BanglaCompanion
         foreach ($names as $name) {
             if (preg_match('/^translations\.(.+)\.bn$/', (string) $name, $match) === 1 && in_array($match[1], $names, true)) {
                 $pairs[$match[1]] = (string) $name;
+            } elseif (preg_match('/^(.+\.)translations\.([^.]+)\.bn$/', (string) $name, $match) === 1 && in_array($match[1].$match[2], $names, true)) {
+                // A nested() pair: "site_design.header.translations.tagline.bn" belongs to "site_design.header.tagline".
+                $pairs[$match[1].$match[2]] = (string) $name;
             }
         }
 
@@ -241,7 +279,7 @@ final class BanglaCompanion
     }
 
     /** Writes the Bangla version of one English text into its Bangla field, after the checks an admin needs to see. */
-    private static function translateInto(string $field, mixed $english, Set $set): void
+    private static function translateInto(string $field, mixed $english, Set $set, ?string $path = null): void
     {
         $text = self::englishText($english);
 
@@ -270,7 +308,7 @@ final class BanglaCompanion
             return;
         }
 
-        $set(self::path($field), $bangla);
+        $set($path ?? self::path($field), $bangla);
     }
 
     /**

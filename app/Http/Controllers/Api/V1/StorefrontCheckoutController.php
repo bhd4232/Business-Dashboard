@@ -323,7 +323,7 @@ class StorefrontCheckoutController extends Controller
                 'slug' => $line['product']->slug,
                 'name' => $line['product']->name,
                 'variant_id' => $line['variant']?->getKey(),
-                'variant_label' => $line['variant']?->label(),
+                'variant_label' => $line['variant']?->websiteLabel(),
                 'image_url' => Media::url(($line['variant']?->images[0] ?? null) ?: $line['product']->image, $company),
                 'unit' => $line['product']->unit,
                 'quantity' => (int) $line['quantity'],

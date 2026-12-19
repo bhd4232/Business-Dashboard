@@ -210,19 +210,19 @@ class NextjsSiteDesignTest extends TestCase
         ]);
 
         $this->assertSame(
-            [['icon' => 'truck', 'title' => 'Fast delivery nationwide', 'subtitle' => null]],
+            [['icon' => 'truck', 'website_icon' => null, 'title' => 'Fast delivery nationwide', 'subtitle' => null]],
             $this->site()->json('data.home_sections.0.data.items'),
         );
 
         $this->nextjs->update(['home_sections' => [['type' => 'trust_strip', 'data' => ['items' => [
-            ['icon' => 'wallet', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
-            ['icon' => 'not-an-icon', 'title' => 'Quality Check'],
+            ['icon' => 'wallet', 'website_icon' => 'sf-creditcard', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
+            ['icon' => 'not-an-icon', 'website_icon' => 'bad icon', 'title' => 'Quality Check'],
             ['icon' => 'gift', 'title' => '   '],
         ]]]]]);
 
         $this->assertSame([
-            ['icon' => 'wallet', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
-            ['icon' => 'shield', 'title' => 'Quality Check', 'subtitle' => null],
+            ['icon' => 'wallet', 'website_icon' => 'sf-creditcard', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
+            ['icon' => 'shield', 'website_icon' => null, 'title' => 'Quality Check', 'subtitle' => null],
         ], $this->site()->json('data.home_sections.0.data.items'));
     }
 
@@ -507,6 +507,32 @@ class NextjsSiteDesignTest extends TestCase
         $this->assertFalse($this->nextjs->siteDesign()['header']['show_wishlist']);
         $this->assertSame('Gadgets for a smarter life', $this->nextjs->siteDesign()['header']['tagline']);
         $this->assertSame(8, count($this->nextjs->home_sections), 'the builder\'s layout is saved as arranged');
+    }
+
+    public function test_the_bangla_versions_of_the_design_footer_and_menu_texts_are_saved_next_to_the_english(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        Livewire::test(EditStorefrontSetting::class, ['record' => $this->nextjs->getKey()])
+            ->call('selectSection', 'nextjs_design')
+            ->set('data.site_design.header.tagline', 'Gadgets for a smarter life')
+            ->set('data.site_design.header.translations.tagline.bn', 'স্মার্ট জীবনের গ্যাজেট')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(EditStorefrontSetting::class, ['record' => $this->nextjs->getKey()])
+            ->call('selectSection', 'navigation_seo')
+            ->set('data.header_menu', [['label' => 'Offers', 'type' => 'offers', 'translations' => ['label' => ['bn' => 'অফার']]]])
+            ->set('data.footer_blocks', [
+                ['type' => 'custom_text', 'data' => ['heading' => 'About', 'text' => 'Since 2010.', 'translations' => ['heading' => ['bn' => 'আমাদের কথা']]]],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->nextjs->refresh();
+        $this->assertSame('স্মার্ট জীবনের গ্যাজেট', $this->nextjs->siteDesign()['header']['translations']['tagline']['bn']);
+        $this->assertSame('অফার', $this->nextjs->header_menu[0]['translations']['label']['bn']);
+        $this->assertSame('আমাদের কথা', $this->nextjs->footer_blocks[0]['data']['translations']['heading']['bn']);
     }
 
     public function test_the_footer_builder_offers_the_custom_blocks_and_saves_them(): void

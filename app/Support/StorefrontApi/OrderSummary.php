@@ -14,7 +14,7 @@ final class OrderSummary
     /** @return array<string, mixed> */
     public static function make(Order $order, Company $company, StorefrontSetting $setting): array
     {
-        $order->loadMissing(['items.product', 'customer', 'storefrontPayments']);
+        $order->loadMissing(['items.product', 'items.productVariant', 'customer', 'storefrontPayments']);
         $payment = $order->storefrontPayments->sortByDesc('id')->first();
 
         return [
@@ -34,7 +34,10 @@ final class OrderSummary
             'items' => $order->items->map(fn ($item): array => [
                 'slug' => $item->product?->slug,
                 'name' => $item->product?->name,
-                'variant_label' => $item->variant_label,
+                // The name saved with the order; its Bangla name while the variation still has that name (2026-12-18).
+                'variant_label' => $item->productVariant && $item->variant_label === $item->productVariant->label()
+                    ? $item->productVariant->websiteLabel()
+                    : $item->variant_label,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => (float) $item->unit_price,
                 'subtotal' => round((float) $item->unit_price * (int) $item->quantity, 2),

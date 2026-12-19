@@ -66,9 +66,12 @@ Texts with a Bangla version in this build:
 | `GET /collections` | `title`, `short_description` (and the cards above) |
 | `GET /slides` | `eyebrow`, `heading`, `subheading`, `cta_label`, `product.name` |
 | `GET /pages`, `GET /pages/{slug}` | `title`, `excerpt`, `content_html`, `meta_title`, `meta_description` |
-| `GET /site` | `hero.heading`, `hero.subheading`, `hero.cta_label`, the utility bar, the campaign block (`badge`, `heading`, `subheading`, `cta_label`), the business callout, `offer_countdown.title`, `seo.meta_title`, `seo.meta_description` |
+| `GET /site` | `hero.heading`, `hero.subheading`, `hero.cta_label`, the utility bar, the campaign block (`badge`, `heading`, `subheading`, `cta_label`), the business callout, `offer_countdown.title`, `seo.meta_title`, `seo.meta_description`, `trust_items` (`title`, `subtitle`) |
+| `GET /site` (2026-12-18) | `menus.header[].label`, `menus.footer[].label` (a page link with no label of its own takes the page's title in the visitor's language); every text of `design` (`topbar.message`, `topbar.links[].label`, `header.tagline`, `header.search_placeholder`, `header.support_label`, `header.categories_label`, `floating_help.title`, `floating_help.subtitle`); every text of `home_sections[].data` (titles, sub-headings, link and button labels, badge, description, countdown label, banner `alt`, the mobile section's texts, `text` / `seo_text` heading and body, trust-strip items); every text of `footer_blocks[].data` (headings, `text`, `tagline`, `address`, `trade_license`, `button_label`, `links[].label`, `items[].label`, `alt`, `copyright_text`, `center_text`, `right_text`, `legal_links[].label`) |
+| `GET /products/{slug}` → `variants[].label`, `POST /checkout/quote` → `lines[].variant_label`, order summaries → `items[].variant_label` (2026-12-18) | the variation's Bangla name when the admin typed one (Products → Variations → "Bangla name of this variation"); else the options as typed (`Size: M / Color: Red`). An order shows the name saved with the order, in Bangla only while the variation still has that name. |
 
-Slugs, SKUs, prices and image paths are not translated.
+Slugs, SKUs, prices and image paths are not translated. The response shapes do not change with the language: the
+same keys come back, only the text differs, and no `translations` key is ever sent.
 
 ## 3. Endpoints
 
@@ -353,7 +356,7 @@ website shows its bundled promo banners until the builder is saved after that de
 | `type` | `data` |
 | --- | --- |
 | `hero` | `autoplay_seconds`, `show_dots`, `show_arrows`, `height` (`compact` / `standard` / `tall`) — the banners are `GET /slides` |
-| `trust_strip` | `items: [{icon, title, subtitle}]` (own items, else the site's Trust Strip messages) |
+| `trust_strip` | `items: [{icon, website_icon, title, subtitle}]` (own items, else the site's Trust Strip messages; `website_icon` (2026-12-18) is an optional `sf-…` name or `null`, as in `trust_items`) |
 | `category_grid` | `title`, `subtitle`, `category_slugs` (empty = every category with products), `limit`, `style` (`tiles` / `circles`), `show_tagline`, `show_count` |
 | `deals_banner` | `title`, `subtitle`, `link_label`, `link_url`, `limit`, `source`, `color_from`, `color_to` |
 | `product_row` | `title`, `subtitle`, `source`, `category_slugs` (when `source` is `category`: the categories the row mixes, one product from each in turn; `category_slug` is the first of them, kept for older websites), `limit` (≤ 24), `columns` (4 / 5 / 6), `link_label`, `link_url` |
@@ -756,8 +759,10 @@ descriptions, collections) show up when the website's safety-net cache expires (
 
 Inline pictures inside a blog article: the article editor has no "attach file" button yet, so a picture in the text has to be a full web address typed in Markdown. The cover picture works.
 
-Not translated yet: the menus and footer links, the footer blocks, the homepage section texts (`home_sections`,
-`design`), the trust items and bulk-pricing rows and variation labels. (Search by a Bangla name works since 2026-12-18.)
+Not translated yet: the bulk-pricing rows. (The menus, footer, `design`, `home_sections`, trust items and variation
+names have a Bangla version since 2026-12-18, see §2.1; search by a Bangla name works since the same day.)
+
+A coupon / promo code is not built: it waits for the owner's rules (who may use a code, how much it takes off, limits).
 
 Reseller pricing, offer landing pages and review photos. (Meta: the ERP already sends server events for
 Next.js orders from `meta.fbp` / `meta.fbc` / `meta.consent_granted`, and `GET /site` → `tracking.meta` gives the browser pixel

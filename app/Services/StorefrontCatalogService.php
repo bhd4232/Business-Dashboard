@@ -194,7 +194,7 @@ class StorefrontCatalogService
                 'id' => $variant->getKey(),
                 'sku' => $variant->sku ?: $product->sku,
                 'options' => $variant->options ?? [],
-                'label' => $variant->label(),
+                'label' => $variant->websiteLabel(),
                 'price' => $product->showsPriceOnWebsite() ? $variant->effectiveSalePrice() : null,
                 'stock' => (int) $variant->stock,
                 'weight_kg' => $variant->effectiveWeightKg(),

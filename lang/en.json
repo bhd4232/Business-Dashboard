@@ -10982,5 +10982,8 @@
     "A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.": "A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.",
     "Website icon: :name": "Website icon: :name",
     "Website icon name": "Website icon name",
-    "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.": "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left."
+    "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.": "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.",
+    "Bangla name of this variation": "Bangla name of this variation",
+    "Size: M / Colour: Red": "Size: M / Colour: Red",
+    "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above.": "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above."
 }

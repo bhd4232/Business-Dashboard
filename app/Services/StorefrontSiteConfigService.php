@@ -8,6 +8,7 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
+use App\Support\Locale\TranslatedText;
 use App\Support\LocalTime;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\StorefrontWebsiteContent;
@@ -211,7 +212,8 @@ class StorefrontSiteConfigService
             }
 
             return [
-                'label' => (string) ($item['label'] ?? ''),
+                // In the visitor's language: the admin's Bangla version under the English label (2026-12-18).
+                'label' => (string) (TranslatedText::of($item, 'label') ?? ''),
                 'type' => $type,
                 'category_slug' => $categorySlug,
                 'page_slug' => $pageSlug,
@@ -371,7 +373,8 @@ class StorefrontSiteConfigService
      */
     protected function design(): array
     {
-        $design = $this->setting->siteDesign();
+        // Every text in the visitor's language (the admin's Bangla version for a Bangla visitor, 2026-12-18).
+        $design = StorefrontSiteDesign::localized($this->setting->siteDesign());
         $design['topbar']['links'] = $this->menu($design['topbar']['links']);
 
         return $design;
@@ -392,11 +395,11 @@ class StorefrontSiteConfigService
             ->filter(fn ($block): bool => is_array($block) && array_key_exists((string) ($block['type'] ?? ''), StorefrontSetting::FOOTER_BLOCK_TYPES))
             ->map(fn (array $block): array => [
                 'type' => (string) $block['type'],
-                'data' => StorefrontSiteDesign::footerBlockData((string) $block['type'], is_array($block['data'] ?? null) ? $block['data'] : []),
+                'data' => StorefrontSiteDesign::localized(StorefrontSiteDesign::footerBlockData((string) $block['type'], is_array($block['data'] ?? null) ? $block['data'] : [])),
             ]);
 
         $pageIds = $blocks->flatMap(fn (array $block) => collect($block['data']['legal_links'] ?? [])->pluck('page_id'))->filter()->all();
-        $pages = StorefrontPage::query()->published()->forSite($this->setting)->whereIn('id', $pageIds)->get(['id', 'slug', 'title'])->keyBy('id');
+        $pages = StorefrontPage::query()->published()->forSite($this->setting)->whereIn('id', $pageIds)->get(['id', 'slug', 'title', 'translations'])->keyBy('id');
 
         return $blocks->map(function (array $block) use ($pages): ?array {
             $type = $block['type'];
@@ -405,7 +408,7 @@ class StorefrontSiteConfigService
             if ($type === 'bottom_bar') {
                 $data['legal_links'] = collect($data['legal_links'])
                     ->map(fn (array $link): ?array => ($page = $pages->get($link['page_id']))
-                        ? ['label' => $link['label'] ?? $page->title, 'page_slug' => $page->slug]
+                        ? ['label' => $link['label'] ?? $page->translated('title'), 'page_slug' => $page->slug]
                         : null)
                     ->filter()
                     ->values()
@@ -417,7 +420,7 @@ class StorefrontSiteConfigService
             }
 
             if ($type === 'brand_about') {
-                $data['tagline'] ??= $this->setting->siteDesign()['header']['tagline'];
+                $data['tagline'] ??= StorefrontSiteDesign::localized($this->setting->siteDesign()['header'])['tagline'];
             }
 
             if ($type === 'contact_info') {
@@ -458,7 +461,7 @@ class StorefrontSiteConfigService
      */
     protected function homeSections(): array
     {
-        $sections = collect($this->setting->homeSections());
+        $sections = collect(StorefrontSiteDesign::localized($this->setting->homeSections()));
 
         $categoryIds = $sections->flatMap(fn (array $section): array => array_filter([
             ...($section['data']['category_ids'] ?? []),

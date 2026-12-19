@@ -1375,10 +1375,10 @@ class StorefrontSettingResource extends Resource
                                 ->live()
                                 ->required(),
 
-                            TextInput::make('data.heading')
+                            ...BanglaCompanion::nested(TextInput::make('data.heading')
                                 ->label(__('Heading'))
                                 ->maxLength(100)
-                                ->visible(fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)),
+                                ->visible(fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)), fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)),
 
                             Toggle::make('data.own_column')
                                 ->label(__('Show as its own column'))
@@ -1388,24 +1388,24 @@ class StorefrontSettingResource extends Resource
                             Toggle::make('data.show_logo')
                                 ->label(__('Show logo instead of company name'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'brand_about'),
-                            Textarea::make('data.text')
+                            ...BanglaCompanion::nested(Textarea::make('data.text')
                                 ->label(fn (Get $get): string => $get('type') === 'brand_about' ? 'About text' : __('Text'))
                                 ->rows(3)
                                 ->maxLength(1000)
                                 ->placeholder(fn (Get $get): ?string => $get('type') === 'brand_about' ? 'Browse curated products, place direct orders, and track storefront purchases from {company name}.' : null)
-                                ->visible(fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)),
-                            TextInput::make('data.tagline')
+                                ->visible(fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)), fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)),
+                            ...BanglaCompanion::nested(TextInput::make('data.tagline')
                                 ->label(__('Tagline'))
                                 ->maxLength(80)
                                 ->infoTip(__('Shown under the site name on the Next.js site. Leave blank to use the header tagline.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'brand_about'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'brand_about'), fn (Get $get): bool => $get('type') === 'brand_about'),
 
-                            Textarea::make('data.address')
+                            ...BanglaCompanion::nested(Textarea::make('data.address')
                                 ->label(__('Address'))
                                 ->rows(2)
                                 ->maxLength(300)
                                 ->infoTip(__('Leave blank to use the company address.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'), fn (Get $get): bool => $get('type') === 'contact_info'),
                             TextInput::make('data.email')
                                 ->label(__('Email'))
                                 ->email()
@@ -1418,11 +1418,11 @@ class StorefrontSettingResource extends Resource
                                 ->infoTip(__('One per line, up to 4. Leave blank to use the support number and helpline.'))
                                 ->formatStateUsing(fn ($state): ?string => is_array($state) ? implode("\n", $state) : $state)
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
-                            TextInput::make('data.trade_license')
+                            ...BanglaCompanion::nested(TextInput::make('data.trade_license')
                                 ->label(__('Trade licence line'))
                                 ->maxLength(120)
                                 ->placeholder(__('Trade License: ...'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'), fn (Get $get): bool => $get('type') === 'contact_info'),
                             Toggle::make('data.show_hours')
                                 ->label(__('Show the support hours'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
@@ -1430,10 +1430,10 @@ class StorefrontSettingResource extends Resource
                             NextjsDesignSections::linkRepeater('data.links', __('Links'), 12)
                                 ->visible(fn (Get $get): bool => $get('type') === 'custom_links'),
 
-                            TextInput::make('data.button_label')
+                            ...BanglaCompanion::nested(TextInput::make('data.button_label')
                                 ->label(__('Button label'))
                                 ->maxLength(40)
-                                ->visible(fn (Get $get): bool => $get('type') === 'custom_text'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'custom_text'), fn (Get $get): bool => $get('type') === 'custom_text'),
                             TextInput::make('data.button_url')
                                 ->label(__('Button link'))
                                 ->maxLength(500)
@@ -1448,7 +1448,7 @@ class StorefrontSettingResource extends Resource
                                 ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
                                 ->addActionLabel(__('Add badge'))
                                 ->schema([
-                                    TextInput::make('label')->label(__('Label'))->required()->maxLength(24),
+                                    ...BanglaCompanion::nested(TextInput::make('label')->label(__('Label'))->required()->maxLength(24)),
                                     Select::make('tone')
                                         ->label(__('Colour'))
                                         ->options(fn (): array => array_map(fn (string $label): string => __($label), StorefrontSiteDesign::PAYMENT_TONES))
@@ -1460,44 +1460,44 @@ class StorefrontSettingResource extends Resource
 
                             static::designImageUpload('data.image', __('Image'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'image'),
-                            TextInput::make('data.alt')
+                            ...BanglaCompanion::nested(TextInput::make('data.alt')
                                 ->label(__('Description of the image'))
                                 ->maxLength(120)
-                                ->visible(fn (Get $get): bool => $get('type') === 'image'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'image'), fn (Get $get): bool => $get('type') === 'image'),
                             TextInput::make('data.url')
                                 ->label(__('Link'))
                                 ->maxLength(500)
                                 ->visible(fn (Get $get): bool => $get('type') === 'image'),
 
-                            TextInput::make('data.copyright_text')
+                            ...BanglaCompanion::nested(TextInput::make('data.copyright_text')
                                 ->label(__('Copyright text'))
                                 ->maxLength(255)
                                 ->placeholder(__('© {year} {company_name}. All rights reserved.'))
                                 ->infoTip(__('Supports {year} and {company_name} tokens.'))
                                 ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
-                            TextInput::make('data.center_text')
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                            ...BanglaCompanion::nested(TextInput::make('data.center_text')
                                 ->label(__('Middle text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed by ...'))
                                 ->infoTip(__('Shown in the middle of the bottom bar on the Next.js site.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             TextInput::make('data.center_url')
                                 ->label(__('Middle text link'))
                                 ->maxLength(500)
                                 ->placeholder(__('https://example.com'))
                                 ->infoTip(__('Optional. Makes the middle text a link.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
-                            TextInput::make('data.right_text')
+                            ...BanglaCompanion::nested(TextInput::make('data.right_text')
                                 ->label(__('Right-hand text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed with {heart} for Bangladesh'))
                                 ->infoTip(__('Use {heart} for a red heart.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             Repeater::make('data.legal_links')
                                 ->label(__('Legal links'))
                                 ->schema([
-                                    TextInput::make('label')->required()->maxLength(60),
+                                    ...BanglaCompanion::nested(TextInput::make('label')->required()->maxLength(60)),
                                     Select::make('page_id')
                                         ->label(__('Page'))
                                         ->options(function (?StorefrontSetting $record): array {
@@ -1693,9 +1693,9 @@ class StorefrontSettingResource extends Resource
             ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
             ->addActionLabel(__('Add menu item'))
             ->schema([
-                TextInput::make('label')
+                ...BanglaCompanion::nested(TextInput::make('label')
                     ->required()
-                    ->maxLength(40),
+                    ->maxLength(40)),
                 Select::make('type')
                     ->label(__('Link type'))
                     ->options([
