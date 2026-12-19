@@ -108,7 +108,9 @@ class BanglaDatesAndCountsTest extends TestCase
         app()->setLocale('en');
         Carbon::setLocale('en');
         $english = $this->withSession([SetAdminLocale::SESSION_KEY => 'en'])->get('/admin/sales/customers/trash')->assertOk()->getContent();
-        $this->assertStringContainsString('Nov 16, 2026 09:14:56', $english);
+        // The configured local style (owner rule 2026-12-17), never the US "Nov 16, 2026".
+        $this->assertStringContainsString('16 Nov 2026, 09:14 AM', $english);
+        $this->assertStringNotContainsString('Nov 16, 2026', $english);
         Carbon::setTestNow();
     }
 }

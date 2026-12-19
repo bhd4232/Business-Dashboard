@@ -111,7 +111,7 @@ class EmailImapImportTest extends TestCase
         $this->assertCount(3, $messages);
         $this->assertSame(0, $messages->where('is_read', false)->count());
         $this->assertSame(['in', 'in', 'out'], $messages->pluck('direction')->all());
-        $this->assertSame('2026-03-02 09:00:00', $messages->first()->sent_at->format('Y-m-d H:i:s'), 'The mail keeps its own date.');
+        $this->assertSame('2026-03-02 09:00:00', $messages->first()->sent_at->copy()->utc()->format('Y-m-d H:i:s'), 'The mail keeps its own date.');
         $this->assertSame(EmailMessage::STATUS_SENT, $messages->last()->status);
 
         // The reply we sent joined the conversation it answered; nothing is unread.

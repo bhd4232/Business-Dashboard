@@ -5,7 +5,10 @@ namespace Tests\Feature\Api;
 use App\Models\Company;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
+use App\Models\Investment;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
+use App\Models\InvestorGroupMember;
 use App\Models\MobileAppToken;
 use App\Models\StorefrontSetting;
 use App\Models\User;
@@ -39,11 +42,12 @@ class MobileAppOfficeInvestorManageTest extends TestCase
 
         $this->getJson('/api/v1/app/office/investors/new-options', $headers)->assertOk()->assertJsonPath('companies.0.key', (string) $company->id);
 
-        $response = $this->post("/api/v1/app/office/investors/{$company->id}", [
+        $response = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company),
             'name' => 'Karim Uddin',
             'guardian_name' => 'Abdul Karim',
             'date_of_birth' => '1985-05-10',
             'phone' => '01811000501',
+            'whatsapp_number' => '01911000501',
             'nid_number' => '1234567890123',
             'address' => 'Dhaka',
             'nid_files' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.jpg')],
@@ -58,6 +62,9 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $detail = $this->getJson("/api/v1/app/office/investors/{$company->id}/{$investor->id}", $headers)
             ->assertOk()
             ->assertJsonPath('guardian_name', 'Abdul Karim')
+            // Owner 2026-12-17: the WhatsApp number is its own field, apart from the phone.
+            ->assertJsonPath('phone', '01811000501')
+            ->assertJsonPath('whatsapp_number', '01911000501')
             ->assertJsonPath('can_manage', true)
             ->assertJsonPath('kyc_can_open', false)
             ->assertJsonCount(2, 'documents');
@@ -74,7 +81,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $company = $this->imsCompany('Alpha');
         $headers = $this->bearer($this->staffOf($company, 'super_admin'));
 
-        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [
+        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company),
             'name' => 'Karim', 'phone' => '01811000521', 'nid_number' => '5555555555',
             'nominees' => json_encode([['name' => 'Rahima', 'share_percent' => 100]]),
             'nominee_nid_files' => [UploadedFile::fake()->image('front.jpg'), UploadedFile::fake()->image('back.jpg')],
@@ -86,7 +93,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->assertSame(['Rahima — NID front', 'Rahima — NID back'], $papers->pluck('label')->all());
 
         // A company investor has no nominees, so no nominee papers either.
-        $companyId = $this->post("/api/v1/app/office/investors/{$company->id}", [
+        $companyId = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company),
             'investor_type' => 'company', 'name' => 'Rupali Traders Ltd', 'phone' => '01811000522',
             'trade_licence_number' => 'trad-9', 'tin_number' => '9999', 'representative_name' => 'Hasan',
             'representative_designation' => 'Director', 'representative_nid' => '7778889991', 'representative_phone' => '01811000523',
@@ -101,10 +108,10 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $headers = $this->bearer($this->staffOf($company, 'super_admin'));
         $first = ['name' => 'Karim', 'phone' => '01811000502', 'nid_number' => '9876543210'];
 
-        $this->post("/api/v1/app/office/investors/{$company->id}", $first, $headers)->assertOk();
-        $this->post("/api/v1/app/office/investors/{$company->id}", [...$first, 'nid_number' => '1111111111'], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
-        $this->post("/api/v1/app/office/investors/{$company->id}", [...$first, 'phone' => '01811000503'], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
-        $this->post("/api/v1/app/office/investors/{$company->id}", ['name' => 'No NID', 'phone' => '01811000504'], $headers)->assertStatus(422);
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$first], $headers)->assertOk();
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$first, 'nid_number' => '1111111111'], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$first, 'phone' => '01811000503'], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), 'name' => 'No NID', 'phone' => '01811000504'], $headers)->assertStatus(422);
         $this->assertSame(1, Investor::query()->withoutGlobalScopes()->count());
     }
 
@@ -115,7 +122,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $headers = $this->bearer($this->staffOf($company, 'ims_viewer'));
         $investor = Investor::query()->withoutGlobalScopes()->create(['company_id' => $company->id, 'name' => 'Rahim', 'phone' => '01811000505']);
 
-        $this->post("/api/v1/app/office/investors/{$company->id}", ['name' => 'X', 'phone' => '01811000506', 'nid_number' => '2222222222'], $headers)->assertStatus(403);
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), 'name' => 'X', 'phone' => '01811000506', 'nid_number' => '2222222222'], $headers)->assertStatus(403);
         $this->getJson('/api/v1/app/office/documents', $headers)->assertStatus(403);
         $this->getJson("/api/v1/app/office/investors/{$company->id}/{$investor->id}", $headers)
             ->assertOk()->assertJsonPath('can_manage', false)->assertJsonCount(0, 'documents');
@@ -129,8 +136,8 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         UserRole::query()->create(['name' => 'Manager IMS', 'slug' => 'ims_manager', 'permissions' => ['dashboard.view', 'ims.office.access', 'investments.view', 'investments.manage'], 'is_active' => true]);
         $staff = $this->bearer($this->staffOf($mine, 'ims_manager'));
 
-        $this->post("/api/v1/app/office/investors/{$other->id}", ['name' => 'X', 'phone' => '01811000507', 'nid_number' => '3333333333'], $staff)->assertStatus(404);
-        $this->post("/api/v1/app/office/investors/{$mine->id}", ['name' => 'X', 'phone' => '01811000507', 'nid_number' => '3333333333'], $staff)->assertOk();
+        $this->post("/api/v1/app/office/investors/{$other->id}", [...$this->money($other), 'name' => 'X', 'phone' => '01811000507', 'nid_number' => '3333333333'], $staff)->assertStatus(404);
+        $this->post("/api/v1/app/office/investors/{$mine->id}", [...$this->money($mine), 'name' => 'X', 'phone' => '01811000507', 'nid_number' => '3333333333'], $staff)->assertOk();
     }
 
     public function test_office_adds_a_company_investor_with_its_papers_and_no_nominees(): void
@@ -145,9 +152,9 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         ];
 
         // Every company field is required, as on the web.
-        $this->post("/api/v1/app/office/investors/{$company->id}", [...$fields, 'tin_number' => ''], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$fields, 'tin_number' => ''], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
 
-        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [
+        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company),
             ...$fields,
             'nominees' => json_encode([['name' => 'Ignored', 'share_percent' => 100]]),
             'trade_licence_files' => [UploadedFile::fake()->image('licence.jpg')],
@@ -166,7 +173,7 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->assertSame([InvestmentDocument::CATEGORY_TIN_CERTIFICATE, InvestmentDocument::CATEGORY_TRADE_LICENCE], $categories);
 
         // The licence belongs to one investor only.
-        $this->post("/api/v1/app/office/investors/{$company->id}", [...$fields, 'phone' => '01811000603', 'tin_number' => '111'], $headers)->assertStatus(422);
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$fields, 'phone' => '01811000603', 'tin_number' => '111'], $headers)->assertStatus(422);
         // A company investor has no nominees.
         $this->postJson("/api/v1/app/office/investors/{$company->id}/{$id}/nominees", ['nominees' => [['name' => 'X']]], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
     }
@@ -177,11 +184,11 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $headers = $this->bearer($this->staffOf($company, 'super_admin'));
         $person = ['name' => 'Karim', 'phone' => '01811000611', 'nid_number' => '4444444444'];
 
-        $this->post("/api/v1/app/office/investors/{$company->id}", [...$person, 'nominees' => json_encode([
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$person, 'nominees' => json_encode([
             ['name' => 'Wife', 'share_percent' => 60], ['name' => 'Son', 'share_percent' => 30],
         ])], $headers)->assertStatus(422);
 
-        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [...$person, 'nominees' => json_encode([
+        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company), ...$person, 'nominees' => json_encode([
             ['name' => 'Ayesha', 'relation' => 'Wife', 'share_percent' => 60], ['name' => 'Rafiq', 'relation' => 'Son', 'share_percent' => 40],
         ])], $headers)->assertOk()->json('id');
 
@@ -223,6 +230,38 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->getJson("/api/v1/app/office/projects/{$company->id}/{$saved->id}", $headers)->assertOk()->assertJsonPath('name', 'Shearing machine import');
     }
 
+    public function test_a_test_project_goes_to_trash_only_after_its_name_is_typed(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $headers = $this->bearer($this->staffOf($company, 'super_admin'));
+        $project = InvestmentProject::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Test project', 'duration_type' => 'custom_days', 'trade_cycle_days' => 30,
+            'start_date' => '2026-12-01', 'investor_share_percent' => 40, 'channel_partner_share_percent' => 0, 'company_share_percent' => 60, 'status' => 'open',
+        ]);
+
+        $this->getJson("/api/v1/app/office/projects/{$company->id}/{$project->id}", $headers)->assertOk()->assertJsonPath('can_trash', true);
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Test'], $headers)->assertStatus(422);
+        $this->assertNotSoftDeleted($project);
+
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Test project'], $headers)
+            ->assertOk()->assertJsonPath('message', 'Moved to Trash');
+        $this->assertSoftDeleted($project);
+    }
+
+    public function test_a_viewer_cannot_move_a_project_to_trash(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        UserRole::query()->create(['name' => 'Viewer', 'slug' => 'ims_viewer3', 'permissions' => ['dashboard.view', 'ims.office.access', 'investments.view'], 'is_active' => true]);
+        $headers = $this->bearer($this->staffOf($company, 'ims_viewer3'));
+        $project = InvestmentProject::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Kept', 'duration_type' => 'custom_days', 'trade_cycle_days' => 30,
+            'start_date' => '2026-12-01', 'investor_share_percent' => 40, 'channel_partner_share_percent' => 0, 'company_share_percent' => 60, 'status' => 'open',
+        ]);
+
+        $this->postJson("/api/v1/app/office/projects/{$company->id}/{$project->id}/trash", ['name' => 'Kept'], $headers)->assertStatus(403);
+        $this->assertNotSoftDeleted($project);
+    }
+
     public function test_without_investments_manage_no_project_or_nominee_is_saved(): void
     {
         $company = $this->imsCompany('Alpha');
@@ -233,6 +272,77 @@ class MobileAppOfficeInvestorManageTest extends TestCase
         $this->postJson("/api/v1/app/office/projects/{$company->id}", ['name' => 'X'], $headers)->assertStatus(403);
         $this->postJson("/api/v1/app/office/investors/{$company->id}/{$investor->id}/nominees", ['nominees' => []], $headers)->assertStatus(403);
         $this->assertSame(0, InvestmentProject::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_a_new_investor_must_join_an_open_group_or_project_with_the_money(): void
+    {
+        $company = $this->imsCompany('Alpha');
+        $headers = $this->bearer($this->staffOf($company, 'super_admin'));
+        $open = InvestorGroup::query()->withoutGlobalScopes()->create(['company_id' => $company->id, 'name' => 'Open group']);
+        $running = InvestorGroup::query()->withoutGlobalScopes()->create(['company_id' => $company->id, 'name' => 'Running group']);
+        $running->forceFill(['status' => InvestorGroup::STATUS_RUNNING])->save();
+        $project = InvestmentProject::query()->withoutGlobalScopes()->create([
+            'company_id' => $company->id, 'name' => 'Phone import', 'duration_type' => 'custom_days', 'trade_cycle_days' => 30,
+            'start_date' => now()->toDateString(), 'investor_share_percent' => 40, 'channel_partner_share_percent' => 10, 'company_share_percent' => 50, 'status' => 'open',
+        ]);
+
+        // The choices: open groups and projects only, with the company, and the web's payment methods.
+        $options = $this->getJson('/api/v1/app/office/investors/new-options', $headers)->assertOk();
+        $keys = array_column($options->json('places'), 'key');
+        $this->assertContains('group:'.$open->id, $keys);
+        $this->assertContains('project:'.$project->id, $keys);
+        $this->assertNotContains('group:'.$running->id, $keys);
+        $this->assertSame($company->id, $options->json('places.0.company_id'));
+        $this->assertContains('cash', array_column($options->json('payment_methods'), 'key'));
+
+        $person = ['name' => 'Karim', 'phone' => '01811000701', 'nid_number' => '7000000001'];
+        // No place, a group that already runs, no amount: nothing is saved.
+        $this->post("/api/v1/app/office/investors/{$company->id}", $person, $headers)->assertStatus(422);
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company, ['place' => 'group:'.$running->id]), ...$person], $headers)->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company, ['amount' => '']), ...$person], $headers)->assertStatus(422);
+        $this->assertSame(0, Investor::query()->withoutGlobalScopes()->count());
+
+        // A group: a deposit waiting for the money, as the web's Add member.
+        $id = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company, ['place' => 'group:'.$open->id, 'amount' => '75000']), ...$person], $headers)->assertOk()->json('id');
+        $member = InvestorGroupMember::query()->withoutGlobalScopes()->where('investor_id', $id)->firstOrFail();
+        $this->assertSame($open->id, $member->group_id);
+        $this->assertSame('75000.00', (string) $member->amount);
+        $this->assertSame(InvestorGroupMember::STATUS_PENDING, $member->status);
+
+        // A project: an investment, as the web's New investment.
+        $other = $this->post("/api/v1/app/office/investors/{$company->id}", [...$this->money($company, ['place' => 'project:'.$project->id, 'payment_method' => 'bkash']), 'name' => 'Rahim', 'phone' => '01811000702', 'nid_number' => '7000000002'], $headers)->assertOk()->json('id');
+        $investment = Investment::query()->withoutGlobalScopes()->where('investor_id', $other)->firstOrFail();
+        $this->assertSame($project->id, $investment->project_id);
+        $this->assertSame('bkash', $investment->payment_method);
+        $this->assertSame(Investment::STATUS_PENDING, $investment->status);
+
+        // An existing investor is put in another place with the same form.
+        $this->postJson("/api/v1/app/office/investors/{$company->id}/{$other}/place", $this->money($company, ['place' => 'group:'.$open->id, 'amount' => '20000']), $headers)->assertOk();
+        $this->assertTrue(InvestorGroupMember::query()->withoutGlobalScopes()->where('investor_id', $other)->where('group_id', $open->id)->exists());
+        $this->postJson("/api/v1/app/office/investors/{$company->id}/{$other}/place", $this->money($company, ['place' => 'project:999999']), $headers)->assertStatus(422);
+    }
+
+    public function test_another_companys_group_is_not_a_choice(): void
+    {
+        $mine = $this->imsCompany('Alpha');
+        $other = $this->imsCompany('Beta');
+        $headers = $this->bearer($this->staffOf($mine, 'super_admin'));
+        $theirs = InvestorGroup::query()->withoutGlobalScopes()->create(['company_id' => $other->id, 'name' => 'Theirs']);
+
+        $this->post("/api/v1/app/office/investors/{$mine->id}", [...$this->money($mine, ['place' => 'group:'.$theirs->id]), 'name' => 'X', 'phone' => '01811000711', 'nid_number' => '7000000011'], $headers)
+            ->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->assertSame(0, Investor::query()->withoutGlobalScopes()->count());
+    }
+
+    /** Owner 2026-12-17: a new investor always joins a group or project, with the money. */
+    private function money(Company $company, array $overrides = []): array
+    {
+        $group = InvestorGroup::query()->withoutGlobalScopes()->firstOrCreate(['company_id' => $company->id, 'name' => 'Test group']);
+
+        return [
+            'place' => 'group:'.$group->id, 'amount' => '50000', 'invested_at' => now()->toDateString(),
+            'payment_method' => 'cash', 'pending' => '1', ...$overrides,
+        ];
     }
 
     private function imsCompany(string $name): Company

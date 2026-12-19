@@ -190,6 +190,33 @@ class CourierProviderResource extends Resource
                 ->columns(2)
                 ->collapsible(),
 
+            // What the courier charges the shop per parcel (owner report 2026-12-17). Kept as the order's courier cost
+            // when the courier does not report its own charge; the fees above are what the customer is charged.
+            Section::make(__('Courier charge to us'))
+                ->icon('heroicon-o-truck')
+                ->infoTip(__('What the courier takes from the shop for one parcel. It goes on the order as a courier cost, so the order profit and the sales and profit reports include it. When the courier reports its own charge for a parcel (Steadfast, Pathao), that amount is used instead.'))
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
+                    TextInput::make('settings.delivery_costs.inside')
+                        ->label(__('Inside'))
+                        ->prefix('৳')
+                        ->numeric()
+                        ->minValue(0),
+                    TextInput::make('settings.delivery_costs.outside')
+                        ->label(__('Outside'))
+                        ->prefix('৳')
+                        ->numeric()
+                        ->minValue(0),
+                    TextInput::make('settings.delivery_costs.suburb')
+                        ->label(__('Suburb'))
+                        ->prefix('৳')
+                        ->numeric()
+                        ->minValue(0),
+                ])
+                ->columns(2)
+                ->collapsible(),
+
             Section::make(__('Courier Return Cost'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -212,6 +239,7 @@ class CourierProviderResource extends Resource
                         ->default(0),
                     TextInput::make('settings.cod_charge_percent')
                         ->label(__('COD Charge (Percentage)'))
+                        ->infoTip(__('The percent the courier takes from the cash it collects (for example 1). It goes on each order as a COD cost.'))
                         ->suffix('%')
                         ->numeric()
                         ->default(0),

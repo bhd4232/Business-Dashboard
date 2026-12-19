@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Support\Locale\TranslatedText;
+
 /**
  * What the owner arranges for the headless Next.js site in Site → Storefront
  * Settings (the Next.js row, tab "Website Design"): the Home Page Builder, the
@@ -175,7 +177,7 @@ final class StorefrontSiteDesign
     /** @param  array<string, mixed>  $d */
     private static function homeSectionData(string $type, array $d): array
     {
-        return match ($type) {
+        return self::withBangla(match ($type) {
             'hero' => [
                 'autoplay_seconds' => self::int($d['autoplay_seconds'] ?? null, 2, 20, 5),
                 'show_dots' => self::bool($d['show_dots'] ?? null, true),
@@ -257,18 +259,20 @@ final class StorefrontSiteDesign
                 'collapsed_lines' => self::int($d['collapsed_lines'] ?? null, 2, 10, 3),
             ],
             default => [],
-        };
+        }, $d);
     }
 
-    /** @return list<array{icon: string, title: string, subtitle: ?string}> */
+    /** @return list<array{icon: string, website_icon: ?string, title: string, subtitle: ?string}> */
     private static function trustItems(mixed $items): array
     {
         return collect(is_array($items) ? $items : [])
-            ->map(fn ($item): ?array => is_array($item) && ($title = self::text($item['title'] ?? null, 60)) !== null ? [
+            ->map(fn ($item): ?array => is_array($item) && ($title = self::text($item['title'] ?? null, 60)) !== null ? self::withBangla([
                 'icon' => self::enum($item['icon'] ?? null, array_keys(self::TRUST_ICONS), 'shield'),
+                // Same shape as the Homepage tab's trust items (StorefrontSetting::marketplaceTrustItems): 2026-12-18.
+                'website_icon' => StorefrontCategoryIcons::websiteIcon($item['website_icon'] ?? null),
                 'title' => $title,
                 'subtitle' => self::text($item['subtitle'] ?? null, 80),
-            ] : null)
+            ], $item) : null)
             ->filter()
             ->take(6)
             ->values()
@@ -279,12 +283,12 @@ final class StorefrontSiteDesign
     private static function bannerItems(mixed $items): array
     {
         return collect(is_array($items) ? $items : [])
-            ->map(fn ($item): ?array => is_array($item) && filled($item['image'] ?? null) && is_string($item['image']) ? [
+            ->map(fn ($item): ?array => is_array($item) && filled($item['image'] ?? null) && is_string($item['image']) ? self::withBangla([
                 'image' => $item['image'],
                 'alt' => self::text($item['alt'] ?? null, 120),
                 'url' => self::url($item['url'] ?? null),
                 'new_tab' => self::bool($item['new_tab'] ?? null, false),
-            ] : null)
+            ], $item) : null)
             ->filter()
             ->take(6)
             ->values()
@@ -310,14 +314,14 @@ final class StorefrontSiteDesign
         $card = self::section($stored, 'product_card');
 
         return [
-            'topbar' => [
+            'topbar' => self::withBangla([
                 'enabled' => self::bool($top['enabled'] ?? null, true),
                 'show_social' => self::bool($top['show_social'] ?? null, true),
                 'message' => self::text($top['message'] ?? null, 160),
                 'background' => self::color($top['background'] ?? null) ?? self::DEFAULT_TOPBAR_BACKGROUND,
                 'links' => self::links($top['links'] ?? [], 6),
-            ],
-            'header' => [
+            ], $top),
+            'header' => self::withBangla([
                 'tagline' => self::text($header['tagline'] ?? null, 80),
                 'search_placeholder' => self::text($header['search_placeholder'] ?? null, 80),
                 'show_search' => self::bool($header['show_search'] ?? null, true),
@@ -330,7 +334,7 @@ final class StorefrontSiteDesign
                 'show_categories_menu' => self::bool($header['show_categories_menu'] ?? null, true),
                 'categories_label' => self::text($header['categories_label'] ?? null, 30),
                 'sticky' => self::bool($header['sticky'] ?? null, true),
-            ],
+            ], $header),
             'footer' => [
                 'background' => self::color($footer['background'] ?? null) ?? self::DEFAULT_FOOTER_BACKGROUND,
                 'background_light' => self::color($footer['background_light'] ?? null) ?? self::DEFAULT_FOOTER_BACKGROUND_LIGHT,
@@ -344,12 +348,12 @@ final class StorefrontSiteDesign
                 'show_quick_view' => self::bool($card['show_quick_view'] ?? null, true),
                 'show_add_to_cart' => self::bool($card['show_add_to_cart'] ?? null, true),
             ],
-            'floating_help' => [
+            'floating_help' => self::withBangla([
                 'enabled' => self::bool($help['enabled'] ?? null, true),
                 'title' => self::text($help['title'] ?? null, 40),
                 'subtitle' => self::text($help['subtitle'] ?? null, 60),
                 'url' => self::url($help['url'] ?? null),
-            ],
+            ], $help),
         ];
     }
 
@@ -365,7 +369,7 @@ final class StorefrontSiteDesign
      */
     public static function footerBlockData(string $type, array $d): array
     {
-        return match ($type) {
+        return self::withBangla(match ($type) {
             'brand_about' => [
                 'show_logo' => self::bool($d['show_logo'] ?? null, false),
                 'text' => self::text($d['text'] ?? null, 500),
@@ -393,7 +397,7 @@ final class StorefrontSiteDesign
                 'right_text' => self::text($d['right_text'] ?? null, 160),
                 'legal_links' => collect(is_array($d['legal_links'] ?? null) ? $d['legal_links'] : [])
                     ->filter(fn ($link): bool => is_array($link) && filled($link['page_id'] ?? null))
-                    ->map(fn (array $link): array => ['label' => self::text($link['label'] ?? null, 60), 'page_id' => self::id($link['page_id'])])
+                    ->map(fn (array $link): array => self::withBangla(['label' => self::text($link['label'] ?? null, 60), 'page_id' => self::id($link['page_id'])], $link))
                     ->filter(fn (array $link): bool => $link['page_id'] !== null)
                     ->values()
                     ->all(),
@@ -413,10 +417,10 @@ final class StorefrontSiteDesign
                 'heading' => self::text($d['heading'] ?? null, 100),
                 'own_column' => self::bool($d['own_column'] ?? null, false),
                 'items' => collect(is_array($d['items'] ?? null) ? $d['items'] : [])
-                    ->map(fn ($item): ?array => is_array($item) && ($label = self::text($item['label'] ?? null, 24)) !== null ? [
+                    ->map(fn ($item): ?array => is_array($item) && ($label = self::text($item['label'] ?? null, 24)) !== null ? self::withBangla([
                         'label' => $label,
                         'tone' => self::enum($item['tone'] ?? null, array_keys(self::PAYMENT_TONES), 'neutral'),
-                    ] : null)
+                    ], $item) : null)
                     ->filter()
                     ->take(8)
                     ->values()
@@ -430,7 +434,7 @@ final class StorefrontSiteDesign
                 'own_column' => self::bool($d['own_column'] ?? null, false),
             ],
             default => [],
-        };
+        }, $d);
     }
 
     // --------------------------------------------------------------- helpers
@@ -456,7 +460,7 @@ final class StorefrontSiteDesign
                     return null;
                 }
 
-                return [
+                return self::withBangla([
                     'label' => $label,
                     'type' => $type,
                     'category_id' => $type === 'category' ? self::id($item['category_id'] ?? null) : null,
@@ -464,7 +468,7 @@ final class StorefrontSiteDesign
                     'url' => $url,
                     'new_tab' => self::bool($item['new_tab'] ?? null, false),
                     'icon' => ($icon = self::enum($item['icon'] ?? null, array_keys(self::LINK_ICONS), 'none')) === 'none' ? null : $icon,
-                ];
+                ], $item);
             })
             ->filter()
             ->take($max)
@@ -493,6 +497,67 @@ final class StorefrontSiteDesign
     public static function color(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^#[0-9a-f]{6}$/i', $value) ? strtoupper($value) : null;
+    }
+
+    /**
+     * The admin's Bangla version of each text of $clean, kept next to it as `translations.{field}.bn` (read from the
+     * same place in $source; the Bangla field sits under its English field in the form). Only a text field of $clean
+     * can carry one. The site config service turns it into the visitor's language (localized()); 2026-12-18.
+     *
+     * @param  array<string, mixed>  $clean
+     * @param  array<string, mixed>  $source
+     * @return array<string, mixed>
+     */
+    private static function withBangla(array $clean, array $source): array
+    {
+        $kept = [];
+
+        foreach ($clean as $field => $value) {
+            if (! is_string($field) || ($value !== null && ! is_string($value))) {
+                continue;
+            }
+
+            $bangla = self::paragraph(data_get($source, 'translations.'.$field.'.bn'), 3000);
+
+            if ($bangla !== null) {
+                $kept[$field] = ['bn' => $bangla];
+            }
+        }
+
+        if ($kept !== []) {
+            $clean['translations'] = $kept;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Clean design / home / footer data with every text in the visitor's language: the Bangla version for a Bangla
+     * visitor, else the text as typed, else the other language (TranslatedText). The `translations` keys are removed.
+     */
+    public static function localized(mixed $value, ?string $locale = null): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (is_array($value['translations'] ?? null) && ! array_is_list($value)) {
+            foreach (array_keys($value['translations']) as $field) {
+                if (array_key_exists($field, $value) && ($value[$field] === null || is_string($value[$field]))) {
+                    $value[$field] = TranslatedText::of($value, (string) $field, $locale);
+                }
+            }
+
+            unset($value['translations']);
+        }
+
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = self::localized($item, $locale);
+            }
+        }
+
+        return $value;
     }
 
     /** @return array<string, mixed> */

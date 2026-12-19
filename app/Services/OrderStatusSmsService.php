@@ -293,6 +293,7 @@ class OrderStatusSmsService
             'status' => $status,
             'items' => Str::limit($items, 100, '...'),
             'total' => $this->money($order->total_amount),
+            'paid' => $this->money($order->paid_amount),
             'due' => $this->money($order->due_amount),
             'tracking' => (string) $order->latestCourierBooking?->tracking_id,
             'company' => (string) $order->company?->name,

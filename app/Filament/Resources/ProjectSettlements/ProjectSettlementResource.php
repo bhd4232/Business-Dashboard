@@ -124,7 +124,7 @@ class ProjectSettlementResource extends Resource
                     ->color('success')
                     ->visible(fn (): bool => auth()->user()?->hasPermission('investments.settle') ?? false)
                     ->requiresConfirmation()
-                    ->modalDescription(__('This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.'))
+                    ->modalDescription(__('This locks the figures of every checked pending settlement. Payouts can then be marked paid. Before anyone is paid, a Super Admin can still redo an account.'))
                     ->deselectRecordsAfterCompletion()
                     ->action(function (\Illuminate\Support\Collection $records): void {
                         abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);

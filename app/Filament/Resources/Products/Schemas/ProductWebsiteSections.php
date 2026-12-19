@@ -6,6 +6,7 @@ use App\Filament\Forms\BanglaCompanion;
 use App\Models\Product;
 use App\Models\ProductDocument;
 use App\Support\CompanyMedia;
+use App\Support\CompanyScopedUnique;
 use App\Support\Lang;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -49,6 +50,20 @@ class ProductWebsiteSections
             ->columnSpanFull()
             ->infoTip(__('What the Next.js website shows about this product besides its name, price and photos. The stock, the price and the name stay where they are.'))
             ->schema([
+                // The product page's address (/product/<slug>). Filled from the name when the product is first saved and
+                // never changed by a rename; shown here so staff can see it and, carefully, correct it (2026-12-18).
+                TextInput::make('slug')
+                    ->label(__('Web address (slug)'))
+                    ->maxLength(191)
+                    ->regex('/^[A-Za-z0-9-]+$/')
+                    ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
+                    ->validationMessages([
+                        'unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.'),
+                        'regex' => __('Use English letters, numbers and hyphens only.'),
+                    ])
+                    ->placeholder(__('Made from the name when saved'))
+                    ->infoTip(__('The product page\'s address on the website, for example /product/rechargeable-fan. It is made from the name the first time the product is saved and does not change when the name changes; a second product with the same name gets -2, -3 at the end. Changing it breaks old links and Google results to this product unless a redirect from the old address is added on the website.'))
+                    ->columnSpanFull(),
                 TextInput::make('model_number')
                     ->label(__('Model number'))
                     ->maxLength(120)

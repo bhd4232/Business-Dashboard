@@ -212,10 +212,11 @@ class PurchaseViewPageTest extends TestCase
         $this->purchase->statusTransitions()->create([
             'company_id' => $this->purchase->company_id, 'from_status' => 'draft', 'to_status' => 'china_purchased', 'source' => 'workflow',
         ]);
-        $this->purchase->statusTransitions()->update(['created_at' => '2026-12-07 12:28:00']);
+        // A UTC moment (12:28 UTC) is stored and shown in the app's one timezone, Asia/Dhaka (UTC+6).
+        $this->purchase->statusTransitions()->update(['created_at' => \Illuminate\Support\Carbon::parse('2026-12-07 12:28:00', 'UTC')]);
 
         $when = \App\Filament\Resources\Purchases\Support\PurchaseViewData::for($this->purchase->fresh())['history'][0]['when'];
 
-        $this->assertStringContainsString('18:28', $when, 'the company is on Asia/Dhaka (UTC+6)');
+        $this->assertStringContainsString('06:28 PM', $when, 'shown in Bangladesh time, the local style');
     }
 }

@@ -16,6 +16,171 @@
 - iPhone: `ResellerPwa::TOUCH_ICON` (`portal/pwa/icon-180.png`, linked as `apple-touch-icon`, not in the manifest), tip variants `ios` and `ios-app` (`inApp()` in the install script looks at the user agent: no `Safari/` token, or Facebook / Messenger / Instagram / Line / TikTok names).
 - 22 new bilingual keys; 18 tests in `ResellerAppAlertsTest` and `ResellerPwaTest`.
 
+## [2.177.0] - 2026-12-19
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Website API for the ZamZam Gadget Next.js site (requests of 2026-12-18).** Categories can now go three levels deep (Gadgets → Fan → Solar): the Parent category picker offers sub-categories too (shown as "Gadgets › Fan"), refuses a fourth level and a loop, and `GET /categories` says each category's `depth`; a category's product list includes every level under it. `GET /products?q=` also finds a product by its Bangla name. Product cards carry `updated_at` (for the website's sitemap). New **Share picture** (1200×630) in Storefront Settings → SEO on the Next.js row, sent as `seo.og_image_url`. `GET /site` → `tracking.meta` gives the website the Meta Pixel settings its browser code needs (pixel ids, events, consent; never a token), and the order summary gives the Purchase `event_id` the server event uses, so Meta counts an order once. The `product.updated` webhook carries the product `slug` (and `previous_slug` after a slug change).
+- **Bangla for the Next.js site's own texts (request of 2026-12-18).** Every text the owner writes for the website now has a *Bangla version* box with the AI translate icon under it: the header and footer menu labels, the top bar, header and floating help texts (Website Design), every text of the Home Page Builder sections (headings, sub-headings, button and link labels, banner descriptions, the mobile and text sections) and of the Footer Builder blocks (headings, about text, address, bottom-bar texts, link and badge labels). A Bangla visitor of the website sees the Bangla, an English visitor the English, and a text with no Bangla version stays in English. A product variation gets a *Bangla name of this variation* box ("Size: M / Colour: Red" in Bangla), shown on the product page, in the cart and on the order. The Home Page Builder's trust strip items also take a *Website icon name*.
+- **Brands, website icons and slugs for the Next.js site (requests of 2026-12-18).** New `GET /brands`: the brands of the visible products with the owner's **Top brands** first, in order, with logos (new *Brands* section in Storefront Settings → Next.js row → Website Content); `GET /products?brand=` also takes the brand's slug. A category icon can now be one of the website's own icons by name (`sf-wind`): typed in the icon picker, drawn by the website, shown as a tag icon in the reseller store. Trust strip items get an optional *Website icon name* and a Bangla version of their title and subtitle. The product form shows the product's **Web address (slug)** (editable, unique, with a warning that a change breaks old links); the category slug field gets the same warning.
+
+### Changed
+
+- **Logo help text** on Storefront Settings says which logo goes where: *Logo (light mode)* is the dark-text logo for a white header (`logo_url`), *Logo (dark mode)* the white one (`logo_dark_url`).
+
+### Fixed
+
+- **iPhone web app (ZamZam One): no more endless white screen when the app cannot start.** The start screen now says why, in the app's language (Bangla or English), with a "Try again" button: Lockdown Mode / WebAssembly turned off, an iOS older than 18.2 (the app needs WebAssembly with garbage collection), no internet, a start error, or "Still opening…" after 25 seconds on a slow first download (the app still replaces it when it finishes). A small grey line (reason, iOS version, error) helps the office read a screenshot. "Try again" after a start error also clears the phone's saved copy of the app. A `<noscript>` note covers JavaScript turned off.
+## [2.176.0] - 2026-12-18
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- Staff now get a "Payment received online" alert (bell and app push) when money arrives online: a website customer's advance or full payment through the gateway, or a reseller's online advance. It is sent only after the order is saved, never for a payment that is rolled back, and never for bookkeeping rows (a reseller's deposit or earnings used for an order, a payment typed by staff, an import).
+- SMS wording can use `:paid` (the amount already paid) next to `:total` and `:due`.
+- The product page shows each variation's weight, and "Set on each variation" when only the variations have one. The product CSV has a `weight_kg` column (an old file without it keeps the weight), and the office app's product API takes and returns `weight_kg`.
+- **Courier costs are on the order and in the reports.** The courier's delivery charge and its COD charge (the percent it takes from the cash it collects, e.g. 1%) are now kept as the order's costs, so the order profit, the Profit report and the Sales report include them. The amount is the charge the courier itself reports (Steadfast's status call, Pathao's booking answer), else the new "Courier charge to us" rate on the courier provider; a returned parcel takes the return cost and no COD charge; a booking cancelled before pickup costs nothing. A cost of the same kind typed by staff counts instead of the automatic one. The Sales report gains Delivery charge, Courier charge, COD charge and Net after courier; the Profit report gains one line per order for its delivery charge, discount and order costs. `php artisan couriers:sync-costs --apply` fills past bookings.
+- **Customer credit.** Money a customer pays above an order's total (e.g. ৳1,00,000 on a ৳54,000 invoice) now stays with them as credit (৳46,000) instead of disappearing: the customer page shows it, the invoice says "Kept as customer credit", and their balance counts it. Staff can use it on another order with "Pay from customer credit" on the order page (never automatic; at most the credit and at most the due). Editing, trashing or restoring a payment, or changing the order's total, moves the credit with it.
+- **A manual website payment is verified with the amount and the account.** "Verify" on Storefront Payments (Send Money, bKash / Nagad merchant QR, bank) stays a person's job; it now asks what arrived and which account it arrived in, and puts it into the order's Payments History, so the order's due, the courier's collection amount, the account balance and the customer's balance follow. Payments verified before this release are listed by `orders:record-online-payments` to check by hand.
+- `php artisan orders:record-online-payments` (shows only; `--apply` writes): repairs website orders paid online before this release, whose online money was missing from the Payments History.
+
+### Changed
+
+- **One timezone and the local date style everywhere (owner rule 2026-12-17).** The whole app now runs in the configured timezone (`APP_TIMEZONE`, Bangladesh time by default; the database session follows it), so every time is stored, worked out and shown in Bangladesh time: no more UTC on some screens, and an order, payment or report made after midnight belongs to the Bangladesh day, not the day before. Dates are shown in one local style from the configuration (`APP_DATE_FORMAT` "17 Dec 2026", `APP_TIME_FORMAT` "08:30 PM") in every table, page and date picker, never the US "Dec 17, 2026" style. Company Settings, Product Setup and the company form show the timezone and date style read-only. On MySQL the times stored before this release are moved once by the migration (DATETIME columns by the timezone's offset; TIMESTAMP columns only if the database server was not on UTC). Scheduled jobs (backups, the morning digest, reminders) now run at Bangladesh times.
+
+### Fixed
+
+- A website order paid online (delivery-charge advance, pre-order / risk advance, or full payment) now has the payment in its Payments History. Before, only the order's paid figure was set, so the history was empty and adding, editing or removing any later payment dropped the online money: the due and the amount the courier collects went up by it (a ৳650 order with ৳110 paid online and ৳90 cash later showed ৳560 due instead of ৳450). A full online payment is entered as a Final payment.
+- A website customer's manual payment that staff verified on Storefront Payments did not lower the order's due: only the payment was marked, nothing went into the order's Payments History, so the courier would collect the full total again.
+- A payment edited or removed right after the order's total changed could work out the due from the old total; the paid and due amounts are now always worked out from the order as it is saved (`OrderPayment::freshOrder()`).
+- Pathao and RedX bookings get the order's real weight (quantity × each product's or variation's weight) instead of a fixed 0.5 kg / 500 g; an order with no weights keeps 0.5 kg.
+- The suggested "confirmed" and "on its way" SMS wording shows paid and due, not only the grand total (the owner's saved wording is kept as it is: add `:due` to it).
+## [2.175.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One app: a new investor always joins a group or project, with the money.** Owner request 2026-12-17 ("কোন গ্রুপে বা কোন project-এ add করতে চাই, সেটা mandatory থাকবে"; with the money). Executive Command Center → Add investor now has a "Group or project" section: an open group or a stand-alone project that still takes money, the amount, the date (today or earlier), how it was paid, the transaction ID and "The money has not arrived yet" (then it waits on Money to confirm; a new investor's money also waits for a verified KYC while IMS is on). It follows the web's Add member / New investment rules and is saved together with the investor, or not at all. An investor's page also has **Add to a group or project** for later money.
+- **ZamZam One app: an invitation names its group or project.** Sending an invitation from the app now needs the group or project the person is invited to (no money yet). The invite list shows it, and once the person has joined, their page shows "Invited for …" with a tap to add the money there. Invitations made on the website are unchanged.
+
+### Changed
+
+- **ZamZam One app: the CEO home scrolls more smoothly.** Owner request 2026-12-17. On Android the four 3D tiles, the hub and its glow are drawn once into their own picture and only moved while the page scrolls, and each tile's 3D side is drawn in 12 layers instead of one per pixel (about 36 on a sharp phone), which also helps the iPhone web app. The look is unchanged.
+
+### Fixed
+
+- **ZamZam One app: the update check no longer depends on GitHub's API alone.** Owner request 2026-12-17 (the app is now handed to everyone; updates must arrive on their own). GitHub's API allows 60 free looks an hour per internet address, and every phone on one mobile or office network shares that address, so a look could fail and the update window would wait 30 minutes. The app now falls back to the address of the releases page (`github.com/<repo>/releases/latest` → `/releases/tag/<n>`, file `/releases/download/<n>/app-release.apk`), and after a failed look tries again 2 minutes later. Reaches phones with the next APK release (release 4 keeps the API-only check).
+
+### Technical Notes
+
+- Investor placement: `App\Services\Investment\InvestorPlacementService`; `POST api/v1/app/office/investors/{company}/{investor}/place`; `new-options` returns `places` and `payment_methods`; the add-investor and invite endpoints of the app require `place` (`group:<id>` / `project:<id>`); migration `2026_12_17_110000_add_place_to_investor_invites` (nullable `group_id`, `project_id`, additive); the office investor detail returns `invited_for`; `investor_invites.project_id` is in `LinkedRecordsGuard::NOT_LINKS` (an invite never stops a project going to Trash). App: `ui/pages/PlaceMoneyForm.kt` (shared section, `PlaceInvestorScreen`, route `investors/{company}/{id}/place`). Tests: `MobileAppOfficeInvestorManageTest`, `MobileAppOutreachApiTest`.
+- CEO home: `CompositingStrategy.Offscreen` on the tile block (Android only; the web keeps a plain layer), `Slab3D` side in one step per dp.
+- `AppUpdate.versionFromReleaseUrl()` (common code, tested in `AppUpdateTest`), `Updater.fetchLatestFromPage()`; `docs/mobile-app/RELEASES.md` records that a release must keep the tag = version number and the file name `app-release.apk`.
+## [2.174.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One app: the settlement account form in two steps, as on the web.** Owner request 2026-12-17 ("এই দুইটা কাজ Android-এ আনো"). Investment → Finished projects / a project's profit report now has **Make the account**: step 1 the purchase costs (with the machine field) and the selling amount, with the gross profit; step 2 the local costs, the **account date** (today or earlier) and the net profit, the pool and each investor's share, worked out by the server while typing. **Save** keeps it as a **draft** that the investors do not see yet; the settlement page then has **Show to the investors** (asked first) and **Change the account**, which opens the same form again and replaces the account until someone is paid. Changing an account that the investors already see asks first and keeps it shown. Server: `POST api/v1/app/office/settle/{company}/{id}/account` (`ProjectProfitShareService::calculate()`, like the web's two-step form); the report carries `can_account`, `account` and `account_day`, the settlement page `can_change_account`.
+- **ZamZam One app: keep profit in the group.** Owner request 2026-12-17. On the settlement page each unpaid payout of a running group has **Keep in the group** (full profit, or part of it with an amount), as the web's "Keep Profit in the Group". The payout card then shows the choice, the amount kept and what is still to be paid. The investor's own app shows the keep choices on a payout, and a request to keep **part** of the profit now sends the amount (it was dropped, so the request was always refused); a note explains that kept profit joins the capital in the group. Server: `POST api/v1/app/office/settlements/{company}/{id}/payouts/{payout}/keep` (`CycleElectionService::recordElection()`); each payout row carries `election`, `election_label`, `kept_in_group`, `payable` and `can_keep`.
+
+### Fixed
+
+- **Investor app: a request to keep part of the profit in the group was always refused** because the server dropped its amount (only a partial reinvest kept one). `InvestorRequestsController::store()` now keeps the amount for `partial_keep` too.
+
+### Technical Notes
+
+- App: `AccountFormScreen` (in `ui/pages/SettleConfirmScreen.kt`), route `settle/{company}/{id}/account`; `KeepProfitDialog` in `ui/pages/MoneyOutScreens.kt`; `Repository.saveAccount()` / `keepProfit()`; 36 new app texts and 2 changed (English + Bangla). The old one-page "confirm with report" route is no longer reached from the settlement page. Lang: 3 new keys. Tests: `MobileAppSettleApiTest::test_the_account_form_makes_a_draft_that_is_shown_and_can_change_until_someone_is_paid`, `KeepProfitInGroupTest::test_the_app_keeps_profit_in_the_group_from_the_settlement_page`, `KeepProfitInGroupTest::test_an_investor_asks_from_the_app_to_keep_part_of_the_profit`.
+## [2.173.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Investors — WhatsApp number of their own.** An investor now has a separate "WhatsApp number" (often not the phone), set on the web investor form (Investors → Edit) and in the app's "Add investor" form, shown on the web investor page and in the app. In the app's investor page a tap on it opens WhatsApp with that number.
+- **IMS Android app (ZamZam One) — "A new version is ready" window.** When a newer app release is out, the app now says so in its own window, on every page and on the sign-in page, in English and Bangla, in the side's own look (lime on CEO / Staff, the investor look on investor pages): **Update** / **Later**. *Update* downloads it while the window shows the percent (it can be hidden; the download goes on), then Android's install screen opens; when Android first needs the "install apps" permission, the window explains it and its *Allow* opens the setting, and the install goes on when the person comes back. A failed download offers *Try again*. Before, the update was downloaded silently and the install screen appeared without warning. The app also looks for a new version when it is brought back from the background (at most every 30 minutes), not only when it is started.
+- **ZamZam One app: a calendar on every date.** Owner request 2026-12-17. Every date that was typed by hand (new project start / end, investor and join date of birth, "day paid" of capital payments, website forms' date fields) and every date filter now opens one friendly calendar window in the app's look (lime on the CEO / Staff side, black on the investor side) with quick chips (Today, Yesterday, Tomorrow, In a week, In a month) and only the allowed days enabled (an end date cannot be before the start, a birth date makes the person 18 or older). Sales reports (CEO and Staff) get a **Pick dates** chip for any first and last day (up to a year); the server's `office/reports` answers `period=range&from&to`. One common calendar for Android and the iPhone web app (`platform/DatePicker.kt`, `ui/components/DateFields.kt`); the old Android-only and web-only pickers are gone.
+- **ZamZam One app: a test project can be moved to Trash, and the new-project form says where the project goes.** Owner request 2026-12-17. The app's **New project** form shows "No group — a stand-alone project" (projects of a group are made by the group's cycle, an ⓘ explains it), the project list and page show the group or "No group", and a project page has **Move to Trash** when the project may go: the person has the delete permission, it is not a group's project and nothing that money relies on is linked to it (`LinkedRecordsGuard`). The project's name is typed first, as on the web, and it lands in the web's project Trash. `POST api/v1/app/office/projects/{company}/{project}/trash`, `can_trash` in the project reply.
+- **ZamZam One app: Facebook-like project updates.** Owner request 2026-12-17. **Project updates** is now a feed: a "What's new on a project?" box, filters (All / Shown / Not shown yet), and each update as a post card (project, group, time, title, the text with bold / italic / lists, photo grid, how many investors were told) with **View**, **Publish** and **Delete**. Writing opens a full page like a Facebook post: the project picked from a sheet (code, group, investor count), "N investors will be told", title, text with emoji / bold / italic / list tools, photos from gallery or camera, a video link and "Show to investors now". An update opens full screen with all its photos. Delete asks for the title and moves the update to Trash (investors no longer see it); the web has a new **Trash** page for project updates. Investors are told (portal notice + phone push) when an update is shown, as before. Server: `GET project-updates/{company}/{id}`, `GET project-updates/{company}/photos/{photo}`, `POST project-updates/{company}/{id}/trash`; the list carries project, group, photo links, time and the investor count.
+- **ZamZam One app: loading animation instead of empty waits.** Owner request 2026-12-17. While a page's data comes in, a soft shimmering outline of the page is shown (summary card, tiles, chips and rows) instead of a spinner on an empty page; the page then fades in. Moving between pages slides and fades a little (Back the other way); the bottom tabs switch without a slide. The start screen uses the new lime loader (`ui/components/Loading.kt`).
+
+### Changed
+
+- **IMS app — investor page (Executive Command Center → an investor).** The details are now laid out like a neat office spreadsheet: one label column, one value column, a fine line between rows, values that no longer break in odd places (an e-mail was cut in two). The phone row has Call, SMS and WhatsApp buttons; the WhatsApp row opens the investor's own WhatsApp number. The three small figures (profit received, investments, documents) now sit inside the top card, smaller; tapping them works as before.
+- **ZamZam One app: the CEO home scrolls smoothly.** Owner request 2026-12-17. The four 3D tiles, the hub and its glow and the "More work" tiles are drawn once into their own layers and moved while scrolling instead of being drawn again every frame; the tiles' 3D slabs keep their shapes and colours ready (`Slab3D` with `drawWithCache`).
+
+### Technical Notes
+
+- Migration `2026_12_17_100000_add_whatsapp_number_to_investors` (`investors.whatsapp_number`, nullable string 40). API: the office investor detail returns `whatsapp_number`; the app's add-investor accepts it. App: `ui/components/DetailTable.kt` (`DetailTable`, `DetailRow`, `DetailAction`, `whatsAppLink`), `CeoLine.WhatsApp` (Hugeicons line icon); `ims-app/tools/gen-ceo-icons.mjs` now writes to the shared module (its output path still pointed at the old Android-only folder).
+- `ims-app/app/.../Updater.kt` rewritten: nothing is downloaded before the person taps Update; `DownloadManager` progress is polled (no exported broadcast receiver any more); an unfinished download from an earlier start is followed instead of started again (its id is kept in the `app_update` preferences); MainActivity checks in `onResume` (release builds only, as before). Shared state `data/AppUpdate.kt`, window `ui/components/AppUpdateDialog.kt` (`ImsAlertDialog`, so the Fin look on investor pages), drawn once in `ImsApp`. Agents can see the window without a real release: `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_update true`, web `?agent=update` (`AppUpdate.preview`, walks through every step, no download). 16 new app texts (English + Bangla), `AppUpdateTest`.
+- Migration `2026_12_17_100000_add_soft_deletes_to_project_updates_table` adds `deleted_at` to `project_updates` (`ProjectUpdate` uses `SoftDeletes`). `Gate::before` decides project-update deletes with `ims.updates.manage`. Tests: `MobileAppOutreachApiTest::test_a_posted_update_opens_with_its_photos_and_goes_to_trash_after_its_title_is_typed`, `MobileAppOfficeInvestorManageTest::test_a_test_project_goes_to_trash_only_after_its_name_is_typed`, `test_a_viewer_cannot_move_a_project_to_trash`.
+
+## [2.172.1] - 2026-12-17
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **An investor's "Lifetime invested" counted group money once per project (owner report 2026-12-17).** An investor with ৳10,00,000 in one group (4 projects so far) and ৳5,00,000 in another (2 projects) was shown about ৳50,00,000 instead of ৳15,00,000. Each project of a group keeps a copy of every member's money so the profit can be split per project, and the total added all those copies up. Group money now counts once, as the member's deposit, plus any investment outside a group; money still waiting to be confirmed is not counted. Fixed on the investor's page and the investor list in the dashboard, the investor list and investor page in the IMS app (CEO side), and "Active capital" / "Capital at work" on the partner's referred-investor lists. The investor portal and the investor's own app already counted it right and now read the same figure. Money records, profit sharing and payouts were not affected.
+
+### Technical Notes
+
+- `Investor::totalInvestedLifetime()` now adds non-pending `InvestorGroupMember.amount` plus non-pending investments with no `group_member_id`; new scope `Investor::withLifetimeInvested()` loads it for a list in one query (`lifetime_group_sum`, `lifetime_outside_sum`). Used by `InvestorResource` (column `lifetime_invested`, list card), `OfficeRecordsController::investors()` and `InvestorPortalService::totalInvested()`. New `InvestorPortalService::capitalAtWorkOf(int $investorId)`, used by `MyInvestors` and `ReferredInvestorsRelationManager`. Test: `InvestorPortalGroupViewTest::test_lifetime_invested_counts_group_money_once_on_every_office_page`.
+## [2.172.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **One account form, in two steps.** Owner request 2026-12-15. On a project whose 2 months are over, **Make the account** opens one form with two steps: **Gross profit** (cost up to arrival in Bangladesh and the selling amount; gross profit shown as you type) and **Net profit** (expenses in Bangladesh such as local expenses, loading, unloading; net profit, the investors' share, the profit per lakh and every investor's profit shown as you type, plus the account date). Saving makes the account as a draft to check; **Show to the investors** then publishes it (each investor sees their profit in the portal and is told), and the payments follow from the payout list. Until someone is paid, the same form can be opened again (**Change the account**) and saving it replaces the account with the new figures (a published account stays published); no "redo" or "bring back" is needed for a mistake. The old **Profit share report** and **Share profit with investors** buttons are hidden (their code stays). `ProjectProfitShareService::calculate()` / `canCalculate()`, `SettlementService::discardUnpaid()`, tests in `ProfitShareReportTest`.
+- **Bring a deleted settlement back, and plainer words on the settlement buttons.** Owner request 2026-12-15 (a settlement was confirmed and then voided in a test; staff did not understand the two buttons). The project page has **Bring the earlier account back**: the settlement is made again with the same profit and date and confirmed again if it had been confirmed (`SettlementService::lastVoided()` / `restoreVoided()`; the void record now keeps the project, date and basis). It works for settlements voided from now on, not for ones voided before this change (those are made again from the group's **Prepare pending settlements**). A loss settlement is not brought back; payout choices (such as keeping profit) are made again. On the settlement page **Confirm Settlement** is now "Finalise the account" and **Void Settlement** is "Redo this account", a small "more" menu entry with plain texts, and the word "void" is gone from the screens; the rules are unchanged.
+- **Keep the profit in the group (compound growth).** Owner request 2026-12-15 (a Group 3 investor will not withdraw this cycle's profit). On a payout, **Record Election** (admin) and **Reinvest** (investor portal request) have two new choices: **Keep Profit in the Group (Full / Partial)**. The kept profit is not paid out (the payout voucher, the notice and `SettlementPayout::payableAmount()` take it off) and becomes part of the member's capital: if the next project has already started its copy of the member grows at once, otherwise the next project starts with capital + kept profit, and every later project carries it, so the amount grows cycle by cycle. The timing of the cycles is unchanged. Only a running group; a partial keep pays the rest. `CycleElectionService::recordKeep()`, `InvestorCycleElection::KEEP_ELECTIONS`, `InvestorGroupMember::keptProfit()` (counted in `CapitalCalculator::forMember()`), `tests/Feature/KeepProfitInGroupTest.php`.
+
+## [2.171.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Changed
+
+- **IMS app (ZamZam One, Android and iPhone) — sections open without waiting.** A section opened before now shows at once with its last figures and refreshes quietly in the background; before, every opening waited for the server again (the page's saved answer was filed under a key that changed on every visit). Big lists are read off the screen's thread, so pages and animations no longer stall while data arrives. The CEO Command Center opens straight onto its last figures when the app is started again, then refreshes. All animations stay.
+- **IMS app — Warehouse → Stock: every product card has the same size.** The product picture sits in one fixed square and is scaled to fit inside it, so a tall or wide picture no longer makes its card long. The whole price now always shows (a long price is drawn a little smaller instead of being cut).
+- **IMS app — the "Open as CEO / Staff / Investor / Manager" sample buttons are hidden** on the sign-in page in every build. They are kept for testing: an agent shows them with `adb shell am start -n com.zamzamint.app/com.zamzamint.ims.MainActivity --ez agent_sample true` on Android or `?agent=sample` on the web app, for as long as the app runs.
+
+### Fixed
+
+- **iPhone app (ZamZam One web) — sign-in no longer fails now and then with "password is wrong" (owner, 2026-12-17).** On iPhone, Safari's autocorrect sometimes changed what was typed in the password, e-mail, phone or code box (a swapped word, an added space), so the right password was refused. Autocorrect and automatic capitals are now off in those boxes, in the web app and in the Android app.
+- **The iPhone app (ZamZam One on the web) and the app's checks were no longer started by pushes.** Since the release workflow change of 2026-12-16, GitHub started the "Android (IMS App)", "MySQL migrations" and "Docker image" workflows only when someone started them by hand: a push to `main` did not build and publish the iPhone web app, and branch pushes were not checked. They run on every push again (the IMS release tags still start nothing).
+
+### Added
+
+- **IMS app — Feed post page on the CEO / office side.** Tapping a post on the Feed opens the whole post: full text, pictures (tap to see large), link, how many saw and liked it, and every comment with the investor who wrote it, as on the web's post page. People allowed to moderate the feed can hide a comment (the web's "Hide").
+
+### Technical Notes
+
+- API: `GET api/v1/app/office/feed/{company}/{id}`, `GET api/v1/app/office/feed/{company}/images/{image}` (`api.mobile.office.feed.image`), `POST api/v1/app/office/feed/{company}/comments/{comment}/hide` in `OfficeOutreachController` (`ims.feed.write` or `ims.feed.moderate` to read; `ims.feed.moderate` to hide, through `FeedService::hide()`). Test: `MobileAppOutreachApiTest::test_a_post_opens_with_its_comments_and_writers_and_a_comment_can_be_hidden`.
+- App: `ui/StableScreen.kt` (the NavHost's `composable` draws each page as movable content, so `Loadable`'s cache key no longer contains Navigation's per-visit entry id; the cache scope is the page's own route and arguments), `ApiHttp.decodeOffMain()`, `Loadable(saved = …)` + `Repository.savedCeoHome()` (Prefs file `screens`, cleared on sign-out), `data/AgentSample.kt`, `ui/pages/FeedPostScreen.kt`, route `feed/{company}/{id}`, 9 new texts (English + Bangla).
+## [2.170.0] - 2026-12-17
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **IMS Android app (ZamZam One) — "release দাও" works from anywhere.** A new app version can now be released from any session or computer (or the GitHub phone app), not only from the owner's PC: GitHub builds the app from `main`, signs it with the app's one release key and publishes it, and the phones update themselves when the app is opened. Releases go out only when someone starts one, never on their own.
+
+### Fixed
+
+- **IMS Android app — a release build could not be made at all.** Since the app moved onto the shared code, building the release APK stopped at Android's release check (lint `InvalidFragmentVersionForActivityResult`: it could not see the newer Fragment library that comes in indirectly). The app now names that library itself. The release build was checked on a phone: it opens on the sign-in page.
+
+### Technical Notes
+
+- New `.github/workflows/ims-app-release.yml` (manual: workflow_dispatch, or a tag `ims-release/**`; tests: `ims-release-test/**` or the "test" input make a pre-release phones never see). It checks the APK's certificate SHA-256, versionCode and package before handing it over. Secrets `IMS_RELEASE_KEYSTORE_BASE64`, `IMS_RELEASE_KEYSTORE_PASSWORD`, `IMS_RELEASE_KEY_ALIAS`, `IMS_RELEASE_KEY_PASSWORD`, `IMS_RELEASES_DEPLOY_KEY` (write deploy key of `bhd4232/zamzam-one-releases` only). That repository's `publish.yml` turns the handed-over tag into the release. Docs: `docs/mobile-app/RELEASES.md`.
+- `ims-app.yml` also builds an unsigned release APK, so release-only failures show in CI. `ims-app.yml`, `docker-image.yml` and `mysql-migrations.yml` ignore the release tags (`tags-ignore`).
+- `ims-app/app`: direct `androidx.fragment:fragment-ktx:1.8.9` (`libs.androidx.fragment.ktx`).
 ## [2.169.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
@@ -53,6 +218,7 @@
 ### Fixed
 
 - **iPhone app at /zamzam-one/ — the first build is no longer refused (2026-12-16).** The ERP refused the web app CI sent it because of one file type it did not know: the app's text in each language (`composeResources/…/strings.commonMain.cvr`, Bangla and English). The ERP now accepts and serves these files, and the vector images Compose may add later (`.xml`). Every file of the real build was checked against the list, so no other file will be refused. Nothing changes in the app itself.
+
 ## [2.168.0] - 2026-12-16
 
 **Release type:** Minor Feature Update
@@ -443,6 +609,8 @@
 
 ### Fixed
 
+- **A long order no longer fails to book with Steadfast.** Owner report 2026-12-12: order ZZIN-20261212-1339 (12 long product names, 869 characters of item description) was refused; Steadfast takes at most 400 characters (its own parcel form says so). The item description is now cut to fit: whole lines are kept while they fit and the rest are counted ("..., +4 more"); a text typed by hand is cut at 400. `CourierService::steadfastItemDescription()`.
+- **A refused Steadfast booking now says why.** Owner report 2026-12-12: booking order ZZIN-20261212-1339 only said "Steadfast order creation failed.". Steadfast answers a refused booking with the reason in `errors` (per field) and no `message`, and only `message` was read; the reason (message, errors, error) is now shown. `CourierService::refusalReason()`.
 - **A PayStation payment that the gateway calls "SUCCESSFUL" is now accepted as paid and its order is placed.** Owner report 2026-12-11 (screenshot): after the invoice lookup was fixed, **Check payment and place order** on Sumon Islam's Tk 70 payment answered "The gateway does not confirm this payment. The gateway reports the status \"SUCCESSFUL\" (Transaction found)." PayStation's live answer spells a paid transaction `SUCCESSFUL`, while the code only knew the `Success` of its SDK samples, so a paid payment was refused. `PayStationClient` now reads `Success` and `SUCCESSFUL` (any case, spaces ignored) as paid; `Failed` stays failed and any other word (Pending, Unsuccessful, …) stays unpaid. This is the last step that kept the stuck payments from becoming orders: the browser return, PayStation's own notice, the five-minute job and the button all go through it.
 ## [2.163.2] - 2026-12-11
 

@@ -45,6 +45,12 @@ class OrderPayment extends Model
      */
     public const METHOD_RESELLER_BALANCE = 'reseller_balance';
 
+    /**
+     * Paid from the customer's own credit (money they paid above an earlier order's total, CustomerCreditService).
+     * No money account: that money already came in with the earlier payment. Not a choice in the payment form.
+     */
+    public const METHOD_CUSTOMER_CREDIT = 'customer_credit';
+
     /** The name shown for a payment's method (the balance method has a name of its own). */
     public static function methodLabel(?string $method): string
     {
@@ -52,6 +58,7 @@ class OrderPayment extends Model
 
         return match (true) {
             $method === self::METHOD_RESELLER_BALANCE => __('Reseller balance'),
+            $method === self::METHOD_CUSTOMER_CREDIT => __('Customer credit'),
             array_key_exists($method, self::METHODS) => self::METHODS[$method],
             default => str($method)->headline()->toString(),
         };
@@ -105,12 +112,15 @@ class OrderPayment extends Model
 
         static::saved(function (OrderPayment $payment): void {
             $payment->syncLedger();
-            $payment->order?->recalculatePaidAmount();
+            // A payment made from the customer's credit takes it out of the credit (before the balance is recounted).
+            app(\App\Services\CustomerCreditService::class)->syncUse($payment);
+            $payment->freshOrder()?->recalculatePaidAmount();
         });
 
         static::deleted(function (OrderPayment $payment): void {
             $payment->deleteLedger();
-            $payment->order?->recalculatePaidAmount();
+            app(\App\Services\CustomerCreditService::class)->syncUse($payment);
+            $payment->freshOrder()?->recalculatePaidAmount();
         });
     }
 
@@ -160,6 +170,17 @@ class OrderPayment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * The order as it is in the database now. Paid and due are worked out from it, never from an `order` relation
+     * loaded earlier: the order's total may have changed since (an item added, a discount given), and a stale total
+     * gave a wrong due (audit 2026-12-17).
+     */
+    public function freshOrder(): ?Order
+    {
+        // Every company (a payment saved by a job or webhook may run outside the company context), but not an order in Trash.
+        return $this->order_id ? Order::withoutGlobalScopes()->whereNull('deleted_at')->find($this->order_id) : null;
     }
 
     /**

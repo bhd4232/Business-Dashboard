@@ -80,6 +80,10 @@ class DocFile(val name: String, val bytes: ByteArray, val mime: String) {
     val extension: String get() = name.substringAfterLast('.', "")
 }
 
+/** Prefs file and key of the CEO home kept on the phone (Repository.savedCeoHome). */
+private const val SAVED_FILE = "screens"
+private const val SAVED_CEO_HOME = "ceo_home"
+
 class Repository {
     // The token is stored encrypted with a key kept in the Android Keystore (TokenCipher, TRD.md §3).
     // Android keeps using the same DataStore keys, so an updated phone stays signed in.
@@ -190,8 +194,31 @@ class Repository {
     suspend fun ceoHome(session: Session, narrowed: Boolean = false): CeoHome {
         val company = if (narrowed) CompanyFilter.selected else null
         return if (session.sample) SampleData.ceoHome.copy(selectedCompany = company)
-        else cached(session, "ceoHome:${company ?: "all"}") { call { it.ceoHome(company) } }
+        else cached(session, "ceoHome:${company ?: "all"}") {
+            call { it.ceoHome(company) }.also { home -> if (company == null) saveCeoHome(session, home) }
+        }
     }
+
+    /**
+     * The CEO home as last seen on this phone (owner 2026-12-17: the app must open without
+     * waiting): shown at once when the app is opened again, then refreshed from the server.
+     * One copy, for the person and language it was saved for; removed on sign-out. Kept in the
+     * app's own storage (Android backups are off for this app).
+     */
+    fun savedCeoHome(session: Session): CeoHome? {
+        if (session.sample) return null
+        val text = Prefs.get(SAVED_FILE, SAVED_CEO_HOME) ?: return null
+        val owner = text.substringBefore('\n')
+        if (owner != savedOwner(session)) return null
+        return runCatching { ApiFactory.json.decodeFromString(CeoHome.serializer(), text.substringAfter('\n')) }.getOrNull()
+    }
+
+    private suspend fun saveCeoHome(session: Session, home: CeoHome) {
+        val text = savedOwner(session) + "\n" + ApiFactory.json.encodeToString(CeoHome.serializer(), home)
+        withContext(IoDispatcher) { runCatching { Prefs.put(SAVED_FILE, SAVED_CEO_HOME, text) } }
+    }
+
+    private fun savedOwner(session: Session) = "${session.user.role}:${session.user.id}:${AppLanguage.activeTag}"
 
     suspend fun investmentCenter(session: Session): InvestmentCenter {
         // Every company together (owner 2026-12-10): no company chips here any more.
@@ -681,6 +708,16 @@ class Repository {
     suspend fun payoutPaid(session: Session, company: Long, id: Long, payout: Long): String? =
         sampleGuard(session) { call { it.payoutPaid(company, id, payout) }.message }
 
+    /** "Keep the profit in the group" (owner 2026-12-15): all of it ([amount] null) or the amount typed. */
+    suspend fun keepProfit(session: Session, company: Long, id: Long, payout: Long, amount: String?): String? =
+        sampleGuard(session) { call { it.payoutKeep(company, id, payout, KeepProfitRequest(full = amount == null, amount = amount)) }.message }
+
+    /** The account form (owner 2026-12-15): saves the report and makes or changes the project's account. */
+    suspend fun saveAccount(session: Session, company: Long, id: Long, input: ProfitReportInput, settledOn: String): AccountReply {
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
+        return call { it.saveAccount(company, id, ShareWithReportRequest(settledOn, input.machineName, input.purchaseItems, input.sellingAmount, input.localItems)) }
+    }
+
     // Settling a finished project from the phone (owner 2026-12-11): the web's report, share and settle-many steps.
     suspend fun finishedProjects(session: Session): FinishedProjects =
         if (session.sample) SampleData.finishedProjects else call { it.finishedProjects() }
@@ -783,8 +820,26 @@ class Repository {
     suspend fun showUpdate(session: Session, row: UpdateRow): String? =
         sampleGuard(session) { call { it.showUpdate(row.companyId, row.id) }.message }
 
+    /** One update with every photo (owner 2026-12-17: "view it"). */
+    suspend fun update(session: Session, row: UpdateRow): UpdateRow =
+        if (session.sample) row.copy(writtenBy = "Sample CEO") else call { it.update(row.companyId, row.id) }
+
+    /** Deletes an update (to Trash); [title] is typed to confirm. */
+    suspend fun trashUpdate(session: Session, row: UpdateRow, title: String): String? =
+        sampleGuard(session) { call { it.trashUpdate(row.companyId, row.id, UpdateTrashRequest(title)) }.message }
+
+    /** An update's photo, fetched with the sign-in like a feed picture. */
+    suspend fun updatePhoto(session: Session, url: String): ByteArray = feedImage(session, url)
+
     suspend fun feed(session: Session): FeedList =
         if (session.sample) SampleData.feed else call { it.feed() }
+
+    /** One post with its comments and their writers (owner 2026-12-17). */
+    suspend fun feedPost(session: Session, company: Long, id: Long): FeedPostDetail =
+        if (session.sample) SampleData.feedPost(id) else call { it.feedPost(company, id) }
+
+    suspend fun hideFeedComment(session: Session, company: Long, comment: Long): String? =
+        sampleGuard(session) { call { it.hideFeedComment(company, comment) }.message }
 
     suspend fun writePost(session: Session, company: Long, form: NewPost): String? = sampleGuard(session) {
         val fields = buildMap {
@@ -802,9 +857,9 @@ class Repository {
     suspend fun invites(session: Session): InviteList =
         if (session.sample) SampleData.invites else call { it.invites() }
 
-    suspend fun invite(session: Session, company: Long, contact: String, name: String): InviteMade {
+    suspend fun invite(session: Session, company: Long, contact: String, name: String, place: String): InviteMade {
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
-        return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null })) }
+        return call { it.invite(company, InviteRequest(contact.trim(), name.trim().ifBlank { null }, place)) }
     }
 
     suspend fun cancelInvite(session: Session, row: InviteRow): String? =
@@ -949,11 +1004,19 @@ class Repository {
     suspend fun manageOptions(session: Session): CompanyChoices =
         if (session.sample) SampleData.manageOptions else call { it.newInvestorOptions() }
 
+    /** Puts an investor in a group or project with the money (owner 2026-12-17). */
+    suspend fun placeInvestor(session: Session, company: Long, id: Long, money: PlaceMoney): String? =
+        sampleGuard(session) { call { it.placeInvestor(company, id, money) }.message }
+
     suspend fun saveNominees(session: Session, company: Long, id: Long, nominees: List<NomineeInput>): String? =
         sampleGuard(session) { call { it.saveNominees(company, id, NomineesRequest(nominees)) }.message }
 
     suspend fun addProject(session: Session, company: Long, project: NewProject): String? =
         sampleGuard(session) { call { it.addProject(company, project) }.message }
+
+    /** Moves a project made by mistake or for testing to Trash; [name] is typed to confirm. */
+    suspend fun trashProject(session: Session, company: Long, id: Long, name: String): String? =
+        sampleGuard(session) { call { it.trashProject(company, id, TrashRequest(name)) }.message }
 
     suspend fun addInvestor(session: Session, form: NewInvestor): String? = sampleGuard(session) {
         val text = "text/plain".toMediaType()
@@ -962,6 +1025,7 @@ class Repository {
             add("investor_type", if (form.isCompany) "company" else "individual")
             add("name", form.name)
             add("phone", form.phone)
+            add("whatsapp_number", form.whatsappNumber)
             add("email", form.email)
             add("address", form.address)
             if (form.isCompany) {
@@ -977,6 +1041,14 @@ class Repository {
                 add("date_of_birth", form.dateOfBirth)
                 if (form.nominees.isNotEmpty()) put("nominees", ApiFactory.json.encodeToString(kotlinx.serialization.builtins.ListSerializer(NomineeInput.serializer()), form.nominees).toRequestBody(text))
                 form.nomineeNidLabels.forEachIndexed { i, label -> put("nominee_nid_labels[$i]", label.toRequestBody(text)) }
+            }
+            form.place?.let { p ->
+                add("place", p.place)
+                add("amount", p.amount)
+                add("invested_at", p.investedAt)
+                add("payment_method", p.paymentMethod)
+                add("payment_reference", p.paymentReference.orEmpty())
+                add("pending", if (p.pending) "1" else "0")
             }
         }
         val parts = if (form.isCompany) {
@@ -1440,6 +1512,7 @@ class Repository {
 
     suspend fun clear() {
         AppCache.clear()
+        withContext(IoDispatcher) { runCatching { Prefs.put(SAVED_FILE, SAVED_CEO_HOME, null) } }
         CompanyFilter.selected = null
         token = null
         SessionStore.clear()
@@ -1777,6 +1850,7 @@ object SampleData {
                 InvestorInvestment(row.id * 10, "P-001 — Solar fan import", invested, "active", "2026-09-01"),
             ),
             guardianName = "Abdul Karim", dateOfBirth = "1985-05-10", address = "House 12, Road 5, Mirpur, Dhaka",
+            whatsappNumber = row.phone?.let { "0181" + it.takeLast(7) },
             investorId = "•••••••••4521", kycSubmittedAt = if (row.kycStatus == "not_submitted") null else "2026-11-20T10:00:00+06:00",
             kycCanOpen = row.kycStatus != "not_submitted",
             nominees = listOf(NomineeLine("Ayesha Begum", "Wife", 60.0), NomineeLine("Rafiq Uddin", "Son", 40.0)),
@@ -1815,6 +1889,7 @@ object SampleData {
             investors = sampleShares(people, p.invested),
             investorCount = people.size,
             documents = listOf(DocumentRow(1, 3, "Sample Company", "Project contract", "${p.code} — ${p.name}", "2026-09-01")),
+            canTrash = !inGroup && people.isEmpty(),
         )
     }
     val projectDetail get() = projectDetail(1)
@@ -1858,10 +1933,17 @@ object SampleData {
         )
     }
 
+    private val samplePlaces get() = listOf(
+        PlaceChoice(1, "group:1", "group", "G-001 — Gadget group"),
+        PlaceChoice(1, "project:2", "project", "P-0002 — Gift items for Eid"),
+    )
+
     val manageOptions = CompanyChoices(
         companies = listOf(Choice("1", "Sample Company")),
         durations = listOf(Choice("2_month", "2 months"), Choice("6_month", "6 months"), Choice("12_month", "12 months"), Choice("custom_days", "Custom days")),
         projectStatuses = listOf(Choice("open", "Open"), Choice("running", "Running"), Choice("closed", "Closed")),
+        places = samplePlaces,
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash"), Choice("bank", "Bank"), Choice("other", "Other")),
     )
 
     /** Splits a sample project's money between its investors so the shares add up to the project's total. */
@@ -1998,11 +2080,27 @@ object SampleData {
     )
     val updates = UpdateList(
         items = listOf(
-            UpdateRow(1, "Sample Company", 2, "Solar fan import", "Ship left Dubai", "The goods are on the way to Chattogram.", null, false, 3, "2026-12-06"),
-            UpdateRow(1, "Sample Company", 1, "Solar fan import", "Goods arrived", "All 400 cartons are in the warehouse.", null, true, 5, "2026-10-15"),
+            UpdateRow(1, "Sample Company", 2, "Solar fan import", "Ship left Dubai", "The goods are on the way to Chattogram. **Arrival in about 9 days.**\n• 400 cartons\n• Insurance done", null, false, 3, "2026-12-06", projectId = 1, group = "G1 — Gadget import", writtenAt = "2026-12-06T10:30:00+06:00", canDelete = true, investors = 3),
+            UpdateRow(1, "Sample Company", 1, "Solar fan import", "Goods arrived", "All 400 cartons are in the warehouse. Sales start next week, _in sha Allah_.", null, true, 5, "2026-10-15", projectId = 1, group = "G1 — Gadget import", writtenAt = "2026-10-15T16:05:00+06:00", canDelete = true, investors = 3),
         ),
-        projects = listOf(ProjectChoice(1, 1, "Solar fan import"), ProjectChoice(1, 2, "Gift items for Eid")),
+        projects = listOf(
+            ProjectChoice(1, 1, "Solar fan import", "Sample Company", "G1-P03", "G1 — Gadget import", 3),
+            ProjectChoice(1, 2, "Gift items for Eid", "Sample Company", "P-002", null, 0),
+        ),
     )
+    fun feedPost(id: Long): FeedPostDetail {
+        val row = feed.items.firstOrNull { it.id == id } ?: feed.items.first()
+        return FeedPostDetail(
+            companyId = row.companyId, company = row.company, id = row.id, kind = row.kind, kindLabel = row.kind.replaceFirstChar { it.uppercase() },
+            title = row.title, body = row.body, pinned = row.pinned, publishedAt = row.postedOn,
+            seen = row.seen, likes = row.likes, commentsCount = 2, canHide = true,
+            comments = listOf(
+                FeedPostComment(1, "Rahim Uddin", "Alhamdulillah, great to hear!", false, "2026-12-07T11:00:00+06:00"),
+                FeedPostComment(2, "Karim Ahmed", "When does the next cycle start?", false, "2026-12-07T12:15:00+06:00"),
+            ),
+        )
+    }
+
     val feed = FeedList(
         canWrite = true,
         items = listOf(
@@ -2016,7 +2114,7 @@ object SampleData {
             InviteRow(1, "Sample Company", 2, "01700000005", "phone", "Selim Reza", "waiting", "Waiting", "2026-12-20", "CEO", "2026-12-06T10:00:00+06:00", true),
             InviteRow(1, "Sample Company", 1, "nasima@example.com", "email", "Nasima Akter", "joined", "Joined", "2026-12-10", "CEO", "2026-11-26T10:00:00+06:00", false),
         ),
-        companies = listOf(InviteCompany(1, "Sample Company", true, true)),
+        companies = listOf(InviteCompany(1, "Sample Company", true, true, samplePlaces)),
     )
     val companies = listOf(
         CompanyBoard(

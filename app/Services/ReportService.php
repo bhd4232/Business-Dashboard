@@ -81,7 +81,7 @@ class ReportService
     public function salesForExport(CarbonInterface $from, CarbonInterface $to): LazyCollection
     {
         return $this->salesQuery($from, $to)
-            ->with('customer')
+            ->with(['customer', 'costs'])
             ->lazyById();
     }
 
@@ -254,25 +254,48 @@ class ReportService
     public function profitForExport(CarbonInterface $from, CarbonInterface $to): LazyCollection
     {
         return $this->salesQuery($from, $to)
-            ->with('items.product')
+            ->with(['items.product', 'costs'])
             ->lazyById()
-            ->flatMap(fn (Order $order) => $order->items->map(function ($item) use ($order): array {
-                $unitCost = $item->unit_cost !== null
-                    ? (float) $item->unit_cost
-                    : (float) ($item->product?->cost_price ?? 0);
-                $cost = $unitCost * (int) $item->quantity;
-                $revenue = (float) $item->subtotal;
+            ->flatMap(function (Order $order): array {
+                $rows = $order->items->map(function ($item) use ($order): array {
+                    $unitCost = $item->unit_cost !== null
+                        ? (float) $item->unit_cost
+                        : (float) ($item->product?->cost_price ?? 0);
+                    $cost = $unitCost * (int) $item->quantity;
+                    $revenue = (float) $item->subtotal;
 
-                return [
-                    'date' => optional($order->order_date)->toDateString(),
-                    'invoice' => $order->order_number,
-                    'product' => $item->product?->name,
-                    'quantity' => $item->quantity,
-                    'revenue' => $revenue,
-                    'cost' => $cost,
-                    'profit' => $revenue - $cost,
-                ];
-            }));
+                    return [
+                        'date' => optional($order->order_date)->toDateString(),
+                        'invoice' => $order->order_number,
+                        'product' => $item->product?->name,
+                        'quantity' => $item->quantity,
+                        'revenue' => $revenue,
+                        'cost' => $cost,
+                        'profit' => $revenue - $cost,
+                    ];
+                })->all();
+
+                // The order's own money besides its products (owner report 2026-12-17): the delivery and packaging
+                // charge the customer paid, the discount given, and the order's costs (the courier's delivery charge,
+                // its COD charge and anything staff entered). Without this line the report showed more profit than
+                // was earned. VAT is not income, so it stays out.
+                $revenue = round((float) $order->shipping_fee + (float) $order->packaging_fee - (float) $order->discount, 2);
+                $cost = round((float) $order->costs->sum('amount'), 2);
+
+                if ($revenue !== 0.0 || $cost !== 0.0) {
+                    $rows[] = [
+                        'date' => optional($order->order_date)->toDateString(),
+                        'invoice' => $order->order_number,
+                        'product' => __('Delivery charge, discount and order costs'),
+                        'quantity' => 0,
+                        'revenue' => $revenue,
+                        'cost' => $cost,
+                        'profit' => round($revenue - $cost, 2),
+                    ];
+                }
+
+                return $rows;
+            });
     }
 
     public function monthlySalesAndPurchases(int $months = 6): Collection

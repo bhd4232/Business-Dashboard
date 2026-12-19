@@ -9,9 +9,11 @@ use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
 use App\Models\InvestorGroupMember;
+use App\Models\InvestorInvite;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ImsOfficeCompanies;
+use App\Services\Investment\InvestorPlacementService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,9 +44,9 @@ class OfficeRecordsController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
 
-        // "Lifetime invested" as the web's investor list, without money still waiting to be confirmed (not invested yet).
+        // "Lifetime invested" as the web's investor list: group money once (not once per project), without money still waiting to be confirmed.
         $items = $this->eachCompany($request, 'investments.view', fn (Company $company): array => Investor::query()
-            ->withSum(['investments' => fn (Builder $query) => $query->where('status', '!=', Investment::STATUS_PENDING)], 'amount')
+            ->withLifetimeInvested()
             ->with(['investments:id,investor_id,status', 'groupMemberships' => fn ($query) => $query->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)->with('group:id,group_code')])
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', '%'.$search.'%')
@@ -59,7 +61,7 @@ class OfficeRecordsController extends Controller
                 'phone' => $investor->phone,
                 'kyc_status' => (string) $investor->kyc_status,
                 'status' => $investor->investmentStatus(),
-                'lifetime_invested' => $this->decimal($investor->investments_sum_amount ?? 0),
+                'lifetime_invested' => $this->decimal($investor->totalInvestedLifetime()),
                 // The groups this investor is in now (not those left), for the app's group chips.
                 'groups' => $investor->groupMemberships->map(fn (InvestorGroupMember $member): array => [
                     'id' => (int) $member->group_id,
@@ -91,6 +93,8 @@ class OfficeRecordsController extends Controller
                 'id' => (int) $record->getKey(),
                 'name' => (string) $record->name,
                 'phone' => $record->phone,
+                // Owner 2026-12-17: the investor's own WhatsApp number (null = not given).
+                'whatsapp_number' => $record->whatsapp_number,
                 'email' => $record->email,
                 'kyc_status' => (string) $record->kyc_status,
                 'status' => $record->investmentStatus(),
@@ -135,6 +139,9 @@ class OfficeRecordsController extends Controller
                     ];
                 })->values()->all(),
                 'can_manage' => $canManage,
+                // Owner 2026-12-17: joined through an invite made for a group or project and not in it yet:
+                // the app offers to add the money there.
+                'invited_for' => $canManage ? $this->invitedFor($record) : null,
                 'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
                     ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investments' => $record->investments->sortByDesc('id')->values()->map(fn (Investment $investment): array => [
@@ -146,6 +153,36 @@ class OfficeRecordsController extends Controller
                 ])->all(),
             ]);
         });
+    }
+
+    /** The group or project of the invite this investor joined through, while it still takes money and they are not in it yet. */
+    protected function invitedFor(Investor $record): ?array
+    {
+        $invite = InvestorInvite::query()->with(['group', 'project'])->where('investor_id', $record->getKey())
+            ->where(fn ($query) => $query->whereNotNull('group_id')->orWhereNotNull('project_id'))
+            ->latest('id')->first();
+
+        if ($invite === null) {
+            return null;
+        }
+
+        $already = $invite->group_id
+            ? InvestorGroupMember::query()->where('group_id', $invite->group_id)->where('investor_id', $record->getKey())->exists()
+            : Investment::query()->where('project_id', $invite->project_id)->where('investor_id', $record->getKey())->exists();
+
+        if ($already) {
+            return null;
+        }
+
+        $placement = app(InvestorPlacementService::class);
+
+        try {
+            $place = $placement->resolve($invite->placeKey());
+        } catch (ValidationException) {
+            return null;
+        }
+
+        return ['key' => (string) $invite->placeKey(), 'label' => $placement->label($place)];
     }
 
     // ---- O5 / O6 Projects ----------------------------------------------
@@ -175,6 +212,8 @@ class OfficeRecordsController extends Controller
                 ...$this->companyKeys($company),
                 ...$this->projectRow($record),
                 'investor_count' => $record->investments->pluck('investor_id')->unique()->count(),
+                // "Move to Trash" for a project made by mistake or for testing (owner 2026-12-17).
+                'can_trash' => $canManage && OfficeInvestorManageController::trashRefusal($this->user($request), $record) === null,
                 'documents' => $canManage ? $record->documents()->latest('id')->limit(50)->get()
                     ->map(fn ($document): array => OfficeInvestorManageController::documentRow($company, $document))->all() : [],
                 'investors' => $record->investments->sortByDesc('amount')->values()->map(fn (Investment $investment): array => [

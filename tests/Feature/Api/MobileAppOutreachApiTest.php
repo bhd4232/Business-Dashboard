@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Api;
 
+use App\Ims\Feed\FeedService;
 use App\Models\Company;
 use App\Models\FeedPost;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
 use App\Models\InvestorInvite;
 use App\Models\InvestorPortalAccount;
 use App\Models\MobileAppToken;
@@ -106,6 +108,31 @@ class MobileAppOutreachApiTest extends TestCase
         $this->assertSame(0, ProjectUpdate::query()->withoutGlobalScopes()->count());
     }
 
+    public function test_a_posted_update_opens_with_its_photos_and_goes_to_trash_after_its_title_is_typed(): void
+    {
+        $alpha = $this->company('Alpha');
+        $project = $this->project($alpha, 'Dates import', 'running');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+
+        $this->post("/api/v1/app/office/project-updates/{$alpha->id}", [
+            'project_id' => $project->id, 'title' => 'Goods reached port', 'body' => 'All boxes are fine.', 'visible' => '1',
+            'photos' => [UploadedFile::fake()->image('a.jpg')],
+        ], $this->bearer($token))->assertOk();
+        $update = app(CompanyContext::class)->within($alpha, fn () => ProjectUpdate::query()->sole());
+
+        $one = $this->getJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}", $this->bearer($token))->assertOk()
+            ->assertJsonPath('title', 'Goods reached port')->assertJsonPath('can_delete', true);
+        $this->assertCount(1, $one->json('photo_urls'));
+
+        $this->postJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}/trash", ['title' => 'Goods'], $this->bearer($token))->assertStatus(422);
+        $this->assertNotSoftDeleted($update);
+
+        $this->postJson("/api/v1/app/office/project-updates/{$alpha->id}/{$update->id}/trash", ['title' => 'Goods reached port'], $this->bearer($token))
+            ->assertOk()->assertJsonPath('message', 'Moved to Trash');
+        $this->assertSoftDeleted($update);
+        $this->assertSame([], $this->getJson('/api/v1/app/office/project-updates', $this->bearer($token))->json('items'));
+    }
+
     // ---- O17 Feed posts ------------------------------------------------
 
     public function test_a_manager_posts_to_the_feed_with_a_picture(): void
@@ -164,6 +191,60 @@ class MobileAppOutreachApiTest extends TestCase
         $this->assertSame([2, 0], array_column($list->json('companies'), 'investors'));
     }
 
+    /**
+     * Owner 2026-12-17: a post on the CEO's Feed opens with its comments and who wrote them, as on the
+     * web's post page; a comment can be hidden by someone allowed to moderate the feed.
+     */
+    public function test_a_post_opens_with_its_comments_and_writers_and_a_comment_can_be_hidden(): void
+    {
+        $alpha = $this->company('Alpha');
+        $gamma = $this->company('Gamma');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+
+        $this->post("/api/v1/app/office/feed/{$alpha->id}", [
+            'kind' => 'news',
+            'title' => 'Eid holiday',
+            'body' => 'The office is closed for three days.',
+            'images' => [UploadedFile::fake()->image('eid.jpg')],
+        ], $this->bearer($token))->assertOk();
+
+        $investor = $this->investor($alpha, '01713990011');
+        $account = app(InvestorPortalAccountService::class)->ensureAccount($investor);
+        [$post, $comment] = app(CompanyContext::class)->within($alpha, function () use ($account): array {
+            $post = FeedPost::query()->sole();
+
+            return [$post, app(FeedService::class)->comment($post, $account, 'Alhamdulillah, great news')];
+        });
+
+        $page = $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('title', 'Eid holiday')
+            ->assertJsonPath('body', 'The office is closed for three days.')
+            ->assertJsonPath('comments_count', 1)
+            ->assertJsonPath('comments.0.author', $account->name)
+            ->assertJsonPath('comments.0.body', 'Alhamdulillah, great news')
+            ->assertJsonPath('comments.0.hidden', false);
+        $this->assertCount(1, $page->json('images'));
+        $this->get($page->json('images.0'), $this->bearer($token))->assertOk();
+
+        $canHide = $page->json('can_hide');
+        if ($canHide) {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))
+                ->assertOk()->assertJsonPath('message', 'Comment hidden');
+            $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($token))->assertJsonPath('comments.0.hidden', true);
+        } else {
+            $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($token))->assertForbidden();
+        }
+
+        // Another company's post, or a person without the feed permissions, gets nothing.
+        $hidden = app(CompanyContext::class)->within($gamma, fn () => FeedPost::query()->create(['company_id' => $gamma->id, 'kind' => 'post', 'body' => 'Hidden', 'published_at' => now()]));
+        $this->getJson("/api/v1/app/office/feed/{$gamma->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$hidden->id}", $this->bearer($token))->assertNotFound();
+        $accountant = $this->tokenFor($this->staffOf($alpha, 'accountant'));
+        $this->getJson("/api/v1/app/office/feed/{$alpha->id}/{$post->id}", $this->bearer($accountant))->assertForbidden();
+        $this->postJson("/api/v1/app/office/feed/{$alpha->id}/comments/{$comment->id}/hide", [], $this->bearer($accountant))->assertForbidden();
+    }
+
     public function test_the_post_text_keeps_bold_and_italic_and_never_its_own_html(): void
     {
         $this->assertSame(
@@ -182,12 +263,19 @@ class MobileAppOutreachApiTest extends TestCase
         $alpha = $this->company('Alpha');
         $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
 
-        $made = $this->postJson("/api/v1/app/office/invites/{$alpha->id}", ['contact' => '01712345678', 'name' => 'Rahim'], $this->bearer($token))
+        $group = InvestorGroup::query()->withoutGlobalScopes()->create(['company_id' => $alpha->id, 'name' => 'Gadget']);
+
+        // Owner 2026-12-17: the group or project is a must.
+        $this->postJson("/api/v1/app/office/invites/{$alpha->id}", ['contact' => '01712345678', 'name' => 'Rahim'], $this->bearer($token))->assertStatus(422)->assertJsonPath('error', 'refused');
+
+        $made = $this->postJson("/api/v1/app/office/invites/{$alpha->id}", ['contact' => '01712345678', 'name' => 'Rahim', 'place' => 'group:'.$group->id], $this->bearer($token))
             ->assertOk()->assertJsonPath('sent', false)->assertJsonPath('valid_days', 14);
         $this->assertStringContainsString('/join/', (string) $made->json('link'));
 
         $list = $this->getJson('/api/v1/app/office/invites', $this->bearer($token))->assertOk();
         $this->assertSame('waiting', $list->json('items.0.status'));
+        $this->assertStringContainsString('Gadget', (string) $list->json('items.0.place'));
+        $this->assertSame('group:'.$group->id, $list->json('companies.0.places.0.key'));
         $this->assertTrue($list->json('items.0.can_cancel'));
         $this->assertSame([$alpha->id], array_column($list->json('companies'), 'company_id'));
 
@@ -197,6 +285,28 @@ class MobileAppOutreachApiTest extends TestCase
 
         // Once cancelled it cannot be cancelled again.
         $this->postJson("/api/v1/app/office/invites/{$alpha->id}/{$id}/cancel", [], $this->bearer($token))->assertStatus(422);
+    }
+
+    public function test_an_investor_who_joined_through_an_invite_for_a_group_is_offered_that_group(): void
+    {
+        $alpha = $this->company('Alpha');
+        $token = $this->tokenFor($this->staffOf($alpha, 'super_admin'));
+        $group = InvestorGroup::query()->withoutGlobalScopes()->create(['company_id' => $alpha->id, 'name' => 'Gadget']);
+        $this->postJson("/api/v1/app/office/invites/{$alpha->id}", ['contact' => '01712345670', 'place' => 'group:'.$group->id], $this->bearer($token))->assertOk();
+
+        // Joined (InviteService::complete marks the invite used by the new investor).
+        $investor = $this->investor($alpha, '01712345670');
+        InvestorInvite::query()->withoutGlobalScopes()->latest('id')->firstOrFail()->forceFill(['used_at' => now(), 'investor_id' => $investor->id])->save();
+
+        $this->getJson("/api/v1/app/office/investors/{$alpha->id}/{$investor->id}", $this->bearer($token))->assertOk()
+            ->assertJsonPath('invited_for.key', 'group:'.$group->id);
+
+        // Once the money is in, the offer is gone.
+        $this->postJson("/api/v1/app/office/investors/{$alpha->id}/{$investor->id}/place", [
+            'place' => 'group:'.$group->id, 'amount' => '10000', 'invested_at' => now()->toDateString(), 'payment_method' => 'cash', 'pending' => true,
+        ], $this->bearer($token))->assertOk();
+        $this->getJson("/api/v1/app/office/investors/{$alpha->id}/{$investor->id}", $this->bearer($token))->assertOk()
+            ->assertJsonPath('invited_for', null);
     }
 
     public function test_an_invite_follows_the_web_rules(): void

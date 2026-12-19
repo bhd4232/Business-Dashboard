@@ -230,7 +230,7 @@ class NoorImportRequestsTest extends TestCase
         $this->assertSame('facebook', $lead->utm_source);
         $this->assertNull($lead->utm_medium);
         $this->assertSame('Jinko 620W × 500', $lead->interest);
-        $this->assertSame('2026-10-02 03:00', $lead->created_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-10-02 03:00', $lead->created_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertNull($lead->external_reference, 'the old requests are not told to the website again');
         $this->assertNull($lead->assigned_to);
 
@@ -382,8 +382,8 @@ class NoorImportRequestsTest extends TestCase
         $this->assertSame('Assigned to Sales [staff@example.test]', $rest[3]->note);
         $this->assertSame('quotation.pdf [staff@example.test]', $rest[4]->note);
         $this->assertSame('Accepted quotation [customer]', $rest[5]->note);
-        $this->assertSame('2026-11-04 09:00', $rest[0]->created_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-11-04 14:00', $rest[5]->created_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-04 09:00', $rest[0]->created_at->copy()->utc()->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-04 14:00', $rest[5]->created_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertNull($rest[0]->user_id);
     }
 
@@ -443,7 +443,7 @@ class NoorImportRequestsTest extends TestCase
         $this->assertSame('website_lead', $item->kind);
         $this->assertNull($item->resolved_at);
         $this->assertNull($item->first_response_at);
-        $this->assertSame('2026-11-20 09:00', $item->opened_at->format('Y-m-d H:i'), 'its real age, not the day of the import');
+        $this->assertSame('2026-11-20 09:00', $item->opened_at->copy()->utc()->format('Y-m-d H:i'), 'its real age, not the day of the import');
         $this->assertSame($item->opened_at->copy()->addMinutes($target)->toDateTimeString(), $item->due_at->toDateTimeString());
         $this->assertSame('Longi 550W × 300 pcs', $item->note);
 
@@ -457,15 +457,15 @@ class NoorImportRequestsTest extends TestCase
         $this->import(dryRun: false);
 
         $item = Lead::query()->where('reference', 'Q-2026-000001')->sole()->attentionItem;
-        $this->assertSame('2026-10-02 03:00', $item->opened_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-10-02 05:00', $item->first_response_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-10-02 05:00', $item->resolved_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-10-02 03:00', $item->opened_at->copy()->utc()->format('Y-m-d H:i'));
+        $this->assertSame('2026-10-02 05:00', $item->first_response_at->copy()->utc()->format('Y-m-d H:i'));
+        $this->assertSame('2026-10-02 05:00', $item->resolved_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertSame('answered', $item->outcome);
 
         // A closed request that was answered keeps it too; the old answer time before the request itself (clock skew) is
         // held at the moment the request came in. One nobody ever answered has no item.
         $closed = Lead::query()->where('reference', 'Q-2026-000003')->sole()->attentionItem;
-        $this->assertSame('2026-11-02 08:00', $closed->first_response_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-02 08:00', $closed->first_response_at->copy()->utc()->format('Y-m-d H:i'));
         $this->assertSame('lost', Lead::query()->where('reference', 'Q-2026-000003')->value('status'));
         $this->assertNull(Lead::query()->where('name', 'No Number')->sole()->attentionItem);
 

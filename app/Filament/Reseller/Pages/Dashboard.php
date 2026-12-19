@@ -159,7 +159,7 @@ class Dashboard extends Page
     /** "Good morning" / "Good afternoon" / "Good evening" by the company's local time. */
     public function greeting(): string
     {
-        $hour = now($this->company()?->timezone ?: config('app.timezone'))->hour;
+        $hour = now(\App\Support\LocalTime::zone())->hour;
 
         return match (true) {
             $hour < 12 => __('Good morning'),

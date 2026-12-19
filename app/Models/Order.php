@@ -6,6 +6,7 @@ use App\Jobs\PushWooCommerceOrderStatusJob;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CompanyContext;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusEmailService;
@@ -840,15 +841,19 @@ class Order extends Model
         $paid = (float) $this->payments()->sum('amount');
         $due = max((float) $this->total_amount - $paid, 0);
 
+        // Money paid above the total stays with the customer as credit (owner request 2026-12-17).
+        app(CustomerCreditService::class)->syncOverpayment($this);
+
         if ((float) $this->paid_amount != $paid || (float) $this->due_amount != $due) {
             $this->forceFill([
                 'paid_amount' => $paid,
                 'due_amount' => $due,
             ])->saveQuietly();
-
-            // The customer's due is the sum of their orders' dues: it moves with every payment, not only on the next order save.
-            $this->syncCustomerBalance();
         }
+
+        // The customer's due is the sum of their orders' dues less their credit: it moves with every payment, not only
+        // on the next order save (also when only the credit moved, e.g. a credit payment replaced by a cash one).
+        $this->syncCustomerBalance();
 
         // An instant or pickup order is Completed once it is handed over and paid in full (owner decision 2026-11-06).
         // A payment must never fail because the status could not move, so a problem is reported and the order stays.
@@ -1107,6 +1112,29 @@ class Order extends Model
         }
 
         return round(max($total, 0), 2);
+    }
+
+    /**
+     * The order's weight in kg (quantity x each line's variation or product weight), or null when no line has a
+     * weight. Shown on the order and the invoice, and sent to couriers that take a weight.
+     */
+    public function totalWeightKg(): ?float
+    {
+        $this->loadMissing(['items.product', 'items.productVariant']);
+
+        if (! $this->items->contains(fn (OrderItem $item): bool => $item->unitWeightKg() !== null)) {
+            return null;
+        }
+
+        return round($this->items->sum(fn (OrderItem $item): float => (int) $item->quantity * ($item->unitWeightKg() ?? 0.0)), 3);
+    }
+
+    /** The weight sent to a courier: the order's own weight, or 0.5 kg (the old fixed value) when no product has one. */
+    public function courierWeightKg(): float
+    {
+        $weight = $this->totalWeightKg();
+
+        return $weight !== null && $weight > 0 ? max(round($weight, 2), 0.1) : 0.5;
     }
 
     /**

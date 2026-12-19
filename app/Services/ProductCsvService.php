@@ -30,6 +30,7 @@ class ProductCsvService
         'status',
         'is_active',
         'description',
+        'weight_kg',
     ];
 
     /**
@@ -84,6 +85,7 @@ class ProductCsvService
                 Product::STATUS_AVAILABLE,
                 'yes',
                 'Sample product row. Replace this with your own product data.',
+                '0.5',
             ]);
             fclose($handle);
         }, 'products-import-sample.csv', [
@@ -319,6 +321,20 @@ class ProductCsvService
             'category_id' => $category?->getKey(),
         ]);
 
+        // Weight in kg (invoice weight column, courier weight). An old file without the column, or an empty cell,
+        // keeps the weight the product has; a number that is not a weight stops the row.
+        $weight = trim((string) ($data['weight_kg'] ?? ''));
+
+        if ($weight !== '') {
+            $kg = $this->decimal($weight);
+
+            if ($kg === null || $kg < 0) {
+                throw ValidationException::withMessages(['weight_kg' => "Weight (kg) \"{$weight}\" is not a number."]);
+            }
+
+            $product->weight_kg = round($kg, 3);
+        }
+
         $product->save();
         $product->setStockFromProductForm($stock);
 
@@ -376,6 +392,7 @@ class ProductCsvService
             $product->status ?? Product::STATUS_AVAILABLE,
             $product->is_active ? 'yes' : 'no',
             $product->description,
+            $product->weight_kg !== null ? rtrim(rtrim(number_format((float) $product->weight_kg, 3, '.', ''), '0'), '.') : null,
         ];
     }
 

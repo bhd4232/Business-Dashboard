@@ -204,7 +204,7 @@ class StockDeskService
      */
     public function summary(?User $viewer, ?CarbonInterface $now = null): array
     {
-        $now = CarbonImmutable::instance($now ?? now())->timezone(self::TIMEZONE);
+        $now = CarbonImmutable::instance($now ?? now())->timezone(\App\Support\LocalTime::zone());
         $today = $now->startOfDay();
         $monthStart = $now->startOfMonth();
         $weekStart = $today->subDays(6);
@@ -238,7 +238,7 @@ class StockDeskService
 
         for ($i = 0; $i < 7; $i++) {
             $start = $weekStart->addDays($i);
-            $rows = $weekSales->filter(fn (StockMovement $row): bool => CarbonImmutable::instance($row->created_at)->timezone(self::TIMEZONE)->isSameDay($start));
+            $rows = $weekSales->filter(fn (StockMovement $row): bool => CarbonImmutable::instance($row->created_at)->timezone(\App\Support\LocalTime::zone())->isSameDay($start));
             $days[] = ['date' => $start->toDateString(), 'amount' => $amount($rows), 'units' => $units($rows)];
         }
 
@@ -299,7 +299,7 @@ class StockDeskService
         }
 
         try {
-            return $this->appTime(CarbonImmutable::createFromFormat('!Y-m-d', $date, self::TIMEZONE));
+            return $this->appTime(CarbonImmutable::createFromFormat('!Y-m-d', $date, \App\Support\LocalTime::zone()));
         } catch (\Throwable) {
             return null;
         }
@@ -307,7 +307,7 @@ class StockDeskService
 
     protected function appTime(CarbonInterface $time): CarbonImmutable
     {
-        return CarbonImmutable::instance($time)->timezone((string) config('app.timezone', 'UTC'));
+        return CarbonImmutable::instance($time)->timezone(\App\Support\LocalTime::zone());
     }
 
     protected function price(mixed $value): ?float

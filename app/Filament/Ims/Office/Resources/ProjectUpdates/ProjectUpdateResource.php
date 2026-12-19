@@ -2,12 +2,15 @@
 
 namespace App\Filament\Ims\Office\Resources\ProjectUpdates;
 
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Ims\Office\Resources\ProjectUpdates\Pages\ListProjectUpdates;
+use App\Filament\Ims\Office\Resources\ProjectUpdates\Pages\TrashedProjectUpdates;
 use App\Ims\Transparency\ProjectUpdateService;
 use App\Models\ProjectUpdate;
 use App\Support\ImsNumbers;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -19,6 +22,8 @@ use Filament\Tables\Table;
 /** Project news for investors (IMS-V2/PRD.md FR-30). */
 class ProjectUpdateResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = ProjectUpdate::class;
 
     protected static ?string $slug = 'project-updates';
@@ -73,6 +78,8 @@ class ProjectUpdateResource extends Resource
                         app(ProjectUpdateService::class)->show($record, auth()->user());
                         Notification::make()->title(__('Investors can see it now'))->success()->send();
                     }),
+                // Deleting goes to Trash first; the title is typed to confirm (owner 2026-12-17).
+                DeleteAction::make(),
             ])
             ->emptyStateHeading(__('No update yet'))
             ->emptyStateDescription(__('Press "Write an update" to tell investors how their project is going.'));
@@ -80,6 +87,6 @@ class ProjectUpdateResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ListProjectUpdates::route('/')];
+        return ['index' => ListProjectUpdates::route('/'), 'trash' => TrashedProjectUpdates::route('/trash')];
     }
 }

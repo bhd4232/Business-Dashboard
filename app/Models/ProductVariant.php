@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerPricing;
+use App\Support\Locale\TranslatedText;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ class ProductVariant extends Model
         'product_id',
         'sku',
         'options',
+        'translations',
         'cost_price',
         'sale_price',
         'reseller_wholesale_rate',
@@ -31,6 +33,7 @@ class ProductVariant extends Model
 
     protected $casts = [
         'options' => 'array',
+        'translations' => 'array',
         'images' => 'array',
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
@@ -92,6 +95,15 @@ class ProductVariant extends Model
         return collect($this->options ?? [])
             ->map(fn ($value, $key) => $key.': '.$value)
             ->implode(' / ');
+    }
+
+    /**
+     * The name the website shows: the Bangla name typed for the variation (`translations.label.bn`) when the visitor
+     * reads Bangla, else the name built from the options (label()).
+     */
+    public function websiteLabel(?string $locale = null): string
+    {
+        return TranslatedText::of(['label' => $this->label(), 'translations' => $this->translations ?? []], 'label', $locale) ?? '';
     }
 
     /**

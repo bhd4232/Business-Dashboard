@@ -317,13 +317,13 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $page = $this->dashboard($company, $reseller);
 
         // The company is on Asia/Dhaka (UTC+6).
-        Carbon::setTestNow('2026-10-15 03:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 03:00:00', 'UTC'));
         $this->assertSame('Good morning', $page->greeting());
 
-        Carbon::setTestNow('2026-10-15 09:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 09:00:00', 'UTC'));
         $this->assertSame('Good afternoon', $page->greeting());
 
-        Carbon::setTestNow('2026-10-15 15:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 15:00:00', 'UTC'));
         $this->assertSame('Good evening', $page->greeting());
     }
 

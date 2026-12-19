@@ -6741,7 +6741,7 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 .zz-pd-variant-head,
 .zz-pd-variant-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 4.5rem 5.5rem;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 4.5rem 4.5rem 5.5rem;
     gap: 0.75rem;
     align-items: center;
     padding: 0.5625rem 0;
@@ -6934,7 +6934,7 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     .zz-pd-variant-row {
         grid-template-areas:
             "label status"
-            "sku sku"
+            "sku weight"
             "price stock";
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.25rem 0.5rem;
@@ -6945,6 +6945,7 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     .zz-pd-variant-row > span:nth-child(2) { grid-area: sku; color: var(--pv-muted); font-size: 0.75rem; }
     .zz-pd-variant-row > b { grid-area: price; justify-self: start; }
     .zz-pd-variant-row > span:nth-child(4) { grid-area: stock; justify-self: end; color: var(--pv-muted); font-size: 0.75rem; }
+    .zz-pd-variant-row > .zz-pd-variant-weight { grid-area: weight; justify-self: end; color: var(--pv-muted); font-size: 0.75rem; }
     .zz-pd-variant-row > span:last-child { grid-area: status; justify-self: end; }
 
     .zz-pd-fold > summary,

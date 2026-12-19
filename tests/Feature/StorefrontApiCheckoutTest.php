@@ -251,6 +251,9 @@ class StorefrontApiCheckoutTest extends TestCase
         $this->assertSame(Signing::orderToken($order), $summary['token']);
         $this->assertEquals(1090, $summary['total_amount']);
         $this->assertSame('Item', $summary['items'][0]['name']);
+        // The browser Purchase event carries the server event's id, so Meta counts the order once (no pixel set: not fired).
+        $this->assertSame("purchase-{$this->company->getKey()}-{$order->getKey()}", $summary['meta']['purchase_event_id']);
+        $this->assertFalse($summary['meta']['fire_browser_purchase']);
 
         Queue::assertPushed(CheckExternalCourierFraudJob::class);
     }

@@ -13,6 +13,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use App\Filament\Resources\Pages\TrashedRecords;
 use Filament\Resources\Pages\ListRecords;
 
 class ListProjectUpdates extends ListRecords
@@ -22,6 +23,7 @@ class ListProjectUpdates extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(ProjectUpdateResource::class),
             Action::make('write')
                 ->label(__('Write an update'))
                 ->icon('heroicon-o-pencil-square')

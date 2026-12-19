@@ -18,6 +18,7 @@ use App\Models\StorefrontPayment;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\CourierService;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderSummaryCardService;
 use App\Services\ResellerCommissionService;
@@ -209,6 +210,7 @@ class ViewOrder extends ViewRecord
             EmailCustomerAction::make(),
             PutReturnedGoodsBackInStockAction::make(),
             ...$this->resellerOwnCourierActions(),
+            $this->payFromCustomerCreditAction(),
             Action::make('bookCourier')
                 ->label(__('Book courier'))
                 ->icon('heroicon-o-truck')
@@ -547,6 +549,54 @@ class ViewOrder extends ViewRecord
                 ])
                 ->native(false),
         ];
+    }
+
+    /**
+     * The customer paid more than an earlier order's total; staff may use that credit for this order (owner request
+     * 2026-12-17). Never automatic: staff choose the amount, at most the credit and at most what is still due.
+     */
+    protected function payFromCustomerCreditAction(): Action
+    {
+        $credit = app(CustomerCreditService::class);
+
+        return Action::make('payFromCustomerCredit')
+            ->label(__('Pay from customer credit'))
+            ->icon('heroicon-o-wallet')
+            ->color('success')
+            ->visible(fn (): bool => $credit->usableOn($this->record) > 0)
+            ->modalHeading(__('Pay this order from the customer\'s credit?'))
+            ->modalDescription(fn (): string => __('The customer has :credit credit (paid above earlier orders). This order still has :due due.', [
+                'credit' => \App\Support\BanglaDigits::numberFormat($credit->balance($this->record->customer_id), 2),
+                'due' => \App\Support\BanglaDigits::numberFormat((float) $this->record->due_amount, 2),
+            ]))
+            ->fillForm(fn (): array => ['amount' => $credit->usableOn($this->record)])
+            ->schema([
+                TextInput::make('amount')
+                    ->label(__('Amount'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->minValue(0.01)
+                    ->maxValue(fn (): float => $credit->usableOn($this->record))
+                    ->required(),
+            ])
+            ->action(function (array $data, Action $action) use ($credit): void {
+                try {
+                    $credit->useOnOrder($this->record, (float) $data['amount']);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(__('Could not pay from the customer credit'))
+                        ->body(collect($exception->errors())->flatten()->implode(' '))
+                        ->danger()
+                        ->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Paid from the customer credit'))->success()->send();
+                $this->record->refresh();
+                $this->dispatch('order-payment-updated');
+            });
     }
 
     /**

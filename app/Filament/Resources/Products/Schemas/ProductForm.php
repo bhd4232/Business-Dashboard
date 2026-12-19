@@ -5,8 +5,8 @@ namespace App\Filament\Resources\Products\Schemas;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Forms\BanglaCompanion;
-use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Forms\Components\AttachedVideoPreview;
+use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\Category;
@@ -324,6 +324,12 @@ class ProductForm
                                     ->keyLabel('Attribute (e.g. Size, Color)')
                                     ->valueLabel('Value (e.g. M, Red)')
                                     ->required()
+                                    ->columnSpanFull(),
+                                TextInput::make('translations.label.bn')
+                                    ->label(__('Bangla name of this variation'))
+                                    ->maxLength(160)
+                                    ->placeholder(__('Size: M / Colour: Red'))
+                                    ->infoTip(__('Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of "Size: M / Colour: Red". Leave blank to show the options as typed above.'))
                                     ->columnSpanFull(),
                                 TextInput::make('sku')
                                     ->label(__('Variation SKU'))

@@ -88,7 +88,7 @@ class OrderAutofillService
 
         $candidates = $this->candidateProducts($message);
         $accounts = OrderPayment::accountOptions();
-        $today = CarbonImmutable::now($company->timezone ?: config('app.timezone'));
+        $today = CarbonImmutable::now(\App\Support\LocalTime::zone());
 
         $client = new AiLlmClient($config['api_format'], (string) $config['api_key'], (string) $config['model'], $config['base_url'] ?: null, 60, 2500);
 
@@ -135,7 +135,7 @@ class OrderAutofillService
      */
     protected function countUse(Company $company, int $limit): void
     {
-        $day = CarbonImmutable::now($company->timezone ?: config('app.timezone'))->toDateString();
+        $day = CarbonImmutable::now(\App\Support\LocalTime::zone())->toDateString();
         $key = "order-autofill:{$company->getKey()}:{$day}";
 
         Cache::add($key, 0, now()->addDays(2));

@@ -212,6 +212,35 @@ class StorefrontApiTasneemContentTest extends TestCase
         $this->assertSame(['Rib machine'], array_column($this->api('products', '?category=rib')->json('data'), 'name'));
     }
 
+    /** Three levels (Gadgets → Fan → Solar, 2026-12-18): each level lists everything under it, and says its depth. */
+    public function test_a_category_lists_every_level_under_it_and_says_how_deep_it_is(): void
+    {
+        $gadgets = Category::query()->create(['name' => 'Gadgets', 'slug' => 'gadgets', 'is_active' => true]);
+        $fan = Category::query()->create(['name' => 'Fan', 'slug' => 'fan', 'is_active' => true, 'parent_id' => $gadgets->getKey()]);
+        $solar = Category::query()->create(['name' => 'Solar', 'slug' => 'solar', 'is_active' => true, 'parent_id' => $fan->getKey()]);
+        $hidden = Category::query()->create(['name' => 'Turbo', 'slug' => 'turbo', 'is_active' => false, 'parent_id' => $fan->getKey()]);
+
+        $this->product('Gadget', 'G-1', ['category_id' => $gadgets->getKey()]);
+        $this->product('Table fan', 'F-1', ['category_id' => $fan->getKey()]);
+        $this->product('Solar fan', 'S-1', ['category_id' => $solar->getKey()]);
+        $this->product('Turbo fan', 'T-1', ['category_id' => $hidden->getKey()]);
+
+        $names = array_column($this->api('products', '?category=gadgets')->assertOk()->json('data'), 'name');
+        sort($names);
+        $this->assertSame(['Gadget', 'Solar fan', 'Table fan'], $names, 'An inactive sub-category is left out.');
+
+        $names = array_column($this->api('products', '?category=fan')->assertOk()->json('data'), 'name');
+        sort($names);
+        $this->assertSame(['Solar fan', 'Table fan'], $names);
+
+        $categories = collect($this->api('categories')->assertOk()->json('data'))->keyBy('slug');
+        $this->assertSame(1, $categories['gadgets']['depth']);
+        $this->assertSame(2, $categories['fan']['depth']);
+        $this->assertSame(3, $categories['solar']['depth']);
+        $this->assertSame('fan', $categories['solar']['parent']['slug']);
+        $this->assertArrayNotHasKey('turbo', $categories->all());
+    }
+
     public function test_products_are_filtered_by_brand_and_specification_rows_and_can_carry_every_row(): void
     {
         $match = $this->product('Jiunn Long 34"', 'JL-34', ['brand' => 'Jiunn Long']);

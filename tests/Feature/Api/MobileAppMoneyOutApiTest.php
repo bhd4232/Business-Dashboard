@@ -74,7 +74,7 @@ class MobileAppMoneyOutApiTest extends TestCase
             ->assertOk()->assertJsonPath('can_confirm', true)->assertJsonPath('payouts.0.can_mark_paid', false);
 
         $this->postJson("/api/v1/app/office/settlements/{$alpha->id}/{$settlement->id}/confirm", [], $this->bearer($token))
-            ->assertOk()->assertJsonPath('message', 'Settlement confirmed');
+            ->assertOk()->assertJsonPath('message', 'The investors can see their profit now');
         $this->assertSame('confirmed', $settlement->fresh()->status);
 
         // Confirmed once; again is the service's own refusal.

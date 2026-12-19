@@ -8,16 +8,25 @@ use App\Ims\Onboarding\InviteService;
 use App\Ims\Settings\ImsSettings;
 use App\Ims\Transparency\ProjectUpdateService;
 use App\Models\Company;
+use App\Ims\Files\ImsFiles;
+use App\Models\FeedComment;
 use App\Models\FeedPost;
+use App\Models\FeedPostImage;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
 use App\Models\InvestorInvite;
+use App\Models\Investment;
 use App\Models\ProjectUpdate;
+use App\Models\ProjectUpdatePhoto;
+use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\Investment\InvestorPlacementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Phase 2 office pages (docs/mobile-app/ARCHITECTURE.md O17, O18, O19): news
@@ -26,8 +35,10 @@ use RuntimeException;
  * The rules are the web's own (ProjectUpdateResource, FeedPostResource,
  * InvestorInviteResource, AllCompanies page) and the same services do the
  * work (ProjectUpdateService, FeedService, InviteService, AllCompaniesFigures).
- * Pinning, closing comments, hiding comments and deleting a post stay on the
- * web.
+ * A post opens with its comments and their writers, and a comment can be
+ * hidden (owner 2026-12-17). A project update opens whole and can be deleted
+ * (to Trash) from the app (owner 2026-12-17). Pinning, closing comments and
+ * deleting a post stay on the web.
  */
 class OfficeOutreachController extends OfficeRecordsController
 {
@@ -36,24 +47,30 @@ class OfficeOutreachController extends OfficeRecordsController
     public function updates(Request $request): JsonResponse
     {
         $projects = [];
+        $user = $this->user($request);
 
-        $items = $this->eachCompany($request, 'ims.updates.manage', function (Company $company) use (&$projects): array {
-            // The web form's project list: every project not settled yet.
-            foreach (InvestmentProject::query()->where('status', '!=', 'settled')->orderByDesc('id')->get() as $project) {
-                $projects[] = ['company_id' => (int) $company->getKey(), 'id' => (int) $project->getKey(), 'name' => (string) $project->name];
+        $items = $this->eachCompany($request, 'ims.updates.manage', function (Company $company) use (&$projects, $user): array {
+            // Who is told about an update: the project's investors (ProjectUpdateService::tellInvestors).
+            $audience = Investment::query()->selectRaw('project_id, COUNT(DISTINCT investor_id) as people')
+                ->groupBy('project_id')->pluck('people', 'project_id');
+
+            // The web form's project list: every project not settled yet, with its group (owner 2026-12-17).
+            foreach (InvestmentProject::query()->with('group:id,group_code,name')->where('status', '!=', 'settled')->orderByDesc('id')->get() as $project) {
+                $projects[] = [
+                    'company_id' => (int) $company->getKey(),
+                    'company' => (string) $company->name,
+                    'id' => (int) $project->getKey(),
+                    'name' => (string) $project->name,
+                    'code' => (string) $project->project_code,
+                    'group' => $project->group ? trim($project->group->group_code.' — '.$project->group->name, ' —') : null,
+                    'investors' => (int) ($audience[$project->getKey()] ?? 0),
+                ];
             }
 
-            return ProjectUpdate::query()->with('project')->withCount('photos')->latest('id')->limit(self::LIST_LIMIT)->get()
+            return ProjectUpdate::query()->with(['project.group:id,group_code,name', 'photos'])->latest('id')->limit(self::LIST_LIMIT)->get()
                 ->map(fn (ProjectUpdate $update): array => [
-                    ...$this->companyKeys($company),
-                    'id' => (int) $update->getKey(),
-                    'project' => (string) $update->project?->name,
-                    'title' => (string) $update->title,
-                    'body' => $update->body,
-                    'video_url' => $update->video_url,
-                    'visible' => (bool) $update->visible_to_investors,
-                    'photos' => (int) $update->photos_count,
-                    'written_on' => $update->created_at?->toDateString(),
+                    ...$this->updateRow($company, $update, $user),
+                    'investors' => (int) ($audience[$update->project_id] ?? 0),
                 ])->all();
         });
 
@@ -61,9 +78,34 @@ class OfficeOutreachController extends OfficeRecordsController
             return $this->forbidden();
         }
 
-        usort($items, fn (array $a, array $b): int => [(string) $b['written_on'], $b['id']] <=> [(string) $a['written_on'], $a['id']]);
+        usort($items, fn (array $a, array $b): int => [(string) $b['written_at'], $b['id']] <=> [(string) $a['written_at'], $a['id']]);
 
         return response()->json(['ok' => true, 'items' => $items, 'projects' => $projects, 'max_photos' => ProjectUpdate::MAX_PHOTOS]);
+    }
+
+    /** One update, whole: every photo, the text, who wrote it (owner 2026-12-17: "view it"). */
+    public function updateOne(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.updates.manage', function (Company $company) use ($request, $id): JsonResponse {
+            $update = ProjectUpdate::query()->with(['project.group:id,group_code,name', 'photos'])->findOrFail($id);
+
+            return response()->json([
+                'ok' => true,
+                ...$this->updateRow($company, $update, $this->user($request), photoLimit: null),
+                'investors' => (int) Investment::query()->where('project_id', $update->project_id)->distinct()->count('investor_id'),
+                'written_by' => $update->created_by ? (string) User::query()->whereKey($update->created_by)->value('name') : null,
+            ]);
+        });
+    }
+
+    /** An update's photo for the app (the same private file the web shows). */
+    public function updatePhoto(Request $request, int $company, int $photo): JsonResponse|StreamedResponse
+    {
+        return $this->inCompanyFile($request, $company, 'ims.updates.manage', function (Company $company) use ($photo): StreamedResponse {
+            $record = ProjectUpdatePhoto::query()->whereHas('projectUpdate')->findOrFail($photo);
+
+            return app(ImsFiles::class)->response($company, $record->path, 'photo-'.$record->getKey());
+        });
     }
 
     /** The web's "Write an update" form: project, title, text, video link, up to twelve photos, "Show to investors now". */
@@ -100,8 +142,14 @@ class OfficeOutreachController extends OfficeRecordsController
                 'visible_to_investors' => $request->boolean('visible'),
             ];
 
+            // Say how many investors were told, so the office knows the news went out (owner 2026-12-17).
+            $told = (int) Investment::query()->where('project_id', $project->getKey())->distinct()->count('investor_id');
+            $message = $data['visible_to_investors'] && $told > 0
+                ? __('Update posted. :count investors were told.', ['count' => $told])
+                : __('Update saved');
+
             // The service checks the permission, the number of photos and each photo's type and size.
-            return $this->decide(fn () => app(ProjectUpdateService::class)->create($data, $photos, $this->user($request)), __('Update saved'));
+            return $this->decide(fn () => app(ProjectUpdateService::class)->create($data, $photos, $this->user($request)), $message);
         });
     }
 
@@ -112,6 +160,59 @@ class OfficeOutreachController extends OfficeRecordsController
 
             return $this->decide(fn () => app(ProjectUpdateService::class)->show($update, $this->user($request)), __('Investors can see it now'));
         });
+    }
+
+    /**
+     * Deletes an update (owner 2026-12-17): it goes to Trash first and investors no longer see it.
+     * The title is typed to confirm (TypeToConfirmDelete); the Gate decides who may delete
+     * (`ims.updates.manage`). Restore and delete-for-good are on the web's Trash page.
+     */
+    public function updateTrash(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.updates.manage', function () use ($request, $id): JsonResponse {
+            $update = ProjectUpdate::query()->findOrFail($id);
+
+            if (! $this->user($request)->can('delete', $update)) {
+                return $this->forbidden();
+            }
+
+            if (trim((string) $request->input('title')) !== trim((string) $update->title)) {
+                return $this->refusedWith(__('Type the title exactly as shown to delete it.'));
+            }
+
+            app(AuditLogService::class)->record('ims.project_update_trashed_from_app', $update, null, ['title' => $update->title, 'project_id' => $update->project_id]);
+            $update->delete();
+
+            return response()->json(['ok' => true, 'message' => __('Moved to Trash')]);
+        });
+    }
+
+    /** @return array<string, mixed> */
+    protected function updateRow(Company $company, ProjectUpdate $update, User $user, ?int $photoLimit = 4): array
+    {
+        $project = $update->project;
+        $photos = $photoLimit === null ? $update->photos : $update->photos->take($photoLimit);
+
+        return [
+            ...$this->companyKeys($company),
+            'id' => (int) $update->getKey(),
+            'project_id' => (int) $update->project_id,
+            'project' => (string) $project?->name,
+            'group' => $project?->group ? trim($project->group->group_code.' — '.$project->group->name, ' —') : null,
+            'title' => (string) $update->title,
+            'body' => $update->body,
+            'video_url' => $update->video_url,
+            'visible' => (bool) $update->visible_to_investors,
+            'photos' => $update->photos->count(),
+            'photo_urls' => $photos->map(fn (ProjectUpdatePhoto $photo): string => route(
+                'api.mobile.office.update.photo',
+                ['company' => $company->getKey(), 'photo' => $photo->getKey()],
+                false,
+            ))->values()->all(),
+            'written_on' => $update->created_at?->toDateString(),
+            'written_at' => $update->created_at?->toIso8601String(),
+            'can_delete' => $user->can('delete', $update),
+        ];
     }
 
     // ---- O17 Feed posts ------------------------------------------------
@@ -210,6 +311,91 @@ class OfficeOutreachController extends OfficeRecordsController
         });
     }
 
+    /**
+     * One post opened from the app's Feed (owner 2026-12-17): the whole text, the pictures, the
+     * counts and every comment with its writer's name, as the web's post page and its Comments
+     * list show them to the office (investors see each other's comments without a name).
+     */
+    public function feedPost(Request $request, int $company, int $id): JsonResponse
+    {
+        return $this->inCompany($request, $company, $this->feedPermission($request), function (Company $company) use ($request, $id): JsonResponse {
+            $post = FeedPost::query()
+                ->with(['images', 'comments' => fn ($query) => $query->with('account')->oldest('id')])
+                ->withCount(['views', 'likes', 'comments'])
+                ->findOrFail($id);
+
+            return response()->json([
+                'ok' => true,
+                ...$this->companyKeys($company),
+                'id' => (int) $post->getKey(),
+                'kind' => (string) $post->kind,
+                'kind_label' => __(FeedPost::KINDS[$post->kind] ?? (string) $post->kind),
+                'title' => $post->title,
+                'body' => (string) $post->body,
+                'link_url' => $post->link_url,
+                'pinned' => (bool) $post->is_pinned,
+                'comments_enabled' => (bool) $post->comments_enabled,
+                'published_at' => $post->published_at?->toIso8601String(),
+                'seen' => (int) $post->views_count,
+                'likes' => (int) $post->likes_count,
+                'comments_count' => (int) $post->comments_count,
+                'can_hide' => $this->user($request)->hasPermission('ims.feed.moderate'),
+                'images' => $post->images->map(fn (FeedPostImage $image): string => route(
+                    'api.mobile.office.feed.image',
+                    ['company' => $company->getKey(), 'image' => $image->getKey()],
+                    false,
+                ))->values()->all(),
+                'comments' => $post->comments->map(fn (FeedComment $comment): array => [
+                    'id' => (int) $comment->getKey(),
+                    'author' => (string) ($comment->account?->name ?: __('An investor')),
+                    'body' => (string) $comment->body,
+                    'hidden' => $comment->hidden_at !== null,
+                    'created_at' => $comment->created_at?->toIso8601String(),
+                ])->values()->all(),
+            ]);
+        });
+    }
+
+    /** A post's picture for the app's post page (the same file the web shows). */
+    public function feedImage(Request $request, int $company, int $image): JsonResponse|StreamedResponse
+    {
+        return $this->inCompanyFile($request, $company, $this->feedPermission($request), function (Company $company) use ($image): StreamedResponse {
+            $record = FeedPostImage::query()->findOrFail($image);
+
+            return app(ImsFiles::class)->response($company, $record->path, 'image-'.$record->getKey());
+        });
+    }
+
+    /** The web's "Hide" on a comment (ims.feed.moderate); the writer and other investors no longer see it. */
+    public function feedCommentHide(Request $request, int $company, int $comment): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'ims.feed.moderate', function () use ($request, $comment): JsonResponse {
+            $record = FeedComment::query()->findOrFail($comment);
+
+            return $this->decide(fn () => app(FeedService::class)->hide($record, $this->user($request)), __('Comment hidden'));
+        });
+    }
+
+    /** The Feed page opens with either feed permission; the post page and its pictures follow it. */
+    private function feedPermission(Request $request): string
+    {
+        return $this->user($request)->hasPermission('ims.feed.write') ? 'ims.feed.write' : 'ims.feed.moderate';
+    }
+
+    /** [inCompany] for a file: a company this person may not open is a 404, a missing permission a 403. */
+    private function inCompanyFile(Request $request, int $companyId, string $permission, callable $callback): JsonResponse|StreamedResponse
+    {
+        $user = $this->user($request);
+        $company = $this->companies->for($user)->first(fn (Company $open): bool => (int) $open->getKey() === $companyId);
+        abort_if($company === null, 404);
+
+        if (! $user->hasPermission($permission)) {
+            return $this->forbidden();
+        }
+
+        return $this->context->within($company, fn () => $callback($company));
+    }
+
     /** How many investors read this company's feed: the ones FeedService::post() notifies (an investor with a portal account). */
     private function feedAudience(Company $company): int
     {
@@ -227,9 +413,11 @@ class OfficeOutreachController extends OfficeRecordsController
                 ...$this->companyKeys($company),
                 'ims_live' => (bool) $company->imsIsLive(),
                 'joining_on' => (bool) ImsSettings::get($company, 'invite_registration_enabled', false),
+                // Owner 2026-12-17: every invite made in the app names the group or project the person joins.
+                'places' => app(InvestorPlacementService::class)->choices(),
             ];
 
-            return InvestorInvite::query()->with('inviter')->latest('id')->limit(self::LIST_LIMIT)->get()
+            return InvestorInvite::query()->with(['inviter', 'group', 'project'])->latest('id')->limit(self::LIST_LIMIT)->get()
                 ->map(fn (InvestorInvite $invite): array => [...$this->companyKeys($company), ...$this->inviteRow($invite)])
                 ->all();
         });
@@ -254,7 +442,9 @@ class OfficeOutreachController extends OfficeRecordsController
             }
 
             try {
-                $result = app(InviteService::class)->invite($company, (string) $request->input('contact', ''), $name === '' ? null : $name, $this->user($request));
+                // Owner 2026-12-17: the group or project is a must; the money is added once the person has joined.
+                $place = app(InvestorPlacementService::class)->resolve((string) $request->input('place', ''));
+                $result = app(InviteService::class)->invite($company, (string) $request->input('contact', ''), $name === '' ? null : $name, $this->user($request), $place);
             } catch (ValidationException $exception) {
                 return $this->refused($exception);
             }
@@ -346,6 +536,7 @@ class OfficeOutreachController extends OfficeRecordsController
             'contact' => (string) $invite->contact,
             'contact_type' => (string) $invite->contact_type,
             'name' => $invite->name,
+            'place' => ($place = $invite->group ?? $invite->project) ? app(InvestorPlacementService::class)->label($place) : null,
             'status' => match (true) {
                 $invite->used_at !== null => 'joined',
                 $invite->revoked_at !== null => 'cancelled',

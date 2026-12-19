@@ -171,7 +171,7 @@ class Product extends Model
             // writes the derived total through a query-builder mass update,
             // which never fires this hook anyway) — StockMovement::booted()
             // is the single dispatch point for stock-driven webhooks.
-            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price', ...self::WEBSITE_LISTING_FIELDS])) {
+            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price', 'slug', ...self::WEBSITE_LISTING_FIELDS])) {
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($product);
             }
         });

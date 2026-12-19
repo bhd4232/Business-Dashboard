@@ -38,6 +38,15 @@
         }
         #zz-splash img { width: 88px; height: 88px; border-radius: 22px; }
         #zz-splash.done { opacity: 0; pointer-events: none; }
+        /* The reason the app cannot start (zzStartProblem below), under the icon, instead of an endless white screen. */
+        #zz-splash.problem { flex-direction: column; padding: 32px; box-sizing: border-box; text-align: center; }
+        .zz-problem { max-width: 340px; margin-top: 24px; color: #121212;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", "Kohinoor Bangla", sans-serif; }
+        .zz-problem h1 { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
+        .zz-problem p { font-size: 15px; line-height: 1.55; color: #555; margin: 0 0 22px; }
+        .zz-problem button { font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #121212;
+            border: 0; border-radius: 999px; padding: 13px 28px; cursor: pointer; }
+        .zz-problem small { display: block; margin-top: 22px; font-size: 11px; color: #9A9A9A; word-break: break-word; }
     </style>
     <script>
         // The address shows the open page (browser back); a reload or a saved link always starts the app
@@ -45,6 +54,7 @@
         if (location.hash) history.replaceState(null, '', location.pathname + location.search);
         // Hides the white start screen once the app has drawn its first page (called by main.kt).
         window.zzAppReady = function () {
+            window.zzReady = true;
             // Saves the app on the phone for a fast next start (sw.js); after the first page, so it never slows this one.
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('sw.js').catch(function () { /* development folder: no sw.js */ });
@@ -56,14 +66,144 @@
                 setTimeout(function () { s.remove(); }, 260);
             });
         };
+        // Compose writes autocorrect="on" on every text box it types into, whatever the field asks for. iPhone Safari then
+        // changes a password, e-mail, phone or code now and then (a swapped word, an added space), and the server refuses
+        // the sign-in as "password is wrong". Turn it off on those boxes as they get the focus, before the keyboard opens.
+        document.addEventListener('focusin', function (e) {
+            var box = e.composedPath ? e.composedPath()[0] : e.target;
+            if (!box || (box.tagName !== 'INPUT' && box.tagName !== 'TEXTAREA')) return;
+            var mode = box.getAttribute('inputmode');
+            if (mode === 'password' || mode === 'email' || mode === 'tel' || mode === 'numeric' || mode === 'decimal' || mode === 'url') {
+                box.setAttribute('autocorrect', 'off');
+                box.setAttribute('autocapitalize', 'off');
+            }
+        }, true);
+
+        // When the app cannot start, say why on the start screen instead of staying white for ever (owner 2026-12-18:
+        // an iPhone showed only white). The app needs WebAssembly with garbage collection (WasmGC): Safari has it from
+        // iOS 18.2, and Lockdown Mode (or a browser setting) turns WebAssembly off completely. If the app starts after
+        // all (a slow first download), zzAppReady removes the screen with the message on it.
+        (function () {
+            var lang = 'en';
+            try { lang = localStorage.getItem('zz.ims_language.lang') || navigator.language || 'en'; } catch (e) { /* private mode */ }
+            var bn = lang.toLowerCase().indexOf('bn') === 0;
+            var ua = navigator.userAgent || '';
+            var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+            var iosVersion = (ua.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.');
+            var texts = bn ? {
+                nowasm: ['এই ফোনে অ্যাপটা চালু হতে পারছে না', ios
+                    ? 'ফোনের Lockdown Mode অ্যাপটা বন্ধ রেখেছে। ঠিকানার পাশের aA → Website Settings → এই সাইটের জন্য Lockdown Mode বন্ধ করুন, তারপর আবার চেষ্টা করুন।'
+                    : 'এই ব্রাউজারে WebAssembly বন্ধ করা আছে। ব্রাউজারের সেটিং থেকে চালু করুন, অথবা Chrome বা Safari-তে খুলুন।'],
+                old: [ios ? 'ফোনের iOS পুরনো' : 'ব্রাউজারটা পুরনো', ios
+                    ? 'ZamZam One চালাতে iOS 18.2 বা তার নতুন ভার্সন লাগে। Settings → General → Software Update থেকে আপডেট করে আবার খুলুন।'
+                    : 'Chrome, Safari, Edge বা Firefox-এর নতুন ভার্সনে খুলুন।'],
+                network: ['ইন্টারনেট পাওয়া যাচ্ছে না', 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'],
+                error: ['অ্যাপটা চালু হতে গিয়ে আটকে গেছে', 'আবার চেষ্টা করুন। বারবার এমন হলে এই স্ক্রিনের একটা স্ক্রিনশট অফিসে পাঠান।'],
+                slow: ['খুলতে সময় লাগছে', 'প্রথমবার অ্যাপটা নামাতে একটু সময় লাগে। ইন্টারনেট ধীর হলে আরেকটু অপেক্ষা করুন, অথবা আবার চেষ্টা করুন।'],
+                retry: 'আবার চেষ্টা করুন'
+            } : {
+                nowasm: ['ZamZam One cannot start on this phone', ios
+                    ? 'Lockdown Mode is blocking the app. Tap aA next to the address → Website Settings → turn off Lockdown Mode for this site, then try again.'
+                    : 'WebAssembly is turned off in this browser. Turn it on in the browser settings, or open the app in Chrome or Safari.'],
+                old: [ios ? 'This iPhone needs an iOS update' : 'This browser is too old', ios
+                    ? 'ZamZam One needs iOS 18.2 or later. Update in Settings → General → Software Update, then open the app again.'
+                    : 'Open the app in a recent Chrome, Safari, Edge or Firefox.'],
+                network: ['No internet connection', 'Check the connection and try again.'],
+                error: ['The app could not start', 'Please try again. If it keeps happening, send a screenshot of this screen to the office.'],
+                slow: ['Still opening…', 'The first start downloads the app. On a slow connection, wait a little longer or try again.'],
+                retry: 'Try again'
+            };
+            var shownKind = null;
+
+            // kind: nowasm | old | network | error | slow. "slow" only waits for the app, so a real reason replaces it.
+            window.zzStartProblem = function (kind, detail) {
+                if (window.zzReady || (shownKind && shownKind !== 'slow')) return;
+                var splash = document.getElementById('zz-splash');
+                if (!splash) return;
+                shownKind = kind;
+                var old = splash.querySelector('.zz-problem');
+                if (old) old.remove();
+                var box = document.createElement('div');
+                box.className = 'zz-problem';
+                var h = document.createElement('h1'); h.textContent = texts[kind][0];
+                var p = document.createElement('p'); p.textContent = texts[kind][1];
+                var b = document.createElement('button'); b.type = 'button'; b.textContent = texts.retry;
+                b.onclick = function () { retry(kind); };
+                // For the office: what failed and on which system, readable from a screenshot.
+                var s = document.createElement('small');
+                s.textContent = [kind, ios ? 'iOS ' + (iosVersion || '?') : '', detail ? String(detail).slice(0, 160) : '']
+                    .filter(Boolean).join(' · ');
+                box.appendChild(h); box.appendChild(p); box.appendChild(b); box.appendChild(s);
+                splash.classList.add('problem');
+                splash.appendChild(box);
+            };
+
+            // After a start error, a broken saved copy (sw.js) could fail the same way again: start from the network.
+            function retry(kind) {
+                var jobs = [];
+                if (kind === 'error') {
+                    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                        jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+                            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                        }));
+                    }
+                    if (window.caches) {
+                        jobs.push(caches.keys().then(function (names) {
+                            return Promise.all(names.filter(function (n) { return n.indexOf('zamzam-one-') === 0; })
+                                .map(function (n) { return caches.delete(n); }));
+                        }));
+                    }
+                }
+                Promise.all(jobs).catch(function () { /* reload anyway */ }).then(function () { location.reload(); });
+            }
+
+            function hasWasmGc() {
+                try {
+                    // The smallest module with a WasmGC type (an empty struct); engines without WasmGC refuse it.
+                    return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 3, 1, 95, 0]));
+                } catch (e) { return false; }
+            }
+            var missing = typeof WebAssembly !== 'object' ? 'nowasm' : (!hasWasmGc() ? 'old' : null);
+            window.zzCanStart = !missing;
+            if (missing) {
+                document.addEventListener('DOMContentLoaded', function () { window.zzStartProblem(missing); });
+                return;
+            }
+
+            // An error before the first page: give the app a moment (some errors are harmless), then say it failed.
+            function failedSoon(detail) {
+                if (window.zzReady) return;
+                setTimeout(function () { window.zzStartProblem('error', detail); }, 3000);
+            }
+            window.addEventListener('error', function (e) {
+                var msg = (e && e.message) || '';
+                // Not ours: another site's script ("Script error.") and the browser's harmless layout notice.
+                if (!msg || msg === 'Script error.' || msg.indexOf('ResizeObserver') !== -1) return;
+                failedSoon(msg);
+            });
+            window.addEventListener('unhandledrejection', function (e) {
+                var r = e && e.reason;
+                failedSoon((r && (r.name ? r.name + ': ' + r.message : r.message)) || String(r));
+            });
+            // The app's own file did not arrive at all.
+            window.zzScriptFailed = function () {
+                window.zzStartProblem(navigator.onLine === false ? 'network' : 'error', 'zamzamone.mjs');
+            };
+            setTimeout(function () { window.zzStartProblem(navigator.onLine === false ? 'network' : 'slow'); }, 25000);
+        })();
     </script>
 </head>
 <body>
 <div id="zz-splash"><img src="icons/icon-192.png" alt=""></div>
+<noscript>
+    <div style="position:fixed;inset:0;z-index:20;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:16px -apple-system,sans-serif;color:#121212">
+        JavaScript is turned off. Turn it on (iPhone: Settings → Apps → Safari → Advanced → JavaScript) and open ZamZam One again.
+    </div>
+</noscript>
 <!-- The only outside package the app's code imports (by kotlinx-datetime), served from vendor/. -->
 <script type="importmap">
     { "imports": { "@js-joda/core": "./vendor/js-joda-core-3.2.0.mjs" } }
 </script>
-<script type="module" src="zamzamone.mjs"></script>
+<script type="module" src="zamzamone.mjs" onerror="window.zzScriptFailed && window.zzScriptFailed()"></script>
 </body>
 </html>

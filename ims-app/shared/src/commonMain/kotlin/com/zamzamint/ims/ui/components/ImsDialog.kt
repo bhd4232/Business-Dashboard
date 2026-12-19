@@ -323,6 +323,14 @@ fun DialogButtonPill(text: String, onClick: () -> Unit, enabled: Boolean = true,
     }
 }
 
+/** The dialog pill outside a dialog's button row (the calendar's own Cancel / Choose). */
+@Composable
+fun StandalonePill(text: String, primary: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    DialogPill(onClick, enabled, primary = primary, danger = false, modifier = Modifier) {
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 private fun DialogPill(onClick: () -> Unit, enabled: Boolean, primary: Boolean, danger: Boolean, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val fin = LocalFinLook.current

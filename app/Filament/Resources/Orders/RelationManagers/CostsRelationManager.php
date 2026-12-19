@@ -83,6 +83,11 @@ class CostsRelationManager extends OrderLedgerRelationManager
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([CreateAction::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            // A courier cost kept from a booking follows the booking (CourierCostService): it is not edited or deleted by
+            // hand. Typing a cost of the same kind replaces it.
+            ->recordActions([
+                EditAction::make()->hidden(fn (OrderCost $record): bool => $record->isFromCourierBooking()),
+                DeleteAction::make()->hidden(fn (OrderCost $record): bool => $record->isFromCourierBooking()),
+            ]);
     }
 }

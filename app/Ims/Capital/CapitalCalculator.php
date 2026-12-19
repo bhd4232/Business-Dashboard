@@ -52,7 +52,8 @@ class CapitalCalculator
     /** @return array{amount: float, loss: float, returnable: float, returned: float, outstanding: float} */
     public function forMember(InvestorGroupMember $member): array
     {
-        $amount = round((float) $member->amount, 2);
+        // Profit the member kept in the group is part of their capital from then on.
+        $amount = round((float) $member->amount + $member->keptProfit(), 2);
 
         if ($member->isPending()) {
             return $this->figures($amount, 0.0, 0.0, pending: true);

@@ -66,9 +66,12 @@ Texts with a Bangla version in this build:
 | `GET /collections` | `title`, `short_description` (and the cards above) |
 | `GET /slides` | `eyebrow`, `heading`, `subheading`, `cta_label`, `product.name` |
 | `GET /pages`, `GET /pages/{slug}` | `title`, `excerpt`, `content_html`, `meta_title`, `meta_description` |
-| `GET /site` | `hero.heading`, `hero.subheading`, `hero.cta_label`, the utility bar, the campaign block (`badge`, `heading`, `subheading`, `cta_label`), the business callout, `offer_countdown.title`, `seo.meta_title`, `seo.meta_description` |
+| `GET /site` | `hero.heading`, `hero.subheading`, `hero.cta_label`, the utility bar, the campaign block (`badge`, `heading`, `subheading`, `cta_label`), the business callout, `offer_countdown.title`, `seo.meta_title`, `seo.meta_description`, `trust_items` (`title`, `subtitle`) |
+| `GET /site` (2026-12-18) | `menus.header[].label`, `menus.footer[].label` (a page link with no label of its own takes the page's title in the visitor's language); every text of `design` (`topbar.message`, `topbar.links[].label`, `header.tagline`, `header.search_placeholder`, `header.support_label`, `header.categories_label`, `floating_help.title`, `floating_help.subtitle`); every text of `home_sections[].data` (titles, sub-headings, link and button labels, badge, description, countdown label, banner `alt`, the mobile section's texts, `text` / `seo_text` heading and body, trust-strip items); every text of `footer_blocks[].data` (headings, `text`, `tagline`, `address`, `trade_license`, `button_label`, `links[].label`, `items[].label`, `alt`, `copyright_text`, `center_text`, `right_text`, `legal_links[].label`) |
+| `GET /products/{slug}` → `variants[].label`, `POST /checkout/quote` → `lines[].variant_label`, order summaries → `items[].variant_label` (2026-12-18) | the variation's Bangla name when the admin typed one (Products → Variations → "Bangla name of this variation"); else the options as typed (`Size: M / Color: Red`). An order shows the name saved with the order, in Bangla only while the variation still has that name. |
 
-Slugs, SKUs, prices and image paths are not translated.
+Slugs, SKUs, prices and image paths are not translated. The response shapes do not change with the language: the
+same keys come back, only the text differs, and no `translations` key is ever sent.
 
 ## 3. Endpoints
 
@@ -77,7 +80,9 @@ Everything site-wide, from the company's **Next.js** storefront settings row (ne
 `company`, `sites` (`blade_domain`, `nextjs_domain`), `branding` (`logo_url`, `logo_dark_url`, `favicon_url` — all from the Next.js site row, never Company Settings), `theme`
 (`mode`, `colors` — the resolved palette incl. contrast colours and dark-mode colours — `fonts`
 with the Google Fonts URL, `typography`, `appearance`), `contact`, `social_links`, `hero`,
-`announcement`, `utility_bar`, `campaign`, `trust_items`, `offer_countdown` (`null` once it ended),
+`announcement`, `utility_bar`, `campaign`, `trust_items` (`[{icon, website_icon, title, subtitle}]`: `icon` is one of
+`truck`, `refresh`, `briefcase`, `lock`, `shield`, `phone`; `website_icon` (2026-12-18) is an optional `sf-…` name the website
+draws instead; `title` / `subtitle` in the visitor's language), `offer_countdown` (`null` once it ended),
 `business` (business-account text, bulk-pricing rows — wholesale), `features` (`customer_accounts_enabled`, `reseller_program_enabled` and `guest_reviews_enabled`: whether a visitor without an account may review a product, §6 `POST /reviews`), `menus.header` /
 `menus.footer` (category and page ids already resolved to slugs; an inactive category or an
 unpublished page is dropped; an item of type `reseller` ("Become a reseller") carries `url`, the address of
@@ -86,7 +91,21 @@ is off, and `image_url`, the reseller program banner the website's footer shows 
 (the company's own picture from Reseller Settings, else the standard banner the ERP ships); it is dropped
 while the company's reseller module is off),
 `footer_blocks` (the Footer Builder, see below), `design`, `home_sections`
-(the Home Page Builder, see below), `content` (below) and `seo`.
+(the Home Page Builder, see below), `content` (below), `seo` and `tracking` (below).
+
+**`seo`** is `meta_title`, `meta_description` (visitor's language) and `og_image_url` (added 2026-12-18): the site's default
+share picture, 1200×630, for the home page and the category pages on Facebook / WhatsApp (admin: *Storefront Settings →
+Next.js row → SEO → Share picture*); `null` until uploaded.
+
+**`tracking.meta`** (added 2026-12-18; admin: *Storefront Settings → Next.js row → Meta tracking*) is what the website's
+browser code needs to run the Meta Pixel itself: `browser_enabled`, `pixel_ids` (public ids; empty while the browser pixel is
+off), `browser_events` (the events the owner switched on: `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout`,
+`Purchase`, `ViewCart`, `RemoveFromCart`, `ViewCategory`, `ViewItemList`, `Search`, `CompleteRegistration`),
+`advanced_matching_enabled`, `custom_events` (`[{type, event_name, selector, seconds?}]`), `server_events_enabled` (the ERP
+sends Conversions API events itself), `consent_required`, `consent_message` and `domain_verification_tags`. No access token
+ever leaves the ERP. With `consent_required` the website asks the visitor first, fires nothing before a yes, and sends
+`meta.consent_granted: true` with the checkout (without it the ERP sends no server event for that order). For Purchase use the
+order summary's `meta.purchase_event_id` as the pixel's `eventID` (§5), so Meta counts the browser and the server event once.
 
 **`contact`** is `whatsapp_number`, `phone_number`, `email`, `hours`, `helpline` (as before; `hours` is in the
 visitor's language) plus `address` (visitor's language), `phone_display` and `whatsapp_display` (the numbers printed
@@ -112,8 +131,15 @@ longitude}`. `key` is the admin's short code (`a-z`, `0-9`, `_`) so the website 
 A link that is not `http(s)` is `null`.
 
 ### `GET /categories`
-Active categories: `id, name, slug, description, tagline, key_fact, tags, parent, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
-`parent` is `{id, slug}` of the category it sits under (one level only), or `null` for a top-level category or when the parent is switched off. `key_fact` is one short line for the card ("Gauge 18G–28G") and `tags` a list of short words ("T-shirt", "Fleece"), both in the visitor's language (admin: category form → *Website card details*). Filtering products by a parent category also returns the products of its active child categories.
+Active categories: `id, name, slug, description, tagline, key_fact, tags, parent, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`, or (since 2026-12-18) the name of one of the website's own icons, `sf-` + lower-case letters, digits, dots and hyphens (`sf-wind`), which the admin types in the icon picker; the ERP has no picture for an `sf-` name and the Blade store shows its tag icon instead; `tagline` is the short line shown under the name on the category cards.
+`parent` is `{id, slug}` of the category it sits under, or `null` for a top-level category or when the parent is switched off. **Categories go at most three levels deep** (owner decision 2026-12-18, replaces "one level only"): `depth` is `1` for a main category, `2` under a main one, `3` under a level-2 one (Gadgets → Fan → Solar), counted along active categories like `parent`. `key_fact` is one short line for the card ("Gauge 18G–28G") and `tags` a list of short words ("T-shirt", "Fleece"), both in the visitor's language (admin: category form → *Website card details*). Filtering products by a category also returns the products of every active category under it, down to the third level; an inactive sub-category hides what sits under it.
+
+### `GET /brands`
+(Added 2026-12-18.) The brands of the visible products, from the products' **Brand** field (letter case and outer spaces
+ignored): `[{name, slug, logo_url, products_count, featured}]`. `featured` brands are the owner's **Top brands**, with
+their logos, in the owner's order (admin: *Storefront Settings → Next.js row → Website Content → Brands*); they come first,
+then the other brands by name (`logo_url` `null`). A brand with no visible product is left out, logo or not.
+`?featured=1` returns the top brands only. Pass `name` or `slug` to `GET /products?brand=`.
 
 ### `GET /products`
 Paginated product **cards**. Query:
@@ -121,12 +147,12 @@ Paginated product **cards**. Query:
 | Param | Meaning |
 | --- | --- |
 | `category` | category slug (`404 category_not_found` if unknown) |
-| `q` | search in name, SKU, model number and brand (max 100 chars) |
+| `q` | search in name (English and the Bangla version, 2026-12-18), SKU, model number and brand (max 100 chars) |
 | `sort` | `latest` (default), `price_asc`, `price_desc`, `discount` (biggest percentage off first, full-price products last). A product whose price is hidden (`price_visible: false`) sorts last by price and discount, so the order never gives its price away |
 | `on_sale` | `1` = only products whose `sale_price` is below `price` (never a product whose price is hidden) |
 | `collection` | `flash-sale`, `trending`, `new-arrivals` — only products in a **live** collection of that kind |
 | `slugs` | comma list (max 50); returns those products in that order, unpaginated — use it to refresh cart/wishlist lines |
-| `brand` | only products of this brand (case and outer spaces ignored) |
+| `brand` | only products of this brand: its name (case and outer spaces ignored) or its `slug` from `GET /brands` |
 | `spec[<label>]` | only products whose specification table has a row with this label and value, e.g. `spec[Gauge]=24G` (case and outer spaces ignored; up to 6, all must match). Labels are the English labels the admin typed. |
 | `include` | `specs` adds the full `specs[{label, value}]` table to every card (a comparison page) |
 | `page`, `per_page` | `per_page` default 24, max 48 |
@@ -134,7 +160,7 @@ Paginated product **cards**. Query:
 Card fields: `id, sku, slug, name, brand, model, short_description, unit, category{id,name,slug}, image_url,
 price_visible, price, sale_price, selling_price, has_discount, discount_percent, deal, stock, reorder_level,
 stock_status, availability, lead_time, key_specs[{label,value}], is_preorder, orderable, moq, moq_text, tier_prices, has_variants,
-collection_kinds, rating{average,count}, created_at`. `key_specs` is the first two rows of the product's specification table (the admin's order, in the visitor's language; empty when the product has none) — the key facts a listing card prints. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
+collection_kinds, rating{average,count}, created_at, updated_at`. `updated_at` (ISO 8601, added 2026-12-18) is when the product was last saved, for the website's sitemap (a stock change alone does not move it). `key_specs` is the first two rows of the product's specification table (the admin's order, in the visitor's language; empty when the product has none) — the key facts a listing card prints. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
 
 * `stock_status` is `in_stock`, `low_stock` (the ERP's own rule: stock ≤ reorder level),
   `out_of_stock` or `preorder` (zero stock but pre-order allowed).
@@ -170,6 +196,15 @@ inject), `description_text` (the same text on one line; a plain text with a "<" 
   language; `url` is a public, absolute link (the files are on the company's public storage).
 * `seo` — `{title, description}`: the admin's *Search engine text* when written (in the visitor's language), else
   the product name and the first 160 characters of the description.
+
+### Slugs (the website's addresses)
+(2026-12-18.) Staff see and edit the slug of a product (product form → *Website listing → Web address (slug)*), a
+category (category form → *Slug*) and a blog post (post form → *Slug*); each field warns that a change breaks old links.
+A product's slug is made from its name the first time it is saved (or from the SKU when the name gives none) and **is
+never changed by a rename**; a second product with the same name in the company gets `-2`, then `-3` (products in Trash
+count, so a restore never collides). A typed slug must be English letters, numbers and hyphens and unused in the company.
+When a product's slug changes, the `product.updated` webhook names the old one as `previous_slug` (§7); old addresses
+can be sent on with *Site → Website content → Redirects* (`GET /redirects`).
 
 ### `GET /slides`
 The Hero Slides for the company's active theme/template (schedule respected):
@@ -321,7 +356,7 @@ website shows its bundled promo banners until the builder is saved after that de
 | `type` | `data` |
 | --- | --- |
 | `hero` | `autoplay_seconds`, `show_dots`, `show_arrows`, `height` (`compact` / `standard` / `tall`) — the banners are `GET /slides` |
-| `trust_strip` | `items: [{icon, title, subtitle}]` (own items, else the site's Trust Strip messages) |
+| `trust_strip` | `items: [{icon, website_icon, title, subtitle}]` (own items, else the site's Trust Strip messages; `website_icon` (2026-12-18) is an optional `sf-…` name or `null`, as in `trust_items`) |
 | `category_grid` | `title`, `subtitle`, `category_slugs` (empty = every category with products), `limit`, `style` (`tiles` / `circles`), `show_tagline`, `show_count` |
 | `deals_banner` | `title`, `subtitle`, `link_label`, `link_url`, `limit`, `source`, `color_from`, `color_to` |
 | `product_row` | `title`, `subtitle`, `source`, `category_slugs` (when `source` is `category`: the categories the row mixes, one product from each in turn; `category_slug` is the first of them, kept for older websites), `limit` (≤ 24), `columns` (4 / 5 / 6), `link_label`, `link_url` |
@@ -440,7 +475,12 @@ placed; order numbers alone read nothing, and another company's key gets `404 or
 `order` fields: `order_number, token, status, created_at, customer{name,phone,email,address},
 delivery_area, items[{name,variant_label,quantity,unit_price,subtotal,image_url}], shipping_fee, vat,
 total_amount, paid_amount, due_amount, payment{kind: manual|online, amount, status, paid_in_full}|null,
-whatsapp_group{url,message}`.
+whatsapp_group{url,message}, meta{purchase_event_id, fire_browser_purchase}`.
+
+`meta` (added 2026-12-18) is for the browser Meta Pixel on the success page: fire `Purchase` with `eventID:
+purchase_event_id` only when `fire_browser_purchase` is `true` (the browser pixel and its Purchase event are on, and the owner's
+purchase rule lets Purchase go out at checkout instead of after confirmation, when the ERP sends it from the server). The
+website's own consent rule still applies on top.
 
 ### What the website must do
 * Call these endpoints **from its server** (route handlers), never from the browser, and add
@@ -708,19 +748,24 @@ Messages look like `{id, role: "user"|"assistant", body, source, contact, at}`. 
 ## 7. Keeping the website fresh
 
 The website caches ERP responses and refreshes them when the ERP sends a signed
-`product.updated` webhook (price/sale price/stock changes, and a change to a product's website listing fields,
-specification rows or downloadable files — see [`website-integration.md`](website-integration.md) §3). Other changes (banners, menus, categories,
+`product.updated` webhook (price/sale price/stock changes, a slug change, and a change to a product's website listing fields,
+specification rows or downloadable files — see [`website-integration.md`](website-integration.md) §3). The payload carries
+`sku`, `slug` (added 2026-12-18), `name`, `price`, `sale_price`, `stock` and `updated_at`, plus `previous_slug` when the save
+changed the slug (drop that page too), so the website can refresh one product instead of the whole catalogue; a product sent to
+Trash comes as `{sku, slug, name, removed: true, updated_at}`. Other changes (banners, menus, categories,
 descriptions, collections) show up when the website's safety-net cache expires (default 2 minutes).
 
 ## 8. Not in this API yet
 
 Inline pictures inside a blog article: the article editor has no "attach file" button yet, so a picture in the text has to be a full web address typed in Markdown. The cover picture works.
 
-Not translated yet: the menus and footer links, the footer blocks, the homepage section texts (`home_sections`,
-`design`), the trust items and bulk-pricing rows, variation labels, and product search by a Bangla name (search
-matches the English name only).
+Not translated yet: the bulk-pricing rows. (The menus, footer, `design`, `home_sections`, trust items and variation
+names have a Bangla version since 2026-12-18, see §2.1; search by a Bangla name works since the same day.)
 
-Reseller pricing, offer landing pages, Meta pixel/conversion events and a cookie-consent banner for the
-Next.js site, and review photos. These follow in later phases. The OpenAPI file
+A coupon / promo code is not built: it waits for the owner's rules (who may use a code, how much it takes off, limits).
+
+Reseller pricing, offer landing pages and review photos. (Meta: the ERP already sends server events for
+Next.js orders from `meta.fbp` / `meta.fbc` / `meta.consent_granted`, and `GET /site` → `tracking.meta` gives the browser pixel
+settings since 2026-12-18; the cookie-consent banner itself is the website's.) These follow in later phases. The OpenAPI file
 [`website-integration.openapi.yaml`](website-integration.openapi.yaml) does not describe the storefront
 endpoints yet.

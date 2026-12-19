@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StorefrontSettings\Schemas;
 
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\StorefrontSettingResource;
 use App\Models\Category;
 use App\Models\Company;
@@ -9,6 +10,7 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use App\Support\StorefrontFooterStarter;
 use App\Support\StorefrontHomeStarter;
 use App\Support\StorefrontSiteDesign;
@@ -29,7 +31,6 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use App\Support\Lang;
 
 /**
  * The "Website Design" tab of the Next.js row in Site → Storefront Settings:
@@ -68,10 +69,10 @@ final class NextjsDesignSections
                     ->label(__('Show social icons'))
                     ->infoTip(__('Uses the social links from the Footer Builder section.'))
                     ->default(true),
-                TextInput::make('site_design.topbar.message')
+                ...BanglaCompanion::nested(TextInput::make('site_design.topbar.message')
                     ->label(__('Short message'))
                     ->maxLength(160)
-                    ->infoTip(__('Optional line shown in the middle of the bar, for example a delivery notice.')),
+                    ->infoTip(__('Optional line shown in the middle of the bar, for example a delivery notice.'))),
                 ColorPicker::make('site_design.topbar.background')
                     ->label(__('Background colour'))
                     ->default(StorefrontSiteDesign::DEFAULT_TOPBAR_BACKGROUND),
@@ -90,13 +91,13 @@ final class NextjsDesignSections
             ->columnSpanFull()
             ->infoTip(__('The logo line, search box, icons, support phone and the category menu. The logo itself is uploaded under Launch & Branding.'))
             ->schema([
-                TextInput::make('site_design.header.tagline')
+                ...BanglaCompanion::nested(TextInput::make('site_design.header.tagline')
                     ->label(__('Tagline under the site name'))
                     ->maxLength(80)
-                    ->infoTip(__('Shown next to the site name when no logo image is uploaded, and in the footer.')),
-                TextInput::make('site_design.header.search_placeholder')
+                    ->infoTip(__('Shown next to the site name when no logo image is uploaded, and in the footer.'))),
+                ...BanglaCompanion::nested(TextInput::make('site_design.header.search_placeholder')
                     ->label(__('Search box hint'))
-                    ->maxLength(80),
+                    ->maxLength(80)),
                 Toggle::make('site_design.header.show_search')
                     ->label(__('Show the search box'))
                     ->default(true),
@@ -113,10 +114,10 @@ final class NextjsDesignSections
                     ->label(__('Show the support phone'))
                     ->default(true)
                     ->live(),
-                TextInput::make('site_design.header.support_label')
+                ...BanglaCompanion::nested(TextInput::make('site_design.header.support_label')
                     ->label(__('Support label'))
                     ->maxLength(30)
-                    ->visible(fn (Get $get): bool => (bool) $get('site_design.header.show_support')),
+                    ->visible(fn (Get $get): bool => (bool) $get('site_design.header.show_support')), fn (Get $get): bool => (bool) $get('site_design.header.show_support')),
                 TextInput::make('site_design.header.support_phone')
                     ->label(__('Support phone'))
                     ->tel()
@@ -127,10 +128,10 @@ final class NextjsDesignSections
                     ->label(__('Show the "All categories" menu button'))
                     ->default(true)
                     ->live(),
-                TextInput::make('site_design.header.categories_label')
+                ...BanglaCompanion::nested(TextInput::make('site_design.header.categories_label')
                     ->label(__('"All categories" button label'))
                     ->maxLength(30)
-                    ->visible(fn (Get $get): bool => (bool) $get('site_design.header.show_categories_menu')),
+                    ->visible(fn (Get $get): bool => (bool) $get('site_design.header.show_categories_menu')), fn (Get $get): bool => (bool) $get('site_design.header.show_categories_menu')),
                 Toggle::make('site_design.header.sticky')
                     ->label(__('Keep the header visible while scrolling'))
                     ->default(true),
@@ -187,12 +188,12 @@ final class NextjsDesignSections
                 Toggle::make('site_design.floating_help.enabled')
                     ->label(__('Show the help button'))
                     ->default(true),
-                TextInput::make('site_design.floating_help.title')
+                ...BanglaCompanion::nested(TextInput::make('site_design.floating_help.title')
                     ->label(__('Title'))
-                    ->maxLength(40),
-                TextInput::make('site_design.floating_help.subtitle')
+                    ->maxLength(40)),
+                ...BanglaCompanion::nested(TextInput::make('site_design.floating_help.subtitle')
                     ->label(__('Subtitle'))
-                    ->maxLength(60),
+                    ->maxLength(60)),
                 TextInput::make('site_design.floating_help.url')
                     ->label(__('Link'))
                     ->maxLength(500)
@@ -449,8 +450,15 @@ final class NextjsDesignSections
                         ->default('truck')
                         ->native(false)
                         ->required(),
-                    TextInput::make('title')->label(__('Title'))->required()->maxLength(60),
-                    TextInput::make('subtitle')->label(__('Subtitle'))->maxLength(80),
+                    TextInput::make('website_icon')
+                        ->label(__('Website icon name'))
+                        ->maxLength(60)
+                        ->regex('/^sf-[a-z0-9][a-z0-9.-]{0,58}$/')
+                        ->validationMessages(['regex' => __('A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.')])
+                        ->placeholder('sf-shippingbox')
+                        ->infoTip(__('Optional. One of the Next.js website\'s own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.')),
+                    ...BanglaCompanion::nested(TextInput::make('title')->label(__('Title'))->required()->maxLength(60)),
+                    ...BanglaCompanion::nested(TextInput::make('subtitle')->label(__('Subtitle'))->maxLength(80)),
                 ])
                 ->columns(3),
         ]);
@@ -460,8 +468,8 @@ final class NextjsDesignSections
     {
         return self::block('category_grid')->schema([
             self::enabledToggle(),
-            TextInput::make('title')->label(__('Heading'))->maxLength(80),
-            TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160),
+            ...BanglaCompanion::nested(TextInput::make('title')->label(__('Heading'))->maxLength(80)),
+            ...BanglaCompanion::nested(TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160)),
             Select::make('category_ids')
                 ->label(__('Categories'))
                 ->multiple()
@@ -487,15 +495,15 @@ final class NextjsDesignSections
     {
         return self::block('deals_banner')->schema([
             self::enabledToggle(),
-            TextInput::make('title')->label(__('Heading'))->maxLength(80),
-            TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160),
+            ...BanglaCompanion::nested(TextInput::make('title')->label(__('Heading'))->maxLength(80)),
+            ...BanglaCompanion::nested(TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160)),
             Select::make('source')
                 ->label(__('Products'))
                 ->options(self::translated(self::sourceOptions(['top_discount', 'flash_sale', 'trending', 'new_arrivals'])))
                 ->default('top_discount')
                 ->native(false),
             TextInput::make('limit')->label(__('How many'))->numeric()->minValue(2)->maxValue(8)->default(4),
-            TextInput::make('link_label')->label(__('Link label'))->maxLength(40),
+            ...BanglaCompanion::nested(TextInput::make('link_label')->label(__('Link label'))->maxLength(40)),
             TextInput::make('link_url')
                 ->label(__('Link'))
                 ->maxLength(500)
@@ -510,8 +518,8 @@ final class NextjsDesignSections
     {
         return self::block('product_row')->schema([
             self::enabledToggle(),
-            TextInput::make('title')->label(__('Heading'))->maxLength(80),
-            TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160),
+            ...BanglaCompanion::nested(TextInput::make('title')->label(__('Heading'))->maxLength(80)),
+            ...BanglaCompanion::nested(TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160)),
             Select::make('source')
                 ->label(__('Products'))
                 ->options(self::translated(StorefrontSiteDesign::PRODUCT_SOURCES))
@@ -534,7 +542,7 @@ final class NextjsDesignSections
                 ->options([4 => '4', 5 => '5', 6 => '6'])
                 ->default(6)
                 ->native(false),
-            TextInput::make('link_label')->label(__('"View all" label'))->maxLength(40),
+            ...BanglaCompanion::nested(TextInput::make('link_label')->label(__('"View all" label'))->maxLength(40)),
             TextInput::make('link_url')
                 ->label(__('"View all" link'))
                 ->maxLength(500)
@@ -546,17 +554,17 @@ final class NextjsDesignSections
     {
         return self::block('flash_sale')->schema([
             self::enabledToggle(),
-            TextInput::make('badge')->label(__('Badge text'))->maxLength(40),
-            TextInput::make('title')
+            ...BanglaCompanion::nested(TextInput::make('badge')->label(__('Badge text'))->maxLength(40)),
+            ...BanglaCompanion::nested(TextInput::make('title')
                 ->label(__('Heading'))
                 ->maxLength(80)
-                ->infoTip(__('Leave blank to use the Flash Sale offer\'s own title.')),
-            Textarea::make('description')
+                ->infoTip(__('Leave blank to use the Flash Sale offer\'s own title.'))),
+            ...BanglaCompanion::nested(Textarea::make('description')
                 ->label(__('Description'))
                 ->rows(2)
                 ->maxLength(200)
                 ->infoTip(__('Leave blank to use the Flash Sale offer\'s short description.'))
-                ->columnSpanFull(),
+                ->columnSpanFull()),
             Select::make('source')
                 ->label(__('Products'))
                 ->options(self::translated(self::sourceOptions(['flash_sale', 'top_discount', 'trending', 'new_arrivals'])))
@@ -567,8 +575,8 @@ final class NextjsDesignSections
                 ->label(__('Show the countdown'))
                 ->infoTip(__('Needs a Flash Sale offer with an end time.'))
                 ->default(true),
-            TextInput::make('countdown_label')->label(__('Countdown label'))->maxLength(40),
-            TextInput::make('button_label')->label(__('Button label'))->maxLength(40),
+            ...BanglaCompanion::nested(TextInput::make('countdown_label')->label(__('Countdown label'))->maxLength(40)),
+            ...BanglaCompanion::nested(TextInput::make('button_label')->label(__('Button label'))->maxLength(40)),
             TextInput::make('button_url')
                 ->label(__('Button link'))
                 ->maxLength(500)
@@ -597,7 +605,7 @@ final class NextjsDesignSections
                 ->addActionLabel(__('Add banner'))
                 ->schema([
                     StorefrontSettingResource::designImageUpload('image', __('Image'))->required(),
-                    TextInput::make('alt')->label(__('Description of the image'))->maxLength(120),
+                    ...BanglaCompanion::nested(TextInput::make('alt')->label(__('Description of the image'))->maxLength(120)),
                     TextInput::make('url')->label(__('Link'))->maxLength(500)->placeholder(__('/category/audio')),
                     Toggle::make('new_tab')->label(__('Open in a new tab'))->default(false)->inline(false),
                 ])
@@ -609,29 +617,29 @@ final class NextjsDesignSections
     {
         return self::block('mobile_cta', 'heading')->schema([
             self::enabledToggle(),
-            TextInput::make('eyebrow')->label(__('Small label above the heading'))->maxLength(60),
-            TextInput::make('heading')
+            ...BanglaCompanion::nested(TextInput::make('eyebrow')->label(__('Small label above the heading'))->maxLength(60)),
+            ...BanglaCompanion::nested(TextInput::make('heading')
                 ->label(__('Heading'))
                 ->maxLength(120)
-                ->infoTip(__('The section is hidden while this is empty.')),
-            Textarea::make('text')->label(__('Text'))->rows(2)->maxLength(300)->columnSpanFull(),
+                ->infoTip(__('The section is hidden while this is empty.'))),
+            ...BanglaCompanion::nested(Textarea::make('text')->label(__('Text'))->rows(2)->maxLength(300)->columnSpanFull()),
             Toggle::make('show_whatsapp')
                 ->label(__('Show the WhatsApp button'))
                 ->infoTip(__('Uses the WhatsApp number from Publishing.'))
                 ->default(true),
-            TextInput::make('whatsapp_label')->label(__('WhatsApp button label'))->maxLength(40),
+            ...BanglaCompanion::nested(TextInput::make('whatsapp_label')->label(__('WhatsApp button label'))->maxLength(40)),
             Toggle::make('show_call')
                 ->label(__('Show the call button'))
                 ->infoTip(__('Uses the support number from Publishing.'))
                 ->default(true),
-            TextInput::make('call_label')
+            ...BanglaCompanion::nested(TextInput::make('call_label')
                 ->label(__('Call button label'))
                 ->maxLength(40)
-                ->infoTip(__('Use {phone} for the number, for example "Call: {phone}".')),
+                ->infoTip(__('Use {phone} for the number, for example "Call: {phone}".'))),
             Toggle::make('show_mockups')
                 ->label(__('Show the phone pictures with products'))
                 ->default(true),
-            TextInput::make('mockup_button_label')->label(__('Button text inside the phone pictures'))->maxLength(30),
+            ...BanglaCompanion::nested(TextInput::make('mockup_button_label')->label(__('Button text inside the phone pictures'))->maxLength(30)),
             ColorPicker::make('background')->label(__('Background colour'))->default(StorefrontSiteDesign::DEFAULT_MOBILE_CTA_BACKGROUND),
         ])->columns(2);
     }
@@ -640,9 +648,9 @@ final class NextjsDesignSections
     {
         return self::block('text', 'heading')->schema([
             self::enabledToggle(),
-            TextInput::make('heading')->label(__('Heading'))->maxLength(120),
-            Textarea::make('body')->label(__('Text'))->rows(4)->maxLength(2000)->columnSpanFull(),
-            TextInput::make('button_label')->label(__('Button label'))->maxLength(40),
+            ...BanglaCompanion::nested(TextInput::make('heading')->label(__('Heading'))->maxLength(120)),
+            ...BanglaCompanion::nested(Textarea::make('body')->label(__('Text'))->rows(4)->maxLength(2000)->columnSpanFull()),
+            ...BanglaCompanion::nested(TextInput::make('button_label')->label(__('Button label'))->maxLength(40)),
             TextInput::make('button_url')->label(__('Button link'))->maxLength(500),
             Select::make('align')
                 ->label(__('Alignment'))
@@ -661,13 +669,13 @@ final class NextjsDesignSections
     {
         return self::block('seo_text', 'heading')->schema([
             self::enabledToggle(),
-            TextInput::make('heading')->label(__('Heading'))->maxLength(120),
-            Textarea::make('body')
+            ...BanglaCompanion::nested(TextInput::make('heading')->label(__('Heading'))->maxLength(120)),
+            ...BanglaCompanion::nested(Textarea::make('body')
                 ->label(__('Text'))
                 ->rows(5)
                 ->maxLength(3000)
                 ->infoTip(__('You can use {company_name}, {address}, {products_count} and {categories_count}; they are filled in from the catalog. The section is hidden while this is empty.'))
-                ->columnSpanFull(),
+                ->columnSpanFull()),
             TextInput::make('collapsed_lines')
                 ->label(__('Lines shown before "Read more"'))
                 ->numeric()->minValue(2)->maxValue(10)->default(3),
@@ -700,7 +708,7 @@ final class NextjsDesignSections
             ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
             ->addActionLabel(__('Add link'))
             ->schema([
-                TextInput::make('label')->label(__('Label'))->required()->maxLength(40),
+                ...BanglaCompanion::nested(TextInput::make('label')->label(__('Label'))->required()->maxLength(40)),
                 Select::make('type')
                     ->label(__('Link type'))
                     ->options(self::translated(StorefrontSiteDesign::LINK_TYPES))

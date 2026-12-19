@@ -151,13 +151,19 @@ class CompanySettings extends Page
                             ->maxLength(12)
                             ->suffix('৳')
                             ->infoTip(__('Currency code, for example BDT (Tk).')),
+                        // One timezone and one date style for the whole app (owner rule 2026-12-17): shown, not chosen here.
                         Select::make('timezone')
                             ->options($this->timezoneOptions())
+                            ->disabled()
+                            ->dehydrated()
+                            ->infoTip(__('Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.'))
                             ->required()
                             ->searchable(),
                         Select::make('date_format')
                             ->label(__('Date format'))
                             ->options($this->dateFormatOptions())
+                            ->disabled()
+                            ->dehydrated()
                             ->required(),
                         Textarea::make('address')
                             ->rows(3)
@@ -315,25 +321,12 @@ class CompanySettings extends Page
 
     public function timezoneOptions(): array
     {
-        return [
-            'Asia/Dhaka' => 'Asia/Dhaka',
-            'UTC' => 'UTC',
-            'Asia/Dubai' => 'Asia/Dubai',
-            'Asia/Kolkata' => 'Asia/Kolkata',
-            'Asia/Shanghai' => 'Asia/Shanghai',
-            'Europe/London' => 'Europe/London',
-            'America/New_York' => 'America/New_York',
-        ];
+        return [\App\Support\LocalTime::zone() => \App\Support\LocalTime::zone()];
     }
 
     public function dateFormatOptions(): array
     {
-        return [
-            'd M Y' => now()->format('d M Y'),
-            'd/m/Y' => now()->format('d/m/Y'),
-            'Y-m-d' => now()->format('Y-m-d'),
-            'M d, Y' => now()->format('M d, Y'),
-        ];
+        return [\App\Support\LocalTime::dateFormat() => \App\Support\LocalTime::date(now())];
     }
 
     protected function logoUpload(string $name, string $label): FileUpload

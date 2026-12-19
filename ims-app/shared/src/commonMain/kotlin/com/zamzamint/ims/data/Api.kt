@@ -1132,6 +1132,10 @@ data class InvestorDetail(
     @SerialName("representative_name") val representativeName: String? = null,
     @SerialName("representative_designation") val representativeDesignation: String? = null,
     @SerialName("representative_phone") val representativePhone: String? = null,
+    /** The investor's own WhatsApp number, apart from the phone (owner 2026-12-17); null = not given. */
+    @SerialName("whatsapp_number") val whatsappNumber: String? = null,
+    /** Joined through an invite made for this group or project and not in it yet (owner 2026-12-17). */
+    @SerialName("invited_for") val invitedFor: InvitedFor? = null,
 ) {
     val isCompany: Boolean get() = investorType == "company"
 }
@@ -1179,6 +1183,8 @@ data class NewInvestor(
     val representativeDesignation: String = "",
     val representativeNid: String = "",
     val representativePhone: String = "",
+    /** Optional: the investor's WhatsApp number when it is not the phone (owner 2026-12-17). */
+    val whatsappNumber: String = "",
     val tradeLicencePictures: List<Photo> = emptyList(),
     val tinPictures: List<Photo> = emptyList(),
     val representativeNidPictures: List<Photo> = emptyList(),
@@ -1186,6 +1192,8 @@ data class NewInvestor(
     /** The nominees' NID pictures (owner 2026-12-15), each with a label saying whose it is ("Rahima — NID front"). */
     val nomineeNidPictures: List<Photo> = emptyList(),
     val nomineeNidLabels: List<String> = emptyList(),
+    /** The group or project and the money; a must (owner 2026-12-17). */
+    val place: PlaceMoney? = null,
 )
 
 /** ERP → Investments → Projects → New, the fields the phone sends. */
@@ -1215,7 +1223,35 @@ data class CompanyChoices(
     val durations: List<Choice> = emptyList(),
     @SerialName("project_statuses") val projectStatuses: List<Choice> = emptyList(),
     @SerialName("default_shares") val defaultShares: DefaultShares = DefaultShares(),
+    /** Owner 2026-12-17: the open groups and projects of each company; a new investor joins one of them. */
+    val places: List<PlaceChoice> = emptyList(),
+    @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
 )
+
+/** An open group ("group:12") or project ("project:5") that takes new money now (InvestorPlacementService). */
+@Serializable
+data class PlaceChoice(
+    @SerialName("company_id") val companyId: Long = 0,
+    val key: String,
+    val kind: String = "group",
+    val label: String = "",
+)
+
+/** The group or project and the money, as the web's Add member / New investment (owner 2026-12-17). */
+@Serializable
+data class PlaceMoney(
+    val place: String,
+    val amount: String,
+    @SerialName("invested_at") val investedAt: String,
+    @SerialName("payment_method") val paymentMethod: String,
+    @SerialName("payment_reference") val paymentReference: String? = null,
+    /** "The money has not arrived yet": it waits on Money to confirm. */
+    val pending: Boolean = false,
+)
+
+/** The group or project of the invite an investor joined through, not paid in yet. */
+@Serializable
+data class InvitedFor(val key: String, val label: String = "")
 
 @Serializable
 data class ProjectRow(
@@ -1259,7 +1295,12 @@ data class ProjectDetail(
     val investors: List<ProjectInvestor> = emptyList(),
     @SerialName("investor_count") val investorCount: Int = 0,
     val documents: List<DocumentRow> = emptyList(),
+    /** A project made by mistake or for testing may go to Trash (owner 2026-12-17); the server decides. */
+    @SerialName("can_trash") val canTrash: Boolean = false,
 )
+
+@Serializable
+data class TrashRequest(val name: String)
 
 @Serializable
 data class MoneyRow(
@@ -1549,6 +1590,13 @@ data class SettlementPayoutRow(
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("in_batch") val inBatch: String? = null,
     @SerialName("can_mark_paid") val canMarkPaid: Boolean = false,
+    // The investor's choice for this payout; profit can stay in the group (owner 2026-12-15).
+    val election: String? = null,
+    @SerialName("election_label") val electionLabel: String? = null,
+    @SerialName("kept_in_group") val keptInGroup: String = "0",
+    /** What is paid out after the profit kept in the group (an older server sends none: the total payout). */
+    val payable: String? = null,
+    @SerialName("can_keep") val canKeep: Boolean = false,
 )
 
 @Serializable
@@ -1575,6 +1623,8 @@ data class SettlementDetail(
     @SerialName("can_confirm") val canConfirm: Boolean = false,
     val payouts: List<SettlementPayoutRow> = emptyList(),
     @SerialName("project_id") val projectId: Long = 0,
+    /** "Change the account" (owner 2026-12-15): the account form again, until someone is paid. */
+    @SerialName("can_change_account") val canChangeAccount: Boolean = false,
 )
 
 // ---- Settling a finished project from the phone (owner 2026-12-11) --------
@@ -1602,6 +1652,8 @@ data class FinishedProjectRow(
     @SerialName("can_report") val canReport: Boolean = false,
     @SerialName("can_share") val canShare: Boolean = false,
     @SerialName("can_settle_many") val canSettleMany: Boolean = false,
+    /** "Make the account" (owner 2026-12-15): the two-step account form. */
+    @SerialName("can_account") val canAccount: Boolean = false,
 )
 
 @Serializable
@@ -1668,7 +1720,35 @@ data class ProfitReportDetail(
     val report: ProfitReportInput? = null,
     val figures: ReportFigures? = null,
     val lines: List<ReportLine> = emptyList(),
+    /** The account form may be opened (owner 2026-12-15): no account yet, or one nobody has been paid from. */
+    @SerialName("can_account") val canAccount: Boolean = false,
+    /** The project's account, when made. */
+    val account: AccountInfo? = null,
+    /** The day the account form starts on (the account's own day, else the project's end). */
+    @SerialName("account_day") val accountDay: String? = null,
 )
+
+/** A project's account (its settlement): draft until it is shown to the investors ("confirmed"). */
+@Serializable
+data class AccountInfo(
+    val id: Long = 0,
+    val status: String = "draft",
+    @SerialName("settled_on") val settledOn: String? = null,
+    @SerialName("has_paid") val hasPaid: Boolean = false,
+)
+
+/** What "Save the account" answers: the account made or changed, and whether the investors see it. */
+@Serializable
+data class AccountReply(
+    val ok: Boolean = true,
+    val message: String? = null,
+    @SerialName("settlement_id") val settlementId: Long? = null,
+    val status: String = "draft",
+)
+
+/** "Keep the profit in the group" on one payout: all of it, or the amount typed. */
+@Serializable
+data class KeepProfitRequest(val full: Boolean, val amount: String? = null)
 
 @Serializable
 data class FiguresReply(val ok: Boolean = true, val figures: ReportFigures = ReportFigures(), val lines: List<ReportLine> = emptyList())
@@ -1821,10 +1901,30 @@ data class UpdateRow(
     val visible: Boolean = false,
     val photos: Int = 0,
     @SerialName("written_on") val writtenOn: String? = null,
+    @SerialName("project_id") val projectId: Long = 0,
+    val group: String? = null,
+    /** The first photos (all of them on the one-update page), as app addresses that need the sign-in. */
+    @SerialName("photo_urls") val photoUrls: List<String> = emptyList(),
+    @SerialName("written_at") val writtenAt: String? = null,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+    /** The project's investors: the people told when it is shown. */
+    val investors: Int = 0,
+    @SerialName("written_by") val writtenBy: String? = null,
 )
 
 @Serializable
-data class ProjectChoice(@SerialName("company_id") val companyId: Long, val id: Long, val name: String)
+data class ProjectChoice(
+    @SerialName("company_id") val companyId: Long,
+    val id: Long,
+    val name: String,
+    val company: String = "",
+    val code: String = "",
+    val group: String? = null,
+    val investors: Int = 0,
+)
+
+@Serializable
+data class UpdateTrashRequest(val title: String)
 
 @Serializable
 data class UpdateList(
@@ -1846,6 +1946,38 @@ data class FeedRow(
     val likes: Int = 0,
     val comments: Int = 0,
     @SerialName("posted_on") val postedOn: String? = null,
+)
+
+/** One comment on a post, with the investor who wrote it (the office sees names; investors do not). */
+@Serializable
+data class FeedPostComment(
+    val id: Long,
+    val author: String = "",
+    val body: String = "",
+    val hidden: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+/** One post opened from the office's Feed (owner 2026-12-17): the whole post and its comments. */
+@Serializable
+data class FeedPostDetail(
+    @SerialName("company_id") val companyId: Long,
+    val company: String = "",
+    val id: Long,
+    val kind: String = "post",
+    @SerialName("kind_label") val kindLabel: String? = null,
+    val title: String? = null,
+    val body: String = "",
+    @SerialName("link_url") val linkUrl: String? = null,
+    val pinned: Boolean = false,
+    @SerialName("comments_enabled") val commentsEnabled: Boolean = true,
+    @SerialName("published_at") val publishedAt: String? = null,
+    val seen: Int = 0,
+    val likes: Int = 0,
+    @SerialName("comments_count") val commentsCount: Int = 0,
+    @SerialName("can_hide") val canHide: Boolean = false,
+    val images: List<String> = emptyList(),
+    val comments: List<FeedPostComment> = emptyList(),
 )
 
 /** A company a post can go to, with its logo, for the "Post as" switch (owner 2026-12-15). */
@@ -1890,6 +2022,8 @@ data class InviteRow(
     @SerialName("sent_by") val sentBy: String? = null,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("can_cancel") val canCancel: Boolean = false,
+    /** The group or project the person is invited to (owner 2026-12-17). */
+    val place: String? = null,
 )
 
 @Serializable
@@ -1898,6 +2032,7 @@ data class InviteCompany(
     val company: String = "",
     @SerialName("ims_live") val imsLive: Boolean = false,
     @SerialName("joining_on") val joiningOn: Boolean = false,
+    val places: List<PlaceChoice> = emptyList(),
 )
 
 @Serializable
@@ -1908,7 +2043,7 @@ data class InviteList(
 )
 
 @Serializable
-data class InviteRequest(val contact: String, val name: String? = null)
+data class InviteRequest(val contact: String, val name: String? = null, val place: String? = null)
 
 @Serializable
 data class InviteMade(
@@ -2024,7 +2159,7 @@ data class PayoutRow(
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("stays_invested") val staysInvested: Boolean = false,
     @SerialName("payment_reference") val paymentReference: String? = null,
-    /** withdraw, reinvest or partial_reinvest (InvestorCycleElection::ELECTIONS), or none. */
+    /** withdraw, reinvest, partial_reinvest, keep or partial_keep (InvestorCycleElection::ELECTIONS), or none. */
     val election: String? = null,
 )
 
@@ -2126,11 +2261,17 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun addInvestor(company: Long, fields: Map<String, RequestBody>, files: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}", body = http.multipart(fields = fields, parts = files))
 
+    suspend fun placeInvestor(company: Long, id: Long, body: PlaceMoney): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}/${http.path(id)}/place", body = http.json(body))
+
     suspend fun saveNominees(company: Long, id: Long, body: NomineesRequest): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/investors/${http.path(company)}/${http.path(id)}/nominees", body = http.json(body))
 
     suspend fun addProject(company: Long, body: NewProject): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/projects/${http.path(company)}", body = http.json(body))
+
+    suspend fun trashProject(company: Long, id: Long, body: TrashRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/projects/${http.path(company)}/${http.path(id)}/trash", body = http.json(body))
 
     suspend fun officeDocuments(): ItemList<DocumentRow> =
         http.call<ItemList<DocumentRow>>("GET", "api/v1/app/office/documents")
@@ -2263,6 +2404,13 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun payoutPaid(company: Long, id: Long, payout: Long): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/settlements/${http.path(company)}/${http.path(id)}/payouts/${http.path(payout)}/paid")
 
+    suspend fun payoutKeep(company: Long, id: Long, payout: Long, body: KeepProfitRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/settlements/${http.path(company)}/${http.path(id)}/payouts/${http.path(payout)}/keep", body = http.json(body))
+
+    /** The account form's "Save the account" (owner 2026-12-15): the report as typed and the account date. */
+    suspend fun saveAccount(company: Long, id: Long, body: ShareWithReportRequest): AccountReply =
+        http.call<AccountReply>("POST", "api/v1/app/office/settle/${http.path(company)}/${http.path(id)}/account", body = http.json(body))
+
     suspend fun capitalReturns(): CapitalReturns =
         http.call<CapitalReturns>("GET", "api/v1/app/office/capital-returns")
 
@@ -2293,6 +2441,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun updates(): UpdateList =
         http.call<UpdateList>("GET", "api/v1/app/office/project-updates")
 
+    suspend fun update(company: Long, id: Long): UpdateRow =
+        http.call<UpdateRow>("GET", "api/v1/app/office/project-updates/${http.path(company)}/${http.path(id)}")
+
+    suspend fun trashUpdate(company: Long, id: Long, body: UpdateTrashRequest): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/project-updates/${http.path(company)}/${http.path(id)}/trash", body = http.json(body))
+
     suspend fun writeUpdate(company: Long, fields: Map<String, RequestBody>, photos: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/project-updates/${http.path(company)}", body = http.multipart(fields = fields, parts = photos))
 
@@ -2304,6 +2458,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     suspend fun writePost(company: Long, fields: Map<String, RequestBody>, images: List<MultipartBody.Part>): OkMessage =
         http.call<OkMessage>("POST", "api/v1/app/office/feed/${http.path(company)}", body = http.multipart(fields = fields, parts = images))
+
+    suspend fun feedPost(company: Long, id: Long): FeedPostDetail =
+        http.call<FeedPostDetail>("GET", "api/v1/app/office/feed/${http.path(company)}/${http.path(id)}")
+
+    suspend fun hideFeedComment(company: Long, comment: Long): OkMessage =
+        http.call<OkMessage>("POST", "api/v1/app/office/feed/${http.path(company)}/comments/${http.path(comment)}/hide")
 
     suspend fun invites(): InviteList =
         http.call<InviteList>("GET", "api/v1/app/office/invites")
@@ -2397,7 +2557,12 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     // ERP Sales Reports
     suspend fun salesReport(period: String = "today"): SalesReportResponse =
-        http.call<SalesReportResponse>("GET", "api/v1/app/office/reports/sales", query = listOf("period" to period))
+        http.call<SalesReportResponse>(
+            "GET", "api/v1/app/office/reports/sales",
+            // A calendar range ("range:2026-12-01:2026-12-10") goes as period=range&from=…&to=….
+            query = com.zamzamint.ims.platform.rangeOf(period)?.let { (from, to) -> listOf("period" to "range", "from" to from.toString(), "to" to to.toString()) }
+                ?: listOf("period" to period),
+        )
 
     // O21 Website (read only)
     suspend fun website(): WebsiteResponse =

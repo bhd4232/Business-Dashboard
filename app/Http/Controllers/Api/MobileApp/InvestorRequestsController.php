@@ -134,7 +134,8 @@ class InvestorRequestsController extends Controller
             return $this->refusedWith(__('Write your question.'));
         }
 
-        if ($type === InvestorRequest::TYPE_REINVEST && ($data['election'] ?? null) !== 'partial_reinvest') {
+        // Only a partial choice has an amount (partial reinvest, or keeping part of the profit in the group, owner 2026-12-15).
+        if ($type === InvestorRequest::TYPE_REINVEST && ! in_array($data['election'] ?? null, ['partial_reinvest', 'partial_keep'], true)) {
             unset($data['amount']);
         }
 

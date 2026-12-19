@@ -161,6 +161,8 @@ class StorefrontCatalogService
                 'count' => (int) ($product->approved_reviews_count ?? 0),
             ],
             'created_at' => $product->created_at?->toIso8601String(),
+            // When the product was last saved (the website's sitemap tells search engines when each product changed).
+            'updated_at' => $product->updated_at?->toIso8601String(),
         ];
     }
 
@@ -192,7 +194,7 @@ class StorefrontCatalogService
                 'id' => $variant->getKey(),
                 'sku' => $variant->sku ?: $product->sku,
                 'options' => $variant->options ?? [],
-                'label' => $variant->label(),
+                'label' => $variant->websiteLabel(),
                 'price' => $product->showsPriceOnWebsite() ? $variant->effectiveSalePrice() : null,
                 'stock' => (int) $variant->stock,
                 'weight_kg' => $variant->effectiveWeightKg(),
@@ -262,7 +264,7 @@ class StorefrontCatalogService
     /** @return list<array<string, mixed>> */
     public function categories(): array
     {
-        return Category::query()
+        $categories = Category::query()
             ->where('is_active', true)
             ->with('parent')
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
@@ -270,7 +272,10 @@ class StorefrontCatalogService
                 ->where('status', Product::STATUS_AVAILABLE)
                 ->listedOnWebsite($this->soldOutOnRequest())])
             ->orderBy('name')
-            ->get()
+            ->get();
+        $active = $categories->keyBy('id');
+
+        return $categories
             ->map(fn (Category $category): array => [
                 'id' => $category->getKey(),
                 'name' => $category->translated('name'),
@@ -286,11 +291,74 @@ class StorefrontCatalogService
                     'id' => $category->parent->getKey(),
                     'slug' => $category->parent->slug,
                 ] : null,
+                // 1 = main category, 2 = under a main one, 3 = under a level-2 one (at most three levels, 2026-12-18),
+                // counted along active categories only, like `parent`.
+                'depth' => count(Category::pathIn($active, (int) $category->getKey())),
                 'key_fact' => $this->blankToNull($category->translated('key_fact')),
                 'tags' => $category->tagList(),
                 // The website keeps its bundled design picture until the category is saved after that design's release.
                 'updated_at' => $category->updated_at?->toIso8601String(),
             ])->values()->all();
+    }
+
+    /**
+     * The brands of the visible products (the products' Brand field, letter case and outer spaces ignored), each with
+     * its logo and "Top brands" place from the website's row (Website Content → Brands; ZamZam Gadget site, 2026-12-18).
+     * The owner's top brands come first in the owner's order, then the rest by name. A brand without a visible product
+     * is left out, logo or not.
+     *
+     * @return list<array{name: string, slug: string, logo_url: ?string, products_count: int, featured: bool}>
+     */
+    public function brands(bool $featuredOnly = false): array
+    {
+        $counts = Product::query()
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->listedOnWebsite($this->soldOutOnRequest())
+            ->whereNotNull('brand')
+            ->whereRaw("TRIM(brand) <> ''")
+            ->selectRaw('LOWER(TRIM(brand)) as brand_key, MIN(TRIM(brand)) as brand_name, COUNT(*) as products_count')
+            ->groupByRaw('LOWER(TRIM(brand))')
+            ->get();
+
+        $logos = [];
+
+        foreach ((array) (StorefrontSetting::nextjsFor((int) $this->company->getKey())?->brand_logos ?? []) as $position => $row) {
+            $key = is_array($row) ? mb_strtolower(trim((string) ($row['brand'] ?? ''))) : '';
+
+            if ($key !== '' && ! isset($logos[$key])) {
+                $logos[$key] = ['position' => $position, 'logo' => is_string($row['logo'] ?? null) ? $row['logo'] : null];
+            }
+        }
+
+        return $counts
+            ->map(fn ($row): array => [
+                'name' => (string) $row->brand_name,
+                'slug' => Str::slug((string) $row->brand_name),
+                'logo_url' => Media::url($logos[$row->brand_key]['logo'] ?? null, $this->company),
+                'products_count' => (int) $row->products_count,
+                'featured' => isset($logos[$row->brand_key]),
+                'position' => $logos[$row->brand_key]['position'] ?? PHP_INT_MAX,
+            ])
+            ->filter(fn (array $brand): bool => ! $featuredOnly || $brand['featured'])
+            ->sortBy([['position', 'asc'], [fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name'])]])
+            ->map(fn (array $brand): array => array_diff_key($brand, ['position' => true]))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The brand names whose slug is $slug (for `GET /products?brand=` given a slug from `GET /brands`).
+     *
+     * @return list<string>
+     */
+    public function brandNamesForSlug(string $slug): array
+    {
+        return collect($this->brands())
+            ->filter(fn (array $brand): bool => $brand['slug'] === $slug)
+            ->map(fn (array $brand): string => mb_strtolower($brand['name']))
+            ->values()
+            ->all();
     }
 
     /**
