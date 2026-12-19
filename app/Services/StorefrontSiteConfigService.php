@@ -118,10 +118,12 @@ class StorefrontSiteConfigService
             ],
             // Company-wide text, photos and links (Storefront Settings → Website Content).
             'content' => $this->websiteContent()->content(),
-            'announcement' => [
-                'enabled' => (bool) $setting->marketplace_announcement_enabled,
-                'text' => $setting->translated('marketplace_announcement_text'),
-            ],
+            // Storefront Settings → Show the announcement bar (Next.js row). On only with a message to show.
+            'announcement' => (function () use ($setting): array {
+                $text = trim((string) $setting->translated('marketplace_announcement_text')) ?: null;
+
+                return ['enabled' => (bool) $setting->marketplace_announcement_enabled && $text !== null, 'text' => $text];
+            })(),
             'utility_bar' => [
                 'enabled' => (bool) $setting->marketplace_utility_bar_enabled,
                 'text' => $setting->translated('marketplace_utility_bar_text'),
@@ -485,6 +487,7 @@ class StorefrontSiteConfigService
                     unset($data['category_ids']);
                     break;
 
+                case 'deals_banner':
                 case 'product_row':
                     $slugs = $data['source'] === 'category'
                         ? collect($data['category_ids'])->map(fn (int $id) => $categories->get($id))->filter()->values()->all()

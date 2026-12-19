@@ -202,7 +202,9 @@ final class StorefrontSiteDesign
                 'link_label' => self::text($d['link_label'] ?? null, 40),
                 'link_url' => self::url($d['link_url'] ?? null),
                 'limit' => self::int($d['limit'] ?? null, 2, 8, 4),
-                'source' => self::enum($d['source'] ?? null, ['top_discount', 'flash_sale', 'trending', 'new_arrivals'], 'top_discount'),
+                'source' => self::enum($d['source'] ?? null, ['top_discount', 'flash_sale', 'trending', 'new_arrivals', 'category'], 'top_discount'),
+                // Used when the source is `category` (owner request 2026-12-19): the banner mixes products from these.
+                'category_ids' => self::ids(is_array($d['category_ids'] ?? null) ? $d['category_ids'] : [], 8),
                 'color_from' => self::color($d['color_from'] ?? null),
                 'color_to' => self::color($d['color_to'] ?? null),
             ],

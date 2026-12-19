@@ -80,7 +80,7 @@ Everything site-wide, from the company's **Next.js** storefront settings row (ne
 `company`, `sites` (`blade_domain`, `nextjs_domain`), `branding` (`logo_url`, `logo_dark_url`, `favicon_url` — all from the Next.js site row, never Company Settings), `theme`
 (`mode`, `colors` — the resolved palette incl. contrast colours and dark-mode colours — `fonts`
 with the Google Fonts URL, `typography`, `appearance`), `contact`, `social_links`, `hero`,
-`announcement`, `utility_bar`, `campaign`, `trust_items` (`[{icon, website_icon, title, subtitle}]`: `icon` is one of
+`announcement` (`{enabled, text}`, 2026-12-19: set on the Next.js row → *Show the announcement bar*; `enabled` is `true` only with a message, `text` in the visitor's language), `utility_bar`, `campaign`, `trust_items` (`[{icon, website_icon, title, subtitle}]`: `icon` is one of
 `truck`, `refresh`, `briefcase`, `lock`, `shield`, `phone`; `website_icon` (2026-12-18) is an optional `sf-…` name the website
 draws instead; `title` / `subtitle` in the visitor's language), `offer_countdown` (`null` once it ended),
 `business` (business-account text, bulk-pricing rows — wholesale), `features` (`customer_accounts_enabled`, `reseller_program_enabled` and `guest_reviews_enabled`: whether a visitor without an account may review a product, §6 `POST /reviews`), `menus.header` /
@@ -358,7 +358,7 @@ website shows its bundled promo banners until the builder is saved after that de
 | `hero` | `autoplay_seconds`, `show_dots`, `show_arrows`, `height` (`compact` / `standard` / `tall`) — the banners are `GET /slides` |
 | `trust_strip` | `items: [{icon, website_icon, title, subtitle}]` (own items, else the site's Trust Strip messages; `website_icon` (2026-12-18) is an optional `sf-…` name or `null`, as in `trust_items`) |
 | `category_grid` | `title`, `subtitle`, `category_slugs` (empty = every category with products), `limit`, `style` (`tiles` / `circles`), `show_tagline`, `show_count` |
-| `deals_banner` | `title`, `subtitle`, `link_label`, `link_url`, `limit`, `source`, `color_from`, `color_to` |
+| `deals_banner` | `title`, `subtitle`, `link_label`, `link_url`, `limit`, `source` (`top_discount` / `flash_sale` / `trending` / `new_arrivals` / `category` — 2026-12-19), `category_slugs` and `category_slug` (when `source` is `category`, as in `product_row`; a category banner whose categories are all gone is left out), `color_from`, `color_to` |
 | `product_row` | `title`, `subtitle`, `source`, `category_slugs` (when `source` is `category`: the categories the row mixes, one product from each in turn; `category_slug` is the first of them, kept for older websites), `limit` (≤ 24), `columns` (4 / 5 / 6), `link_label`, `link_url` |
 | `flash_sale` | `badge`, `title`, `description`, `countdown_label`, `button_label`, `button_url`, `limit`, `source`, `show_countdown`, `background` |
 | `banners` | `columns`, `items: [{image_url, alt, url, new_tab}]` |

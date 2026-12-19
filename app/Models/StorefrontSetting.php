@@ -30,6 +30,7 @@ class StorefrontSetting extends Model
         'hero_subheading',
         'hero_cta_label',
         'marketplace_utility_bar_text',
+        'marketplace_announcement_text',
         'marketplace_campaign_badge',
         'marketplace_campaign_heading',
         'marketplace_campaign_subheading',

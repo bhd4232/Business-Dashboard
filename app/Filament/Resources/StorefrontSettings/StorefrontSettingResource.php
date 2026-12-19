@@ -201,6 +201,26 @@ class StorefrontSettingResource extends Resource
                         'contact_hours',
                         fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS,
                     ),
+                    // The Next.js site's announcement bar (`GET /site` → `announcement`). Next.js row only: the Blade
+                    // storefront keeps using the utility bar, and its legacy announcement columns stay unused on purpose.
+                    Toggle::make('marketplace_announcement_enabled')
+                        ->label(__('Show the announcement bar'))
+                        ->default(false)
+                        ->live()
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->infoTip(__('A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in.')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_announcement_text')
+                            ->label(__('Announcement message'))
+                            ->maxLength(160)
+                            ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS
+                                && (bool) $get('marketplace_announcement_enabled')),
+                            // Not required: rows made before 2026-12-19 have the switch on (column default) and no message,
+                            // and must still save. `GET /site` sends the bar as off while the message is empty.
+                        'marketplace_announcement_text',
+                        fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS
+                            && (bool) $get('marketplace_announcement_enabled'),
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),

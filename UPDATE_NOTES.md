@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-19 — ZamZam Gadget website: announcement bar and deals-banner categories
+
+Request from Tony (owner approved) for the ZamZam Gadget Next.js site (company 4, storefront row 9): the announcement bar had no ERP field, and the deals banner could not pick a category. The owner said in this session: add both fields.
+- Announcement: `StorefrontSettingResource` (Next.js row only, next to *Support hours*): *Show the announcement bar* + *Announcement message* (160, Bangla version via `BanglaCompanion::pair`); `marketplace_announcement_text` added to `StorefrontSetting::$translatable`; `StorefrontSiteConfigService::siteConfig()` sends `announcement.enabled` only with a message, text trimmed. The Blade storefront still uses the utility bar; the legacy columns stay unused there (`StorefrontThemeTest` keeps checking that).
+- Deals banner: `StorefrontSiteDesign` (`source` + `category`, `category_ids` max 8), `NextjsDesignSections::dealsBannerBlock()` (category picker shown for *Chosen categories*), `StorefrontSiteConfigService::homeSections()` (same slug mapping as `product_row`).
+- Contract: `docs/api/storefront-api.md`. Tests: `NextjsSiteDesignTest` (+2).
+- Website side (Dev Agent, `bhd4232/zamzamgadgetbd-web`): read `category_slugs` for a deals banner with `source: category`; the announcement is `GET /site` → `announcement {enabled, text}`.
+- Not done in the ERP data (this session has no access to the live ERP): the WhatsApp number on row 9 still shows 01894 on the Contact page card, opening hours (Sat–Thu 10–6) vs. the page body (9am–9pm every day), product 608's 607 / battery conflict, the six blog meta descriptions.
+- Commit status: on the session branch `claude/nifty-noether-s1pcs6`, not on `main` yet.
+
 ## 2026-12-18 — Website API requests of the ZamZam Gadget Next.js site (part 1)
 
 The new Next.js site for ZamZam Gadget (`bhd4232/zamzamgadgetbd-web`) sent a list of API gaps (items 1–12). Owner answers in this session: coupons wait until the owner gives the rules (not built); categories go three levels deep.

@@ -160,6 +160,41 @@ class NextjsSiteDesignTest extends TestCase
         $this->assertNull($deals['link_url'], 'a protocol-relative link is dropped');
     }
 
+    public function test_deals_banner_can_take_its_products_from_chosen_categories(): void
+    {
+        // Owner request 2026-12-19: the deals banner can pick categories, like a product row.
+        $fans = $this->category('Fan');
+        $hidden = $this->category('Hidden', active: false);
+
+        $this->nextjs->update(['home_sections' => [
+            ['type' => 'deals_banner', 'data' => ['title' => 'Fan deals', 'source' => 'category', 'category_ids' => [$fans->getKey(), $hidden->getKey(), 'junk']]],
+            ['type' => 'deals_banner', 'data' => ['source' => 'category', 'category_ids' => [$hidden->getKey()]]],
+            ['type' => 'deals_banner', 'data' => ['source' => 'trending', 'category_ids' => [$fans->getKey()]]],
+        ]]);
+
+        $sections = collect($this->site()->assertOk()->json('data.home_sections'));
+
+        $this->assertCount(2, $sections, 'a category banner whose categories are all gone is left out');
+        $this->assertSame('category', $sections[0]['data']['source']);
+        $this->assertSame(['fan'], $sections[0]['data']['category_slugs']);
+        $this->assertSame('fan', $sections[0]['data']['category_slug']);
+        $this->assertArrayNotHasKey('category_ids', $sections[0]['data']);
+        $this->assertSame('trending', $sections[1]['data']['source']);
+        $this->assertSame([], $sections[1]['data']['category_slugs'], 'categories count only for the category source');
+    }
+
+    public function test_announcement_bar_is_sent_only_when_on_and_filled_in(): void
+    {
+        $this->nextjs->update(['marketplace_announcement_enabled' => true, 'marketplace_announcement_text' => null]);
+        $this->assertSame(['enabled' => false, 'text' => null], $this->site()->assertOk()->json('data.announcement'));
+
+        $this->nextjs->update(['marketplace_announcement_text' => '  Free delivery inside Dhaka  ']);
+        $this->assertSame(['enabled' => true, 'text' => 'Free delivery inside Dhaka'], $this->site()->json('data.announcement'));
+
+        $this->nextjs->update(['marketplace_announcement_enabled' => false]);
+        $this->assertFalse($this->site()->json('data.announcement.enabled'));
+    }
+
     public function test_text_banner_and_call_to_action_sections_need_something_to_show(): void
     {
         $this->nextjs->update(['home_sections' => [

@@ -499,9 +499,20 @@ final class NextjsDesignSections
             ...BanglaCompanion::nested(TextInput::make('subtitle')->label(__('Sub-heading'))->maxLength(160)),
             Select::make('source')
                 ->label(__('Products'))
-                ->options(self::translated(self::sourceOptions(['top_discount', 'flash_sale', 'trending', 'new_arrivals'])))
+                ->options(self::translated(self::sourceOptions(['top_discount', 'flash_sale', 'trending', 'new_arrivals', 'category'])))
                 ->default('top_discount')
-                ->native(false),
+                ->native(false)
+                ->live(),
+            Select::make('category_ids')
+                ->label(__('Categories'))
+                ->options(self::categoryOptions())
+                ->multiple()
+                ->maxItems(8)
+                ->searchable()
+                ->native(false)
+                ->infoTip(__('Pick one or more — the row mixes products from all of them.'))
+                ->visible(fn (Get $get): bool => $get('source') === 'category')
+                ->required(fn (Get $get): bool => $get('source') === 'category'),
             TextInput::make('limit')->label(__('How many'))->numeric()->minValue(2)->maxValue(8)->default(4),
             ...BanglaCompanion::nested(TextInput::make('link_label')->label(__('Link label'))->maxLength(40)),
             TextInput::make('link_url')

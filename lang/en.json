@@ -10985,5 +10985,8 @@
     "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.": "Optional. One of the Next.js website's own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.",
     "Bangla name of this variation": "Bangla name of this variation",
     "Size: M / Colour: Red": "Size: M / Colour: Red",
-    "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above.": "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above."
+    "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above.": "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above.",
+    "Show the announcement bar": "Show the announcement bar",
+    "Announcement message": "Announcement message",
+    "A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in.": "A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in."
 }
