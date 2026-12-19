@@ -42,7 +42,8 @@ class CategoryForm
                         ->required()
                         // A category in Trash still holds its slug, so Restore never collides.
                         ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
-                        ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
+                        ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
+                        ->infoTip(__('The category page\'s address on the website, for example /category/solar-fan. Changing it breaks old links and Google results to this category unless a redirect from the old address is added on the website.')),
                     ...BanglaCompanion::pair(
                         TextInput::make('tagline')
                             ->label(__('Tagline'))
@@ -163,8 +164,8 @@ class CategoryForm
         return CategoryIconPicker::make('icon')
             ->label(__('Category icon'))
             ->live()
-            ->dehydrateStateUsing(fn (?string $state): ?string => StorefrontCategoryIcons::normalize($state))
-            ->infoTip(__('Used when no category image is uploaded. Leave empty to show the first letter of the category name.'))
+            ->dehydrateStateUsing(fn (?string $state): ?string => StorefrontCategoryIcons::normalizeStored($state))
+            ->infoTip(__('Used when no category image is uploaded. Leave empty to show the first letter of the category name. In the icon list you can also type the name of one of the Next.js website\'s own icons (sf-wind, sf-headphones …): the website draws it, and the reseller (Blade) store shows a tag icon instead.'))
             ->columnSpanFull();
     }
 }

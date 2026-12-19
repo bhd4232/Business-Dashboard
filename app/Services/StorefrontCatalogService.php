@@ -302,6 +302,66 @@ class StorefrontCatalogService
     }
 
     /**
+     * The brands of the visible products (the products' Brand field, letter case and outer spaces ignored), each with
+     * its logo and "Top brands" place from the website's row (Website Content → Brands; ZamZam Gadget site, 2026-12-18).
+     * The owner's top brands come first in the owner's order, then the rest by name. A brand without a visible product
+     * is left out, logo or not.
+     *
+     * @return list<array{name: string, slug: string, logo_url: ?string, products_count: int, featured: bool}>
+     */
+    public function brands(bool $featuredOnly = false): array
+    {
+        $counts = Product::query()
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->listedOnWebsite($this->soldOutOnRequest())
+            ->whereNotNull('brand')
+            ->whereRaw("TRIM(brand) <> ''")
+            ->selectRaw('LOWER(TRIM(brand)) as brand_key, MIN(TRIM(brand)) as brand_name, COUNT(*) as products_count')
+            ->groupByRaw('LOWER(TRIM(brand))')
+            ->get();
+
+        $logos = [];
+
+        foreach ((array) (StorefrontSetting::nextjsFor((int) $this->company->getKey())?->brand_logos ?? []) as $position => $row) {
+            $key = is_array($row) ? mb_strtolower(trim((string) ($row['brand'] ?? ''))) : '';
+
+            if ($key !== '' && ! isset($logos[$key])) {
+                $logos[$key] = ['position' => $position, 'logo' => is_string($row['logo'] ?? null) ? $row['logo'] : null];
+            }
+        }
+
+        return $counts
+            ->map(fn ($row): array => [
+                'name' => (string) $row->brand_name,
+                'slug' => Str::slug((string) $row->brand_name),
+                'logo_url' => Media::url($logos[$row->brand_key]['logo'] ?? null, $this->company),
+                'products_count' => (int) $row->products_count,
+                'featured' => isset($logos[$row->brand_key]),
+                'position' => $logos[$row->brand_key]['position'] ?? PHP_INT_MAX,
+            ])
+            ->filter(fn (array $brand): bool => ! $featuredOnly || $brand['featured'])
+            ->sortBy([['position', 'asc'], [fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name'])]])
+            ->map(fn (array $brand): array => array_diff_key($brand, ['position' => true]))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The brand names whose slug is $slug (for `GET /products?brand=` given a slug from `GET /brands`).
+     *
+     * @return list<string>
+     */
+    public function brandNamesForSlug(string $slug): array
+    {
+        return collect($this->brands())
+            ->filter(fn (array $brand): bool => $brand['slug'] === $slug)
+            ->map(fn (array $brand): string => mb_strtolower($brand['name']))
+            ->values()
+            ->all();
+    }
+
+    /**
      * Live collections (Flash Sale first, then Trending, New Arrivals) with
      * their visible products in the admin's order. Collections with no
      * visible product are dropped, like an empty homepage carousel.

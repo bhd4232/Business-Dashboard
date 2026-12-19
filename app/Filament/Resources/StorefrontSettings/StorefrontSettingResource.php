@@ -352,13 +352,26 @@ class StorefrontSettingResource extends Resource
                                 ->options(Lang::map(StorefrontSetting::MARKETPLACE_TRUST_ICONS))
                                 ->default('shield')
                                 ->required(),
-                            TextInput::make('title')
-                                ->required()
-                                ->maxLength(60),
-                            TextInput::make('subtitle')
-                                ->maxLength(80),
+                            TextInput::make('website_icon')
+                                ->label(__('Website icon name'))
+                                ->maxLength(60)
+                                ->regex('/^sf-[a-z0-9][a-z0-9.-]{0,58}$/')
+                                ->validationMessages(['regex' => __('A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.')])
+                                ->placeholder('sf-shippingbox')
+                                ->infoTip(__('Optional. One of the Next.js website\'s own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.')),
+                            ...BanglaCompanion::pair(
+                                TextInput::make('title')
+                                    ->required()
+                                    ->maxLength(60),
+                                'title',
+                            ),
+                            ...BanglaCompanion::pair(
+                                TextInput::make('subtitle')
+                                    ->maxLength(80),
+                                'subtitle',
+                            ),
                         ])
-                        ->columns(3)
+                        ->columns(2)
                         ->maxItems(6)
                         ->reorderable()
                         ->defaultItems(0)
@@ -1614,8 +1627,9 @@ class StorefrontSettingResource extends Resource
             'nextjs_design',
             'nextjs_design',
             // NextjsContentSections::sections(): company, company profile, process, closing CTA, about, photos, google,
-            // warranty, guest-post portal. One key per section: a section without its key falls back to "publishing" and
-            // is hidden on the Website Content tab.
+            // warranty, guest-post portal, brands. One key per section: a section without its key falls back to "publishing"
+            // and is hidden on the Website Content tab.
+            'nextjs_content',
             'nextjs_content',
             'nextjs_content',
             'nextjs_content',

@@ -77,7 +77,9 @@ Everything site-wide, from the company's **Next.js** storefront settings row (ne
 `company`, `sites` (`blade_domain`, `nextjs_domain`), `branding` (`logo_url`, `logo_dark_url`, `favicon_url` — all from the Next.js site row, never Company Settings), `theme`
 (`mode`, `colors` — the resolved palette incl. contrast colours and dark-mode colours — `fonts`
 with the Google Fonts URL, `typography`, `appearance`), `contact`, `social_links`, `hero`,
-`announcement`, `utility_bar`, `campaign`, `trust_items`, `offer_countdown` (`null` once it ended),
+`announcement`, `utility_bar`, `campaign`, `trust_items` (`[{icon, website_icon, title, subtitle}]`: `icon` is one of
+`truck`, `refresh`, `briefcase`, `lock`, `shield`, `phone`; `website_icon` (2026-12-18) is an optional `sf-…` name the website
+draws instead; `title` / `subtitle` in the visitor's language), `offer_countdown` (`null` once it ended),
 `business` (business-account text, bulk-pricing rows — wholesale), `features` (`customer_accounts_enabled`, `reseller_program_enabled` and `guest_reviews_enabled`: whether a visitor without an account may review a product, §6 `POST /reviews`), `menus.header` /
 `menus.footer` (category and page ids already resolved to slugs; an inactive category or an
 unpublished page is dropped; an item of type `reseller` ("Become a reseller") carries `url`, the address of
@@ -126,8 +128,15 @@ longitude}`. `key` is the admin's short code (`a-z`, `0-9`, `_`) so the website 
 A link that is not `http(s)` is `null`.
 
 ### `GET /categories`
-Active categories: `id, name, slug, description, tagline, key_fact, tags, parent, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
+Active categories: `id, name, slug, description, tagline, key_fact, tags, parent, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`, or (since 2026-12-18) the name of one of the website's own icons, `sf-` + lower-case letters, digits, dots and hyphens (`sf-wind`), which the admin types in the icon picker; the ERP has no picture for an `sf-` name and the Blade store shows its tag icon instead; `tagline` is the short line shown under the name on the category cards.
 `parent` is `{id, slug}` of the category it sits under, or `null` for a top-level category or when the parent is switched off. **Categories go at most three levels deep** (owner decision 2026-12-18, replaces "one level only"): `depth` is `1` for a main category, `2` under a main one, `3` under a level-2 one (Gadgets → Fan → Solar), counted along active categories like `parent`. `key_fact` is one short line for the card ("Gauge 18G–28G") and `tags` a list of short words ("T-shirt", "Fleece"), both in the visitor's language (admin: category form → *Website card details*). Filtering products by a category also returns the products of every active category under it, down to the third level; an inactive sub-category hides what sits under it.
+
+### `GET /brands`
+(Added 2026-12-18.) The brands of the visible products, from the products' **Brand** field (letter case and outer spaces
+ignored): `[{name, slug, logo_url, products_count, featured}]`. `featured` brands are the owner's **Top brands**, with
+their logos, in the owner's order (admin: *Storefront Settings → Next.js row → Website Content → Brands*); they come first,
+then the other brands by name (`logo_url` `null`). A brand with no visible product is left out, logo or not.
+`?featured=1` returns the top brands only. Pass `name` or `slug` to `GET /products?brand=`.
 
 ### `GET /products`
 Paginated product **cards**. Query:
@@ -140,7 +149,7 @@ Paginated product **cards**. Query:
 | `on_sale` | `1` = only products whose `sale_price` is below `price` (never a product whose price is hidden) |
 | `collection` | `flash-sale`, `trending`, `new-arrivals` — only products in a **live** collection of that kind |
 | `slugs` | comma list (max 50); returns those products in that order, unpaginated — use it to refresh cart/wishlist lines |
-| `brand` | only products of this brand (case and outer spaces ignored) |
+| `brand` | only products of this brand: its name (case and outer spaces ignored) or its `slug` from `GET /brands` |
 | `spec[<label>]` | only products whose specification table has a row with this label and value, e.g. `spec[Gauge]=24G` (case and outer spaces ignored; up to 6, all must match). Labels are the English labels the admin typed. |
 | `include` | `specs` adds the full `specs[{label, value}]` table to every card (a comparison page) |
 | `page`, `per_page` | `per_page` default 24, max 48 |
@@ -184,6 +193,15 @@ inject), `description_text` (the same text on one line; a plain text with a "<" 
   language; `url` is a public, absolute link (the files are on the company's public storage).
 * `seo` — `{title, description}`: the admin's *Search engine text* when written (in the visitor's language), else
   the product name and the first 160 characters of the description.
+
+### Slugs (the website's addresses)
+(2026-12-18.) Staff see and edit the slug of a product (product form → *Website listing → Web address (slug)*), a
+category (category form → *Slug*) and a blog post (post form → *Slug*); each field warns that a change breaks old links.
+A product's slug is made from its name the first time it is saved (or from the SKU when the name gives none) and **is
+never changed by a rename**; a second product with the same name in the company gets `-2`, then `-3` (products in Trash
+count, so a restore never collides). A typed slug must be English letters, numbers and hyphens and unused in the company.
+When a product's slug changes, the `product.updated` webhook names the old one as `previous_slug` (§7); old addresses
+can be sent on with *Site → Website content → Redirects* (`GET /redirects`).
 
 ### `GET /slides`
 The Hero Slides for the company's active theme/template (schedule respected):

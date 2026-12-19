@@ -54,6 +54,12 @@ class StorefrontController extends Controller
         return response()->json(['data' => $this->catalog()->categories()]);
     }
 
+    /** The brands of the visible products with their logos; `?featured=1` = only the owner's top brands (2026-12-18). */
+    public function brands(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->catalog()->brands($request->boolean('featured'))]);
+    }
+
     /**
      * Query: category (slug), q, sort (latest|price_asc|price_desc|discount),
      * on_sale (1 = only products with a sale price below the regular price),
@@ -90,8 +96,11 @@ class StorefrontController extends Controller
 
         // Tasneem move, step 2a: the machine list filters on the brand and on rows of the specification table
         // (`spec[Gauge]=28G&spec[Cylinder diameter]=34"`), each matched as typed, without regard to letter case.
+        // `brand` is a brand name or its slug from `GET /brands` (2026-12-18).
         if (filled($brand = $request->query('brand')) && is_string($brand)) {
-            $query->whereRaw('LOWER(TRIM(products.brand)) = ?', [mb_strtolower(trim(mb_substr($brand, 0, 120)))]);
+            $brand = trim(mb_substr($brand, 0, 120));
+            $names = array_values(array_unique([mb_strtolower($brand), ...$catalog->brandNamesForSlug($brand)]));
+            $query->where(fn (Builder $inner) => collect($names)->each(fn (string $name) => $inner->orWhereRaw('LOWER(TRIM(products.brand)) = ?', [$name])));
         }
 
         $specs = $request->query('spec');

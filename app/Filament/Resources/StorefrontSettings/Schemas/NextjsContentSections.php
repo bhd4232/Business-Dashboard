@@ -4,11 +4,14 @@ namespace App\Filament\Resources\StorefrontSettings\Schemas;
 
 use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\StorefrontSettingResource;
+use App\Models\Product;
 use App\Models\StorefrontSetting;
+use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
 use App\Support\StorefrontApi\StorefrontWebsiteContent;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -35,6 +38,7 @@ final class NextjsContentSections
             self::google(),
             self::warranty(),
             self::portal(),
+            self::brands(),
         ];
     }
 
@@ -373,6 +377,65 @@ final class NextjsContentSections
             ->columns(3)
             ->collapsed()
             ->collapsible();
+    }
+
+    /**
+     * The brands the website shows as "Top brands", in this order, each with its logo (`GET /brands`, 2026-12-18). The
+     * brand list itself comes from the products' Brand field; a brand not listed here still appears, without a logo.
+     */
+    private static function brands(): Section
+    {
+        return Section::make(__('Brands'))
+            ->columnSpanFull()
+            ->infoTip(__('The brands the website shows in its "Top brands" row, in this order, with their logos. Every brand written on a visible product is listed on the website\'s brand filter even when it is not here; a brand here without a visible product is not shown.'))
+            ->schema([
+                Repeater::make('brand_logos')
+                    ->label(__('Top brands'))
+                    ->schema([
+                        Select::make('brand')
+                            ->label(__('Brand'))
+                            ->options(fn (?StorefrontSetting $record): array => self::productBrands($record))
+                            ->searchable()
+                            ->required()
+                            ->distinct(),
+                        StorefrontSettingResource::designImageUpload('logo', __('Logo'))
+                            ->directory(fn (?StorefrontSetting $record): string => CompanyMedia::publicDirectory('storefront/brands', $record)),
+                    ])
+                    ->columns(2)
+                    ->reorderable()
+                    ->collapsible()
+                    ->defaultItems(0)
+                    ->itemLabel(fn (array $state): ?string => $state['brand'] ?? null)
+                    ->addActionLabel(__('Add brand')),
+            ])
+            ->collapsed()
+            ->collapsible();
+    }
+
+    /**
+     * The brand names written on the company's products (letter case as first written), for the brand picker.
+     *
+     * @return array<string, string>
+     */
+    private static function productBrands(?StorefrontSetting $record): array
+    {
+        $companyId = $record?->company_id ?? app(CompanyContext::class)->id();
+
+        if (! $companyId) {
+            return [];
+        }
+
+        return Product::withoutGlobalScopes()
+            ->withoutTrashed()
+            ->where('company_id', $companyId)
+            ->whereNotNull('brand')
+            ->pluck('brand')
+            ->map(fn ($brand): string => trim((string) $brand))
+            ->filter()
+            ->unique(fn (string $brand): string => mb_strtolower($brand))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->mapWithKeys(fn (string $brand): array => [$brand => $brand])
+            ->all();
     }
 
     private static function google(): Section

@@ -291,6 +291,32 @@ class TasneemWebsiteAdminScreensTest extends TestCase
         $this->assertArrayNotHasKey($solar->getKey(), Category::parentOptions(), 'A third-level category takes no sub-category.');
     }
 
+    /** A category may store one of the Next.js website's own icons by name (ZamZam Gadget site, 2026-12-18). */
+    public function test_a_category_keeps_a_website_icon_name_and_drops_anything_else(): void
+    {
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Fan', 'slug' => 'fan', 'is_active' => true, 'icon' => 'sf-wind'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame('sf-wind', Category::query()->where('slug', 'fan')->value('icon'));
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Gifts', 'slug' => 'gifts', 'is_active' => true, 'icon' => 'heroicon-o-gift'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame('heroicon-o-gift', Category::query()->where('slug', 'gifts')->value('icon'));
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Junk', 'slug' => 'junk', 'is_active' => true, 'icon' => '<script>'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertNull(Category::query()->where('slug', 'junk')->value('icon'));
+
+        // The Blade storefront cannot draw a website icon: it shows its default tag icon, never an error.
+        $html = view('storefront.partials.category-icon', ['icon' => 'sf-wind'])->render();
+        $this->assertStringContainsString('<svg', $html);
+    }
+
     // ------------------------------------------------------------ permissions
 
     /** @return array<string, array{0: class-string, 1: class-string}> */
