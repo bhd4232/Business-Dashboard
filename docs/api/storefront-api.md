@@ -210,6 +210,7 @@ can be sent on with *Site → Website content → Redirects* (`GET /redirects`).
 The Hero Slides for the company's active theme/template (schedule respected):
 `id, image_url, image_mobile_url, fit_to_frame, eyebrow, heading, subheading, cta_label, cta_url, product{slug,name}, updated_at`.
 `updated_at` (ISO 8601) is when the slide was last saved: the website shows the design slides it ships with until a slide is saved after that design's release (2026-12-04).
+A slide may be any size or shape (no required ratio or pixel size; the ERP only scales a picture above 3840 px on its longest edge down, keeping its shape). A slide with no `eyebrow`, `heading` or `subheading` is shown whole, across the full width of the banner, at the picture's own shape (owner request 2026-12-20); `fit_to_frame` (whole picture, never cropped) only matters for slides with text.
 A link to a product that is no longer visible comes back as `product: null`.
 `cta_url` is stored by the admin and may be a Blade path (`/products`, `/category/x`, `/product/x`,
 `/pages/x`) — the website mirrors those routes.

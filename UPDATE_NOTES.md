@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-20 — Hero slides: any picture size, shown whole and full width on the ZamZam websites
+
+Owner request (Bangla, 2026-12-20): on the ZamZam International and ZamZam Gadget websites, whatever picture is uploaded in Hero Slides must show across the full width, with no resolution or pixel requirement.
+
+What was wrong: the ERP upload resized every slide picture to fit inside the theme's banner size (1920×640 for the Built-in theme), so a square or tall picture came out small; the websites then put each picture into a fixed-ratio frame and cropped it (`object-cover`) or letterboxed it. ZamZam Gadget also had "Fit to frame" the wrong way round.
+
+What changed:
+- ERP (this repo): `StorefrontSlideResource` — no `imageResizeTargetWidth/Height`, a free crop first in the image editor, browser and server optimizer capped at `SLIDE_IMAGE_MAX_EDGE` (3840 px longest edge, shape kept, never upscaled) instead of 1600. ⓘ on the Images section (new bilingual key). `docs/api/storefront-api.md` records the display rule.
+- `bhd4232/zamzamint-new-website-theme` (branch `claude/sharp-gates-v45qcc`, commit `e60ddee`): a slide with no text is drawn at its own shape on phones and desktop (Swiper `autoHeight`, no zoom); on desktop, when every slide is picture-only, the banner takes the whole content width and the trust items show as the strip below it; mixed with text slides, a picture-only slide is shown whole inside the designed panel. Bundled design slides (with text) unchanged.
+- `bhd4232/zamzamgadgetbd-web` (branch `claude/sharp-gates-v45qcc`, commit `02577a9`): a slide with no text is drawn at its own shape (`next/image`, width/height auto) and the banner follows the height of the showing slide; "Fit to frame" fixed (on = whole picture).
+- Not changed: the Blade storefront (the reseller stores on offer.zamzamint.com / offer.zamzamgadgetbd.com) keeps its banner frame and the per-slide "Fit to frame" toggle.
+
+Note for the owner: a very tall picture (for example a phone-shaped one) now makes a very tall banner on the computer screen, because it is shown whole at full width; for phones use the separate *Image (mobile)* field.
+
+Needs Bangla review: the new ⓘ text on the Images section.
+
+Verification: `StorefrontSlideTest` (10, new `test_hero_slide_pictures_keep_their_own_size_and_shape`), InfoTip / translation / storefront API groups; full `php artisan test`: 6194 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order card picture), which fails the same way without this change because this container's ImageMagick has no Pango (Bangla text); `npm run build` passes. Websites: `tsc`, lint and `next build` pass in both; checked in Chromium with test pictures of 1700×420, 900×900 and 600×900 at 1440 px and 390 px wide (the International site against a local stand-in for the ERP API, the Gadget site on its mock data): every picture whole, edge to edge of the banner, banner height following the picture.
+Commit status: committed and pushed on `claude/sharp-gates-v45qcc` in all three repositories; not on `main` (needs the owner's approval).
+
 ## 2026-12-19 — ZamZam Gadget website: announcement bar and deals-banner categories
 
 Request from Tony (owner approved) for the ZamZam Gadget Next.js site (company 4, storefront row 9): the announcement bar had no ERP field, and the deals banner could not pick a category. The owner said in this session: add both fields.

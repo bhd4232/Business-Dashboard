@@ -46,6 +46,13 @@ class StorefrontSlideResource extends Resource
     use SelectableFromMediaHub;
     use TrashFollowsDelete;
 
+    /**
+     * Hero slide pictures keep their own size and shape (owner request 2026-12-20): no crop ratio is forced and
+     * no banner size is imposed. Only a picture larger than 4K on its longest edge is scaled down (shape kept),
+     * so a full-width banner stays sharp on wide screens.
+     */
+    public const SLIDE_IMAGE_MAX_EDGE = 3840;
+
     protected static ?string $model = StorefrontSlide::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
@@ -134,6 +141,7 @@ class StorefrontSlideResource extends Resource
 
             Section::make(__('Images'))
                 ->icon('heroicon-o-photo')
+                ->infoTip(__('Any picture of any size or shape can be uploaded; there is no required ratio or pixel size. On the ZamZam websites (Next.js) a slide with no text on it (the small label above the heading, the heading and the subheading are empty) is always shown whole, across the full width of the banner, at the shape it was uploaded in. The sizes in the field tips are only a guide.'))
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
@@ -142,17 +150,15 @@ class StorefrontSlideResource extends Resource
                         ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'desktop'))
                         ->image()
                         ->maxSize(2048)
-                        ->tap(static::browserImagePrecompression())
+                        ->tap(static::browserImagePrecompression(self::SLIDE_IMAGE_MAX_EDGE))
                         ->disk(fn (): string => CompanyMedia::publicDiskName())
                         ->directory(fn (Get $get, ?StorefrontSlide $record): string => CompanyMedia::publicDirectory('storefront/slides', $record, $get('company_id')))
                         ->fetchFileInformation(false)
                         ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
                         ->disabled(fn (Get $get, ?StorefrontSlide $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
                         ->imageEditor()
-                        ->imageEditorAspectRatios(fn (Get $get): array => [static::bannerAspectRatio($get('theme'), 'desktop')])
-                        ->imageResizeTargetWidth(fn (Get $get): string => (string) StorefrontThemeRegistry::bannerSpec($get('theme'))['desktop']['width'])
-                        ->imageResizeTargetHeight(fn (Get $get): string => (string) StorefrontThemeRegistry::bannerSpec($get('theme'))['desktop']['height'])
-                        ->saveUploadedFileUsing(static::optimizeImageUpload())
+                        ->imageEditorAspectRatios(fn (Get $get): array => [null, static::bannerAspectRatio($get('theme'), 'desktop')])
+                        ->saveUploadedFileUsing(static::optimizeImageUpload(self::SLIDE_IMAGE_MAX_EDGE))
                         ->hintAction(static::selectFromMediaHubAction())
                         ->required(),
                     FileUpload::make('image_mobile')
@@ -161,15 +167,15 @@ class StorefrontSlideResource extends Resource
                         ->visible(fn (Get $get): bool => StorefrontThemeRegistry::bannerSpec($get('theme'))['mobile'] !== null)
                         ->image()
                         ->maxSize(2048)
-                        ->tap(static::browserImagePrecompression())
+                        ->tap(static::browserImagePrecompression(self::SLIDE_IMAGE_MAX_EDGE))
                         ->disk(fn (): string => CompanyMedia::publicDiskName())
                         ->directory(fn (Get $get, ?StorefrontSlide $record): string => CompanyMedia::publicDirectory('storefront/slides', $record, $get('company_id')))
                         ->fetchFileInformation(false)
                         ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
                         ->disabled(fn (Get $get, ?StorefrontSlide $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
                         ->imageEditor()
-                        ->imageEditorAspectRatios(fn (Get $get): array => [static::bannerAspectRatio($get('theme'), 'mobile')])
-                        ->saveUploadedFileUsing(static::optimizeImageUpload())
+                        ->imageEditorAspectRatios(fn (Get $get): array => [null, static::bannerAspectRatio($get('theme'), 'mobile')])
+                        ->saveUploadedFileUsing(static::optimizeImageUpload(self::SLIDE_IMAGE_MAX_EDGE))
                         ->hintAction(static::selectFromMediaHubAction()),
                     Toggle::make('fit_to_frame')
                         ->label(__('Fit to frame (never crop the image)'))

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- **Hero slide pictures: any size, any shape, shown whole and full width on the ZamZam websites (owner request 2026-12-20).** Site → Hero Slides no longer forces the banner's crop ratio in the image editor (a free crop is offered first, the theme's ratio is only a choice) and no longer shrinks every upload to the theme's banner size (it used to fit every picture inside 1920×640, so a square or tall picture came out small). A picture now keeps its own size and shape; only one larger than 4K (3840 px) on its longest edge is scaled down, keeping its shape. On the ZamZam International (zamzamint.com) and ZamZam Gadget (zamzamgadgetbd.com) websites a slide with no text on it is shown whole, across the full width of the banner, at the shape it was uploaded in (website changes in their own repositories). The Images section has an ⓘ saying so.
+
+### Technical Notes
+
+- `StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE` (3840) is passed to `browserImagePrecompression()` and `optimizeImageUpload()` for both slide pictures; `imageResizeTargetWidth/Height` removed; `imageEditorAspectRatios()` now `[null, <theme ratio>]`. Test: `StorefrontSlideTest::test_hero_slide_pictures_keep_their_own_size_and_shape`. No API change: `GET /slides` already sends everything; the display rule is written in `docs/api/storefront-api.md`. The Blade storefront (reseller stores) is unchanged.
+
 ## [2.179.0] - 2026-12-20
 
 **Release type:** Minor Feature Update
