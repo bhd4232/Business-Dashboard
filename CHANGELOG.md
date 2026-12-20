@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.179.0] - 2026-12-20
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Announcement bar for the Next.js website (request of 2026-12-19).** Storefront Settings → Next.js row has **Show the announcement bar** and an **Announcement message** (up to 160 characters, with a Bangla version). `GET /site` → `announcement` sends `enabled: true` only while it is on and the message is filled in. The Blade storefront keeps its utility bar; its old announcement columns stay unused.
@@ -8,7 +12,6 @@
 ### Technical Notes
 
 - `StorefrontSiteDesign::homeSectionData()` deals banner: `source` takes `category`, new `category_ids`; `StorefrontSiteConfigService::homeSections()` resolves them like `product_row`. `marketplace_announcement_text` is translatable (`StorefrontSetting::$translatable`). Contract: `docs/api/storefront-api.md`. Tests: `NextjsSiteDesignTest` (+2). The website (`bhd4232/zamzamgadgetbd-web`) must read `category_slugs` for a deals banner whose `source` is `category`.
-
 ## [2.178.0] - 2026-12-19
 
 **Release type:** Minor Feature Update
