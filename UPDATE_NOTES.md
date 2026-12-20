@@ -8,7 +8,7 @@ Important files: `app/Console/Commands/WhatsAppNumberReport.php`, `tests/Feature
 
 Owner action: run the command once on the server (Coolify → the ERP app → Terminal) after this deploy; the "Records checked overall" line must be 15,230.
 
-Verification: `WhatsAppNumberReportCommandTest` (3) passes; full suite with the merge, see the commit status of the hero-slides entry below.
+Verification: `WhatsAppNumberReportCommandTest` (3) and `CrmTrashTest` pass. Full `php artisan test` with both changes: 6196 passed, 7 skipped; the 2 failures were `CrmTrashTest` (the command first looked channels up without skipping Trash; fixed in the next commit, both tests pass after it) and `OrderVariationsTest` (this container's ImageMagick has no Pango; fails the same without these changes). `npm run build` passes.
 Commit status: on `claude/sharp-gates-v45qcc`, merged to `main` together with the hero-slides change (owner's approval in this session).
 
 ## 2026-12-20 — Hero slides: any picture size, shown whole and full width on the ZamZam websites
