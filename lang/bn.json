@@ -11010,5 +11010,6 @@
     "Shown on the website when the visitor reads Bangla. Write it in Bangla, for example the Bangla of \"Size: M / Colour: Red\". Leave blank to show the options as typed above.": "ভিজিটর বাংলায় পড়লে ওয়েবসাইটে এটি দেখানো হয়। বাংলায় লিখুন, যেমন \"সাইজ: M / রং: লাল\"। খালি রাখলে উপরে লেখা অপশনগুলোই দেখানো হবে।",
     "Show the announcement bar": "অ্যানাউন্সমেন্ট বার দেখান",
     "Announcement message": "অ্যানাউন্সমেন্ট বার্তা",
-    "A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in.": "ওয়েবসাইটের প্রতিটি পেজের একদম উপরে এক লাইনের একটি বার্তা, যেমন ডেলিভারির নোটিস বা চলমান অফার। এটি চালু থাকলে এবং বার্তা লেখা থাকলেই কেবল দেখায়।"
+    "A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in.": "ওয়েবসাইটের প্রতিটি পেজের একদম উপরে এক লাইনের একটি বার্তা, যেমন ডেলিভারির নোটিস বা চলমান অফার। এটি চালু থাকলে এবং বার্তা লেখা থাকলেই কেবল দেখায়।",
+    "The disk is nearly full: :free free of :total (:percent%). Largest folders: :folders": "ডিস্ক প্রায় ভরে গেছে: :total-এর মধ্যে :free খালি (:percent%)। সবচেয়ে বড় ফোল্ডার: :folders"
 }

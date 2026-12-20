@@ -1,6 +1,19 @@
 # Update Notes
 
 
+
+## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert
+
+**Owner request:** make a system so the disk does not fill; cache removed automatically, "a 24-hour cache removed every 24 hours".
+
+**Decision that departs from the literal request:** cache entries are removed when they have EXPIRED, not when they are a day old. The app stores "already sent" markers in the cache for 2 to 30 days (`OrderStatusSmsService`, `OrderStatusEmailService`, `OrderWhatsAppCardService`, `QuoteRequestEmailService`, `ResellerNotificationService`, `InvestorProjectMessageService`, ...), and removing them after 24 hours would send customers the same SMS / e-mail again. Views, temporary uploads and sessions do follow the 24-hour rule. A file cache never deletes an expired entry nobody reads again (`StorefrontListingCache` leaves a new generation of 10-minute entries after every change), which is the real leak; Redis expires its own entries.
+
+**Changed:** `StorageTidy`, `DiskSpace`, `storage:tidy` (daily 04:20), `storage:check` (hourly), `config/housekeeping.php`, one translation key, `docs/deployment.md`, the core-platform map. `StorageTidyTest` (12 tests).
+
+**To check on the server:** `php artisan tinker --execute="echo config('cache.default');"` (production should be `redis`), then `php artisan storage:tidy --dry-run`. Not changed, owner decision: how many backups are kept on the server itself. The local numbers add up to several GB (app archives of about 300 MB, up to 10 daily, 3 before-deploy and 10 manual); with the R2 copy a smaller local number would free most of it.
+
+**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+
 ## 2026-12-20 - Scheduled backups that never finish: the archive no longer exhausts memory, crashes are recorded
 
 **Owner report:** the 02:00 full app backup stayed "Running" for hours, the R2 copy was 5 days old, the history was full of "Interrupted before it finished" and Deploy Error Logs held about 600 `backup:health:*` entries.
