@@ -31,10 +31,24 @@ class BackupRunRecorder
     {
         $previousFailed = (bool) $this->safely(fn (): bool => $this->lastFinishedStatus($scope, $kind) === BackupRun::STATUS_FAILED);
         $run = $this->safely(fn (): ?BackupRun => $this->start($scope, $kind));
+        $finished = false;
+
+        // A fatal PHP error (memory exhausted, time limit) cannot be caught: the catch below never
+        // runs and the row would stay "running" until the next run called it "interrupted". The
+        // shutdown function still runs after such an error, so it writes the real reason.
+        if ($run !== null) {
+            register_shutdown_function(function () use ($run, &$finished): void {
+                if (! $finished) {
+                    $this->closeAfterCrash($run, error_get_last());
+                }
+            });
+        }
 
         try {
             $result = $work();
         } catch (Throwable $exception) {
+            $finished = true;
+
             $this->safely(fn () => $run?->update([
                 'status' => BackupRun::STATUS_FAILED,
                 'error' => Str::limit($exception->getMessage(), 2000, ''),
@@ -51,6 +65,8 @@ class BackupRunRecorder
 
             throw $exception;
         }
+
+        $finished = true;
 
         $this->safely(function () use ($run, $result): void {
             $values = [
@@ -86,6 +102,27 @@ class BackupRunRecorder
         });
 
         return $result;
+    }
+
+    /**
+     * Closes a run whose process ended before it finished, with the PHP error that ended it when
+     * there was one. Never throws: it runs at shutdown, possibly with the memory used up.
+     *
+     * @param  array{type?: int, message?: string, file?: string, line?: int}|null  $lastError  error_get_last()
+     */
+    public function closeAfterCrash(BackupRun $run, ?array $lastError): void
+    {
+        $fatal = [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR];
+
+        $reason = $lastError !== null && in_array($lastError['type'] ?? 0, $fatal, true)
+            ? 'Stopped by a PHP error: '.($lastError['message'] ?? '').' ('.basename((string) ($lastError['file'] ?? '')).':'.($lastError['line'] ?? 0).')'
+            : 'The process ended before the backup finished (stopped from outside, for example by a restart).';
+
+        $this->safely(fn () => $run->update([
+            'status' => BackupRun::STATUS_FAILED,
+            'error' => Str::limit($reason, 2000, ''),
+            'finished_at' => now(),
+        ]));
     }
 
     /**

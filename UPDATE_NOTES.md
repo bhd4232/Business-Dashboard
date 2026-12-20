@@ -1,5 +1,18 @@
 # Update Notes
 
+
+## 2026-12-20 - Scheduled backups that never finish: the archive no longer exhausts memory, crashes are recorded
+
+**Owner report:** the 02:00 full app backup stayed "Running" for hours, the R2 copy was 5 days old, the history was full of "Interrupted before it finished" and Deploy Error Logs held about 600 `backup:health:*` entries.
+
+**Found in the code (and measured):** `AppBackupService::addPath()` used `File::allFiles()`, which builds the full list of files first: 8.3 KB per file (60,000 files: fatal at 128 MB; the same walk one file at a time: 9 MB). A fatal memory error cannot be caught, so the run row stayed "running". The health alert kept its "already sent" flag in the cache, which does not hold (596 entries in about 12 days is one alert per 30-minute run). The file list label used `createFromTimestamp()`, which always returns UTC.
+
+**Changed:** lazy folder walk; `BackupRunRecorder` shutdown function (`closeAfterCrash`) that writes the PHP error into the run; alert memory in `app_settings`; file labels in the app's timezone. Tests added in `BackupRunsTest`, `BackupHealthTest`, `BackupSystemTest`. No migration, no new keys.
+
+**Not found from the code, to check on the server (commands in `docs/backup-restore.md`):** why the hourly database runs are "interrupted" after their dump file exists, and why the manual backup of 2026-12-20 11:16 did not reach R2 (the exact message is in the run's note on the Backups page and in Deploy Error Logs under `backup:offsite:r2`). If the server shows the PHP memory limit is below 256M, raising it for the command line is a separate, optional step.
+
+**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+
 ## 2026-12-19 — ZamZam Gadget website: announcement bar and deals-banner categories
 
 Request from Tony (owner approved) for the ZamZam Gadget Next.js site (company 4, storefront row 9): the announcement bar had no ERP field, and the deals banner could not pick a category. The owner said in this session: add both fields.

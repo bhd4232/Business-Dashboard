@@ -1,13 +1,24 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Announcement bar for the Next.js website (request of 2026-12-19).** Storefront Settings → Next.js row has **Show the announcement bar** and an **Announcement message** (up to 160 characters, with a Bangla version). `GET /site` → `announcement` sends `enabled: true` only while it is on and the message is filled in. The Blade storefront keeps its utility bar; its old announcement columns stay unused.
 - **Deals banner can show chosen categories (request of 2026-12-19).** In the Home Page Builder, the Deals banner's *Products* now also offers *Chosen categories*, with a category picker (up to 8) like a product row. `GET /site` sends `category_slugs` / `category_slug` for it; a category banner whose categories are all gone is left out.
 
+### Fixed
+
+- **The daily full-app backup could never finish once the site had many uploaded files.** Owner report 2026-12-20: the 02:00 full app backup stayed "Running" for hours with no file, the off-site copy had not been updated for days, and the history was full of "Interrupted before it finished". The archive step listed every file of `public/` and `storage/app/public` in memory first (about 8 KB per file, measured), so a few ten thousand files exhausted PHP's 128 MB command-line default: a fatal error that no `catch` sees, so the run was never closed. The folders are now walked one file at a time (60,000 files use 9 MB).
+- **A backup that dies from a PHP error now says so.** The backup history shows "Stopped by a PHP error: Allowed memory size … exhausted (file:line)" instead of waiting for the next run to call it "Interrupted"; a process stopped from outside (a restart) is closed with that reason when PHP can still run its shutdown handlers.
+- **The backup health alert was sent every 30 minutes (596 entries in Deploy Error Logs).** The "already alerted" memory lived in the cache, which a cleared or unshared cache forgets. It is kept in the database now (`app_settings`, `backup_health_alerted_at.{check}`): once, then a reminder every 12 hours, and it starts over after recovery as before.
+- **The time shown in the backup file lists ran hours behind the backup history** (UTC instead of the app's timezone). Both lists now use the app's timezone.
+
 ### Technical Notes
 
 - `StorefrontSiteDesign::homeSectionData()` deals banner: `source` takes `category`, new `category_ids`; `StorefrontSiteConfigService::homeSections()` resolves them like `product_row`. `marketplace_announcement_text` is translatable (`StorefrontSetting::$translatable`). Contract: `docs/api/storefront-api.md`. Tests: `NextjsSiteDesignTest` (+2). The website (`bhd4232/zamzamgadgetbd-web`) must read `category_slugs` for a deals banner whose `source` is `category`.
+- `AppBackupService::addPath()` iterates `Symfony\Component\Finder\Finder` lazily instead of `File::allFiles()` (dot files are still left out); `modified_label` in `AppBackupService` and `DatabaseBackupService` uses `now()->setTimestamp()` (`createFromTimestamp()` always returned UTC). `BackupRunRecorder::record()` registers a shutdown function that calls the new public `closeAfterCrash(BackupRun, ?array $lastError)` when the run did not finish. `CheckBackupHealth` stores the alert time in `AppSetting` `backup_health_alerted_at.{key}` (the old cache key `backup-health-alerted:{key}` is no longer read). No migration. Tests: `BackupRunsTest` (crash closing, file-list timezone), `BackupHealthTest` (a cleared cache does not repeat the alert), `BackupSystemTest` (nested folders, dot files and excluded paths in the archive). `docs/backup-restore.md` has a new section for runs that never finish.
+- Not found from the code alone, and still to be checked on the server: why the hourly database run is recorded as interrupted after its dump exists, and why a manual backup did not reach R2. The commands are in `docs/backup-restore.md`.
 
 ## [2.178.0] - 2026-12-19
 
