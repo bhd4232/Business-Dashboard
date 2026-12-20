@@ -788,6 +788,32 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
     }
 
     /* ----------------------------------------------------------------- hero */
+    /*
+     * Banners (owner decisions 2026-12-20, DESIGN.md §0 decision 11): the picture fills the card and the slide's
+     * text sits on top of it, as in the Figma "Home 3" frame. Sizes at 1300px content width: hero 857 x 450 + side
+     * 413 x 450; promo row 635 / 302 / 303 x 229; wide 1300 x 140; brand cards 393 x 250. Gaps 30.
+     */
+
+    .mh-hero-section {
+        margin-top: 24px;
+        margin-bottom: 0;
+    }
+
+    /* The page starts close under the nav, as in the design. */
+    [data-mh-home] > .mh-section:first-child {
+        margin-top: 24px;
+    }
+
+    @media (min-width: 1024px) {
+        [data-mh-home] > .mh-section:first-child {
+            margin-top: 32px;
+            margin-bottom: 40px;
+        }
+
+        [data-mh-categories] .mh-section-title {
+            font-size: 1.5rem;
+        }
+    }
 
     .mh-hero {
         display: grid;
@@ -796,8 +822,32 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
 
     @media (min-width: 1024px) {
         .mh-hero {
-            grid-template-columns: minmax(0, 2.07fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 2.075fr) minmax(0, 1fr);
             gap: 30px;
+        }
+
+        .mh-hero[data-count='1'] {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .mh-hero-slider {
+        position: relative;
+        min-width: 0;
+    }
+
+    .mh-hero-slide,
+    .mh-hero-slide > .mh-banner {
+        height: 100%;
+    }
+
+    .mh-promos-section {
+        margin-top: 16px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-promos-section {
+            margin-top: 30px;
         }
     }
 
@@ -843,13 +893,6 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         isolation: isolate;
     }
 
-    .mh-banner-link {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        border-radius: inherit;
-    }
-
     .mh-banner-fill {
         position: absolute;
         inset: 0;
@@ -860,75 +903,117 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         width: 100%;
         height: 100%;
         object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    a.mh-banner:hover .mh-banner-fill img {
+        transform: scale(1.02);
     }
 
     .mh-banner-copy {
         position: relative;
         z-index: 2;
         display: flex;
-        max-width: 60%;
+        max-width: 62%;
         flex-direction: column;
         align-items: flex-start;
-        justify-content: center;
-        gap: 10px;
+        gap: 8px;
         padding: 24px;
     }
 
     @media (min-width: 1024px) {
         .mh-banner-copy {
-            padding: 30px;
+            padding: 34px 30px 30px;
         }
-    }
-
-    .mh-banner-copy .mh-btn {
-        position: relative;
-        z-index: 4;
-    }
-
-    .mh-banner-media {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 1;
-        display: flex;
-        width: 48%;
-        align-items: center;
-        justify-content: center;
-        padding: 12px;
-    }
-
-    .mh-banner-media img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
     }
 
     .mh-banner-eyebrow {
         font-size: 0.6875rem;
-        font-weight: 500;
+        font-weight: 400;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
-        opacity: 0.8;
+        letter-spacing: 0.12em;
+        opacity: 0.85;
     }
 
     .mh-banner-title {
         font-size: 1.375rem;
-        font-weight: 600;
-        line-height: 1.15;
+        font-weight: 400;
+        line-height: 1.2;
+        white-space: pre-line;
     }
 
     .mh-banner-text {
         font-size: 0.8125rem;
-        line-height: 1.45;
+        line-height: 1.5;
         opacity: 0.85;
     }
 
-    /* Slide 1: the large dark hero card. */
-    .mh-hero-main {
-        min-height: 300px;
+    .mh-banner-price {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 4px;
+    }
+
+    .mh-banner-price span {
+        font-size: 0.625rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.8;
+    }
+
+    .mh-banner-price strong {
+        color: #d4f36c;
+        font-size: 1.25rem;
+        font-weight: 400;
+    }
+
+    .mh-banner.is-light .mh-banner-price strong {
+        color: var(--mh-success);
+    }
+
+    .mh-banner-cta {
+        margin-top: auto;
+    }
+
+    /* Light pictures (slides 3 and 7) take dark text, the others white text. */
+    .mh-banner.is-light {
+        background: #f9e2bd;
+        color: #1f1f24;
+    }
+
+    .mh-banner.is-dark {
         background: var(--mh-dark);
-        color: var(--mh-dark-ink);
+        color: #ffffff;
+    }
+
+    /* Slide 1 (and the extra hero slides): the large card. */
+    .mh-hero-main {
+        min-height: 320px;
+    }
+
+    .mh-hero-main .mh-banner-copy {
+        justify-content: center;
+        max-width: 55%;
+        gap: 14px;
+    }
+
+    .mh-hero-main .mh-banner-title {
+        font-size: 1.875rem;
+        font-weight: 300;
+        line-height: 1.12;
+    }
+
+    .mh-hero-main .mh-banner-text {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        line-height: 1.65;
+        opacity: 1;
+    }
+
+    .mh-hero-main .mh-banner-cta {
+        margin-top: 24px;
     }
 
     @media (min-width: 1024px) {
@@ -937,50 +1022,48 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         }
 
         .mh-hero-main .mh-banner-copy {
-            max-width: 40%;
+            max-width: 42%;
             padding: 60px 0 60px 96px;
-            gap: 18px;
         }
 
         .mh-hero-main .mh-banner-title {
-            font-size: 2.75rem;
-            font-weight: 300;
-            line-height: 1.1;
+            font-size: 2.5rem;
         }
 
-        .mh-hero-main .mh-banner-media {
-            width: 58%;
-            padding: 40px 0 40px 0;
+        .mh-hero-main .mh-banner-text {
+            max-width: 19ch;
+        }
+
+        .mh-hero-main .mh-banner-cta {
+            min-width: 150px;
+            min-height: 72px;
+            margin-top: 56px;
+            padding-inline: 48px;
+            font-size: 0.9375rem;
+            white-space: normal;
+            text-align: center;
         }
     }
 
-    .mh-hero-main .mh-banner-text {
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        line-height: 1.6;
-    }
-
-    /* Slide 2: the brand-gradient side promo. */
+    /* Slide 2: the side card, centred text on the brand gradient. */
     .mh-hero-side {
-        min-height: 300px;
+        min-height: 320px;
         flex-direction: column;
         align-items: center;
-        background: linear-gradient(150deg, var(--mh-primary) 15%, color-mix(in oklab, var(--mh-primary) 70%, white) 120%);
-        color: var(--mh-primary-contrast);
         text-align: center;
     }
 
-    @media (min-width: 1024px) {
-        .mh-hero-side {
-            min-height: 450px;
-        }
+    .mh-hero-side.is-dark {
+        background: linear-gradient(150deg, var(--mh-primary) 15%, color-mix(in oklab, var(--mh-primary) 75%, #b16cea) 110%);
+        color: var(--mh-primary-contrast);
     }
 
     .mh-hero-side .mh-banner-copy {
+        flex: 1 1 auto;
         max-width: none;
         align-items: center;
-        padding-bottom: 0;
+        gap: 6px;
+        padding: 40px 24px 40px;
     }
 
     .mh-hero-side .mh-banner-title {
@@ -988,181 +1071,390 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         font-weight: 700;
     }
 
-    .mh-hero-side .mh-banner-media {
-        position: relative;
-        width: 100%;
-        min-height: 180px;
-        flex: 1 1 0;
-        padding-bottom: 24px;
+    .mh-hero-side .mh-banner-text {
+        font-size: 0.875rem;
+        opacity: 1;
     }
 
     .mh-hero-side .mh-banner-cta {
-        position: absolute;
-        left: 50%;
-        bottom: 28px;
-        z-index: 4;
-        transform: translateX(-50%);
+        min-width: 188px;
+        min-height: 52px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-hero-side {
+            min-height: 450px;
+        }
+
+        .mh-hero-side .mh-banner-copy {
+            padding: 52px 30px 50px;
+        }
     }
 
     /* Slides 3-5: the promo row. */
     .mh-promo {
         min-height: 200px;
-        background: var(--mh-soft);
-        color: var(--mh-ink);
     }
 
     @media (min-width: 1024px) {
         .mh-promo {
-            min-height: 230px;
+            min-height: 229px;
         }
     }
 
-    .mh-promo:nth-child(2) {
-        background: var(--mh-dark);
-        color: var(--mh-dark-ink);
+    .mh-promo .mh-banner-cta {
+        min-height: 34px;
+        padding-inline: 24px;
+        font-size: 0.8125rem;
     }
 
-    .mh-promo:nth-child(3) {
-        background: color-mix(in srgb, var(--mh-soft) 70%, #8f9aab);
-    }
-
-    .mh-promo:first-child .mh-banner-title {
+    .mh-promo[data-mh-slide='3'] .mh-banner-title {
         font-size: 1.75rem;
         font-weight: 700;
+        line-height: 1.15;
     }
 
-    .mh-promo:nth-child(2) .mh-banner-text {
-        color: var(--mh-teal);
-        opacity: 1;
+    @media (min-width: 1024px) {
+        .mh-promo[data-mh-slide='3'] .mh-banner-title {
+            font-size: 1.875rem;
+        }
     }
 
-    /* Slide 6: the wide dark banner. */
+    .mh-promo[data-mh-slide='4'],
+    .mh-promo[data-mh-slide='5'] {
+        background: #9aa5b4;
+    }
+
+    .mh-promo[data-mh-slide='4'] {
+        background: var(--mh-dark-2);
+    }
+
+    /* Slide 6: the wide dark banner. Text left, picture through the middle, heading + button right. */
     .mh-wide-banner {
         min-height: 140px;
-        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 20px 24px;
         background: var(--mh-dark-2);
-        color: var(--mh-dark-ink);
+        color: #ffffff;
     }
 
-    .mh-wide-banner .mh-banner-copy {
-        max-width: 55%;
+    .mh-wide-left,
+    .mh-wide-right {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        min-width: 0;
     }
 
-    .mh-wide-banner .mh-banner-title {
-        font-size: 1.5rem;
-        font-weight: 400;
+    .mh-wide-left {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .mh-wide-right {
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .mh-wide-eyebrow {
+        color: #53e4d6;
+        font-size: 1.25rem;
+        font-weight: 500;
+        line-height: 1.15;
+        text-transform: uppercase;
+    }
+
+    .mh-wide-line {
+        font-size: 0.625rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.6;
+    }
+
+    .mh-wide-price {
+        margin-top: 8px;
+        font-size: 0.875rem;
+    }
+
+    .mh-wide-product {
+        display: block;
+        color: #53e4d6;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+
+    .mh-wide-banner .mh-wide-title {
+        font-size: 1.375rem;
+        font-weight: 300;
+        line-height: 1.2;
+    }
+
+    .mh-wide-cta {
+        flex-shrink: 0;
     }
 
     @media (min-width: 1024px) {
         .mh-wide-banner {
-            min-height: 140px;
-        }
-
-        .mh-wide-banner .mh-banner-copy {
-            max-width: 70%;
             flex-direction: row;
             align-items: center;
-            gap: 40px;
-            padding: 30px 40px;
+            padding: 0 40px;
         }
 
-        .mh-wide-banner .mh-banner-title {
-            font-size: 2rem;
+        .mh-wide-left {
+            width: 22%;
         }
 
-        .mh-wide-banner .mh-banner-media {
-            right: 200px;
-            width: 30%;
+        .mh-wide-right {
+            margin-left: auto;
+            width: 49%;
         }
 
-        .mh-wide-banner .mh-banner-cta {
-            position: absolute;
-            top: 50%;
-            right: 40px;
-            z-index: 4;
-            transform: translateY(-50%);
+        .mh-wide-eyebrow {
+            font-size: 1.5rem;
+        }
+
+        .mh-wide-banner .mh-wide-title {
+            font-size: 1.875rem;
+        }
+
+        .mh-wide-cta {
+            min-width: 140px;
+            min-height: 40px;
         }
     }
 
-    .mh-wide-banner .mh-banner-eyebrow {
-        color: var(--mh-teal);
-        opacity: 1;
+    /* Slides 7-9: "Popular brands" cards on a soft panel with side tabs. */
+    .mh-brands-panel {
+        position: relative;
+    }
+
+    .mh-brands-track {
+        display: grid;
+        grid-auto-columns: 85%;
+        grid-auto-flow: column;
+        gap: 16px;
+        scroll-snap-type: x mandatory;
+    }
+
+    .mh-brands-track > * {
+        scroll-snap-align: start;
+    }
+
+    @media (min-width: 768px) {
+        .mh-brands-track {
+            grid-auto-columns: calc((100% - 30px) / 2);
+            gap: 30px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .mh-brands-track {
+            grid-auto-columns: calc((100% - 60px) / 3);
+        }
+    }
+
+    .mh-brand-card {
+        min-height: 230px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-brand-card {
+            min-height: 250px;
+        }
+    }
+
+    .mh-brand-card .mh-banner-copy {
+        padding: 40px 30px 30px;
+    }
+
+    .mh-banner.mh-brand-card .mh-banner-title {
+        font-size: 1.375rem;
+        font-weight: 400;
+        line-height: 1.25;
+    }
+
+    .mh-brand-card[data-mh-slide='8'] {
+        background: #e35d3d;
+    }
+
+    .mh-brand-card[data-mh-slide='7'] {
+        background: #d5d8e2;
+    }
+
+    .mh-side-tab {
+        position: absolute;
+        top: 50%;
+        z-index: 5;
+        display: grid;
+        width: 50px;
+        height: 80px;
+        place-items: center;
+        transform: translateY(-20%);
+        border-radius: 8px;
+        background: #ffffff;
+        color: var(--mh-primary);
+        box-shadow: 0 4px 14px rgb(17 17 17 / 0.08);
+    }
+
+    .mh-side-tab svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .mh-side-tab.is-prev {
+        left: 0;
+        border-radius: 0 8px 8px 0;
+    }
+
+    .mh-side-tab.is-next {
+        right: 0;
+        border-radius: 8px 0 0 8px;
     }
 
     /* A picture-only slide: the picture is the card. */
     .mh-banner.is-image-only {
-        min-height: 0;
-        aspect-ratio: 1600 / 850;
         background: var(--mh-soft);
     }
 
+    .mh-hero-main.is-image-only,
     .mh-hero-side.is-image-only {
-        aspect-ratio: auto;
-        min-height: 300px;
+        min-height: 0;
+        aspect-ratio: 3 / 2;
     }
 
-    .mh-promo.is-image-only {
-        aspect-ratio: 413 / 230;
-    }
-
-    .mh-promo:first-child.is-image-only:not(:last-child) {
-        aspect-ratio: 860 / 230;
+    .mh-promo.is-image-only,
+    .mh-promo:first-child.is-image-only:not(:last-child),
+    .mh-brand-card.is-image-only {
+        min-height: 0;
+        aspect-ratio: 3 / 2;
     }
 
     .mh-wide-banner.is-image-only {
-        aspect-ratio: 1300 / 140;
-        min-height: 100px;
+        min-height: 0;
+        aspect-ratio: 3 / 1;
+        padding: 0;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-hero-main.is-image-only,
+        .mh-hero-side.is-image-only {
+            min-height: 450px;
+            aspect-ratio: auto;
+        }
+
+        .mh-hero[data-count='1'] .mh-hero-main.is-image-only {
+            min-height: 0;
+            aspect-ratio: 1300 / 450;
+        }
+
+        .mh-promo.is-image-only {
+            min-height: 229px;
+            aspect-ratio: auto;
+        }
+
+        .mh-brand-card.is-image-only {
+            min-height: 250px;
+            aspect-ratio: auto;
+        }
+
+        .mh-wide-banner.is-image-only {
+            aspect-ratio: 1300 / 140;
+        }
     }
 
     @media (max-width: 767px) {
         .mh-banner-copy {
-            max-width: 62%;
+            max-width: 70%;
             padding: 20px;
         }
+    }
 
-        .mh-banner-media {
-            width: 44%;
-        }
+    /* ------------------------------------------------------------ dots pager */
+    /* The small pill with previous / next and dots under a slider (hero, product rows), as in the design. */
 
-        .mh-promo.is-image-only,
-        .mh-promo:first-child.is-image-only:not(:last-child),
-        .mh-wide-banner.is-image-only {
-            aspect-ratio: 3 / 2;
+    .mh-dots {
+        display: inline-flex;
+        height: 32px;
+        align-items: center;
+        gap: 6px;
+        border-radius: 9999px;
+        background: var(--mh-soft-2);
+        padding: 0 6px;
+    }
+
+    .mh-hero-dots {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        z-index: 4;
+        transform: translateX(-50%);
+        background: #e7e9f2;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-hero-dots {
+            left: 362px;
+            transform: none;
         }
     }
 
-    /* Only one top slide: a shorter full-width card. */
-    .mh-hero[data-count='1'] .mh-hero-main.is-image-only {
-        aspect-ratio: 1300 / 500;
+    .mh-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: #b8bccb;
+        transition: background-color 0.15s ease, transform 0.15s ease;
     }
 
-    @media (max-width: 767px) {
-        .mh-hero-main.is-image-only,
-        .mh-hero-side.is-image-only,
-        .mh-hero[data-count='1'] .mh-hero-main.is-image-only {
-            min-height: 0;
-            aspect-ratio: 3 / 2;
-        }
-
+    .mh-dot.is-active {
+        background: var(--mh-primary);
+        transform: scale(1.15);
     }
 
-    /* Below desktop the wide banner stacks its text and button on the left; the picture stays on the right. */
-    @media (max-width: 1023px) {
-        .mh-wide-banner {
-            flex-direction: column;
-            align-items: flex-start;
-            justify-content: center;
-        }
+    .mh-hero-dots .mh-dot.is-active {
+        background: #1f1f24;
+    }
 
-        .mh-wide-banner .mh-banner-copy {
-            padding-bottom: 12px;
-        }
+    .mh-dots-arrow {
+        display: grid;
+        width: 24px;
+        height: 24px;
+        place-items: center;
+        border-radius: 9999px;
+        color: var(--mh-primary);
+    }
 
-        .mh-wide-banner .mh-banner-cta {
-            position: relative;
-            z-index: 4;
-            margin: 0 0 24px 24px;
-        }
+    .mh-dots-arrow svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .mh-dots-arrow:disabled {
+        opacity: 0.35;
+    }
+
+    .mh-round-btn {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border-radius: 9999px;
+        background: #ffffff;
+        color: #1f1f24;
+        box-shadow: 0 1px 3px rgb(17 17 17 / 0.08);
+    }
+
+    .mh-round-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .dark .mh-round-btn {
+        background: var(--mh-surface);
+        color: var(--mh-ink);
     }
 
     /* ------------------------------------------------------ announcement bar */
@@ -1822,6 +2114,442 @@ body[data-storefront-theme='market_hub'] :where(a, button, summary, select, inpu
         font-weight: 700;
     }
 
+    /* ------------------------------------------- second pass (2026-12-20) */
+    /* Owner decisions 2026-12-20 (DESIGN.md §0): wishlist heart, sold bar, subscribe band, blog / testimonial
+       panels, "Recently viewed" list, language flags. */
+
+    .mh-card-heart {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 2;
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid #d9dbe3;
+        border-radius: 9999px;
+        background: #ffffff;
+        color: #1f1f24;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .mh-card-heart svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .mh-card-heart:hover {
+        transform: scale(1.08);
+    }
+
+    .mh-card-heart.is-active {
+        border-color: var(--mh-sale);
+        background: var(--mh-sale);
+        color: #ffffff;
+    }
+
+    /* In the deals panel the hearts are filled brand circles, as in the design. */
+    .mh-home-deals .mh-card-heart {
+        border-color: var(--mh-primary);
+        background: var(--mh-primary);
+        color: var(--mh-primary-contrast);
+    }
+
+    .mh-home-deals .mh-card-heart.is-active {
+        border-color: var(--mh-sale);
+        background: var(--mh-sale);
+    }
+
+    .mh-badge-preorder,
+    .dark .mh-badge-preorder {
+        background: var(--mh-sale);
+        color: #ffffff;
+        text-transform: lowercase;
+    }
+
+    .mh-sold {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .mh-sold-bar {
+        display: block;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 9999px;
+        background: var(--mh-soft-2);
+    }
+
+    .mh-sold-bar > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--mh-primary);
+    }
+
+    .mh-sold-text {
+        color: var(--mh-ink);
+        font-size: 0.75rem;
+    }
+
+    /* "Recently viewed" dropdown rows. */
+    .mh-mini-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 10px;
+        padding: 8px;
+        color: var(--mh-ink);
+    }
+
+    .mh-mini-item:hover {
+        background: var(--mh-soft);
+    }
+
+    .mh-mini-thumb {
+        display: grid;
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid var(--mh-border);
+        color: var(--mh-primary);
+        font-weight: 600;
+    }
+
+    .mh-mini-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 4px;
+    }
+
+    .mh-mini-name {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.3;
+    }
+
+    .mh-mini-price {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .mh-mini-price.is-sale {
+        color: var(--mh-sale);
+    }
+
+    .mh-flag {
+        width: 20px;
+        height: 14px;
+        flex-shrink: 0;
+        border-radius: 9999px;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
+    }
+
+    .mh-announcement-link {
+        flex-shrink: 0;
+        font-style: italic;
+    }
+
+    .mh-count.is-soft {
+        background: var(--mh-soft-2);
+        color: var(--mh-primary);
+    }
+
+    /* The subscribe band above the footer. */
+    .mh-cta {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .mh-cta-plane {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 320px;
+        height: 150px;
+        transform: translateX(-8%);
+        color: rgb(255 255 255 / 0.45);
+        pointer-events: none;
+    }
+
+    .mh-cta-inner {
+        position: relative;
+        z-index: 1;
+    }
+
+    .mh-cta .mh-cta-inner .mh-cta-title {
+        font-weight: 400;
+    }
+
+    .mh-cta-title strong {
+        font-weight: 700;
+    }
+
+    .mh-cta-mark {
+        color: #4fd1f7;
+    }
+
+    .mh-subscribe {
+        display: flex;
+        width: 100%;
+        height: 46px;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 10px;
+        border-radius: 9999px;
+        background: #ffffff;
+        padding: 0 4px 0 20px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-subscribe {
+            width: 413px;
+        }
+    }
+
+    .mh-subscribe-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: #1f1f24;
+    }
+
+    .mh-subscribe-input {
+        min-width: 0;
+        flex: 1 1 auto;
+        border: 0;
+        background: transparent;
+        color: #1f1f24;
+        font-size: 0.875rem;
+        outline: none;
+    }
+
+    .mh-subscribe-input::placeholder {
+        color: #6b6f7b;
+    }
+
+    .mh-subscribe-btn {
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 9999px;
+        background: #000000;
+        padding: 0 20px;
+        color: #ffffff;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    .mh-subscribe-btn:disabled {
+        opacity: 0.6;
+    }
+
+    /* Blog + testimonial panels. */
+    .mh-stories {
+        display: grid;
+        gap: 20px;
+    }
+
+    @media (min-width: 1024px) {
+        .mh-stories {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 30px;
+        }
+
+        .mh-stories.is-single {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .mh-story {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        border-radius: 20px;
+        background: var(--mh-surface);
+        padding: 20px;
+        color: var(--mh-ink);
+    }
+
+    .mh-story-cover {
+        width: 120px;
+        height: 80px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+
+    @media (min-width: 768px) {
+        .mh-story-cover {
+            width: 160px;
+            height: 100px;
+        }
+    }
+
+    .mh-story-title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    @media (min-width: 768px) {
+        .mh-story-title {
+            font-size: 1.125rem;
+        }
+    }
+
+    a.mh-story:hover .mh-story-title {
+        color: var(--mh-primary);
+    }
+
+    .mh-story-meta {
+        display: block;
+        margin-top: 16px;
+        color: var(--mh-muted);
+        font-size: 0.8125rem;
+    }
+
+    .mh-story-meta strong {
+        color: var(--mh-ink);
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    .mh-quote {
+        border-radius: 20px;
+        background: var(--mh-surface);
+        padding: 28px;
+    }
+
+    @media (min-width: 768px) {
+        .mh-quote {
+            padding: 40px;
+        }
+    }
+
+    .mh-quote-stars svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .mh-quote-text {
+        margin-top: 18px;
+        color: var(--mh-ink);
+        font-size: 0.9375rem;
+        line-height: 1.75;
+    }
+
+    .mh-quote-author {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 36px;
+    }
+
+    .mh-quote-author img,
+    .mh-quote-initial {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        place-items: center;
+        border-radius: 9999px;
+        background: var(--mh-soft-2);
+        color: var(--mh-primary);
+        font-weight: 600;
+        object-fit: cover;
+    }
+
+    .mh-quote-name {
+        display: block;
+        color: var(--mh-ink);
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+
+    .mh-quote-role {
+        display: block;
+        color: var(--mh-muted);
+        font-size: 0.8125rem;
+    }
+
+    /* The blog article body (Markdown). */
+    .mh-prose {
+        color: var(--mh-ink);
+        font-size: 1rem;
+        line-height: 1.8;
+    }
+
+    .mh-prose :where(h2, h3, h4) {
+        margin: 1.6em 0 0.6em;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .mh-prose h2 {
+        font-size: 1.5rem;
+    }
+
+    .mh-prose h3 {
+        font-size: 1.25rem;
+    }
+
+    .mh-prose :where(p, ul, ol, blockquote) {
+        margin: 0 0 1em;
+    }
+
+    .mh-prose ul {
+        list-style: disc;
+        padding-left: 1.4em;
+    }
+
+    .mh-prose ol {
+        list-style: decimal;
+        padding-left: 1.4em;
+    }
+
+    .mh-prose a {
+        color: var(--mh-primary);
+        text-decoration: underline;
+    }
+
+    .mh-prose img {
+        border-radius: 12px;
+    }
+
+    .mh-prose blockquote {
+        border-left: 3px solid var(--mh-primary);
+        padding-left: 1em;
+        color: var(--mh-muted);
+    }
+
+    /* Featured band name: the first half bold, the rest light. */
+    .mh-home-feature-name strong {
+        font-weight: 700;
+    }
+
+    .mh-home-feature-name span {
+        font-weight: 300;
+    }
+
     /* -------------------------------------------------------- flash message */
 
     .mh-flash {
@@ -1972,4 +2700,38 @@ body[data-storefront-theme='market_hub'] .mh-footer-blocks a[class*='bg-'] {
     border-radius: 9999px;
     padding-inline: 1.25rem;
     color: var(--mh-primary-contrast);
+}
+
+/*
+ * Banner and band heading weights (second pass, 2026-12-20). The storefront's shared heading rule
+ * (`.storefront-shell :where(h1, …)` in app.css) is outside any layer, so it beats the component layer; the design's
+ * light and bold banner headings are set here, outside the layer, too.
+ */
+body[data-storefront-theme='market_hub'] .mh-hero-main .mh-banner-title,
+body[data-storefront-theme='market_hub'] .mh-wide-banner .mh-wide-title {
+    font-weight: 300;
+}
+
+body[data-storefront-theme='market_hub'] .mh-promo .mh-banner-title,
+body[data-storefront-theme='market_hub'] .mh-cta .mh-cta-title {
+    font-weight: 400;
+}
+
+body[data-storefront-theme='market_hub'] .mh-hero-side .mh-banner-title,
+body[data-storefront-theme='market_hub'] .mh-promo[data-mh-slide='3'] .mh-banner-title,
+body[data-storefront-theme='market_hub'] .mh-cta .mh-cta-title strong {
+    font-weight: 700;
+}
+
+/* Phones: the wide banner's text sits over its picture, so the picture is dimmed there. */
+@media (max-width: 1023px) {
+    body[data-storefront-theme='market_hub'] .mh-wide-banner:not(.is-image-only) .mh-banner-fill {
+        opacity: 0.35;
+    }
+}
+
+body[data-storefront-theme='market_hub'] .mh-lang a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }

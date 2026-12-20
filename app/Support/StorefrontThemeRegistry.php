@@ -71,14 +71,14 @@ final class StorefrontThemeRegistry
             ],
             'mobile' => null,
         ],
-        // Market Hub draws its slides as cards (themes/market-hub/partials/hero.blade.php): slide 1 is the large
-        // hero card, slide 2 the side promo, slides 3-5 the promo row, slide 6 the wide banner. A slide with text
-        // shows its picture whole beside the text; a picture-only slide fills its card.
+        // Market Hub draws its slides as cards (themes/market-hub/partials/hero.blade.php, app/Support/MarketHubHome):
+        // slide 1 the large hero card, 2 the side card, 3-5 the promo row, 6 the wide banner, 7-9 the brand cards,
+        // 10+ extra hero slides. Every picture fills its card with the text on top (owner Figma, 2026-12-20).
         self::MARKET_HUB => [
             'desktop' => [
                 'width' => 1600,
                 'height' => 850,
-                'note' => 'Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side promo card, slides 3–5 the promo row and slide 6 the wide banner. A slide with a heading shows the picture whole next to its text (a product photo on a plain background works best); a picture-only slide fills its card and is cropped to it, so keep the important part in the centre.',
+                'note' => 'Ratio about 1.9:1, at least 1600×850px. Slide 1 is the large hero card, slide 2 the side card, slides 3–5 the promo row, slide 6 the wide banner, slides 7–9 the "Popular brands" cards and slides 10 and later more pictures in the hero slider. The picture always fills its card and the heading sits on top of it, so leave room for the text on the left and keep the important part in the centre. Slides 3 and 7 use dark text on a light picture; the others use white text on a dark picture.',
             ],
             'mobile' => [
                 'width' => 900,

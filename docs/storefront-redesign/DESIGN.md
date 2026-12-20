@@ -3,6 +3,30 @@
 > Owner request 2026-12-16. Scope: the **Blade storefront** (Zam Zam International runs it on **offer.zamzamint.com**) **and every reseller's own store** (`/store/{slug}`, the reseller's subdomain, the reseller's custom domain). **Not** the reseller dashboard (`/portal`). The owner will change that separately.
 > Design reference: `reference/home-design.jpg`, a render of the owner's Figma file "Home 3" (1920 px wide desktop home page). The owner said: "build it like this design, and keep the colours of this design as the global colours."
 
+## 0. Second pass: owner decisions 2026-12-20 (these win where an older section disagrees)
+
+The first build (2026-12-16) left out every design part without data and gave the reseller store a front page of its own. The owner was not satisfied: **the page must be the Figma "Home 3" exactly — layout, spacing, sizes, colours, every section. Only the content changes** (our products, our banners, our texts, our language). Reference: `reference/home-design.jpg` (and the owner's PDF export of the same frame).
+
+Decisions, by the numbers the owner answered (chat 2026-12-20):
+
+| # | Design part | Decision |
+| --- | --- | --- |
+| 1 | Heart button (wishlist) | **Build.** A real wishlist: the heart saves the product in the visitor's browser, the header heart shows the count, a Wishlist page lists them. |
+| 2 | "0% Installment" pill | **Drop.** Not drawn. (The card keeps its MOQ pill there when the product has one.) |
+| 3 | "Sold 24 / 80" bar | **Build** from real sales: sold = units on the product's orders that are not cancelled; the bar's total = sold + stock now. On the deals cards. |
+| 4 | Currency switch (USD) | **Drop.** We sell in taka only. |
+| 5 | Recently viewed | **Build.** The product page remembers what the visitor opened (browser), the nav row's "Recently viewed" lists it. |
+| 6 | Trending search | **Build.** Every catalog search is counted per company; the most searched words show as the chips. Staff can hide a word (Site → Trending searches). With no searches yet, the chips are the categories. |
+| 7 | Popular Brands cards | **Build, managed from the dashboard:** Market Hub slides 7–9 are the three brand cards. |
+| 8 | "70% / 50% / 30% OFF" tabs | **Build.** Extra tabs in "Suggest today": products with at least that discount. A tab with no product is not drawn. |
+| 9 | Language switch (Eng) | **Build** the storefront BN / EN switch (`?lang=`, remembered in a cookie), drawn as in the design (nav row and bottom bar). |
+| 10 | Which sites | **Both:** offer.zamzamint.com (company Blade site) **and** every reseller store. |
+| 11 | Reseller store banners | **Yes:** the company sets the banners once (Market Hub slides) and every reseller store shows them; a reseller may replace any of them with their own from Portal → My Store. |
+
+Consequences for the reseller store: its front page is the **same page** as the company home (all sections, same order). Its products are the reseller's own; sections built from the company's homepage carousels show only the reseller's products from them (a carousel with none of them falls back to the reseller's newest products); the company's blog and testimonials are not shown in a reseller's store (they speak for the company), so those two panels appear on the company site only. The old "Best picks" rail and the full "All products" grid are no longer on the front page; "View all" / "See all products" open the store's catalog page.
+
+Banner cards: a slide's picture **fills its card** (cover, anchored right) and its text sits on top at the left, as in the design. A picture made for the card (product on its own background, like the design's) gives the design's look.
+
 ## 1. What the owner asked for
 
 1. Change the look of the Blade storefront completely, following the reference design, on offer.zamzamint.com **and** in every reseller store.

@@ -25,6 +25,8 @@ class StorefrontUrl
         'checkout.store',
         'pages.show',
         'contact',
+        'wishlist.show',
+        'product-cards',
     ];
 
     /**

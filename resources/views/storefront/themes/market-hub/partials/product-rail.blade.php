@@ -43,6 +43,8 @@
             active: 0,
             atStart: true,
             atEnd: false,
+            pages: 1,
+            page: 0,
             urls: @js($railUrls),
             track() {
                 return this.$root.querySelector('[data-mh-rail-panel=&quot;' + this.active + '&quot;] [data-mh-rail-track]');
@@ -52,6 +54,14 @@
                 if (! track) { return; }
                 this.atStart = track.scrollLeft <= 4;
                 this.atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+                this.pages = Math.max(1, Math.ceil((track.scrollWidth - 4) / track.clientWidth));
+                this.page = this.atEnd ? this.pages - 1 : Math.round(track.scrollLeft / track.clientWidth);
+            },
+            goTo(index) {
+                const track = this.track();
+                if (! track) { return; }
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                track.scrollTo({ left: index * track.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
             },
             go(direction) {
                 const track = this.track();
@@ -70,10 +80,8 @@
         <div class="mh-container">
             <div class="{{ ($panel ?? false) ? 'mh-panel' : '' }}">
                 @php
-                    $railArrows = '<div class="hidden shrink-0 items-center gap-2 md:flex">'
-                        .'<button type="button" class="mh-icon-btn" @click="go(-1)" :disabled="atStart" aria-label="'.e(__('Previous products')).'"><svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg></button>'
-                        .'<button type="button" class="mh-icon-btn" @click="go(1)" :disabled="atEnd" aria-label="'.e(__('Next products')).'"><svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg></button>'
-                        .'</div>';
+                    // Paging is the dots pill under the row (as in the design), not arrows in the heading.
+                    $railArrows = '';
                     $railHasTabs = $railTabs->count() > 1;
                 @endphp
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mb-6">
@@ -141,6 +149,13 @@
                         </ul>
                     </div>
                 @endforeach
+                <div class="mt-6 flex justify-center lg:mt-10" x-show="pages > 1" x-cloak data-mh-rail-pager><div class="mh-dots">
+                    <button type="button" class="mh-dots-arrow" @click="go(-1)" :disabled="atStart" aria-label="{{ __('Previous products') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg></button>
+                    <template x-for="index in pages" :key="index">
+                        <button type="button" class="mh-dot" :class="{ 'is-active': page === index - 1 }" @click="goTo(index - 1)" :aria-label="'{{ __('Page') }} ' + index" :aria-current="page === index - 1 ? 'true' : 'false'"></button>
+                    </template>
+                    <button type="button" class="mh-dots-arrow" @click="go(1)" :disabled="atEnd" aria-label="{{ __('Next products') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg></button>
+                </div></div>
             </div>
         </div>
     </section>

@@ -1,88 +1,95 @@
 {{--
-    Market Hub hero from the store's slides (DESIGN.md §3 items 5, 6, 9; StorefrontThemeRegistry::BANNER_SPECS).
-      slide 1  -> the large dark hero card (2/3 width)
-      slide 2  -> the brand-gradient side promo (1/3 width)
-      slides 3-5 -> the promo row (one wide + two)
-      slide 6  -> the wide dark banner
-    A slide with an eyebrow / heading / subheading shows its text on the card and its picture whole beside it; a
-    picture-only slide fills its card (cover, or contain when the slide has "fit to frame"). A missing slide simply
-    leaves its card out; nothing is invented.
+    Market Hub banners (DESIGN.md §0 and §3 items 5, 6, 9; StorefrontThemeRegistry::BANNER_SPECS), drawn from the
+    cards App\Support\MarketHubHome works out (company slides, a reseller's own banners merged in):
+      'hero'    the large card (slide 1, plus the slides after the ninth as more slides with dots) and the side card
+                (slide 2)
+      'promos'  the promo row (slides 3-5: one wide + two)
+      'wide'    the wide dark banner (slide 6)
+      'brands'  "Popular brands" (slides 7-9) on a soft panel with previous / next tabs
+    A missing slide leaves its card out; nothing is invented.
 
     Variables:
-      $slides       Collection (required) of App\Models\StorefrontSlide (as HomeController passes them) or of arrays
-                    with the same keys: image, image_mobile, eyebrow, heading, subheading, cta_label, cta_url,
-                    product_id, fit_to_frame. An array may also give 'image_url' / 'image_mobile_url' (a ready URL,
-                    e.g. a reseller's banner from resellerBannerUrl()) instead of a stored path.
-      $company      App\Models\Company (required).
-      $previewSlug  ?string, optional.
-      $parts        list, optional (default all): which pieces to draw here, any of 'hero' (slides 1-2),
-                    'promos' (slides 3-5), 'wide' (slide 6). Lets a page put the wide banner further down:
-                    include once with ['hero', 'promos'] and again with ['wide'].
-    Markers: [data-mh-hero], [data-mh-promos], [data-mh-wide-banner], each card [data-mh-slide="1..6"].
+      $home   array from MarketHubHome::company() / ::reseller() (required).
+      $parts  list (required): which of 'hero', 'promos', 'wide', 'brands' to draw here.
+    Markers: [data-mh-hero], [data-mh-hero-slider], [data-mh-promos], [data-mh-wide-banner], [data-mh-brands],
+             each card [data-mh-slide="1..9"].
 --}}
 @php
-    $heroParts = collect($parts ?? ['hero', 'promos', 'wide']);
-    $heroSlides = collect($slides ?? [])->values();
-    $heroProductIds = $heroSlides->map(fn ($slide) => data_get($slide, 'product_id'))->filter()->unique();
-    $heroProductSlugs = $heroProductIds->isNotEmpty()
-        ? \App\Models\Product::withoutGlobalScopes()->where('company_id', $company->getKey())->whereIn('id', $heroProductIds)->pluck('slug', 'id')
-        : collect();
-    $heroPreviewSlug = $previewSlug ?? null;
-    $heroSlide = function ($slide) use ($company, $heroProductSlugs, $heroPreviewSlug): array {
-        $image = data_get($slide, 'image_url') ?: (filled(data_get($slide, 'image')) ? \App\Support\CompanyMedia::publicUrl(data_get($slide, 'image'), $company) : null);
-        $mobile = data_get($slide, 'image_mobile_url') ?: (filled(data_get($slide, 'image_mobile')) ? \App\Support\CompanyMedia::publicUrl(data_get($slide, 'image_mobile'), $company) : null);
-        $productSlug = $heroProductSlugs->get(data_get($slide, 'product_id'));
-        $link = filled(data_get($slide, 'cta_url'))
-            ? data_get($slide, 'cta_url')
-            : ($productSlug ? \App\Support\StorefrontUrl::route('products.show', [$productSlug], $heroPreviewSlug) : null);
-        $text = fn (string $key): ?string => filled(data_get($slide, $key)) ? trim((string) data_get($slide, $key)) : null;
-
-        return [
-            'image' => $image ?: null,
-            'mobile' => $mobile ?: null,
-            'link' => $link,
-            'eyebrow' => $text('eyebrow'),
-            'heading' => $text('heading'),
-            'subheading' => $text('subheading'),
-            'cta' => $text('cta_label'),
-            'fit' => (bool) data_get($slide, 'fit_to_frame'),
-        ];
-    };
-    $heroCards = $heroSlides->take(6)->map($heroSlide)
-        ->filter(fn (array $card): bool => $card['image'] || $card['heading'] || $card['subheading'])
-        ->values();
-    // Positions follow the slide order; a slide with neither picture nor text is skipped before counting.
-    $heroTop = $heroCards->slice(0, 2)->values();
-    $heroPromos = $heroCards->slice(2, 3)->values();
-    $heroWide = $heroCards->get(5);
+    $heroParts = collect($parts ?? []);
+    $heroMain = collect($home['hero'] ?? [])->values();
+    $heroSide = $home['side'] ?? null;
+    $heroPromos = collect($home['promos'] ?? [])->values();
+    $heroWide = $home['wide'] ?? null;
+    $heroBrands = collect($home['brands'] ?? [])->values();
 @endphp
 
-@if ($heroParts->contains('hero') && $heroTop->isNotEmpty())
-    <section class="mh-section mt-4 lg:mt-6" aria-label="{{ __('Featured promotions') }}" data-mh-hero>
+@if ($heroParts->contains('hero') && ($heroMain->isNotEmpty() || $heroSide))
+    <section class="mh-section mh-hero-section" aria-label="{{ __('Featured promotions') }}" data-mh-hero>
         <div class="mh-container">
-            <div class="mh-hero" data-count="{{ $heroTop->count() }}">
-                @foreach ($heroTop as $heroIndex => $heroCard)
+            <div class="mh-hero" data-count="{{ ($heroMain->isNotEmpty() ? 1 : 0) + ($heroSide ? 1 : 0) }}">
+                @if ($heroMain->isNotEmpty())
+                    <div
+                        class="mh-hero-slider"
+                        data-mh-hero-slider
+                        x-data="{
+                            active: 0,
+                            count: {{ $heroMain->count() }},
+                            timer: null,
+                            go(index) { this.active = (index + this.count) % this.count; },
+                            start() {
+                                if (this.count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+                                this.timer = setInterval(() => this.go(this.active + 1), 6000);
+                            },
+                            stop() { clearInterval(this.timer); },
+                        }"
+                        x-init="start()"
+                        @mouseenter="stop()"
+                        @mouseleave="start()"
+                        @focusin="stop()"
+                    >
+                        @foreach ($heroMain as $heroIndex => $heroCard)
+                            <div class="mh-hero-slide" data-mh-hero-slide="{{ $heroIndex }}" @if ($heroIndex > 0) x-cloak hidden @endif x-show="active === {{ $heroIndex }}" :hidden="active !== {{ $heroIndex }}">
+                                @include('storefront.themes.market-hub.partials.hero-card', [
+                                    'mhCard' => $heroCard,
+                                    'mhVariant' => 'main',
+                                    'mhPosition' => $heroIndex === 0 ? 1 : 9 + $heroIndex,
+                                    'mhEager' => $heroIndex === 0,
+                                ])
+                            </div>
+                        @endforeach
+                        @if ($heroMain->count() > 1)
+                            <div class="mh-dots mh-hero-dots">
+                                <button type="button" class="mh-dots-arrow" @click="go(active - 1)" aria-label="{{ __('Previous slide') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg></button>
+                                @foreach ($heroMain as $heroIndex => $heroCard)
+                                    <button type="button" class="mh-dot" :class="{ 'is-active': active === {{ $heroIndex }} }" @click="go({{ $heroIndex }})" aria-label="{{ __('Slide :number', ['number' => $heroIndex + 1]) }}" :aria-current="active === {{ $heroIndex }} ? 'true' : 'false'"></button>
+                                @endforeach
+                                <button type="button" class="mh-dots-arrow" @click="go(active + 1)" aria-label="{{ __('Next slide') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg></button>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+                @if ($heroSide)
                     @include('storefront.themes.market-hub.partials.hero-card', [
-                        'mhCard' => $heroCard,
-                        'mhVariant' => $heroIndex === 0 ? 'main' : 'side',
-                        'mhPosition' => $heroIndex + 1,
+                        'mhCard' => $heroSide,
+                        'mhVariant' => 'side',
+                        'mhPosition' => 2,
                         'mhEager' => true,
                     ])
-                @endforeach
+                @endif
             </div>
         </div>
     </section>
 @endif
 
 @if ($heroParts->contains('promos') && $heroPromos->isNotEmpty())
-    <section class="mh-section" aria-label="{{ __('Promotions') }}" data-mh-promos>
+    <section class="mh-section mh-promos-section" aria-label="{{ __('Promotions') }}" data-mh-promos>
         <div class="mh-container">
             <div class="mh-promo-row" data-count="{{ $heroPromos->count() }}">
-                @foreach ($heroPromos as $promoIndex => $heroCard)
+                @foreach ($heroPromos as $heroCard)
                     @include('storefront.themes.market-hub.partials.hero-card', [
                         'mhCard' => $heroCard,
                         'mhVariant' => 'promo',
-                        'mhPosition' => $promoIndex + 3,
+                        'mhPosition' => $heroCard['position'],
                         'mhEager' => false,
                     ])
                 @endforeach
@@ -100,6 +107,54 @@
                 'mhPosition' => 6,
                 'mhEager' => false,
             ])
+        </div>
+    </section>
+@endif
+
+@if ($heroParts->contains('brands') && $heroBrands->isNotEmpty())
+    <section
+        class="mh-section"
+        aria-labelledby="mh-brands-title"
+        data-mh-brands
+        x-data="{
+            atStart: true,
+            atEnd: false,
+            update() {
+                const track = this.$refs.track;
+                this.atStart = track.scrollLeft <= 4;
+                this.atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+            },
+            go(direction) {
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                this.$refs.track.scrollBy({ left: direction * this.$refs.track.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
+            },
+        }"
+        x-init="$nextTick(() => update())"
+        @resize.window.debounce.150ms="update()"
+    >
+        <div class="mh-container">
+            <div class="mh-panel mh-brands-panel">
+                @include('storefront.themes.market-hub.partials.section-heading', [
+                    'title' => __('Popular brands'),
+                    'url' => $home['allUrl'],
+                    'urlLabel' => null,
+                    'id' => 'mh-brands-title',
+                    'tag' => 'h2',
+                    'aside' => null,
+                ])
+                <div class="mh-brands-track mh-scroll-x" x-ref="track" @scroll.debounce.60ms="update()" data-count="{{ $heroBrands->count() }}">
+                    @foreach ($heroBrands as $heroCard)
+                        @include('storefront.themes.market-hub.partials.hero-card', [
+                            'mhCard' => $heroCard,
+                            'mhVariant' => 'brand',
+                            'mhPosition' => $heroCard['position'],
+                            'mhEager' => false,
+                        ])
+                    @endforeach
+                </div>
+                <button type="button" class="mh-side-tab is-prev" @click="go(-1)" x-show="! atStart" x-cloak aria-label="{{ __('Previous') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg></button>
+                <button type="button" class="mh-side-tab is-next" @click="go(1)" x-show="! atEnd" x-cloak aria-label="{{ __('Next') }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg></button>
+            </div>
         </div>
     </section>
 @endif

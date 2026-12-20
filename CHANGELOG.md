@@ -1,5 +1,31 @@
 ## [Unreleased]
 
+### Added
+
+- **The Market Hub storefront now follows the owner's Figma design ("Home 3") section by section, on the company's Blade site and on every reseller store** (owner decision 2026-12-20: "only the content changes; theme and layout exactly as the design"). The home page is now: popular categories → full-picture hero slider with dots, side card and three promo cards → deals of the day with countdown → trending search → wide banner → best sellers → popular brands → suggested tabs → featured product band → new arrivals → blog and customer stories, with the subscribe band above the footer. Every banner picture fills its card with the heading on top, like the design; slides 3 and 7 use dark text.
+- **Wishlist and Recently viewed** (design items 1 and 5). A heart on every product card saves the product; the header shows the wishlist count and a **Wishlist** page; the menu's **Recently viewed** list shows the last products opened. Both lists are kept in the visitor's own browser (per store), so guests have them and nothing is stored about the visitor.
+- **"Sold: 24 / 80" bar on the deals cards** (item 3): units on confirmed, processing and completed orders less returns, out of sold + the stock now.
+- **Trending search** (item 6): words visitors search on the site and in reseller stores are counted; the home page shows the most searched as chips. New dashboard page **Site → Trending searches** lists them, and any word can be switched to Hidden.
+- **Popular brands cards** (item 7): banner slides 7–9 (Storefront Settings → slides) are the three brand cards; slides 10 and later are more pictures in the hero slider.
+- **70% / 50% / 30% off tabs** (item 8) in the suggested section, filled with the products that have at least that discount.
+- **Eng / Bangla language switch** (item 9) in the header and the footer of the Blade storefront and every reseller store; the choice is remembered for a year.
+- **Subscribe band and blog articles** on the company site: the band's e-mail box adds the address to the blog subscribers; the home page's blog panel opens the article at `/blog/{slug}`.
+- **Reseller stores show the company's banners, and a reseller can replace any of the nine with their own** (item 11): Portal → My Store → **Store banners** (picture, heading, short line, button text per place). An empty place keeps the company's banner. The store's front page is the same home layout as the company's, filled with the store's own products.
+- **Storefront Settings (Market Hub): "Market Hub header and footer"** with the announcement bar's label pill, link text and link address, and the subscribe band heading (`*bold*` and `[coloured]` words).
+
+### Changed
+
+- The reseller store front page no longer has its own "Best picks" / all-products layout; it uses the shared Market Hub home sections. Its category, search and filtered pages are the catalog, as before.
+- The bar of the shop's own language never reads the reseller portal's language cookie; the shop has its own (`storefront_locale`).
+
+### Technical Notes
+
+- New `App\Support\MarketHubHome` (one data builder for the company home and every reseller store), `App\Support\StorefrontSoldCounts`, `App\Http\Middleware\SetStorefrontLocale` (storefront route groups only), controllers `Storefront\WishlistController` (`/wishlist`, `/product-cards?ids=…[&view=compact]`, at most 40 ids, only what the store sells), `Storefront\SubscribeController` (`POST /subscribe`, throttled, 404 in reseller stores) and `Storefront\BlogController` (`/blog/{slug}`, published posts, company site only). `StorefrontBlogSubscriber::subscribe()` is shared with the API.
+- New table `storefront_search_terms` (model `StorefrontSearchTerm`, `BelongsToCompany`, in `MultiCompanyIsolationTest`), column `customers.reseller_banners` (JSON, positions 1–9), and `storefront_settings.marketplace_utility_bar_label` / `_link_label` (translatable) / `_link_url`.
+- Theme views: `partials/home/sections`, `stories`, `store-memory-script`, `product-cards`, `product-list-compact`, `wishlist/show`, `blog/show`; `partials/catalog/store-home.blade.php` removed. Inter now loads weight 300 for the thin hero headings; heading weights are set in unlayered CSS at the end of `storefront-market-hub.css` (the global `app.css` heading rule is unlayered).
+- Not included (owner decision): the "0% installment" label (item 2) and a currency switch (item 4).
+- 55 new bilingual keys; new `MarketHubFeaturesTest` (10 tests) and `MyStoreBannersTest` (2 tests); `MarketHubHomeTest`, `MarketHubCatalogTest` and `ResellerLandingPageTest` updated for the new layout.
+
 ## [2.178.0] - 2026-12-19
 
 **Release type:** Minor Feature Update

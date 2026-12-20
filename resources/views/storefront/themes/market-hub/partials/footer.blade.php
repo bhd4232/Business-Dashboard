@@ -39,14 +39,16 @@
         $mhFooterLogo = ($mhBrandBlock['data']['show_logo'] ?? false) ? $logoUrl : null;
         $mhFooterLogoDark = ($mhBrandBlock['data']['show_logo'] ?? false) ? $logoDarkUrl : null;
 
-        $mhCtaHeading = trim((string) $setting->marketplace_campaign_heading);
+        // The subscribe band (owner decisions 2026-12-20): the admin's heading, *bold* and [coloured] words marked by
+        // the admin (Storefront Settings → Market Hub header and footer), and an e-mail box that joins the company's
+        // subscriber list. The staff preview has no subscribe route, so its box cannot be sent.
+        $mhCtaHeading = trim((string) $setting->translated('marketplace_campaign_heading'));
         $mhCta = $mhCtaHeading !== '' ? [
             'heading' => $mhCtaHeading,
-            'text' => trim((string) $setting->marketplace_campaign_subheading) ?: null,
-            'label' => trim((string) $setting->marketplace_campaign_cta_label) ?: __('Shop now'),
-            'url' => $productsUrl,
-            'reseller' => ($setting->reseller_program_enabled ?? true) ? $resellerUrl : null,
+            'html' => preg_replace(['/\*(.+?)\*/u', '/\[(.+?)\]/u'], ['<strong>$1</strong>', '<span class="mh-cta-mark">$1</span>'], e($mhCtaHeading)),
+            'action' => isset($previewSlug) ? null : route('storefront.subscribe'),
         ] : null;
+        $mhCtaPlain = $mhCta ? trim(str_replace(['*', '[', ']'], '', $mhCtaHeading)) : null;
 
         // Bottom bar: the Footer Builder's own copyright and legal links (same rules as footer-blocks/bottom_bar).
         $mhBottomData = $mhBottomBlock['data'] ?? [];
@@ -67,30 +69,41 @@
     @if ($mhIsReseller) data-reseller-footer="{{ $mhResellerSetUp ? 'own' : 'default' }}" @endif
 >
     @if ($mhCta)
-        <section class="mh-cta" data-mh-cta aria-label="{{ $mhCta['heading'] }}">
+        <section class="mh-cta" data-mh-cta aria-label="{{ $mhIsReseller ? $mhCta['heading'] : $mhCtaPlain }}">
+            <svg class="mh-cta-plane" aria-hidden="true" viewBox="0 0 320 150" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 92c60-6 110-30 150-62 22-18 30-34 18-28-20 10-16 42 10 54 40 18 92 2 126-18"/><path d="m262 64 50-14-38 40-6-18-26 4 20-12Z" stroke-linejoin="round"/></svg>
             <div class="mh-container mh-cta-inner">
                 <div class="min-w-0">
-                    <h2 class="mh-cta-title">{{ $mhCta['heading'] }}</h2>
-                    @if ($mhCta['text'] ?? null)
-                        <p class="mh-cta-text">{{ $mhCta['text'] }}</p>
+                    @if ($mhIsReseller)
+                        <h2 class="mh-cta-title"><strong>{{ $mhCta['heading'] }}</strong></h2>
+                        @if ($mhCta['text'] ?? null)
+                            <p class="mh-cta-text">{{ $mhCta['text'] }}</p>
+                        @endif
+                    @else
+                        <h2 class="mh-cta-title">{!! $mhCta['html'] !!}</h2>
                     @endif
                 </div>
-                <div class="mh-cta-actions">
-                    @if ($mhIsReseller)
+                @if ($mhIsReseller)
+                    <div class="mh-cta-actions">
                         @if ($mhCta['whatsapp'])
                             <a class="mh-btn mh-btn-white" href="{{ $mhCta['whatsapp'] }}" target="_blank" rel="noopener noreferrer">{{ __('Chat on WhatsApp') }}</a>
                         @endif
                         @if ($mhCta['phone'])
                             <a class="mh-btn mh-btn-dark" href="{{ $mhCta['phone'] }}">{{ __('Call us') }}</a>
                         @endif
-                    @else
-                        <a class="mh-btn mh-btn-white" href="{{ $mhCta['url'] }}">{{ $mhCta['label'] }}</a>
-                        @if ($mhCta['reseller'])
-                            <a class="mh-btn mh-btn-dark" href="{{ $mhCta['reseller'] }}">{{ __('Become a reseller') }}</a>
-                        @endif
-                    @endif
-                </div>
+                    </div>
+                @else
+                    <form class="mh-subscribe" method="POST" @if ($mhCta['action']) action="{{ $mhCta['action'] }}" @endif data-mh-subscribe>
+                        @csrf
+                        <svg class="mh-subscribe-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.93 5.5a3 3 0 0 1-3.14 0L1.5 8.67Z"/><path d="M22.5 6.91V6.75a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3v.16l9.72 5.98a1.5 1.5 0 0 0 1.56 0l9.72-5.98Z"/></svg>
+                        <label class="sr-only" for="mh-subscribe-email">{{ __('Email address') }}</label>
+                        <input id="mh-subscribe-email" class="mh-subscribe-input" type="email" name="email" required maxlength="190" autocomplete="email" placeholder="{{ __('Enter your email address') }}" value="{{ old('email') }}">
+                        <button class="mh-subscribe-btn" type="submit" @disabled(! $mhCta['action'])>{{ __('Subscribe') }}</button>
+                    </form>
+                @endif
             </div>
+            @if ($errors->subscribe->has('email'))
+                <p class="mh-container mt-3 text-sm font-medium text-white" role="alert">{{ $errors->subscribe->first('email') }}</p>
+            @endif
         </section>
     @endif
 
@@ -208,13 +221,11 @@
                         @endforeach
                     </nav>
                 @endif
-                @if ($mhLocales !== [])
-                    <div class="mh-lang" role="group" aria-label="{{ __('Language') }}">
-                        @foreach ($mhLocales as $locale => $localeLabel)
-                            <a href="{{ $mhLocaleUrl($locale) }}" hreflang="{{ $locale }}" lang="{{ $locale }}" @if (app()->getLocale() === $locale) aria-current="true" @endif>{{ $localeLabel }}</a>
-                        @endforeach
-                    </div>
-                @endif
+                <div class="mh-lang" role="group" aria-label="{{ __('Language') }}">
+                    @foreach ($mhLocales as $locale => $localeLabel)
+                        <a href="{{ $mhLocaleUrl($locale) }}" hreflang="{{ $locale }}" lang="{{ $locale }}" @if (app()->getLocale() === $locale) aria-current="true" @endif>{!! $mhFlags[$locale] !!} {{ $localeLabel }}</a>
+                    @endforeach
+                </div>
             </div>
         </div>
     </div>

@@ -46,3 +46,15 @@ Tick a box in the same commit that finishes the step. A resumed session starts a
 - The reference design's colours are the global default colours.
 - A store may change its colour from the dashboard (company: Storefront Settings; reseller: My Store), or let the colour follow its uploaded logo (automatic detection).
 - The work stays in Blade. Moving to Next.js was discussed and not chosen.
+
+## Phase 4: second pass, exact to the Figma (owner request 2026-12-20; DESIGN.md §0)
+Branch: `claude/trusting-wozniak-swri0u`.
+- [x] D1 Record the owner decisions (DESIGN.md §0)
+- [x] D2 Layout chrome exact: announcement bar, header (logo + tagline, search, hotline, wishlist heart + count, cart badge), nav row (menu, Sell link, order tracking, recently viewed, language), subscribe band, trust row, footer columns, bottom bar (payments, language)
+- [x] D3 Storefront language switch (middleware + cookie)
+- [x] D4 Home sections exact (categories, hero with dots, full-bleed promo row, deals + sold bar, trending search, wide banner, best seller with dots, popular brands, suggest today + % OFF tabs, featured band, just landing, blog + testimonial)
+- [x] D5 Product card exact (heart, badges, no installment pill)
+- [x] D6 Wishlist + recently viewed (browser lists, product-cards endpoint, wishlist page)
+- [x] D7 Trending searches (search log, admin hide)
+- [x] D8 Reseller store front page = company home layout; reseller banner override in My Store
+- [x] D9 Tests, screenshots against the reference (1920 px and phone), docs, commit

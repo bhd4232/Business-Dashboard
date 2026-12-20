@@ -1,21 +1,21 @@
 {{--
-    Market Hub home: "Popular searches" (DESIGN.md §3 item 8): grey pill chips, one per category, each opening the
-    store-scoped category page. Nothing is drawn without categories.
-    Variables: $categories (Collection of App\Models\Category), $previewSlug (?string).
+    Market Hub home: "Trending search" (DESIGN.md §0 decision 6): grey pill chips. The words are what visitors searched
+    most on this site (App\Models\StorefrontSearchTerm, admin can hide a word under Site → Website content → Trending
+    searches); until there are searches the chips are the categories. Nothing is drawn without either.
+    Variables: $items (list of ['label' => string, 'url' => string]).
     Marker: [data-mh-popular-searches].
 --}}
 @php
-    $searchCategories = collect($categories ?? [])->values();
+    $searchItems = collect($items ?? [])->values();
 @endphp
-
-@if ($searchCategories->isNotEmpty())
+@if ($searchItems->isNotEmpty())
     <section class="mh-section" aria-labelledby="mh-popular-searches-title" data-mh-popular-searches>
         <div class="mh-container">
-            <h2 class="mh-section-title mb-5 lg:mb-10" id="mh-popular-searches-title">{{ __('Popular searches') }}</h2>
+            <h2 class="mh-section-title mb-5 lg:mb-10" id="mh-popular-searches-title">{{ __('Trending search') }}</h2>
             <ul class="mh-home-chips">
-                @foreach ($searchCategories as $searchCategory)
+                @foreach ($searchItems as $searchItem)
                     <li>
-                        <a class="mh-chip mh-chip-soft" href="{{ \App\Support\StorefrontUrl::route('categories.show', [$searchCategory->slug], $previewSlug ?? null) }}">{{ $searchCategory->name }}</a>
+                        <a class="mh-chip mh-chip-soft" href="{{ $searchItem['url'] }}">{{ $searchItem['label'] }}</a>
                     </li>
                 @endforeach
             </ul>

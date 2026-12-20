@@ -92,25 +92,29 @@ class MarketHubCatalogTest extends TestCase
         $kettle = $this->product($company, 'Store Kettle', ['category_id' => $category->getKey()]);
         ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $kettle->getKey(), 'is_active' => true]);
 
-        // No discounted product yet: the home page has no deals panel.
+        // No discounted product yet: the home page has no deals panel. The store's front page is the same home
+        // layout as the company's (owner decision 2026-12-20), filled with the store's own products.
         $this->get('http://hub-store.example.test/store/hub-store')
             ->assertOk()
             ->assertViewIs('storefront.themes.market-hub.products.index')
             ->assertSee('data-mh-store-home', false)
+            ->assertSee('data-mh-home', false)
             ->assertDontSee('data-mh-catalog', false)
-            ->assertSee('data-mh-store-hero', false)
-            ->assertSee('id="mh-store-title">Nila Home Store</h1>', false)
-            ->assertSee('Welcome to our little shop')
-            ->assertSee('href="#mh-all-products"', false)
+            ->assertSee('<h1 class="sr-only">Nila Home Store</h1>', false)
+            // The older welcome line shows under the store's name in the large hero card.
+            ->assertSee('data-mh-hero', false)
+            ->assertSeeInOrder(['data-mh-hero', 'Nila Home Store', 'Welcome to our little shop'], false)
             ->assertSee('data-mh-categories', false)
             ->assertSee('Store Kitchen')
             // Only the categories the store carries.
             ->assertDontSee('Company Only Category')
-            ->assertDontSee('data-mh-store-deals', false)
-            ->assertSee('id="mh-all-products"', false)
-            ->assertSee('<select id="sort" name="sort"', false)
+            ->assertDontSee('data-mh-deals', false)
+            ->assertSee('data-mh-rail="new-arrivals"', false)
             ->assertSee('Store Kettle')
-            ->assertSee('/store/hub-store/product/'.$kettle->slug, false);
+            ->assertSee('/store/hub-store/product/'.$kettle->slug, false)
+            // No company blog or customer stories inside a reseller store.
+            ->assertDontSee('data-mh-blog', false)
+            ->assertDontSee('data-mh-testimonials', false);
 
         // A product sold below its regular price shows the deals panel.
         $blender = $this->product($company, 'Store Blender', ['category_id' => $category->getKey(), 'price' => 2000, 'sale_price' => 1500]);
@@ -118,8 +122,7 @@ class MarketHubCatalogTest extends TestCase
 
         $home = $this->get('http://hub-store.example.test/store/hub-store')
             ->assertOk()
-            ->assertSee('data-mh-store-deals', false)
-            ->assertSee('id="mh-deals-title"', false)
+            ->assertSee('data-mh-deals', false)
             ->assertSee('Store Blender');
         $this->assertStringContainsString('/store/hub-store/cart/items/'.$blender->slug, $home->getContent());
 

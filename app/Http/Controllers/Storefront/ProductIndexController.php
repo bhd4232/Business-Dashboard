@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ResellerProduct;
+use App\Models\StorefrontSearchTerm;
 use App\Support\CompanyMedia;
 use App\Support\StorefrontListingCache;
 use App\Support\StorefrontListingFilters;
@@ -113,6 +114,12 @@ class ProductIndexController extends Controller
             : null;
 
         $this->describe($request, $company, $category, $search, $sort, $filters);
+
+        // Trending searches (owner decision 2026-12-20): count a visitor's search once, on its first page. Staff
+        // previews are not counted.
+        if ($search !== '' && $request->integer('page', 1) === 1 && ! $request->routeIs('storefront.preview.*')) {
+            StorefrontSearchTerm::record((int) $company->getKey(), $search);
+        }
 
         return StorefrontThemeRegistry::page('products.index', [
             'company' => $company,

@@ -7,7 +7,6 @@ use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogPost;
 use App\Models\StorefrontBlogSubscriber;
 use App\Services\CompanyContext;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -151,30 +150,7 @@ class StorefrontBlogEngagementController extends Controller
             'locale' => ['nullable', 'in:en,bn'],
         ]);
 
-        $email = mb_strtolower(trim($data['email']));
-        $locale = $data['locale'] ?? 'en';
-
-        $existing = StorefrontBlogSubscriber::query()->withTrashed()->where('email', $email)->first();
-
-        if ($existing && ! $existing->trashed()) {
-            return $this->subscribed(true);
-        }
-
-        if ($existing) {
-            // Staff removed the address earlier; the visitor asks again, so it is back.
-            $existing->restore();
-            $existing->update(['locale' => $locale]);
-
-            return $this->subscribed(false);
-        }
-
-        try {
-            StorefrontBlogSubscriber::query()->create(['email' => $email, 'locale' => $locale]);
-        } catch (UniqueConstraintViolationException) {
-            return $this->subscribed(true);
-        }
-
-        return $this->subscribed(false);
+        return $this->subscribed(StorefrontBlogSubscriber::subscribe($data['email'], $data['locale'] ?? 'en'));
     }
 
     protected function subscribed(bool $already): JsonResponse

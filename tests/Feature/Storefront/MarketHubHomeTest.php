@@ -99,8 +99,9 @@ class MarketHubHomeTest extends TestCase
             // Suggested today: one pill tab per carousel between the second and the last.
             ->assertSee('Suggested today')
             ->assertSeeInOrder(['data-mh-tab-grid="suggested"', 'Lamp Picks', 'Fan Picks'], false)
-            // Featured band: the last carousel, its first product large, the rest in the slider.
-            ->assertSeeInOrder(['data-mh-featured-band', 'Featured Hero Speaker', 'Speaker Showcase', 'Featured Side Speaker'], false)
+            // Featured band: the last carousel, its first product large (first half of the name bold, as in the
+            // design), the rest in the slider.
+            ->assertSeeInOrder(['data-mh-featured-band', '<strong>Featured Hero</strong> <span>Speaker</span>', 'Speaker Showcase', 'Featured Side Speaker'], false)
             ->assertSee('data-product-id="'.$hero->getKey().'"', false)
             // Popular searches link to the category pages.
             ->assertSee('/category/audio-gear', false)
@@ -166,7 +167,10 @@ class MarketHubHomeTest extends TestCase
             ->assertSee('data-mh-rail="new-arrivals"', false)
             ->assertSeeInOrder(['data-mh-deals', 'Plain Discounted', 'data-mh-rail="new-arrivals"', 'Plain Full Price'], false)
             ->assertDontSee('data-mh-rail="best-sellers"', false)
-            ->assertDontSee('data-mh-tab-grid', false)
+            // No carousel tabs, but the 30% off product fills the "30% OFF" tab (design item 8).
+            ->assertSee('data-mh-tab-grid="suggested"', false)
+            ->assertSee('30% off')
+            ->assertDontSee('50% off')
             ->assertDontSee('data-mh-featured-band', false)
             ->assertDontSee('data-mh-hero', false)
             ->assertDontSee('data-mh-wide-banner', false);

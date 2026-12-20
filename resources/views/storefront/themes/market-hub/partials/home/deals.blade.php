@@ -1,7 +1,7 @@
 {{--
     Market Hub home: the deals panel (DESIGN.md §3 item 7). A soft rounded panel with the title, a red countdown pill
-    (only with a real end time), a product grid whose first card is large and spans two rows (when there are five or
-    more products), and a white "See all products (N)" pill that opens the catalog.
+    (only with a real end time), a product grid whose second card is large and spans two rows in the second column
+    (when there are five or more products; as in the design), and a white "See all products (N)" pill that opens the catalog.
     Variables:
       $title         string, the panel title (admin carousel title or a translated label).
       $products      Collection of App\Models\Product; nothing is drawn when it is empty.
@@ -78,13 +78,13 @@
 
                 <ul class="mh-home-deals-grid {{ $dealHasFeatured ? 'has-featured' : '' }}" data-count="{{ $dealProducts->count() }}">
                     @foreach ($dealProducts as $dealIndex => $dealProduct)
-                        <li class="min-w-0 {{ $dealHasFeatured && $dealIndex === 0 ? 'mh-home-deals-featured' : '' }}">
+                        <li class="min-w-0 {{ $dealHasFeatured && $dealIndex === 1 ? 'mh-home-deals-featured' : '' }}">
                             @include('storefront.themes.market-hub.partials.product-card', [
                                 'product' => $dealProduct,
                                 'company' => $company,
                                 'previewSlug' => $previewSlug ?? null,
                                 'badges' => [],
-                                'featured' => $dealHasFeatured && $dealIndex === 0,
+                                'featured' => $dealHasFeatured && $dealIndex === 1,
                                 'showCategory' => false,
                                 'imageLoading' => 'lazy',
                             ])

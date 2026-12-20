@@ -101,6 +101,7 @@ class MyStore extends Page
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
             'reseller_banner_image' => $reseller->reseller_banner_image,
             'reseller_welcome_text' => $reseller->reseller_welcome_text,
+            'reseller_banners' => $this->bannerState($reseller),
             ...$this->storeColourState($reseller),
             'reseller_about' => $reseller->reseller_about,
             'reseller_whatsapp' => $reseller->reseller_whatsapp,
@@ -247,6 +248,12 @@ class MyStore extends Page
                         ...$this->storeColourFields(),
                     ]),
 
+                Section::make(__('Store banners'))
+                    ->infoTip(__('Your store shows the company\'s banners. To show your own in a place, add a picture (and, if you like, a heading, a short line and a button text) there. Leave a place empty to keep the company\'s banner. Every banner opens your product list.'))
+                    ->collapsed()
+                    ->visible(fn (): bool => $this->company()?->storefrontSetting?->storefrontTheme() === \App\Support\StorefrontThemeRegistry::MARKET_HUB)
+                    ->schema($this->bannerFields()),
+
                 Section::make(__('Footer'))
                     ->infoTip(__('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.'))
                     ->schema([
@@ -343,6 +350,8 @@ class MyStore extends Page
             'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
+            // The banner places show only on Market Hub; under another theme the saved banners are kept as they are.
+            'reseller_banners' => array_key_exists('reseller_banners', $data) ? $this->bannersToSave($data['reseller_banners']) : $reseller->reseller_banners,
             ...$colour,
             'reseller_about' => $this->clean($data['reseller_about'] ?? null),
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
@@ -675,6 +684,80 @@ class MyStore extends Page
             ->imageEditor()
             ->downloadable()
             ->openable();
+    }
+
+    /**
+     * "Store banners" (owner decision 2026-12-20, item 11): one block per banner position of the Market Hub home.
+     *
+     * @return array<int, Section>
+     */
+    protected function bannerFields(): array
+    {
+        $fields = [];
+
+        foreach (Customer::RESELLER_BANNER_SLOTS as $position => $name) {
+            $fields[] = Section::make(__($name))
+                ->collapsed()
+                ->compact()
+                ->schema([
+                    $this->logoUpload('reseller_banners.'.$position.'.image')
+                        ->label(__('Picture'))
+                        ->maxSize(2048)
+                        ->infoTip(__('Fills the whole banner, like the company\'s. A wide picture works best (at least 1600 x 850).')),
+                    TextInput::make('reseller_banners.'.$position.'.heading')
+                        ->label(__('Heading'))
+                        ->maxLength(80),
+                    TextInput::make('reseller_banners.'.$position.'.text')
+                        ->label(__('Short line'))
+                        ->maxLength(160),
+                    TextInput::make('reseller_banners.'.$position.'.cta')
+                        ->label(__('Button text'))
+                        ->maxLength(30)
+                        ->placeholder(__('Shop now')),
+                ]);
+        }
+
+        return $fields;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    protected function bannerState(Customer $reseller): array
+    {
+        $state = [];
+
+        foreach (array_keys(Customer::RESELLER_BANNER_SLOTS) as $position) {
+            $saved = (array) data_get($reseller->reseller_banners, (string) $position, []);
+            $state[$position] = [
+                'image' => $saved['image'] ?? null,
+                'heading' => $saved['heading'] ?? null,
+                'text' => $saved['text'] ?? null,
+                'cta' => $saved['cta'] ?? null,
+            ];
+        }
+
+        return $state;
+    }
+
+    /** @return array<string, array<string, string>>|null only the positions with something in them */
+    protected function bannersToSave(mixed $state): ?array
+    {
+        $saved = [];
+
+        foreach (array_keys(Customer::RESELLER_BANNER_SLOTS) as $position) {
+            $slot = (array) (is_array($state) ? ($state[$position] ?? $state[(string) $position] ?? []) : []);
+            $clean = array_filter([
+                'image' => $this->uploadedPath($slot['image'] ?? null),
+                'heading' => $this->clean($slot['heading'] ?? null),
+                'text' => $this->clean($slot['text'] ?? null),
+                'cta' => $this->clean($slot['cta'] ?? null),
+            ], fn ($value): bool => $value !== null);
+
+            if ($clean !== []) {
+                $saved[(string) $position] = $clean;
+            }
+        }
+
+        return $saved === [] ? null : $saved;
     }
 
     protected function clean(mixed $value): ?string

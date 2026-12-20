@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\ResellerSettings;
 use App\Http\Middleware\SetResellerPortalLocale;
+use App\Http\Middleware\SetStorefrontLocale;
 use App\Models\Company;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
@@ -286,9 +287,17 @@ class ResellerLandingPageTest extends TestCase
 
     public function test_the_language_choice_never_reaches_the_shop(): void
     {
-        $this->withCookie(SetResellerPortalLocale::COOKIE, 'bn')->get('https://landing-co.example.test/?lang=bn')
+        // The portal's language cookie is the portal's own: the shop ignores it and never writes it.
+        $this->withCookie(SetResellerPortalLocale::COOKIE, 'bn')->get('https://landing-co.example.test/')
             ->assertOk()
             ->assertSee('<html lang="en"', false)
+            ->assertCookieMissing(SetResellerPortalLocale::COOKIE);
+
+        // The shop has its own Eng / Bangla switch (owner decision 2026-12-20) with its own cookie.
+        $this->get('https://landing-co.example.test/?lang=bn')
+            ->assertOk()
+            ->assertSee('<html lang="bn"', false)
+            ->assertCookie(SetStorefrontLocale::COOKIE, 'bn')
             ->assertCookieMissing(SetResellerPortalLocale::COOKIE);
     }
 

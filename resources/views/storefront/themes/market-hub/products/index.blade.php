@@ -2,8 +2,9 @@
     Market Hub product list (docs/storefront-redesign PLAN.md P2). Two layouts from the same controller data
     (ProductIndexController / PreviewController: $company, $setting, $category, $categories, $products, $sort,
     $search, $filters, and for Market Hub $storeCategoryIds):
-      - a reseller store's front page (reseller present, no category, no search, no filter, page 1) is drawn as a
-        home page from the reseller's own data: partials/catalog/store-home;
+      - a reseller store's front page (reseller present, no category, no search, no filter, page 1) is the same home
+        page as the company's (owner decision 2026-12-20), from the reseller's products and the company's banners
+        with the reseller's own in their places: App\Support\MarketHubHome::reseller() + partials/home/sections;
       - everything else (company catalog, categories, search, later pages, reseller catalog pages) is the catalog:
         partials/catalog/listing.
     Same behaviour as storefront/products/index: listing-meta-events, the GET sort form (field "sort", hidden "q"),
@@ -38,10 +39,14 @@
 
 @section('content')
     @if ($isStoreHome)
-        @include('storefront.themes.market-hub.partials.catalog.store-home', [
-            'storeReseller' => $storeReseller,
-            'chipCategories' => $chipCategories,
-            'sortOptions' => $sortOptions,
+        @php
+            $home = \App\Support\MarketHubHome::reseller($company, $setting, $storeReseller, $previewSlug);
+        @endphp
+        <h1 class="sr-only">{{ $storeReseller->resellerStoreName() }}</h1>
+        @include('storefront.themes.market-hub.partials.home.sections', [
+            'home' => $home,
+            'company' => $company,
+            'previewSlug' => $previewSlug,
         ])
     @else
         @include('storefront.themes.market-hub.partials.catalog.listing', [

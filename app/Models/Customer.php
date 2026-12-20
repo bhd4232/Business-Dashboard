@@ -81,6 +81,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_logo',
         'reseller_logo_dark',
         'reseller_banner_image',
+        'reseller_banners',
         'reseller_welcome_text',
         'reseller_brand_color',
         'reseller_color_mode',
@@ -160,6 +161,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_subdomain_live_at' => 'datetime',
         'reseller_guide_seen_at' => 'datetime',
         'reseller_logo_palette' => 'array',
+        'reseller_banners' => 'array',
     ];
 
     protected static function booted(): void
@@ -372,6 +374,61 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function resellerBannerUrl(): ?string
     {
         return $this->logoUrl($this->reseller_banner_image);
+    }
+
+    /** The store banner positions a reseller may replace (owner decision 2026-12-20, item 11), with their names. */
+    public const RESELLER_BANNER_SLOTS = [
+        1 => 'Large banner',
+        2 => 'Side banner',
+        3 => 'Small banner 1',
+        4 => 'Small banner 2',
+        5 => 'Small banner 3',
+        6 => 'Wide banner',
+        7 => 'Brand card 1',
+        8 => 'Brand card 2',
+        9 => 'Brand card 3',
+    ];
+
+    /**
+     * The reseller's own store banners, by position (1-9), as the Market Hub hero partial reads them: image_url,
+     * heading, subheading, cta_label. A position the reseller left empty is missing, so the company's banner shows
+     * there. The older single "Banner" + "Welcome text" of My Store still fill position 1 when it has nothing newer.
+     *
+     * @return array<int, array{image_url: ?string, heading: ?string, subheading: ?string, cta_label: ?string}>
+     */
+    public function resellerBannerSlots(): array
+    {
+        $slots = [];
+
+        foreach (self::RESELLER_BANNER_SLOTS as $position => $name) {
+            $saved = (array) data_get($this->reseller_banners, (string) $position, []);
+            $text = fn (string $key): ?string => filled($saved[$key] ?? null) ? trim((string) $saved[$key]) : null;
+            $slot = [
+                'image_url' => $this->logoUrl($text('image')),
+                'heading' => $text('heading'),
+                'subheading' => $text('text'),
+                'cta_label' => $text('cta'),
+            ];
+
+            if ($slot['image_url'] || $slot['heading']) {
+                $slots[$position] = $slot;
+            }
+        }
+
+        // The older single banner and welcome line of My Store fill the large card when it has nothing newer. A
+        // welcome line without that picture goes under the store's own name, so it never sits under the company's
+        // heading (the company's picture stays behind it).
+        $welcome = filled($this->reseller_welcome_text) ? trim((string) $this->reseller_welcome_text) : null;
+        if (! isset($slots[1]) && ($this->resellerBannerUrl() || $welcome)) {
+            $slots[1] = [
+                'image_url' => $this->resellerBannerUrl(),
+                'heading' => $this->resellerBannerUrl() ? null : $this->resellerStoreName(),
+                'subheading' => $welcome,
+                'cta_label' => null,
+            ];
+        }
+
+        return $slots;
     }
 
     /** The mode the store colour is in, also for rows saved before modes existed. */

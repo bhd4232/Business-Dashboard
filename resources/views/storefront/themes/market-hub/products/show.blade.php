@@ -76,7 +76,7 @@
         </nav>
     </div>
 
-    <section class="mh-container mh-pdp" data-product-page data-mh-product-page>
+    <section class="mh-container mh-pdp" data-product-page data-mh-product-page data-mh-viewed="{{ $product->getKey() }}">
         {{-- Gallery --}}
         <div class="mh-pdp-gallery">
             @if ($galleryImages->isNotEmpty())

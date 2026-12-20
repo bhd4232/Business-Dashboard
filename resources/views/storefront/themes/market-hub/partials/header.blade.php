@@ -9,7 +9,13 @@
 @if ($mhAnnouncement)
     <div class="mh-announcement" data-mh-announcement>
         <div class="mh-container mh-announcement-inner">
+            @if ($mhAnnouncementLabel)
+                <span class="mh-announcement-label">{{ $mhAnnouncementLabel }}</span>
+            @endif
             <p class="min-w-0 truncate">{{ $mhAnnouncement }}</p>
+            @if ($mhAnnouncementLink)
+                <a class="mh-announcement-link" href="{{ $mhAnnouncementLink['url'] }}">{{ $mhAnnouncementLink['label'] }}</a>
+            @endif
         </div>
     </div>
 @endif
@@ -55,7 +61,7 @@
                     <select id="mh-search-category" class="mh-search-select" data-mh-search-category>
                         <option value="">{{ __('All categories') }}</option>
                         @foreach ($navCategories as $navCategory)
-                            <option value="{{ $categoryUrl($navCategory) }}" @selected(($category ?? null)?->getKey() === $navCategory->getKey())>{{ $navCategory->name }}</option>
+                            <option value="{{ $categoryUrl($navCategory) }}" @selected(($category ?? null)?->getKey() === $navCategory->getKey())>{{ $navCategory->translated('name') }}</option>
                         @endforeach
                     </select>
                 @endif
@@ -150,6 +156,13 @@
                     </div>
                 </div>
 
+                @if ($mhWishlistUrl)
+                    <a class="mh-header-action" href="{{ $mhWishlistUrl }}" aria-label="{{ __('Wishlist') }}" title="{{ __('Wishlist') }}" data-mh-wishlist-link>
+                        <svg class="h-6 w-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+                        <span class="mh-count is-soft" data-mh-wish-count hidden>0</span>
+                    </a>
+                @endif
+
                 <a class="mh-header-action" href="{{ $cartUrl }}" aria-label="{{ __('Cart') }}: {{ $cartCount }}" data-mh-cart @if ($isCartCurrent) aria-current="page" @endif>
                     <svg class="h-6 w-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
                     @if ($cartCount > 0)
@@ -199,7 +212,7 @@
                             <div class="absolute left-0 top-full z-50 w-[min(90vw,640px)] pt-1" id="mh-category-menu" x-show="open" x-cloak x-transition>
                                 <div class="mh-menu grid grid-cols-2 gap-1 sm:grid-cols-3">
                                     @foreach ($navCategories as $navCategory)
-                                        <a class="mh-menu-item" href="{{ $categoryUrl($navCategory) }}" @if ($isCurrentUrl($categoryUrl($navCategory))) aria-current="page" @endif @click="open = false">{{ $navCategory->name }}</a>
+                                        <a class="mh-menu-item" href="{{ $categoryUrl($navCategory) }}" @if ($isCurrentUrl($categoryUrl($navCategory))) aria-current="page" @endif @click="open = false">{{ $navCategory->translated('name') }}</a>
                                     @endforeach
                                 </div>
                             </div>
@@ -207,18 +220,45 @@
                     @endif
                 </div>
 
-                <div class="flex shrink-0 items-center gap-6">
+                <div class="flex shrink-0 items-center gap-6 xl:gap-8">
+                    @if ($mhSellUrl)
+                        <a class="mh-nav-link" href="{{ $mhSellUrl }}" data-mh-sell>
+                            <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 4.5A1.5 1.5 0 0 1 5 3h14a1.5 1.5 0 0 1 1.5 1.5L21.6 9a2.6 2.6 0 0 1-1.1 2.2V19.5A1.5 1.5 0 0 1 19 21H5a1.5 1.5 0 0 1-1.5-1.5v-8.3A2.6 2.6 0 0 1 2.4 9L3.5 4.5ZM9 15v4.5h6V15H9Z"/></svg>
+                            {{ __('Sell on :name', ['name' => $company->name]) }}
+                        </a>
+                    @endif
                     <a class="mh-nav-link" href="{{ $trackUrl }}" @if ($isCurrentUrl($trackUrl)) aria-current="page" @endif>
-                        <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>
+                        <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 1 1 8 0v1h2.2a1 1 0 0 1 1 .92l.9 12A1 1 0 0 1 19.1 21H4.9a1 1 0 0 1-1-1.08l.9-12A1 1 0 0 1 5.8 7H8Zm2 0h4V6a2 2 0 1 0-4 0v1Z"/></svg>
                         {{ __('Order tracking') }}
                     </a>
-                    @if ($mhLocales !== [])
-                        <div class="mh-lang" role="group" aria-label="{{ __('Language') }}" data-mh-lang>
-                            @foreach ($mhLocales as $locale => $localeLabel)
-                                <a href="{{ $mhLocaleUrl($locale) }}" hreflang="{{ $locale }}" lang="{{ $locale }}" @if (app()->getLocale() === $locale) aria-current="true" @endif>{{ $localeLabel }}</a>
-                            @endforeach
+                    @if ($mhCardsUrl)
+                        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" data-mh-recent>
+                            <button type="button" class="mh-nav-link" @click="open = ! open; if (open) { $el.closest('[data-mh-recent]').dispatchEvent(new CustomEvent('mh-recent-open')) }" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="mh-recent-menu">
+                                {{ __('Recently viewed') }}
+                                <svg class="h-4 w-4 transition" :class="open ? 'rotate-180' : ''" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="absolute right-0 top-full z-50 w-80 pt-1" id="mh-recent-menu" x-show="open" x-cloak x-transition>
+                                <div class="mh-menu">
+                                    <div class="flex flex-col" data-mh-recent-list></div>
+                                    <p class="px-3 py-4 text-sm text-[var(--mh-muted)]" data-mh-recent-empty hidden>{{ __('No recently viewed products yet.') }}</p>
+                                </div>
+                            </div>
                         </div>
                     @endif
+                    <div class="relative flex items-center gap-6 border-l border-[var(--mh-border)] pl-6" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" data-mh-lang>
+                        <button type="button" class="mh-nav-link" @click="open = ! open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="mh-lang-menu" aria-label="{{ __('Language') }}: {{ $mhLocaleNames[$mhCurrentLocale] }}">
+                            {!! $mhFlags[$mhCurrentLocale] !!}
+                            {{ $mhLocales[$mhCurrentLocale] }}
+                            <svg class="h-4 w-4 transition" :class="open ? 'rotate-180' : ''" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="absolute right-0 top-full z-50 w-44 pt-1" id="mh-lang-menu" x-show="open" x-cloak x-transition>
+                            <div class="mh-menu">
+                                @foreach ($mhLocales as $locale => $localeLabel)
+                                    <a class="mh-menu-item" href="{{ $mhLocaleUrl($locale) }}" hreflang="{{ $locale }}" lang="{{ $locale }}" @if ($mhCurrentLocale === $locale) aria-current="true" @endif>{!! $mhFlags[$locale] !!} {{ $mhLocaleNames[$locale] }}</a>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -254,10 +294,16 @@
                     <div class="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--mh-muted)]">{{ __('Categories') }}</div>
                     <div class="grid grid-cols-2 gap-1">
                         @foreach ($navCategories as $navCategory)
-                            <a class="mh-menu-item" href="{{ $categoryUrl($navCategory) }}" @if ($isCurrentUrl($categoryUrl($navCategory))) aria-current="page" @endif>{{ $navCategory->name }}</a>
+                            <a class="mh-menu-item" href="{{ $categoryUrl($navCategory) }}" @if ($isCurrentUrl($categoryUrl($navCategory))) aria-current="page" @endif>{{ $navCategory->translated('name') }}</a>
                         @endforeach
                     </div>
                 </div>
+            @endif
+            @if ($mhWishlistUrl)
+                <a class="mh-menu-item min-h-11" href="{{ $mhWishlistUrl }}">{{ __('Wishlist') }}</a>
+            @endif
+            @if ($mhSellUrl)
+                <a class="mh-menu-item min-h-11" href="{{ $mhSellUrl }}">{{ __('Sell on :name', ['name' => $company->name]) }}</a>
             @endif
             @if ($mhLocales !== [])
                 <div class="mt-2 flex items-center justify-between border-t border-[var(--mh-border)] px-2.5 pt-3">

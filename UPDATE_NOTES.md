@@ -1,6 +1,23 @@
 # Update Notes
 
-## 2026-12-18 (latest) — Reseller team and referral: design plan, version 3 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`)
+## 2026-12-20 (latest) — Market Hub storefront matched to the owner's Figma ("Home 3"), plus its missing features
+
+Owner request (Bangla): the Reseller Portal / Market Hub store must match the Figma PDF "Home 3" exactly; only the content may differ. After a table of the design's features the ERP did not have, the owner decided: "2, 4, এই দুইটা বাদে বাকি সব বানাও। ১০ = দুটোই ১১ = হ্যাঁ" — build everything except the "0% installment" label (2) and the currency switch (4); the redesign applies to both the company's Blade site and every reseller store (10); company banners show in every reseller store and a reseller can replace any of them (11).
+
+What changed: the Market Hub home page is rebuilt section by section after the Figma (full-picture banners with text on top, hero slider with dots, deals with countdown and sold bar, trending search, wide banner, best sellers, popular brands, suggested tabs with 70/50/30% off, featured band, new arrivals, blog and customer stories, subscribe band, new header and footer). New features: wishlist (heart, count, page), recently viewed, sold bar, trending searches (counted from real searches; dashboard page Site → Trending searches with Hidden), brand cards (slides 7–9), extra hero slides (10+), Eng/Bangla switch (cookie `storefront_locale`), subscribe band (blog subscribers), blog article page, announcement label/link fields, and per-place reseller banners in Portal → My Store → Store banners. The reseller store front page now uses the same home sections as the company site (`MarketHubHome::reseller()`); a reseller's older welcome line shows under the store name in the large card when the store has no picture of its own.
+
+Fixed on the way: saving My Store under a theme other than Market Hub would have wiped the saved banners (the section is hidden there); New arrivals repeated the deal products.
+
+Important files: `app/Support/MarketHubHome.php`, `app/Support/StorefrontSoldCounts.php`, `app/Http/Middleware/SetStorefrontLocale.php`, `app/Http/Controllers/Storefront/{WishlistController,SubscribeController,BlogController}.php`, `app/Models/StorefrontSearchTerm.php`, `app/Filament/Resources/StorefrontSearchTerms/`, `app/Filament/Reseller/Pages/MyStore.php`, `app/Models/Customer.php` (`RESELLER_BANNER_SLOTS`, `resellerBannerSlots()`), `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, `app/Support/StorefrontThemeRegistry.php` (banner note), three migrations of 2026-12-20, `routes/web.php`, `resources/views/storefront/themes/market-hub/**`, `resources/css/storefront-market-hub.css`, `resources/css/market-hub/catalog.css`, `lang/en.json`, `lang/bn.json`, `docs/storefront-redesign/{DESIGN,PLAN}.md`, `docs/codebase-map/{storefront-blade,reseller}.md`.
+
+Owner actions after deploy: (1) Storefront Settings → slides: slide 1 hero, 2 side card, 3–5 promo cards, 6 wide banner, 7–9 brand cards, 10+ more hero pictures (a full-picture banner with room for text on the left). (2) Storefront Settings → Market Hub header and footer: announcement label/link and the subscribe band heading. (3) Blog posts and testimonials appear on the home page when published. (4) Trending search fills itself from real searches; until then it shows the categories.
+
+Needs Bangla review: the 55 new keys, especially "Eng" (kept as is), "Starting at" (শুরু), "Stories" (গল্প), "Trending search(es)", "Sell on :name", the Store banners and announcement-bar ⓘ texts, and the new Market Hub banner-size note.
+
+Verification: `MarketHubFeaturesTest` (10 new), `MyStoreBannersTest` (2 new), `MarketHubHomeTest`, `MarketHubCatalogTest`, `ResellerLandingPageTest` updated; all `Reseller|Storefront` tests (1396) and the guard groups (InfoTip, TranslationParity, MultiCompanyIsolation, ModuleGuard, MigrationIdentifierLength, LocalTimeGuard, Delete/Trash; 517) pass; full `php artisan test`: 6203 passed, 7 skipped, 1 failed — `OrderVariationsTest` (the order-card picture needs Imagick's PANGO text delegate, which this container lacks; not touched by this change); `npm run build` passes. Visual check: 1920 px screenshots side by side with the Figma (page height 7836 vs 7886) and a 390 px phone check, company site and `/store/<slug>`.
+Commit status: committed and pushed to `claude/trusting-wozniak-swri0u` (not merged to `main`; needs the owner's approval).
+
+## 2026-12-18 — Reseller team and referral: design plan, version 3 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`)
 
 Reason -- owner request (Bangla, 2026-12-17): any reseller can lead a team of resellers through a referral link carrying the leader's name; the leader earns from the team; every reseller stays independent; only the direct referrer earns; it must be tracked, advanced and exact ("no mistakes in any calculation"). The owner asked for a plan first, taking as long as needed.
 
@@ -13,7 +30,7 @@ Important files: `21_RESELLER_TEAM_REFERRAL_PLAN.md`, `CHANGELOG.md`, `UPDATE_NO
 Verification: documentation only; no tests affected.
 Commit status: committed on `claude/reseller-module-status-v9tobe`, merged with `origin/main` (v2.177.0) and pushed to `main` with the owner's approval ("মেইন এ পুশ কর", 2026-12-19). The team plan itself is documentation only (the feature work waits for the owner's answers).
 
-## 2026-12-17 (latest) — Reseller alerts for staff, a bell in the reseller portal, and the portal as an installable app
+## 2026-12-17 — Reseller alerts for staff, a bell in the reseller portal, and the portal as an installable app
 
 Owner request (Bangla): (1) when a reseller applies or is approved nothing reaches the apps; (2) the resellers' dashboard (`reseller.<domain>`) should be launchable as a browser app: Chrome's **Install** puts it on the phone, no dedicated Capacitor app, and the resellers need a direction telling them they can install it.
 

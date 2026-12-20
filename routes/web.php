@@ -75,6 +75,9 @@ use App\Http\Controllers\Storefront\ProductShowController as StorefrontProductSh
 use App\Http\Controllers\Storefront\ResellerController;
 use App\Http\Controllers\Storefront\ResellerStoreController;
 use App\Http\Controllers\Storefront\SeoFilesController;
+use App\Http\Controllers\Storefront\BlogController as StorefrontBlogController;
+use App\Http\Controllers\Storefront\SubscribeController as StorefrontSubscribeController;
+use App\Http\Controllers\Storefront\WishlistController as StorefrontWishlistController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\TlsAskController;
 use App\Http\Controllers\WhatsAppWebWebhookController;
@@ -83,6 +86,7 @@ use App\Http\Controllers\ZiniPayWebhookController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Http\Middleware\SetStorefrontLocale;
 use App\Models\Order;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
@@ -93,7 +97,7 @@ use App\Support\AppRelease;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(ResolveCompanyFromDomain::class.':optional')
+Route::middleware([ResolveCompanyFromDomain::class.':optional', SetStorefrontLocale::class])
     ->get('/', StorefrontHomeController::class)
     ->name('marketing.home');
 
@@ -129,7 +133,7 @@ Route::middleware('throttle:30,1')->group(function (): void {
         ->name('chat-order.store');
 });
 
-Route::middleware(ResolveCompanyFromDomain::class.':optional')
+Route::middleware([ResolveCompanyFromDomain::class.':optional', SetStorefrontLocale::class])
     ->get('/pages/{slug}', [StorefrontPageController::class, 'show'])
     ->name('storefront.pages.show');
 
@@ -144,7 +148,7 @@ Route::middleware(ResolveCompanyFromDomain::class.':optional')->group(function (
 Route::get('/storefront', [StorefrontPreviewController::class, 'home'])
     ->name('storefront.preview.index');
 
-Route::prefix('/storefront/{company:slug}')->group(function (): void {
+Route::prefix('/storefront/{company:slug}')->middleware(SetStorefrontLocale::class)->group(function (): void {
     Route::get('/', [StorefrontPreviewController::class, 'home'])
         ->name('storefront.preview.show');
 
@@ -301,7 +305,7 @@ Route::prefix('/storefront/{company:slug}')->group(function (): void {
         ->name('storefront.preview.offers.thank-you');
 });
 
-Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
+Route::middleware([ResolveCompanyFromDomain::class, SetStorefrontLocale::class])->group(function (): void {
     // Website support chat widget (19_SUPPORT_CHAT_PLAN.md); the surface is fixed here, the visitor is a browser token.
     Route::middleware('throttle:60,1')->group(fn () => SupportChatController::routes(SupportSurface::WEBSITE));
 
@@ -447,6 +451,22 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
     Route::get('/contact', [StorefrontContactController::class, 'show'])
         ->name('storefront.contact');
 
+    // Market Hub wishlist and "Recently viewed" (owner decision 2026-12-20): the lists live in the visitor's browser,
+    // these draw the cards of the products in them.
+    Route::get('/wishlist', [StorefrontWishlistController::class, 'show'])
+        ->name('storefront.wishlist.show');
+    Route::get('/product-cards', [StorefrontWishlistController::class, 'cards'])
+        ->middleware('throttle:60,1')
+        ->name('storefront.product-cards');
+    // The Market Hub subscribe band (company site only; a reseller's store shows a contact band instead).
+    Route::post('/subscribe', [StorefrontSubscribeController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('storefront.subscribe');
+    // A blog article, opened from the Market Hub home page's blog panel (company site only).
+    Route::get('/blog/{slug}', [StorefrontBlogController::class, 'show'])
+        ->where('slug', '[a-z0-9-]+')
+        ->name('storefront.blog.show');
+
     Route::get('/offers', [StorefrontOfferController::class, 'index'])
         ->name('storefront.offers.index');
 
@@ -467,7 +487,7 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
 // as the main storefront above; ResolveResellerFromSlug additively scopes
 // them via the `storefront_reseller` request attribute rather than
 // duplicating any product/cart/checkout logic.
-Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::class])
+Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::class, SetStorefrontLocale::class])
     ->prefix('/store/{resellerSlug}')
     ->group(function (): void {
         Route::get('/', StorefrontProductIndexController::class)
@@ -510,6 +530,12 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 
         Route::get('/contact', [StorefrontContactController::class, 'show'])
             ->name('storefront.reseller_store.contact');
+
+        Route::get('/wishlist', [StorefrontWishlistController::class, 'show'])
+            ->name('storefront.reseller_store.wishlist.show');
+        Route::get('/product-cards', [StorefrontWishlistController::class, 'cards'])
+            ->middleware('throttle:60,1')
+            ->name('storefront.reseller_store.product-cards');
     });
 
 // The reseller portal's own product-photos download (Phase 4 of

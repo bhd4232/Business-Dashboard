@@ -181,7 +181,7 @@
     // Inter is the theme font while the admin keeps the default ("System UI") typography; a chosen font wins.
     $mhUsesInter = in_array($setting->typography_body_font, [null, '', 'system'], true)
         && in_array($setting->typography_heading_font, [null, '', 'system'], true);
-    $mhInterUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+    $mhInterUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
     // The hotline: the reseller's own phone inside their store (never the company's), else the helpline / phone.
     $mhHotline = $mhIsReseller
         ? (trim((string) $storeReseller->reseller_phone) ?: null)
@@ -192,14 +192,30 @@
     // "utility bar" (Storefront Settings); the legacy marketplace_announcement_* columns stay unused on purpose
     // (see the 2026_09_25_100100 migration).
     $mhAnnouncement = ! $mhIsReseller && $setting->marketplace_utility_bar_enabled && filled($setting->marketplace_utility_bar_text)
-        ? trim((string) $setting->marketplace_utility_bar_text)
+        ? trim((string) $setting->translated('marketplace_utility_bar_text'))
         : null;
-    // BN / EN switch: shown only once the storefront has a locale middleware that reads ?lang= (as the reseller
-    // portal's SetResellerPortalLocale does). Until then a switch would do nothing, so none is drawn.
-    $mhLocales = class_exists(\App\Http\Middleware\SetStorefrontLocale::class)
-        ? ['en' => __('English'), 'bn' => __('Bangla')]
-        : [];
+    // Its optional white label pill and underlined link (Storefront Settings → Market Hub header and footer).
+    $mhAnnouncementLabel = $mhAnnouncement ? (trim((string) $setting->translated('marketplace_utility_bar_label')) ?: null) : null;
+    $mhAnnouncementLink = $mhAnnouncement && filled($setting->marketplace_utility_bar_link_url) && filled($setting->marketplace_utility_bar_link_label)
+        ? ['label' => trim((string) $setting->translated('marketplace_utility_bar_link_label')), 'url' => $setting->marketplace_utility_bar_link_url]
+        : null;
+    // "Sell on …": the company's reseller sign-up, never inside a reseller's own store.
+    $mhSellUrl = ! $mhIsReseller && ($setting->reseller_program_enabled ?? true) ? $resellerUrl : null;
+    // Wishlist and "Recently viewed" live in the visitor's browser, one list per store (company site / each reseller
+    // store). The staff preview has no wishlist routes, so it shows neither.
+    $mhStoreKey = $company->getKey().($mhIsReseller ? '-r'.$storeReseller->getKey() : '');
+    $mhWishlistUrl = isset($previewSlug) ? null : \App\Support\StorefrontUrl::route('wishlist.show', [], null);
+    $mhCardsUrl = isset($previewSlug) ? null : \App\Support\StorefrontUrl::route('product-cards', [], null);
+    // Eng / বাংলা switch (owner decision 2026-12-20, item 9): SetStorefrontLocale reads ?lang= and remembers it.
+    $mhLocales = ['en' => __('Eng'), 'bn' => __('Bangla')];
+    $mhLocaleNames = ['en' => __('English'), 'bn' => __('Bangla')];
     $mhLocaleUrl = fn (string $locale): string => request()->fullUrlWithQuery(['lang' => $locale]);
+    // Small flags for the language switch: the one shown is the visitor's current language.
+    $mhFlags = [
+        'en' => '<svg class="mh-flag" aria-hidden="true" viewBox="0 0 20 14"><rect width="20" height="14" rx="7" fill="#fff"/><g fill="#d22f3c"><rect y="0" width="20" height="2"/><rect y="4" width="20" height="2"/><rect y="8" width="20" height="2"/><rect y="12" width="20" height="2"/></g><rect width="9" height="8" fill="#2a3e8f"/></svg>',
+        'bn' => '<svg class="mh-flag" aria-hidden="true" viewBox="0 0 20 14"><rect width="20" height="14" rx="7" fill="#006a4e"/><circle cx="9" cy="7" r="4" fill="#f42a41"/></svg>',
+    ];
+    $mhCurrentLocale = app()->getLocale() === 'bn' ? 'bn' : 'en';
 @endphp
 
 <!DOCTYPE html>
@@ -270,6 +286,8 @@
     class="storefront-shell antialiased"
     data-mh-layout="market-hub"
     data-mh-store="{{ $mhIsReseller ? 'reseller' : 'company' }}"
+    data-mh-store-key="{{ $mhStoreKey }}"
+    @if ($mhCardsUrl) data-mh-cards-url="{{ $mhCardsUrl }}" @endif
     data-mh-font="{{ $mhUsesInter ? 'inter' : 'admin' }}"
     data-storefront-theme="{{ $setting->storefrontTheme() }}"
     data-homepage-template="{{ $setting->homepageTemplate() }}"
@@ -458,6 +476,7 @@
             form.action = select && select.value ? select.value : form.getAttribute('data-mh-search-default');
         });
     </script>
+    @include('storefront.themes.market-hub.partials.store-memory-script')
     {{-- Support chat (19_SUPPORT_CHAT_PLAN.md): the company's own storefront only, never a reseller's store. --}}
     @unless (request()->attributes->has('storefront_reseller'))
         {!! \App\Support\SupportChatWidget::forWebsite($themeColor, $themeForeground) !!}

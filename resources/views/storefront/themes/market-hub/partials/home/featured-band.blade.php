@@ -1,6 +1,6 @@
 {{--
     Market Hub home: featured product + product slider on a soft band (DESIGN.md §3 item 13). Left: the carousel's
-    first product (category as the small line, name, price, large picture, "Shop now"). Right: the carousel's title
+    first product (category as the small line, name, price, large picture; the name and the picture open the product). Right: the carousel's title
     with previous / next arrows and a sideways row of three cards (two on phones).
     Variables:
       $title            string, the carousel title.
@@ -17,6 +17,10 @@
     $bandCompare = (float) ($bandProduct->price ?? 0);
     $bandPrice = (float) $bandProduct->selling_price;
     $bandOnSale = $bandCompare > 0 && $bandPrice > 0 && $bandPrice < $bandCompare;
+    // As in the design, the first half of the name is bold and the rest light.
+    $bandWords = preg_split('/\s+/u', trim((string) ($bandProduct->translated('name') ?: $bandProduct->name))) ?: [];
+    $bandBold = implode(' ', array_slice($bandWords, 0, (int) ceil(count($bandWords) / 2)));
+    $bandLight = implode(' ', array_slice($bandWords, (int) ceil(count($bandWords) / 2)));
 @endphp
 
 <section
@@ -47,23 +51,22 @@
             <article class="mh-home-feature-product" data-mh-featured-product data-product-id="{{ $bandProduct->getKey() }}">
                 <div class="mh-home-feature-copy">
                     @if ($bandProduct->category)
-                        <p class="mh-home-feature-eyebrow">{{ $bandProduct->category->name }}</p>
+                        <p class="mh-home-feature-eyebrow">{{ $bandProduct->category->translated('name') }}</p>
                     @endif
-                    <p class="mh-home-feature-name"><a href="{{ $bandUrl }}">{{ $bandProduct->name }}</a></p>
+                    <p class="mh-home-feature-name"><a href="{{ $bandUrl }}"><strong>{{ $bandBold }}</strong>@if ($bandLight !== '') <span>{{ $bandLight }}</span>@endif</a></p>
                     <div class="mh-home-feature-price">
-                        <span class="mh-home-feature-price-label">{{ __('Price') }}</span>
+                        <span class="mh-home-feature-price-label">{{ $bandProduct->has_variants ? __('Starting at') : __('Price') }}</span>
                         <span class="mh-home-feature-price-now">{{ \App\Support\MoneyFormatter::currency($bandPrice) }}</span>
                         @if ($bandOnSale)
                             <span class="mh-price-old">{{ \App\Support\MoneyFormatter::currency($bandCompare) }}</span>
                         @endif
                     </div>
-                    <a class="mh-btn mh-btn-dark mt-2 w-fit" href="{{ $bandUrl }}">{{ __('Shop now') }}</a>
                 </div>
                 <a class="mh-home-feature-media" href="{{ $bandUrl }}" tabindex="-1" aria-hidden="true">
                     @if ($bandProduct->image)
                         <img src="{{ \App\Support\CompanyMedia::publicUrl($bandProduct->image, $company) }}" alt="" width="800" height="800" loading="lazy" decoding="async">
                     @else
-                        <span class="mh-card-initial">{{ mb_substr($bandProduct->name, 0, 1) }}</span>
+                        <span class="mh-card-initial">{{ mb_substr($bandBold, 0, 1) }}</span>
                     @endif
                 </a>
             </article>

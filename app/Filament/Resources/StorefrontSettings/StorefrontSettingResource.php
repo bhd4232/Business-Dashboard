@@ -290,21 +290,28 @@ class StorefrontSettingResource extends Resource
                 ->columns(3)
                 ->collapsible(),
 
-            Section::make(__('Marketplace Pro Content'))
+            Section::make(fn (Get $get): string => $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB ? __('Market Hub header and footer') : __('Marketplace Pro Content'))
                 ->columnSpanFull()
-                ->infoTip(__('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.'))
-                ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
+                ->infoTip(fn (Get $get): string => $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB
+                    ? __('The announcement bar at the top, the hotline in the header, the subscribe band and the trust row at the bottom of every Market Hub page. Empty fields are hidden on the storefront — nothing is filled in automatically.')
+                    : __('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.'))
+                ->visible(fn (Get $get): bool => in_array($get('storefront_theme'), [StorefrontThemeRegistry::MARKETPLACE_PRO, StorefrontThemeRegistry::MARKET_HUB], true))
                 ->schema([
                     ...BanglaCompanion::pair(
                         TextInput::make('marketplace_campaign_badge')
                             ->label(__('Campaign badge'))
                             ->maxLength(60)
-                            ->placeholder(__('WHOLESALE OFFERS')),
+                            ->placeholder(__('WHOLESALE OFFERS'))
+                            ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO),
                         'marketplace_campaign_badge',
+                        fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO,
                     ),
                     ...BanglaCompanion::pair(
                         TextInput::make('marketplace_campaign_heading')
-                            ->label(__('Campaign heading'))
+                            ->label(fn (Get $get): string => $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB ? __('Subscribe band heading') : __('Campaign heading'))
+                            ->infoTip(fn (Get $get): ?string => $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB
+                                ? __('Shown in the coloured band above the footer, next to the e-mail box. Put square brackets around words to colour them and asterisks to make them bold, for example: *Subscribe* & get [10% off] for your first order. Leave it empty to hide the band.')
+                                : null)
                             ->maxLength(140)
                             ->placeholder(__('Up to 25% off on bulk orders'))
                             ->columnSpanFull(),
@@ -316,15 +323,19 @@ class StorefrontSettingResource extends Resource
                             ->rows(2)
                             ->maxLength(280)
                             ->placeholder(__('Factory-direct pricing and dependable nationwide support for every business order.'))
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO),
                         'marketplace_campaign_subheading',
+                        fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO,
                     ),
                     ...BanglaCompanion::pair(
                         TextInput::make('marketplace_campaign_cta_label')
                             ->label(__('Campaign action label'))
                             ->maxLength(40)
-                            ->placeholder(__('Shop wholesale')),
+                            ->placeholder(__('Shop wholesale'))
+                            ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO),
                         'marketplace_campaign_cta_label',
+                        fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO,
                     ),
                     Toggle::make('marketplace_utility_bar_enabled')
                         ->label(__('Show top utility bar message'))
@@ -339,6 +350,30 @@ class StorefrontSettingResource extends Resource
                         'marketplace_utility_bar_text',
                         fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'),
                     ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_utility_bar_label')
+                            ->label(__('Utility bar label'))
+                            ->infoTip(__('A short word in a white pill before the message, for example "Special". Optional.'))
+                            ->maxLength(30)
+                            ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled') && $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB),
+                        'marketplace_utility_bar_label',
+                        fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled') && $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB,
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_utility_bar_link_label')
+                            ->label(__('Utility bar link text'))
+                            ->infoTip(__('An underlined link after the message, for example "Register now". Shown only with a link address.'))
+                            ->maxLength(40)
+                            ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled') && $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB),
+                        'marketplace_utility_bar_link_label',
+                        fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled') && $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB,
+                    ),
+                    TextInput::make('marketplace_utility_bar_link_url')
+                        ->label(__('Utility bar link address'))
+                        ->url()
+                        ->maxLength(255)
+                        ->placeholder('https://')
+                        ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled') && $get('storefront_theme') === StorefrontThemeRegistry::MARKET_HUB),
                     TextInput::make('marketplace_helpline')
                         ->label(__('Helpline number (header & checkout)'))
                         ->tel()
@@ -377,6 +412,7 @@ class StorefrontSettingResource extends Resource
                         ->defaultItems(0)
                         ->columnSpanFull(),
                     Repeater::make('marketplace_bulk_pricing_rows')
+                        ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
                         ->label(__('Bulk pricing panel rows (Campaign-driven template)'))
                         ->infoTip(__('Each row is shown as label → value, e.g. your real volume pricing terms. The panel is hidden when empty.'))
                         ->schema([
@@ -392,16 +428,20 @@ class StorefrontSettingResource extends Resource
                         TextInput::make('marketplace_business_heading')
                             ->label(__('Business account callout heading'))
                             ->maxLength(140)
-                            ->placeholder(__('Open a business account')),
+                            ->placeholder(__('Open a business account'))
+                            ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO),
                         'marketplace_business_heading',
+                        fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO,
                     ),
                     ...BanglaCompanion::pair(
                         Textarea::make('marketplace_business_text')
                             ->label(__('Business account callout text'))
                             ->rows(2)
                             ->maxLength(280)
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO),
                         'marketplace_business_text',
+                        fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO,
                     ),
                 ])
                 ->columns(2)
