@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.180.0] - 2026-12-20
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Count of distinct WhatsApp customer numbers (owner request 2026-12-20).** New read-only server command `php artisan crm:whatsapp-number-report --company=<id>` (or `--channel=<id>` for chosen channels): per WhatsApp channel and overall, the records checked, unique dialable numbers, duplicate records, numbers in more than one channel, `@lid` and other non-dialable IDs, and empty numbers. Spaces, dashes and a leading `+` are removed, `@c.us` is dropped, and a Bangladeshi `01XXXXXXXXX` counts as `8801XXXXXXXXX`. It shows counts only (no number, name or message) and changes nothing.
@@ -12,7 +16,6 @@
 
 - `StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE` (3840) is passed to `browserImagePrecompression()` and `optimizeImageUpload()` for both slide pictures; `imageResizeTargetWidth/Height` removed; `imageEditorAspectRatios()` now `[null, <theme ratio>]`. Test: `StorefrontSlideTest::test_hero_slide_pictures_keep_their_own_size_and_shape`. No API change: `GET /slides` already sends everything; the display rule is written in `docs/api/storefront-api.md`. The Blade storefront (reseller stores) is unchanged.
 - `App\Console\Commands\WhatsAppNumberReport` (not scheduled): reads `conversations.contact_phone`, else `external_contact_id`, with `lazyById`; `classify()` does the normalising. Test: `WhatsAppNumberReportCommandTest`.
-
 ## [2.179.0] - 2026-12-20
 
 **Release type:** Minor Feature Update
