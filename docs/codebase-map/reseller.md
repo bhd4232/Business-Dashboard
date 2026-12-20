@@ -1,4 +1,6 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-17 (b) (iPhone / Safari install: `ResellerPwa::TOUCH_ICON` = `portal/pwa/icon-180.png` for the `apple-touch-icon`, install-script tips `ios` and `ios-app`; no route or table added besides the 180 variant)
+> Last checked: 2026-12-17 (staff alerts for a new application / an approval: `ResellerStaffAlertService` + permission `notifications.resellers`; `Customer` is `Notifiable` and the portal shows Filament's notification bell, written by `ResellerNotificationService::sendInApp()`; the portal installs as a browser app: `ResellerPwaController`, `App\Support\ResellerPwa`, partials `reseller/partials/pwa-head|pwa-script`, `filament/reseller/pwa/*`, routes `filament.reseller.pwa.*`; tests `ResellerAppAlertsTest`, `ResellerPwaTest`)
 > Last checked: 2026-12-16 (store colour: `customers.reseller_color_mode` theme/preset/custom/logo and `customers.reseller_logo_palette`, `Customer::RESELLER_COLOR_PRESETS`, My Store "Store colour" with `resources/views/filament/reseller/colour-swatches.blade.php`, logo colours from `App\Support\LogoPalette`; Theme colour counts as chosen in `ResellerStoreSetup::states()`; thank-you page `storefront.reseller_store.checkout.success` = `CheckoutController::resellerSuccess`; the store looks follow the company's Blade theme, now also Market Hub: `docs/storefront-redesign/`)
 > Last checked: 2026-12-10 (store link warning: `Filament/Reseller/Concerns/WarnsWhenStoreNotSetUp.php` on Dashboard / MyStore / Products, minimum setup in `ResellerStoreSetup::mandatory()`); 2026-12-10 (later: reseller company details on My Store, `customers.reseller_company_*`, and the store's own About us / Privacy policy / Contact us pages: `Support/ResellerStorePages.php`, wording boxes on Reseller Settings `storefront_settings.reseller_page_about / _privacy`); 2026-12-10 (advance in a reseller's store is a switch: `storefront_settings.reseller_store_advance_enabled` on Reseller Settings, `customers.reseller_advance_enabled` on My Store, rule in `StorefrontCheckoutService::advanceApplies()`)
 > Last checked: 2026-11-21 (Reseller Settings uses compact section cards, desktop header Save and phone Save bar; no setting or permission changed)
@@ -57,6 +59,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerSubdomainProbe.php` | Validates subdomain availability and checks for reserved system prefixes. |
 | `app/Services/ResellerSalesReportService.php` | Per-reseller sales, profit (payable / pending delivery) and payouts for a period, for the admin sales report. |
 | `app/Services/ResellerNotificationService.php` | SMS to a reseller when approved, when a profit becomes payable, when a withdrawal is paid, and when the cost of an order is taken from / given back to their balance; texts come from Reseller Settings and an empty text is never sent. |
+| `app/Services/ResellerStaffAlertService.php` | Alerts the company's staff (ERP bell + phone-app push, permission `notifications.resellers`) when a reseller application arrives (`pending`, also a rejected reseller applying again) and when one is approved; called from `Customer`'s created / updated hooks, never throws. |
 | `app/Jobs/SendResellerNotificationJob.php` | Queued send of one reseller SMS (one try; restores the company context afterwards). |
 
 ### Filament Panel Provider & Portal Pages (`app/Filament/Reseller/`)
@@ -114,6 +117,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Http/Middleware/SetResellerPortalLocale.php` | The English / Bangla switch of the portal's public pages: `?lang=` sets cookie `reseller_portal_locale`; runs on portal hosts only (web group, panel stack, Livewire persistent middleware). |
 | `app/Http/Controllers/TlsAskController.php` | Authorizes on-demand TLS SSL certificate issuance for reseller domains. |
 | `app/Http/Controllers/Reseller/ResellerGuideController.php` | The public reseller landing page (portal host front page via `HomeController`, and `/portal/guide`): program explanation, questions and answers, rules, apply / sign-in buttons, the Next.js site's header logo pair (`logos()`: light + dark, company logo as fallback) and footer. |
+| `app/Http/Controllers/Reseller/ResellerPwaController.php` | The portal as an installable browser app: public panel routes `manifest.webmanifest`, `pwa/icon-{180|192|512|maskable}.png`, `sw.js` (`Service-Worker-Allowed: /`); 404 when the host has no company. |
 | `app/Http/Controllers/Reseller/ResellerOnlinePaymentReturnController.php` | Handles gateway callbacks when resellers top up security deposits online. |
 | `app/Http/Controllers/Reseller/ResellerProductPhotosController.php` | Generates zip archives of high-resolution product photos for resellers. |
 | `app/Http/Controllers/Storefront/ResellerController.php` | Public reseller application processing on the Blade storefront. |
@@ -129,6 +133,9 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `resources/views/filament/reseller/pages/earnings.blade.php` | Reseller earnings and commission breakdown view. |
 | `resources/views/filament/pages/reseller-settings.blade.php` | Admin reseller configuration view. |
 | `resources/views/reseller/guide.blade.php` | The landing page, neo-brutalist (styles in `resources/css/reseller-landing.css`, which also holds the page's own Tailwind build - `@source` lines list the views it scans, and the page does not load `app.css`; font Anek Bangla in `resources/fonts/anek-bangla/`); its header has the Next.js logo pair (`nb-logo--light` / `nb-logo--dark`) and a dark / light toggle (`data-theme-toggle`, choice kept in `localStorage` key `resellerLandingTheme`). |
+| `app/Support/ResellerPwa.php` | Builds the app's manifest (per-company name, short name, colour, start page `/portal/dashboard?source=app`, scope `/`), the service worker text (no caching, offline page only, Bangla / English) and the icons (company logo on white or a bag in the store colour, GD, cached as text). |
+| `resources/views/reseller/partials/pwa-head.blade.php`, `pwa-script.blade.php` | Head tags and the install / service-worker script, shared by the panel (render hooks in `ResellerPanelProvider`) and the landing page. |
+| `resources/views/filament/reseller/pwa/card.blade.php`, `tips.blade.php`, `login-install.blade.php` | The dashboard card "Use this portal as an app on your phone", the three ⓘ install steps (Android Chrome / iPhone Safari / other) and the offer under the sign-in card. |
 | `resources/views/reseller/partials/footer.blade.php` | The Next.js website's Footer Builder footer on the landing page (data from `StorefrontSiteConfigService::footer()`). |
 | `resources/views/reseller/partials/language-switch.blade.php`, `resources/views/filament/reseller/language-switch.blade.php` | The English / Bangla switch on the landing page and on the sign-in / application pages. |
 | `resources/css/filament/reseller/portal-ui.css` | Shared portal look: phone bottom sheet for pop-ups, radio cards (`rp-radio-cards`), sticky save bar (`rp-action-bar`), chips, meter, and the phone card list (`rp-card-table` + a `card` ViewColumn `hiddenFrom('md')`). |
@@ -171,6 +178,8 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `tests/Feature/ResellerSalesReportTest.php` | Tests the sales report figures and access. |
 | `tests/Feature/ResellerPortalFrontPageTest.php` | Tests the front page by visitor: new -> landing, signed in -> dashboard, returned -> sign-in, the cookie and who may set it. |
 | `tests/Feature/ResellerLandingPageTest.php` | Tests the landing page at the portal host, its footer from the Next.js site, the questions and answers, the Bangla switch, the banner picture setting and the shipped font. |
+| `tests/Feature/ResellerAppAlertsTest.php` | Tests the staff alerts for a new application / an approval (permission, company, no repeats), the reseller bell for the five moments, and the panel's notification bell. |
+| `tests/Feature/ResellerPwaTest.php` | Tests the manifest, icons (sizes, logo / bag), service worker headers, the tags and install card on portal pages and the landing page, and the shop-host 404. |
 | `tests/Feature/ResellerGuidePageTest.php` | Tests the guide content, money figures and the switch that turns the landing page off. |
 
 ## Routes and panels
@@ -182,6 +191,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
   - `GET|HEAD /` on a reseller portal host (name `marketing.home`, `HomeController` hands over; `ResellerReturningVisitor` first redirects a signed-in or returning reseller) and `GET|HEAD portal/guide` (name `reseller.portal.guide`) -> `App\Http\Controllers\Reseller\ResellerGuideController`
   - `GET|HEAD portal/products/{product}/photos` (name `reseller.portal.products.photos`) -> `App\Http\Controllers\Reseller\ResellerProductPhotosController`
   - `GET|HEAD portal/orders/payment/{payment}/return` (name `reseller.portal.orders.payment-return`) -> `App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController`
+  - `GET|HEAD portal/manifest.webmanifest` (name `filament.reseller.pwa.manifest`), `GET|HEAD portal/pwa/icon-{variant}.png` (`filament.reseller.pwa.icon`, variant `180|192|512|maskable`), `GET|HEAD portal/sw.js` (`filament.reseller.pwa.service-worker`) -> `App\Http\Controllers\Reseller\ResellerPwaController`
   - `POST portal/guide-seen` (name `filament.reseller.guide-seen`) -> `App\Http\Controllers\Reseller\ResellerPortalGuideController@seen`
   - `GET portal/guide-scenes` (name `filament.reseller.guide-scenes`) -> `ResellerPortalGuideController@scenes` (the guide's screens, approved resellers only)
   - `GET|HEAD portal/register` (name `filament.reseller.auth.register`) -> `App\Filament\Reseller\Pages\Auth\Apply`

@@ -7,6 +7,7 @@ use App\Models\Concerns\RestoresFromTrashWhenTheyReturn;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
+use App\Services\ResellerStaffAlertService;
 use App\Support\CompanyMedia;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -18,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use App\Support\Lang;
 use Illuminate\Support\Str;
@@ -38,7 +41,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Customer extends Model implements AuthenticatableContract, FilamentUser, HasName
 {
-    use Authenticatable, BelongsToCompany, RestoresFromTrashWhenTheyReturn, SoftDeletes, ValidatesEmailAddress;
+    use Authenticatable, BelongsToCompany, Notifiable, RestoresFromTrashWhenTheyReturn, SoftDeletes, ValidatesEmailAddress;
 
     public const TYPES = [
         'regular' => 'Regular',
@@ -191,12 +194,38 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             }
         });
 
-        // The approval SMS (wording set in Reseller Settings; empty = not sent).
-        static::updated(function (Customer $customer): void {
-            if ($customer->wasChanged('reseller_status') && $customer->reseller_status === 'approved') {
-                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);
+        // A new application, in the ERP bell and the staff's phone apps (owner request 2026-12-17).
+        static::created(function (Customer $customer): void {
+            if ($customer->reseller_status === 'pending') {
+                app(ResellerStaffAlertService::class)->applied($customer);
             }
         });
+
+        static::updated(function (Customer $customer): void {
+            if (! $customer->wasChanged('reseller_status')) {
+                return;
+            }
+
+            // Someone who was not a reseller (or was turned down) applied.
+            if ($customer->reseller_status === 'pending') {
+                app(ResellerStaffAlertService::class)->applied($customer);
+            }
+
+            if ($customer->reseller_status === 'approved') {
+                // The approval SMS (wording set in Reseller Settings; empty = not sent) and the bell in the portal.
+                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);
+                app(ResellerStaffAlertService::class)->approved($customer);
+            }
+        });
+    }
+
+    /**
+     * Overrides Notifiable's relation so the bell of the reseller portal only shows what belongs to the
+     * company of the portal being used (DatabaseNotification's global scope), like the staff bell.
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
     }
 
     /**
