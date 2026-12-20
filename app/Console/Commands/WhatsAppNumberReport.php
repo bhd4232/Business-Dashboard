@@ -21,7 +21,7 @@ class WhatsAppNumberReport extends Command
 {
     protected $signature = 'crm:whatsapp-number-report
         {--company= : Company ID: every WhatsApp channel of that company}
-        {--channel=* : Channel ID(s) to count instead (a channel in Trash can be named too)}';
+        {--channel=* : Channel ID(s) to count instead}';
 
     protected $description = 'Count distinct customer WhatsApp numbers per channel (counts only, read-only)';
 
@@ -89,7 +89,7 @@ class WhatsAppNumberReport extends Command
             $rows[] = [
                 $channel->getKey(),
                 $channel->display_name ?: $channel->provider,
-                ($channel->connection_type ?: '-').($channel->trashed() ? ' (in Trash)' : ''),
+                $channel->connection_type ?: '-',
                 $entry['records'],
                 $dialableRecords,
                 $unique,
@@ -161,17 +161,17 @@ class WhatsAppNumberReport extends Command
     {
         $ids = array_filter(array_map('intval', (array) $this->option('channel')));
 
-        $query = ConversationChannel::withoutGlobalScopes()->orderBy('id');
+        $query = ConversationChannel::withoutGlobalScopes()->withoutTrashed()->orderBy('id');
 
         if ($ids !== []) {
-            return $query->withTrashed()->whereIn('id', $ids)->get();
+            return $query->whereIn('id', $ids)->get();
         }
 
         if (! filled($this->option('company'))) {
             return $query->whereRaw('1 = 0')->get();
         }
 
-        return $query->withoutTrashed()
+        return $query
             ->where('company_id', (int) $this->option('company'))
             ->where('provider', 'whatsapp')
             ->get();
