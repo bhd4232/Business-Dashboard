@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-12-20, branch `claude/sharp-gates-v45qcc` (new read-only command `crm:whatsapp-number-report`, `WhatsAppNumberReport`)
 > Last checked: 2026-12-17 (new staff permission `notifications.resellers` and `ResellerStaffAlertService` send through `BusinessNotificationService::notifyCompany` for a new reseller application / an approval; no change to the notification service itself; details in `reseller.md`)
 > Last checked: 2026-12-11 (c), branch `claude/trusting-ptolemy-xyfoy5` (e-mail inbox mapped onto the Noor website's: `email_threads.form_lead_id`, `EmailThread::formLead()`, `EmailContactMatcher` reference → sender's lead → unfinished form, Trash ignored, `InboundEmailService::linkContacts()`, `EmailThreadActions::linkLead()` / `linkFormLead()`, `Services\Crm\QuotationPdfService` + view `quotations/pdf.blade.php`, compose button Attach quotation PDF, Link to a lead in the customer panel)
 > Last checked: 2026-12-11 (b), branch `claude/trusting-ptolemy-xyfoy5` (staff sheets, Noor Solar move step 1b part 2: `StaffSheet`, `staff_sheets`, `StaffSheetService`, `StaffSheetConflictException`, `Filament\Resources\StaffSheets`, permission `sheets.use`)
@@ -223,6 +224,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Jobs/SendBroadcastJob.php` | Dispatches broadcast messages to recipient batches with throttling. |
 | `app/Console/Commands/ProcessSalesFollowUps.php` | Scheduled command (every 5 min) triggering scheduled sales outreach messages. |
 | `app/Console/Commands/RevertConversationsToAi.php` | Scheduled command (every min) returning idle manual chats back to AI mode. |
+| `app/Console/Commands/WhatsAppNumberReport.php` | `crm:whatsapp-number-report --company=<id>` (or `--channel=<id>` …), run by hand, not scheduled: read-only count of distinct customer WhatsApp numbers per channel (records, unique, duplicates, overlap across channels, `@lid` / other non-dialable / empty). Number = `contact_phone`, else `external_contact_id`; BD `01…` counted as `8801…`. Prints counts only, never a number, name or message. Test: `WhatsAppNumberReportCommandTest`. |
 | `app/Console/Commands/SendLeadFollowUpReminders.php` | Scheduled command (every 15 min) alerting staff of overdue lead follow-ups. |
 | `app/Console/Commands/ProcessFormLeads.php` | `crm:process-form-leads`, every 5 minutes, company by company: unfinished forms → "not sent" after 15 minutes (staff told), never-converted ones removed after 90 days. |
 

@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-20 — Read-only count of distinct WhatsApp customer numbers (`crm:whatsapp-number-report`)
+
+Owner request (same session): count the distinct customer WhatsApp numbers of ZamZam International's two WhatsApp channels (Whatsapp Business 15,182 conversations + WhatsApp Cloud Api 48 = 15,230), counts only, read-only. This session cannot reach the live database (no database access, and no API returns conversations), so the count is a server command instead of a result: `php artisan crm:whatsapp-number-report --company=<ZamZam International's company id>` (or `--channel=<id> --channel=<id>`). It prints, per channel and overall: records checked, dialable records, unique numbers, duplicate records and numbers repeated within the channel, `@lid` IDs, other non-dialable IDs, null/empty; then the overall unique count and the numbers present in more than one channel. Number = `contact_phone`, else `external_contact_id`; normalising: spaces, dashes, dots, brackets, leading `+` removed, `@c.us` / `@s.whatsapp.net` dropped, `01XXXXXXXXX` = `8801XXXXXXXXX`; dialable = 8–15 digits. No number, name or message is printed; nothing is written.
+
+Important files: `app/Console/Commands/WhatsAppNumberReport.php`, `tests/Feature/WhatsAppNumberReportCommandTest.php`, `docs/codebase-map/crm-messaging.md`.
+
+Owner action: run the command once on the server (Coolify → the ERP app → Terminal) after this deploy; the "Records checked overall" line must be 15,230.
+
+Verification: `WhatsAppNumberReportCommandTest` (3) passes; full suite with the merge, see the commit status of the hero-slides entry below.
+Commit status: on `claude/sharp-gates-v45qcc`, merged to `main` together with the hero-slides change (owner's approval in this session).
+
 ## 2026-12-20 — Hero slides: any picture size, shown whole and full width on the ZamZam websites
 
 Owner request (Bangla, 2026-12-20): on the ZamZam International and ZamZam Gadget websites, whatever picture is uploaded in Hero Slides must show across the full width, with no resolution or pixel requirement.
@@ -17,7 +28,7 @@ Note for the owner: a very tall picture (for example a phone-shaped one) now mak
 Needs Bangla review: the new ⓘ text on the Images section.
 
 Verification: `StorefrontSlideTest` (10, new `test_hero_slide_pictures_keep_their_own_size_and_shape`), InfoTip / translation / storefront API groups; full `php artisan test`: 6194 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order card picture), which fails the same way without this change because this container's ImageMagick has no Pango (Bangla text); `npm run build` passes. Websites: `tsc`, lint and `next build` pass in both; checked in Chromium with test pictures of 1700×420, 900×900 and 600×900 at 1440 px and 390 px wide (the International site against a local stand-in for the ERP API, the Gadget site on its mock data): every picture whole, edge to edge of the banner, banner height following the picture.
-Commit status: committed and pushed on `claude/sharp-gates-v45qcc` in all three repositories; not on `main` (needs the owner's approval).
+Commit status: committed and pushed on `claude/sharp-gates-v45qcc` in all three repositories and merged to `main` in all three with the owner's approval in this session ("merge everything to main, no permission needed", 2026-12-20).
 
 ## 2026-12-19 — ZamZam Gadget website: announcement bar and deals-banner categories
 
