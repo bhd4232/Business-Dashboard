@@ -15,6 +15,7 @@ use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
+use App\Support\CsvSafe;
 use App\Support\FraudCheckReport;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -45,6 +46,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reseller portal Phase 3 (13_RESELLER_PORTAL_PLAN.md §3 row 2): every order
@@ -94,7 +96,52 @@ class Orders extends Page implements HasTable
                 ->icon(Heroicon::OutlinedPlus)
                 ->extraAttributes(['data-header-pinned' => true])
                 ->url(CreateOrder::getUrl()),
+
+            Action::make('exportCsv')
+                ->label(__('Export CSV'))
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->action(fn (): StreamedResponse => $this->exportCsv()),
         ];
+    }
+
+    /**
+     * The orders the table currently shows (stage, date range and search
+     * applied), as CSV (Phase 1). The query starts from this reseller's
+     * own orders only, and no cost/base-price column ever leaves here.
+     */
+    public function exportCsv(): StreamedResponse
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $query = $this->getFilteredSortedTableQuery()
+            ->with(['customer', 'items.product', 'resellerCommission'])
+            ->limit(5000);
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [__('Order'), __('Date'), __('Customer'), __('Phone'), __('Address'), __('Items'), __('Sale amount'), __('Status'), __('Parcel ID'), __('My profit')]);
+
+            $query->chunk(200, function ($orders) use ($out): void {
+                foreach ($orders as $order) {
+                    fputcsv($out, CsvSafe::row([
+                        $order->order_number,
+                        $order->order_date?->toDateString(),
+                        $order->customer?->name,
+                        $order->customer?->phone,
+                        $order->customer?->address,
+                        $order->items->map(fn ($item): string => trim(($item->product?->name ?? '').' x'.$item->quantity))->implode('; '),
+                        $order->buyerTotal(),
+                        $order->status,
+                        $order->reseller_parcel_id,
+                        $order->resellerCommission?->amount,
+                    ]));
+                }
+            });
+
+            fclose($out);
+        }, 'my-orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function reseller(): Customer
