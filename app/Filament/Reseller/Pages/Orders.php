@@ -10,10 +10,12 @@ use App\Models\Order;
 use App\Models\OrderExtraShipment;
 use App\Services\CompanyStorageService;
 use App\Services\CourierManager;
+use App\Services\ExternalCourierFraudService;
 use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
+use App\Support\FraudCheckReport;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
@@ -283,6 +285,36 @@ class Orders extends Page implements HasTable
                     ->visibleFrom('md')
                     ->label(__('Phone')),
 
+                // Courier success rate, cache-only: rendering the list never
+                // calls a courier (Phase 1). "Check fraud" fills the cache.
+                TextColumn::make('fraud_score')
+                    ->visibleFrom('md')
+                    ->label(__('Fraud score'))
+                    ->badge()
+                    ->state(function (Order $record): string {
+                        $phone = (string) ($record->customer?->phone ?? '');
+                        $cached = app(ExternalCourierFraudService::class)->cachedByPhone($phone, (int) $record->company_id);
+                        $ratio = $cached['overall_success_ratio'] ?? null;
+
+                        if ($ratio === null) {
+                            return '—';
+                        }
+
+                        $verdict = (new FraudCheckReport($cached, $phone, (int) $record->company_id))->verdict();
+
+                        return rtrim(rtrim(number_format((float) $ratio, 2), '0'), '.').'% · '.$verdict['label'];
+                    })
+                    ->color(function (Order $record): string {
+                        $phone = (string) ($record->customer?->phone ?? '');
+                        $cached = app(ExternalCourierFraudService::class)->cachedByPhone($phone, (int) $record->company_id);
+
+                        if (($cached['overall_success_ratio'] ?? null) === null) {
+                            return 'gray';
+                        }
+
+                        return (new FraudCheckReport($cached, $phone, (int) $record->company_id))->verdict()['key'] === 'risky' ? 'danger' : 'success';
+                    }),
+
                 // The buyer's address stays on the table's data (the detail sheet shows it) but not as a column on the boards.
                 TextColumn::make('customer.address')
                     ->label(__('Address'))
@@ -471,6 +503,34 @@ class Orders extends Page implements HasTable
                         }
 
                         Notification::make()->success()->title(__('Extra shipment changed'))->send();
+                    }),
+
+                Action::make('checkFraud')
+                    ->label(__('Check fraud'))
+                    ->icon(Heroicon::OutlinedShieldCheck)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->visible(fn (Order $record): bool => app(ExternalCourierFraudService::class)
+                        ->cachedByPhone((string) ($record->customer?->phone ?? ''), (int) $record->company_id) === null)
+                    ->action(function (Order $record): void {
+                        abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
+
+                        // One phone, cache-respecting (never bypass): a reseller
+                        // cannot drive repeated merchant-panel logins.
+                        $result = app(ExternalCourierFraudService::class)->checkByPhone(
+                            (string) ($record->customer?->phone ?? ''),
+                            (int) $this->reseller()->company_id,
+                            $record->customer_id ? (int) $record->customer_id : null,
+                            (int) $record->getKey(),
+                        );
+
+                        $ratio = $result['overall_success_ratio'] ?? null;
+
+                        Notification::make()
+                            ->title($ratio === null ? __('No courier history for this number') : __('Courier success rate: :ratio%', ['ratio' => $ratio]))
+                            ->success()
+                            ->send();
                     }),
 
                 Action::make('printInvoice')
