@@ -35,6 +35,8 @@ class ResellerOverview extends StatsOverviewWidget
 
     public int $waiting = 0;
 
+    public int $pendingOrders = 0;
+
     public string $currency = 'BDT';
 
     protected function getColumns(): array
@@ -81,6 +83,30 @@ class ResellerOverview extends StatsOverviewWidget
                 ->color($this->waiting > 0 ? 'warning' : 'success')
                 ->url(Orders::getUrl(['stage' => Order::STAGE_SHIPPING])),
         ];
+
+        // Phase 1 cards: today, pending, and the last 7 days (from kpis()).
+        if (isset($this->kpis['today'])) {
+            $stats[] = Stat::make(__("Today's sales"), $money($this->kpis['today']['sales'] ?? 0))
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('primary')
+                ->description(($this->kpis['today']['orders'] ?? 0).' '.__('orders today'))
+                ->url(Orders::getUrl());
+        }
+
+        $stats[] = Stat::make(__('Pending orders'), $this->pendingOrders)
+            ->icon(Heroicon::OutlinedClipboardDocumentList)
+            ->color($this->pendingOrders > 0 ? 'warning' : 'success')
+            ->description(__('Confirmed or processing'))
+            ->url(Orders::getUrl());
+
+        if (isset($this->kpis['last7'])) {
+            $labels = $this->kpis['last7']['labels'] ?? [];
+            $stats[] = Stat::make(__('Last 7 days sales'), $money($this->kpis['last7']['total'] ?? 0))
+                ->icon(Heroicon::OutlinedChartBar)
+                ->color('info')
+                ->chart($this->kpis['last7']['sales'] ?? [])
+                ->description($labels !== [] ? $labels[0].' - '.end($labels) : __('Last 7 days'));
+        }
 
         foreach ([
             'orders' => [__('This month\'s orders'), Heroicon::OutlinedShoppingBag, 'primary', fn ($value): string => (string) $value],
