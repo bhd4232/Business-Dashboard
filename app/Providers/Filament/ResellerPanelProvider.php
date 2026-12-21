@@ -17,6 +17,7 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
+use App\Filament\Reseller\Pages\Reviews;
 use App\Filament\Reseller\Pages\Statement;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
@@ -99,6 +100,7 @@ class ResellerPanelProvider extends PanelProvider
                 MyStore::class,
                 Profile::class,
                 Customers::class,
+                Reviews::class,
             ])
             ->homeUrl(Dashboard::class)
             // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back
