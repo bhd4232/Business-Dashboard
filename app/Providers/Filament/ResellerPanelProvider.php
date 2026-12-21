@@ -7,6 +7,7 @@ use App\Filament\Reseller\Pages\Auth\ForgotPassword;
 use App\Filament\Reseller\Pages\Auth\Login;
 use App\Filament\Reseller\Pages\Auth\ResetPasswordByLink;
 use App\Filament\Reseller\Pages\CreateOrder;
+use App\Filament\Reseller\Pages\Customers;
 use App\Filament\Reseller\Pages\Dashboard;
 use App\Filament\Reseller\Pages\Earnings;
 use App\Filament\Reseller\Pages\EditOrder;
@@ -97,6 +98,7 @@ class ResellerPanelProvider extends PanelProvider
                 Statement::class,
                 MyStore::class,
                 Profile::class,
+                Customers::class,
             ])
             ->homeUrl(Dashboard::class)
             // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back
