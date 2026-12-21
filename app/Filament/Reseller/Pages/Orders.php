@@ -473,6 +473,15 @@ class Orders extends Page implements HasTable
                         Notification::make()->success()->title(__('Extra shipment changed'))->send();
                     }),
 
+                Action::make('printInvoice')
+                    ->label(__('Print invoice'))
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->url(fn (Order $record): string => route('reseller.portal.orders.print', ['order' => $record->getKey()]))
+                    ->openUrlInNewTab(),
+
                 Action::make('view')
                     ->label(__('View'))
                     ->icon(Heroicon::OutlinedEye)
