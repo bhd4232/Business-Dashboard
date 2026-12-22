@@ -20,6 +20,7 @@ use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Reviews;
 use App\Filament\Reseller\Pages\Statement;
+use App\Filament\Reseller\Pages\StockInsights;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
@@ -103,6 +104,7 @@ class ResellerPanelProvider extends PanelProvider
                 Customers::class,
                 Reviews::class,
                 IncompleteOrders::class,
+                StockInsights::class,
             ])
             ->homeUrl(Dashboard::class)
             // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back
