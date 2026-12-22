@@ -223,6 +223,7 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('storefront.partials.meta-pixel')
+    @include('storefront.partials.reseller-analytics')
     @stack('meta-events')
 </head>
 <body

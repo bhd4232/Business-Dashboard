@@ -89,6 +89,8 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_whatsapp',
         'reseller_phone',
         'reseller_facebook',
+        'reseller_ga_measurement_id',
+        'reseller_meta_pixel_id',
         'reseller_setup_snoozed_until',
         'reseller_advance_enabled',
         'reseller_company_name',
