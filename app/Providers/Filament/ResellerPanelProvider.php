@@ -17,6 +17,7 @@ use App\Filament\Reseller\Pages\MyStore;
 use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
+use App\Filament\Reseller\Pages\Expenses;
 use App\Filament\Reseller\Pages\ProfitReport;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Reviews;
@@ -107,6 +108,7 @@ class ResellerPanelProvider extends PanelProvider
                 IncompleteOrders::class,
                 StockInsights::class,
                 ProfitReport::class,
+                Expenses::class,
             ])
             ->homeUrl(Dashboard::class)
             // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back

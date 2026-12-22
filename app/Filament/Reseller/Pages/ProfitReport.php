@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Order;
 use App\Models\ResellerCommission;
+use App\Models\ResellerExpense;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
@@ -43,7 +44,7 @@ class ProfitReport extends Page
     }
 
     /**
-     * @return list<array{label: string, orders: int, sales: string, profit: string, delivered: int, returned: int, return_rate: string}>
+     * @return list<array{label: string, orders: int, sales: string, profit: string, expenses: string, net_profit: string, delivered: int, returned: int, return_rate: string}>
      */
     public function periods(): array
     {
@@ -66,6 +67,8 @@ class ProfitReport extends Page
                 'orders' => $figures['orders'],
                 'sales' => MoneyFormatter::screenCurrency($figures['sales'], $currency),
                 'profit' => MoneyFormatter::screenCurrency($figures['profit'], $currency),
+                'expenses' => MoneyFormatter::screenCurrency($figures['expenses'], $currency),
+                'net_profit' => MoneyFormatter::screenCurrency($figures['profit'] - $figures['expenses'], $currency),
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],
                 'return_rate' => $closed > 0
@@ -75,7 +78,7 @@ class ProfitReport extends Page
         }, $ranges);
     }
 
-    /** @return array{orders: int, sales: float, profit: float, delivered: int, returned: int} */
+    /** @return array{orders: int, sales: float, profit: float, expenses: float, delivered: int, returned: int} */
     protected function figuresFor(Carbon $from, Carbon $to): array
     {
         $resellerId = (int) $this->reseller()->getKey();
@@ -99,10 +102,18 @@ class ProfitReport extends Page
                 ->whereBetween('order_date', [$fromDate, $toDate]))
             ->sum('amount');
 
+        // Own expenses in the same period, by the date the reseller
+        // recorded them; net profit = commission profit - expenses.
+        $expenses = (float) ResellerExpense::query()
+            ->where('customer_id', $resellerId)
+            ->whereBetween('expense_date', [$fromDate, $toDate])
+            ->sum('amount');
+
         return [
             'orders' => $accounted->count(),
             'sales' => (float) $accounted->sum(fn (Order $order): float => $order->buyerTotal()),
             'profit' => $profit,
+            'expenses' => $expenses,
             'delivered' => $ownOrders()->where('status', Order::STATUS_COMPLETED)->count(),
             'returned' => $ownOrders()->where('status', Order::STATUS_RETURNED)->count(),
         ];

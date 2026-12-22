@@ -7,6 +7,8 @@
                     <th>{{ __('Orders') }}</th>
                     <th>{{ __('Sales') }}</th>
                     <th>{{ __('My profit') }}</th>
+                    <th>{{ __('My expenses') }}</th>
+                    <th>{{ __('Net profit') }}</th>
                     <th>{{ __('Delivered') }}</th>
                     <th>{{ __('Returned') }}</th>
                     <th>{{ __('Return rate') }}</th>
@@ -19,6 +21,8 @@
                         <td class="tabular-nums">{{ $period['orders'] }}</td>
                         <td class="tabular-nums">{{ $period['sales'] }}</td>
                         <td class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ $period['profit'] }}</td>
+                        <td class="tabular-nums">{{ $period['expenses'] }}</td>
+                        <td class="font-semibold tabular-nums">{{ $period['net_profit'] }}</td>
                         <td class="tabular-nums">{{ $period['delivered'] }}</td>
                         <td class="tabular-nums">{{ $period['returned'] }}</td>
                         <td class="tabular-nums">{{ $period['return_rate'] }}</td>
