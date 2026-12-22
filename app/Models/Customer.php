@@ -450,9 +450,8 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             return false;
         }
 
-        // Pending/approved may both sign in -- the portal itself shows a
-        // status page instead of the dashboard while pending or rejected
-        // (see ResellerPortal\Pages\ApplicationStatus).
+        // Pending/approved may both sign in -- the portal Dashboard shows a
+        // status screen while pending (rejected applicants are blocked above).
         if (! in_array($this->reseller_status, ['pending', 'approved'], true)) {
             return false;
         }

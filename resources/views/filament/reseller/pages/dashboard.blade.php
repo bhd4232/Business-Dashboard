@@ -14,6 +14,7 @@
     @endphp
 
     @if ($reseller->reseller_status === 'pending')
+        @php($support = $this->supportLinks())
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-clock" class="h-10 w-10 text-warning-500" />
@@ -22,9 +23,29 @@
                 <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">
                     {{ __('We will let you know once it is approved. This usually does not take long.') }}
                 </p>
+                @if ($support['guide_url'] || $support['whatsapp_url'] || $support['tel_url'])
+                    <div class="mt-2 flex flex-wrap justify-center gap-2" data-pending-support-links>
+                        @if ($support['guide_url'])
+                            <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-book-open" :href="$support['guide_url']" target="_blank" rel="noopener">
+                                {{ __('Read the rules') }}
+                            </x-filament::button>
+                        @endif
+                        @if ($support['whatsapp_url'])
+                            <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" :href="$support['whatsapp_url']" target="_blank" rel="noopener">
+                                {{ __('WhatsApp') }}
+                            </x-filament::button>
+                        @endif
+                        @if ($support['tel_url'])
+                            <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-phone" :href="$support['tel_url']">
+                                {{ __('Call support') }}
+                            </x-filament::button>
+                        @endif
+                    </div>
+                @endif
             </div>
         </x-filament::section>
     @elseif ($reseller->reseller_status === 'rejected')
+        @php($support = $this->supportLinks())
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-x-circle" class="h-10 w-10 text-danger-500" />
@@ -32,6 +53,21 @@
                 @if ($reseller->reseller_note)
                     <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ $reseller->reseller_note }}</p>
                 @endif
+                <div class="mt-2 flex flex-wrap justify-center gap-2" data-rejected-support-links>
+                    <x-filament::button tag="a" size="sm" :href="$support['apply_url']">
+                        {{ __('Apply again') }}
+                    </x-filament::button>
+                    @if ($support['whatsapp_url'])
+                        <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" :href="$support['whatsapp_url']" target="_blank" rel="noopener">
+                            {{ __('WhatsApp') }}
+                        </x-filament::button>
+                    @endif
+                    @if ($support['tel_url'])
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-phone" :href="$support['tel_url']">
+                            {{ __('Call support') }}
+                        </x-filament::button>
+                    @endif
+                </div>
             </div>
         </x-filament::section>
     @else
@@ -164,33 +200,35 @@
                                     default => 'gray',
                                 };
                             @endphp
-                            <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                                @if ($summary['image'])
-                                    <img src="{{ $summary['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
-                                @else
-                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
-                                        <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
-                                    </span>
-                                @endif
+                            <li class="py-1 first:pt-0 last:pb-0">
+                                <a href="{{ Orders::getUrl(['search' => $order->order_number]) }}" class="flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 transition hover:bg-gray-50 dark:hover:bg-white/5" data-recent-order="{{ $order->order_number }}">
+                                    @if ($summary['image'])
+                                        <img src="{{ $summary['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
+                                    @else
+                                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
+                                            <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
+                                        </span>
+                                    @endif
 
-                                <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm font-semibold">
-                                        {{ $summary['name'] }}
-                                        @if ($summary['more'] > 0)
-                                            <span class="font-normal text-gray-500 dark:text-gray-400">+{{ $summary['more'] }}</span>
-                                        @endif
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate text-sm font-semibold">
+                                            {{ $summary['name'] }}
+                                            @if ($summary['more'] > 0)
+                                                <span class="font-normal text-gray-500 dark:text-gray-400">+{{ $summary['more'] }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
+                                        </div>
                                     </div>
-                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
-                                    </div>
-                                </div>
 
-                                <div class="flex shrink-0 flex-col items-end gap-1">
-                                    <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
-                                    <x-filament::badge :color="$stageColor" size="sm">
-                                        {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
-                                    </x-filament::badge>
-                                </div>
+                                    <div class="flex shrink-0 flex-col items-end gap-1">
+                                        <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
+                                        <x-filament::badge :color="$stageColor" size="sm">
+                                            {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
+                                        </x-filament::badge>
+                                    </div>
+                                </a>
                             </li>
                         @endforeach
                     </ul>

@@ -58,7 +58,7 @@ class MyStore extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 11;
 
     protected string $view = 'filament.reseller.pages.my-store';
 

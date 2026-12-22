@@ -21,7 +21,7 @@ class Statement extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.reseller.pages.statement';
 

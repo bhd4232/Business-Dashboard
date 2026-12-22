@@ -669,4 +669,32 @@ class ResellerPortalProductsTest extends TestCase
         app(CompanyContext::class)->set($company);
         $this->get($url)->assertForbidden();
     }
+
+    public function test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-no-rate.example.test');
+        $explicitRate = $this->makeProduct($company, 'Explicit Rate Product', tierPrice: null, sellingPrice: 500);
+        $explicitRate->forceFill(['reseller_wholesale_rate' => 320])->save();
+
+        $noRate = $this->makeProduct($company, 'No Rate Plain Product', tierPrice: null, sellingPrice: 400);
+
+        $ratelessVariable = $this->makeProduct($company, 'Rateless Variant Product', tierPrice: null, sellingPrice: 0);
+        $ratelessVariable->forceFill(['has_variants' => true, 'sale_price' => 0])->save();
+        ProductVariant::query()->create([
+            'company_id' => $company->getKey(), 'product_id' => $ratelessVariable->getKey(),
+            'sku' => Str::upper(Str::random(6)), 'options' => ['Size' => 'M'],
+            'sale_price' => 0, 'reseller_wholesale_rate' => null, 'cost_price' => 100, 'stock' => 5, 'is_active' => true,
+        ]);
+
+        [$ratedVariable] = $this->makeVariationProduct($company, 'Rated Variant Product');
+
+        $this->asPortal($company, $reseller);
+
+        Livewire::test(Products::class)
+            ->call('setFilter', 'no_rate')
+            ->assertSee('No Rate Plain Product')
+            ->assertSee('Rateless Variant Product')
+            ->assertDontSee('Explicit Rate Product')
+            ->assertDontSee($ratedVariable->name);
+    }
 }

@@ -104,18 +104,22 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         [$other] = [$this->makeReseller($company, 'Other Reseller')];
 
         $steps = fn (): array => collect($this->page($company, $reseller->fresh())->firstSteps())->pluck('done', 'key')->all();
-        $this->assertSame(['store-name' => false, 'header' => false, 'footer' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false], $steps());
+        $expectedEmpty = ['store-name' => false, 'header' => false, 'footer' => false, 'company-address' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false];
+        $this->assertSame($expectedEmpty, $steps());
 
         // Another reseller's records never tick this reseller's steps.
         $otherProduct = $this->product($company, 'Other product');
         ResellerProduct::query()->create(['customer_id' => $other->getKey(), 'product_id' => $otherProduct->getKey(), 'price' => 300, 'is_active' => true]);
         ResellerPayoutAccount::query()->create(['company_id' => $company->getKey(), 'customer_id' => $other->getKey(), 'method' => 'bkash', 'account_details' => '01711111111', 'is_default' => true]);
         $this->sell($company, $other, 'OTHER-1', Order::STATUS_CONFIRMED, '2026-10-14', $otherProduct, 1);
-        $this->assertSame(['store-name' => false, 'header' => false, 'footer' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false], $steps());
+        $this->assertSame($expectedEmpty, $steps());
 
         $reseller->forceFill(['reseller_store_name' => 'My Shop'])->save();
         $this->assertTrue($steps()['store-name']);
         $this->assertFalse($steps()['header']); // the header needs the logo too
+
+        $reseller->forceFill(['reseller_company_address' => 'House 10, Dhaka'])->save();
+        $this->assertTrue($steps()['company-address']);
 
         $product = $this->product($company, 'My product');
         $pick = ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'price' => 300, 'is_active' => false]);
@@ -136,20 +140,21 @@ class ResellerPortalDashboardExtrasTest extends TestCase
 
         $html = $this->html($company, $reseller);
         $this->assertStringContainsString('data-reseller-first-steps', $html);
-        foreach (['store-name', 'header', 'footer', 'look', 'products', 'payout-account', 'first-order'] as $key) {
+        foreach (['store-name', 'header', 'footer', 'company-address', 'look', 'products', 'payout-account', 'first-order'] as $key) {
             $this->assertStringContainsString('data-first-step="'.$key.'"', $html);
         }
-        $this->assertStringContainsString('0 of 7 steps done', $html);
+        $this->assertStringContainsString('0 of 8 steps done', $html);
 
         $reseller->forceFill(['reseller_store_name' => 'My Shop'])->save();
         $product = $this->product($company, 'My product');
         ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'price' => 300, 'is_active' => true]);
         ResellerPayoutAccount::query()->create(['company_id' => $company->getKey(), 'customer_id' => $reseller->getKey(), 'method' => 'bkash', 'account_details' => '01711111111', 'is_default' => true]);
-        $this->assertStringContainsString('3 of 7 steps done', $this->html($company, $reseller->fresh()));
+        $this->assertStringContainsString('3 of 8 steps done', $this->html($company, $reseller->fresh()));
 
         $this->sell($company, $reseller, 'MINE-1', Order::STATUS_CONFIRMED, '2026-10-14', $product, 1);
         $reseller->forceFill([
             'reseller_logo' => 'logo.png', 'reseller_about' => 'About us text', 'reseller_whatsapp' => '01711111111',
+            'reseller_company_address' => 'House 10, Dhaka',
             'reseller_banner_image' => 'b.png', 'reseller_welcome_text' => 'Hello', 'reseller_brand_color' => '#112233',
         ])->save();
         $this->assertStringNotContainsString('data-reseller-first-steps', $this->html($company, $reseller->fresh()));

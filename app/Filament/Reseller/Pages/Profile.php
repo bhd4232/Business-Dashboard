@@ -35,7 +35,7 @@ class Profile extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 12;
 
     protected string $view = 'filament.reseller.pages.profile';
 

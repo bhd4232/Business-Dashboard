@@ -144,6 +144,8 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('payout'), scopes: PayoutAccounts::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('profile'), scopes: Profile::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Earnings::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Statement::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Vouchers::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('withdrawals'), scopes: Withdrawals::class)
             // The tab bar at the bottom of a phone screen, for approved resellers only.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): View|string => $this->bottomNav())
@@ -270,7 +272,7 @@ class ResellerPanelProvider extends PanelProvider
             ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
             ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
             ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
-            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
+            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl(), Statement::getUrl(), Vouchers::getUrl()]],
         ];
     }
 

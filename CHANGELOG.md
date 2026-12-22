@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Reseller portal "No wholesale rate" filter now respects explicit wholesale rates.** On `Products`, simple products with `reseller_wholesale_rate` set (without tier prices) are no longer wrongly counted or listed under "No wholesale rate", and variable products are checked for active variants with a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback), matching `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()`.
+- **Reseller dashboard setup checklist now includes Company address.** Added the missing `company-address` step (`reseller_company_address`) to the "Get started" checklist so it matches `ResellerStoreSetup::mandatory()` and resellers are no longer surprised by a setup warning after completing all checklist steps.
+- **Unique reseller portal menu ordering and active mobile tab highlighting.** Assigned unique `$navigationSort` values (1–12) across all `/portal` pages (fixing collisions on `Withdrawals`/`Statement` and `PayoutAccounts`/`MyStore`), and added `Statement` and `Vouchers` to the `Earnings` tab's active routes in the mobile bottom bar.
+- **Local timezone and date-format consistency on reseller portal screens.** Replaced raw `now()` calls in `Dashboard` and `CommissionTrend` with `LocalTime::now()`, and replaced the hardcoded `d M Y, h:i A` format on `Vouchers` with `LocalTime::dateTimeFormat()`.
+
+### Changed
+
+- **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
+- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected branch also offers Apply again alongside support links. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
+- **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
+
+### Technical Notes
+
+- Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
+- Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
+
 ## [2.180.0] - 2026-12-20
 
 **Release type:** Minor Feature Update

@@ -1,5 +1,33 @@
 # Update Notes
 
+## 2026-12-22 — Reseller portal Step 1 quick fixes
+
+Owner request (Bangla, 2026-12-22): fix Step 1 from the reseller portal audit and push to a feature branch.
+
+What changed:
+- `app/Filament/Reseller/Pages/Products.php`: fixed `withoutWholesaleRate()` to check explicit `reseller_wholesale_rate` (> 0) alongside `tier_prices` on simple products, and to verify active variants on variable products have a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback).
+- `app/Filament/Reseller/Pages/Dashboard.php` & `resources/views/filament/reseller/pages/dashboard.blade.php`: added `company-address` to `firstSteps()` (matching `ResellerStoreSetup::mandatory()`), added `supportLinks()` using `PhoneLinks` + configured company phone/WhatsApp + guide URL for pending/rejected status views (plus `Apply again` on rejected), made recent order rows link to `Orders?search=<order_number>`, and switched `greeting()`, `kpis()`, and `bestSellers()` to `LocalTime::now()`.
+- `app/Filament/Reseller/Pages/Orders.php` & `resources/views/filament/reseller/pages/orders.blade.php`: added `#[Url] ?string $search` filter on `order_number` (escaped LIKE) with `clearSearch()` and a removable chip above the table.
+- `app/Filament/Reseller/Widgets/CommissionTrend.php` & `app/Filament/Reseller/Pages/Vouchers.php`: switched `CommissionTrend` to `LocalTime::now()` and `Vouchers` created-at column to `LocalTime::dateTimeFormat()`.
+- Unique `$navigationSort` across all 12 portal pages: `Dashboard` (1), `CreateOrder` (2), `Orders` (3), `FraudChecker` (4), `Products` (5), `Earnings` (6), `Withdrawals` (7), `PayoutAccounts` (8), `Statement` (9), `Vouchers` (10), `MyStore` (11), `Profile` (12).
+- `app/Providers/Filament/ResellerPanelProvider.php`: added `guideButton('earnings')` hooks on `Statement` and `Vouchers`, and included both URLs in the `Earnings` mobile bottom nav `also` list.
+- `app/Models/Customer.php`: updated stale `ApplicationStatus` comment in `canAccessPanel()` (kept `rejected` blocked as enforced by `ResellerPortalTest`).
+- `resources/support-chat/reseller-portal.txt`: updated to document `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods, notifications bell, Guide button, PWA app install, and `My Store` look/company details.
+- `lang/en.json` & `lang/bn.json`: added 4 new bilingual keys (`Add your company address`, `Shown on your store's About us and Privacy policy pages.`, `Apply again`, `Showing order :order`).
+- Tests updated/added: `tests/Feature/ResellerPortalDashboardExtrasTest.php`, `tests/Feature/ResellerPortalGuideTest.php`, `tests/Feature/ResellerPortalBottomNavTest.php`, `tests/Feature/ResellerPortalProductsTest.php`.
+
+Needs Bangla review: the 4 newly added keys in `lang/bn.json`.
+
+Verification:
+- `php -l` passed on all 17 touched PHP/Blade/test files.
+- Translation parity script: 11,017 keys matched, 0 placeholder mismatches.
+- `php scripts/info-tip-audit.php` on both edited Blade views: 0 items.
+- LocalTime guard regex check on touched files: 0 issues.
+- Reseller `$navigationSort` uniqueness check: 1–12, 0 duplicates.
+- Note: `php artisan test` could not be executed in this VM because `vendor/` is not installed and the VM runs PHP 8.3.6 without `ext-imagick` while `composer.json` requires PHP `^8.4` and `ext-imagick`. Verify full test suite in CI on the pushed branch.
+
+Commit status: ready to commit and push on `feature/reseller-portal-quick-fixes` (do not merge to `main` without owner approval).
+
 ## 2026-12-20 — Read-only count of distinct WhatsApp customer numbers (`crm:whatsapp-number-report`)
 
 Owner request (same session): count the distinct customer WhatsApp numbers of ZamZam International's two WhatsApp channels (Whatsapp Business 15,182 conversations + WhatsApp Cloud Api 48 = 15,230), counts only, read-only. This session cannot reach the live database (no database access, and no API returns conversations), so the count is a server command instead of a result: `php artisan crm:whatsapp-number-report --company=<ZamZam International's company id>` (or `--channel=<id> --channel=<id>`). It prints, per channel and overall: records checked, dialable records, unique numbers, duplicate records and numbers repeated within the channel, `@lid` IDs, other non-dialable IDs, null/empty; then the overall unique count and the numbers present in more than one channel. Number = `contact_phone`, else `external_contact_id`; normalising: spaces, dashes, dots, brackets, leading `+` removed, `@c.us` / `@s.whatsapp.net` dropped, `01XXXXXXXXX` = `8801XXXXXXXXX`; dialable = 8–15 digits. No number, name or message is printed; nothing is written.

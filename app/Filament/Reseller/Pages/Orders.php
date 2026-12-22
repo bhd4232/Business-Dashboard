@@ -66,6 +66,10 @@ class Orders extends Page implements HasTable
     #[Url]
     public ?string $stage = null;
 
+    /** Set when clicking a recent order on the dashboard (/portal/orders?search=ORD-123). */
+    #[Url]
+    public ?string $search = null;
+
     public static function getNavigationLabel(): string
     {
         return __('Orders');
@@ -119,6 +123,12 @@ class Orders extends Page implements HasTable
     public function clearStage(): void
     {
         $this->setStage(null);
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = null;
+        $this->resetPage();
     }
 
     /** The stage chips above the list: null shows every order. */
@@ -246,7 +256,12 @@ class Orders extends Page implements HasTable
             ->query(fn (): Builder => $this->reseller()->resellerOrders()->getQuery()
                 ->with(['customer', 'resellerCommission', 'resellerAdvancePayments', 'latestCourierBooking.provider'])
                 ->withCount('items')
-                ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage)))
+                ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage))
+                ->when(filled(trim((string) $this->search)), function (Builder $query): Builder {
+                    $term = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $this->search));
+
+                    return $query->where('order_number', 'like', '%'.$term.'%');
+                }))
             ->columns([
                 // Phone: one card per order (the other columns show from the md breakpoint up).
                 ViewColumn::make('card')

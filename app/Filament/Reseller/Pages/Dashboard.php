@@ -9,10 +9,13 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerCommission;
+use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
+use App\Support\LocalTime;
+use App\Support\PhoneLinks;
 use App\Support\QrCodeSvg;
 use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
@@ -159,13 +162,35 @@ class Dashboard extends Page
     /** "Good morning" / "Good afternoon" / "Good evening" by the company's local time. */
     public function greeting(): string
     {
-        $hour = now(\App\Support\LocalTime::zone())->hour;
+        $hour = LocalTime::now()->hour;
 
         return match (true) {
             $hour < 12 => __('Good morning'),
             $hour < 17 => __('Good afternoon'),
             default => __('Good evening'),
         };
+    }
+
+    /**
+     * Configured company contact links and portal routes shown on the pending / rejected screens.
+     *
+     * @return array{phone: ?string, tel_url: ?string, whatsapp_url: ?string, guide_url: ?string, apply_url: string}
+     */
+    public function supportLinks(): array
+    {
+        $company = $this->company();
+        $setting = $company?->storefrontSetting;
+        $primary = $company ? StorefrontSetting::primaryFor($company->getKey()) : null;
+        $phone = trim((string) ($company?->phone ?? '')) ?: null;
+        $whatsapp = trim((string) ($setting?->whatsapp_number ?: $primary?->whatsapp_number ?: '')) ?: null;
+
+        return [
+            'phone' => $phone,
+            'tel_url' => PhoneLinks::telUrl($phone),
+            'whatsapp_url' => PhoneLinks::whatsappUrl($whatsapp),
+            'guide_url' => ($setting?->reseller_guide_enabled ?? true) ? route('reseller.portal.guide') : null,
+            'apply_url' => Filament::getPanel('reseller')->getRegistrationUrl(),
+        ];
     }
 
     /**
@@ -177,7 +202,7 @@ class Dashboard extends Page
      */
     public function kpis(): array
     {
-        $today = now()->startOfDay();
+        $today = LocalTime::now()->startOfDay();
         $monthStart = $today->copy()->startOfMonth();
         $previousStart = $monthStart->copy()->subMonthNoOverflow();
         $previousEnd = $previousStart->copy()->addDays($today->day - 1)->min($previousStart->copy()->endOfMonth())->startOfDay();
@@ -346,6 +371,7 @@ class Dashboard extends Page
             ['store-name', __('Name your store'), __('Your customers see this name, not ours.'), filled($reseller->reseller_store_name), MyStore::getUrl()],
             ['header', __('Set up your store header'), __('Your store name and logo, shown at the top of every page.'), $store['header'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['header']],
             ['footer', __('Set up your store footer'), __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.'), $store['footer'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['footer']],
+            ['company-address', __('Add your company address'), __('Shown on your store\'s About us and Privacy policy pages.'), filled($reseller->reseller_company_address), MyStore::getUrl()],
             ['look', __('Add a banner and your colour'), __('A banner and welcome text above your products, in your own colour.'), $store['look'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['look']],
             ['products', __('Add products to your store'), __('Pick what you sell and set your prices.'), $reseller->resellerProducts()->where('is_active', true)->exists(), Products::getUrl()],
             ['payout-account', __('Add a payout account'), __('This is where your profit is sent when you withdraw.'), $reseller->resellerPayoutAccounts()->exists(), PayoutAccounts::getUrl()],
@@ -386,7 +412,7 @@ class Dashboard extends Page
     {
         $ownOrderIds = $this->reseller()->resellerOrders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->whereDate('order_date', '>=', now()->subDays(29)->toDateString())
+            ->whereDate('order_date', '>=', LocalTime::now()->subDays(29)->toDateString())
             ->select('orders.id');
 
         $totals = OrderItem::query()

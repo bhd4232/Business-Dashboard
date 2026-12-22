@@ -166,16 +166,27 @@ class Products extends Page
             ->availableToBuy();
     }
 
-    /** Products with no wholesale rate to sell from (a plain product without tiers, or a variable one with no active variation). */
+    /** Products with no wholesale rate to sell from (a plain product without explicit reseller rate or tiers, or a variable one with no active variation carrying a rate). */
     protected function withoutWholesaleRate(Builder $query): Builder
     {
         return $query->where(fn (Builder $q) => $q
             ->where(fn (Builder $plain) => $plain
                 ->where('has_variants', false)
+                ->where(fn (Builder $rate) => $rate->whereNull('reseller_wholesale_rate')->orWhere('reseller_wholesale_rate', '<=', 0))
                 ->where(fn (Builder $tiers) => $tiers->whereNull('tier_prices')->orWhereJsonLength('tier_prices', 0)))
             ->orWhere(fn (Builder $variable) => $variable
                 ->where('has_variants', true)
-                ->whereDoesntHave('variants', fn (Builder $variants) => $variants->where('is_active', true))));
+                ->whereDoesntHave('variants', fn (Builder $variants) => $variants
+                    ->where('is_active', true)
+                    ->where(fn (Builder $rate) => $rate
+                        ->where('reseller_wholesale_rate', '>', 0)
+                        ->orWhere('sale_price', '>', 0)))
+                ->where(fn (Builder $parent) => $parent
+                    ->whereNull('sale_price')
+                    ->orWhere('sale_price', '<=', 0)
+                    ->orWhereDoesntHave('variants', fn (Builder $variants) => $variants
+                        ->where('is_active', true)
+                        ->whereNull('sale_price')))));
     }
 
     protected function filteredQuery(): Builder
