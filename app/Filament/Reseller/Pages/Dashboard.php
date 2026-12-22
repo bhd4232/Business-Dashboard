@@ -124,7 +124,17 @@ class Dashboard extends Page
         /** @var Customer $customer */
         $customer = Filament::auth()->user();
 
-        return $customer;
+        return $customer->actingReseller() ?? $customer;
+    }
+
+    /** Phase 3: staff land on Orders -- the dashboard shows money. */
+    public function mount(): void
+    {
+        $user = Filament::auth()->user();
+
+        if ($user instanceof Customer && $user->isResellerStaff()) {
+            $this->redirect(Orders::getUrl());
+        }
     }
 
     protected function company(): ?Company

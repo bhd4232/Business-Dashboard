@@ -30,6 +30,12 @@ use Illuminate\Validation\ValidationException;
 class IncompleteOrders extends Page implements HasTable
 {
     use ForApprovedResellers;
+
+    /** Phase 3: staff may handle orders/customers for their owner. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return static::canAccessAsStaff();
+    }
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;

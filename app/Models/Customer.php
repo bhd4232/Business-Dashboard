@@ -330,6 +330,52 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->reseller_status === 'approved';
     }
 
+    /** Phase 3: this record's staff membership, if it is a reseller's staff login. */
+    public function resellerStaffMembership(): HasOne
+    {
+        return $this->hasOne(ResellerStaff::class, 'customer_id');
+    }
+
+    /** Phase 3: staff logins this reseller owns. */
+    public function resellerStaff(): HasMany
+    {
+        return $this->hasMany(ResellerStaff::class, 'reseller_customer_id');
+    }
+
+    /**
+     * Phase 3: the approved reseller this login works for -- itself when it
+     * is the owner, its owner when it is an active staff login of an
+     * approved reseller in the same company, otherwise null. A deactivated
+     * staff row, or an owner who is no longer approved, ends access.
+     */
+    public function actingReseller(): ?Customer
+    {
+        if ($this->isApprovedReseller()) {
+            return $this;
+        }
+
+        $membership = $this->resellerStaffMembership;
+
+        if (! $membership || ! $membership->is_active || ! $this->is_active) {
+            return null;
+        }
+
+        $owner = $membership->reseller;
+
+        return $owner instanceof Customer
+            && $owner->isApprovedReseller()
+            && $owner->is_active
+            && (int) $owner->company_id === (int) $this->company_id
+            ? $owner
+            : null;
+    }
+
+    /** Phase 3: signed in as a reseller's staff member, not the owner. */
+    public function isResellerStaff(): bool
+    {
+        return ! $this->isApprovedReseller() && $this->actingReseller() !== null;
+    }
+
     /**
      * The public address of this reseller's own store,
      * {company-domain}/store/{slug} -- null until they have a slug and the
@@ -454,8 +500,10 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
         // Pending/approved may both sign in -- the portal itself shows a
         // status page instead of the dashboard while pending or rejected
-        // (see ResellerPortal\Pages\ApplicationStatus).
-        if (! in_array($this->reseller_status, ['pending', 'approved'], true)) {
+        // (see ResellerPortal\Pages\ApplicationStatus). Phase 3: an active
+        // staff login of an approved reseller may sign in too; deactivating
+        // the staff row ends that at once.
+        if (! in_array($this->reseller_status, ['pending', 'approved'], true) && ! $this->isResellerStaff()) {
             return false;
         }
 

@@ -77,9 +77,19 @@ class Orders extends Page implements HasTable
 
     public static function canAccess(array $parameters = []): bool
     {
-        $reseller = Filament::auth()->user();
+        // Phase 3: the owner, or an active staff login of an approved
+        // reseller (orders are the staff member's whole job).
+        $user = Filament::auth()->user();
 
-        return $reseller instanceof Customer && $reseller->isApprovedReseller();
+        return $user instanceof Customer && $user->actingReseller() !== null;
+    }
+
+    /** Signed in as staff rather than the owner (money stays hidden). */
+    public function isStaff(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof Customer && $user->isResellerStaff();
     }
 
     public function getTitle(): string
@@ -98,6 +108,7 @@ class Orders extends Page implements HasTable
                 ->url(CreateOrder::getUrl()),
 
             Action::make('exportCsv')
+                ->visible(fn (): bool => ! $this->isStaff())
                 ->label(__('Export CSV'))
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('gray')
@@ -112,7 +123,8 @@ class Orders extends Page implements HasTable
      */
     public function exportCsv(): StreamedResponse
     {
-        abort_unless(static::canAccess(), 403);
+        // The CSV carries profit, so it stays owner-only for staff.
+        abort_unless(! $this->isStaff() && static::canAccess(), 403);
 
         $query = $this->getFilteredSortedTableQuery()
             ->with(['customer', 'items.product', 'resellerCommission'])
@@ -149,7 +161,8 @@ class Orders extends Page implements HasTable
         /** @var Customer $customer */
         $customer = Filament::auth()->user();
 
-        return $customer;
+        // Phase 3: staff work on their owner's orders only.
+        return $customer->actingReseller() ?? $customer;
     }
 
     /** The stage filter from the URL, or null when it is missing or not a real stage. */
@@ -235,7 +248,7 @@ class Orders extends Page implements HasTable
             'all' => $counts['all'],
             'shipping' => $counts[Order::STAGE_SHIPPING],
             'completed' => $counts[Order::STAGE_COMPLETED],
-            'pending_profit' => app(ResellerCommissionService::class)->balances($this->reseller())['pending'],
+            'pending_profit' => $this->isStaff() ? 0.0 : app(ResellerCommissionService::class)->balances($this->reseller())['pending'],
         ];
     }
 
@@ -393,6 +406,7 @@ class Orders extends Page implements HasTable
                     ->searchable(),
 
                 ViewColumn::make('commission')
+                    ->visible(fn (): bool => ! $this->isStaff())
                     ->visibleFrom('md')
                     ->label(__('My profit'))
                     ->alignEnd()

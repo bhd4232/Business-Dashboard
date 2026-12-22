@@ -26,13 +26,16 @@ class ResellerOrderPrintController extends Controller
 
         $company = app(CompanyContext::class)->company();
 
-        abort_unless($reseller instanceof Customer && $reseller->isApprovedReseller() && $company !== null, 404);
+        // Phase 3: the owner, or an active staff login of that owner.
+        $acting = $reseller instanceof Customer ? $reseller->actingReseller() : null;
+
+        abort_unless($acting !== null && $company !== null, 404);
 
         // Looked up here, after the portal's domain chose the company:
         // route model binding runs before that (same as the voucher PDF).
         $order = Order::query()->where('company_id', $company->getKey())->findOrFail($order);
 
-        abort_unless((int) $order->reseller_customer_id === (int) $reseller->getKey(), 404);
+        abort_unless((int) $order->reseller_customer_id === (int) $acting->getKey(), 404);
 
         return view('orders.print', [
             'order' => $order->load(['company', 'customer', 'items.product', 'latestCourierBooking.provider']),
