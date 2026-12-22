@@ -6,6 +6,7 @@ use App\Filament\Reseller\Pages\Auth\Apply;
 use App\Filament\Reseller\Pages\Auth\ForgotPassword;
 use App\Filament\Reseller\Pages\Auth\Login;
 use App\Filament\Reseller\Pages\Auth\ResetPasswordByLink;
+use App\Filament\Reseller\Pages\Coupons;
 use App\Filament\Reseller\Pages\CreateOrder;
 use App\Filament\Reseller\Pages\Customers;
 use App\Filament\Reseller\Pages\Dashboard;
@@ -109,6 +110,7 @@ class ResellerPanelProvider extends PanelProvider
                 StockInsights::class,
                 ProfitReport::class,
                 Expenses::class,
+                Coupons::class,
             ])
             ->homeUrl(Dashboard::class)
             // The bell: approval, a profit that became payable, a paid withdrawal, balance taken or given back

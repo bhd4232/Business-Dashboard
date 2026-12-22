@@ -14,6 +14,7 @@ use App\Services\OrderStatusSmsService;
 use App\Services\OrderWhatsAppCardService;
 use App\Services\OrderWorkflowService;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerCouponService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShippingFeeService;
 use App\Services\WebsiteWebhookDispatcher;
@@ -269,6 +270,8 @@ class Order extends Model
         'order_number',
         'customer_id',
         'reseller_customer_id',
+        'reseller_coupon_id',
+        'coupon_code',
         'reseller_own_courier',
         'reseller_zero_condition',
         'reseller_courier_name',
@@ -445,6 +448,12 @@ class Order extends Model
         static::saved(static::asOrderCompany(function (Order $order): void {
             $order->syncTotalsStockAndCustomerBalance();
             app(ResellerCommissionService::class)->sync($order);
+            // A cancelled/returned/refunded order earns no commission and
+            // gives its reseller coupon use back (Phase 2 coupons).
+            if ($order->wasChanged('status')
+                && in_array($order->status, [self::STATUS_CANCELLED, self::STATUS_RETURNED, self::STATUS_REFUNDED], true)) {
+                app(ResellerCouponService::class)->releaseForOrder($order);
+            }
             // A cancelled own-courier order gives back what it took from the reseller's deposit.
             if ($order->isResellerPrepaid() && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
                 app(ResellerOwnCourierService::class)->refundDeposit($order);
@@ -659,6 +668,12 @@ class Order extends Model
     public function resellerCommission(): HasOne
     {
         return $this->hasOne(ResellerCommission::class);
+    }
+
+    /** The reseller coupon used on this order, if any (Phase 2). */
+    public function resellerCoupon(): BelongsTo
+    {
+        return $this->belongsTo(ResellerCoupon::class, 'reseller_coupon_id');
     }
 
     /**

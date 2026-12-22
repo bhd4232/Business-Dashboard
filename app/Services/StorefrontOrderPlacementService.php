@@ -87,7 +87,11 @@ class StorefrontOrderPlacementService
                 'reseller_customer_id' => $data['reseller_customer_id'] ?? null,
                 'customer_name' => $customer->name,
                 'order_date' => now()->toDateString(),
-                'discount' => 0,
+                // The coupon discount the customer already paid against;
+                // commission subtracts it from the reseller's profit.
+                'discount' => round((float) ($data['coupon_discount'] ?? 0), 2),
+                'reseller_coupon_id' => $data['reseller_coupon_id'] ?? null,
+                'coupon_code' => $data['coupon_code'] ?? null,
                 'vat' => (float) ($data['vat'] ?? 0),
                 'shipping_zone' => $data['delivery_area'],
                 'shipping_fee' => (float) $data['shipping_fee'],
@@ -114,6 +118,9 @@ class StorefrontOrderPlacementService
                     'reseller_base_price' => isset($snapshot['reseller_base_price']) ? (float) $snapshot['reseller_base_price'] : null,
                 ]);
             }
+
+            // The use held since the payment started is now this order's.
+            app(ResellerCouponService::class)->attachReservationToOrder($lockedPayment, $order);
 
             $order->refresh();
             // The money taken online goes into the order's Payments History (not only paid_amount), so the order shows

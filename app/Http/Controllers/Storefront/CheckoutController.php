@@ -11,6 +11,7 @@ use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\StorefrontCart;
+use App\Services\ResellerCouponService;
 use App\Services\StorefrontCheckoutService;
 use App\Services\StorefrontCustomerActivityService;
 use App\Services\StorefrontDeliveryAreaResolver;
@@ -343,6 +344,25 @@ class CheckoutController extends Controller
             ]);
         }
 
+        // Phase 2 reseller coupon: only offered inside a reseller's
+        // store. A code in the address (?coupon_code=EID10, from the
+        // Apply button in the summary) is quoted here so the discount
+        // shows in the summary before the order is placed; process()
+        // checks it again under lock when the order/payment is made.
+        $resellerId = $this->cart->orderResellerId($company, $items);
+        $couponCode = trim((string) (request()->query('coupon_code') ?: old('coupon_code', '')));
+        $couponDiscount = 0.0;
+        $couponError = null;
+
+        if ($resellerId && $couponCode !== '') {
+            try {
+                $couponDiscount = app(ResellerCouponService::class)
+                    ->quote($company, $resellerId, $couponCode, $items)['amount'] ?? 0.0;
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                $couponError = collect($exception->errors())->flatten()->first();
+            }
+        }
+
         return StorefrontThemeRegistry::page('checkout.show', [
             'company' => $company,
             'setting' => $setting,
@@ -357,6 +377,10 @@ class CheckoutController extends Controller
             'paymentMethods' => $this->checkout->activePaymentMethods($setting),
             'insideQuote' => $insideQuote,
             'outsideQuote' => $outsideQuote,
+            'couponAvailable' => $resellerId !== null,
+            'couponCode' => $couponCode,
+            'couponDiscount' => $couponDiscount,
+            'couponError' => $couponError,
             'insideDhakaKeywords' => $this->deliveryAreas->keywords($setting),
             'outsideDhakaMarkers' => $this->deliveryAreas->outsideMarkers(),
         ]);

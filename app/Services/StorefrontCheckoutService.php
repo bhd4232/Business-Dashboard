@@ -119,6 +119,9 @@ class StorefrontCheckoutService
             'payment_method' => ['required', Rule::in($methods->map->paymentValue()->all())],
             'sender_number' => [$isManualSelection ? 'required' : 'nullable', 'string', 'max:20'],
             'trx_id' => [$isManualSelection ? 'required' : 'nullable', 'string', 'max:40'],
+            // Phase 2 reseller coupon: only ever valid in that reseller's
+            // own store; checked against the cart in process().
+            'coupon_code' => ['nullable', 'string', 'max:40'],
         ];
     }
 
@@ -137,19 +140,21 @@ class StorefrontCheckoutService
      *
      * @return array{area: string, quote: array, vat: float, subtotal: float, total: float}
      */
-    public function totals(Collection $items, string $address, StorefrontSetting $setting): array
+    public function totals(Collection $items, string $address, StorefrontSetting $setting, float $discount = 0.0): array
     {
         $area = $this->areas->resolve($address, $setting);
         $quote = $this->delivery->quote($items, $area, $setting);
         $vat = $setting->vatAmountForItems($items);
         $subtotal = (float) $items->sum('subtotal');
+        $discount = round(max(0.0, $discount), 2);
 
         return [
             'area' => $area,
             'quote' => $quote,
             'vat' => $vat,
             'subtotal' => $subtotal,
-            'total' => $subtotal + (float) $quote['fee'] + $vat,
+            'discount' => $discount,
+            'total' => max(0.0, $subtotal - $discount + (float) $quote['fee'] + $vat),
         ];
     }
 
@@ -175,7 +180,19 @@ class StorefrontCheckoutService
         array $metaContext = [],
     ): CheckoutOutcome {
         $data['meta_tracking_context'] = $metaContext;
-        $priced = $this->totals($items, $data['address'], $setting);
+        // Phase 2 reseller coupon: quoted against this store's reseller
+        // and capped at their margin on the cart. An invalid code stops
+        // the checkout here, before any payment or order exists.
+        $couponQuote = app(ResellerCouponService::class)->quote(
+            $company,
+            $cart?->orderResellerId($company, $items),
+            $data['coupon_code'] ?? null,
+            $items,
+        );
+        $data['coupon_code'] = $couponQuote ? $couponQuote['coupon']->code : null;
+        $data['reseller_coupon_id'] = $couponQuote ? $couponQuote['coupon']->getKey() : null;
+        $data['coupon_discount'] = $couponQuote ? $couponQuote['amount'] : 0.0;
+        $priced = $this->totals($items, $data['address'], $setting, $data['coupon_discount']);
         $quote = $priced['quote'];
         $data['delivery_area'] = $priced['area'];
         $data['vat'] = $priced['vat'];
@@ -295,6 +312,9 @@ class StorefrontCheckoutService
                 'checkout_attempt_id' => $attempt?->getKey(),
                 'cart_record_id' => $cart?->recordId($company),
                 'reseller_customer_id' => $cart?->orderResellerId($company, $items),
+                'coupon_code' => $data['coupon_code'] ?? null,
+                'reseller_coupon_id' => $data['reseller_coupon_id'] ?? null,
+                'coupon_discount' => (float) ($data['coupon_discount'] ?? 0),
                 'advance_reasons' => $decision['reasons'],
                 'courier_lookup_status' => $decision['courier_lookup_status'],
                 'courier_success_ratio' => $decision['courier_success_ratio'],
@@ -309,6 +329,23 @@ class StorefrontCheckoutService
                 ])->values()->all(),
             ],
         ]);
+
+        // Hold the coupon use while the payment is in flight; if the
+        // limit filled in the meantime this throws and no payment page
+        // is opened for a discount that cannot be honoured.
+        try {
+            app(ResellerCouponService::class)->reserveForPayment(
+                $company,
+                $cart?->orderResellerId($company, $items),
+                $data['coupon_code'] ?? null,
+                $items,
+                $payment,
+            );
+        } catch (\Throwable $exception) {
+            $payment->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => ['error' => $exception->getMessage()]]);
+
+            throw $exception;
+        }
 
         [$redirectUrl, $cancelUrl] = $paymentUrls($payment);
 
@@ -342,6 +379,7 @@ class StorefrontCheckoutService
             );
         } catch (\Throwable $exception) {
             $payment->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => ['error' => $exception->getMessage()]]);
+            app(ResellerCouponService::class)->releaseReservationForPayment($payment);
             Log::warning('Checkout advance payment creation failed', ['payment' => $payment->getKey(), 'error' => $exception->getMessage()]);
 
             throw ValidationException::withMessages(['payment' => __('The secure payment page could not be opened. No order was placed; please try again.')]);
@@ -353,6 +391,7 @@ class StorefrontCheckoutService
             // The gateway handed out an invoice another payment already holds (audit SEC-02).
             // refresh(): drop the unsaved invoice id, or this update would try to save it again.
             $payment->refresh()->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => ['error' => 'The gateway invoice is already used by another payment.']]);
+            app(ResellerCouponService::class)->releaseReservationForPayment($payment);
             Log::warning('Checkout advance payment got a reused gateway invoice', ['payment' => $payment->getKey()]);
 
             throw ValidationException::withMessages(['payment' => __('The secure payment page could not be opened. No order was placed; please try again.')]);
@@ -402,7 +441,11 @@ class StorefrontCheckoutService
                 'reseller_customer_id' => $cart?->orderResellerId($company, $items),
                 'customer_name' => $customer->name,
                 'order_date' => now()->toDateString(),
+                // Set from the coupon redemption below, once the items
+                // (and with them the reseller's margin) exist.
                 'discount' => 0,
+                'reseller_coupon_id' => $data['reseller_coupon_id'] ?? null,
+                'coupon_code' => $data['coupon_code'] ?? null,
                 'vat' => (float) ($data['vat'] ?? 0),
                 'shipping_zone' => $data['delivery_area'],
                 'shipping_fee' => $deliveryCharge,
@@ -425,6 +468,22 @@ class StorefrontCheckoutService
                     'unit_cost' => ($variant?->cost_price ?? $item['product']->cost_price) ?? 0,
                     'reseller_base_price' => $item['reseller_base_price'] ?? null,
                 ]);
+            }
+
+            if (filled($data['coupon_code'] ?? null)) {
+                // Locked re-check + one redemption row, inside this
+                // transaction: a used-up or expired code rolls the whole
+                // order back. The discount lands in orders.discount, which
+                // commission already subtracts from the reseller's profit
+                // (base price unchanged) -- no second deduction anywhere.
+                $couponDiscount = app(ResellerCouponService::class)->redeemForOrder(
+                    $company,
+                    $order->reseller_customer_id ? (int) $order->reseller_customer_id : null,
+                    $data['coupon_code'],
+                    $items,
+                    $order,
+                );
+                $order->update(['discount' => $couponDiscount]);
             }
 
             $order->refresh();
