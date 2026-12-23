@@ -18,8 +18,41 @@ Verification: full `php artisan test` (plain, no `--env`): 6232 passed, 2 skippe
 
 Commit status: committed and pushed to `claude/inspiring-volta-pi4kz4`; not merged or pushed to `main`.
 
+## 2026-12-23 — Steadfast lot count
+
+Owner: Steadfast called to say an order had 24 lots; it was one carton. `CourierService::steadfastPayload()` sent `sum(quantity)` as `total_lot` when nobody typed one, on single and bulk bookings alike. Now 1 by default (payload and both booking forms), with an ⓘ on the box.
+- Parcels already booked keep the wrong count at Steadfast; they have to be corrected with Steadfast.
+- Not changed: Pathao `item_quantity` and eCourier `number_of_item` also send the pieces; their meaning is to be confirmed first.
+- Test: `LiveCourierAdaptersTest::test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces`.
+- Commit status: on the feature branch, not on `main` yet.
+
+## 2026-12-23 — Courier costs: zone from the address, rates kept per parcel
+
+Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 of 92 parcels without a delivery zone on the order, which the first version charged at the "Outside" rate. Reviewing it also found that a later rate or COD percent change would have restated past costs, and that the command's count included bookings it did not write.
+- `CourierCostService::zoneFor()` (order zone, else `ShippingFeeService::determineZone()` on the booking's address, else outside), also used by `CourierService::applyMargin()`.
+- The rate is kept in `courier_bookings.delivery_cost`; the return charge and COD percent are kept from the parcel's existing cost row.
+- `couriers:sync-costs`: `--refresh-rates`, totals by kind, counts of guessed zones and missing rates.
+- Live check from the same run: Steadfast's reported charge does not include the COD charge (Tk 515 on a Tk 95,440 parcel), so the two are not counted twice.
+- After deploy: `php artisan couriers:sync-costs --refresh-rates`, check the totals, then add `--apply`.
+- Tests: `CourierCostTest` (11).
+- Commit status: on the feature branch, not on `main` yet.
+
+## 2026-12-23 - Off-site backups died of PHP's memory limit
+
+**Reason:** the owner ran the backups in the server terminal. `backup:database --upload` ended with `exit=255` and no output; with `-d error_log=/dev/stderr` it showed "Allowed memory size of 134217728 bytes exhausted" while loading the AWS SDK. With `-d memory_limit=1G` the same command sent the dump (15.5 MB) to R2. The full app backup (648.5 MB, no upload) works. The `.enc.part` files left in `backups/tmp` match the dead runs; the empty Sunday 03:50 files there point to the weekly restore test dying the same way (not confirmed).
+
+**Important files:** `app/Support/MemoryLimit.php`, `artisan`, `app/Services/BackupRunRecorder.php`, `app/Services/R2BackupService.php`, `docs/backup-restore.md`.
+
+**To check after the deploy:** `php artisan backup:database --kind=manual --upload` without any `-d` option, the next hourly run on the Backups page, and the Sunday restore test.
+
+**Server check before the deploy:** the owner set `memory_limit=512M` in the running container (lost at the next deploy) and the manual database backup reached R2 without any `-d` option. Full `php artisan test`: 6229 passed, 2 skipped.
+
+**Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
+
+
 
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
+
 
 Owner request: a reseller's balance is withdrawable, so staff must be able to take an order's money from it, from the order's 3-dot menu, on any reseller order. Seen on ZZIN-20261221-1349 (entered by staff as "Zero condition" in the note only, booked to collect ৳520), which had no such option.
 
@@ -165,7 +198,7 @@ Found: `config/app.php` timezone was `UTC`; a per-company timezone and date form
 - Before deploying: take a database backup. During the deploy the old code may write a few times in UTC between the migration and the switch; they are minutes, not data loss. Scheduled jobs now run at Bangladesh times (e.g. the 08:05 owner digest at 08:05 Dhaka instead of 14:05).
 - Not changed: the IMS Android app turns API times into the phone's own zone (a phone in China shows China time); say if it should always show the configured zone. Official trade documents (LC letters, packing list, bank letter) keep the formats the banks expect; ISO dates stay in file names, APIs and identifiers.
 - Full suite (last whole run, before the last test fixes): 6149 passed, 2 skipped, 7 failed; the 7 were tests reading UTC clock text, fixed as above and passing on their own (with the Noor / email / import tests: 800 passed). The whole suite is run again before this goes to `main`.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-17 — Customer credit; manual website payment Verify
 
@@ -175,7 +208,7 @@ Owner: (1) a customer orders ৳54,000 and pays ৳1,00,000: the ৳46,000 must 
 - Verify: `StorefrontPaymentService::verifyManual()` (amount received + account, required when the company has accounts) → `OrderPayment` with `[payment #id]`; the `Verify` modal in `StorefrontPaymentResource`. `orders:record-online-payments` lists manual payments verified before this as "check by hand" (staff may have typed them in already).
 - Not built (say if wanted): taking an advance with no order as credit (Customer Payments still refuse more than the due), refunding credit to the customer, cancelled orders' payments turning into credit.
 - Tests: `CustomerCreditTest` (7).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-17 — Courier costs on the order and in the reports
 
@@ -187,7 +220,7 @@ Found: `CourierService::applyMargin()` wrote `delivery_cost` / `cod_charge_amoun
 - After deploy: set "Courier charge to us" and the COD percent (1) on each courier, then `php artisan couriers:sync-costs` (look) and `--apply`.
 - Not built: reading the charges from Steadfast's payment settlements (`/payments/{id}`), and a courier payout entry. When the courier pays out, the order's payment is the full amount collected; its charges are the costs above (do not enter the net payout as the payment, or the order keeps a due).
 - Tests: `CourierCostTest` (7).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-17 — Product weight
 
@@ -196,7 +229,7 @@ Owner: the weight typed on a product often does not show on the product page, in
 - Product CSV had no weight: `ProductCsvService::HEADINGS` + `weight_kg` (export, sample, import; empty or missing keeps the weight). Products made from a CSV or the office app never had a weight. Mobile `OfficeProductsController` create / update / payload take `weight_kg` (the Android app itself does not send it yet).
 - Couriers got a fixed 0.5 kg (Pathao) / 500 g (RedX): now `Order::courierWeightKg()` from `totalWeightKg()`.
 - Tests: `ProductWeightTest` (3).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-17 — Audit of the online payment change (owner asked for a strict money audit)
 
@@ -207,7 +240,7 @@ Found and fixed in this branch before it reached `main`:
 - Orders paid online before this fix have the money only in `paid_amount`, and any later payment change drops it (checked: ৳650 order, ৳110 online, ৳90 cash added → due ৳560 instead of ৳450). New command `orders:record-online-payments` lists them, and with `--apply` adds the missing row only when the gap is exactly the online amount. Everything else is listed "to check by hand" and left as it is.
 - Tests: `OnlinePaymentNotificationTest` (10): history row and due, full payment, twice placed = once recorded, one alert with amount and due, no alert for staff-typed or reseller-balance rows, none after a rollback, reseller online advance once, SMS paid/due, backfill dry run / apply / rerun, backfill leaves mismatches alone.
 - Found, not changed (owner to decide): the Storefront Payments "Verify" button for a manual Send Money payment only marks the payment verified. Nothing is entered in the order's Payments History, so the order's due and the courier's collection amount stay at the full total.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-16 — Online payment alert; paid / due in the customer SMS
 
@@ -216,17 +249,17 @@ Owner (Bangla): a Next.js website order with an advance or a gateway payment gav
 - Alert: `OnlinePaymentAlertService` (`order.payment_received`, permission `notifications.orders`), called from `placePaidCheckout()` and `ResellerOwnCourierService::recordOnlinePayment()`, sent with `DB::afterCommit()`.
 - SMS: the placed message already sent the due correctly (checked: total 650, paid 110, due 540). The suggested "confirmed" text used only `:total`, which is what the customer saw. New placeholder `:paid`; suggested texts for placed, confirmed and shipping now carry paid / due. Saved wording is not rewritten: the owner adds `:due` in Integrations → SMS templates.
 - Tests: `OnlinePaymentNotificationTest` (3).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-12 — Steadfast item description limit
 
 Owner ran the diagnostic on the server: `item_description` was 869 characters (address only 46). Steadfast's parcel form states a 400-character maximum. `CourierService::steadfastPayload()` now fits the description in 400 characters (`steadfastItemDescription()`). Test: `LiveCourierAdaptersTest::test_a_long_item_description_is_cut_to_the_400_characters_steadfast_takes`.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-12 — Steadfast refusal reason
 
 Owner asked what went wrong with a bulk courier booking: "0 order(s) booked — ZZIN-20261212-1339: Steadfast order creation failed." The generic text is what `CourierService::createSteadfastBooking()` shows when Steadfast's answer has no `message`; Steadfast puts the reason in `errors`. It is now read (`refusalReason()`), so the next try shows the real reason. Test: `LiveCourierAdaptersTest::test_a_steadfast_refusal_that_carries_its_reason_in_errors_is_shown_with_the_reason`. The real cause for order 1339 is not known yet (it has 12 product lines with long names and a Bangla address; either could be over Steadfast's field limits).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-17 — ZamZam One app: group or project with the money when adding an investor; smoother CEO home
 
@@ -1201,7 +1234,7 @@ Owner (Bangla): adding many variations of a variable product to an order one by 
 - `App\Support\OrderItemGroups` groups lines of one product when it has 2+ variation lines; used by `invoice.blade.php`, `OrderSummaryCardService` (`kind` = item / group / variation), the card's PDF blade, picture renderer and WhatsApp text.
 - Tests: `OrderVariationsTest` (7). Looked at the rendered summary card picture.
 - Not covered (say if wanted): the reseller portal's order form, the quotation form, the courier handover sheet and the storefront order view keep their one-line-per-variation layout.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-18, with the owner's approval; full suite 6165 passed, 2 skipped; `npm run build` OK).
 
 ## 2026-12-07 — Purchase wizard Review glitch; product create and draft-purchase stock reports
 

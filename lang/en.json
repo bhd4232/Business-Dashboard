@@ -8195,6 +8195,7 @@
     "Recipient email": "Recipient email",
     "Recipient name": "Recipient name",
     "Recipient phone": "Recipient phone",
+    "How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.": "How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.",
     "Total lot": "Total lot",
     "Invoice Details": "Invoice Details",
     "Payments History": "Payments History",

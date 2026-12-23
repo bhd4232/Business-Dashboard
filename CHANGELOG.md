@@ -6,12 +6,29 @@
 
 ### Fixed
 
+- **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
+- **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
+- **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
+- **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
 - **Connecting a number that is already on the WhatsApp Business app (Coexistence) can now finish.** Meta ends this flow with its own message and without a phone number ID, which the page did not handle. The number is now read from the new WhatsApp Business Account, and the contacts and chat history sync is requested at once (Meta allows it only within 24 hours). If Meta refuses that request, the number stays connected and a warning says how to try again.
 - **Synced chat history no longer shows the business's own messages as the customer's.** The sender was compared with the phone number ID instead of the business's number.
 
 ### Technical Notes
 
 - `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING` is handled; `MetaGraphService::businessAppPhoneNumber()` (`GET /<WABA_ID>/phone_numbers`, `is_on_biz_app` only when the WABA holds several) and `requestBusinessAppData()` (`POST /<PHONE_NUMBER_ID>/smb_app_data`, `smb_app_state_sync` then `history`, through `EmbeddedSignupService::syncBusinessAppData()`). A Business app number is not sent to `/register`. The page sends no Embedded Signup `version`, so Meta serves v4 (v2 and v3 were retired on 2026-10-15). `ImportConversationHistoryJob` reads `value.metadata.display_phone_number`. No migration. Tests: `EmbeddedSignupTest` (+6), `CoexistenceSyncTest` (history fixture now matches Meta's payload).
+
+## [2.181.2] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Backups did not reach Cloudflare R2: PHP ran out of memory (found on the server 2026-12-23).** The server allows 128 MB, the app takes about 100 MB just to boot, and loading the R2 (AWS) library did not fit, so every hourly backup with an upload died part way and stayed "Running" / "Interrupted before it finished". Every `artisan` command and scheduled task now runs with at least 512 MB, and so does an R2 action started from the panel. No server setting has to be changed.
+- **The reason is recorded when a backup runs out of memory.** Reporting the error ran out of memory a second time, so nothing was printed and the run stayed "Running". A running backup now keeps 8 MB aside for it.
+
+### Technical Notes
+
+- New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
 
 ## [2.181.1] - 2026-12-23
 
@@ -28,6 +45,7 @@
 ### Technical Notes
 
 - `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+6).
+
 ## [2.181.0] - 2026-12-23
 
 **Release type:** Minor Feature Update

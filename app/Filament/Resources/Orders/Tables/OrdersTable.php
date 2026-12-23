@@ -898,6 +898,7 @@ class OrdersTable
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             TextInput::make('sf_total_lot')
                 ->label(__('Total Lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
                 ->numeric()
                 ->minValue(1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),

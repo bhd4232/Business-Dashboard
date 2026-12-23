@@ -311,7 +311,7 @@ tests/Feature/CourierIntegrationTest.php
 tests/Feature/OrderStatusWorkflowTest.php
 ```
 
-- **Courier costs (2026-12-17):** the courier's delivery charge (as the courier reports it, else the provider's "Courier charge to us" rate) and its COD charge (`cod_charge_percent` of the cash it collects) are kept as order costs (`CourierCostService`), so the order profit and the Sales / Profit reports include them; `couriers:sync-costs --apply` fills past bookings. Pathao and RedX get the order's own weight.
+- **Courier costs (2026-12-17):** the courier's delivery charge (as the courier reports it, else the provider's "Courier charge to us" rate) and its COD charge (`cod_charge_percent` of the cash it collects) are kept as order costs (`CourierCostService`), so the order profit and the Sales / Profit reports include them; `couriers:sync-costs --apply` fills past bookings. The zone is the order's, else the one found in the delivery address; a parcel keeps the rate and COD percent it was first given (`--refresh-rates` takes today's). Pathao and RedX get the order's own weight.
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 

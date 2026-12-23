@@ -12,6 +12,7 @@ use App\Services\DatabaseBackupService;
 use App\Services\GoogleDriveBackupService;
 use App\Services\OffsiteBackupService;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -251,6 +252,29 @@ class BackupRunsTest extends TestCase
         $this->assertSame('failed', $stale->fresh()->status);
         $this->assertStringContainsString('Interrupted', $stale->fresh()->error);
         $this->assertSame('running', $recent->fresh()->status);
+    }
+
+    public function test_a_backup_keeps_memory_aside_so_that_running_out_of_it_can_still_be_reported(): void
+    {
+        $before = HandleExceptions::$reservedMemory;
+        $during = 0;
+        $record = app(BackupRunRecorder::class);
+
+        $record->record(BackupRun::SCOPE_DATABASE, BackupRun::KIND_MANUAL, function () use (&$during): array {
+            $during = strlen((string) HandleExceptions::$reservedMemory);
+
+            return [];
+        });
+
+        $this->assertGreaterThanOrEqual(8 * 1024 * 1024, $during);
+        $this->assertSame($before, HandleExceptions::$reservedMemory);
+
+        try {
+            $record->record(BackupRun::SCOPE_DATABASE, BackupRun::KIND_MANUAL, fn (): array => throw new RuntimeException('no'));
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame($before, HandleExceptions::$reservedMemory);
     }
 
     public function test_a_run_ended_by_a_fatal_php_error_is_closed_with_that_error(): void
