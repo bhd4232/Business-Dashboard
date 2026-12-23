@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.181.4] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **CRM → Connect WhatsApp App says what Meta needs before connecting** (in the ⓘ next to "Connect a Number"): a Tech Provider or Solution Partner app, WhatsApp Business app 2.24.17 or newer, the webhook fields, and that linked devices are unlinked.
@@ -12,7 +16,6 @@
 ### Technical Notes
 
 - `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING` is handled; `MetaGraphService::businessAppPhoneNumber()` (`GET /<WABA_ID>/phone_numbers`, `is_on_biz_app` only when the WABA holds several) and `requestBusinessAppData()` (`POST /<PHONE_NUMBER_ID>/smb_app_data`, `smb_app_state_sync` then `history`, through `EmbeddedSignupService::syncBusinessAppData()`). A Business app number is not sent to `/register`. The page sends no Embedded Signup `version`, so Meta serves v4 (v2 and v3 were retired on 2026-10-15). `ImportConversationHistoryJob` reads `value.metadata.display_phone_number`. No migration. Tests: `EmbeddedSignupTest` (+6), `CoexistenceSyncTest` (history fixture now matches Meta's payload).
-
 ## [2.181.3] - 2026-12-23
 
 **Release type:** Patch/Fix Update
