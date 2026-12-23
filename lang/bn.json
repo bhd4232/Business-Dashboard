@@ -11015,5 +11015,7 @@
     "Add your company address": "আপনার প্রতিষ্ঠানের ঠিকানা যোগ করুন",
     "Shown on your store's About us and Privacy policy pages.": "আপনার স্টোরের আমাদের সম্পর্কে ও গোপনীয়তা নীতি পেজে দেখানো হবে।",
     "Apply again": "পুনরায় আবেদন করুন",
-    "Showing order :order": ":order অর্ডারটি দেখানো হচ্ছে"
+    "Showing order :order": ":order অর্ডারটি দেখানো হচ্ছে",
+    "The disk is nearly full: :free free of :total (:percent%). Largest folders: :folders": "ডিস্ক প্রায় ভরে গেছে: :total-এর মধ্যে :free খালি (:percent%)। সবচেয়ে বড় ফোল্ডার: :folders",
+    "Any picture of any size or shape can be uploaded; there is no required ratio or pixel size. On the ZamZam websites (Next.js) a slide with no text on it (the small label above the heading, the heading and the subheading are empty) is always shown whole, across the full width of the banner, at the shape it was uploaded in. The sizes in the field tips are only a guide.": "যেকোনো সাইজ বা আকারের ছবি আপলোড করা যায়; কোনো নির্দিষ্ট অনুপাত বা পিক্সেল সাইজ লাগবে না। জমজমের ওয়েবসাইটগুলোতে (Next.js) যে স্লাইডে কোনো লেখা নেই (শিরোনামের উপরের ছোট লেখা, শিরোনাম ও উপশিরোনাম খালি), সেই ছবি সবসময় পুরোটা, ব্যানারের পুরো প্রস্থ জুড়ে, আপলোড করা আকারেই দেখায়। ফিল্ডের টিপে দেওয়া সাইজগুলো শুধু নির্দেশনা।"
 }

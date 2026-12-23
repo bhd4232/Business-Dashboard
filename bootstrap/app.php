@@ -106,6 +106,18 @@ return Application::configure(basePath: dirname(__DIR__))
             ->everyThirtyMinutes()
             ->withoutOverlapping(10)
             ->onOneServer();
+        // Housekeeping: the daily clean-up of expired cache entries, compiled views, leftover
+        // uploads, old sessions and logs, and an hourly look at the free disk space (the
+        // alert is database-remembered, so a cleared cache cannot repeat it).
+        $schedule->command('storage:tidy')
+            ->dailyAt((string) config('housekeeping.schedule_time', '04:20'))
+            ->withoutOverlapping(60)
+            ->runInBackground()
+            ->onOneServer();
+        $schedule->command('storage:check')
+            ->hourlyAt(25)
+            ->withoutOverlapping(10)
+            ->onOneServer();
         $schedule->command('storefront:send-abandoned-cart-reminders')
             ->hourly()
             ->withoutOverlapping()
