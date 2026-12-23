@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-23 (memory limit for commands and off-site uploads: `App\Support\MemoryLimit`, called from `artisan`)
 > Last checked: 2026-12-20 (disk clean-up: `StorageTidy`, `DiskSpace`, `storage:tidy`, `storage:check`, `config/housekeeping.php`).
 > Last checked: 2026-12-17 (one timezone + local date style: `config/app.php` `timezone` / `date_format` / `time_format` (env APP_TIMEZONE / APP_DATE_FORMAT / APP_TIME_FORMAT), `config/database.php` session `timezone` offset, `App\Support\LocalTime`, Filament date defaults + pickers in `AppServiceProvider`, migration `2026_12_17_120000_move_stored_times_to_the_app_timezone`, guard `tests/Unit/LocalTimeGuardTest.php`; `Date::useCallable()` in `AppServiceProvider::boot()` moves every factory date to the app zone, and `app/Database/{MySql,MariaDb,SQLite}Connection` (`WritesTimesInTheAppTimezone`, registered with `Connection::resolverFor()`) write every bound time in it; Company Settings / Product Setup / Company form show the zone and format read-only)
 > Last checked: 2026-12-07 (permission `inventory.view_cost_price` via `User::canSeeCostPrice()` hides product cost prices and stock value; see catalog-inventory.md)
@@ -97,6 +98,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | --- | --- |
 | `app/Support/ModuleGuard.php` | Wraps component execution to catch exceptions and prevent 500 errors in panels. |
 | `app/Support/SafeHttp.php` | Refuses outgoing requests to non-public addresses (loopback, private, cloud metadata) and checks each redirect. |
+| `app/Support/MemoryLimit.php` | The lowest PHP memory limit (512M, raise only) for `artisan` commands, backup runs and the R2 client; the server's 128 MB was not enough for off-site uploads. |
 | `app/Support/CsvSafe.php` | Writes formula-like text in CSV exports as text (leading apostrophe). |
 | `app/Support/StorefrontPreviewAccess.php` | Gate for the `/storefront/{slug}/account/...` preview pages: staff of that company only, outside local and testing. |
 | `app/Support/ModuleHealth.php` | Health check probes evaluating database tables and service availability. |

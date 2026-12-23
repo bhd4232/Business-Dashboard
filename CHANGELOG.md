@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Backups did not reach Cloudflare R2: PHP ran out of memory (found on the server 2026-12-23).** The server allows 128 MB, the app takes about 100 MB just to boot, and loading the R2 (AWS) library did not fit, so every hourly backup with an upload died part way and stayed "Running" / "Interrupted before it finished". Every `artisan` command and scheduled task now runs with at least 512 MB, and so does an R2 action started from the panel. No server setting has to be changed.
+- **The reason is recorded when a backup runs out of memory.** Reporting the error ran out of memory a second time, so nothing was printed and the run stayed "Running". A running backup now keeps 8 MB aside for it.
+
+### Technical Notes
+
+- New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
+
 ## [2.181.1] - 2026-12-23
 
 **Release type:** Patch/Fix Update

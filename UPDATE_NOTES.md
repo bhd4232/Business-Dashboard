@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-23 - Off-site backups died of PHP's memory limit
+
+**Reason:** the owner ran the backups in the server terminal. `backup:database --upload` ended with `exit=255` and no output; with `-d error_log=/dev/stderr` it showed "Allowed memory size of 134217728 bytes exhausted" while loading the AWS SDK. With `-d memory_limit=1G` the same command sent the dump (15.5 MB) to R2. The full app backup (648.5 MB, no upload) works. The `.enc.part` files left in `backups/tmp` match the dead runs; the empty Sunday 03:50 files there point to the weekly restore test dying the same way (not confirmed).
+
+**Important files:** `app/Support/MemoryLimit.php`, `artisan`, `app/Services/BackupRunRecorder.php`, `app/Services/R2BackupService.php`, `docs/backup-restore.md`.
+
+**To check after the deploy:** `php artisan backup:database --kind=manual --upload` without any `-d` option, the next hourly run on the Backups page, and the Sunday restore test.
+
+**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
 Owner request: a reseller's balance is withdrawable, so staff must be able to take an order's money from it, from the order's 3-dot menu, on any reseller order. Seen on ZZIN-20261221-1349 (entered by staff as "Zero condition" in the note only, booked to collect ৳520), which had no such option.
