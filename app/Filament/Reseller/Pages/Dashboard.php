@@ -12,6 +12,9 @@ use App\Models\ResellerCommission;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerPricing;
+use App\Services\ResellerTeamLeaderService;
+use App\Services\ResellerTeamOverviewService;
+use App\Services\ResellerTeamService;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\LocalTime;
@@ -606,6 +609,32 @@ class Dashboard extends Page
     }
 
     /** The store link as a QR code, for printing on a card or showing a walk-in customer. */
+    /**
+     * The team leader program on the home page: a leader's figures, or how far the reseller is from applying.
+     * Null while the program is not theirs to see.
+     *
+     * @return array{leads: bool, members: int, earned: float, pending: float, held: float, delivered: int, required: int}|null
+     */
+    public function teamCard(): ?array
+    {
+        if (! Team::canAccess()) {
+            return null;
+        }
+
+        $reseller = $this->reseller();
+        $leads = $reseller->hasLeaderRate();
+        $leaders = app(ResellerTeamLeaderService::class);
+        $money = $leads ? app(ResellerTeamService::class)->balances($reseller) : ['pending' => 0.0, 'earned' => 0.0, 'held' => 0.0];
+
+        return [
+            'leads' => $leads,
+            'members' => $leads ? app(ResellerTeamOverviewService::class)->members($reseller)->where('reseller_status', 'approved')->count() : 0,
+            ...$money,
+            'delivered' => $leads ? 0 : $leaders->delivered($reseller),
+            'required' => $leads ? 0 : $leaders->required($reseller),
+        ];
+    }
+
     public function storeQrCode(): ?string
     {
         $url = $this->storeUrl();

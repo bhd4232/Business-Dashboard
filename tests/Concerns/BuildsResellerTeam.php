@@ -61,10 +61,10 @@ trait BuildsResellerTeam
 
     protected function makeReseller(string $name, string $phone, array $extra = []): Customer
     {
-        $customer = (new Customer)->forceFill([
+        $customer = (new Customer)->forceFill($extra + [
             'company_id' => $this->company->getKey(), 'name' => $name, 'phone' => $phone, 'reseller_status' => 'approved',
             'reseller_slug' => Str::slug($name), 'business_name' => $name.' Shop', 'is_active' => true, 'password' => Hash::make('secret-password'),
-        ] + $extra);
+        ]);
         $customer->save();
 
         return $customer->fresh();

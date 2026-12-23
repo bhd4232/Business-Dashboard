@@ -18358,29 +18358,29 @@ a.zz-ai-tool-card:hover {
     font-size: 0.6875rem;
 }
 
-/* Reseller withdrawal requests pilot: compact queue rows and phone cards. */
-.fi-resource-reseller-payout-requests.zz-list-page .zz-payout-card-cell,
-.fi-resource-reseller-payout-requests.zz-list-page .fi-ta-cell-phone-card,
-.fi-resource-reseller-payout-requests.zz-list-page .fi-ta-header-cell-phone-card {
+/* Reseller withdrawal requests, team leader applications and team shares: compact queue rows and phone cards. */
+:is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .zz-payout-card-cell,
+:is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-cell-phone-card,
+:is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-header-cell-phone-card {
     display: none;
 }
 
 @media (max-width: 767px) {
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-table {
         width: 100%;
         min-width: 0;
         table-layout: fixed;
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table tbody {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-table tbody {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table thead {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-table thead {
         display: none;
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row {
         display: block;
         width: 100%;
         max-width: 100%;
@@ -18388,23 +18388,23 @@ a.zz-ai-tool-card:hover {
         border-bottom: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > td {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row > td {
         display: none;
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .zz-payout-card-cell,
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row > .zz-payout-card-cell,
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
         display: block;
         padding: 0;
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
         display: block;
         padding-top: 0.625rem;
         border-top: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+    :is(.fi-resource-reseller-payout-requests, .fi-resource-reseller-team-applications, .fi-resource-reseller-team-commissions).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
         justify-content: flex-end;
         flex-wrap: wrap;
         gap: 0.375rem;

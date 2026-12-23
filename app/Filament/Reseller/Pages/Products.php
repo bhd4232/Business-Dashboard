@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
+use App\Services\ResellerTeamService;
 use App\Support\CompanyMedia;
 use App\Support\Locale\ContentLocale;
 use App\Support\MoneyFormatter;
@@ -694,9 +695,42 @@ class Products extends Page
             'inStore' => $inStore,
             'yourPrice' => $yourPrice,
             'commission' => $base !== null && $yourPrice !== null ? max(0, $yourPrice - $base) : null,
+            'teamRows' => $this->teamRows($record),
             'storeUrl' => $this->storeProductUrl($record),
             'storeSetUp' => $this->storeIsSetUp(),
         ];
+    }
+
+    /**
+     * For a team leader only: what a member of their team pays for one piece and the leader's share of it, for the
+     * product or each of its active variations. Empty for everyone else, so a member never sees how their price is made.
+     *
+     * @return list<array{label: string, price: float, share: float}>
+     */
+    protected function teamRows(Product $record): array
+    {
+        $setting = ResellerTeamService::setting($this->reseller());
+
+        if (! $this->reseller()->isTeamLeader() || ! $setting?->reseller_team_enabled) {
+            return [];
+        }
+
+        $rate = new ResellerBuyingRate((float) ($setting->reseller_cost_per_unit ?? 0), max(0.0, (float) $setting->reseller_team_rate));
+        $variants = $record->variants->where('is_active', true)->values();
+
+        return ($variants->isEmpty() ? collect([null]) : $variants)
+            ->map(function (?ProductVariant $variant) use ($record, $rate): ?array {
+                $price = ResellerPricing::storeRateFor($record, $variant, $rate);
+
+                return $price === null ? null : [
+                    'label' => (string) $variant?->label(),
+                    'price' => $price,
+                    'share' => (float) ResellerPricing::teamShare($record, $variant, $rate),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**

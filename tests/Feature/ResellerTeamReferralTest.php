@@ -1,0 +1,199 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Reseller\Pages\Auth\Apply;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\ResellerReferralVisit;
+use App\Models\StorefrontSetting;
+use App\Services\CompanyContext;
+use App\Services\ResellerReferralService;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use LogicException;
+use Tests\Concerns\BuildsResellerTeam;
+use Tests\TestCase;
+
+/** A leader's link or code brings a new applicant into the leader's team, once and for all (plan §4). */
+class ResellerTeamReferralTest extends TestCase
+{
+    use BuildsResellerTeam;
+    use RefreshDatabase;
+
+    protected const PHONE_BROWSER = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+
+    protected Company $other;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        $this->other = Company::query()->create([
+            'name' => 'Other Co', 'slug' => 'other-co', 'domain' => 'other.example.test', 'domain_verified' => true, 'invoice_prefix' => 'OTHR',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true, 'reseller_module_enabled' => true, 'reseller_subdomains_enabled' => true,
+        ])->fresh();
+        StorefrontSetting::query()->create(['company_id' => $this->other->getKey(), 'theme_color' => '#0F766E', 'is_published' => true, 'reseller_team_enabled' => true, 'reseller_team_rate' => 10]);
+        $this->buildTeam();
+    }
+
+    public function test_a_leaders_link_remembers_the_code_and_opens_the_application_form(): void
+    {
+        $this->openLink('lima-shop')
+            ->assertRedirectContains('/portal/register')
+            ->assertCookie(ResellerReferralService::COOKIE, 'lima-shop');
+
+        $visit = ResellerReferralVisit::query()->sole();
+        $this->assertSame($this->leader->getKey(), (int) $visit->leader_id);
+        $this->assertSame('Chrome / Android', $visit->browser);
+        $this->assertStringNotContainsString('127.0.0.1', json_encode($visit->getAttributes()));
+
+        // The same visitor again on the same day is one click; a link preview is none.
+        $this->openLink('LIMA-SHOP');
+        $this->openLink('lima-shop', 'facebookexternalhit/1.1');
+        $this->assertSame(1, ResellerReferralVisit::query()->count());
+    }
+
+    public function test_a_code_that_is_not_a_leaders_opens_the_plain_form_and_says_nothing(): void
+    {
+        foreach (['nobody', '%3Cscript%3E'] as $code) {
+            $this->openLink($code)->assertRedirectContains('/portal/register')->assertCookieMissing(ResellerReferralService::COOKIE);
+        }
+
+        $this->leader->forceFill(['team_leader_status' => Customer::LEADER_BLOCKED])->save();
+        $this->openLink('lima-shop')->assertCookieMissing(ResellerReferralService::COOKIE);
+
+        $this->leader->forceFill(['team_leader_status' => Customer::LEADER_APPROVED])->save();
+        $this->get('https://reseller.other.example.test/portal/join/lima-shop', ['User-Agent' => self::PHONE_BROWSER])->assertCookieMissing(ResellerReferralService::COOKIE);
+
+        app(CompanyContext::class)->set($this->company);
+        $this->settings(['reseller_team_enabled' => false]);
+        $this->openLink('lima-shop')->assertRedirectContains('/portal/register')->assertCookieMissing(ResellerReferralService::COOKIE);
+        $this->assertSame(0, ResellerReferralVisit::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_an_applicant_who_says_yes_joins_the_leaders_team_and_stays_there(): void
+    {
+        $page = $this->form('lima-shop')
+            ->assertFormSet(['referral_code' => 'lima-shop'])
+            ->assertSee(__('Did :store bring you here?', ['store' => 'Leader Lima Shop']))
+            ->assertSee(__('No, I apply on my own'));
+        // The notice says the price may be higher, never by how much.
+        $this->assertStringContainsString('may be higher than the company', $page->html());
+        $this->assertStringNotContainsString('10%', $page->html());
+
+        // The question has to be answered.
+        $this->submit($page, '01911112222')->assertHasFormErrors(['joins_team']);
+        $this->assertFalse(Customer::query()->where('phone', '01911112222')->exists());
+
+        $this->submit($page, '01911112222', ['joins_team' => 'yes'])->assertHasNoFormErrors();
+        $member = Customer::query()->where('phone', '01911112222')->sole();
+        $this->assertSame($this->leader->getKey(), (int) $member->referred_by_customer_id);
+        $this->assertSame('link', $member->referral_source);
+        $this->assertNotNull($member->referred_at);
+        $this->assertSame('pending', $member->reseller_status);
+
+        $second = $this->makeReseller('Second Sumi', '01711000009', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'sumi-shop']);
+        $this->expectException(LogicException::class);
+        $member->forceFill(['referred_by_customer_id' => $second->getKey()])->save();
+    }
+
+    public function test_no_means_no_leader(): void
+    {
+        $this->submit($this->form('lima-shop'), '01911112222', ['joins_team' => 'no'])->assertHasNoFormErrors();
+
+        $applicant = Customer::query()->where('phone', '01911112222')->sole();
+        $this->assertNull($applicant->referred_by_customer_id);
+        $this->assertNull($applicant->referral_source);
+    }
+
+    public function test_a_code_can_be_typed_or_pasted_as_a_link_and_the_last_one_counts(): void
+    {
+        $second = $this->makeReseller('Second Sumi', '01711000009', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'sumi-shop']);
+
+        $page = $this->form('lima-shop')->fillForm(['joins_team' => 'yes'])
+            ->fillForm(['referral_code' => 'https://reseller.team.example.test/portal/join/sumi-shop'])
+            // Another code asks the question again, for the other leader.
+            ->assertFormSet(['joins_team' => null])
+            ->assertSee(__('Did :store bring you here?', ['store' => 'Second Sumi Shop']));
+        $this->submit($page, '01911112222', ['joins_team' => 'yes'])->assertHasNoFormErrors();
+
+        $member = Customer::query()->where('phone', '01911112222')->sole();
+        $this->assertSame($second->getKey(), (int) $member->referred_by_customer_id);
+        $this->assertSame('code', $member->referral_source);
+    }
+
+    public function test_a_wrong_code_is_said_so_and_an_empty_one_is_fine(): void
+    {
+        $page = $this->form();
+        $this->submit($page, '01911112222', ['referral_code' => 'nobody'])->assertHasFormErrors(['referral_code']);
+        $this->assertFalse(Customer::query()->where('phone', '01911112222')->exists());
+
+        $this->submit($page, '01911112222', ['referral_code' => ''])->assertHasNoFormErrors();
+        $this->assertNull(Customer::query()->where('phone', '01911112222')->sole()->referred_by_customer_id);
+    }
+
+    public function test_the_remembered_code_is_dropped_when_its_leader_is_blocked_meanwhile(): void
+    {
+        $this->leader->forceFill(['team_leader_status' => Customer::LEADER_BLOCKED])->save();
+
+        $page = $this->form('lima-shop')->assertFormSet(['referral_code' => null]);
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
+        $this->assertNull(Customer::query()->where('phone', '01911112222')->sole()->referred_by_customer_id);
+    }
+
+    public function test_with_the_program_off_the_form_has_no_code_field(): void
+    {
+        $this->settings(['reseller_team_enabled' => false]);
+
+        $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertFormFieldHidden('joins_team');
+    }
+
+    public function test_only_a_new_applicant_can_be_put_in_a_team(): void
+    {
+        $referrals = app(ResellerReferralService::class);
+        $outsider = $this->makeReseller('Outsider Omar', '01711000003');
+        $waiting = $this->makeReseller('Waiting Wasi', '01711000004', ['reseller_status' => 'pending']);
+        $buyer = $this->makeReseller('Buyer Bithi', '01711000005', ['reseller_status' => 'none']);
+        $rejected = $this->makeReseller('Rejected Rafi', '01711000006', ['reseller_status' => 'rejected']);
+
+        $this->assertFalse($referrals->attach($outsider, $this->leader, 'code'));
+        $this->assertFalse($referrals->attach($waiting, $this->leader, 'code'));
+        $this->assertFalse($referrals->attach($this->member, $this->leader, 'code'));
+        $this->assertFalse($referrals->attach($this->leader, $this->leader, 'code'));
+        $this->assertFalse($referrals->attach($buyer, $outsider, 'code'));
+        $this->assertTrue($referrals->attach($buyer, $this->leader, 'code'));
+        $this->assertTrue($referrals->attach($rejected, $this->leader, 'code'));
+
+        // A circle: the leader's own leader cannot come in under them.
+        $top = $this->makeReseller('Top Tania', '01711000007', ['reseller_status' => 'none']);
+        $under = $this->makeReseller('Under Urmi', '01711000008', ['referred_by_customer_id' => $top->getKey(), 'team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'urmi']);
+        $this->assertFalse($referrals->attach($top, $under, 'code'));
+    }
+
+    protected function openLink(string $code, string $agent = self::PHONE_BROWSER)
+    {
+        return $this->get('https://reseller.team.example.test/portal/join/'.$code, ['User-Agent' => $agent]);
+    }
+
+    protected function form(?string $remembered = null): Testable
+    {
+        app(CompanyContext::class)->set($this->company);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        Auth::guard('customer')->logout();
+
+        return ($remembered ? Livewire::withCookies([ResellerReferralService::COOKIE => $remembered]) : Livewire::withCookies([]))->test(Apply::class);
+    }
+
+    protected function submit(Testable $page, string $phone, array $extra = []): Testable
+    {
+        return $page->fillForm($extra + [
+            'name' => 'New Nila', 'business_name' => 'Nila Traders', 'phone' => $phone, 'email' => null, 'address' => 'Dhaka',
+            'password' => 'a-strong-password', 'passwordConfirmation' => 'a-strong-password',
+        ])->call('register');
+    }
+}

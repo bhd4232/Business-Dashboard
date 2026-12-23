@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-23 — Team leader program, steps 2 and 3: applying, referral links, "My team"
+
+Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; while it is off the application form, the portal and the prices are as before.
+
+- A leader's link is `https://reseller.<domain>/portal/join/<code>`. It stores the code in a cookie (30 days by default, the last link wins) and opens the application form. A wrong, blocked or other company's code opens the same form and says nothing.
+- The applicant answers "Did <store> bring you here?" and reads that the team's price may be higher; no percentage is shown. Only a new applicant can join a team, and the leader cannot be changed later.
+- Clicks are counted once per visitor and day. The visitor's address is kept only as a keyed hash; link previews and robots are not counted.
+- A member of a team who wants to lead cannot be approved until "What a leader pays on their own purchases" is filled in, because the owner has not confirmed that number yet (plan §14).
+- Staff who open the portal as a reseller cannot accept the leader rules for them.
+- `Order::scopeDelivered()` is the one meaning of "delivered and not returned" for this program.
+
+Important files: `app/Services/{ResellerReferralService,ResellerTeamLeaderService,ResellerTeamOverviewService}.php`, `app/Http/Controllers/Reseller/ResellerJoinController.php`, `app/Filament/Reseller/Pages/{Team,Auth/Apply}.php`, `app/Filament/Resources/ResellerTeamApplications/`, `app/Filament/Pages/ResellerSettings.php`.
+
+Verification: `ResellerTeamReferralTest`, `ResellerTeamLeaderApplicationTest`, `ResellerTeamPortalTest` (the last one reads every portal page, both CSV files, product and order details and the bell of a member and finds no company price); the reseller portal, store, settings, report and guard tests; `npm run build`; screenshots at 360 and 1280 px. The full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Team leader program, step 1: the team price and the leader's share
 
 Reason: owner's design of 2026-12-18 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`). The program is off for every company (`storefront_settings.reseller_team_enabled`), so no price or balance changes until it is turned on.

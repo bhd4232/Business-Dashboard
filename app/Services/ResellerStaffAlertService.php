@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Filament\Resources\Resellers\ResellerResource;
+use App\Filament\Resources\ResellerTeamApplications\ResellerTeamApplicationResource;
 use App\Models\Company;
 use App\Models\Customer;
 use Throwable;
@@ -24,6 +25,8 @@ class ResellerStaffAlertService
 
     public const KIND_APPROVED = 'reseller.approved';
 
+    public const KIND_LEADER_APPLIED = 'reseller.leader_applied';
+
     public function __construct(
         protected BusinessNotificationService $alerts,
     ) {}
@@ -38,6 +41,20 @@ class ResellerStaffAlertService
                 'phone' => (string) $reseller->phone,
             ], $this->locale()),
             ResellerResource::getUrl('index', ['activeTab' => 'pending'], panel: 'admin'),
+            __('Open applications', [], $this->locale()),
+        ]);
+    }
+
+    /** A reseller asks to become a team leader. */
+    public function leaderApplied(Customer $reseller): void
+    {
+        $this->send($reseller, self::KIND_LEADER_APPLIED, fn (): array => [
+            __('New team leader application', [], $this->locale()),
+            __(':name (:phone) applied to become a team leader. Open the application to approve or reject it.', [
+                'name' => $this->label($reseller),
+                'phone' => (string) $reseller->phone,
+            ], $this->locale()),
+            ResellerTeamApplicationResource::getUrl('index', panel: 'admin'),
             __('Open applications', [], $this->locale()),
         ]);
     }

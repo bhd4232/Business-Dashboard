@@ -17,9 +17,11 @@ use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Statement;
+use App\Filament\Reseller\Pages\Team;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
+use App\Http\Controllers\Reseller\ResellerJoinController;
 use App\Http\Controllers\Reseller\ResellerPwaController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
@@ -95,6 +97,7 @@ class ResellerPanelProvider extends PanelProvider
                 PayoutAccounts::class,
                 Vouchers::class,
                 Statement::class,
+                Team::class,
                 MyStore::class,
                 Profile::class,
             ])
@@ -106,6 +109,8 @@ class ResellerPanelProvider extends PanelProvider
             // The portal as an installable app (owner request 2026-12-17): manifest, icons and service worker, asked for before sign-in.
             ->routes(function (): void {
                 ResellerPwaController::routes();
+                // A team leader's referral link: remembers who sent the visitor, then opens the application form.
+                ResellerJoinController::routes();
             })
             // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
             ->authenticatedRoutes(function (): void {

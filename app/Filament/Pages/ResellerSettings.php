@@ -14,6 +14,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSubdomainProbe;
+use App\Services\ResellerTeamLeaderService;
 use App\Services\SmsTemplateService;
 use App\Support\ResellerStorePages;
 use App\Support\YouTubeLink;
@@ -111,6 +112,13 @@ class ResellerSettings extends Page
             'reseller_return_charge' => (float) ($setting?->reseller_return_charge ?? 50),
             'reseller_min_withdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
             'reseller_payout_user_id' => $setting?->reseller_payout_user_id,
+            'reseller_team_enabled' => (bool) ($setting?->reseller_team_enabled ?? false),
+            'reseller_team_rate' => (float) ($setting?->reseller_team_rate ?? 10),
+            'reseller_team_min_delivered_orders' => (int) ($setting?->reseller_team_min_delivered_orders ?? 50),
+            'reseller_team_reapply_days' => (int) ($setting?->reseller_team_reapply_days ?? 30),
+            'reseller_team_cookie_days' => (int) ($setting?->reseller_team_cookie_days ?? 30),
+            'reseller_team_leader_own_premium' => $setting?->reseller_team_leader_own_premium === null ? null : (float) $setting->reseller_team_leader_own_premium,
+            'reseller_team_rules' => $setting?->reseller_team_rules,
             'reseller_program_enabled' => (bool) ($setting?->reseller_program_enabled ?? true),
             'reseller_store_advance_enabled' => (bool) ($setting?->reseller_store_advance_enabled ?? false),
             'reseller_page_about' => $setting?->reseller_page_about,
@@ -265,6 +273,63 @@ class ResellerSettings extends Page
                             ->searchable()
                             ->placeholder(__('Nobody chosen'))
                             ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
+                    ])->columns(['default' => 1, 'md' => 2]),
+
+                Section::make(__('Team'))
+                    ->icon('heroicon-o-user-group')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->infoTip(__('Resellers with enough delivered orders can become team leaders and bring new resellers in. A member of a team buys at the company\'s price plus the team rate, and that difference is the leader\'s once the order is delivered; the company gets the same as from any reseller. Only new applicants join a team: resellers you already have, and orders already placed, do not change.'))
+                    ->schema([
+                        Toggle::make('reseller_team_enabled')
+                            ->label(__('Team leader program on'))
+                            ->infoTip(__('Off: nobody can apply or join, and team members buy at the company\'s price from the next order. Shares already booked stay.'))
+                            ->live(),
+                        TextInput::make('reseller_team_rate')
+                            ->label(__('Team rate'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->step(0.01)
+                            ->suffix('%')
+                            ->required()
+                            ->infoTip(__('Added to the company\'s price for a team member. At 10%, a product of 200 costs the member 220 and the leader gets 20. A new rate counts for new orders only.')),
+                        TextInput::make('reseller_team_min_delivered_orders')
+                            ->label(__('Delivered orders needed to apply'))
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(100000)
+                            ->required()
+                            ->infoTip(__('The reseller\'s own delivered orders; their team\'s orders are not counted.')),
+                        TextInput::make('reseller_team_reapply_days')
+                            ->label(__('Days before applying again'))
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(3650)
+                            ->required()
+                            ->infoTip(__('How long a reseller waits after a turned-down application to become a leader.')),
+                        TextInput::make('reseller_team_cookie_days')
+                            ->label(__('Days a referral link is remembered'))
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->required()
+                            ->infoTip(__('A visitor who opens a leader\'s link and applies within this many days still sees that leader in the form. The last link opened counts.')),
+                        TextInput::make('reseller_team_leader_own_premium')
+                            ->label(__('What a leader pays on their own purchases'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(fn (Get $get): float => (float) $get('reseller_team_rate'))
+                            ->step(0.01)
+                            ->suffix('%')
+                            ->placeholder(__('Not decided'))
+                            ->infoTip(__('Only for a leader who is in another leader\'s team: this much is added to what they buy themselves and goes to the leader who brought them in. Their own team\'s share is all theirs. 0 means they buy at the company\'s price. While it is empty, a member of a team cannot be approved as a leader.')),
+                        Textarea::make('reseller_team_rules')
+                            ->label(__('Rules a leader accepts'))
+                            ->rows(10)
+                            ->maxLength(20000)
+                            ->placeholder(fn (Get $get): string => ResellerTeamLeaderService::suggestedRules((float) $get('reseller_team_rate')))
+                            ->infoTip(__('Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.'))
+                            ->columnSpanFull(),
                     ])->columns(['default' => 1, 'md' => 2]),
 
                 Section::make(__('Storefront'))
@@ -712,7 +777,21 @@ class ResellerSettings extends Page
             $setting->reseller_subdomain_setup_minutes = (int) $data['reseller_subdomain_setup_minutes'];
         }
 
+        $teamRules = filled($data['reseller_team_rules'] ?? null) ? trim($data['reseller_team_rules']) : null;
+
+        // A new text is a new version, so an application always says which rules were accepted.
+        if ($teamRules !== $setting->reseller_team_rules) {
+            $setting->reseller_team_rules_version = (int) ($setting->reseller_team_rules_version ?? 1) + 1;
+        }
+
         $setting->forceFill([
+            'reseller_team_enabled' => (bool) $data['reseller_team_enabled'],
+            'reseller_team_rate' => round((float) $data['reseller_team_rate'], 2),
+            'reseller_team_min_delivered_orders' => (int) $data['reseller_team_min_delivered_orders'],
+            'reseller_team_reapply_days' => (int) $data['reseller_team_reapply_days'],
+            'reseller_team_cookie_days' => (int) $data['reseller_team_cookie_days'],
+            'reseller_team_leader_own_premium' => filled($data['reseller_team_leader_own_premium'] ?? null) ? round((float) $data['reseller_team_leader_own_premium'], 2) : null,
+            'reseller_team_rules' => $teamRules,
             'reseller_cost_per_unit' => round((float) $data['reseller_cost_per_unit'], 2),
             'reseller_packaging_cost_per_unit' => round((float) $data['reseller_packaging_cost_per_unit'], 2),
             'reseller_return_charge' => round((float) $data['reseller_return_charge'], 2),

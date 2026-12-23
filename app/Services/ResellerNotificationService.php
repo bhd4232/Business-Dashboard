@@ -11,6 +11,7 @@ use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
 use App\Models\ResellerProduct;
+use App\Models\ResellerTeamApplication;
 use App\Models\StorefrontSetting;
 use App\Services\Crm\ContactSuppressionService;
 use App\Support\BulkSmsBdPolicy;
@@ -61,8 +62,19 @@ class ResellerNotificationService
 
     public const EVENT_PRICE_CHANGED = 'price_changed';
 
-    /** Told in the portal's bell only (the order ones have the order status SMS; a price change is not worth a paid SMS). */
-    public const BELL_ONLY = [self::EVENT_ORDER_RETURNED, self::EVENT_RETURN_CREDITED, self::EVENT_ORDER_CANCELLED, self::EVENT_PRICE_CHANGED];
+    /** The team leader program (21_RESELLER_TEAM_REFERRAL_PLAN.md): what staff decided, and a new member in the leader's team. */
+    public const EVENT_LEADER_APPROVED = 'leader_approved';
+
+    public const EVENT_LEADER_REJECTED = 'leader_rejected';
+
+    public const EVENT_LEADER_BLOCKED = 'leader_blocked';
+
+    public const EVENT_LEADER_UNBLOCKED = 'leader_unblocked';
+
+    public const EVENT_TEAM_MEMBER = 'team_member';
+
+    /** Told in the portal's bell only (the order ones have the order status SMS; the others are not worth a paid SMS). */
+    public const BELL_ONLY = [self::EVENT_ORDER_RETURNED, self::EVENT_RETURN_CREDITED, self::EVENT_ORDER_CANCELLED, self::EVENT_PRICE_CHANGED, self::EVENT_TEAM_MEMBER];
 
     public const EVENT_PROFIT_PAYABLE = 'profit_payable';
 
@@ -122,6 +134,11 @@ class ResellerNotificationService
             self::EVENT_PAYOUT_PAID => __('Hello :name, :amount was paid to you. Reference: :reference.', [], $language),
             self::EVENT_BALANCE_TAKEN => __('Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.', [], $language),
             self::EVENT_BALANCE_RETURNED => __('Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.', [], $language),
+            self::EVENT_LEADER_APPROVED => __('Hello :name, you are now a team leader. Your referral link: :link', [], $language),
+            self::EVENT_LEADER_REJECTED => __('Hello :name, your team leader application was not approved. Reason: :reason. You can apply again from :date.', [], $language),
+            self::EVENT_LEADER_BLOCKED => __('Hello :name, your team leader role is stopped and your team share is on hold. Reason: :reason. Your own orders and profit are not affected. Contact the store to appeal.', [], $language),
+            self::EVENT_LEADER_UNBLOCKED => __('Hello :name, you are a team leader again and your team share is released.', [], $language),
+            self::EVENT_TEAM_MEMBER => __('Hello :name, :member joined your team.', [], $language),
             default => '',
         };
     }
@@ -198,6 +215,11 @@ class ResellerNotificationService
             self::EVENT_PAYOUT_PAID => __('Your withdrawal was paid', [], $language),
             self::EVENT_BALANCE_TAKEN => __('Money was taken from your balance', [], $language),
             self::EVENT_BALANCE_RETURNED => __('Money was given back to your balance', [], $language),
+            self::EVENT_LEADER_APPROVED => __('You are now a team leader', [], $language),
+            self::EVENT_LEADER_REJECTED => __('Your team leader application was not approved', [], $language),
+            self::EVENT_LEADER_BLOCKED => __('Your team leader role is stopped', [], $language),
+            self::EVENT_LEADER_UNBLOCKED => __('You are a team leader again', [], $language),
+            self::EVENT_TEAM_MEMBER => __('A new reseller joined your team', [], $language),
             default => '',
         };
     }
@@ -232,7 +254,7 @@ class ResellerNotificationService
         }
 
         try {
-            $bad = in_array($event, [self::EVENT_APPLICATION_REJECTED, self::EVENT_PAYOUT_REJECTED, self::EVENT_ORDER_RETURNED, self::EVENT_RETURN_CREDITED, self::EVENT_ORDER_CANCELLED, self::EVENT_PRICE_CHANGED], true);
+            $bad = in_array($event, [self::EVENT_APPLICATION_REJECTED, self::EVENT_PAYOUT_REJECTED, self::EVENT_ORDER_RETURNED, self::EVENT_RETURN_CREDITED, self::EVENT_ORDER_CANCELLED, self::EVENT_PRICE_CHANGED, self::EVENT_LEADER_REJECTED, self::EVENT_LEADER_BLOCKED], true);
             $notification = Notification::make()
                 ->status($bad ? 'warning' : 'success')
                 ->title(self::bellTitle($event, $language))
@@ -346,6 +368,28 @@ class ResellerNotificationService
                     ':reason' => $reason($reseller->reseller_rejection_reason),
                     ':portal' => $portal,
                 ];
+
+            case self::EVENT_LEADER_APPROVED:
+            case self::EVENT_LEADER_UNBLOCKED:
+                return $reseller->isTeamLeader() ? [':name' => $name, ':link' => (string) app(ResellerReferralService::class)->joinUrl($reseller)] : null;
+
+            case self::EVENT_LEADER_BLOCKED:
+                return $reseller->isBlockedLeader() ? [':name' => $name, ':reason' => $reason($reseller->team_leader_block_reason)] : null;
+
+            case self::EVENT_LEADER_REJECTED:
+                $application = ResellerTeamApplication::query()->find($subjectId);
+                $again = app(ResellerTeamLeaderService::class)->reapplyFrom($reseller);
+
+                return $application?->status === ResellerTeamApplication::STATUS_REJECTED && $again
+                    ? [':name' => $name, ':reason' => $reason($application->reason), ':date' => (string) LocalTime::date($again)]
+                    : null;
+
+            case self::EVENT_TEAM_MEMBER:
+                $member = Customer::query()->find($subjectId);
+
+                return $member && (int) $member->referred_by_customer_id === (int) $reseller->getKey()
+                    ? [':name' => $name, ':member' => (string) ($member->business_name ?: $member->name)]
+                    : null;
 
             case self::EVENT_PAYOUT_REJECTED:
                 $payout = ResellerPayoutRequest::query()->find($subjectId);

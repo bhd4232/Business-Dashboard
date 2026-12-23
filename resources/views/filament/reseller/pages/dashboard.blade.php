@@ -296,6 +296,36 @@
                 </x-filament::section>
             </div>
 
+            {{-- The team leader program: the leader's figures, or how far they are from applying --}}
+            @if ($team = $this->teamCard())
+                <x-filament::section :heading="$team['leads'] ? __('My team') : \App\Support\InfoTip::heading(__('Become a team leader'), __('A team leader brings new resellers in and gets a share when their orders are delivered. You need enough delivered orders of your own, then you read the rules and apply; the store decides.'))" data-reseller-team-card>
+                    <x-slot name="afterHeader">
+                        <a href="{{ \App\Filament\Reseller\Pages\Team::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View details') }}</a>
+                    </x-slot>
+
+                    @if ($team['leads'])
+                        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            @foreach (array_filter([
+                                [__('Members'), \App\Support\BanglaDigits::number($team['members'])],
+                                [__('My share, ready'), MoneyFormatter::screenCurrency($team['earned'], $currency)],
+                                [__('My share, waiting'), MoneyFormatter::screenCurrency($team['pending'], $currency)],
+                                $team['held'] > 0 ? [__('On hold'), MoneyFormatter::screenCurrency($team['held'], $currency)] : null,
+                            ]) as [$label, $value])
+                                <div class="rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ $label }}</dt>
+                                    <dd class="font-semibold tabular-nums">{{ $value }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @else
+                        <div class="flex items-center justify-between gap-3 text-sm">
+                            <span>{{ __('Your delivered orders') }}</span>
+                            <b class="tabular-nums">{{ \App\Support\BanglaDigits::number($team['delivered']) }} / {{ \App\Support\BanglaDigits::number($team['required']) }}</b>
+                        </div>
+                    @endif
+                </x-filament::section>
+            @endif
+
             {{-- What sold the most in the last 30 days --}}
             @if ($bestSellers !== [])
                 {{-- info-tip:keep (caption of the best-sellers list: states what the numbers are) --}}

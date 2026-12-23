@@ -123,6 +123,8 @@ class Earnings extends Page implements HasTable
                 ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED])
                 ->count(),
             'withdrawn' => $balances['withdrawn'],
+            // A team leader's share: part of the payable balance, but not of the orders listed here.
+            'team' => $this->reseller()->hasLeaderRate() || $balances['team_earned'] > 0 ? $balances['team_earned'] : null,
         ];
     }
 

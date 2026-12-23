@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Support\Lang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,6 +78,12 @@ class ResellerTeamCommission extends Model
         };
     }
 
+    /** state() in the language of the screen. */
+    public function stateLabel(): string
+    {
+        return Lang::map(self::STATES)[$this->state()] ?? $this->state();
+    }
+
     public static function stateColor(string $state): string
     {
         return match ($state) {
@@ -84,6 +91,18 @@ class ResellerTeamCommission extends Model
             ResellerCommission::STATUS_PENDING => 'warning',
             self::STATE_HELD => 'info',
             default => 'danger',
+        };
+    }
+
+    /** Rows whose state() is the given one; everything when none is given. */
+    public function scopeInState(Builder $query, ?string $state): Builder
+    {
+        return match ($state) {
+            ResellerCommission::STATUS_CANCELLED => $query->where('status', ResellerCommission::STATUS_CANCELLED),
+            self::STATE_HELD => $query->onHold(),
+            self::STATE_FORFEITED => $query->where('status', '!=', ResellerCommission::STATUS_CANCELLED)->where('held_amount', '<=', 0)->where('forfeited_amount', '>', 0),
+            ResellerCommission::STATUS_PENDING, ResellerCommission::STATUS_PAYABLE => $query->where('status', $state)->where('held_amount', '<=', 0)->where('forfeited_amount', '<=', 0),
+            default => $query,
         };
     }
 

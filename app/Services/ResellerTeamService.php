@@ -155,6 +155,7 @@ class ResellerTeamService
             }
 
             $this->log('reseller_team_leader_blocked', $leader, $reason, ['held' => $this->balances($leader)['held']]);
+            app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_LEADER_BLOCKED, $leader);
         });
     }
 
@@ -173,6 +174,7 @@ class ResellerTeamService
             $this->rows($leader)->where('held_amount', '>', 0)->update(['held_amount' => 0, 'updated_at' => now()]);
 
             $this->log('reseller_team_leader_unblocked', $leader, $reason, ['released' => $held]);
+            app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_LEADER_UNBLOCKED, $leader);
         });
     }
 

@@ -245,6 +245,10 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
                 // The approval SMS (wording set in Reseller Settings; empty = not sent) and the bell in the portal.
                 app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);
                 app(ResellerStaffAlertService::class)->approved($customer);
+
+                if ($customer->referrer?->isTeamLeader()) {
+                    app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_TEAM_MEMBER, $customer->referrer, (int) $customer->getKey(), 'team-member-'.$customer->getKey());
+                }
             }
         });
     }
@@ -379,7 +383,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     /** A leader whose link brings people in. */
     public function isTeamLeader(): bool
     {
-        return $this->team_leader_status === self::LEADER_APPROVED && $this->isApprovedReseller();
+        return $this->team_leader_status === self::LEADER_APPROVED && $this->isApprovedReseller() && $this->is_active;
     }
 
     public function isBlockedLeader(): bool

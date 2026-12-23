@@ -667,6 +667,16 @@ class Order extends Model
         return $this->hasOne(ResellerCommission::class);
     }
 
+    /** Orders that reached the buyer and were not returned: what earns a reseller (and their team leader) money. */
+    public function scopeDelivered(Builder $query): Builder
+    {
+        return $query
+            ->whereNotIn('status', [self::STATUS_CANCELLED, self::STATUS_RETURNED, self::STATUS_REFUNDED])
+            ->where(fn (Builder $order): Builder => $order
+                ->where('delivery_status', CourierBooking::STATUS_DELIVERED)
+                ->orWhere('status', self::STATUS_COMPLETED));
+    }
+
     /** The team leader's share of this order, when its reseller is in a leader's team. */
     public function teamCommission(): HasOne
     {

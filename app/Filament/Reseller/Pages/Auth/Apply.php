@@ -7,21 +7,27 @@ use App\Models\Customer;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerReferralService;
 use App\Support\StorefrontApi\Phone;
+use Closure;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +52,9 @@ class Apply extends BaseRegister
 
     /** The phone a code was sent to; null while the details step is shown. */
     public ?string $verifyingPhone = null;
+
+    /** @var array<string, ?Customer> leaders looked up in this request, by code */
+    protected array $referrers = [];
 
     public function getTitle(): string
     {
@@ -72,6 +81,7 @@ class Apply extends BaseRegister
                 $this->getNoteFormComponent()->visible($detailsStep),
                 $this->getPasswordFormComponent()->visible($detailsStep),
                 $this->getPasswordConfirmationFormComponent()->visible($detailsStep),
+                ...$this->teamFormComponents($detailsStep),
                 TextInput::make('code')
                     ->label(__('Verification code'))
                     // info-tip:keep (live status: confirms which phone the code went to)
@@ -82,6 +92,74 @@ class Apply extends BaseRegister
                     ->autofocus()
                     ->visible($codeStep),
             ]);
+    }
+
+    /**
+     * A team leader's referral (21_RESELLER_TEAM_REFERRAL_PLAN.md §4): the code from the link, or typed; then the
+     * applicant says whether they join that team, after reading that its price may be above the company's. Only shown
+     * while the company uses the program.
+     *
+     * @return list<Component>
+     */
+    protected function teamFormComponents(Closure $detailsStep): array
+    {
+        $programOn = fn (): bool => $detailsStep() && app(ResellerReferralService::class)->enabled($this->company()[0]);
+        $leader = fn (Get $get): ?Customer => $programOn() ? $this->referrer($get('referral_code')) : null;
+
+        return [
+            TextInput::make('referral_code')
+                ->label(__('Referral code (optional)'))
+                ->infoTip(__('If a team leader sent you, their code or link goes here. Leave it empty to apply on your own.'))
+                ->default(fn (): ?string => $this->rememberedCode())
+                ->maxLength(255)
+                ->live(onBlur: true)
+                ->afterStateUpdated(fn (Set $set) => $set('joins_team', null))
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    if (filled($value) && ! $this->referrer((string) $value)) {
+                        $fail(__('This referral code was not found. Correct it or leave the box empty.'));
+                    }
+                })
+                ->visible($programOn),
+            Radio::make('joins_team')
+                ->label(fn (Get $get): string => ($by = $leader($get)) ? __('Did :store bring you here?', ['store' => ResellerReferralService::storeName($by)]) : '')
+                ->options(fn (Get $get): array => ($by = $leader($get)) ? [
+                    'yes' => __('Yes, I join the team of :store', ['store' => ResellerReferralService::storeName($by)]),
+                    'no' => __('No, I apply on my own'),
+                ] : [])
+                // info-tip:keep (a notice the applicant must read before choosing: what joining a team means for their price)
+                ->helperText(__('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.'))
+                ->required()
+                ->visible(fn (Get $get): bool => $leader($get) !== null),
+        ];
+    }
+
+    /** The code of the last leader's link opened, while that leader still leads (otherwise the form starts empty). */
+    protected function rememberedCode(): ?string
+    {
+        $referrals = app(ResellerReferralService::class);
+        $code = $referrals->remembered(request());
+
+        return $referrals->leaderFor($this->company()[0], $code) ? $code : null;
+    }
+
+    /** The leader behind a typed or remembered code. Looking up is limited, so codes cannot be tried one after another. */
+    protected function referrer(?string $code): ?Customer
+    {
+        $code = ResellerReferralService::normalizeCode($code);
+
+        if ($code === '') {
+            return null;
+        }
+
+        if (! array_key_exists($code, $this->referrers)) {
+            $this->referrers[$code] = RateLimiter::attempt(
+                'reseller-referral-lookup:'.request()->ip(),
+                60,
+                fn (): Customer|false => app(ResellerReferralService::class)->leaderFor($this->company()[0], $code) ?? false,
+            ) ?: null;
+        }
+
+        return $this->referrers[$code];
     }
 
     protected function getPhoneFormComponent(): Component
@@ -224,6 +302,8 @@ class Apply extends BaseRegister
         ]);
         $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
 
+        $this->joinTeam($customer, $data);
+
         if ($existing) {
             // A new password signs the other devices out (see CustomerAccountService::resetPassword()).
             $customer->remember_token = Str::random(60);
@@ -232,6 +312,21 @@ class Apply extends BaseRegister
         $customer->save();
 
         return $customer;
+    }
+
+    /** "Yes, I join the team": the leader is written with this application, once and for all. */
+    protected function joinTeam(Customer $customer, array $data): void
+    {
+        $referrals = app(ResellerReferralService::class);
+        $leader = ($data['joins_team'] ?? null) === 'yes' ? $referrals->leaderFor($this->company()[0], $data['referral_code'] ?? null) : null;
+
+        if ($leader) {
+            $customer->company_id ??= $leader->company_id;
+            $byLink = $referrals->remembered(request()) === ResellerReferralService::normalizeCode($data['referral_code']);
+            $referrals->attach($customer, $leader, $byLink ? ResellerReferralService::SOURCE_LINK : ResellerReferralService::SOURCE_CODE);
+        }
+
+        $referrals->forget();
     }
 
     /** Sends the code again (at most once a minute, see sendRegistrationCode()). */
