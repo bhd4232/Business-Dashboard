@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-12-23 — Audit work checked together with v2.181.1 from `main`
+
+`origin/main` (v2.181.1, "Pay from reseller balance" on every reseller order) was merged into the branch so both sets of reseller changes are tested together. Conflicts were only in the notes, the codebase map and the two translation files; both sides are kept.
+
+Verification: `npm run build` passes; full `php artisan test` on the merged code: 6259 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+
 ## 2026-12-23 — Audit: bulk order upload, low stock mark, training links
 
 The last three items of the audit report (team leader / referral stays unbuilt until the owner confirms the plan).
