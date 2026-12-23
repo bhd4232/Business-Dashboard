@@ -39,8 +39,11 @@
         ['q' => __('When and how do I get my profit? How do payment and profit settlement work?'), 'color' => 'nb-yellow', 'a' => array_values(array_filter([
             __('Your profit waits while the order is on its way and becomes payable once the order is delivered. Open :withdrawals in the portal and request any amount up to your available balance, to bKash, Nagad, Rocket or a bank account. The store reviews the request and pays it, and you see its status in the portal. The :earnings page lists every order with its sale amount, your cost, your profit and its status.', ['withdrawals' => __('Withdrawals'), 'earnings' => __('Earnings')]),
             $showFigures && $minWithdrawal > 0 ? __('The smallest withdrawal is :amount.', ['amount' => $money($minWithdrawal)]) : null,
+            $payoutTime ? __('How long a payout takes: :time', ['time' => $payoutTime]) : null,
         ]))],
     ];
+    $hasCounts = $counts !== null && ($counts['resellers'] > 0 || $counts['delivered'] > 0);
+    $hasTrust = $hasCounts || $reviews->isNotEmpty();
     $check = '<svg class="h-5 w-5 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>';
     $arrow = '<svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>';
 @endphp
@@ -118,8 +121,20 @@
                         {{-- Only where the browser can install the app right away; the portal's own pages explain the steps for the other phones. --}}
                         <button type="button" class="nb-btn nb-btn--light" data-pwa-install hidden>{{ __('Install app') }}</button>
                     </div>
+                    @if ($contact['whatsapp_url'] || $contact['tel_url'])
+                        <div class="mt-4 flex flex-wrap items-center gap-3" data-guide-contact>
+                            <span class="text-base font-bold">{{ __('A question before you apply?') }}</span>
+                            @if ($contact['whatsapp_url'])
+                                <a class="nb-btn nb-btn--light nb-btn--small" href="{{ $contact['whatsapp_url'] }}" target="_blank" rel="noopener">{{ __('WhatsApp') }}</a>
+                            @endif
+                            @if ($contact['tel_url'])
+                                <a class="nb-btn nb-btn--light nb-btn--small" href="{{ $contact['tel_url'] }}">{{ __('Call') }}</a>
+                            @endif
+                        </div>
+                    @endif
                     <nav class="mt-10 flex flex-wrap gap-2.5" aria-label="{{ __('On this page') }}">
                         @foreach (array_filter([
+                            'video' => $videoUrl ? __('Video') : null,
                             'how' => __('How it works'),
                             'money' => __('Pricing and profit'),
                             'store' => __('Your store'),
@@ -159,6 +174,15 @@
                 @endfor
             </div>
         </div>
+
+        @if ($videoUrl)
+            <section id="video" class="mx-auto max-w-4xl scroll-mt-24 px-4 pt-16 sm:px-6 sm:pt-20" data-guide-video>
+                <h2 class="nb-h2">{{ __('See how it works') }}</h2>
+                <div class="nb-box mt-8 overflow-hidden p-0">
+                    <iframe class="aspect-video w-full" src="{{ $videoUrl }}" title="{{ __('See how it works') }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>
+            </section>
+        @endif
 
         {{-- How it works --}}
         <section id="how" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
@@ -201,6 +225,9 @@
                         <ul class="mt-4 space-y-4 text-base leading-7">
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Request a withdrawal from your available balance to bKash, Nagad, Rocket or a bank account.') }}</li>
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The store reviews the request and pays it; you see its status in the portal.') }}</li>
+                            @if ($payoutTime)
+                                <li class="flex gap-3" data-payout-time><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('How long a payout takes: :time', ['time' => $payoutTime]) }}</li>
+                            @endif
                             @if ($showFigures && $minWithdrawal > 0)
                                 <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The smallest withdrawal is :amount.', ['amount' => $money($minWithdrawal)]) }}</li>
                             @endif
@@ -214,6 +241,30 @@
                         <ul class="mt-4 grid grid-cols-1 gap-4 text-base leading-7 lg:grid-cols-2">
                             @foreach ($returnPoints as $point)
                                 <li class="flex gap-3"><span class="nb-yellow nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md">{!! $check !!}</span>{{ $point }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($levels->isNotEmpty())
+                    <div class="mt-10" data-guide-levels>
+                        <h3 class="text-xl font-bold">{{ __('Reseller levels') }}</h3>
+                        <p class="mt-2 text-base leading-7">{{ __('The store gives a reseller their level. A level can lower the return charge and the smallest withdrawal.') }}</p>
+                        <ul class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($levels as $level)
+                                <li class="nb-box p-5">
+                                    <p class="nb-display text-xl">{{ $level->name }}</p>
+                                    @if ($showFigures)
+                                        <dl class="mt-3 space-y-1 text-base">
+                                            @if ($returnCharge > 0 || $level->return_charge !== null)
+                                                <div class="flex justify-between gap-3"><dt>{{ __('Return charge') }}</dt><dd class="font-bold">{{ $money((float) ($level->return_charge ?? $returnCharge)) }}</dd></div>
+                                            @endif
+                                            @if ($minWithdrawal > 0 || $level->min_withdrawal !== null)
+                                                <div class="flex justify-between gap-3"><dt>{{ __('Smallest withdrawal') }}</dt><dd class="font-bold">{{ $money((float) ($level->min_withdrawal ?? $minWithdrawal)) }}</dd></div>
+                                            @endif
+                                        </dl>
+                                    @endif
+                                </li>
                             @endforeach
                         </ul>
                     </div>
@@ -349,6 +400,42 @@
             </div>
         </section>
 
+        {{-- What the company shows to be trusted: its own counted numbers and its resellers' own words. --}}
+        @if ($hasTrust)
+            <section id="trust" class="mx-auto max-w-6xl scroll-mt-24 px-4 pt-16 sm:px-6 sm:pt-20" data-guide-trust>
+                <h2 class="nb-h2">{{ __('Resellers with :company', ['company' => $companyName]) }}</h2>
+                @if ($hasCounts)
+                    <dl class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2" data-guide-counts>
+                        @if ($counts['resellers'] > 0)
+                            <div class="nb-box nb-yellow p-6" style="color: #111111">
+                                <dd class="nb-display text-4xl">{{ number_format($counts['resellers']) }}</dd>
+                                <dt class="mt-2 text-base font-bold">{{ __('Approved resellers') }}</dt>
+                            </div>
+                        @endif
+                        @if ($counts['delivered'] > 0)
+                            <div class="nb-box nb-mint p-6" style="color: #111111">
+                                <dd class="nb-display text-4xl">{{ number_format($counts['delivered']) }}</dd>
+                                <dt class="mt-2 text-base font-bold">{{ __('Reseller orders delivered') }}</dt>
+                            </div>
+                        @endif
+                    </dl>
+                @endif
+                @if ($reviews->isNotEmpty())
+                    <ul class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-guide-reviews>
+                        @foreach ($reviews as $review)
+                            <li class="nb-box p-6">
+                                <blockquote class="whitespace-pre-line text-base leading-7">{{ $review['text'] }}</blockquote>
+                                <p class="mt-4 text-base font-bold">{{ $review['name'] }}</p>
+                                @if (filled($review['shop'] ?? null))
+                                    <p class="text-sm">{{ $review['shop'] }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
+
         {{-- The questions new resellers ask first, answered from how the program really works --}}
         <section id="faq" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
             <h2 class="nb-h2">{{ __('Questions resellers ask') }}</h2>
@@ -396,6 +483,13 @@
             @endif
         </section>
 
+        <section class="mx-auto max-w-4xl px-4 pb-16 sm:px-6" data-guide-app>
+            <div class="nb-box nb-sky p-6 sm:p-8" style="color: #111111">
+                <h2 class="text-xl font-bold">{{ __('Works like an app on your phone') }}</h2>
+                <p class="mt-3 text-base leading-7">{{ __('Add the portal to your phone\'s home screen and it opens like an app, with no app store and nothing to download. Orders, products and earnings are one tap away.') }}</p>
+            </div>
+        </section>
+
         {{-- Final call to action --}}
         <section class="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-24">
             <div class="nb-box nb-brand relative overflow-hidden px-6 py-14 text-center sm:px-12" style="box-shadow: 10px 10px 0 var(--nb-ink)">
@@ -406,6 +500,9 @@
                 <div class="relative mt-9 flex flex-wrap justify-center gap-4">
                     <a class="nb-btn nb-btn--yellow" href="{{ $applyUrl }}" data-guide-cta>{{ __('Apply now') }} {!! $arrow !!}</a>
                     <a class="nb-btn nb-btn--light" href="{{ $loginUrl }}">{{ __('I already have an account') }}</a>
+                    @if ($contact['whatsapp_url'])
+                        <a class="nb-btn nb-btn--light" href="{{ $contact['whatsapp_url'] }}" target="_blank" rel="noopener">{{ __('Ask on WhatsApp') }}</a>
+                    @endif
                 </div>
             </div>
         </section>

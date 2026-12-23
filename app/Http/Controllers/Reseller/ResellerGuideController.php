@@ -4,14 +4,21 @@ namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\CourierBooking;
+use App\Models\Customer;
+use App\Models\Order;
 use App\Models\ResellerLevel;
 use App\Models\StorefrontSetting;
 use App\Services\CompanySettingsService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\StorefrontSiteConfigService;
 use App\Support\ModuleGuard;
+use App\Support\ResellerContact;
+use App\Support\YouTubeLink;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -61,6 +68,14 @@ class ResellerGuideController extends Controller
             // The same amount ResellerOwnCourierService::chargeReturn() takes from the deposit of a returned order.
             'returnCharge' => (float) ($setting?->reseller_return_charge ?? 0),
             'levelsLowerReturnCharge' => $this->levelsLowerReturnCharge($company, (float) ($setting?->reseller_return_charge ?? 0)),
+            'levels' => ($setting?->reseller_guide_show_levels ?? false) ? $this->levels($company) : new Collection,
+            'counts' => ($setting?->reseller_guide_show_counts ?? false) ? $this->counts($company) : null,
+            'reviews' => collect($setting?->reseller_guide_reviews ?? [])
+                ->filter(fn ($review): bool => is_array($review) && filled($review['name'] ?? null) && filled($review['text'] ?? null))
+                ->values(),
+            'payoutTime' => trim((string) $setting?->reseller_guide_payout_time) ?: null,
+            'videoUrl' => YouTubeLink::embedUrl($setting?->reseller_guide_video_url),
+            'contact' => ModuleGuard::run('reseller-landing.contact', fn (): array => ResellerContact::links($company), ['phone' => null, 'tel_url' => null, 'whatsapp_url' => null]),
             'ownCourierAvailable' => $paymentMethods->isNotEmpty(),
             'paymentMethodNames' => $paymentMethods->pluck('name')->filter()->unique()->values(),
             'subdomainsEnabled' => (bool) $company->reseller_subdomains_enabled && filled($company->domain),
@@ -81,6 +96,42 @@ class ResellerGuideController extends Controller
             ->whereNotNull('return_charge')
             ->where('return_charge', '<', $charge)
             ->exists(), false);
+    }
+
+    /**
+     * The company's reseller levels, as the public guide lists them (only when the company chose to show them).
+     *
+     * @return Collection<int, ResellerLevel>
+     */
+    protected function levels(Company $company): Collection
+    {
+        return ModuleGuard::run('reseller-landing.levels', fn (): Collection => ResellerLevel::query()
+            ->where('company_id', $company->getKey())
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(), new Collection);
+    }
+
+    /**
+     * Approved resellers now, and reseller orders delivered to their customers: counted, never typed.
+     *
+     * @return array{resellers: int, delivered: int}|null
+     */
+    protected function counts(Company $company): ?array
+    {
+        return ModuleGuard::run('reseller-landing.counts', fn (): array => Cache::remember('reseller-landing-counts:'.$company->getKey(), now()->addMinutes(30), fn (): array => [
+            'resellers' => Customer::query()
+                ->where('company_id', $company->getKey())
+                ->where('reseller_status', 'approved')
+                ->where('is_active', true)
+                ->count(),
+            'delivered' => Order::query()
+                ->where('company_id', $company->getKey())
+                ->whereNotNull('reseller_customer_id')
+                ->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED])
+                ->where(fn ($query) => $query->where('delivery_status', CourierBooking::STATUS_DELIVERED)->orWhere('status', Order::STATUS_COMPLETED))
+                ->count(),
+        ]), null);
     }
 
     /** The company's Next.js site row, null when it has none (or the lookup failed: the page still opens). */

@@ -615,6 +615,11 @@ class StorefrontSetting extends Model
         'reseller_guide_rules',
         'reseller_payment_method_ids',
         'reseller_guide_show_figures',
+        'reseller_guide_video_url',
+        'reseller_guide_payout_time',
+        'reseller_guide_show_counts',
+        'reseller_guide_show_levels',
+        'reseller_guide_reviews',
         'reseller_announcement_enabled',
         'reseller_announcement',
         'reseller_banner_image',
@@ -718,6 +723,9 @@ class StorefrontSetting extends Model
         'reseller_guide_rules' => 'array',
         'reseller_payment_method_ids' => 'array',
         'reseller_guide_show_figures' => 'boolean',
+        'reseller_guide_show_counts' => 'boolean',
+        'reseller_guide_show_levels' => 'boolean',
+        'reseller_guide_reviews' => 'array',
         'reseller_announcement_enabled' => 'boolean',
         'social_links' => 'array',
         'contact_lines' => 'array',
@@ -1044,6 +1052,8 @@ class StorefrontSetting extends Model
             $setting->reseller_program_enabled ??= true;
             $setting->reseller_guide_enabled ??= true;
             $setting->reseller_guide_show_figures ??= false;
+            $setting->reseller_guide_show_counts ??= false;
+            $setting->reseller_guide_show_levels ??= false;
             $setting->reseller_announcement_enabled ??= false;
             $setting->reseller_subdomain_setup_minutes ??= 10;
         });

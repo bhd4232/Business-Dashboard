@@ -2,6 +2,8 @@
 
 ### Added
 
+- **The reseller landing page can show what builds trust, all managed on Resellers → Reseller Settings and left out until filled:** a YouTube video, the company's own counted numbers (approved resellers and delivered reseller orders), resellers' reviews, how long a payout takes, and the reseller levels (amounts only while money figures are shown).
+- **WhatsApp and Call on the landing page** (from the company's own numbers) and a note that the portal can be added to a phone's home screen.
 - **The reseller landing page says clearly that the reseller bears the return cost (owner request 2026-12-23).** A block "If a parcel comes back, you bear the return cost" and its own question: the return charge per returned order (amount only while figures are shown), no profit on that order, the deposit can go below zero, a lower charge for some levels only when one exists, the delivery charge lost on a zero-condition order, and no charge on a cancelled order. The profit calculator now counts returned orders and their charge, and can show a loss.
 - **Profit calculator on the reseller landing page.** The visitor types the product cost, their own selling price and pieces per month and sees profit per piece and per month, or a warning when the price is below the cost. No figure is filled in or assumed.
 - **"Zero condition" is explained on the reseller landing page**, only where a reseller can pay in advance (own courier): pay the store's price, delivery charge and VAT first, the parcel goes with nothing to collect, and a return is credited to the deposit less the delivery charge.
@@ -27,6 +29,7 @@
 
 ### Technical Notes
 
+- Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
 - Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.

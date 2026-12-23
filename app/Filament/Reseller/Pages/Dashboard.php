@@ -9,15 +9,14 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerCommission;
-use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerPricing;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\LocalTime;
-use App\Support\PhoneLinks;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerContact;
 use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
@@ -184,16 +183,9 @@ class Dashboard extends Page
     public function supportLinks(): array
     {
         $company = $this->company();
-        $setting = $company?->storefrontSetting;
-        $primary = $company ? StorefrontSetting::primaryFor($company->getKey()) : null;
-        $phone = trim((string) ($company?->phone ?? '')) ?: null;
-        $whatsapp = trim((string) ($setting?->whatsapp_number ?: $primary?->whatsapp_number ?: '')) ?: null;
 
-        return [
-            'phone' => $phone,
-            'tel_url' => PhoneLinks::telUrl($phone),
-            'whatsapp_url' => PhoneLinks::whatsappUrl($whatsapp),
-            'guide_url' => ($setting?->reseller_guide_enabled ?? true) ? route('reseller.portal.guide') : null,
+        return ResellerContact::links($company) + [
+            'guide_url' => ($company?->storefrontSetting?->reseller_guide_enabled ?? true) ? route('reseller.portal.guide') : null,
         ];
     }
 

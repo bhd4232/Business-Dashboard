@@ -16,14 +16,16 @@ use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSubdomainProbe;
 use App\Services\SmsTemplateService;
 use App\Support\ResellerStorePages;
+use App\Support\YouTubeLink;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -116,6 +118,11 @@ class ResellerSettings extends Page
             'reseller_guide_enabled' => (bool) ($setting?->reseller_guide_enabled ?? true),
             'reseller_guide_intro' => $setting?->reseller_guide_intro,
             'reseller_guide_show_figures' => (bool) ($setting?->reseller_guide_show_figures ?? false),
+            'reseller_guide_video_url' => $setting?->reseller_guide_video_url,
+            'reseller_guide_payout_time' => $setting?->reseller_guide_payout_time,
+            'reseller_guide_show_counts' => (bool) ($setting?->reseller_guide_show_counts ?? false),
+            'reseller_guide_show_levels' => (bool) ($setting?->reseller_guide_show_levels ?? false),
+            'reseller_guide_reviews' => $setting?->reseller_guide_reviews ?? [],
             'reseller_guide_rules' => $setting?->reseller_guide_rules ?? [],
             'reseller_announcement_enabled' => (bool) ($setting?->reseller_announcement_enabled ?? false),
             'reseller_announcement' => $setting?->reseller_announcement,
@@ -300,7 +307,27 @@ class ResellerSettings extends Page
                             ->infoTip(__('The front page of the reseller portal address: it explains how the program works and lists your rules, with buttons to apply or sign in, and ends with the website\'s footer. The storefront\'s "Become a reseller" link opens it while it is on; off, the address goes straight to the sign-in page.')),
                         Toggle::make('reseller_guide_show_figures')
                             ->label(__('Show money figures on the guide'))
-                            ->infoTip(__('Shows the minimum withdrawal and the packaging charge per piece on the guide. Reseller costs are never shown.')),
+                            ->infoTip(__('Shows the minimum withdrawal, the packaging and return charges and the level amounts on the guide. Reseller costs are never shown.')),
+                        Toggle::make('reseller_guide_show_counts')
+                            ->label(__('Show reseller and delivery numbers'))
+                            ->infoTip(__('Shows how many resellers are approved now and how many reseller orders were delivered, counted from your own records.')),
+                        Toggle::make('reseller_guide_show_levels')
+                            ->label(__('Show reseller levels'))
+                            ->infoTip(__('Lists your reseller levels on the guide, with their return charge and smallest withdrawal while money figures are shown.')),
+                        TextInput::make('reseller_guide_video_url')
+                            ->label(__('Video link (YouTube)'))
+                            ->infoTip(__('A YouTube video that shows how your reseller program works. It plays on the guide. Leave blank to show none.'))
+                            ->url()
+                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                if (filled($value) && YouTubeLink::id((string) $value) === null) {
+                                    $fail(__('Enter a YouTube video link.'));
+                                }
+                            })
+                            ->maxLength(500),
+                        TextInput::make('reseller_guide_payout_time')
+                            ->label(__('How long a payout takes'))
+                            ->infoTip(__('Shown on the guide as you write it, for example the number of working days. Write only what you can keep. Leave blank to say nothing.'))
+                            ->maxLength(120),
                         Textarea::make('reseller_guide_intro')
                             ->label(__('Introduction'))
                             ->infoTip(__('The text under the guide\'s heading. Leave blank for the standard introduction.'))
@@ -323,6 +350,30 @@ class ResellerSettings extends Page
                                     ->label(__('Details (optional)'))
                                     ->rows(3)
                                     ->maxLength(2000),
+                            ])
+                            ->columnSpanFull(),
+                        Repeater::make('reseller_guide_reviews')
+                            ->label(__('What resellers say'))
+                            ->infoTip(__('Real words of your own resellers, shown on the guide with their name. Ask before you publish someone\'s name. With none, the part is left out.'))
+                            ->addActionLabel(__('Add review'))
+                            ->reorderable()
+                            ->collapsible()
+                            ->defaultItems(0)
+                            ->maxItems(12)
+                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label(__('Name'))
+                                    ->required()
+                                    ->maxLength(100),
+                                TextInput::make('shop')
+                                    ->label(__('Shop or district (optional)'))
+                                    ->maxLength(100),
+                                Textarea::make('text')
+                                    ->label(__('Review'))
+                                    ->required()
+                                    ->rows(3)
+                                    ->maxLength(500),
                             ])
                             ->columnSpanFull(),
                     ])->columns(['default' => 1, 'md' => 2]),
@@ -644,6 +695,15 @@ class ResellerSettings extends Page
             'reseller_guide_enabled' => (bool) $data['reseller_guide_enabled'],
             'reseller_guide_intro' => filled($data['reseller_guide_intro'] ?? null) ? trim($data['reseller_guide_intro']) : null,
             'reseller_guide_show_figures' => (bool) $data['reseller_guide_show_figures'],
+            'reseller_guide_video_url' => filled($data['reseller_guide_video_url'] ?? null) ? trim($data['reseller_guide_video_url']) : null,
+            'reseller_guide_payout_time' => filled($data['reseller_guide_payout_time'] ?? null) ? trim($data['reseller_guide_payout_time']) : null,
+            'reseller_guide_show_counts' => (bool) ($data['reseller_guide_show_counts'] ?? false),
+            'reseller_guide_show_levels' => (bool) ($data['reseller_guide_show_levels'] ?? false),
+            'reseller_guide_reviews' => collect($data['reseller_guide_reviews'] ?? [])
+                ->map(fn (array $review): array => ['name' => trim((string) ($review['name'] ?? '')), 'shop' => filled($review['shop'] ?? null) ? trim($review['shop']) : null, 'text' => trim((string) ($review['text'] ?? ''))])
+                ->filter(fn (array $review): bool => $review['name'] !== '' && $review['text'] !== '')
+                ->values()
+                ->all(),
             'reseller_announcement_enabled' => (bool) ($data['reseller_announcement_enabled'] ?? false),
             'reseller_announcement' => filled($data['reseller_announcement'] ?? null) ? trim($data['reseller_announcement']) : null,
             'reseller_banner_image' => filled($banner = Arr::first(Arr::wrap($data['reseller_banner_image'] ?? null))) ? $banner : null,

@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Audit: trust and marketing parts of the landing page
+
+Owner request (Bangla): "do the audit tasks". This is the landing page part of the audit.
+
+Nothing shows until the owner adds it (Resellers → Reseller Settings → Reseller guide page): video link, "How long a payout takes", "What resellers say", and the switches "Show reseller and delivery numbers" and "Show reseller levels" (both off). No figure, review or time was made up. WhatsApp / Call appear wherever the company already has those numbers. The audit's "no hidden charge" badge was not added: it is a claim for the owner to write (the introduction or a rule).
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `app/Filament/Pages/ResellerSettings.php`, `app/Models/StorefrontSetting.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|ResellerPortalDashboard|ResellerSettings|MultiCompany|MigrationIdentifier'` (one test had matched random digits on the page and was fixed; dashboard tests 35 passed, the rest passed); `npm run build`; phone width checked in Chromium.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Landing page: the return cost is the reseller's
 
 Owner request (Bangla): when a parcel comes back the reseller bears the return cost, as the system already does; show it properly on the landing page.

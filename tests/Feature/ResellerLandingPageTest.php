@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Filament\Pages\ResellerSettings;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\ResellerLevel;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Support\YouTubeLink;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -498,6 +500,66 @@ class ResellerLandingPageTest extends TestCase
             ->assertSee('data-return-cost', false)
             ->assertSee('the delivery charge you paid is not given back')
             ->assertDontSee('a return charge is taken');
+    }
+
+    public function test_nothing_is_claimed_to_win_trust_until_the_company_adds_it(): void
+    {
+        $page = $this->get($this->portal.'/')->assertOk();
+
+        foreach (['data-guide-video', 'data-guide-trust', 'data-guide-levels', 'data-payout-time', 'data-guide-contact', '<iframe'] as $mark) {
+            $page->assertDontSee($mark, false);
+        }
+        // The portal does install to a phone, so that much is always said.
+        $page->assertSee('Works like an app on your phone');
+    }
+
+    public function test_the_companys_own_video_reviews_numbers_levels_and_contacts_show(): void
+    {
+        $this->company->forceFill(['phone' => '01711000000'])->save();
+        $this->blade->forceFill([
+            'whatsapp_number' => '01722000000',
+            'reseller_guide_video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'reseller_guide_payout_time' => 'Two working days',
+            'reseller_guide_show_counts' => true,
+            'reseller_guide_show_levels' => true,
+            'reseller_guide_reviews' => [['name' => 'Rahim', 'shop' => 'Bogura', 'text' => 'Paid <b>on time</b>.']],
+        ])->save();
+        ResellerLevel::query()->create(['company_id' => $this->company->getKey(), 'name' => 'Gold', 'return_charge' => 30, 'min_withdrawal' => 200]);
+        foreach (['approved', 'approved', 'pending'] as $i => $status) {
+            Customer::query()->create(['company_id' => $this->company->getKey(), 'name' => 'R'.$i, 'phone' => '0190000000'.$i, 'reseller_status' => $status, 'is_active' => true]);
+        }
+
+        $page = $this->get($this->portal.'/')->assertOk();
+        $page->assertSee('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0', false)
+            ->assertSee('https://wa.me/8801722000000', false)
+            ->assertSee('tel:01711000000', false)
+            ->assertSee('How long a payout takes: Two working days')
+            ->assertSeeInOrder(['data-guide-counts', '>2<', 'Approved resellers'], false)
+            // Nothing delivered yet: that number is left out rather than shown as nought.
+            ->assertDontSee('Reseller orders delivered')
+            ->assertSee('Rahim')
+            ->assertSee('Paid &lt;b&gt;on time&lt;/b&gt;.', false)
+            ->assertSee('Gold')
+            // Level amounts are money figures: hidden until figures are on.
+            ->assertDontSee('Smallest withdrawal</dt>', false);
+
+        $this->blade->forceFill(['reseller_guide_show_figures' => true])->save();
+
+        $this->get($this->portal.'/')->assertOk()->assertSee('Smallest withdrawal</dt>', false)->assertSee('200');
+    }
+
+    public function test_only_a_youtube_address_becomes_a_player(): void
+    {
+        foreach ([
+            'https://youtu.be/dQw4w9WgXcQ' => 'dQw4w9WgXcQ',
+            'https://m.youtube.com/shorts/dQw4w9WgXcQ?feature=share' => 'dQw4w9WgXcQ',
+            'https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ' => null,
+            'javascript:alert(1)' => null,
+            'https://www.youtube.com/watch?v="><script>' => null,
+            '' => null,
+        ] as $link => $id) {
+            $this->assertSame($id, YouTubeLink::id($link), $link);
+        }
     }
 
     public function test_the_standard_banner_ships_with_the_erp(): void

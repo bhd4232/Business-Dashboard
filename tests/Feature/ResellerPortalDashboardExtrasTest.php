@@ -236,8 +236,11 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $this->assertArrayNotHasKey('pieces', $best[0]);
 
         $html = $this->html($company, $reseller);
-        $this->assertStringContainsString('data-reseller-store-best-sellers', $html);
-        $this->assertStringNotContainsString('977', $html);
+        // Only the list's own words: ids and checksums elsewhere on the page are random digits.
+        $this->assertSame(1, preg_match('/data-reseller-store-best-sellers.*?<\/ol>/s', $html, $list));
+        $words = strip_tags($list[0]);
+        $this->assertStringNotContainsString('977', $words);
+        $this->assertStringNotContainsString('piece', $words);
         $this->assertStringNotContainsString('Other Reseller', $html);
     }
 
