@@ -371,13 +371,29 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         $page = Livewire::test(Products::class);
-        $this->assertSame(['in_store' => 1, 'not_added' => 2, 'no_rate' => 1], $page->instance()->counts());
+        $this->assertSame(['in_store' => 1, 'not_added' => 2, 'no_rate' => 1, 'low_stock' => 0], $page->instance()->counts());
 
         $page->set('search', 'FIND-ME')->assertSee('Beta Other')->assertDontSee('Alpha Mine')->set('search', '')
             ->call('setFilter', 'in_store')->assertSee('Alpha Mine')->assertDontSee('Beta Other')
             ->call('setFilter', 'not_added')->assertSee('Beta Other')->assertDontSee('Alpha Mine')
             ->call('setFilter', 'no_rate')->assertSee('Gamma NoRate')->assertDontSee('Alpha Mine')
             ->call('setFilter', 'no_rate')->assertSee('Alpha Mine')->assertSee('Beta Other');
+    }
+
+    public function test_a_product_at_its_reorder_level_is_marked_low_on_stock(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-low.example.test');
+        $plenty = $this->makeProduct($company, 'Plenty Lamp');
+        $low = $this->makeProduct($company, 'Nearly Gone Fan');
+        $plenty->forceFill(['stock' => 20, 'reorder_level' => 3, 'is_preorder' => false])->save();
+        $low->forceFill(['stock' => 3, 'reorder_level' => 3, 'is_preorder' => false])->save();
+
+        $this->asPortal($company, $reseller);
+        $page = Livewire::test(Products::class);
+
+        $this->assertSame(1, $page->instance()->counts()['low_stock']);
+        $page->assertSeeHtml('data-low-stock="'.$low->getKey().'"')->assertDontSeeHtml('data-low-stock="'.$plenty->getKey().'"')
+            ->call('setFilter', 'low_stock')->assertSee('Nearly Gone Fan')->assertDontSee('Plenty Lamp');
     }
 
     public function test_show_more_adds_a_page_of_products(): void

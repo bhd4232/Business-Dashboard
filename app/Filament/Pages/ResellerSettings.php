@@ -123,6 +123,7 @@ class ResellerSettings extends Page
             'reseller_guide_show_counts' => (bool) ($setting?->reseller_guide_show_counts ?? false),
             'reseller_guide_show_levels' => (bool) ($setting?->reseller_guide_show_levels ?? false),
             'reseller_guide_reviews' => $setting?->reseller_guide_reviews ?? [],
+            'reseller_training_links' => $setting?->reseller_training_links ?? [],
             'reseller_guide_rules' => $setting?->reseller_guide_rules ?? [],
             'reseller_announcement_enabled' => (bool) ($setting?->reseller_announcement_enabled ?? false),
             'reseller_announcement' => $setting?->reseller_announcement,
@@ -377,6 +378,33 @@ class ResellerSettings extends Page
                             ])
                             ->columnSpanFull(),
                     ])->columns(['default' => 1, 'md' => 2]),
+
+                Section::make(__('Training and tips'))
+                    ->icon('heroicon-o-academic-cap')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->infoTip(__('Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.'))
+                    ->schema([
+                        Repeater::make('reseller_training_links')
+                            ->hiddenLabel()
+                            ->addActionLabel(__('Add link'))
+                            ->reorderable()
+                            ->defaultItems(0)
+                            ->maxItems(12)
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label(__('Title'))
+                                    ->required()
+                                    ->maxLength(150),
+                                TextInput::make('url')
+                                    ->label(__('Link'))
+                                    ->required()
+                                    ->url()
+                                    ->startsWith(['https://', 'http://'])
+                                    ->maxLength(500),
+                            ])
+                            ->columns(['default' => 1, 'md' => 2])
+                            ->columnSpanFull(),
+                    ]),
 
                 Section::make(__('Portal announcement'))
                     ->icon('heroicon-o-megaphone')
@@ -704,6 +732,11 @@ class ResellerSettings extends Page
             'reseller_guide_reviews' => collect($data['reseller_guide_reviews'] ?? [])
                 ->map(fn (array $review): array => ['name' => trim((string) ($review['name'] ?? '')), 'shop' => filled($review['shop'] ?? null) ? trim($review['shop']) : null, 'text' => trim((string) ($review['text'] ?? ''))])
                 ->filter(fn (array $review): bool => $review['name'] !== '' && $review['text'] !== '')
+                ->values()
+                ->all(),
+            'reseller_training_links' => collect($data['reseller_training_links'] ?? [])
+                ->map(fn (array $link): array => ['title' => trim((string) ($link['title'] ?? '')), 'url' => trim((string) ($link['url'] ?? ''))])
+                ->filter(fn (array $link): bool => $link['title'] !== '' && $link['url'] !== '')
                 ->values()
                 ->all(),
             'reseller_announcement_enabled' => (bool) ($data['reseller_announcement_enabled'] ?? false),

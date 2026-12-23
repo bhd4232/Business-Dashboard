@@ -64,7 +64,7 @@
             </div>
 
             <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-                @foreach ([['in_store', __('In my store')], ['not_added', __('Not in my store')], ['no_rate', __('No wholesale rate')]] as [$key, $label])
+                @foreach ([['in_store', __('In my store')], ['not_added', __('Not in my store')], ['no_rate', __('No wholesale rate')], ['low_stock', __('Low stock')]] as [$key, $label])
                     <button
                         type="button"
                         wire:click="setFilter('{{ $key }}')"
@@ -122,6 +122,9 @@
                             <span class="min-w-0 flex-1">
                                 <span @class(['block font-semibold text-gray-950 dark:text-white', 'text-base' => $open, 'truncate text-[15px]' => ! $open])>{{ $row['name'] }}</span>
                                 <span class="mt-0.5 block truncate text-xs text-gray-600 dark:text-gray-400">{{ $row['subtitle'] }}</span>
+                                @if ($row['lowStock'])
+                                    <span class="mt-1 inline-block rounded-full bg-warning-100 px-2 py-0.5 text-[11px] font-semibold text-warning-800 dark:bg-warning-500/20 dark:text-warning-300" data-low-stock="{{ $row['id'] }}">{{ __('Low stock') }}</span>
+                                @endif
                             </span>
 
                             @unless ($open)

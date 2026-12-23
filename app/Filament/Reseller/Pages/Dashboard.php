@@ -376,6 +376,19 @@ class Dashboard extends Page
      * The company's notice for resellers (Reseller Settings → Portal
      * announcement), or null when it is off or empty.
      */
+    /**
+     * The store's training and tips links (Reseller Settings). Only web addresses are ever linked.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public function trainingLinks(): array
+    {
+        return collect($this->company()?->storefrontSetting?->reseller_training_links ?? [])
+            ->filter(fn ($link): bool => filled($link['title'] ?? null) && preg_match('#^https?://#i', (string) ($link['url'] ?? '')) === 1)
+            ->values()
+            ->all();
+    }
+
     public function announcement(): ?string
     {
         $setting = $this->company()?->storefrontSetting;

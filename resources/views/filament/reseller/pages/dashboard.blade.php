@@ -347,6 +347,26 @@
                 </x-filament::section>
             @endif
 
+            {{-- The store's training videos and guides for resellers (Reseller Settings → Training and tips) --}}
+            @php
+                $trainingLinks = $this->trainingLinks();
+            @endphp
+            @if ($trainingLinks !== [])
+                <x-filament::section :heading="__('Training and tips')" data-reseller-training>
+                    <ul class="grid gap-2 sm:grid-cols-2">
+                        @foreach ($trainingLinks as $link)
+                            <li>
+                                <a href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer" class="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ring-1 ring-gray-950/5 transition hover:bg-gray-50 dark:ring-white/10 dark:hover:bg-white/5">
+                                    <x-filament::icon icon="heroicon-o-academic-cap" class="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" />
+                                    <span class="min-w-0 flex-1 break-words">{{ $link['title'] }}</span>
+                                    <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4 shrink-0 text-gray-400" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-filament::section>
+            @endif
+
             {{-- The reseller's own store --}}
             @if ($this->hasStoreSlug() && $storeUrl)
                 <x-filament::section :heading="__('Your store')">

@@ -76,7 +76,7 @@ class Products extends Page
     #[Url]
     public string $search = '';
 
-    /** all | in_store | not_added | no_rate */
+    /** all | in_store | not_added | no_rate | low_stock */
     public string $filter = 'all';
 
     /** name | profit | newest */
@@ -214,6 +214,7 @@ class Products extends Page
             'in_store' => $query->whereIn('id', $this->activePickedProductIds()),
             'not_added' => $query->whereNotIn('id', $this->activePickedProductIds()),
             'no_rate' => $this->withoutWholesaleRate($query),
+            'low_stock' => $this->runningLow($query),
             default => $query,
         };
     }
@@ -298,7 +299,18 @@ class Products extends Page
         return $this->products()->count() > $this->limit;
     }
 
-    /** @return array{in_store: int, not_added: int, no_rate: int} */
+    /**
+     * Products at or under the store's own "reorder level". A pre-order product has no stock to run out of.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    protected function runningLow(Builder $query): Builder
+    {
+        return $query->where('is_preorder', false)->where('reorder_level', '>', 0)->whereColumn('stock', '<=', 'reorder_level');
+    }
+
+    /** @return array{in_store: int, not_added: int, no_rate: int, low_stock: int} */
     #[Computed]
     public function counts(): array
     {
@@ -309,6 +321,7 @@ class Products extends Page
             'in_store' => $inStore,
             'not_added' => $total - $inStore,
             'no_rate' => $this->withoutWholesaleRate($this->catalogQuery())->count(),
+            'low_stock' => $this->runningLow($this->catalogQuery())->count(),
         ];
     }
 
@@ -341,7 +354,7 @@ class Products extends Page
     public function setFilter(string $filter): void
     {
         // Tapping the open count again goes back to all products.
-        $this->filter = ($this->filter === $filter || ! in_array($filter, ['in_store', 'not_added', 'no_rate'], true)) ? 'all' : $filter;
+        $this->filter = ($this->filter === $filter || ! in_array($filter, ['in_store', 'not_added', 'no_rate', 'low_stock'], true)) ? 'all' : $filter;
         $this->resetList();
     }
 
@@ -438,6 +451,7 @@ class Products extends Page
             'hasVariants' => (bool) $record->has_variants,
             'hasRate' => $hasRate,
             'inStore' => $inStore,
+            'lowStock' => ! $record->is_preorder && (int) $record->reorder_level > 0 && $record->isLowStock(),
             'suggested' => $suggestedLabel,
             'cost' => $costLabel,
             'priceLabel' => $priceLabel,

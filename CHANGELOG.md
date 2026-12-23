@@ -2,6 +2,9 @@
 
 ### Added
 
+- **Resellers can upload many orders from a CSV file** (Orders → Upload orders): a template, one product per row by SKU, rows with the same phone number make one order. Cash-on-delivery, store-delivered orders only, checked like the Create order page; one wrong row and nothing is created. At most 100 rows a file.
+- **Low stock mark and filter on portal Products**, from each product's reorder level.
+- **Training and tips links for resellers** (Reseller Settings → Training and tips), shown on the reseller dashboard.
 - **Resellers can use their own advertising pixels and set their link preview** (My Store): Meta Pixel, Google Analytics 4 and TikTok Pixel ids, sent page views and completed orders from their store only (they wait for tracking consent where the company asks for it); a short description and picture for when the store link is shared.
 - **Reseller portal self-service:** print an order's invoice in the reseller's own store name (from the order's details); a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
 - **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
@@ -36,6 +39,7 @@
 
 ### Technical Notes
 
+- New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
 - Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent) and `storefront/partials/reseller-pixels`.
 - Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`; route `reseller.portal.orders.invoice` (`ResellerOrderInvoiceController`, reuses `orders.print`).
 - Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.

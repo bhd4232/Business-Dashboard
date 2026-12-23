@@ -12,8 +12,10 @@ use App\Services\CompanyStorageService;
 use App\Services\CourierManager;
 use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerOrderImportService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
@@ -40,9 +42,12 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Reseller portal Phase 3 (13_RESELLER_PORTAL_PLAN.md §3 row 2): every order
@@ -96,7 +101,58 @@ class Orders extends Page implements HasTable
                 ->icon(Heroicon::OutlinedPlus)
                 ->extraAttributes(['data-header-pinned' => true])
                 ->url(CreateOrder::getUrl()),
+            $this->importOrdersAction(),
         ];
+    }
+
+    /** Many cash-on-delivery orders from one CSV file; every row is checked as on the Create order page. */
+    protected function importOrdersAction(): Action
+    {
+        return Action::make('importOrders')
+            ->label(__('Upload orders (CSV)'))
+            ->icon(Heroicon::OutlinedArrowUpTray)
+            ->color('gray')
+            ->modalHeading(InfoTip::heading('Upload orders (CSV)', __('Download the template, write one product per row and upload it. Rows with the same phone number make one order. SKU is the code shown under the product name. Leave price empty to use your store price. These are cash-on-delivery orders delivered by the store. If any row is wrong, nothing is created and you are told which rows to fix.')))
+            ->modalSubmitActionLabel(__('Create orders'))
+            ->schema([
+                FileUpload::make('file')
+                    ->label(__('CSV file'))
+                    ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'text/x-csv', 'application/vnd.ms-excel'])
+                    ->maxSize(256)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->extraModalFooterActions([
+                Action::make('orderTemplate')
+                    ->label(__('Download template'))
+                    ->color('gray')
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print (app(ResellerOrderImportService::class)->template()),
+                        'orders-template.csv',
+                        ['Content-Type' => 'text/csv; charset=UTF-8'],
+                    )),
+            ])
+            ->action(function (array $data, Action $action): void {
+                $file = Arr::first(Arr::wrap($data['file'] ?? null));
+                abort_unless($file instanceof TemporaryUploadedFile, 422);
+
+                try {
+                    $count = app(ResellerOrderImportService::class)->import($this->reseller(), (string) $file->get());
+                } catch (ValidationException $exception) {
+                    $problems = collect($exception->errors())->flatten();
+                    Notification::make()
+                        ->title(__('No order was created'))
+                        ->body(new HtmlString($problems->take(10)->map(fn (string $line): string => e($line))->implode('<br>')
+                            .($problems->count() > 10 ? '<br>…' : '')))
+                        ->danger()
+                        ->persistent()
+                        ->send();
+                    $action->halt();
+                }
+
+                Notification::make()->title(__(':count orders created', ['count' => $count]))->success()->send();
+                $this->resetTable();
+            });
     }
 
     public function reseller(): Customer

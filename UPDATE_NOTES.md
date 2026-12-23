@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-23 — Audit: bulk order upload, low stock mark, training links
+
+The last three items of the audit report (team leader / referral stays unbuilt until the owner confirms the plan).
+
+- Orders from a CSV are drafts like any portal order; stock is checked row by row as on Create order, not summed across the file.
+- The same file sent again within ten minutes is refused, so a double tap does not double the orders.
+- Training links: only web addresses are saved and shown. The section is empty until the store adds links.
+
+Important files: `app/Services/ResellerOrderImportService.php`, `app/Filament/Reseller/Pages/{Orders,Products,Dashboard}.php`, `app/Filament/Pages/ResellerSettings.php`, the migration, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `ResellerOrderImport|ResellerPortal|ResellerOrder|TranslationParity|InfoTip|LocalTime|MultiCompany` 346 passed; `ResellerPortal|ResellerSettings|ResellerGuide|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany|CompanyClone|SiteType|NextjsSetting` 333 passed. The full suite runs next.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit: reseller store pixels and link preview
 
 My Store has two new (closed) sections. Pixel ids are checked against the platform's shape before they are written into the store page. Company tracking is unchanged; events it already sends reach the reseller's Meta pixel too. Without company tracking the reseller's pixels get page views and purchases only.

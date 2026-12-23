@@ -99,6 +99,36 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $this->assertSame('Eid holiday: no delivery 20-22 June.', $setting->reseller_announcement);
     }
 
+    public function test_training_links_written_in_reseller_settings_show_on_the_dashboard(): void
+    {
+        [$company, $reseller, $setting] = $this->setUpCompany('training.example.test');
+        $this->assertStringNotContainsString('data-reseller-training', $this->html($company, $reseller));
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->getKey()]);
+        app(CompanyContext::class)->set($company);
+
+        // Only a web address is taken.
+        Livewire::test(ResellerSettings::class)
+            ->set('data.reseller_training_links', [['title' => 'Bad', 'url' => 'javascript://%0aalert(1)']])
+            ->call('save')
+            ->assertHasErrors();
+        Livewire::test(ResellerSettings::class)
+            ->set('data.reseller_training_links', [['title' => 'How to sell', 'url' => 'https://example.test/how-to-sell']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([['title' => 'How to sell', 'url' => 'https://example.test/how-to-sell']], $setting->fresh()->reseller_training_links);
+        $html = $this->html($company, $reseller->fresh());
+        $this->assertStringContainsString('data-reseller-training', $html);
+        $this->assertStringContainsString('How to sell', $html);
+
+        // Anything else that got into the column is never linked.
+        $setting->forceFill(['reseller_training_links' => [['title' => 'Old', 'url' => 'javascript:alert(1)']]])->save();
+        $this->assertSame([], $this->page($company, $reseller->fresh())->trainingLinks());
+    }
+
     public function test_the_checklist_marks_each_step_done_from_the_resellers_own_records(): void
     {
         [$company, $reseller] = $this->setUpCompany('steps.example.test');
