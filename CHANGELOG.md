@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+### Changed
+
+- **CRM → Connect WhatsApp App says what Meta needs before connecting** (in the ⓘ next to "Connect a Number"): a Tech Provider or Solution Partner app, WhatsApp Business app 2.24.17 or newer, the webhook fields, and that linked devices are unlinked.
+
+### Fixed
+
+- **Connecting a number that is already on the WhatsApp Business app (Coexistence) can now finish.** Meta ends this flow with its own message and without a phone number ID, which the page did not handle. The number is now read from the new WhatsApp Business Account, and the contacts and chat history sync is requested at once (Meta allows it only within 24 hours). If Meta refuses that request, the number stays connected and a warning says how to try again.
+- **Synced chat history no longer shows the business's own messages as the customer's.** The sender was compared with the phone number ID instead of the business's number.
+
+### Technical Notes
+
+- `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING` is handled; `MetaGraphService::businessAppPhoneNumber()` (`GET /<WABA_ID>/phone_numbers`, `is_on_biz_app` only when the WABA holds several) and `requestBusinessAppData()` (`POST /<PHONE_NUMBER_ID>/smb_app_data`, `smb_app_state_sync` then `history`, through `EmbeddedSignupService::syncBusinessAppData()`). A Business app number is not sent to `/register`. The page sends no Embedded Signup `version`, so Meta serves v4 (v2 and v3 were retired on 2026-10-15). `ImportConversationHistoryJob` reads `value.metadata.display_phone_number`. No migration. Tests: `EmbeddedSignupTest` (+6), `CoexistenceSyncTest` (history fixture now matches Meta's payload).
+
 ## [2.181.1] - 2026-12-23
 
 **Release type:** Patch/Fix Update

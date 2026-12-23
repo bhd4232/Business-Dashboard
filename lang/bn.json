@@ -1907,7 +1907,7 @@
     "Opened on another bridge": "অন্য ব্রিজে খোলা হয়েছে",
     "Bridge error": "ব্রিজ ত্রুটি",
     "Could not complete the connection": "সংযোগ সম্পূর্ণ করা যায়নি",
-    "Meta did not send the WhatsApp Business Account ID and phone number ID back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.": "Meta এই পেজে WhatsApp Business Account ID ও ফোন নম্বর ID ফেরত পাঠায়নি। Meta পপআপের সব ধাপ শেষ করে আবার চেষ্টা করুন। বারবার এমন হলে এই সাইটের জন্য পপ-আপ চালু করুন এবং Meta অ্যাপের App Domains-এ ERP-এর ডোমেইন আছে কিনা দেখুন।",
+    "Meta did not send the new WhatsApp account details back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.": "Meta এই পেজে নতুন WhatsApp অ্যাকাউন্টের তথ্য ফেরত পাঠায়নি। Meta পপআপের সব ধাপ শেষ করে আবার চেষ্টা করুন। বারবার এমন হলে এই সাইটের জন্য পপ-আপ চালু করুন এবং Meta অ্যাপের App Domains-এ ERP-এর ডোমেইন আছে কিনা দেখুন।",
     "Your store address :host is live.": "আপনার স্টোরের ঠিকানা :host লাইভ হয়েছে।",
     "Setting up :host (DNS and SSL)": ":host সেটআপ হচ্ছে (DNS ও SSL)",
     "Expected to be live in": "লাইভ হতে আনুমানিক বাকি",
@@ -11020,5 +11020,10 @@
     "The customer already has this order. Confirm that no money was collected from them.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া হয়নি, তা নিশ্চিত করুন।",
     "No money was collected from the customer for this order": "এই অর্ডারের জন্য কাস্টমারের কাছ থেকে কোনো টাকা নেওয়া হয়নি",
     "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া না হয়ে থাকলে তবেই এটি ব্যবহার করুন, না হলে রিসেলারের দুবার টাকা যাবে।",
-    "The reseller's profit of :amount on this order is removed.": "এই অর্ডারে রিসেলারের :amount প্রফিট বাদ যাবে।"
+    "The reseller's profit of :amount on this order is removed.": "এই অর্ডারে রিসেলারের :amount প্রফিট বাদ যাবে।",
+    "Meta lists no WhatsApp Business app number on this WhatsApp Business Account. Connect the number again from the start.": "Meta এই WhatsApp Business Account-এ WhatsApp Business অ্যাপের কোনো নম্বর দেখাচ্ছে না। শুরু থেকে নম্বরটি আবার সংযোগ করুন।",
+    "Number linked (:id).": "নম্বর যুক্ত হয়েছে (:id)।",
+    "Number linked, but the history sync was not requested": "নম্বর যুক্ত হয়েছে, কিন্তু ইতিহাস সিঙ্কের অনুরোধ পাঠানো যায়নি",
+    "To try again, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Meta accepts this request only within 24 hours of connecting. Error: :error": "আবার চেষ্টা করতে WhatsApp Business অ্যাপে (Settings → Account → Business Platform) নম্বরটি বিচ্ছিন্ন করে এখান থেকে আবার সংযোগ করুন। Meta এই অনুরোধ শুধু সংযোগের ২৪ ঘণ্টার মধ্যে গ্রহণ করে। সমস্যা: :error",
+    "Before connecting: Meta offers this only to a Tech Provider or Solution Partner app; the phone needs WhatsApp Business app 2.24.17 or newer; and the Meta app's WhatsApp Business Account webhooks must include messages, history, smb_app_state_sync and smb_message_echoes. Connecting unlinks WhatsApp Web and other linked devices; link them again afterwards.": "সংযোগের আগে: Meta এই সুবিধা শুধু Tech Provider বা Solution Partner অ্যাপকে দেয়; ফোনে WhatsApp Business অ্যাপ 2.24.17 বা নতুন থাকতে হবে; আর Meta অ্যাপের WhatsApp Business Account webhook-এ messages, history, smb_app_state_sync ও smb_message_echoes থাকতে হবে। সংযোগ করলে WhatsApp Web ও অন্য যুক্ত ডিভাইস বিচ্ছিন্ন হয়ে যায়; পরে সেগুলো আবার যুক্ত করুন।"
 }

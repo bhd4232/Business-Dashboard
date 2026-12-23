@@ -89,31 +89,59 @@ class ConnectWhatsAppBusinessApp extends Page
      * A normal same-origin Livewire call - CSRF-protected automatically, no
      * separate webhook-style route needed.
      */
-    public function completeEmbeddedSignup(string $code, string $wabaId, string $phoneNumberId, ?string $businessName = null): void
+    public function completeEmbeddedSignup(string $code, string $wabaId, string $phoneNumberId = '', ?string $businessName = null, ?string $event = null): void
     {
         $company = $this->company();
         abort_unless($company !== null, 404);
 
         $wabaId = trim($wabaId);
         $phoneNumberId = trim($phoneNumberId);
+        $isBusinessApp = $event === EmbeddedSignupService::BUSINESS_APP_FINISH_EVENT;
 
         // Meta's popup reports these through a separate window message. When
         // it never reaches the page the code exchange cannot succeed, so stop
         // here with a clear reason instead of saving a channel with no IDs.
-        if ($code === '' || $wabaId === '' || $phoneNumberId === '') {
+        // A Business app onboarding sends no phone number ID: it is read from Meta.
+        if ($code === '' || $wabaId === '' || ($phoneNumberId === '' && ! $isBusinessApp)) {
             Notification::make()
                 ->title(__('Could not complete the connection'))
-                ->body(__('Meta did not send the WhatsApp Business Account ID and phone number ID back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app\'s App Domains.'))
+                ->body(__('Meta did not send the new WhatsApp account details back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app\'s App Domains.'))
                 ->danger()
                 ->send();
 
             return;
         }
 
+        $signup = app(EmbeddedSignupService::class);
+
         try {
-            $channel = app(EmbeddedSignupService::class)->complete($company, $code, $wabaId, $phoneNumberId, $businessName);
+            $channel = $signup->complete($company, $code, $wabaId, $phoneNumberId, $businessName);
         } catch (MetaGraphException $exception) {
             Notification::make()->title(__('Could not complete the connection'))->danger()->body($exception->getMessage())->send();
+
+            return;
+        }
+
+        // Any other finish is a number that was not on the Business app: nothing to sync.
+        if (! $isBusinessApp) {
+            Notification::make()
+                ->title(__('WhatsApp Business App connected'))
+                ->body(__('Number linked (:id).', ['id' => $channel->external_id]))
+                ->success()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $signup->syncBusinessAppData($channel);
+        } catch (MetaGraphException $exception) {
+            Notification::make()
+                ->title(__('Number linked, but the history sync was not requested'))
+                ->body(__('To try again, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Meta accepts this request only within 24 hours of connecting. Error: :error', ['error' => $exception->getMessage()]))
+                ->warning()
+                ->persistent()
+                ->send();
 
             return;
         }

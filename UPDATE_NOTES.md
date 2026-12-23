@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
+
+Owner request: fix the Coexistence flow, checked first against Meta's current docs (onboarding WhatsApp Business app users, versions, v4, implementation, and the `history` / `smb_app_state_sync` / `smb_message_echoes` webhook references, read 2026-12-23).
+
+Found: the popup listener ignored `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`; the page required a phone number ID, which this flow does not send; no `smb_app_data` sync was requested; history import marked the business's own messages as incoming. Already right: no `/register` call; no retired Embedded Signup version is requested (no `version` is sent, which Meta serves as v4).
+
+Important files: `resources/views/filament/pages/connect-whats-app-business-app.blade.php`, `app/Filament/Pages/ConnectWhatsAppBusinessApp.php`, `app/Services/Meta/EmbeddedSignupService.php`, `app/Services/Meta/MetaGraphService.php`, `app/Jobs/ImportConversationHistoryJob.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/EmbeddedSignupTest.php`, `tests/Feature/CoexistenceSyncTest.php`.
+
+Before connecting (Meta side, not fixable in code): the Meta app must belong to a Tech Provider (business verification, then App Review with Advanced access to `whatsapp_business_management` and `whatsapp_business_messaging`) or a Solution Partner; its WhatsApp Business Account webhooks need `messages`, `history`, `smb_app_state_sync`, `smb_message_echoes`. Meta documents no "greyed out" state in the popup, so the cause of the greyed-out numbers could not be determined from here.
+
+Not handled: photos and files inside synced history are not downloaded; Meta's disconnect notice (`account_update`) does not switch the channel off; contacts known only by a username (no phone number) are skipped.
+
+Needs Bangla review: the 6 new keys (one of them replaces the earlier "Meta did not send…" key).
+
+Verification: full `php artisan test` (plain, no `--env`): 6232 passed, 2 skipped. In a browser, on a throwaway database with a stubbed Meta SDK (nothing sent to Meta), the finish message reaches the server with an empty phone number ID in either order, also after in-app navigation. No frontend assets changed. Not verified: a real Meta popup, number and Graph API, which need the owner's Meta app and phone.
+
+Commit status: committed and pushed to `claude/inspiring-volta-pi4kz4`; not merged or pushed to `main`.
+
+
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
 Owner request: a reseller's balance is withdrawable, so staff must be able to take an order's money from it, from the order's 3-dot menu, on any reseller order. Seen on ZZIN-20261221-1349 (entered by staff as "Zero condition" in the note only, booked to collect ৳520), which had no such option.

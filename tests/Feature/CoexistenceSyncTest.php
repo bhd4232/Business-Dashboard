@@ -131,6 +131,8 @@ class CoexistenceSyncTest extends TestCase
     protected function historyPayload(): array
     {
         return $this->fieldPayload('history', [
+            // As Meta sends it: the business's number is in the metadata, and it is not the phone number ID.
+            'metadata' => ['display_phone_number' => '8801700000000', 'phone_number_id' => '111222333'],
             'history' => [[
                 'metadata' => ['phase' => '1', 'chunk_order' => '1', 'progress' => '100'],
                 'threads' => [[
@@ -138,14 +140,13 @@ class CoexistenceSyncTest extends TestCase
                     'messages' => [
                         [
                             'from' => '8801812345678',
-                            'to' => '111222333',
                             'id' => 'wamid.history.in.1',
                             'timestamp' => (string) now()->subDays(10)->timestamp,
                             'type' => 'text',
                             'text' => ['body' => 'দাম কত?'],
                         ],
                         [
-                            'from' => '111222333',
+                            'from' => '8801700000000',
                             'to' => '8801812345678',
                             'id' => 'wamid.history.out.1',
                             'timestamp' => (string) now()->subDays(10)->addMinutes(5)->timestamp,
