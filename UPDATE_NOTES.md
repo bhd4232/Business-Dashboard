@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-12-23 — MySQL migrations check green again
+
+Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step "Finish a half-applied deploy": it reached the 2026-12-12 state by `migrate:rollback`, which fails with SQLSTATE 1118 since later migrations added `storefront_settings` columns. It now migrates an empty database up to before 200350, adds the two half-applied columns, then migrates the rest.
+- Verified on MariaDB 10.11 locally: old step reproduces the same error, new step passes, and with 200400's `hasColumn` guard removed the new step fails (it still catches the original bug).
+- Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-23 — Steadfast lot count
 
 Owner: Steadfast called to say an order had 24 lots; it was one carton. `CourierService::steadfastPayload()` sent `sum(quantity)` as `total_lot` when nobody typed one, on single and bulk bookings alike. Now 1 by default (payload and both booking forms), with an ⓘ on the box.

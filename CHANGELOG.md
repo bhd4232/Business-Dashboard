@@ -7,6 +7,11 @@
 - **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
 - **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
 
+### Technical Notes
+
+- The MySQL migrations check was red on every branch since 2026-12-19: its half-applied-deploy step rolled migrations back, and turning 200350's text columns into varchar no longer fits MySQL's row limit once later columns exist. The step now builds that state forwards on an empty database. No migration or app code changed; production only migrates forwards.
+
+
 ## [2.181.2] - 2026-12-23
 
 **Release type:** Patch/Fix Update
