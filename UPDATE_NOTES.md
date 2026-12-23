@@ -11,7 +11,17 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 - Tests: `CourierCostTest` (11).
 - Commit status: on the feature branch, not on `main` yet.
 
+## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
+
+Owner request: a reseller's balance is withdrawable, so staff must be able to take an order's money from it, from the order's 3-dot menu, on any reseller order. Seen on ZZIN-20261221-1349 (entered by staff as "Zero condition" in the note only, booked to collect ৳520), which had no such option.
+
+Rules: a cash-on-delivery order becomes zero condition (store rate, no profit, nothing collected). Amount = products at the store rate plus the order's own delivery charge, VAT and packaging charge; no delivery charge is added where the order has none. Deposit is used first, then earnings. ZZIN-20261221-1349 was delivered while the change was being made (the courier had been told to collect nothing), so a delivered or completed order can also be paid, after ticking that no money was collected. After paying an order already with the courier, staff change the courier's collect amount to 0 (the order page asks for it). A later cancel gives the money back as before; a return puts it in the deposit, keeping the delivery charge.
+
+Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Resources/Orders/Actions/PayFromResellerBalanceAction.php`, `app/Filament/Resources/Orders/Pages/ViewOrder.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`, `app/Models/Order.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ResellerBalanceVoucherTest.php`.
+
+Verification: `ResellerBalanceVoucherTest` passes (27). `npm run build` passes. Full `php artisan test` after merging `origin/main`: 6220 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
+Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
 
 ## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert
 
