@@ -447,10 +447,21 @@ stopped from outside (a deploy replaces the container, the server was restarted,
 was killed for memory). To see the reason by hand, run the same command in the app's terminal,
 in the foreground:
 
+**Memory (found on the server, 2026-12-23).** The server's PHP allows 128 MB and the app takes
+about 100 MB just to boot, so loading the Cloudflare R2 library ran out of memory: every backup
+with an upload died, and nothing was printed (`exit=255`) because reporting the error ran out of
+memory too. `artisan` now raises the limit to at least 512 MB (`App\Support\MemoryLimit`), the R2
+service does the same for web requests, and a running backup keeps memory aside for the report.
+To see PHP's own error when a command ends without any output:
+
+```bash
+php -d log_errors=1 -d error_log=/dev/stderr artisan backup:database --kind=manual --upload; echo "exit=$?"
+```
+
 ```bash
 php artisan backup:database --kind=manual --upload    # the database dump and the off-site copy
 php artisan backup:app --kind=manual                  # the full app archive
-php -r 'echo ini_get("memory_limit"), PHP_EOL;'       # the limit a scheduled run has
+php -r 'echo ini_get("memory_limit"), PHP_EOL;'       # the server's limit (artisan raises it to 512M)
 df -h /app/storage                                    # a full disk stops a dump or an upload
 ```
 

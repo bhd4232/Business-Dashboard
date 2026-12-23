@@ -1,21 +1,39 @@
 ## [Unreleased]
 
-### Changed
-
-- **"Pay from reseller balance" on every reseller order (owner request 2026-12-23).** The option is now in the ⋯ menu of the order page and of each row on the orders list for any order that belongs to a reseller, not only a zero-condition one. A cash-on-delivery order becomes zero condition when paid this way: it is priced at the store rate (the reseller's sale rate stays for the customer's invoice), no profit is booked, and nothing is collected on delivery. The confirmation shows the amount, the deposit and the earnings, and warns when the courier was booked with an amount to collect (it has to be changed to 0 with the courier). On a delivered or completed order staff have to tick that no money was collected from the customer (the courier booking's collect amount is then recorded as 0); the confirmation also names the reseller's profit that is removed. It is not offered on cancelled, returned, refunded or partly delivered orders, on one already paid, or while the store cost is already held; an order with money already recorded on it is refused.
-
 ### Fixed
 
 - **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
 - **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
 - **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
 - **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
+
+## [2.181.2] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Backups did not reach Cloudflare R2: PHP ran out of memory (found on the server 2026-12-23).** The server allows 128 MB, the app takes about 100 MB just to boot, and loading the R2 (AWS) library did not fit, so every hourly backup with an upload died part way and stayed "Running" / "Interrupted before it finished". Every `artisan` command and scheduled task now runs with at least 512 MB, and so does an R2 action started from the panel. No server setting has to be changed.
+- **The reason is recorded when a backup runs out of memory.** Reporting the error ran out of memory a second time, so nothing was printed and the run stayed "Running". A running backup now keeps 8 MB aside for it.
+
+### Technical Notes
+
+- New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
+## [2.181.1] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **"Pay from reseller balance" on every reseller order (owner request 2026-12-23).** The option is now in the ⋯ menu of the order page and of each row on the orders list for any order that belongs to a reseller, not only a zero-condition one. A cash-on-delivery order becomes zero condition when paid this way: it is priced at the store rate (the reseller's sale rate stays for the customer's invoice), no profit is booked, and nothing is collected on delivery. The confirmation shows the amount, the deposit and the earnings, and warns when the courier was booked with an amount to collect (it has to be changed to 0 with the courier). On a delivered or completed order staff have to tick that no money was collected from the customer (the courier booking's collect amount is then recorded as 0); the confirmation also names the reseller's profit that is removed. It is not offered on cancelled, returned, refunded or partly delivered orders, on one already paid, or while the store cost is already held; an order with money already recorded on it is refused.
+
+### Fixed
+
 - **A zero-condition order with no delivery charge no longer shows a delivery fee as the amount the courier should collect.**
 
 ### Technical Notes
 
 - `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+6).
-
 
 ## [2.181.0] - 2026-12-23
 

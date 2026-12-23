@@ -19,6 +19,19 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 - Tests: `CourierCostTest` (11).
 - Commit status: on the feature branch, not on `main` yet.
 
+## 2026-12-23 - Off-site backups died of PHP's memory limit
+
+**Reason:** the owner ran the backups in the server terminal. `backup:database --upload` ended with `exit=255` and no output; with `-d error_log=/dev/stderr` it showed "Allowed memory size of 134217728 bytes exhausted" while loading the AWS SDK. With `-d memory_limit=1G` the same command sent the dump (15.5 MB) to R2. The full app backup (648.5 MB, no upload) works. The `.enc.part` files left in `backups/tmp` match the dead runs; the empty Sunday 03:50 files there point to the weekly restore test dying the same way (not confirmed).
+
+**Important files:** `app/Support/MemoryLimit.php`, `artisan`, `app/Services/BackupRunRecorder.php`, `app/Services/R2BackupService.php`, `docs/backup-restore.md`.
+
+**To check after the deploy:** `php artisan backup:database --kind=manual --upload` without any `-d` option, the next hourly run on the Backups page, and the Sunday restore test.
+
+**Server check before the deploy:** the owner set `memory_limit=512M` in the running container (lost at the next deploy) and the manual database backup reached R2 without any `-d` option. Full `php artisan test`: 6229 passed, 2 skipped.
+
+**Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
+
+
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
 
