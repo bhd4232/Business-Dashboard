@@ -51,6 +51,7 @@
 
 ### Technical Notes
 
+- `ResellerCommissionTest` no longer fails by chance when a page's random form token holds the digits it looks for.
 - Migration `2026_12_24_100000_create_reseller_team_program` (tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`; `order_items.reseller_team_share`; leader and referral columns on `customers`; `reseller_team_*` on `storefront_settings`). `App\Support\ResellerBuyingRate` replaces the plain "cost per unit" number everywhere a reseller's cost is worked out; `ResellerTeamService` keeps the ledger. `customers.referred_by_customer_id` can be written once only. Tests: `ResellerTeamMoneyTest`, `ResellerBuyingRateTest`, trait `BuildsResellerTeam`.
 - New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
 - Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent) and `storefront/partials/reseller-pixels`.
