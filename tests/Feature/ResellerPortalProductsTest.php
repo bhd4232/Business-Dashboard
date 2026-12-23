@@ -397,6 +397,61 @@ class ResellerPortalProductsTest extends TestCase
     }
 
     /** @return array{0: Company, 1: Customer} */
+    public function test_the_list_can_be_ordered_by_profit_or_newest(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-sort.example.test');
+        // Profit per piece: Alpha 200 - 150 = 50, Beta 500 - 100 = 400, Gamma 300 - 100 = 200; Delta has no cost.
+        $alpha = $this->makeProduct($company, 'Alpha', tierPrice: 150, sellingPrice: 200);
+        $beta = $this->makeProduct($company, 'Beta', tierPrice: 100, sellingPrice: 500);
+        $gamma = $this->makeProduct($company, 'Gamma', tierPrice: 100, sellingPrice: 300);
+        $delta = $this->makeProduct($company, 'Delta', tierPrice: null, sellingPrice: 900);
+        $alpha->forceFill(['created_at' => now()->subDays(1)])->saveQuietly();
+        $beta->forceFill(['created_at' => now()->subDays(3)])->saveQuietly();
+        $gamma->forceFill(['created_at' => now()->subDays(2)])->saveQuietly();
+        $delta->forceFill(['created_at' => now()->subDays(4)])->saveQuietly();
+        $this->asPortal($company, $reseller);
+
+        $names = fn (Testable $page): array => $page->instance()->products()->pluck('name')->all();
+
+        $page = Livewire::test(Products::class);
+        $this->assertSame(['Alpha', 'Beta', 'Delta', 'Gamma'], $names($page));
+
+        $page->set('sort', 'profit');
+        $this->assertSame(['Beta', 'Gamma', 'Alpha', 'Delta'], $names($page));
+
+        $page->set('sort', 'newest');
+        $this->assertSame(['Alpha', 'Gamma', 'Beta', 'Delta'], $names($page));
+
+        // The reseller's own price counts once they have set one: Alpha at 950 earns the most.
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $alpha->getKey(), 'is_active' => true, 'price' => 950]);
+        $page = Livewire::test(Products::class)->set('sort', 'profit');
+        $this->assertSame(['Alpha', 'Beta', 'Gamma', 'Delta'], $names($page));
+    }
+
+    public function test_copy_caption_holds_the_resellers_own_price_and_store_link_only(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-caption.example.test');
+        $product = $this->makeProduct($company, 'Caption Lamp', tierPrice: 137, sellingPrice: 200);
+        $product->forceFill(['short_description' => '<p>Soft light.</p><p>Two colours.</p>'])->save();
+        $this->asPortal($company, $reseller);
+
+        // Not in the store: there is no link to share yet.
+        $page = Livewire::test(Products::class)->call('toggleExpand', $product->getKey())->assertDontSee('data-copy-caption', false);
+        $this->assertNull($page->instance()->rowFor($product->fresh())['caption']);
+
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true, 'price' => 260]);
+
+        $page = Livewire::test(Products::class)->call('toggleExpand', $product->getKey())->assertSee('data-copy-caption', false);
+        $caption = $page->instance()->rowFor($product->fresh())['caption'];
+
+        $this->assertStringStartsWith("Caption Lamp\n\nSoft light.\nTwo colours.\n\n", $caption);
+        $this->assertStringContainsString('260', $caption);
+        $this->assertStringContainsString('/store/'.$reseller->reseller_slug.'/', $caption);
+        // Neither what the reseller pays nor the store's suggested price.
+        $this->assertStringNotContainsString('137', $caption);
+        $this->assertStringNotContainsString('200', $caption);
+    }
+
     protected function setUpCompany(string $domain): array
     {
         $company = Company::query()->create([

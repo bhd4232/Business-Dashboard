@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-23 — Reseller step 2: landing calculator, Zero condition, captions, sorting, popular products
+
+Owner request (Bangla, 2026-12-23): "start step 2".
+
+What changed:
+- Landing page: a profit calculator (plain subtraction of what the visitor types; no assumed figures) and a "Zero condition" card, shown only when the company offers reseller own courier.
+- Portal Products: "Copy caption" (name, short description cut at 300 characters, the reseller's price or price range, store link) for products in their store; sort by name / most profit / newest. "Most profit" is profit per piece at the reseller's price (the suggested one while they have set none; a variable product counts its best variation). It is worked out in PHP over the filtered list, 200 products at a time.
+- Portal Dashboard: "Popular in the store". Counts every accounted order of the company (other resellers' included) from the last 30 days; shows names, pictures and order only. Cached 30 minutes per company.
+- `Products::$search` is now kept in the address (`?search=`), so the dashboard can open one product.
+
+Important files: `resources/views/reseller/guide.blade.php`, `resources/css/reseller-landing.css`, `app/Filament/Reseller/Pages/Products.php`, `.../Dashboard.php` and their views, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|SupportChat|MultiCompany'` (845 passed, 2 failed: a test fixture that oversold its stock and one assertion that the new popular list changes on purpose; both fixed), then `--filter='ResellerPortalDashboard|TranslationParity|InfoTip'` (146 passed); `npm run build`; the landing calculator and the Products row checked in Chromium at phone width. The full suite was still running when this was committed; its result is added when it finishes.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+
 ## 2026-12-23 — A rejected reseller can sign in, see the reason and apply again
 
 Owner decision (Bangla, 2026-12-23): "yes, let a rejected reseller sign in".

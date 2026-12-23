@@ -84,6 +84,7 @@
             $firstSteps = $this->firstSteps();
             $stepsDone = collect($firstSteps)->where('done', true)->count();
             $bestSellers = $this->bestSellers();
+            $storeBestSellers = $this->storeBestSellers();
             $storeUrl = $this->storeUrl();
             $storeQr = $this->storeQrCode();
             $storeSetUp = $this->storeIsSetUp();
@@ -300,6 +301,32 @@
                                     <div class="truncate text-sm font-semibold">{{ $seller['name'] }}</div>
                                     <div class="text-xs text-gray-500 dark:text-gray-400">{{ $seller['pieces'] === 1 ? __(':count piece', ['count' => 1]) : __(':count pieces', ['count' => $seller['pieces']]) }}</div>
                                 </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </x-filament::section>
+            @endif
+
+            {{-- What sells best across the store: ideas for the reseller's own --}}
+            @if ($storeBestSellers !== [])
+                <x-filament::section :heading="\App\Support\InfoTip::heading(__('Popular in the store'), __('What sold best across the store in the last 30 days. Only products you can sell are listed.'))" data-reseller-store-best-sellers>
+                    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($storeBestSellers as $index => $seller)
+                            <li>
+                                <a href="{{ $seller['url'] }}" class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:bg-gray-50 dark:ring-white/10 dark:hover:bg-white/5">
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-400">{{ $index + 1 }}</span>
+                                    @if ($seller['image'])
+                                        <img src="{{ $seller['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
+                                    @else
+                                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
+                                            <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
+                                        </span>
+                                    @endif
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-semibold">{{ $seller['name'] }}</span>
+                                        <span @class(['block text-xs', 'text-success-700 dark:text-success-400' => $seller['inStore'], 'text-primary-700 dark:text-primary-400' => ! $seller['inStore']])>{{ $seller['inStore'] ? __('In my store') : __('Add to my store') }}</span>
+                                    </span>
+                                </a>
                             </li>
                         @endforeach
                     </ol>

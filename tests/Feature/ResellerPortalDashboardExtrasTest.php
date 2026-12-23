@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\ResellerSettings;
 use App\Filament\Reseller\Pages\Dashboard;
+use App\Filament\Reseller\Pages\Products;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Order;
@@ -207,6 +208,66 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $best = $this->page($company, $reseller)->bestSellers();
         $this->assertCount(5, $best);
         $this->assertSame(['Item 7', 'Item 6', 'Item 5', 'Item 4', 'Item 3'], array_column($best, 'name'));
+    }
+
+    public function test_the_store_wide_best_sellers_list_sellable_products_in_order_without_any_quantity(): void
+    {
+        Carbon::setTestNow('2026-10-15 10:00:00');
+        [$company, $reseller] = $this->setUpCompany('store-best.example.test');
+        $other = $this->makeReseller($company, 'Other Reseller');
+        $rated = fn (string $name): Product => tap($this->product($company, $name), fn (Product $p) => $p->forceFill(['tier_prices' => [['min_qty' => 1, 'price' => 150]]])->saveQuietly());
+        $cap = $rated('Cap');
+        $shirt = $rated('Shirt');
+        $hidden = tap($rated('Hidden Jar'), fn (Product $p) => $p->forceFill(['is_active' => false])->saveQuietly());
+        $unrated = $this->product($company, 'No Rate Tray');
+
+        // Sold by someone else: it counts, and nobody is named.
+        $this->sell($company, $other, 'S-1', Order::STATUS_COMPLETED, '2026-10-10', $shirt, 3);
+        $this->sell($company, $other, 'S-2', Order::STATUS_CONFIRMED, '2026-10-11', $cap, 977);
+        $this->sell($company, $other, 'S-3', Order::STATUS_COMPLETED, '2026-10-11', $hidden, 999);
+        $this->sell($company, $other, 'S-4', Order::STATUS_COMPLETED, '2026-10-11', $unrated, 998);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $cap->getKey(), 'is_active' => true]);
+
+        $best = $this->page($company, $reseller)->storeBestSellers();
+
+        $this->assertSame(['Cap', 'Shirt'], array_column($best, 'name'));
+        $this->assertSame([true, false], array_column($best, 'inStore'));
+        $this->assertStringContainsString('search='.$cap->sku, $best[0]['url']);
+        $this->assertArrayNotHasKey('pieces', $best[0]);
+
+        $html = $this->html($company, $reseller);
+        $this->assertStringContainsString('data-reseller-store-best-sellers', $html);
+        $this->assertStringNotContainsString('977', $html);
+        $this->assertStringNotContainsString('Other Reseller', $html);
+    }
+
+    public function test_the_store_wide_best_sellers_stay_inside_the_company_and_are_for_approved_resellers(): void
+    {
+        Carbon::setTestNow('2026-10-15 10:00:00');
+        [$company, $reseller] = $this->setUpCompany('store-own.example.test');
+        [$elsewhere, $rival] = $this->setUpCompany('store-elsewhere.example.test');
+        $theirs = tap($this->product($elsewhere, 'Elsewhere Lamp'), fn (Product $p) => $p->forceFill(['tier_prices' => [['min_qty' => 1, 'price' => 150]]])->saveQuietly());
+        $this->sell($elsewhere, $rival, 'E-1', Order::STATUS_COMPLETED, '2026-10-12', $theirs, 5);
+
+        $this->assertSame([], $this->page($company, $reseller)->storeBestSellers());
+
+        $reseller->forceFill(['reseller_status' => 'pending'])->saveQuietly();
+        $this->assertSame([], $this->page($company, $reseller)->storeBestSellers());
+    }
+
+    public function test_a_link_to_one_product_opens_the_products_page_already_searched(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('store-link.example.test');
+        $this->product($company, 'Cap');
+        $shirt = $this->product($company, 'Shirt');
+        app(CompanyContext::class)->set($company);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        $this->actingAs($reseller, 'customer');
+
+        Livewire::withQueryParams(['search' => $shirt->sku])->test(Products::class)
+            ->assertSet('search', $shirt->sku)
+            ->assertSee('Shirt')
+            ->assertDontSee('data-product-row="'.($shirt->getKey() - 1).'"', false);
     }
 
     /** @return array{0: Company, 1: Customer, 2: StorefrontSetting} */

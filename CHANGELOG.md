@@ -2,6 +2,11 @@
 
 ### Added
 
+- **Profit calculator on the reseller landing page.** The visitor types the product cost, their own selling price and pieces per month and sees profit per piece and per month, or a warning when the price is below the cost. No figure is filled in or assumed.
+- **"Zero condition" is explained on the reseller landing page**, only where a reseller can pay in advance (own courier): pay the store's price, delivery charge and VAT first, the parcel goes with nothing to collect, and a return is credited to the deposit less the delivery charge.
+- **"Copy caption" on the portal Products page.** On a product that is in the reseller's store, one tap copies its name, short description, their own price and the store link. It never holds the store's cost or the suggested price, and warns first when the store setup is unfinished.
+- **The portal Products list can be sorted by name, most profit per piece or newest** (under the filter button).
+- **"Popular in the store" on the reseller dashboard:** up to six products that sold best across the company in the last 30 days, only ones the reseller can sell, each linking to it on Products. Order only, no quantities and no names of who sold them.
 - **A turned-down reseller applicant can sign in, read why, and apply again (owner decision 2026-12-23).** The portal shows only the status page: the reason, "Apply again" (business name and note; the application goes back to pending and staff are told like for a new one), WhatsApp and Call. Every other page, the overview figures, voucher PDFs, the guide and the support chat stay closed to them; a disabled account still cannot sign in. Password reset by SMS works for them too.
 - **A separate "Rejection reason" (`customers.reseller_rejection_reason`).** The Reject action on Resellers (ERP table and staff app) and the status field on the reseller form write it, and it is the only text the applicant reads. The applicant's own note and staff notes (`reseller_note`, now labelled "Application note") are never shown to them and are no longer overwritten by a rejection. It is cleared when the status changes away from rejected. Resellers rejected earlier show no reason until staff write one.
 

@@ -6,6 +6,7 @@ use App\Filament\Pages\ResellerSettings;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Models\Company;
 use App\Models\StorefrontPage;
+use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
@@ -418,6 +419,32 @@ class ResellerLandingPageTest extends TestCase
 
         // Without a saved choice the visitor's device setting decides, as before.
         $page->assertSee('prefers-color-scheme: dark', false);
+    }
+
+    public function test_the_page_has_a_profit_calculator_that_assumes_no_figure(): void
+    {
+        $this->get($this->portal.'/')
+            ->assertOk()
+            ->assertSee('data-profit-calculator', false)
+            ->assertSee('data-calc-cost', false)
+            ->assertSee('data-calc-month', false)
+            ->assertSee(__('Profit calculator'))
+            ->assertDontSee('value="0"', false);
+    }
+
+    public function test_zero_condition_is_explained_only_where_a_reseller_can_pay_in_advance(): void
+    {
+        $this->get($this->portal.'/')->assertOk()->assertDontSee('data-zero-condition', false);
+
+        StorefrontPaymentMethod::query()->create([
+            'company_id' => $this->company->getKey(), 'type' => StorefrontPaymentMethod::TYPE_MANUAL,
+            'name' => 'bKash', 'account_number' => '01800000000', 'instructions' => 'Send money', 'is_active' => true,
+        ]);
+
+        $this->get($this->portal.'/')
+            ->assertOk()
+            ->assertSee('data-zero-condition', false)
+            ->assertSee('no return charge is taken');
     }
 
     public function test_the_standard_banner_ships_with_the_erp(): void

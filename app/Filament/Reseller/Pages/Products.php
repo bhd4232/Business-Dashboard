@@ -11,6 +11,7 @@ use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
 use App\Support\CompanyMedia;
+use App\Support\Locale\ContentLocale;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,7 +25,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 
 /**
  * Reseller portal Phase 4 (13_RESELLER_PORTAL_PLAN.md §3 row 3): the
@@ -36,7 +39,8 @@ use Livewire\Attributes\Computed;
  * The page is the phone-first "quick edit list" the owner picked on
  * 2026-11-05 (design C): a summary strip with search and the three counts, a
  * compact row per product, and the tapped row opening in place with a price
- * stepper, +10/+20/+30% chips, the live profit and the share actions. It is a
+ * stepper, +10/+20/+30% chips, the live profit and the share actions (with a
+ * ready caption for a post). The list is ordered by name, profit or newest. It is a
  * plain Livewire view, not a Filament table (a table layout could not give the
  * chips, stepper and live profit).
  *
@@ -68,11 +72,15 @@ class Products extends Page
     /** @var array<int, array{is_active: bool, price: ?float, variant_prices: array<int, float>}> */
     public array $picks = [];
 
-    /** Search box: product name or SKU. */
+    /** Search box: product name or SKU. In the address, so the Dashboard can link to one product. */
+    #[Url]
     public string $search = '';
 
     /** all | in_store | not_added | no_rate */
     public string $filter = 'all';
+
+    /** name | profit | newest */
+    public string $sort = 'name';
 
     public ?int $categoryId = null;
 
@@ -214,12 +222,74 @@ class Products extends Page
     #[Computed]
     public function products(): SupportCollection
     {
+        if ($this->sort === 'profit') {
+            return $this->mostProfitable($this->filteredQuery(), $this->limit + 1);
+        }
+
         return $this->filteredQuery()
             ->with(['category', 'variants'])
-            ->orderBy('name')
-            ->orderBy('id')
+            ->when($this->sort === 'newest', fn (Builder $q) => $q->orderByDesc('created_at')->orderByDesc('id'))
+            ->when($this->sort !== 'newest', fn (Builder $q) => $q->orderBy('name')->orderBy('id'))
             ->limit($this->limit + 1)
             ->get();
+    }
+
+    /**
+     * The $limit products this reseller would earn most on per piece, those they cannot price last. The cost comes
+     * from tier prices and reseller rates that the database cannot compare, so it is worked out here, a few hundred
+     * products at a time, keeping only each one's figure.
+     *
+     * @return SupportCollection<int, Product>
+     */
+    protected function mostProfitable(Builder $query, int $limit): SupportCollection
+    {
+        $costPerUnit = $this->costPerUnit();
+        $ranked = [];
+
+        (clone $query)->with('variants')->chunkById(200, function (Collection $products) use (&$ranked, $costPerUnit): void {
+            foreach ($products as $product) {
+                $ranked[] = [(int) $product->getKey(), $this->possibleProfit($product, $costPerUnit) ?? -1.0, mb_strtolower((string) $product->name)];
+            }
+        });
+
+        usort($ranked, fn (array $a, array $b): int => [$b[1], $a[2], $a[0]] <=> [$a[1], $b[2], $b[0]]);
+        $ids = array_column(array_slice($ranked, 0, $limit), 0);
+        $found = $query->with(['category', 'variants'])->whereIn('id', $ids)->get()->keyBy(fn (Product $product): int => (int) $product->getKey());
+
+        return SupportCollection::make($ids)->map(fn (int $id): ?Product => $found->get($id))->filter()->values();
+    }
+
+    /**
+     * Profit per piece at the reseller's own price, or at the suggested one while they have set none; a variable
+     * product counts its best variation. Null when there is no cost to work from.
+     */
+    protected function possibleProfit(Product $record, float $costPerUnit): ?float
+    {
+        $pick = $this->picks[$record->getKey()] ?? null;
+        $pick = ($pick['is_active'] ?? false) ? $pick : null;
+
+        if (! $record->has_variants) {
+            $base = ResellerPricing::basePrice($record, $costPerUnit);
+
+            return $base === null ? null : max(0.0, ($pick['price'] ?? $record->resellerSuggestedPrice()) - $base);
+        }
+
+        return $record->variants
+            ->where('is_active', true)
+            ->map(function (ProductVariant $variant) use ($record, $pick, $costPerUnit): ?float {
+                // A variation without its own price falls back to the product's: no query per variation.
+                $variant->setRelation('product', $record);
+                $cost = $variant->resellerCost($costPerUnit);
+                $price = ResellerPricing::variantPrice($variant, $pick['variant_prices'][$variant->getKey()] ?? null, $costPerUnit);
+
+                return $cost === null || $price === null ? null : max(0.0, $price - $cost);
+            })
+            ->max();
+    }
+
+    public function updatedSort(): void
+    {
+        $this->resetList();
     }
 
     #[Computed]
@@ -357,7 +427,10 @@ class Products extends Page
             $subtitle = $record->sku;
         }
 
+        $caption = $inStore && $this->expanded === (int) $record->getKey() ? $this->captionFor($record) : null;
+
         return [
+            'caption' => $caption,
             'id' => (int) $record->getKey(),
             'name' => $record->name,
             'subtitle' => collect([$subtitle, $record->category?->name])->filter()->implode(' · '),
@@ -378,6 +451,38 @@ class Products extends Page
             'storeUrl' => $this->storeProductUrl($record),
             'photosUrl' => route('reseller.portal.products.photos', $record),
         ];
+    }
+
+    /**
+     * The text a reseller pastes into a post: the product's name and short description, their own price and the
+     * link to it in their store. Null while they have no price for it (nothing is filled in for them).
+     */
+    protected function captionFor(Product $record): ?string
+    {
+        $pick = $this->picks[$record->getKey()];
+        $prices = $record->has_variants
+            ? array_filter(array_column($this->variationRows($record), 'price'), fn ($price): bool => $price !== null)
+            : [$pick['price'] ?? $record->resellerSuggestedPrice()];
+        $prices = array_filter($prices, fn (float $price): bool => $price > 0);
+
+        if ($prices === []) {
+            return null;
+        }
+
+        $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $this->currency());
+        $locale = ContentLocale::current();
+        $text = $record->translated('short_description', $locale) ?: $record->translated('description', $locale);
+        $text = html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />', '</li>'], "\n", (string) $text)), ENT_QUOTES);
+        $text = Str::limit(trim((string) preg_replace("/[ \t]*\R\s*/u", "\n", $text)), 300);
+
+        return collect([
+            $record->translated('name', $locale),
+            $text,
+            __('Price: :price', ['price' => min($prices) === max($prices)
+                ? $money(min($prices))
+                : $money(min($prices)).' – '.$money(max($prices))]),
+            __('Order here: :link', ['link' => $this->storeProductUrl($record)]),
+        ])->filter()->implode("\n\n");
     }
 
     // ---- what the row buttons do --------------------------------------

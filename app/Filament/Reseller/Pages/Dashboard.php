@@ -12,6 +12,7 @@ use App\Models\ResellerCommission;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerPricing;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\LocalTime;
@@ -30,6 +31,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Js;
 
 /**
@@ -485,6 +487,71 @@ class Dashboard extends Page
                 ];
             })
             ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What sold best across the whole store in the last 30 days, so a reseller knows what to put in theirs. Only
+     * products they can sell, in order of sales, and never how many: the store's sales volume is not theirs to see.
+     *
+     * @return list<array{name: string, image: ?string, inStore: bool, url: string}>
+     */
+    public function storeBestSellers(): array
+    {
+        $reseller = $this->reseller();
+        $company = $this->company();
+
+        if (! $company || ! $reseller->isApprovedReseller()) {
+            return [];
+        }
+
+        // The same ranking for every reseller of the company, so it is added up once in a while, not on every visit.
+        $ranked = Cache::remember('reseller-store-best-sellers:'.$company->getKey(), now()->addMinutes(30), fn (): array => OrderItem::query()
+            ->whereIn('order_id', Order::query()
+                ->where('orders.company_id', $company->getKey())
+                ->whereIn('status', Order::ACCOUNTED_STATUSES)
+                ->whereDate('order_date', '>=', LocalTime::now()->subDays(29)->toDateString())
+                ->select('orders.id'))
+            ->selectRaw('product_id, SUM(quantity) as pieces')
+            ->groupBy('product_id')
+            ->orderByDesc('pieces')
+            ->orderBy('product_id')
+            ->limit(40)
+            ->pluck('product_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->all());
+
+        if ($ranked === []) {
+            return [];
+        }
+
+        $costPerUnit = (float) ($company->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        // The same products the Products page offers, so none leads to an empty search.
+        $products = Product::query()
+            ->where('company_id', $company->getKey())
+            ->whereIn('id', $ranked)
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
+            ->with('variants')
+            ->get()
+            ->keyBy(fn (Product $product): int => (int) $product->getKey());
+        $mine = $reseller->resellerProducts()->where('is_active', true)->pluck('product_id')->map(fn ($id): int => (int) $id)->all();
+
+        return collect($ranked)
+            ->map(fn (int $id): ?Product => $products->get($id))
+            ->filter(fn (?Product $product): bool => $product !== null && ($product->has_variants
+                ? $product->variants->where('is_active', true)->contains(fn ($variant): bool => $variant->setRelation('product', $product)->resellerCost($costPerUnit) !== null)
+                : ResellerPricing::basePrice($product, $costPerUnit) !== null))
+            ->take(6)
+            ->map(fn (Product $product): array => [
+                'name' => $product->name,
+                'image' => CompanyMedia::filamentPublicUrl($product->image ?: Arr::first($product->gallery_images ?? []), $product),
+                'inStore' => in_array((int) $product->getKey(), $mine, true),
+                'url' => Products::getUrl(['search' => $product->sku ?: $product->name]),
+            ])
             ->values()
             ->all();
     }

@@ -3,7 +3,7 @@
 The reseller portal is where a reseller of this company signs in to sell the company's products to their own customers. The menu has these pages: Dashboard, Create order, Orders, Fraud Checker, Products, Earnings, Withdrawals, Payout accounts, Balance statement, Vouchers, My Store and Profile. The deposit balance, language switch (BN | EN), notification bell and user menu are at the top of every page. Most pages also have a Guide button for a short walkthrough, and the portal can be installed on a phone as an app from the browser.
 
 ## Dashboard
-The Dashboard is the home page. It gives a summary of the reseller's orders, earnings, store setup checklist and recent orders. Click a recent order to find it on Orders. Open the Dashboard from the logo or from the Dashboard menu item.
+The Dashboard is the home page. It gives a summary of the reseller's orders, earnings, store setup checklist, recent orders, and the products that sold best across the store in the last 30 days (tap one to find it on Products and add it to your store). Click a recent order to find it on Orders. Open the Dashboard from the logo or from the Dashboard menu item.
 
 ## Create order
 Use Create order to place an order for a customer. Choose the delivery method (The store delivers on cash on delivery, My own courier paid in advance, or Zero condition where the customer already paid and the reseller pays in advance). Choose the products, fill in the customer's name, phone number and address, then save. A new order appears in Orders. To change an order that is still editable, open it from Orders and press Change.
@@ -15,7 +15,7 @@ Orders lists every order the reseller has placed, with its status and tracking l
 Fraud Checker is a page for checking a customer before an order is sent. Open it from the menu and follow the fields on the page.
 
 ## Products
-Products lists the products the reseller can sell. From here the reseller can add products to their store, set their own prices, download product photos, and copy or share a product's store link (for example on WhatsApp).
+Products lists the products the reseller can sell. From here the reseller can add products to their store, set their own prices, download product photos, and copy or share a product's store link (for example on WhatsApp). On a product that is in their store, Copy caption copies a ready post: the product's name and description, their price and the link. The filter button holds the category and the order of the list: by name, most profit per piece, or newest.
 
 ## Earnings
 Earnings shows what the reseller has earned. Open this page to see the amounts. The assistant does not state any amount.

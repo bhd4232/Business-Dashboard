@@ -20,7 +20,7 @@
 <x-filament-panels::page>
     <div class="mx-auto w-full max-w-4xl space-y-3 pb-24 lg:pb-0" data-reseller-products>
         {{-- Summary strip --}}
-        <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-sm" x-data="{ filters: @js($this->categoryId !== null) }">
+        <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-sm" x-data="{ filters: @js($this->categoryId !== null || $this->sort !== 'name') }">
             <div class="flex items-center justify-between gap-2">
                 <h1 class="text-[22px] font-bold leading-tight">{{ __('Products') }}</h1>
                 <div class="flex items-center gap-2">
@@ -49,12 +49,17 @@
                 />
             </label>
 
-            <div x-show="filters" x-cloak class="mt-3">
+            <div x-show="filters" x-cloak class="mt-3 grid gap-2 sm:grid-cols-2">
                 <select wire:model.live="categoryId" class="h-11 w-full rounded-xl border-0 bg-white px-3 text-base text-gray-900 focus:ring-0" aria-label="{{ __('Category') }}">
                     <option value="">{{ __('All categories') }}</option>
                     @foreach ($this->categories as $categoryId => $categoryName)
                         <option value="{{ $categoryId }}">{{ $categoryName }}</option>
                     @endforeach
+                </select>
+                <select wire:model.live="sort" class="h-11 w-full rounded-xl border-0 bg-white px-3 text-base text-gray-900 focus:ring-0" aria-label="{{ __('Sort by') }}" data-products-sort>
+                    <option value="name">{{ __('Sort: Name') }}</option>
+                    <option value="profit">{{ __('Sort: Most profit') }}</option>
+                    <option value="newest">{{ __('Sort: Newest') }}</option>
                 </select>
             </div>
 
@@ -257,6 +262,22 @@
                                         {{ __('Details') }}
                                     </button>
                                 </div>
+
+                                @if ($row['caption'] !== null)
+                                    <button
+                                        type="button"
+                                        @if ($this->storeIsSetUp())
+                                            x-on:click="{{ ClipboardCopy::alpineHandler($row['caption'], __('Copied to clipboard')) }}"
+                                        @else
+                                            wire:click="warnStoreNotSetUp"
+                                        @endif
+                                        class="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-800 transition hover:bg-gray-50 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:hover:bg-white/10"
+                                        data-copy-caption
+                                    >
+                                        <x-filament::icon icon="heroicon-o-clipboard-document" class="h-5 w-5" />
+                                        {{ __('Copy caption') }}
+                                    </button>
+                                @endif
 
                                 @if ($row['inStore'])
                                     <button type="button" wire:click="toggleStore({{ $row['id'] }})" class="h-12 w-full rounded-xl border border-gray-300 bg-white text-sm font-semibold text-danger-600 transition hover:bg-danger-50 dark:border-white/15 dark:bg-white/5 dark:text-danger-400" data-remove-from-store>

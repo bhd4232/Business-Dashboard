@@ -204,6 +204,35 @@
                         </ul>
                     </article>
                 </div>
+
+                {{-- The visitor's own figures: nothing about the store's prices or charges is assumed. --}}
+                <div class="nb-box mt-10 p-6 sm:p-8" data-profit-calculator data-currency="{{ MoneyFormatter::symbol($currency) }}">
+                    <h3 class="text-xl font-bold">{{ __('Profit calculator') }}</h3>
+                    <p class="mt-2 text-base leading-7">{{ __('Type your own figures. Your cost is shown on each product in the portal.') }}</p>
+                    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <label class="block text-sm font-bold">{{ __('Your cost per piece') }}
+                            <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-cost>
+                        </label>
+                        <label class="block text-sm font-bold">{{ __('Your price per piece') }}
+                            <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-price>
+                        </label>
+                        <label class="block text-sm font-bold">{{ __('Pieces you sell in a month') }}
+                            <input type="number" min="0" step="1" inputmode="numeric" class="nb-input mt-2" data-calc-pieces>
+                        </label>
+                    </div>
+                    <p class="nb-border nb-pink mt-4 rounded-xl p-3 text-sm font-bold" role="status" data-calc-below hidden>{{ __('Your price cannot be lower than your cost.') }}</p>
+                    <dl class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-live="polite">
+                        <div class="nb-border nb-yellow rounded-xl p-4" style="color: #111111">
+                            <dt class="text-sm font-bold">{{ __('Profit per piece') }}</dt>
+                            <dd class="nb-display mt-1 text-2xl" data-calc-each>—</dd>
+                        </div>
+                        <div class="nb-border nb-mint rounded-xl p-4" style="color: #111111">
+                            <dt class="text-sm font-bold">{{ __('Profit in a month') }}</dt>
+                            <dd class="nb-display mt-1 text-2xl" data-calc-month>—</dd>
+                        </div>
+                    </dl>
+                    <p class="mt-4 text-sm leading-6">{{ __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill, and cancelled or returned orders earn no profit.') }}</p>
+                </div>
             </div>
         </section>
 
@@ -249,12 +278,26 @@
             <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
                 <h2 class="nb-h2">{{ __('Orders and delivery') }}</h2>
                 <p class="mt-3 max-w-3xl text-lg">{{ __('Customers order on your store, or you place an order for them in the portal. You choose how it is delivered.') }}</p>
-                <div class="mt-10 grid grid-cols-1 items-start gap-6 {{ $ownCourierAvailable ? 'lg:grid-cols-2' : '' }}">
+                <div class="mt-10 grid grid-cols-1 items-start gap-6 {{ $ownCourierAvailable ? 'lg:grid-cols-3' : '' }}">
                     <article class="nb-box nb-lift p-6">
                         <h3 class="text-xl font-bold">{{ __('The store delivers') }}</h3>
                         <p class="mt-3 text-base leading-7">{{ __('The store packs the parcel and delivers it to your customer. Orders you place for a customer in the portal this way are cash on delivery, with nothing to pay in advance.') }}</p>
                     </article>
                     @if ($ownCourierAvailable)
+                        {{-- Zero condition and own courier are both paid in advance, so both need a way to pay the store. --}}
+                        <article class="nb-box nb-lift p-6" data-zero-condition>
+                            <h3 class="text-xl font-bold">{{ __('Zero condition') }}</h3>
+                            <ul class="mt-4 space-y-4 text-base leading-7">
+                                @foreach ([
+                                    __('Your customer has already paid you. You pay the store your cost, the delivery charge and VAT where it applies in advance, and the store delivers with nothing to collect.'),
+                                    __('Your deposit pays first and you send only the rest. When your available balance covers it, you can pay from your balance instead.'),
+                                    __('There is no packaging charge.'),
+                                    __('If such an order is returned, what you paid comes back to your deposit except the delivery charge, and no return charge is taken.'),
+                                ] as $point)
+                                    <li class="flex gap-3"><span class="nb-pink nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ $point }}</li>
+                                @endforeach
+                            </ul>
+                        </article>
                         <article class="nb-box nb-lift p-6">
                             <h3 class="text-xl font-bold">{{ __('Your own courier') }}</h3>
                             <ul class="mt-4 space-y-4 text-base leading-7">
@@ -349,6 +392,32 @@
     </div>
 
     @include('reseller.partials.pwa-script')
+
+    <script>
+        (function () {
+            var box = document.querySelector('[data-profit-calculator]');
+            if (! box) { return; }
+
+            var part = function (name) { return box.querySelector('[data-calc-' + name + ']'); };
+            var money = function (amount) { return box.dataset.currency + ' ' + amount.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+
+            var update = function () {
+                var cost = parseFloat(part('cost').value);
+                var price = parseFloat(part('price').value);
+                var pieces = parseInt(part('pieces').value, 10);
+                var ready = cost >= 0 && price >= 0;
+                var below = ready && price < cost;
+                var each = ready && ! below ? price - cost : null;
+
+                part('below').hidden = ! below;
+                part('each').textContent = each === null ? '—' : money(each);
+                part('month').textContent = each === null || ! (pieces > 0) ? '—' : money(each * pieces);
+            };
+
+            box.addEventListener('input', update);
+            update();
+        })();
+    </script>
 
     <script>
         (function () {
