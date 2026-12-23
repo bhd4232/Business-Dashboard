@@ -7,7 +7,7 @@ Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number th
 - **Added now:** product MOQ reaches the agent (`lookup_product` returns it, new `moq:<id>` reply key, `create_order_link` refuses a quantity below it); prompt key `product_quantity`; switch `whatsapp_product_photos_enabled`. Files: `AiReplyService`, `SalesReplyRenderer`, `AiSettingsService`, `Integrations`, `lang/*.json`, `AiWholesaleFlowTest`.
 - **The owner sets:** MOQ 12 on each wholesale product (Products → MOQ), Proactive follow-up questions on, the new photo switch on.
 - **Not built:** learning the writing style from past chats (the agent's sentences are fixed server phrases today; editable phrases with suggestions from the team's chats is the next step), a follow-up for a customer who goes silent after "which and how many", the greeting to earlier buyers, and anything on a QR-linked number (`docs/whatsapp-web-rules.md` rule 4 forbids AI replies and follow-ups there; changing it is the owner's decision).
-Verification: `AiWholesaleFlowTest` (4 passed); the full suite was still running when this was committed.
+Verification: `AiWholesaleFlowTest` (4 passed); full suite 5542 passed, 2 skipped.
 Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
 
 ## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
