@@ -178,6 +178,7 @@ class CourierService
             'steadfast' => [
                 ...$common,
                 'recipient_email' => $order->customer?->email,
+                'total_lot' => 1,
                 'delivery_type' => 0,
             ],
             default => [
@@ -185,6 +186,7 @@ class CourierService
                 'courier_provider_id' => $order->courier_provider_id
                     ?? CourierProvider::defaultForCompany($order->company_id)?->getKey(),
                 'sf_recipient_email' => $order->customer?->email,
+                'sf_total_lot' => 1,
                 'sf_delivery_type' => 0,
                 'ph_delivery_type' => 48,
                 'ph_item_weight' => $order->courierWeightKg(),
@@ -1185,7 +1187,9 @@ class CourierService
             'cod_amount' => $data['cod_amount'] ?? $order->courierCodAmount(),
             'note' => $this->courierNote($order, $data['note'] ?? $order->note),
             'item_description' => $itemDescription,
-            'total_lot' => $data['total_lot'] ?? $order->items->sum('quantity'),
+            // Cartons handed over, never the pieces inside: a 24-piece order in one carton is one lot. The pieces used
+            // to be sent here and Steadfast asked for 24 parcels (owner report 2026-12-23).
+            'total_lot' => max(1, (int) ($data['total_lot'] ?? 1)),
             'delivery_type' => $data['delivery_type'] ?? 0,
         ], fn ($value): bool => $value !== null && $value !== '');
     }

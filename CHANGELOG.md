@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
 - **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
 - **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
 - **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.

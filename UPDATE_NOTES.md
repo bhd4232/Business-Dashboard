@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-23 — Steadfast lot count
+
+Owner: Steadfast called to say an order had 24 lots; it was one carton. `CourierService::steadfastPayload()` sent `sum(quantity)` as `total_lot` when nobody typed one, on single and bulk bookings alike. Now 1 by default (payload and both booking forms), with an ⓘ on the box.
+- Parcels already booked keep the wrong count at Steadfast; they have to be corrected with Steadfast.
+- Not changed: Pathao `item_quantity` and eCourier `number_of_item` also send the pieces; their meaning is to be confirmed first.
+- Test: `LiveCourierAdaptersTest::test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces`.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-23 — Courier costs: zone from the address, rates kept per parcel
 
 Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 of 92 parcels without a delivery zone on the order, which the first version charged at the "Outside" rate. Reviewing it also found that a later rate or COD percent change would have restated past costs, and that the command's count included bookings it did not write.
