@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-23 — HR rules: printable management-approval copy; nothing starts before approval (decisions 51-53)
+
+Reason — owner: HR rules are sensitive and nothing may be done without management's permission. The owner will print the rules, show management, and proceed on what is approved.
+
+What changed:
+- New `docs/hr/HR_Module_Rules_Management_Approval_BN.docx` and `.pdf` (Bangla, A4, 8 pages): 70 rules with yes/no boxes, worked salary examples, the items management still has to decide as blanks, the accountant and legal checks, the build phases, and approval and signature lines. Rules marked with a star were proposed while designing and were not separately decided before.
+- `13_HR_MODULE_PLAN.md`: status header now states the approval gate; decisions 51 (approval gate), 52 (trip approver) and 53 (trip advance limit); section 6.6, step 2.6, section 12 (D6) and appendix গ.4 updated.
+
+Verification: the PDF was rendered and its pages were checked by eye; the example figures were recomputed with Decimal arithmetic. The PDF is rendered with the repository's Hind Siliguri font; the Word file asks for Nirmala UI (Windows), so its page breaks may differ slightly from the PDF. Print the PDF for an exact copy. Documentation only; no tests affected. The 37 Filament asset file-mode changes in the working tree are not part of this commit.
+
+Commit status: committed and pushed to `claude/hr-module-design-0resh3` (feature branch; nothing pushed to `main`).
+
 ## 2026-12-18 (latest, last) — HR plan: staff purchase is an ordinary sale, debt posted at order confirmation (decision 50)
 
 Reason — owner: a staff purchase is not salary; the order form must offer "staff or customer"; once the order is confirmed the staff member takes the goods, so it is payable then; a cancelled order must be returned.
