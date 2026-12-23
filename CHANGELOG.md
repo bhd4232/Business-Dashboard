@@ -2,7 +2,7 @@
 
 ### Changed
 
-- **"Pay from reseller balance" on every reseller order (owner request 2026-12-23).** The option is now in the ⋯ menu of the order page and of each row on the orders list for any order that belongs to a reseller, not only a zero-condition one. A cash-on-delivery order becomes zero condition when paid this way: it is priced at the store rate (the reseller's sale rate stays for the customer's invoice), no profit is booked, and nothing is collected on delivery. The confirmation shows the amount, the deposit and the earnings, and warns when the courier was booked with an amount to collect (it has to be changed to 0 with the courier). It is not offered on cancelled, returned, refunded, completed or delivered orders, on one already paid, or while the store cost is already held; an order with money already recorded on it is refused.
+- **"Pay from reseller balance" on every reseller order (owner request 2026-12-23).** The option is now in the ⋯ menu of the order page and of each row on the orders list for any order that belongs to a reseller, not only a zero-condition one. A cash-on-delivery order becomes zero condition when paid this way: it is priced at the store rate (the reseller's sale rate stays for the customer's invoice), no profit is booked, and nothing is collected on delivery. The confirmation shows the amount, the deposit and the earnings, and warns when the courier was booked with an amount to collect (it has to be changed to 0 with the courier). On a delivered or completed order staff have to tick that no money was collected from the customer (the courier booking's collect amount is then recorded as 0); the confirmation also names the reseller's profit that is removed. It is not offered on cancelled, returned, refunded or partly delivered orders, on one already paid, or while the store cost is already held; an order with money already recorded on it is refused.
 
 ### Fixed
 
@@ -10,7 +10,7 @@
 
 ### Technical Notes
 
-- `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+5).
+- `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+6).
 
 ## [2.181.0] - 2026-12-23
 

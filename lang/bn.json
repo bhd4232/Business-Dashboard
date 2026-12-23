@@ -11016,5 +11016,9 @@
     "Money is already recorded on this order, so it cannot be paid from the reseller's balance.": "এই অর্ডারে আগে থেকেই টাকা জমা আছে, তাই রিসেলারের ব্যালেন্স থেকে পরিশোধ করা যাবে না।",
     "A product on this order has no store rate, so the amount to take is not known.": "এই অর্ডারের একটি পণ্যের স্টোর রেট নেই, তাই কত টাকা কাটতে হবে জানা যাচ্ছে না।",
     "This order becomes zero condition: it is priced at the store rate and nothing is collected from the customer. This cannot be undone here.": "অর্ডারটি জিরো কন্ডিশন হয়ে যাবে: দাম ধরা হবে স্টোর রেটে, আর কাস্টমারের কাছ থেকে কিছু নেওয়া হবে না। এখান থেকে এটি আর ফেরানো যাবে না।",
-    "The courier was booked to collect :amount. Change it to 0 with the courier, or the customer pays too.": "কুরিয়ার :amount আদায় করার জন্য বুক করা আছে। কুরিয়ারের কাছে এটি ০ করে নিন, না হলে কাস্টমারও টাকা দেবেন।"
+    "The courier was booked to collect :amount. Change it to 0 with the courier, or the customer pays too.": "কুরিয়ার :amount আদায় করার জন্য বুক করা আছে। কুরিয়ারের কাছে এটি ০ করে নিন, না হলে কাস্টমারও টাকা দেবেন।",
+    "The customer already has this order. Confirm that no money was collected from them.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া হয়নি, তা নিশ্চিত করুন।",
+    "No money was collected from the customer for this order": "এই অর্ডারের জন্য কাস্টমারের কাছ থেকে কোনো টাকা নেওয়া হয়নি",
+    "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া না হয়ে থাকলে তবেই এটি ব্যবহার করুন, না হলে রিসেলারের দুবার টাকা যাবে।",
+    "The reseller's profit of :amount on this order is removed.": "এই অর্ডারে রিসেলারের :amount প্রফিট বাদ যাবে।"
 }

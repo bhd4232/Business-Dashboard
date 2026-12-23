@@ -791,18 +791,53 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertSame(0, ResellerBalanceVoucher::query()->count());
     }
 
-    public function test_a_delivered_or_cost_held_cash_on_delivery_order_cannot_be_paid(): void
+    public function test_a_returned_or_cost_held_cash_on_delivery_order_cannot_be_paid(): void
     {
         $service = app(ResellerOwnCourierService::class);
         $this->creditDeposit(5000);
 
-        $delivered = $this->codOrder();
-        $delivered->forceFill(['delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED])->save();
-        $this->assertFalse($service->canPayFromBalance($delivered->fresh()));
+        $returned = $this->codOrder();
+        $returned->forceFill(['delivery_status' => \App\Models\CourierBooking::STATUS_RETURNED])->save();
+        $this->assertFalse($service->canPayFromBalance($returned->fresh()));
 
         $held = $this->codOrder();
         $service->takeCostFromBalance($held);
         $this->assertFalse($service->canPayFromBalance($held->fresh()));
+    }
+
+    public function test_a_delivered_order_is_paid_only_after_confirming_nothing_was_collected(): void
+    {
+        // The courier was told to collect nothing and then delivered (order ZZIN-20261221-1349).
+        $order = $this->codOrder();
+        $order->forceFill([
+            'status' => Order::STATUS_COMPLETED, 'delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED,
+        ])->save();
+        $rate = (float) $order->items()->first()->reseller_base_price;
+        $fee = (float) $order->shipping_fee;
+        $this->creditDeposit(5000);
+        $stock = StockMovement::query()->withoutGlobalScopes()->sum('quantity');
+        $service = app(ResellerOwnCourierService::class);
+
+        $this->expectsValidation(fn () => $service->payFromBalance($order->fresh()));
+        $this->assertFalse($order->fresh()->reseller_zero_condition);
+
+        $this->actAsStaff();
+        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
+            ->callAction('payFromResellerBalance', ['nothing_collected' => false])
+            ->assertHasActionErrors(['nothing_collected']);
+        $this->assertSame(0, ResellerBalanceVoucher::query()->count());
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
+            ->callAction('payFromResellerBalance', ['nothing_collected' => true])
+            ->assertHasNoActionErrors()
+            ->assertNotified();
+
+        $order = $order->fresh();
+        $this->assertSame(Order::STATUS_COMPLETED, $order->status);
+        $this->assertSame($rate + $fee, (float) $order->total_amount);
+        $this->assertSame(0.0, (float) $order->due_amount);
+        $this->assertSame($stock, StockMovement::query()->withoutGlobalScopes()->sum('quantity'));
+        $this->assertSame(5000 - $rate - $fee, $service->depositBalance($this->reseller));
     }
 
     /** A cash-on-delivery order the reseller placed from the portal (store delivers, the customer pays on delivery). */

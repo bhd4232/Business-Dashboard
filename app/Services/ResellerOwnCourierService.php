@@ -472,9 +472,11 @@ class ResellerOwnCourierService
      * True when staff may pay $order from the reseller's balance (owner
      * request 2026-12-23: on any reseller order, not only zero condition).
      * A prepaid order (zero condition, own courier) qualifies while part of
-     * it is unpaid. A cash-on-delivery order qualifies until the courier has
-     * delivered it (and so collected the money) and unless its store cost is
-     * already held from the balance.
+     * it is unpaid. A cash-on-delivery order qualifies unless the goods came
+     * back (wholly or partly) or its store cost is already held from the
+     * balance. A handed-over one also qualifies (the courier may have been
+     * told to collect nothing), but needs staff to confirm that: see
+     * needsNothingCollectedConfirmation().
      */
     public function canPayFromBalance(Order $order): bool
     {
@@ -487,14 +489,23 @@ class ResellerOwnCourierService
             return $this->unpaidAmount($order) > 0;
         }
 
-        return $order->status !== Order::STATUS_COMPLETED
-            && ! in_array($order->delivery_status, [
-                CourierBooking::STATUS_DELIVERED,
-                CourierBooking::STATUS_PARTIAL_DELIVERED,
-                CourierBooking::STATUS_RETURNED,
-            ], true)
+        return ! in_array($order->delivery_status, [
+            CourierBooking::STATUS_PARTIAL_DELIVERED,
+            CourierBooking::STATUS_RETURNED,
+        ], true)
             && (float) $order->total_amount > 0
             && ! $this->hasOpenCostVoucher($order);
+    }
+
+    /**
+     * True for a cash-on-delivery order the customer already has: its money
+     * may have been collected, so paying it from the balance too would charge
+     * the reseller twice unless staff confirm that nothing was collected.
+     */
+    public function needsNothingCollectedConfirmation(Order $order): bool
+    {
+        return ! $order->isResellerPrepaid()
+            && ($order->status === Order::STATUS_COMPLETED || $order->delivery_status === CourierBooking::STATUS_DELIVERED);
     }
 
     /**
@@ -569,13 +580,13 @@ class ResellerOwnCourierService
      * reseller's payment receipt) is made for the reseller's portal. Nothing
      * is taken when the two balances together do not cover it.
      */
-    public function payFromBalance(Order $order, ?int $userId = null): ResellerBalanceVoucher
+    public function payFromBalance(Order $order, ?int $userId = null, bool $nothingCollected = false): ResellerBalanceVoucher
     {
         if (! $order->reseller_customer_id) {
             throw ValidationException::withMessages(['order' => __('Only a reseller order can be paid from the reseller\'s balance.')]);
         }
 
-        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId): ResellerBalanceVoucher {
+        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId, $nothingCollected): ResellerBalanceVoucher {
             $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
             $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->getKey());
 
@@ -584,7 +595,18 @@ class ResellerOwnCourierService
             }
 
             if (! $order->isResellerPrepaid()) {
+                $handedOver = $this->needsNothingCollectedConfirmation($order);
+
+                if ($handedOver && ! $nothingCollected) {
+                    throw ValidationException::withMessages(['nothing_collected' => __('The customer already has this order. Confirm that no money was collected from them.')]);
+                }
+
                 $this->makeZeroCondition($order);
+
+                // The delivered booking still says what it was booked to collect; record that nothing was.
+                if ($handedOver && ($booking = $order->latestCourierBooking) && $booking->status === CourierBooking::STATUS_DELIVERED) {
+                    app(CourierService::class)->recordCodChange($booking, 0);
+                }
             }
 
             $need = $this->unpaidAmount($order);
