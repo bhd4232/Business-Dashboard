@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Courier costs: zone from the address, rates kept per parcel
+
+Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 of 92 parcels without a delivery zone on the order, which the first version charged at the "Outside" rate. Reviewing it also found that a later rate or COD percent change would have restated past costs, and that the command's count included bookings it did not write.
+- `CourierCostService::zoneFor()` (order zone, else `ShippingFeeService::determineZone()` on the booking's address, else outside), also used by `CourierService::applyMargin()`.
+- The rate is kept in `courier_bookings.delivery_cost`; the return charge and COD percent are kept from the parcel's existing cost row.
+- `couriers:sync-costs`: `--refresh-rates`, totals by kind, counts of guessed zones and missing rates.
+- Live check from the same run: Steadfast's reported charge does not include the COD charge (Tk 515 on a Tk 95,440 parcel), so the two are not counted twice.
+- After deploy: `php artisan couriers:sync-costs --refresh-rates`, check the totals, then add `--apply`.
+- Tests: `CourierCostTest` (11).
+- Commit status: on the feature branch, not on `main` yet.
+
 
 
 ## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert

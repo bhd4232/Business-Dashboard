@@ -821,11 +821,13 @@ class CourierService
      */
     protected function applyMargin(CourierBooking $booking, Order $order, CourierProvider $provider): void
     {
-        $zone = in_array($order->shipping_zone, ShippingFeeService::ZONES, true) ? $order->shipping_zone : 'outside';
+        // The order's zone, else the one found in the delivery address (CourierCostService::zoneFor()).
+        [$zone] = app(CourierCostService::class)->zoneFor($booking, $order);
         $settings = $provider->settings ?? [];
 
         $deliveryFee = data_get($settings, "delivery_fees.{$zone}");
-        $deliveryCost = data_get($settings, "delivery_costs.{$zone}");
+        // The rate kept for this parcel stays (a later COD change must not re-price its delivery).
+        $deliveryCost = (float) $booking->delivery_cost > 0 ? (float) $booking->delivery_cost : data_get($settings, "delivery_costs.{$zone}");
         $codPercent = data_get($settings, 'cod_charge_percent');
 
         if ($deliveryFee === null && $deliveryCost === null && $codPercent === null) {

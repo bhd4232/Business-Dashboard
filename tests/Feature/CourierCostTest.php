@@ -151,6 +151,81 @@ class CourierCostTest extends TestCase
         $this->assertSame(2, OrderCost::query()->count());
     }
 
+    public function test_an_order_with_no_zone_takes_the_zone_found_in_the_delivery_address(): void
+    {
+        $this->company->update(['settings' => [...(array) $this->company->settings, 'shipping_zones' => ['inside' => ['Mirpur'], 'outside' => ['Chattogram'], 'suburb' => []]]]);
+        $order = $this->bookedOrder();
+        $booking = $order->latestCourierBooking()->first();
+        // As an order typed with its own delivery charge is left: no zone. The courier was given a Mirpur address.
+        DB::table('orders')->where('id', $order->getKey())->update(['shipping_zone' => null]);
+        DB::table('courier_bookings')->where('id', $booking->getKey())->update(['recipient_address' => 'House 3, Mirpur 10', 'delivery_cost' => null]);
+        DB::table('order_costs')->delete();
+
+        $this->artisan('couriers:sync-costs --apply')->doesntExpectOutputToContain('no delivery zone')->assertSuccessful();
+        $this->assertSame(['cod' => '5.40', 'courier_delivery' => '60.00'], $this->autoCosts($order), 'Inside rate, not the Outside one.');
+
+        // Nothing names the area: the Outside rate, and the command says so.
+        DB::table('courier_bookings')->where('id', $booking->getKey())->update(['recipient_address' => 'Somewhere', 'delivery_cost' => null]);
+        DB::table('order_costs')->delete();
+        $this->artisan('couriers:sync-costs --apply')->expectsOutputToContain('1 parcel(s) have no delivery zone')->assertSuccessful();
+        $this->assertSame('110.00', $this->autoCosts($order)['courier_delivery']);
+    }
+
+    public function test_a_rate_changed_later_never_rewrites_what_past_parcels_cost(): void
+    {
+        $order = $this->bookedOrder();
+        $booking = $order->latestCourierBooking()->first();
+        $settings = $this->steadfast->settings;
+        $settings['delivery_costs'] = ['inside' => 75, 'outside' => 130];
+        $settings['cod_charge_percent'] = 2;
+        $this->steadfast->update(['settings' => $settings]);
+
+        // A status change, a new amount to collect and the command all keep what the parcel was first given.
+        $service = app(CourierService::class);
+        $service->updateStatus($booking->fresh(), CourierBooking::STATUS_IN_TRANSIT);
+        $this->assertSame(['cod' => '5.40', 'courier_delivery' => '60.00'], $this->autoCosts($order));
+        $service->recordCodChange($booking->fresh(), 440);
+        $this->assertSame(['cod' => '4.40', 'courier_delivery' => '60.00'], $this->autoCosts($order), 'The new amount at the old percent.');
+        $this->artisan('couriers:sync-costs --apply')->expectsOutputToContain('1 already right')->assertSuccessful();
+        $this->assertSame(['cod' => '4.40', 'courier_delivery' => '60.00'], $this->autoCosts($order));
+
+        // Only when asked: a rate typed wrong is put right.
+        $this->artisan('couriers:sync-costs --refresh-rates')->expectsOutputToContain('Would update the courier costs of (run again with --apply) 1')->assertSuccessful();
+        $this->assertSame(['cod' => '4.40', 'courier_delivery' => '60.00'], $this->autoCosts($order));
+        $this->artisan('couriers:sync-costs --apply --refresh-rates')->assertSuccessful();
+        $this->assertSame(['cod' => '8.80', 'courier_delivery' => '75.00'], $this->autoCosts($order));
+    }
+
+    public function test_a_return_charge_stays_when_the_return_rate_is_changed_later(): void
+    {
+        $order = $this->bookedOrder();
+        $booking = $order->latestCourierBooking()->first();
+        app(CourierService::class)->updateStatus($booking, CourierBooking::STATUS_RETURNED);
+        $this->assertSame(['courier_delivery' => '50.00'], $this->autoCosts($order));
+
+        $settings = $this->steadfast->settings;
+        $settings['return_costs'] = ['inside' => 90];
+        $this->steadfast->update(['settings' => $settings]);
+        $this->artisan('couriers:sync-costs --apply')->assertSuccessful();
+
+        $this->assertSame(['courier_delivery' => '50.00'], $this->autoCosts($order));
+    }
+
+    public function test_the_report_counts_only_what_would_really_be_written(): void
+    {
+        $order = $this->bookedOrder();
+        $order->costs()->create(['cost_head' => OrderCost::HEAD_COURIER_DELIVERY, 'amount' => 80, 'note' => 'Typed']);
+
+        $this->artisan('couriers:sync-costs')
+            ->expectsOutputToContain('(run again with --apply) 0 booking(s); 1 already right.')
+            ->expectsOutputToContain('delivery charge Tk 0.00 on 0 parcel(s), COD charge Tk 5.40 on 1 parcel(s).')
+            ->assertSuccessful();
+
+        // A parcel cancelled before pickup costs nothing: it is not reported as a missing rate.
+        app(CourierService::class)->updateStatus($order->latestCourierBooking()->first(), CourierBooking::STATUS_CANCELLED);
+        $this->artisan('couriers:sync-costs')->doesntExpectOutputToContain('no delivery charge known')->assertSuccessful();
+    }
+
     private function bookedOrder(): Order
     {
         $customer = Customer::query()->create(['name' => 'Cost Buyer', 'phone' => '01700000001', 'address' => 'Mirpur, Dhaka', 'opening_balance' => 0, 'is_active' => true]);
