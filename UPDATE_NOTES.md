@@ -10,7 +10,7 @@ Still open from the same Step 1 (not changed here): a **rejected** reseller cann
 
 Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
 
-Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix).
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); not on `main` (waits for the owner's approval).
 
 ## 2026-12-22 — Reseller portal Step 1 quick fixes
