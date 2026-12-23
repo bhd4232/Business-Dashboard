@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\StorefrontSlides\Pages\CreateStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\ListStorefrontSlides;
+use App\Filament\Resources\StorefrontSlides\StorefrontSlideResource;
 use App\Models\Company;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Models\User;
 use App\Services\CompanyContext;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -120,6 +122,37 @@ class StorefrontSlideTest extends TestCase
 
         $this->assertInstanceOf(Toggle::class, $toggle);
         $this->assertFalse($toggle->getDefaultState());
+    }
+
+    /** Owner request 2026-12-20: any picture size or shape; no forced crop ratio and no banner size imposed. */
+    public function test_hero_slide_pictures_keep_their_own_size_and_shape(): void
+    {
+        $user = User::factory()->create();
+        $company = $user->defaultCompany();
+        app(CompanyContext::class)->set($company);
+        $this->actingAs($user);
+
+        $uploads = collect(
+            Livewire::test(CreateStorefrontSlide::class)
+                ->instance()
+                ->getSchema('form')
+                ?->getFlatComponents(withHidden: true)
+        )->filter(fn ($component): bool => $component instanceof FileUpload)
+            ->keyBy(fn (FileUpload $component): string => $component->getName());
+
+        $this->assertSame(['image', 'image_mobile'], $uploads->keys()->sort()->values()->all());
+
+        foreach ($uploads as $upload) {
+            // A free crop is offered first; the theme's ratio is only a choice in the editor.
+            $ratios = $upload->getImageEditorAspectRatioOptionsForJs();
+            $this->assertCount(2, $ratios);
+            $this->assertSame('NaN', array_values($ratios)[0]);
+            // Only a picture above 4K on its longest edge is scaled down, keeping its shape.
+            $this->assertSame('contain', $upload->getAutomaticallyResizeImagesMode());
+            $this->assertSame((string) StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE, $upload->getAutomaticallyResizeImagesWidth());
+            $this->assertSame((string) StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE, $upload->getAutomaticallyResizeImagesHeight());
+            $this->assertFalse($upload->shouldAutomaticallyUpscaleImagesWhenResizing());
+        }
     }
 
     public function test_hero_slides_page_pagination_toggles_persist_per_display(): void

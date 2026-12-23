@@ -12,7 +12,7 @@
 
 **To check on the server:** `php artisan tinker --execute="echo config('cache.default');"` (production should be `redis`), then `php artisan storage:tidy --dry-run`. Not changed, owner decision: how many backups are kept on the server itself. The local numbers add up to several GB (app archives of about 300 MB, up to 10 daily, 3 before-deploy and 10 manual); with the R2 copy a smaller local number would free most of it.
 
-**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+**Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
 
 ## 2026-12-20 - Scheduled backups that never finish: the archive no longer exhausts memory, crashes are recorded
 
@@ -24,7 +24,37 @@
 
 **Not found from the code, to check on the server (commands in `docs/backup-restore.md`):** why the hourly database runs are "interrupted" after their dump file exists, and why the manual backup of 2026-12-20 11:16 did not reach R2 (the exact message is in the run's note on the Backups page and in Deploy Error Logs under `backup:offsite:r2`). If the server shows the PHP memory limit is below 256M, raising it for the command line is a separate, optional step.
 
-**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+**Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
+
+## 2026-12-20 — Read-only count of distinct WhatsApp customer numbers (`crm:whatsapp-number-report`)
+
+Owner request (same session): count the distinct customer WhatsApp numbers of ZamZam International's two WhatsApp channels (Whatsapp Business 15,182 conversations + WhatsApp Cloud Api 48 = 15,230), counts only, read-only. This session cannot reach the live database (no database access, and no API returns conversations), so the count is a server command instead of a result: `php artisan crm:whatsapp-number-report --company=<ZamZam International's company id>` (or `--channel=<id> --channel=<id>`). It prints, per channel and overall: records checked, dialable records, unique numbers, duplicate records and numbers repeated within the channel, `@lid` IDs, other non-dialable IDs, null/empty; then the overall unique count and the numbers present in more than one channel. Number = `contact_phone`, else `external_contact_id`; normalising: spaces, dashes, dots, brackets, leading `+` removed, `@c.us` / `@s.whatsapp.net` dropped, `01XXXXXXXXX` = `8801XXXXXXXXX`; dialable = 8–15 digits. No number, name or message is printed; nothing is written.
+
+Important files: `app/Console/Commands/WhatsAppNumberReport.php`, `tests/Feature/WhatsAppNumberReportCommandTest.php`, `docs/codebase-map/crm-messaging.md`.
+
+Owner action: run the command once on the server (Coolify → the ERP app → Terminal) after this deploy; the "Records checked overall" line must be 15,230.
+
+Verification: `WhatsAppNumberReportCommandTest` (3) and `CrmTrashTest` pass. Full `php artisan test` with both changes: 6196 passed, 7 skipped; the 2 failures were `CrmTrashTest` (the command first looked channels up without skipping Trash; fixed in the next commit, both tests pass after it) and `OrderVariationsTest` (this container's ImageMagick has no Pango; fails the same without these changes). `npm run build` passes.
+Commit status: on `claude/sharp-gates-v45qcc`, merged to `main` together with the hero-slides change (owner's approval in this session).
+
+## 2026-12-20 — Hero slides: any picture size, shown whole and full width on the ZamZam websites
+
+Owner request (Bangla, 2026-12-20): on the ZamZam International and ZamZam Gadget websites, whatever picture is uploaded in Hero Slides must show across the full width, with no resolution or pixel requirement.
+
+What was wrong: the ERP upload resized every slide picture to fit inside the theme's banner size (1920×640 for the Built-in theme), so a square or tall picture came out small; the websites then put each picture into a fixed-ratio frame and cropped it (`object-cover`) or letterboxed it. ZamZam Gadget also had "Fit to frame" the wrong way round.
+
+What changed:
+- ERP (this repo): `StorefrontSlideResource` — no `imageResizeTargetWidth/Height`, a free crop first in the image editor, browser and server optimizer capped at `SLIDE_IMAGE_MAX_EDGE` (3840 px longest edge, shape kept, never upscaled) instead of 1600. ⓘ on the Images section (new bilingual key). `docs/api/storefront-api.md` records the display rule.
+- `bhd4232/zamzamint-new-website-theme` (branch `claude/sharp-gates-v45qcc`, commit `e60ddee`): a slide with no text is drawn at its own shape on phones and desktop (Swiper `autoHeight`, no zoom); on desktop, when every slide is picture-only, the banner takes the whole content width and the trust items show as the strip below it; mixed with text slides, a picture-only slide is shown whole inside the designed panel. Bundled design slides (with text) unchanged.
+- `bhd4232/zamzamgadgetbd-web` (branch `claude/sharp-gates-v45qcc`, commit `02577a9`): a slide with no text is drawn at its own shape (`next/image`, width/height auto) and the banner follows the height of the showing slide; "Fit to frame" fixed (on = whole picture).
+- Not changed: the Blade storefront (the reseller stores on offer.zamzamint.com / offer.zamzamgadgetbd.com) keeps its banner frame and the per-slide "Fit to frame" toggle.
+
+Note for the owner: a very tall picture (for example a phone-shaped one) now makes a very tall banner on the computer screen, because it is shown whole at full width; for phones use the separate *Image (mobile)* field.
+
+Needs Bangla review: the new ⓘ text on the Images section.
+
+Verification: `StorefrontSlideTest` (10, new `test_hero_slide_pictures_keep_their_own_size_and_shape`), InfoTip / translation / storefront API groups; full `php artisan test`: 6194 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order card picture), which fails the same way without this change because this container's ImageMagick has no Pango (Bangla text); `npm run build` passes. Websites: `tsc`, lint and `next build` pass in both; checked in Chromium with test pictures of 1700×420, 900×900 and 600×900 at 1440 px and 390 px wide (the International site against a local stand-in for the ERP API, the Gadget site on its mock data): every picture whole, edge to edge of the banner, banner height following the picture.
+Commit status: committed and pushed on `claude/sharp-gates-v45qcc` in all three repositories and merged to `main` in all three with the owner's approval in this session ("merge everything to main, no permission needed", 2026-12-20).
 
 ## 2026-12-19 — ZamZam Gadget website: announcement bar and deals-banner categories
 

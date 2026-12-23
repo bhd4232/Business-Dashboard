@@ -19,6 +19,22 @@
 - `AppBackupService::addPath()` iterates `Symfony\Component\Finder\Finder` lazily instead of `File::allFiles()` (dot files are still left out); `modified_label` in `AppBackupService` and `DatabaseBackupService` uses `now()->setTimestamp()` (`createFromTimestamp()` always returned UTC). `BackupRunRecorder::record()` registers a shutdown function that calls the new public `closeAfterCrash(BackupRun, ?array $lastError)` when the run did not finish. `CheckBackupHealth` stores the alert time in `AppSetting` `backup_health_alerted_at.{key}` (the old cache key `backup-health-alerted:{key}` is no longer read). No migration. Tests: `BackupRunsTest` (crash closing, file-list timezone), `BackupHealthTest` (a cleared cache does not repeat the alert), `BackupSystemTest` (nested folders, dot files and excluded paths in the archive). `docs/backup-restore.md` has a new section for runs that never finish.
 - Not found from the code alone, and still to be checked on the server: why the hourly database run is recorded as interrupted after its dump exists, and why a manual backup did not reach R2. The commands are in `docs/backup-restore.md`.
 
+## [2.180.0] - 2026-12-20
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Count of distinct WhatsApp customer numbers (owner request 2026-12-20).** New read-only server command `php artisan crm:whatsapp-number-report --company=<id>` (or `--channel=<id>` for chosen channels): per WhatsApp channel and overall, the records checked, unique dialable numbers, duplicate records, numbers in more than one channel, `@lid` and other non-dialable IDs, and empty numbers. Spaces, dashes and a leading `+` are removed, `@c.us` is dropped, and a Bangladeshi `01XXXXXXXXX` counts as `8801XXXXXXXXX`. It shows counts only (no number, name or message) and changes nothing.
+
+### Changed
+
+- **Hero slide pictures: any size, any shape, shown whole and full width on the ZamZam websites (owner request 2026-12-20).** Site → Hero Slides no longer forces the banner's crop ratio in the image editor (a free crop is offered first, the theme's ratio is only a choice) and no longer shrinks every upload to the theme's banner size (it used to fit every picture inside 1920×640, so a square or tall picture came out small). A picture now keeps its own size and shape; only one larger than 4K (3840 px) on its longest edge is scaled down, keeping its shape. On the ZamZam International (zamzamint.com) and ZamZam Gadget (zamzamgadgetbd.com) websites a slide with no text on it is shown whole, across the full width of the banner, at the shape it was uploaded in (website changes in their own repositories). The Images section has an ⓘ saying so.
+
+### Technical Notes
+
+- `StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE` (3840) is passed to `browserImagePrecompression()` and `optimizeImageUpload()` for both slide pictures; `imageResizeTargetWidth/Height` removed; `imageEditorAspectRatios()` now `[null, <theme ratio>]`. Test: `StorefrontSlideTest::test_hero_slide_pictures_keep_their_own_size_and_shape`. No API change: `GET /slides` already sends everything; the display rule is written in `docs/api/storefront-api.md`. The Blade storefront (reseller stores) is unchanged.
+- `App\Console\Commands\WhatsAppNumberReport` (not scheduled): reads `conversations.contact_phone`, else `external_contact_id`, with `lazyById`; `classify()` does the normalising. Test: `WhatsAppNumberReportCommandTest`.
 ## [2.179.0] - 2026-12-20
 
 **Release type:** Minor Feature Update
@@ -31,7 +47,6 @@
 ### Technical Notes
 
 - `StorefrontSiteDesign::homeSectionData()` deals banner: `source` takes `category`, new `category_ids`; `StorefrontSiteConfigService::homeSections()` resolves them like `product_row`. `marketplace_announcement_text` is translatable (`StorefrontSetting::$translatable`). Contract: `docs/api/storefront-api.md`. Tests: `NextjsSiteDesignTest` (+2). The website (`bhd4232/zamzamgadgetbd-web`) must read `category_slugs` for a deals banner whose `source` is `category`.
-
 ## [2.178.0] - 2026-12-19
 
 **Release type:** Minor Feature Update

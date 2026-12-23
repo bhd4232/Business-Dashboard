@@ -2126,6 +2126,7 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListStorefrontSlides` / `TrashedStorefrontSlides` use `HasListPageDesign`; `StorefrontSlideResource` provides the cover/phone `ViewColumn`s, and `filament/storefront-slides/list-card.blade.php` carries the mobile card. Trash uses Restore primary and permanent delete under `⋯`.
 - Banner pagination display, theme/template tagging, site scope, scheduling, image specs, Delete → Trash, company scope and `canManageSettings` access are unchanged. No KPI strip was added.
 - Tests: `StorefrontSlidesPilotTest`, `StorefrontSlideTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+- **Any picture size (owner request 2026-12-20):** the two slide uploads no longer resize to the theme's banner size and offer a free crop first (`StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE`, 3840 px, is the only cap, shape kept). The ZamZam websites (Next.js, own repositories) show a slide with no text whole, full width, at its own shape (`docs/api/storefront-api.md` → `GET /slides`). Verify with `php artisan test --filter=StorefrontSlideTest`.
 
 ### Product Reviews moderation pilot (2026-11-22)
 
