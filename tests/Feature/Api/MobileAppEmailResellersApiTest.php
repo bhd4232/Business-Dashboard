@@ -175,6 +175,24 @@ class MobileAppEmailResellersApiTest extends TestCase
         $this->getJson('/api/v1/app/office/resellers', $this->bearer($this->tokenFor($inv)))->assertStatus(403);
     }
 
+    public function test_the_reseller_list_says_who_leads_and_who_is_in_whose_team(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'manager'));
+        app(CompanyContext::class)->within($company, function () use ($company): void {
+            $make = fn (string $name, string $phone, array $extra): Customer => tap((new Customer)->forceFill([
+                'company_id' => $company->id, 'name' => $name, 'phone' => $phone, 'reseller_status' => 'approved', 'is_active' => true, ...$extra,
+            ]))->save();
+            $leader = $make('Lima', '01788000301', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'lima']);
+            $make('Mitu', '01788000302', ['referred_by_customer_id' => $leader->id]);
+        });
+
+        $items = collect($this->getJson('/api/v1/app/office/resellers', $this->bearer($token))->assertOk()->json('items'))->keyBy('name');
+
+        $this->assertSame([null, 'approved', 1], [$items['Lima']['team_leader_name'], $items['Lima']['team_leader_status'], $items['Lima']['team_size']]);
+        $this->assertSame(['Lima', 'none', 0], [$items['Mitu']['team_leader_name'], $items['Mitu']['team_leader_status'], $items['Mitu']['team_size']]);
+    }
+
     private function company(string $name): Company
     {
         return Company::query()->create(['name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'currency' => 'BDT', 'is_active' => true]);

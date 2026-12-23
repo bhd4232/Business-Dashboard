@@ -9,6 +9,7 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Support\MoneyFormatter;
 use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -111,9 +112,9 @@ class ResellerTeamLeaderService
      * The reseller asks to become a leader. $version is the version of the rules they had on the screen, so nobody
      * accepts a text they did not see.
      */
-    public function apply(Customer $reseller, bool $accepted, int $version): ResellerTeamApplication
+    public function apply(Customer $reseller, bool $accepted, int $version, ?Request $request = null): ResellerTeamApplication
     {
-        return Cache::lock('reseller-team-apply:'.$reseller->getKey(), 10)->block(5, function () use ($reseller, $accepted, $version): ResellerTeamApplication {
+        return Cache::lock('reseller-team-apply:'.$reseller->getKey(), 10)->block(5, function () use ($reseller, $accepted, $version, $request): ResellerTeamApplication {
             $reseller = Customer::query()->findOrFail($reseller->getKey());
             $rules = $this->rules(ResellerTeamService::setting($reseller));
 
@@ -134,6 +135,7 @@ class ResellerTeamLeaderService
                 'delivered_orders' => $this->delivered($reseller),
                 'rules_version' => $rules['version'],
                 'rules_text' => $rules['text'],
+                'ip_hash' => $request ? ResellerReferralService::addressHash($request, $reseller) : null,
                 'status' => ResellerTeamApplication::STATUS_PENDING,
             ]);
 

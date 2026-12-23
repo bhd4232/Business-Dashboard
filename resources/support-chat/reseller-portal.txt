@@ -38,6 +38,9 @@ My Store is where the reseller sets up their own online store: the Store URL nam
 ## Profile
 Profile holds the reseller's name, phone number, email and password. To change the password, open Profile.
 
+## My team
+My team is in the menu only when the company runs its team leader program. A reseller with enough delivered orders can read the rules there and ask to become a team leader; the company's team decides. An approved leader finds their referral link, code and QR code on this page, with their members and their share of each order. A reseller who applied through a leader's link or code belongs to that leader's team, and this cannot be changed later. For questions about prices, a rejected request or a share on hold, contact the company's team. The assistant does not state any amount or percentage.
+
 ## Notifications and app install
 Important updates (approval, profit payable, payout paid, balance taken or returned) appear in the notification bell inside the portal and may also arrive by SMS if configured. On a phone, the portal can be installed to the home screen as an app using the Install app card or browser menu ("Add to Home Screen").
 

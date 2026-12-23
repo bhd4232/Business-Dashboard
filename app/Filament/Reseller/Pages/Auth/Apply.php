@@ -323,7 +323,7 @@ class Apply extends BaseRegister
         if ($leader) {
             $customer->company_id ??= $leader->company_id;
             $byLink = $referrals->remembered(request()) === ResellerReferralService::normalizeCode($data['referral_code']);
-            $referrals->attach($customer, $leader, $byLink ? ResellerReferralService::SOURCE_LINK : ResellerReferralService::SOURCE_CODE);
+            $referrals->attach($customer, $leader, $byLink ? ResellerReferralService::SOURCE_LINK : ResellerReferralService::SOURCE_CODE, request());
         }
 
         $referrals->forget();

@@ -6,6 +6,8 @@ use App\Filament\Resources\Resellers\Actions\ResellerPasswordActions;
 use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Models\Customer;
 use App\Models\ResellerLevel;
+use App\Services\ResellerTeamService;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -23,7 +25,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use App\Support\Lang;
 
 class ResellersTable
 {
@@ -33,7 +34,8 @@ class ResellersTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with('resellerLevel')
                 ->withSum('depositEntries as deposit_balance', 'amount')
-                ->withCount('resellerOrders'))
+                ->withCount('resellerOrders')
+                ->when(ResellerTeamService::usedHere(), fn (Builder $query): Builder => $query->with('referrer')->withCount('teamMembers')))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('Reseller'))
@@ -74,6 +76,25 @@ class ResellersTable
                     ->sortable()
                     ->description(fn (Customer $record): string => trans_choice(':count order|:count orders', (int) $record->reseller_orders_count, ['count' => (int) $record->reseller_orders_count])),
 
+                // Only on a wide screen, so the buttons stay in view on a laptop; the Team filter and the page itself work everywhere.
+                TextColumn::make('referrer.name')
+                    ->label(__('In the team of'))
+                    ->placeholder(__('Nobody'))
+                    ->visible(fn (): bool => ResellerTeamService::usedHere())
+                    ->visibleFrom('2xl')
+                    ->toggleable(),
+
+                TextColumn::make('team_members_count')
+                    ->label(__('Team size'))
+                    ->state(fn (Customer $record): ?int => $record->hasLeaderRate() ? (int) $record->team_members_count : null)
+                    ->numeric()
+                    ->placeholder('-')
+                    ->description(fn (Customer $record): ?string => $record->isBlockedLeader() ? __('Blocked leader') : null)
+                    ->sortable()
+                    ->visible(fn (): bool => ResellerTeamService::usedHere())
+                    ->visibleFrom('2xl')
+                    ->toggleable(),
+
                 ViewColumn::make('phone_card')
                     ->view('filament.resellers.list-card')
                     ->hiddenFrom('md')
@@ -87,6 +108,20 @@ class ResellersTable
                 SelectFilter::make('reseller_level_id')
                     ->label(__('Level'))
                     ->options(fn (): array => ResellerLevel::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),
+                SelectFilter::make('team')
+                    ->label(__('Team'))
+                    ->options(fn (): array => [
+                        'leaders' => __('Team leaders'),
+                        'blocked' => __('Blocked leaders'),
+                        'members' => __('Team members'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'leaders' => $query->where('team_leader_status', Customer::LEADER_APPROVED),
+                        'blocked' => $query->where('team_leader_status', Customer::LEADER_BLOCKED),
+                        'members' => $query->whereNotNull('referred_by_customer_id'),
+                        default => $query,
+                    })
+                    ->visible(fn (): bool => ResellerTeamService::usedHere()),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([

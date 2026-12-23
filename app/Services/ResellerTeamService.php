@@ -6,8 +6,10 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ResellerCommission;
+use App\Models\ResellerTeamApplication;
 use App\Models\ResellerTeamCommission;
 use App\Models\StorefrontSetting;
+use App\Support\ModuleGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -220,6 +222,13 @@ class ResellerTeamService
     public static function enabledFor(?Customer $reseller): bool
     {
         return (bool) self::setting($reseller)?->reseller_team_enabled;
+    }
+
+    /** Whether the team pages have a place in the staff menu: the program is on, or somebody has applied since it was. */
+    public static function usedHere(): bool
+    {
+        return ModuleGuard::run('admin.reseller-team.navigation', fn (): bool => StorefrontSetting::query()->where('reseller_team_enabled', true)->exists()
+            || ResellerTeamApplication::query()->exists(), false);
     }
 
     /**

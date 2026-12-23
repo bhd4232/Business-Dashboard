@@ -8,10 +8,14 @@ use App\Filament\Resources\Resellers\ResellerResource;
 use App\Filament\Resources\ResellerTeamApplications\Pages\ListResellerTeamApplications;
 use App\Models\ResellerTeamApplication;
 use App\Services\ResellerTeamLeaderService;
+use App\Services\ResellerTeamReviewService;
+use App\Services\ResellerTeamService;
+use App\Support\InfoTip;
 use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -55,6 +59,11 @@ class ResellerTeamApplicationResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('Team leader applications');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return parent::shouldRegisterNavigation() && ResellerTeamService::usedHere();
     }
 
     protected static function navigationBadge(): ?string
@@ -131,6 +140,18 @@ class ResellerTeamApplicationResource extends Resource
                         fn () => app(ResellerTeamLeaderService::class)->reject($record, $data['reason'], Auth::user()),
                         __('The application was turned down.'),
                     )),
+                Action::make('signs')
+                    ->label(__('Worth a look'))
+                    ->icon(Heroicon::OutlinedExclamationTriangle)
+                    ->color('warning')
+                    ->visible(fn (ResellerTeamApplication $record): bool => self::signs($record) !== [])
+                    ->modalHeading(__('Worth a look'))
+                    ->schema(fn (ResellerTeamApplication $record): array => [
+                        InfoTip::note(__('Signs that two resellers may be the same person. A family or a shared office looks the same, so ask before you decide. Nothing is refused because of them.')),
+                        ...collect(self::signs($record))->map(fn (string $names, string $sign): TextEntry => TextEntry::make('sign-'.md5($sign))->label($sign)->state($names))->values()->all(),
+                    ])
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close')),
                 Action::make('rules')
                     ->label(__('Rules accepted'))
                     ->icon(Heroicon::OutlinedDocumentText)
@@ -142,6 +163,18 @@ class ResellerTeamApplicationResource extends Resource
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel(__('Close')),
             ]);
+    }
+
+    /**
+     * Only while the application waits: what to check before saying yes.
+     *
+     * @return array<string, string>
+     */
+    protected static function signs(ResellerTeamApplication $record): array
+    {
+        return $record->status === ResellerTeamApplication::STATUS_PENDING && $record->reseller
+            ? once(fn (): array => app(ResellerTeamReviewService::class)->described($record->reseller))
+            : [];
     }
 
     public static function color(?string $status): string

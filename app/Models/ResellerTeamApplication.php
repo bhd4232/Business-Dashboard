@@ -33,10 +33,15 @@ class ResellerTeamApplication extends Model
         'delivered_orders',
         'rules_version',
         'rules_text',
+        'ip_hash',
         'status',
         'reason',
         'decided_by',
         'decided_at',
+    ];
+
+    protected $hidden = [
+        'ip_hash',
     ];
 
     protected function casts(): array

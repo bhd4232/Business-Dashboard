@@ -14,8 +14,10 @@ use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSubdomainProbe;
+use App\Services\ResellerTeamImpactService;
 use App\Services\ResellerTeamLeaderService;
 use App\Services\SmsTemplateService;
+use App\Support\MoneyFormatter;
 use App\Support\ResellerStorePages;
 use App\Support\YouTubeLink;
 use BackedEnum;
@@ -28,8 +30,12 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -323,6 +329,7 @@ class ResellerSettings extends Page
                             ->suffix('%')
                             ->placeholder(__('Not decided'))
                             ->infoTip(__('Only for a leader who is in another leader\'s team: this much is added to what they buy themselves and goes to the leader who brought them in. Their own team\'s share is all theirs. 0 means they buy at the company\'s price. While it is empty, a member of a team cannot be approved as a leader.')),
+                        Actions::make([$this->teamEffectAction()])->key('teamEffect')->columnSpanFull(),
                         Textarea::make('reseller_team_rules')
                             ->label(__('Rules a leader accepts'))
                             ->rows(10)
@@ -587,6 +594,60 @@ class ResellerSettings extends Page
                 ->keyBindings(['mod+s'])
                 ->visible(fn (): bool => $this->company() !== null),
         ];
+    }
+
+    /**
+     * What the rate typed above would do, before it is saved (21_RESELLER_TEAM_REFERRAL_PLAN.md §9): the team price of
+     * some products, and the last days' orders with that rate on top. Nothing is written.
+     */
+    protected function teamEffectAction(): Action
+    {
+        $money = fn (mixed $state): string => MoneyFormatter::currency((float) $state, $this->company()?->currency ?: 'BDT');
+
+        return Action::make('teamEffect')
+            ->label(__('See what this rate does'))
+            ->icon(Heroicon::OutlinedEye)
+            ->color('gray')
+            ->visible(fn (): bool => $this->company() !== null)
+            ->modalHeading(fn (Get $get): string => __('Team rate :rate%', ['rate' => MoneyFormatter::number((float) $get('reseller_team_rate'))]))
+            ->schema(function (Get $get) use ($money): array {
+                $effect = app(ResellerTeamImpactService::class);
+                $percent = min(100.0, max(0.0, (float) $get('reseller_team_rate')));
+                $last = $effect->lastDays($this->company(), $percent);
+
+                return [
+                    Section::make(__('What a team member pays'))
+                        ->infoTip(__('The products resellers bought most in the last :days days. The company gets the same from every reseller; only the team member pays more, and the leader gets the difference.', ['days' => ResellerTeamImpactService::DAYS]))
+                        ->schema([
+                            RepeatableEntry::make('teamEffectProducts')
+                                ->hiddenLabel()
+                                ->state($effect->products($this->company(), $percent))
+                                ->placeholder(__('No product has a wholesale rate yet.'))
+                                ->table([
+                                    TableColumn::make(__('Product')),
+                                    TableColumn::make(__('Company gets')),
+                                    TableColumn::make(__('Member pays')),
+                                    TableColumn::make(__('Leader\'s share')),
+                                ])
+                                ->schema([
+                                    TextEntry::make('name')->label(__('Product')),
+                                    TextEntry::make('company')->label(__('Company gets'))->formatStateUsing($money),
+                                    TextEntry::make('team')->label(__('Member pays'))->formatStateUsing($money),
+                                    TextEntry::make('share')->label(__('Leader\'s share'))->formatStateUsing($money),
+                                ]),
+                        ]),
+                    Section::make(__('Resellers\' delivered orders of the last :days days', ['days' => ResellerTeamImpactService::DAYS]))
+                        ->infoTip(__('As if every one of these orders had come from a team member. Resellers you already have do not join a team, so this only shows the size of the effect.'))
+                        ->schema([
+                            TextEntry::make('teamEffectOrders')->label(__('Orders'))->state($last['orders'])->numeric(),
+                            TextEntry::make('teamEffectCost')->label(__('Company gets (no change)'))->state($money($last['cost'])),
+                            TextEntry::make('teamEffectAdded')->label(__('Members would have earned less'))->state($money($last['added'])),
+                            TextEntry::make('teamEffectBelow')->label(__('Sold below the team price'))->state(__(':count of :total products', ['count' => $last['below'], 'total' => $last['lines']])),
+                        ])->columns(2),
+                ];
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'));
     }
 
     /** The staff who may pay a reseller's withdrawal: active, with access to this company and the right to verify and approve vouchers. */

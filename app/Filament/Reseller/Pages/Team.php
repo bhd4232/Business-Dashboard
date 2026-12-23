@@ -150,7 +150,7 @@ class Team extends Page implements HasTable
                 }
 
                 try {
-                    app(ResellerTeamLeaderService::class)->apply($this->reseller(), (bool) $data['accepted'], (int) $data['version']);
+                    app(ResellerTeamLeaderService::class)->apply($this->reseller(), (bool) $data['accepted'], (int) $data['version'], request());
                 } catch (ValidationException $exception) {
                     Notification::make()->danger()->title(collect($exception->errors())->flatten()->implode(' '))->send();
 

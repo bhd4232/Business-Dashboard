@@ -6,9 +6,11 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\RestoresFromTrashWhenTheyReturn;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\CompanyContext;
+use App\Services\CustomerCreditService;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerStaffAlertService;
 use App\Support\CompanyMedia;
+use App\Support\Lang;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -23,7 +25,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use App\Support\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -114,6 +115,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'remember_token',
         'password_reset_code',
         'login_otp_code',
+        'referral_ip_hash',
     ];
 
     public const RESELLER_STATUSES = [
@@ -373,6 +375,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function teamCommissions(): HasMany
     {
         return $this->hasMany(ResellerTeamCommission::class, 'leader_id');
+    }
+
+    /** The shares this reseller's own orders gave their leader. */
+    public function memberCommissions(): HasMany
+    {
+        return $this->hasMany(ResellerTeamCommission::class, 'member_id');
     }
 
     public function teamApplications(): HasMany
@@ -697,7 +705,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         $balance = (float) $this->opening_balance + (float) $this->orders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
             ->sum('due_amount') - (float) $this->payments()->sum('amount')
-            - app(\App\Services\CustomerCreditService::class)->balance($this);
+            - app(CustomerCreditService::class)->balance($this);
 
         if ($this->current_balance != $balance) {
             $this->forceFill(['current_balance' => $balance])->saveQuietly();

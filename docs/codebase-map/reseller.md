@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-23 (team leader program, staff control: ledger page `Resources/ResellerTeamCommissions/`, reseller tabs `TeamMembersRelationManager` / `TeamSharesRelationManager`, `Actions/TeamLeaderActions`, `ResellerTeam{Review,Reconcile,Impact}Service`, command `reseller:team-reconcile` nightly 03:10, columns `customers.referral_ip_hash`, `reseller_team_applications.ip_hash`)
 > Last checked: 2026-12-23 (team leader program, applying and referral: route `/portal/join/{code}` = `ResellerJoinController`, `ResellerReferralService`, `ResellerTeamLeaderService`, `ResellerTeamOverviewService`, portal page `Pages/Team.php`, staff queue `Resources/ResellerTeamApplications/`, Reseller Settings → Team)
 > Last checked: 2026-12-23 (team leader program, money: `App\Support\ResellerBuyingRate` = a reseller's cost, `ResellerTeamService` = the leaders' ledger and block / unblock, tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`, `order_items.reseller_team_share`, `customers.referred_by_customer_id` / `referral_code` / `team_leader_*`, `storefront_settings.reseller_team_*`; plan `21_RESELLER_TEAM_REFERRAL_PLAN.md`)
 > Last checked: 2026-12-23 ("Pay from reseller balance" on every reseller order: `ResellerOwnCourierService::amountFromBalance()` / `makeZeroCondition()`, shared `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`), 2026-12-17 (b) (iPhone / Safari install: `ResellerPwa::TOUCH_ICON` = `portal/pwa/icon-180.png` for the `apple-touch-icon`, install-script tips `ios` and `ios-app`; no route or table added besides the 180 variant)
@@ -58,6 +59,9 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerReferralService.php` | A leader's link and code: who is behind a code, the cookie, counted clicks, putting a new applicant in the team. |
 | `app/Services/ResellerTeamLeaderService.php` | Becoming a team leader: delivered orders needed, the rules, apply / approve / reject, the leader's code. |
 | `app/Services/ResellerTeamOverviewService.php` | A team's figures: members, purchases, share, the way from click to member. |
+| `app/Services/ResellerTeamReviewService.php` | Signs staff may want to look at: the same withdrawal account, address or internet address as another reseller. Refuses nothing. |
+| `app/Services/ResellerTeamReconcileService.php` | Compares the leaders' ledger with the orders; can book open rows again, only reports delivered ones. |
+| `app/Services/ResellerTeamImpactService.php` | What a team rate would do to real products and the last 30 days' delivered orders (reads only). |
 | `app/Services/ResellerDepositService.php` | Credits upfront deposits and deducts delivery charges for uncollected COD parcels. |
 | `app/Services/ResellerPayoutService.php` | Makes the payout voucher when a reseller asks to withdraw (for the person named in Reseller Settings, else the first super admin), pays a request by approving that voucher, verifies it (transaction ID or screenshot) and approves it (choosing the account when missing) from the request list, and still creates the voucher for an older request on Mark paid. Approving the voucher marks the request paid (`VoucherLinkedPayoutsService`). |
 | `app/Services/ResellerPricing.php` | Resolves effective wholesale and retail prices for simple products and variants. |
@@ -65,6 +69,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerOrderAssignmentService.php` | Staff assigning an ERP order to an approved reseller: the pick list, and after the items are saved it freezes each line's base price and books the reseller's commission (profit = unit price - base price); on the Edit page `canChangeReseller()` / `applyEdit()` let staff set, move or clear the reseller while the order is open. |
 | `app/Console/Commands/OpenResellerPayoutVouchers.php` | `reseller:open-payout-vouchers`: makes the payout voucher of every waiting withdrawal request that has none (dry run unless `--apply`). |
 | `app/Console/Commands/ListStaleResellerAddresses.php` | `reseller:check-addresses`: lists open reseller orders whose typed address differs from the customer record (read only). |
+| `app/Console/Commands/ReconcileResellerTeams.php` | `reseller:team-reconcile {--company=} {--fix} {--alert}`: check of the leaders' ledger, every night with `--alert`. |
 | `app/Console/Commands/RepairResellerOrderCosts.php` | `reseller:repair-order-costs`: prices reseller-order lines that kept no store rate and books the profit again (dry run unless `--apply`). |
 | `app/Services/ResellerOwnCourierService.php` | Manages orders shipped under the reseller's own courier merchant account. |
 | `app/Services/ResellerPasswordResetService.php` | Generates secure password reset links and SMS OTP tokens for resellers. |
@@ -113,6 +118,10 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Filament/Resources/ResellerDeposits/ResellerDepositResource.php` | Admin viewer and manual adjustment ledger for security deposits. |
 | `app/Filament/Resources/ResellerPayoutRequests/ResellerPayoutRequestResource.php` | Workflow queue for approving, processing, or rejecting withdrawal requests. |
 | `app/Filament/Resources/ResellerTeamApplications/ResellerTeamApplicationResource.php` | Staff queue of team leader applications: approve, reject with a reason, read the accepted rules. |
+| `app/Filament/Resources/ResellerTeamCommissions/ResellerTeamCommissionResource.php` | Read-only "Team commissions" ledger with filters, totals and CSV. |
+| `app/Filament/Resources/Resellers/Actions/TeamLeaderActions.php` | Block / unblock a team leader, with a reason. |
+| `app/Filament/Resources/Resellers/RelationManagers/{TeamMembers,TeamShares}RelationManager.php` | A leader's members, and their shares with release / refuse of held ones. |
+| `app/Filament/Resources/Resellers/Support/ResellerTeamViewData.php` | The Team cards of the reseller view page (`view-team.blade.php`). |
 | `app/Models/ResellerBalanceVoucher.php` | Receipt of a zero-condition order staff paid from the reseller's deposit + earnings (`reseller_balance_vouchers`); also the ledger of earnings spent. |
 | `app/Services/ResellerBalanceStatementService.php`, `app/Filament/Reseller/Pages/Statement.php` | The balance statement: deposit and withdrawable-earnings movements in date order with a running balance (read-only; portal page and a button on the ERP reseller page; view `filament/reseller/partials/balance-statement.blade.php`). |
 | `app/Filament/Reseller/Pages/Team.php` | "My team": a leader's link, funnel, members and share; for others the progress towards becoming a leader and the application. |
@@ -196,7 +205,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `tests/Feature/ResellerLandingPageTest.php` | Tests the landing page at the portal host, its footer from the Next.js site, the questions and answers, the Bangla switch, the banner picture setting and the shipped font. |
 | `tests/Feature/ResellerAppAlertsTest.php` | Tests the staff alerts for a new application / an approval (permission, company, no repeats), the reseller bell for the five moments, and the panel's notification bell. |
 | `tests/Feature/ResellerPwaTest.php` | Tests the manifest, icons (sizes, logo / bag), service worker headers, the tags and install card on portal pages and the landing page, and the shop-host 404. |
-| `tests/Feature/ResellerTeam{Money,Referral,LeaderApplication,Portal}Test.php` | The team leader program: money, joining by link or code, becoming a leader, who sees which price. |
+| `tests/Feature/ResellerTeam{Money,Referral,LeaderApplication,Portal,Admin,Reconcile}Test.php` | The team leader program: money, joining by link or code, becoming a leader, who sees which price, staff control, the nightly check. |
 | `tests/Feature/ResellerGuidePageTest.php` | Tests the guide content, money figures and the switch that turns the landing page off. |
 
 ## Routes and panels

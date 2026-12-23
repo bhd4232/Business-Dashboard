@@ -119,7 +119,7 @@ class ResellerReferralService
      * Puts the applicant in the leader's team (not saved here; the caller saves the application). Refused for anyone
      * who already is a reseller or already has a leader, for the leader's own number, and when it would make a circle.
      */
-    public function attach(Customer $applicant, Customer $leader, string $source): bool
+    public function attach(Customer $applicant, Customer $leader, string $source, ?Request $request = null): bool
     {
         $status = $applicant->exists ? $applicant->getRawOriginal('reseller_status') : null;
 
@@ -135,6 +135,7 @@ class ResellerReferralService
             'referred_by_customer_id' => $leader->getKey(),
             'referred_at' => now(),
             'referral_source' => $source,
+            'referral_ip_hash' => $request ? self::addressHash($request, $leader) : null,
         ]);
 
         return true;
@@ -158,9 +159,10 @@ class ResellerReferralService
         return false;
     }
 
-    public static function addressHash(Request $request, Customer $leader): string
+    /** The visitor's internet address as a keyed hash: the same address gives the same mark inside one company only. */
+    public static function addressHash(Request $request, Customer $reseller): string
     {
-        return hash_hmac('sha256', $leader->company_id.'|'.$request->ip(), (string) config('app.key'));
+        return hash_hmac('sha256', $reseller->company_id.'|'.$request->ip(), (string) config('app.key'));
     }
 
     /** "Chrome on Android": enough to tell visitors apart, nothing more is kept. */

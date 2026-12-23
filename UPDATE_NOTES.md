@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-23 — Team leader program, step 4: staff control, ledger page, nightly check
+
+Reason: the last step of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; its menu items, columns and tabs stay hidden until it is turned on or somebody has applied.
+
+- Blocking needs a reason, which the reseller page shows. A block puts the leader's own share on hold and nothing else: members' prices and the leader's own profit stay as they are. Held shares wait until staff decide; there is no automatic decision.
+- The program follows the plan with three differences: the nightly check does not recalculate a line from the percentage (the percentage is not stored, only the share per piece); a delivered share that does not match is reported and never rewritten; the preview uses all resellers' delivered orders, because no team exists before the program is on.
+- "Worth a look" marks only show staff a coincidence (same withdrawal account, address or internet address). Internet addresses are kept as a keyed hash only and never shown.
+- A leader with members or shares cannot be deleted for good.
+- Resellers list on a phone: a long store address now wraps instead of pushing the card out of the screen.
+- The phone app's code is unchanged: the staff API sends `team_leader_name`, `team_leader_status` and `team_size`, which the app ignores until it draws them.
+
+Important files: `app/Services/ResellerTeam{Review,Reconcile,Impact}Service.php`, `app/Console/Commands/ReconcileResellerTeams.php`, `app/Filament/Resources/ResellerTeamCommissions/`, `app/Filament/Resources/Resellers/{Actions/TeamLeaderActions,RelationManagers/TeamMembersRelationManager,RelationManagers/TeamSharesRelationManager,Support/ResellerTeamViewData}.php`, `app/Filament/Pages/ResellerSettings.php`, `bootstrap/app.php` (03:10 every night), the migration `2026_12_24_110000_*`.
+
+Verification: the full suite, run in four parallel parts: 6316 passed, 2 skipped, 15 failed only because the parts shared one fake storage folder; the nine files concerned pass in full with a separate folder per part (`TEST_TOKEN=<n> php artisan test --filter=...`). New: `ResellerTeamAdminTest`, `ResellerTeamReconcileTest`. `npm run build`; staff pages looked at in screenshots at 360 and 1280 px. Not tried on a real server or phone.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Team leader program, steps 2 and 3: applying, referral links, "My team"
 
 Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; while it is off the application form, the portal and the prices are as before.

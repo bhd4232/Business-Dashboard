@@ -48,7 +48,8 @@ class OfficeResellersController extends Controller
                 $rows = Customer::query()
                     ->where('reseller_status', '!=', 'none')
                     ->withSum('depositEntries as deposit_balance', 'amount')
-                    ->withCount('resellerOrders')
+                    ->with('referrer:id,name')
+                    ->withCount(['resellerOrders', 'teamMembers'])
                     ->when($status !== '' && $status !== 'all', fn (Builder $q) => $q->where('reseller_status', $status))
                     ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                         ->where('name', 'like', '%'.$search.'%')
@@ -71,6 +72,10 @@ class OfficeResellersController extends Controller
                         'status_label' => __(Customer::RESELLER_STATUSES[$st] ?? ucfirst($st)),
                         'orders_count' => (int) ($r->reseller_orders_count ?? 0),
                         'deposit_balance' => $this->decimal($r->deposit_balance ?? 0),
+                        // The team leader program: who brought them in, and whether they lead a team themselves.
+                        'team_leader_name' => $r->referrer?->name,
+                        'team_leader_status' => (string) ($r->team_leader_status ?: Customer::LEADER_NONE),
+                        'team_size' => $r->hasLeaderRate() ? (int) $r->team_members_count : 0,
                         'can_approve' => $canManage && $st === 'pending',
                         'can_reject' => $canManage && $st !== 'rejected',
                     ];
