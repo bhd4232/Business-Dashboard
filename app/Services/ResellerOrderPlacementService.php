@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Support\MoneyFormatter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -999,11 +1000,12 @@ class ResellerOrderPlacementService
         $phone = trim($buyer['phone']);
         $phone = $this->checkoutPolicies->normalizeLocalPhone($phone) ?: $phone;
 
-        $customer = Customer::query()
-            ->whereIn('phone', $this->checkoutPolicies->phoneVariants($phone))
-            ->first() ?? new Customer(['phone' => $phone]);
+        $customer = Customer::matchOrRestore(fn (Builder $query) => $query->whereIn('phone', $this->checkoutPolicies->phoneVariants($phone)))
+            ?? new Customer(['phone' => $phone]);
 
-        if ($customer->exists && filled($customer->reseller_status)) {
+        // Only a reseller account is left alone. Every other customer has the status "none", and takes the name and
+        // address typed now: the parcel is booked with the address on this record.
+        if ($customer->exists && filled($customer->reseller_status) && $customer->reseller_status !== 'none') {
             return $customer;
         }
 

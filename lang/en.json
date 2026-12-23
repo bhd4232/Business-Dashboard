@@ -11090,5 +11090,10 @@
     "A product in your store changed price": "A product in your store changed price",
     "Out of stock in your store": "Out of stock in your store",
     "Buyers cannot order these now. They come back by themselves when stock arrives.": "Buyers cannot order these now. They come back by themselves when stock arrives.",
-    ":count more": ":count more"
+    ":count more": ":count more",
+    "Invoice in your store name": "Invoice in your store name",
+    "Filled from your earlier order": "Filled from your earlier order",
+    "Send me SMS about my orders and money": "Send me SMS about my orders and money",
+    "The bell here always shows these messages. Login codes are still sent by SMS.": "The bell here always shows these messages. Login codes are still sent by SMS.",
+    "Your amounts": "Your amounts"
 }

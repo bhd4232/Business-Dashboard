@@ -2,6 +2,7 @@
 
 ### Added
 
+- **Reseller portal self-service:** print an order's invoice in the reseller's own store name (from the order's details); a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
 - **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
 - **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
 - **The reseller dashboard names the products in their store that ran out of stock.**
@@ -18,6 +19,7 @@
 
 ### Fixed
 
+- **A returning buyer's new delivery address was ignored on a reseller order:** every existing customer (status "none") was treated like a reseller account, so their record kept the old name and address and the courier booking used it. Only reseller accounts are left alone now. Orders already placed are not changed: compare the "Delivery address" line in the order note with the customer's address before booking open ones.
 - **The reseller dashboard opens again with the quick fixes below.** The support-links change used two inline `@php(...)` lines before a later `@php ... @endphp` block, so Blade read everything between as PHP and the dashboard failed with a server error for every reseller (never released). Both are now block form.
 - **Reseller portal "No wholesale rate" filter now respects explicit wholesale rates.** On `Products`, simple products with `reseller_wholesale_rate` set (without tier prices) are no longer wrongly counted or listed under "No wholesale rate", and variable products are checked for active variants with a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback), matching `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()`.
 - **Reseller dashboard setup checklist now includes Company address.** Added the missing `company-address` step (`reseller_company_address`) to the "Get started" checklist so it matches `ResellerStoreSetup::mandatory()` and resellers are no longer surprised by a setup warning after completing all checklist steps.
@@ -32,6 +34,7 @@
 
 ### Technical Notes
 
+- Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`; route `reseller.portal.orders.invoice` (`ResellerOrderInvoiceController`, reuses `orders.print`).
 - Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.
 - Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
 - Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.

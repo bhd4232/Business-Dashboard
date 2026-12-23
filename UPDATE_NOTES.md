@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Audit: reseller self-service, and a wrong-address bug
+
+Added: invoice in the reseller's store name, buyer autofill from the reseller's own earlier orders, business name / amounts / SMS choice on Profile.
+
+**Bug found while testing (already on `main`):** on a reseller portal order for a phone number that already had a customer record, the typed name and address were not saved to that record (only to the order note), and courier booking reads the record. Fixed in `ResellerOrderPlacementService::buyer()`; a buyer in Trash is now restored instead of duplicated. **Action for the owner:** for reseller orders that are still open, check the "Delivery address" line of the order note against the customer's address before booking.
+
+Important files: `app/Services/ResellerOrderPlacementService.php`, `app/Http/Controllers/Reseller/ResellerOrderInvoiceController.php`, `app/Filament/Reseller/Pages/{CreateOrder,Profile}.php`, `app/Services/{OrderStatusSmsService,ResellerNotificationService}.php`, the migration.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|OrderStatusSms|MultiCompany|MigrationIdentifier|SupportChat|Trash'` 1166 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit: statement filters and downloads
 
 Balance statement: From / Until / Type filters, "Download CSV" and "Download PDF" (Bangla font). The balance on each line stays the real balance, so a filtered list agrees with the full one. Earnings: "Download CSV" of the filtered list.

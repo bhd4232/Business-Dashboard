@@ -273,7 +273,8 @@ class ResellerNotificationService
         $reseller = Customer::query()->find($resellerId);
         $phone = trim((string) $reseller?->phone);
 
-        if (! $company || ! $reseller || $phone === '' || in_array($event, self::BELL_ONLY, true)) {
+        // A reseller may switch their SMS off on their Profile; the bell still tells them.
+        if (! $company || ! $reseller || $phone === '' || $reseller->reseller_sms_off || in_array($event, self::BELL_ONLY, true)) {
             return false;
         }
 

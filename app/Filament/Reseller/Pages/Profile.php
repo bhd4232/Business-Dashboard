@@ -11,6 +11,7 @@ use BackedEnum;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -23,8 +24,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 7): name, email
- * and password change. The phone number is read-only -- it is the login, and
+ * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 7): name, business
+ * name, email, SMS choice and password change. The phone number is read-only -- it is the login, and
  * every record (orders, commissions, payouts) is tied to it. Same rules as the
  * storefront's own profile page: a new password needs the current one, and an
  * email already used by another login account is refused.
@@ -61,6 +62,8 @@ class Profile extends Page
 
         $this->form->fill([
             'name' => $reseller->name,
+            'business_name' => $reseller->business_name,
+            'sms' => ! $reseller->reseller_sms_off,
             'phone' => $reseller->phone,
             'email' => $reseller->email,
         ]);
@@ -78,6 +81,10 @@ class Profile extends Page
                         TextInput::make('name')
                             ->label(__('Name'))
                             ->required()
+                            ->maxLength(255),
+
+                        TextInput::make('business_name')
+                            ->label(__('Business name'))
                             ->maxLength(255),
 
                         TextInput::make('phone')
@@ -101,6 +108,13 @@ class Profile extends Page
                                     $fail(__('That email address is already in use by another account.'));
                                 }
                             }),
+                    ]),
+
+                Section::make(__('Messages'))
+                    ->schema([
+                        Toggle::make('sms')
+                            ->label(__('Send me SMS about my orders and money'))
+                            ->infoTip(__('The bell here always shows these messages. Login codes are still sent by SMS.')),
                     ]),
 
                 Section::make(__('Change password'))
@@ -148,6 +162,8 @@ class Profile extends Page
 
         $profile = [
             'name' => trim($data['name']),
+            'business_name' => filled($data['business_name'] ?? null) ? trim($data['business_name']) : null,
+            'reseller_sms_off' => ! ($data['sms'] ?? true),
             'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
         ];
 

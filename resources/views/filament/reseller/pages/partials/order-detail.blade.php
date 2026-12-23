@@ -273,4 +273,10 @@
             <p class="text-sm">{{ __(':amount was taken from your deposit because this order was returned.', ['amount' => MoneyFormatter::screenCurrency($returnCharge, $currency)]) }}</p>
         </section>
     @endif
+
+    @if ($order->status !== Order::STATUS_CANCELLED)
+        <x-filament::button tag="a" color="gray" icon="heroicon-o-printer" :href="route('reseller.portal.orders.invoice', $order->getKey())" target="_blank" class="w-full" data-order-invoice>
+            {{ __('Invoice in your store name') }}
+        </x-filament::button>
+    @endif
 </div>

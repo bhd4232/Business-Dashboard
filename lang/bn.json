@@ -11090,5 +11090,10 @@
     "A product in your store changed price": "আপনার স্টোরের একটি প্রোডাক্টের দাম বদলেছে",
     "Out of stock in your store": "আপনার স্টোরে স্টক শেষ",
     "Buyers cannot order these now. They come back by themselves when stock arrives.": "ক্রেতা এখন এগুলো অর্ডার করতে পারবেন না। স্টক এলে আবার নিজে থেকেই চালু হবে।",
-    ":count more": "আরও :countটি"
+    ":count more": "আরও :countটি",
+    "Invoice in your store name": "আপনার স্টোরের নামে ইনভয়েস",
+    "Filled from your earlier order": "আগের অর্ডার থেকে পূরণ করা হয়েছে",
+    "Send me SMS about my orders and money": "আমার অর্ডার ও টাকার বিষয়ে SMS পাঠাও",
+    "The bell here always shows these messages. Login codes are still sent by SMS.": "এখানকার বেল-এ মেসেজগুলো সবসময় দেখাবে। লগইন কোড আগের মতোই SMS-এ যাবে।",
+    "Your amounts": "আপনার জন্য নির্ধারিত পরিমাণ"
 }

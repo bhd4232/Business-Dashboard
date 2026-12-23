@@ -79,6 +79,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain',
         'reseller_custom_domain_verified_at',
         'reseller_store_name',
+        'reseller_sms_off',
         'reseller_logo',
         'reseller_logo_dark',
         'reseller_banner_image',
