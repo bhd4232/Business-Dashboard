@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Tables;
 
 use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
+use App\Filament\Resources\Orders\Actions\PayFromResellerBalanceAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Support\OrderListData;
 use App\Livewire\OrderTrashTable;
@@ -409,6 +410,7 @@ class OrdersTable
                         ->action(function (Action $action, Order $record): void {
                             CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_RETURNED, 'Marked returned from order list.'), __('Marked returned'));
                         }),
+                    PayFromResellerBalanceAction::make(),
                     Action::make('print')
                         ->label(__('Print'))
                         ->icon('heroicon-o-printer')

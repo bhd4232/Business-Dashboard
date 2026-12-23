@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### Changed
+
+- **"Pay from reseller balance" on every reseller order (owner request 2026-12-23).** The option is now in the ⋯ menu of the order page and of each row on the orders list for any order that belongs to a reseller, not only a zero-condition one. A cash-on-delivery order becomes zero condition when paid this way: it is priced at the store rate (the reseller's sale rate stays for the customer's invoice), no profit is booked, and nothing is collected on delivery. The confirmation shows the amount, the deposit and the earnings, and warns when the courier was booked with an amount to collect (it has to be changed to 0 with the courier). It is not offered on cancelled, returned, refunded, completed or delivered orders, on one already paid, or while the store cost is already held; an order with money already recorded on it is refused.
+
+### Fixed
+
+- **A zero-condition order with no delivery charge no longer shows a delivery fee as the amount the courier should collect.**
+
+### Technical Notes
+
+- `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+5).
+
 ## [2.180.0] - 2026-12-20
 
 **Release type:** Minor Feature Update

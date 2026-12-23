@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — "Pay from reseller balance" on every reseller order
+
+Owner request: a reseller's balance is withdrawable, so staff must be able to take an order's money from it, from the order's 3-dot menu, on any reseller order. Seen on ZZIN-20261221-1349 (entered by staff as "Zero condition" in the note only, booked to collect ৳520), which had no such option.
+
+Rules: a cash-on-delivery order becomes zero condition (store rate, no profit, nothing collected). Amount = products at the store rate plus the order's own delivery charge, VAT and packaging charge; no delivery charge is added where the order has none. Deposit is used first, then earnings. After paying an order already with the courier, staff change the courier's collect amount to 0 (the order page asks for it). A later cancel gives the money back as before; a return puts it in the deposit, keeping the delivery charge.
+
+Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Resources/Orders/Actions/PayFromResellerBalanceAction.php`, `app/Filament/Resources/Orders/Pages/ViewOrder.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`, `app/Models/Order.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ResellerBalanceVoucherTest.php`.
+
+Verification: `ResellerBalanceVoucherTest` passes (26). `npm run build` passes. Full `php artisan test`: 6202 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
+Commit status: committed on `feature/reseller-balance-pay`, not merged to `main` (waiting for the owner's approval).
+
 ## 2026-12-20 — Read-only count of distinct WhatsApp customer numbers (`crm:whatsapp-number-report`)
 
 Owner request (same session): count the distinct customer WhatsApp numbers of ZamZam International's two WhatsApp channels (Whatsapp Business 15,182 conversations + WhatsApp Cloud Api 48 = 15,230), counts only, read-only. This session cannot reach the live database (no database access, and no API returns conversations), so the count is a server command instead of a result: `php artisan crm:whatsapp-number-report --company=<ZamZam International's company id>` (or `--channel=<id> --channel=<id>`). It prints, per channel and overall: records checked, dialable records, unique numbers, duplicate records and numbers repeated within the channel, `@lid` IDs, other non-dialable IDs, null/empty; then the overall unique count and the numbers present in more than one channel. Number = `contact_phone`, else `external_contact_id`; normalising: spaces, dashes, dots, brackets, leading `+` removed, `@c.us` / `@s.whatsapp.net` dropped, `01XXXXXXXXX` = `8801XXXXXXXXX`; dialable = 8–15 digits. No number, name or message is printed; nothing is written.
