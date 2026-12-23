@@ -6,7 +6,7 @@ Owner: Steadfast called to say an order had 24 lots; it was one carton. `Courier
 - Parcels already booked keep the wrong count at Steadfast; they have to be corrected with Steadfast.
 - Not changed: Pathao `item_quantity` and eCourier `number_of_item` also send the pieces; their meaning is to be confirmed first.
 - Test: `LiveCourierAdaptersTest::test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces`.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-23, with the owner's approval; full suite 6236 tests, 2 skipped, 0 failed; build OK).
 
 ## 2026-12-23 — Courier costs: zone from the address, rates kept per parcel
 
@@ -17,7 +17,7 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 - Live check from the same run: Steadfast's reported charge does not include the COD charge (Tk 515 on a Tk 95,440 parcel), so the two are not counted twice.
 - After deploy: `php artisan couriers:sync-costs --refresh-rates`, check the totals, then add `--apply`.
 - Tests: `CourierCostTest` (11).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-23, with the owner's approval; full suite 6236 tests, 2 skipped, 0 failed; build OK).
 
 ## 2026-12-23 - Off-site backups died of PHP's memory limit
 
