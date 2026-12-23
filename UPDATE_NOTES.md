@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-23 — Inbox AI: wholesale flow (MOQ, which-and-how-many, WhatsApp product photos)
+
+Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number that talks briefly like the team does, sends a few product photos when a price is asked, asks which product and how many pieces, states the minimum order of 12 pieces, follows customers up, greets earlier buyers, and learns the team's way of writing from past chats.
+- **Already in the ERP:** the AI agent (Agent Desk instructions, grounded prices and stock, hand-over to the team, review and practice modes) and follow-ups after an order link or quotation.
+- **Added now:** product MOQ reaches the agent (`lookup_product` returns it, new `moq:<id>` reply key, `create_order_link` refuses a quantity below it); prompt key `product_quantity`; switch `whatsapp_product_photos_enabled`. Files: `AiReplyService`, `SalesReplyRenderer`, `AiSettingsService`, `Integrations`, `lang/*.json`, `AiWholesaleFlowTest`.
+- **The owner sets:** MOQ 12 on each wholesale product (Products → MOQ), Proactive follow-up questions on, the new photo switch on.
+- **Not built:** learning the writing style from past chats (the agent's sentences are fixed server phrases today; editable phrases with suggestions from the team's chats is the next step), a follow-up for a customer who goes silent after "which and how many", the greeting to earlier buyers, and anything on a QR-linked number (`docs/whatsapp-web-rules.md` rule 4 forbids AI replies and follow-ups there; changing it is the owner's decision).
+Verification: `AiWholesaleFlowTest` (4 passed); the full suite was still running when this was committed.
+Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+
 ## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
 
 Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not complete — Connected. Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe" on a WhatsApp number that is connected from the WhatsApp Business **app**, not the Business API; an app number should not get an API error.

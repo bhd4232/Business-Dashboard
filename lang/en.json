@@ -10196,5 +10196,7 @@
     "needed :ordered, in stock :available": "needed :ordered, in stock :available",
     "Add what was given.": "Add what was given.",
     "The sample could not be saved": "The sample could not be saved",
-    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently."
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.",
+    "Send product photos on WhatsApp": "Send product photos on WhatsApp",
+    "After an answer that names products, WhatsApp customers also get up to 4 product photos with the name, price and stock. Cloud API and Coexistence numbers only, not QR-linked numbers. Products without a photo are left out. Off: text only.": "After an answer that names products, WhatsApp customers also get up to 4 product photos with the name, price and stock. Cloud API and Coexistence numbers only, not QR-linked numbers. Products without a photo are left out. Off: text only."
 }

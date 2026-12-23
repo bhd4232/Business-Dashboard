@@ -162,6 +162,9 @@ class AiSettingsService
         // Off by default: Messenger customers also get a carousel of product
         // cards (photo, price, a button) after an answer that names products.
         'product_cards_enabled' => false,
+        // Off by default: after a WhatsApp answer that names products, their photos follow (Cloud API and
+        // Coexistence numbers only).
+        'whatsapp_product_photos_enabled' => false,
     ];
 
     public const ADDRESS_STYLES = ['none', 'sir_maam', 'bhaiya_apu'];
@@ -250,6 +253,7 @@ class AiSettingsService
             'ai_live' => (bool) ($data['ai_live'] ?? $existing['ai_live'] ?? $existing['enabled'] ?? $data['enabled'] ?? false),
             'typing_indicator_enabled' => (bool) ($data['typing_indicator_enabled'] ?? $existing['typing_indicator_enabled'] ?? self::DEFAULTS['typing_indicator_enabled']),
             'product_cards_enabled' => (bool) ($data['product_cards_enabled'] ?? $existing['product_cards_enabled'] ?? self::DEFAULTS['product_cards_enabled']),
+            'whatsapp_product_photos_enabled' => (bool) ($data['whatsapp_product_photos_enabled'] ?? $existing['whatsapp_product_photos_enabled'] ?? self::DEFAULTS['whatsapp_product_photos_enabled']),
             'api_key' => filled($data['api_key'] ?? null)
                 ? Crypt::encryptString(trim((string) $data['api_key']))
                 : ($existing['api_key'] ?? null), // keep existing when left blank

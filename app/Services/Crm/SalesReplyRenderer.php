@@ -18,6 +18,7 @@ class SalesReplyRenderer
         'product' => ['কোন পণ্যটি খুঁজছেন?', 'Which product are you looking for?'],
         'variant' => ['কোন সাইজ বা কালারটি চান?', 'Which size or colour would you like?'],
         'quantity' => ['কতটি নিতে চান?', 'How many would you like?'],
+        'product_quantity' => ['আপনি কোন প্রোডাক্টটা নিতে চাচ্ছেন এবং কত পিস নিবেন?', 'Which product would you like, and how many pieces?'],
         'budget' => ['আপনার বাজেট কত?', 'What is your budget?'],
         'delivery_area' => ['কোন এলাকায় ডেলিভারি নিতে চান?', 'Which area should we deliver to?'],
         'purchase_timeframe' => ['কখন নিতে চান?', 'When would you like to buy?'],
@@ -31,6 +32,7 @@ class SalesReplyRenderer
         'product' => 'Kon product ta khujchen?',
         'variant' => 'Kon size ba color ta chan?',
         'quantity' => 'Koyta nite chan?',
+        'product_quantity' => 'Apni kon product ta nite chachchen ebong koto pcs niben?',
         'budget' => 'Apnar budget koto?',
         'delivery_area' => 'Kon elakay delivery nite chan?',
         'purchase_timeframe' => 'Kobe nite chan?',
@@ -84,6 +86,10 @@ class SalesReplyRenderer
                 $variant = ProductVariant::query()->where('company_id', $conversation->company_id)->where('is_active', true)->findOrFail($id);
                 abort_unless($variant->product?->is_active, 422);
                 $parts[] = $this->line($rich, $variant->product->name.' / '.$variant->label(), $variant->effectiveSalePrice(), $variant->product->status === 'available' ? (int) $variant->stock : 0, $language, $detail);
+            } elseif ($type === 'moq') {
+                $product = Product::query()->where('company_id', $conversation->company_id)->where('is_active', true)->findOrFail($id);
+                abort_unless($product->effectiveMoq() > 1, 422);
+                $parts[] = $this->minimumOrder($product->effectiveMoq(), $language);
             } elseif ($type === 'faq') {
                 $parts[] = CompanyFaq::query()->where('company_id', $conversation->company_id)->where('is_active', true)->findOrFail($id)->answer;
             } elseif ($type === 'knowledge') {
@@ -208,6 +214,16 @@ class SalesReplyRenderer
     public function formatMoney(float $price, string $language): string
     {
         return $this->money($price, $language === 'bn', $language === 'banglish');
+    }
+
+    /** The wholesale condition, always with the number saved on the product. */
+    private function minimumOrder(int $pieces, string $language): string
+    {
+        return match ($language) {
+            'bn' => 'আমাদের মিনিমাম অর্ডার কোয়ান্টিটি '.strtr((string) $pieces, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']).' পিস।',
+            'banglish' => 'Amader minimum order quantity '.$pieces.' pcs.',
+            default => 'Our minimum order quantity is '.$pieces.' pieces.',
+        };
     }
 
     private function money(float $price, bool $bn, bool $banglish = false): string

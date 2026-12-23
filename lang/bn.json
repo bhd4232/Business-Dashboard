@@ -10196,5 +10196,7 @@
     "needed :ordered, in stock :available": "দরকার :ordered, স্টকে আছে :available",
     "Add what was given.": "কী দেওয়া হয়েছে তা যোগ করুন।",
     "The sample could not be saved": "স্যাম্পল সেভ করা যায়নি",
-    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে, এর প্রোডাক্ট স্টকে ফিরে যাবে এবং খরচগুলো অর্ডার থেকে বাদ যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।"
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে, এর প্রোডাক্ট স্টকে ফিরে যাবে এবং খরচগুলো অর্ডার থেকে বাদ যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।",
+    "Send product photos on WhatsApp": "WhatsApp-এ প্রোডাক্টের ছবি পাঠান",
+    "After an answer that names products, WhatsApp customers also get up to 4 product photos with the name, price and stock. Cloud API and Coexistence numbers only, not QR-linked numbers. Products without a photo are left out. Off: text only.": "যে উত্তরে প্রোডাক্টের নাম থাকে, তার পরে WhatsApp কাস্টমার নাম, দাম ও স্টকসহ সর্বোচ্চ ৪টি প্রোডাক্টের ছবিও পান। শুধু Cloud API ও Coexistence নাম্বারে, QR দিয়ে লিঙ্ক করা নাম্বারে নয়। ছবি ছাড়া প্রোডাক্ট বাদ যায়। বন্ধ থাকলে শুধু লেখা যায়।"
 }
