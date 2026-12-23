@@ -180,6 +180,29 @@ class LiveCourierAdaptersTest extends TestCase
         $this->assertStringContainsString('Beauty Glazed', $sent);
     }
 
+    public function test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces(): void
+    {
+        $company = $this->company('Lot Company', 'lot-company', 'LOT');
+        $order = $this->orderForCompany($company);
+        $item = $order->items()->first();
+        StockMovement::query()->create(['product_id' => $item->product_id, 'type' => 'purchase', 'quantity' => 50]);
+        $item->forceFill(['quantity' => 24])->saveQuietly();
+        $order = $order->fresh();
+        $provider = $this->provider($company, CourierProvider::DRIVER_STEADFAST, ['api_key' => 'k', 'secret_key' => 's']);
+        $service = app(\App\Services\CourierService::class);
+        $this->assertSame(1, $service->bookingFormDefaults($order)['sf_total_lot']);
+        $this->assertSame(1, $service->bookingFormDefaults($order, 'steadfast')['total_lot']);
+
+        $payload = new \ReflectionMethod($service, 'steadfastPayload');
+        $this->assertSame(1, $payload->invoke($service, $order, [])['total_lot'], '24 pieces in one carton are one lot.');
+        $this->assertSame(1, $payload->invoke($service, $order, ['total_lot' => null])['total_lot']);
+        $this->assertSame(3, $payload->invoke($service, $order, ['total_lot' => '3'])['total_lot'], 'What staff type is sent.');
+
+        Http::fake(['*create_order' => Http::response(['status' => 200, 'consignment' => ['tracking_code' => 'SF-LOT', 'status' => 'in_review']])]);
+        app(CourierManager::class)->create($order, $provider);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'create_order') && (int) $request['total_lot'] === 1);
+    }
+
     public function test_steadfast_balance_client_returns_current_balance(): void
     {
         $company = $this->company('Balance Company', 'balance-company', 'BAL');

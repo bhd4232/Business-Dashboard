@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\BackupRun;
+use App\Support\MemoryLimit;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -23,12 +25,18 @@ use Throwable;
  */
 class BackupRunRecorder
 {
+    /** Memory set aside while a backup runs, so that a "memory exhausted" error can still be reported. */
+    private const CRASH_RESERVE_BYTES = 8 * 1024 * 1024;
+
     /**
      * @param  callable(): array{name?: string, size?: int, sha256?: string|null, note?: string, offsite?: array}  $work
      * @return array<string, mixed> what $work returned
      */
     public function record(string $scope, string $kind, callable $work): array
     {
+        // Also for a backup started from the panel: a web request has the server's lower limit.
+        MemoryLimit::atLeast();
+
         $previousFailed = (bool) $this->safely(fn (): bool => $this->lastFinishedStatus($scope, $kind) === BackupRun::STATUS_FAILED);
         $run = $this->safely(fn (): ?BackupRun => $this->start($scope, $kind));
         $finished = false;
@@ -44,10 +52,17 @@ class BackupRunRecorder
             });
         }
 
+        // Laravel keeps only 32 KB aside to report a fatal error with. That was not enough on the
+        // server: reporting ran out of memory a second time, so nothing was printed and the
+        // shutdown function above never ran. Laravel frees this reserve before it reports.
+        $reserve = HandleExceptions::$reservedMemory;
+        HandleExceptions::$reservedMemory = str_repeat('x', self::CRASH_RESERVE_BYTES);
+
         try {
             $result = $work();
         } catch (Throwable $exception) {
             $finished = true;
+            HandleExceptions::$reservedMemory = $reserve;
 
             $this->safely(fn () => $run?->update([
                 'status' => BackupRun::STATUS_FAILED,
@@ -67,6 +82,7 @@ class BackupRunRecorder
         }
 
         $finished = true;
+        HandleExceptions::$reservedMemory = $reserve;
 
         $this->safely(function () use ($run, $result): void {
             $values = [

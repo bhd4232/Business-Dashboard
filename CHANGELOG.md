@@ -28,6 +28,10 @@
 
 ### Fixed
 
+- **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
+- **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
+- **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
+- **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
 - **The storefront settings table was close to MySQL's row limit again,** so the "MySQL migrations" check had failed on every branch and on `main` since 2026-12-19, and a few more text columns would have stopped a deploy. Six picture-path columns are now stored outside the row (values unchanged); about 18 KB are free instead of 9 KB.
 - **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
 - **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
@@ -57,6 +61,19 @@
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
 
+## [2.181.2] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Backups did not reach Cloudflare R2: PHP ran out of memory (found on the server 2026-12-23).** The server allows 128 MB, the app takes about 100 MB just to boot, and loading the R2 (AWS) library did not fit, so every hourly backup with an upload died part way and stayed "Running" / "Interrupted before it finished". Every `artisan` command and scheduled task now runs with at least 512 MB, and so does an R2 action started from the panel. No server setting has to be changed.
+- **The reason is recorded when a backup runs out of memory.** Reporting the error ran out of memory a second time, so nothing was printed and the run stayed "Running". A running backup now keeps 8 MB aside for it.
+
+### Technical Notes
+
+- New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
+
 ## [2.181.1] - 2026-12-23
 
 **Release type:** Patch/Fix Update
@@ -72,6 +89,7 @@
 ### Technical Notes
 
 - `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+6).
+
 ## [2.181.0] - 2026-12-23
 
 **Release type:** Minor Feature Update

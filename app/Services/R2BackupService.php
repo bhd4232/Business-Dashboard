@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\MemoryLimit;
 use Aws\Exception\AwsException;
 use Aws\Exception\MultipartUploadException;
 use Aws\S3\MultipartUploader;
@@ -318,6 +319,9 @@ class R2BackupService implements BackupDestination
 
     protected function client(): S3ClientInterface
     {
+        // Loading the AWS SDK does not fit in the server's 128 MB (web requests too).
+        MemoryLimit::atLeast();
+
         $fingerprint = hash('sha256', implode('|', [
             $this->settings->r2Endpoint(),
             $this->settings->r2AccessKeyId(),

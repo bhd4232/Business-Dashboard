@@ -541,6 +541,7 @@ class ViewOrder extends ViewRecord
             TextInput::make('item_description')->label(__('Item description'))
                 ->maxLength(255),
             TextInput::make('total_lot')->label(__('Total lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
                 ->numeric()
                 ->minValue(1),
             Select::make('delivery_type')->label(__('Delivery type'))
