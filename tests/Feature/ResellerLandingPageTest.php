@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\ResellerSettings;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Models\Company;
+use App\Models\ResellerLevel;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
@@ -208,6 +209,7 @@ class ResellerLandingPageTest extends TestCase
                 'A customer confirmed an order. What do I send you?',
                 'How is the parcel sent, and who collects the money?',
                 'What is deducted from the money collected, and how much is my profit?',
+                'What happens if a parcel is returned?',
                 'When and how do I get my profit? How do payment and profit settlement work?',
             ])
             // The answers state what the system does: the profit rule, cash on delivery, the withdrawal route.
@@ -217,7 +219,7 @@ class ResellerLandingPageTest extends TestCase
             ->assertSee('Landing Co sends the parcel to your customer by courier (Steadfast, Pathao, RedX) on cash on delivery, so your customer pays when it arrives and you pay nothing in advance')
             ->assertSee('Open Withdrawals in the portal and request any amount up to your available balance, to bKash, Nagad, Rocket or a bank account.');
 
-        $this->assertSame(6, substr_count($page->getContent(), 'data-reseller-faq'));
+        $this->assertSame(7, substr_count($page->getContent(), 'data-reseller-faq'));
     }
 
     public function test_figures_in_the_answers_follow_the_settings(): void
@@ -445,6 +447,57 @@ class ResellerLandingPageTest extends TestCase
             ->assertOk()
             ->assertSee('data-zero-condition', false)
             ->assertSee('no return charge is taken');
+    }
+
+    public function test_the_page_says_the_reseller_bears_the_return_cost_as_the_system_charges_it(): void
+    {
+        $this->blade->forceFill(['reseller_return_charge' => 80])->save();
+
+        $page = $this->get($this->portal.'/')->assertOk();
+        $page->assertSee('data-return-cost', false)
+            ->assertSee('If a parcel comes back, you bear the return cost')
+            ->assertSee('a return charge is taken from your deposit, once for that order')
+            ->assertSee('it goes below zero and your next credits make it up first')
+            ->assertSee('has no return charge')
+            // The calculator counts the returns; the charge is left for the visitor while figures are off.
+            ->assertSee('data-calc-returns', false)
+            ->assertSee('data-calc-charge', false)
+            ->assertDontSee('value="80"', false)
+            ->assertDontSee('zero-condition order the delivery charge')
+            ->assertDontSee('levels pay a lower return charge');
+
+        $this->blade->forceFill(['reseller_guide_show_figures' => true])->save();
+        $this->get($this->portal.'/')->assertOk()->assertSee('value="80"', false);
+
+        // A level that pays less is told; one that pays the same or more is not.
+        $level = ResellerLevel::query()->create(['company_id' => $this->company->getKey(), 'name' => 'Gold', 'return_charge' => 80]);
+        $this->get($this->portal.'/')->assertOk()->assertDontSee('levels pay a lower return charge');
+        $level->update(['return_charge' => 40]);
+        $this->get($this->portal.'/')->assertOk()->assertSee('levels pay a lower return charge');
+    }
+
+    public function test_without_a_return_charge_nothing_about_one_is_claimed(): void
+    {
+        $this->blade->forceFill(['reseller_return_charge' => 0])->save();
+
+        // Nothing comes back to cost anything: no block, and the calculator has no return fields.
+        $this->get($this->portal.'/')
+            ->assertOk()
+            ->assertDontSee('data-return-cost', false)
+            ->assertDontSee('data-calc-returns', false)
+            ->assertDontSee('a return charge is taken');
+
+        // With zero condition on offer there is still a cost to tell: the delivery charge.
+        StorefrontPaymentMethod::query()->create([
+            'company_id' => $this->company->getKey(), 'type' => StorefrontPaymentMethod::TYPE_MANUAL,
+            'name' => 'bKash', 'account_number' => '01800000000', 'instructions' => 'Send money', 'is_active' => true,
+        ]);
+
+        $this->get($this->portal.'/')
+            ->assertOk()
+            ->assertSee('data-return-cost', false)
+            ->assertSee('the delivery charge you paid is not given back')
+            ->assertDontSee('a return charge is taken');
     }
 
     public function test_the_standard_banner_ships_with_the_erp(): void

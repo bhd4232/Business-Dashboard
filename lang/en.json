@@ -11023,7 +11023,6 @@
     "Type your own figures. Your cost is shown on each product in the portal.": "Type your own figures. Your cost is shown on each product in the portal.",
     "Your cost per piece": "Your cost per piece",
     "Your price per piece": "Your price per piece",
-    "Pieces you sell in a month": "Pieces you sell in a month",
     "Your price cannot be lower than your cost.": "Your price cannot be lower than your cost.",
     "Profit per piece": "Profit per piece",
     "Profit in a month": "Profit in a month",
@@ -11039,5 +11038,17 @@
     "Price: :price": "Price: :price",
     "Order here: :link": "Order here: :link",
     "Popular in the store": "Popular in the store",
-    "What sold best across the store in the last 30 days. Only products you can sell are listed.": "What sold best across the store in the last 30 days. Only products you can sell are listed."
+    "What sold best across the store in the last 30 days. Only products you can sell are listed.": "What sold best across the store in the last 30 days. Only products you can sell are listed.",
+    "If a parcel comes back, you bear the return cost": "If a parcel comes back, you bear the return cost",
+    "A returned order earns no profit, and profit already added for it is taken back.": "A returned order earns no profit, and profit already added for it is taken back.",
+    "If your deposit does not hold enough, it goes below zero and your next credits make it up first.": "If your deposit does not hold enough, it goes below zero and your next credits make it up first.",
+    "Some reseller levels pay a lower return charge.": "Some reseller levels pay a lower return charge.",
+    "On a zero-condition order the delivery charge you paid is not given back; the rest goes to your deposit and no separate return charge is taken.": "On a zero-condition order the delivery charge you paid is not given back; the rest goes to your deposit and no separate return charge is taken.",
+    "An order cancelled before it is delivered has no return charge.": "An order cancelled before it is delivered has no return charge.",
+    "What happens if a parcel is returned?": "What happens if a parcel is returned?",
+    "Returned orders in a month": "Returned orders in a month",
+    "Delivered pieces in a month": "Delivered pieces in a month",
+    "Return cost in a month": "Return cost in a month",
+    "Profit in a month after returns": "Profit in a month after returns",
+    "This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer's bill. A cancelled order earns no profit; a returned one earns none and costs you the return charge.": "This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer's bill. A cancelled order earns no profit; a returned one earns none and costs you the return charge."
 }

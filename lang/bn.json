@@ -11023,7 +11023,6 @@
     "Type your own figures. Your cost is shown on each product in the portal.": "নিজের সংখ্যাগুলো বসান। আপনার খরচ পোর্টালে প্রতিটি পণ্যে দেখানো থাকে।",
     "Your cost per piece": "প্রতি পিসে আপনার খরচ",
     "Your price per piece": "প্রতি পিসে আপনার বিক্রির দাম",
-    "Pieces you sell in a month": "মাসে যত পিস বিক্রি করবেন",
     "Your price cannot be lower than your cost.": "আপনার বিক্রির দাম খরচের চেয়ে কম হতে পারবে না।",
     "Profit per piece": "প্রতি পিসে লাভ",
     "Profit in a month": "মাসে লাভ",
@@ -11039,5 +11038,17 @@
     "Price: :price": "দাম: :price",
     "Order here: :link": "অর্ডার করুন: :link",
     "Popular in the store": "স্টোরে বেশি চলছে",
-    "What sold best across the store in the last 30 days. Only products you can sell are listed.": "গত ৩০ দিনে পুরো স্টোরে যেগুলো সবচেয়ে বেশি বিক্রি হয়েছে। শুধু যে পণ্যগুলো আপনি বিক্রি করতে পারেন সেগুলোই দেখানো হয়।"
+    "What sold best across the store in the last 30 days. Only products you can sell are listed.": "গত ৩০ দিনে পুরো স্টোরে যেগুলো সবচেয়ে বেশি বিক্রি হয়েছে। শুধু যে পণ্যগুলো আপনি বিক্রি করতে পারেন সেগুলোই দেখানো হয়।",
+    "If a parcel comes back, you bear the return cost": "পার্সেল ফেরত এলে রিটার্ন খরচ আপনার",
+    "A returned order earns no profit, and profit already added for it is taken back.": "ফেরত আসা অর্ডারে কোনো লাভ হয় না, আর আগে লাভ যোগ হয়ে থাকলে তা কেটে নেওয়া হয়।",
+    "If your deposit does not hold enough, it goes below zero and your next credits make it up first.": "ডিপোজিটে যথেষ্ট টাকা না থাকলে তা মাইনাসে যায়, পরে জমা হওয়া টাকা থেকে আগে সেটা পূরণ হয়।",
+    "Some reseller levels pay a lower return charge.": "কিছু রিসেলার লেভেলে রিটার্ন চার্জ কম।",
+    "On a zero-condition order the delivery charge you paid is not given back; the rest goes to your deposit and no separate return charge is taken.": "জিরো কন্ডিশন অর্ডারে আপনার দেওয়া ডেলিভারি চার্জ ফেরত দেওয়া হয় না; বাকি টাকা আপনার ডিপোজিটে যায়, আলাদা রিটার্ন চার্জ কাটা হয় না।",
+    "An order cancelled before it is delivered has no return charge.": "ডেলিভারির আগে বাতিল হওয়া অর্ডারে কোনো রিটার্ন চার্জ নেই।",
+    "What happens if a parcel is returned?": "পার্সেল ফেরত এলে কী হয়?",
+    "Returned orders in a month": "মাসে ফেরত আসা অর্ডার",
+    "Delivered pieces in a month": "মাসে ডেলিভারি হওয়া পিস",
+    "Return cost in a month": "মাসে রিটার্ন খরচ",
+    "Profit in a month after returns": "রিটার্ন খরচ বাদে মাসের লাভ",
+    "This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer's bill. A cancelled order earns no profit; a returned one earns none and costs you the return charge.": "এই হিসাব ক্যাশ অন ডেলিভারিতে স্টোরের ডেলিভারি করা অর্ডারের জন্য। ডেলিভারি চার্জ ও ভ্যাট আপনার কাস্টমারের বিলে যোগ হয়। বাতিল অর্ডারে কোনো লাভ হয় না; ফেরত আসা অর্ডারে লাভ হয় না, উল্টো রিটার্ন চার্জ দিতে হয়।"
 }

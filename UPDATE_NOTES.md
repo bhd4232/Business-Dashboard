@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-23 — Landing page: the return cost is the reseller's
+
+Owner request (Bangla): when a parcel comes back the reseller bears the return cost, as the system already does; show it properly on the landing page.
+
+What changed: a dedicated block and question on the landing page, matching `ResellerOwnCourierService::chargeReturn()` / `creditReturn()` and `Customer::resellerReturnCharge()`; the calculator takes returned orders and the charge (pre-filled only while "Show money figures on the guide" is on). With the charge set to 0 nothing about a charge is claimed.
+
+For the owner to check: the amount appears only with "Show money figures on the guide" switched on (Resellers → Reseller Settings). On a returned **own-courier** order the system takes the return charge and gives back nothing of what was paid in advance; the landing page does not state this either way, pending the owner's confirmation that it is intended.
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|SupportChat'` (172 passed); `npm run build`; block and calculator checked in Chromium at 1366 and 360.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Reseller step 2: landing calculator, Zero condition, captions, sorting, popular products
 
 Owner request (Bangla, 2026-12-23): "start step 2".

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\ResellerLevel;
 use App\Models\StorefrontSetting;
 use App\Services\CompanySettingsService;
 use App\Services\ResellerOwnCourierService;
@@ -59,6 +60,7 @@ class ResellerGuideController extends Controller
             'packagingCharge' => (float) ($setting?->reseller_packaging_cost_per_unit ?? 0),
             // The same amount ResellerOwnCourierService::chargeReturn() takes from the deposit of a returned order.
             'returnCharge' => (float) ($setting?->reseller_return_charge ?? 0),
+            'levelsLowerReturnCharge' => $this->levelsLowerReturnCharge($company, (float) ($setting?->reseller_return_charge ?? 0)),
             'ownCourierAvailable' => $paymentMethods->isNotEmpty(),
             'paymentMethodNames' => $paymentMethods->pluck('name')->filter()->unique()->values(),
             'subdomainsEnabled' => (bool) $company->reseller_subdomains_enabled && filled($company->domain),
@@ -69,6 +71,16 @@ class ResellerGuideController extends Controller
             'loginUrl' => $panel->getLoginUrl(),
             'footer' => $this->footer($request, $company, $site),
         ]);
+    }
+
+    /** Whether a reseller level pays less than the company's return charge (Customer::resellerReturnCharge()). */
+    protected function levelsLowerReturnCharge(Company $company, float $charge): bool
+    {
+        return ModuleGuard::run('reseller-landing.levels', fn (): bool => ResellerLevel::query()
+            ->where('company_id', $company->getKey())
+            ->whereNotNull('return_charge')
+            ->where('return_charge', '<', $charge)
+            ->exists(), false);
     }
 
     /** The company's Next.js site row, null when it has none (or the lookup failed: the page still opens). */

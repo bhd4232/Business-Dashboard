@@ -8,6 +8,16 @@
         ['title' => __('Set up your store'), 'body' => __('Pick the products for your store, set your own prices and share your store link.'), 'color' => 'nb-mint'],
         ['title' => __('Earn on every sale'), 'body' => __('You earn the difference between your price and your cost on every delivered order.'), 'color' => 'nb-sky'],
     ];
+    // What a returned parcel costs the reseller: exactly what chargeReturn() and creditReturn() do.
+    $returnPoints = ($returnCharge > 0 || $ownCourierAvailable) ? array_values(array_filter([
+        $returnCharge > 0 ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
+        $returnCharge > 0 && $showFigures ? __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) : null,
+        __('A returned order earns no profit, and profit already added for it is taken back.'),
+        $returnCharge > 0 ? __('If your deposit does not hold enough, it goes below zero and your next credits make it up first.') : null,
+        $returnCharge > 0 && $levelsLowerReturnCharge ? __('Some reseller levels pay a lower return charge.') : null,
+        $ownCourierAvailable ? __('On a zero-condition order the delivery charge you paid is not given back; the rest goes to your deposit and no separate return charge is taken.') : null,
+        $returnCharge > 0 ? __('An order cancelled before it is delivered has no return charge.') : null,
+    ])) : [];
     $faq = [
         ['q' => __('Can I just market and sell while you pack and deliver?'), 'color' => 'nb-yellow', 'a' => [
             __('Yes. That is how the program works: you choose the products, set your own prices and bring the orders. The store keeps the stock and packs the parcel; unless you choose your own courier, the store delivers it too.'),
@@ -24,9 +34,8 @@
         ['q' => __('What is deducted from the money collected, and how much is my profit?'), 'color' => 'nb-orange', 'a' => array_values(array_filter([
             __('Your profit is your selling price minus your cost, for every piece. Your cost is the price shown on each product in the portal; that is what the store keeps for the product. The delivery charge and VAT are added to your customer\'s bill on top, so they are not taken out of your profit, and there is no separate packaging charge on orders the store delivers.'),
             __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.'),
-            $returnCharge > 0 ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
-            $returnCharge > 0 && $showFigures ? __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) : null,
         ]))],
+        ...($returnPoints !== [] ? [['q' => __('What happens if a parcel is returned?'), 'color' => 'nb-pink', 'a' => $returnPoints]] : []),
         ['q' => __('When and how do I get my profit? How do payment and profit settlement work?'), 'color' => 'nb-yellow', 'a' => array_values(array_filter([
             __('Your profit waits while the order is on its way and becomes payable once the order is delivered. Open :withdrawals in the portal and request any amount up to your available balance, to bKash, Nagad, Rocket or a bank account. The store reviews the request and pays it, and you see its status in the portal. The :earnings page lists every order with its sale amount, your cost, your profit and its status.', ['withdrawals' => __('Withdrawals'), 'earnings' => __('Earnings')]),
             $showFigures && $minWithdrawal > 0 ? __('The smallest withdrawal is :amount.', ['amount' => $money($minWithdrawal)]) : null,
@@ -185,12 +194,6 @@
                         <ul class="mt-4 space-y-4 text-base leading-7">
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Your profit waits while the order is on its way and becomes yours to withdraw once the order is delivered.') }}</li>
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.') }}</li>
-                            @if ($returnCharge > 0)
-                                <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') }}</li>
-                                @if ($showFigures)
-                                    <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) }}</li>
-                                @endif
-                            @endif
                         </ul>
                     </article>
                     <article class="nb-box nb-lift p-6">
@@ -205,7 +208,18 @@
                     </article>
                 </div>
 
-                {{-- The visitor's own figures: nothing about the store's prices or charges is assumed. --}}
+                @if ($returnPoints !== [])
+                    <div id="returns" class="nb-box nb-orange mt-10 scroll-mt-24 p-6 sm:p-8" style="color: #111111" data-return-cost>
+                        <h3 class="text-xl font-bold">{{ __('If a parcel comes back, you bear the return cost') }}</h3>
+                        <ul class="mt-4 grid grid-cols-1 gap-4 text-base leading-7 lg:grid-cols-2">
+                            @foreach ($returnPoints as $point)
+                                <li class="flex gap-3"><span class="nb-yellow nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md">{!! $check !!}</span>{{ $point }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                {{-- The visitor's own figures: no price is assumed, and the return charge is filled in only when the guide shows figures. --}}
                 <div class="nb-box mt-10 p-6 sm:p-8" data-profit-calculator data-currency="{{ MoneyFormatter::symbol($currency) }}">
                     <h3 class="text-xl font-bold">{{ __('Profit calculator') }}</h3>
                     <p class="mt-2 text-base leading-7">{{ __('Type your own figures. Your cost is shown on each product in the portal.') }}</p>
@@ -216,22 +230,38 @@
                         <label class="block text-sm font-bold">{{ __('Your price per piece') }}
                             <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-price>
                         </label>
-                        <label class="block text-sm font-bold">{{ __('Pieces you sell in a month') }}
+                        <label class="block text-sm font-bold">{{ __('Delivered pieces in a month') }}
                             <input type="number" min="0" step="1" inputmode="numeric" class="nb-input mt-2" data-calc-pieces>
                         </label>
+                        @if ($returnCharge > 0)
+                            <label class="block text-sm font-bold">{{ __('Returned orders in a month') }}
+                                <input type="number" min="0" step="1" inputmode="numeric" class="nb-input mt-2" data-calc-returns>
+                            </label>
+                            <label class="block text-sm font-bold">{{ __('Return charge per order') }}
+                                <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-charge @if ($showFigures) value="{{ $returnCharge }}" @endif>
+                            </label>
+                        @endif
                     </div>
                     <p class="nb-border nb-pink mt-4 rounded-xl p-3 text-sm font-bold" role="status" data-calc-below hidden>{{ __('Your price cannot be lower than your cost.') }}</p>
-                    <dl class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-live="polite">
+                    <dl class="mt-5 grid grid-cols-1 gap-4 {{ $returnCharge > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }}" aria-live="polite">
                         <div class="nb-border nb-yellow rounded-xl p-4" style="color: #111111">
                             <dt class="text-sm font-bold">{{ __('Profit per piece') }}</dt>
                             <dd class="nb-display mt-1 text-2xl" data-calc-each>—</dd>
                         </div>
+                        @if ($returnCharge > 0)
+                            <div class="nb-border nb-pink rounded-xl p-4" style="color: #111111">
+                                <dt class="text-sm font-bold">{{ __('Return cost in a month') }}</dt>
+                                <dd class="nb-display mt-1 text-2xl" data-calc-loss>—</dd>
+                            </div>
+                        @endif
                         <div class="nb-border nb-mint rounded-xl p-4" style="color: #111111">
-                            <dt class="text-sm font-bold">{{ __('Profit in a month') }}</dt>
+                            <dt class="text-sm font-bold">{{ $returnCharge > 0 ? __('Profit in a month after returns') : __('Profit in a month') }}</dt>
                             <dd class="nb-display mt-1 text-2xl" data-calc-month>—</dd>
                         </div>
                     </dl>
-                    <p class="mt-4 text-sm leading-6">{{ __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill, and cancelled or returned orders earn no profit.') }}</p>
+                    <p class="mt-4 text-sm leading-6">{{ $returnCharge > 0
+                        ? __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill. A cancelled order earns no profit; a returned one earns none and costs you the return charge.')
+                        : __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill, and cancelled or returned orders earn no profit.') }}</p>
                 </div>
             </div>
         </section>
@@ -399,19 +429,25 @@
             if (! box) { return; }
 
             var part = function (name) { return box.querySelector('[data-calc-' + name + ']'); };
-            var money = function (amount) { return box.dataset.currency + ' ' + amount.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+            var money = function (amount) { return (amount < 0 ? '−' : '') + box.dataset.currency + ' ' + Math.abs(amount).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+            var number = function (name) { var field = part(name); return field ? parseFloat(field.value) : NaN; };
 
             var update = function () {
-                var cost = parseFloat(part('cost').value);
-                var price = parseFloat(part('price').value);
-                var pieces = parseInt(part('pieces').value, 10);
+                var cost = number('cost');
+                var price = number('price');
+                var pieces = Math.floor(number('pieces'));
+                var returns = Math.floor(number('returns'));
+                var charge = number('charge');
                 var ready = cost >= 0 && price >= 0;
                 var below = ready && price < cost;
                 var each = ready && ! below ? price - cost : null;
+                // Unknown while returns are typed without a charge; nothing when no return is typed.
+                var loss = returns > 0 ? (charge >= 0 ? returns * charge : null) : 0;
 
                 part('below').hidden = ! below;
                 part('each').textContent = each === null ? '—' : money(each);
-                part('month').textContent = each === null || ! (pieces > 0) ? '—' : money(each * pieces);
+                if (part('loss')) { part('loss').textContent = returns > 0 && loss !== null ? money(loss) : '—'; }
+                part('month').textContent = each === null || loss === null || ! (pieces > 0) ? '—' : money(each * pieces - loss);
             };
 
             box.addEventListener('input', update);

@@ -2,6 +2,7 @@
 
 ### Added
 
+- **The reseller landing page says clearly that the reseller bears the return cost (owner request 2026-12-23).** A block "If a parcel comes back, you bear the return cost" and its own question: the return charge per returned order (amount only while figures are shown), no profit on that order, the deposit can go below zero, a lower charge for some levels only when one exists, the delivery charge lost on a zero-condition order, and no charge on a cancelled order. The profit calculator now counts returned orders and their charge, and can show a loss.
 - **Profit calculator on the reseller landing page.** The visitor types the product cost, their own selling price and pieces per month and sees profit per piece and per month, or a warning when the price is below the cost. No figure is filled in or assumed.
 - **"Zero condition" is explained on the reseller landing page**, only where a reseller can pay in advance (own courier): pay the store's price, delivery charge and VAT first, the parcel goes with nothing to collect, and a return is credited to the deposit less the delivery charge.
 - **"Copy caption" on the portal Products page.** On a product that is in the reseller's store, one tap copies its name, short description, their own price and the store link. It never holds the store's cost or the suggested price, and warns first when the store setup is unfinished.
