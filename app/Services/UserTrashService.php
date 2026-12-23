@@ -37,6 +37,8 @@ class UserTrashService
         'chase_marks' => ['contacted_by'],
         'chat_order_links' => ['created_by'],
         'company_api_keys' => ['created_by'],
+        // Who accepted the ban risk when turning on replies for a QR-linked number.
+        'conversation_channels' => ['web_send_accepted_by'],
         'conversation_messages' => ['sent_by'],
         'conversation_mode_events' => ['user_id'],
         'conversations' => ['mode_changed_by', 'assigned_to'],
