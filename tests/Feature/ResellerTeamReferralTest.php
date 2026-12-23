@@ -76,21 +76,18 @@ class ResellerTeamReferralTest extends TestCase
         $this->assertSame(0, ResellerReferralVisit::query()->withoutGlobalScopes()->count());
     }
 
-    public function test_an_applicant_who_says_yes_joins_the_leaders_team_and_stays_there(): void
+    public function test_whoever_applies_by_a_leaders_link_joins_that_team_without_being_asked_and_stays_there(): void
     {
         $page = $this->form('lima-shop')
             ->assertFormSet(['referral_code' => 'lima-shop'])
-            ->assertSee(__('Did :store bring you here?', ['store' => 'Leader Lima Shop']))
-            ->assertSee(__('No, I apply on my own'));
+            ->assertSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']))
+            ->assertFormFieldDoesNotExist('joins_team');
         // The notice says the price may be higher, never by how much.
         $this->assertStringContainsString('may be higher than the company', $page->html());
         $this->assertStringNotContainsString('10%', $page->html());
+        $this->assertStringNotContainsString('type="radio"', $page->html());
 
-        // The question has to be answered.
-        $this->submit($page, '01911112222')->assertHasFormErrors(['joins_team']);
-        $this->assertFalse(Customer::query()->where('phone', '01911112222')->exists());
-
-        $this->submit($page, '01911112222', ['joins_team' => 'yes'])->assertHasNoFormErrors();
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
         $member = Customer::query()->where('phone', '01911112222')->sole();
         $this->assertSame($this->leader->getKey(), (int) $member->referred_by_customer_id);
         $this->assertSame('link', $member->referral_source);
@@ -102,9 +99,22 @@ class ResellerTeamReferralTest extends TestCase
         $member->forceFill(['referred_by_customer_id' => $second->getKey()])->save();
     }
 
-    public function test_no_means_no_leader(): void
+    public function test_emptying_the_code_after_a_link_does_not_leave_the_team(): void
     {
-        $this->submit($this->form('lima-shop'), '01911112222', ['joins_team' => 'no'])->assertHasNoFormErrors();
+        $page = $this->form('lima-shop')->fillForm(['referral_code' => ''])
+            ->assertFormSet(['referral_code' => 'lima-shop'])
+            ->assertSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']));
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
+
+        $member = Customer::query()->where('phone', '01911112222')->sole();
+        $this->assertSame($this->leader->getKey(), (int) $member->referred_by_customer_id);
+        $this->assertSame('link', $member->referral_source);
+    }
+
+    public function test_without_a_link_or_a_code_there_is_no_leader_and_no_team_notice(): void
+    {
+        $page = $this->form()->assertDontSee('may be higher than the company');
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $applicant = Customer::query()->where('phone', '01911112222')->sole();
         $this->assertNull($applicant->referred_by_customer_id);
@@ -115,12 +125,11 @@ class ResellerTeamReferralTest extends TestCase
     {
         $second = $this->makeReseller('Second Sumi', '01711000009', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'sumi-shop']);
 
-        $page = $this->form('lima-shop')->fillForm(['joins_team' => 'yes'])
+        $page = $this->form('lima-shop')
             ->fillForm(['referral_code' => 'https://reseller.team.example.test/portal/join/sumi-shop'])
-            // Another code asks the question again, for the other leader.
-            ->assertFormSet(['joins_team' => null])
-            ->assertSee(__('Did :store bring you here?', ['store' => 'Second Sumi Shop']));
-        $this->submit($page, '01911112222', ['joins_team' => 'yes'])->assertHasNoFormErrors();
+            ->assertSee(__('You are joining the team of :store', ['store' => 'Second Sumi Shop']))
+            ->assertDontSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']));
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $member = Customer::query()->where('phone', '01911112222')->sole();
         $this->assertSame($second->getKey(), (int) $member->referred_by_customer_id);
@@ -150,7 +159,7 @@ class ResellerTeamReferralTest extends TestCase
     {
         $this->settings(['reseller_team_enabled' => false]);
 
-        $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertFormFieldHidden('joins_team');
+        $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertDontSee('may be higher than the company');
     }
 
     public function test_only_a_new_applicant_can_be_put_in_a_team(): void

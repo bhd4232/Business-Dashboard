@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * Bringing resellers in by a leader's link or code (21_RESELLER_TEAM_REFERRAL_PLAN.md §4). A link only remembers the
- * code in a cookie; who the leader is is decided once, when the application is sent, and only when the applicant says
- * so on the form. Only a code of an approved, unblocked leader of the same company counts.
+ * code in a cookie; who the leader is is decided once, when the application is sent, without asking the applicant
+ * (owner decision 2026-12-23). Only a code of an approved, unblocked leader of the same company counts.
  */
 class ResellerReferralService
 {

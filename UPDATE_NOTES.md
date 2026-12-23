@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-23 — A leader's link or code joins the team without a question
+
+Reason: the owner does not want two choices ("join this team" / "apply on my own") on the reseller application form. Who opens a leader's link, or types a leader's code, belongs to that leader.
+
+- The question is gone. The form shows one line, "You are joining the team of <store>", with the notice that the team's price may be higher and the leader cannot be changed later; no percentage.
+- Emptying the code box after a link puts the link's code back. Another leader's code may still replace it, and the last link opened counts (30 days, a setting).
+- Without a link or a code nothing about a team is shown and the applicant has no leader.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `app/Services/ResellerReferralService.php`, `tests/Feature/ResellerTeamReferralTest.php`.
+
+Verification: the full suite: 6340 passed, 2 skipped, 0 failed. The form was looked at in Bangla and English at 360 and 900 px, with and without a link.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Reseller work checked together with v2.181.2 from `main`
 
 `origin/main` (nine commits: Steadfast carton count, courier rates per parcel, backup memory limit) was merged into the branch. Only `CHANGELOG.md` and `UPDATE_NOTES.md` conflicted; both sides' notes are kept.
@@ -39,7 +52,7 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; n
 Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; while it is off the application form, the portal and the prices are as before.
 
 - A leader's link is `https://reseller.<domain>/portal/join/<code>`. It stores the code in a cookie (30 days by default, the last link wins) and opens the application form. A wrong, blocked or other company's code opens the same form and says nothing.
-- The applicant answers "Did <store> bring you here?" and reads that the team's price may be higher; no percentage is shown. Only a new applicant can join a team, and the leader cannot be changed later.
+- The applicant reads whose team they join and that the team's price may be higher; no percentage is shown (the question asked here at first was removed the same day, see above). Only a new applicant can join a team, and the leader cannot be changed later.
 - Clicks are counted once per visitor and day. The visitor's address is kept only as a keyed hash; link previews and robots are not counted.
 - A member of a team who wants to lead cannot be approved until "What a leader pays on their own purchases" is filled in, because the owner has not confirmed that number yet (plan §14).
 - Staff who open the portal as a reseller cannot accept the leader rules for them.

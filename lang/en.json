@@ -11157,11 +11157,7 @@
     "Rules a leader accepts": "Rules a leader accepts",
     "Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.": "Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.",
     "Referral code (optional)": "Referral code (optional)",
-    "If a team leader sent you, their code or link goes here. Leave it empty to apply on your own.": "If a team leader sent you, their code or link goes here. Leave it empty to apply on your own.",
     "This referral code was not found. Correct it or leave the box empty.": "This referral code was not found. Correct it or leave the box empty.",
-    "Did :store bring you here?": "Did :store bring you here?",
-    "Yes, I join the team of :store": "Yes, I join the team of :store",
-    "No, I apply on my own": "No, I apply on my own",
     "In a team you buy products at the price set for that team, which may be higher than the company's direct price. Once you join, the team leader cannot be changed.": "In a team you buy products at the price set for that team, which may be higher than the company's direct price. Once you join, the team leader cannot be changed.",
     "Hello :name, you are now a team leader. Your referral link: :link": "Hello :name, you are now a team leader. Your referral link: :link",
     "Hello :name, your team leader application was not approved. Reason: :reason. You can apply again from :date.": "Hello :name, your team leader application was not approved. Reason: :reason. You can apply again from :date.",
@@ -11301,5 +11297,7 @@
     "Unblock team leader": "Unblock team leader",
     "What a team member pays": "What a team member pays",
     "Who brought this reseller in is written once, with their application, and cannot be changed.": "Who brought this reseller in is written once, with their application, and cannot be changed.",
-    "Worth a look": "Worth a look"
+    "Worth a look": "Worth a look",
+    "You are joining the team of :store": "You are joining the team of :store",
+    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "If a team leader gave you a code, write it here. A leader's link fills it in by itself."
 }

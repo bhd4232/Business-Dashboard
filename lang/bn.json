@@ -11157,11 +11157,7 @@
     "Rules a leader accepts": "লিডার যে নিয়ম মেনে নেন",
     "Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.": "আবেদনের আগে দেখানো হয়, আর যে লেখা ও সংস্করণ মেনে নেওয়া হয়েছে তা প্রতিটি আবেদনের সঙ্গে রাখা থাকে। খালি রাখলে ধূসর রঙে দেখানো তৈরি লেখাটাই ব্যবহার হয়।",
     "Referral code (optional)": "রেফারেল কোড (থাকলে দিন)",
-    "If a team leader sent you, their code or link goes here. Leave it empty to apply on your own.": "কোনো টিম লিডার আপনাকে পাঠালে তাঁর কোড বা লিংক এখানে দিন। নিজে থেকে আবেদন করলে খালি রাখুন।",
     "This referral code was not found. Correct it or leave the box empty.": "এই রেফারেল কোড পাওয়া যায়নি। ঠিক করে লিখুন, অথবা ঘরটা খালি রাখুন।",
-    "Did :store bring you here?": "আপনি কি :store-এর মাধ্যমে এসেছেন?",
-    "Yes, I join the team of :store": "হ্যাঁ, আমি :store-এর টিমে যোগ দিচ্ছি",
-    "No, I apply on my own": "না, আমি নিজে থেকে আবেদন করছি",
     "In a team you buy products at the price set for that team, which may be higher than the company's direct price. Once you join, the team leader cannot be changed.": "টিমে থাকলে আপনি সেই টিমের জন্য ঠিক করা দামে পণ্য কিনবেন, যা কোম্পানির সরাসরি দামের চেয়ে বেশি হতে পারে। একবার যোগ দিলে টিম লিডার আর বদলানো যায় না।",
     "Hello :name, you are now a team leader. Your referral link: :link": "হ্যালো :name, আপনি এখন টিম লিডার। আপনার রেফারেল লিংক: :link",
     "Hello :name, your team leader application was not approved. Reason: :reason. You can apply again from :date.": "হ্যালো :name, আপনার টিম লিডার হওয়ার আবেদন অনুমোদন হয়নি। কারণ: :reason। :date থেকে আবার আবেদন করতে পারবেন।",
@@ -11301,5 +11297,7 @@
     "Unblock team leader": "টিম লিডারের ব্লক তুলে নিন",
     "What a team member pays": "টিম মেম্বার যা দেয়",
     "Who brought this reseller in is written once, with their application, and cannot be changed.": "এই রিসেলারকে কে এনেছে তা আবেদনের সময় একবারই লেখা হয়, পরে বদলানো যায় না।",
-    "Worth a look": "একটু দেখে নিন"
+    "Worth a look": "একটু দেখে নিন",
+    "You are joining the team of :store": "আপনি :store-এর টিমে যোগ দিচ্ছেন",
+    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "কোনো টিম লিডার আপনাকে কোড দিলে এখানে লিখুন। লিডারের লিংক দিয়ে এলে এটা নিজে থেকেই বসে যায়।"
 }

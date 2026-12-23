@@ -16,10 +16,10 @@ use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -95,9 +95,9 @@ class Apply extends BaseRegister
     }
 
     /**
-     * A team leader's referral (21_RESELLER_TEAM_REFERRAL_PLAN.md §4): the code from the link, or typed; then the
-     * applicant says whether they join that team, after reading that its price may be above the company's. Only shown
-     * while the company uses the program.
+     * A team leader's referral (21_RESELLER_TEAM_REFERRAL_PLAN.md §4): whoever comes by a leader's link, or types a
+     * leader's code, joins that team. Nothing is asked (owner decision 2026-12-23); the form only says whose team it is
+     * and what that means for the price. Only shown while the company uses the program.
      *
      * @return list<Component>
      */
@@ -109,26 +109,21 @@ class Apply extends BaseRegister
         return [
             TextInput::make('referral_code')
                 ->label(__('Referral code (optional)'))
-                ->infoTip(__('If a team leader sent you, their code or link goes here. Leave it empty to apply on your own.'))
+                ->infoTip(__('If a team leader gave you a code, write it here. A leader\'s link fills it in by itself.'))
                 ->default(fn (): ?string => $this->rememberedCode())
                 ->maxLength(255)
                 ->live(onBlur: true)
-                ->afterStateUpdated(fn (Set $set) => $set('joins_team', null))
+                // Another leader's code may replace the one from the link; an emptied box goes back to the link's.
+                ->afterStateUpdated(fn (Set $set, ?string $state) => blank($state) ? $set('referral_code', $this->rememberedCode()) : null)
                 ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                     if (filled($value) && ! $this->referrer((string) $value)) {
                         $fail(__('This referral code was not found. Correct it or leave the box empty.'));
                     }
                 })
                 ->visible($programOn),
-            Radio::make('joins_team')
-                ->label(fn (Get $get): string => ($by = $leader($get)) ? __('Did :store bring you here?', ['store' => ResellerReferralService::storeName($by)]) : '')
-                ->options(fn (Get $get): array => ($by = $leader($get)) ? [
-                    'yes' => __('Yes, I join the team of :store', ['store' => ResellerReferralService::storeName($by)]),
-                    'no' => __('No, I apply on my own'),
-                ] : [])
-                // info-tip:keep (a notice the applicant must read before choosing: what joining a team means for their price)
-                ->helperText(__('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.'))
-                ->required()
+            Callout::make(fn (Get $get): string => ($by = $leader($get)) ? __('You are joining the team of :store', ['store' => ResellerReferralService::storeName($by)]) : '')
+                ->description(__('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.'))
+                ->info()
                 ->visible(fn (Get $get): bool => $leader($get) !== null),
         ];
     }
@@ -314,16 +309,16 @@ class Apply extends BaseRegister
         return $customer;
     }
 
-    /** "Yes, I join the team": the leader is written with this application, once and for all. */
+    /** The leader behind the typed code, else behind the link opened, is written with this application, once and for all. */
     protected function joinTeam(Customer $customer, array $data): void
     {
         $referrals = app(ResellerReferralService::class);
-        $leader = ($data['joins_team'] ?? null) === 'yes' ? $referrals->leaderFor($this->company()[0], $data['referral_code'] ?? null) : null;
+        $byLinkCode = $referrals->remembered(request());
+        $code = filled($data['referral_code'] ?? null) ? ResellerReferralService::normalizeCode($data['referral_code']) : $byLinkCode;
 
-        if ($leader) {
+        if ($leader = $referrals->leaderFor($this->company()[0], $code)) {
             $customer->company_id ??= $leader->company_id;
-            $byLink = $referrals->remembered(request()) === ResellerReferralService::normalizeCode($data['referral_code']);
-            $referrals->attach($customer, $leader, $byLink ? ResellerReferralService::SOURCE_LINK : ResellerReferralService::SOURCE_CODE, request());
+            $referrals->attach($customer, $leader, $code === $byLinkCode ? ResellerReferralService::SOURCE_LINK : ResellerReferralService::SOURCE_CODE, request());
         }
 
         $referrals->forget();
