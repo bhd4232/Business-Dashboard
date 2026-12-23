@@ -14,9 +14,9 @@ Not handled: photos and files inside synced history are not downloaded; Meta's d
 
 Needs Bangla review: the 6 new keys (one of them replaces the earlier "Meta did not send…" key).
 
-Verification: full `php artisan test` (plain, no `--env`): 6232 passed, 2 skipped. In a browser, on a throwaway database with a stubbed Meta SDK (nothing sent to Meta), the finish message reaches the server with an empty phone number ID in either order, also after in-app navigation. No frontend assets changed. Not verified: a real Meta popup, number and Graph API, which need the owner's Meta app and phone.
+Verification: full `php artisan test` (plain, no `--env`): 6232 passed, 2 skipped. In a browser, on a throwaway database with a stubbed Meta SDK (nothing sent to Meta), the finish message reaches the server with an empty phone number ID in either order, also after in-app navigation. No frontend assets changed. Not verified: a real Meta popup, number and Graph API, which need the owner's Meta app and phone. After merging `origin/main` (v2.181.3): full `php artisan test` 6240 passed, 2 skipped; `npm run build` passes.
 
-Commit status: committed and pushed to `claude/inspiring-volta-pi4kz4`; not merged or pushed to `main`.
+Commit status: committed on `claude/inspiring-volta-pi4kz4`, `origin/main` (v2.181.3) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
 
 ## 2026-12-23 — Steadfast lot count
 
