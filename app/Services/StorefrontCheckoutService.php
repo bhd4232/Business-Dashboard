@@ -306,6 +306,7 @@ class StorefrontCheckoutService
                     'unit_price' => (float) $item['unit_price'],
                     'unit_cost' => (float) (($item['variant'] ?? null)?->cost_price ?? $item['product']->cost_price ?? 0),
                     'reseller_base_price' => $item['reseller_base_price'] ?? null,
+                    'reseller_team_share' => $item['reseller_team_share'] ?? null,
                 ])->values()->all(),
             ],
         ]);
@@ -424,6 +425,7 @@ class StorefrontCheckoutService
                     'unit_price' => $item['unit_price'],
                     'unit_cost' => ($variant?->cost_price ?? $item['product']->cost_price) ?? 0,
                     'reseller_base_price' => $item['reseller_base_price'] ?? null,
+                    'reseller_team_share' => $item['reseller_team_share'] ?? null,
                 ]);
             }
 

@@ -95,6 +95,7 @@ class UserTrashService
         'reseller_balance_vouchers' => ['created_by'],
         'reseller_deposit_entries' => ['created_by'],
         'reseller_payout_requests' => ['processed_by'],
+        'reseller_team_applications' => ['decided_by'],
         'staff_sheets' => ['owner_id', 'created_by', 'updated_by'],
         'stock_movements' => ['created_by'],
         'support_messages' => ['user_id'],

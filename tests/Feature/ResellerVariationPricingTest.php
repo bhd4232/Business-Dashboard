@@ -18,6 +18,7 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -109,15 +110,15 @@ class ResellerVariationPricingTest extends TestCase
 
     public function test_a_variation_without_a_price_has_no_reseller_cost(): void
     {
-        $this->assertNull((new ProductVariant(['sale_price' => 0]))->resellerCost(20));
-        $this->assertSame(120.0, (new ProductVariant(['sale_price' => 100]))->resellerCost(20));
-        $this->assertSame(100.0, (new ProductVariant(['sale_price' => 100]))->resellerCost(-5)); // a negative cost is ignored
+        $this->assertNull((new ProductVariant(['sale_price' => 0]))->resellerCost(new ResellerBuyingRate(20)));
+        $this->assertSame(120.0, (new ProductVariant(['sale_price' => 100]))->resellerCost(new ResellerBuyingRate(20)));
+        $this->assertSame(100.0, (new ProductVariant(['sale_price' => 100]))->resellerCost(new ResellerBuyingRate(-5))); // a negative cost is ignored
     }
 
     public function test_an_explicit_reseller_wholesale_rate_is_used_for_a_variation(): void
     {
-        $this->assertSame(320.0, (new ProductVariant(['sale_price' => 0, 'reseller_wholesale_rate' => 300]))->resellerCost(20));
-        $this->assertSame(300.0, (new ProductVariant(['sale_price' => 999, 'reseller_wholesale_rate' => 300]))->resellerCost(0));
+        $this->assertSame(320.0, (new ProductVariant(['sale_price' => 0, 'reseller_wholesale_rate' => 300]))->resellerCost(new ResellerBuyingRate(20)));
+        $this->assertSame(300.0, (new ProductVariant(['sale_price' => 999, 'reseller_wholesale_rate' => 300]))->resellerCost(new ResellerBuyingRate(0)));
     }
 
     public function test_a_price_below_what_the_reseller_pays_is_raised_to_it(): void
@@ -139,7 +140,7 @@ class ResellerVariationPricingTest extends TestCase
         $pricing->activate($this->company, $this->reseller);
 
         // A cost, but nothing to charge the customer: it cannot be sold.
-        $this->assertSame(520.0, $pricing->variantBasePriceFor($small) ?? $small->resellerCost(20.0));
+        $this->assertSame(520.0, $pricing->variantBasePriceFor($small) ?? $small->resellerCost(new ResellerBuyingRate(20.0)));
         $this->assertNull($small->resellerSuggestedPrice());
         $this->assertNull($pricing->variantPriceFor($small));
         $this->assertTrue($pricing->variantBlocked($small));
@@ -315,7 +316,7 @@ class ResellerVariationPricingTest extends TestCase
 
         $medium = $this->medium->fresh();
         $this->assertSame('650.00', $medium->reseller_wholesale_rate);
-        $this->assertSame(670.0, $medium->resellerCost(20.0)); // explicit rate + the company's 20 per unit
+        $this->assertSame(670.0, $medium->resellerCost(new ResellerBuyingRate(20.0))); // explicit rate + the company's 20 per unit
         $this->assertSame('691.00', $medium->sale_price); // the wholesale/sale price is untouched
     }
 
@@ -337,7 +338,7 @@ class ResellerVariationPricingTest extends TestCase
         $this->assertSame('700.00', $medium->sale_price);
         $this->assertSame('820.00', $medium->reseller_suggested_price);
         // The reseller pays 700 + the company's 20 per unit; customers pay the suggested 820.
-        $this->assertSame(720.0, $medium->resellerCost(20.0));
+        $this->assertSame(720.0, $medium->resellerCost(new ResellerBuyingRate(20.0)));
         $this->assertSame(820.0, $medium->resellerSuggestedPrice());
         $this->assertFalse(Schema::hasColumn('product_variants', 'reseller_price'));
 

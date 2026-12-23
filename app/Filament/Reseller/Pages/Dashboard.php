@@ -16,6 +16,7 @@ use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\LocalTime;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerBuyingRate;
 use App\Support\ResellerContact;
 use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
@@ -532,7 +533,7 @@ class Dashboard extends Page
             return [];
         }
 
-        $costPerUnit = (float) ($company->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $rate = ResellerBuyingRate::for($reseller);
         // The same products the Products page offers, so none leads to an empty search.
         $products = Product::query()
             ->where('company_id', $company->getKey())
@@ -548,8 +549,8 @@ class Dashboard extends Page
         return collect($ranked)
             ->map(fn (int $id): ?Product => $products->get($id))
             ->filter(fn (?Product $product): bool => $product !== null && ($product->has_variants
-                ? $product->variants->where('is_active', true)->contains(fn ($variant): bool => $variant->setRelation('product', $product)->resellerCost($costPerUnit) !== null)
-                : ResellerPricing::basePrice($product, $costPerUnit) !== null))
+                ? $product->variants->where('is_active', true)->contains(fn ($variant): bool => $variant->setRelation('product', $product)->resellerCost($rate) !== null)
+                : ResellerPricing::basePrice($product, $rate) !== null))
             ->take(6)
             ->map(fn (Product $product): array => [
                 'name' => $product->name,

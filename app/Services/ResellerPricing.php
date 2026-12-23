@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Contracts\Session\Session;
 
 /**
@@ -44,7 +45,7 @@ class ResellerPricing
 
     protected ?int $companyId = null;
 
-    protected float $costPerUnit = 0.0;
+    protected ?ResellerBuyingRate $rate = null;
 
     /** @var array<int, float|null>|null product_id => reseller price (null = suggested) */
     protected ?array $prices = null;
@@ -94,7 +95,7 @@ class ResellerPricing
     {
         $this->reseller = $reseller;
         $this->companyId = (int) $company->getKey();
-        $this->costPerUnit = (float) ($company->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $this->rate = ResellerBuyingRate::for($reseller, $company->storefrontSetting);
         $this->prices = null;
         $this->variantPrices = null;
     }
@@ -103,6 +104,7 @@ class ResellerPricing
     {
         $this->reseller = null;
         $this->companyId = null;
+        $this->rate = null;
         $this->prices = null;
         $this->variantPrices = null;
     }
@@ -125,7 +127,7 @@ class ResellerPricing
             return null;
         }
 
-        $base = self::basePrice($product, $this->costPerUnit);
+        $base = self::basePrice($product, $this->rate);
 
         if ($base === null) {
             return null;
@@ -154,13 +156,13 @@ class ResellerPricing
             return null;
         }
 
-        return self::variantPrice($variant, $this->catalogVariantPrices()[$productId][(int) $variant->getKey()] ?? null, $this->costPerUnit);
+        return self::variantPrice($variant, $this->catalogVariantPrices()[$productId][(int) $variant->getKey()] ?? null, $this->rate);
     }
 
     /** What the active reseller pays for $variant, or null when it is not reseller-priced. */
     public function variantBasePriceFor(ProductVariant $variant): ?float
     {
-        return $this->variantPriceFor($variant) === null ? null : $variant->resellerCost($this->costPerUnit);
+        return $this->variantPriceFor($variant) === null ? null : $variant->resellerCost($this->rate);
     }
 
     /**
@@ -170,9 +172,9 @@ class ResellerPricing
      * the variation has no price, or neither the reseller nor the admin has
      * set a selling price (it is never sold at the wholesale rate).
      */
-    public static function variantPrice(ProductVariant $variant, ?float $chosen, float $costPerUnit = 0.0): ?float
+    public static function variantPrice(ProductVariant $variant, ?float $chosen, ResellerBuyingRate $rate): ?float
     {
-        $base = $variant->resellerCost($costPerUnit);
+        $base = $variant->resellerCost($rate);
         $price = $chosen ?? $variant->resellerSuggestedPrice();
 
         return $base === null || $price === null ? null : round(max($price, $base), 2);
@@ -191,28 +193,59 @@ class ResellerPricing
             && $this->variantPriceFor($variant) === null;
     }
 
+    /** The leader's part of what the active reseller pays for one unit, or null when there is none. */
+    public function teamShareFor(Product $product, ?ProductVariant $variant = null): ?float
+    {
+        $priced = $variant ? $this->variantPriceFor($variant) : $this->priceFor($product);
+
+        return $priced === null ? null : self::teamShare($product, $variant, $this->rate);
+    }
+
     /** Per-unit base price for the active reseller, or null when not reseller-priced. */
     public function basePriceFor(Product $product): ?float
     {
-        return $this->priceFor($product) === null ? null : self::basePrice($product, $this->costPerUnit);
+        return $this->priceFor($product) === null ? null : self::basePrice($product, $this->rate);
     }
 
     /**
      * What the store charges the reseller for one unit of $product (or its $variant): the variation's own rate,
-     * else the product's wholesale rate, each plus the reseller cost per unit. Null when there is no such rate.
+     * else the product's wholesale rate, each plus the reseller cost per unit and, in a leader's team, the leader's
+     * share. Null when there is no such rate.
      * The one rule behind the cost frozen on an order line (a line added after the order was placed uses it too).
      */
-    public static function storeRateFor(Product $product, ?ProductVariant $variant, float $costPerUnit): ?float
+    public static function storeRateFor(Product $product, ?ProductVariant $variant, ResellerBuyingRate $rate): ?float
     {
-        return $variant ? $variant->resellerCost($costPerUnit) : self::basePrice($product, $costPerUnit);
+        return $variant ? $variant->resellerCost($rate) : self::basePrice($product, $rate);
     }
 
-    /** Lowest wholesale tier price + reseller cost per unit; null when the product has no tiers or has variants. */
-    public static function basePrice(Product $product, float $costPerUnit): ?float
+    /**
+     * The company's own price of one unit (its wholesale rate plus the reseller cost per unit), before a team
+     * leader's share. Null when there is no wholesale rate. A team member is never shown this.
+     */
+    public static function companyPrice(Product $product, ?ProductVariant $variant, ResellerBuyingRate $rate): ?float
     {
-        $rate = $product->resellerWholesaleRate();
+        $wholesale = $variant ? $variant->resellerRate() : $product->resellerWholesaleRate();
 
-        return $rate === null ? null : round($rate + max(0, $costPerUnit), 2);
+        return $wholesale === null ? null : round($wholesale + max(0, $rate->costPerUnit), 2);
+    }
+
+    /**
+     * Of what the reseller pays for one unit, the part that is their team leader's. Null when there is none: the
+     * reseller has no leader, or the product has no wholesale rate (it is sold to them at the normal price).
+     */
+    public static function teamShare(Product $product, ?ProductVariant $variant, ResellerBuyingRate $rate): ?float
+    {
+        $company = $rate->teamPercent > 0 ? self::companyPrice($product, $variant, $rate) : null;
+
+        return $company === null ? null : $rate->share($company);
+    }
+
+    /** What the reseller pays for one unit: the wholesale rate + reseller cost per unit (+ their team leader's share); null when the product has no wholesale rate or has variants. */
+    public static function basePrice(Product $product, ResellerBuyingRate $rate): ?float
+    {
+        $company = self::companyPrice($product, null, $rate);
+
+        return $company === null ? null : $rate->price($company);
     }
 
     /** @return array<int, float|null> */

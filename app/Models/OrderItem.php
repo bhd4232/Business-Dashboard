@@ -7,6 +7,7 @@ use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
 use App\Services\ResellerPricing;
 use App\Support\CompanyMedia;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,6 +29,7 @@ class OrderItem extends Model
         'unit_price',
         'unit_cost',
         'reseller_base_price',
+        'reseller_team_share',
         'reseller_retail_price',
         'subtotal',
         'discount_amount',
@@ -40,6 +42,7 @@ class OrderItem extends Model
         'unit_price' => 'decimal:2',
         'unit_cost' => 'decimal:2',
         'reseller_base_price' => 'decimal:2',
+        'reseller_team_share' => 'decimal:2',
         'reseller_retail_price' => 'decimal:2',
         'subtotal' => 'decimal:2',
         'is_upsell' => 'boolean',
@@ -54,6 +57,13 @@ class OrderItem extends Model
             // store's rate too, so the reseller's cost and profit cover it (owner request 2026-11-18).
             if ($item->reseller_base_price === null && ($rate = $item->storeRate()) !== null) {
                 $item->reseller_base_price = $rate;
+                $item->reseller_team_share = $item->teamShare();
+            }
+
+            // On a prepaid reseller order the line's own price is what the reseller pays, so a line added in the
+            // ERP keeps the team leader's part of it too.
+            if ($item->reseller_team_share === null && $item->order?->isResellerPrepaid()) {
+                $item->reseller_team_share = $item->teamShare();
             }
 
             // A line added to a prepaid reseller order outside the portal (staff, in the ERP) keeps the
@@ -113,11 +123,31 @@ class OrderItem extends Model
             return null;
         }
 
-        return ResellerPricing::storeRateFor(
-            $this->product,
-            $this->productVariant,
-            (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0),
-        );
+        return ResellerPricing::storeRateFor($this->product, $this->productVariant, ResellerBuyingRate::for($order->reseller));
+    }
+
+    /**
+     * Of what one unit costs the reseller now, their team leader's part; null when there is none. Never more than
+     * what the line charges above the company's own price, so a leader is never paid out of the company's part.
+     */
+    protected function teamShare(): ?float
+    {
+        $order = $this->order;
+
+        if (! $order?->reseller_customer_id || ! $this->product) {
+            return null;
+        }
+
+        $rate = ResellerBuyingRate::for($order->reseller);
+        $share = ResellerPricing::teamShare($this->product, $this->productVariant, $rate);
+
+        if ($share === null) {
+            return null;
+        }
+
+        $charged = $order->isResellerPrepaid() ? (float) $this->unit_price : (float) $this->reseller_base_price;
+
+        return max(0.0, min($share, round($charged - (float) ResellerPricing::companyPrice($this->product, $this->productVariant, $rate), 2)));
     }
 
     /**

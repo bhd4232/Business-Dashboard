@@ -112,6 +112,7 @@ class StorefrontOrderPlacementService
                     'unit_price' => (float) $snapshot['unit_price'],
                     'unit_cost' => (float) $snapshot['unit_cost'],
                     'reseller_base_price' => isset($snapshot['reseller_base_price']) ? (float) $snapshot['reseller_base_price'] : null,
+                    'reseller_team_share' => isset($snapshot['reseller_team_share']) ? (float) $snapshot['reseller_team_share'] : null,
                 ]);
             }
 

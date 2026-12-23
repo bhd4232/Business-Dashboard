@@ -345,6 +345,8 @@ class StorefrontCart
                     'reseller_base_price' => $variant
                         ? app(ResellerPricing::class)->variantBasePriceFor($variant)
                         : app(ResellerPricing::class)->basePriceFor($product),
+                    // Of it, the reseller's team leader's part (never shown).
+                    'reseller_team_share' => app(ResellerPricing::class)->teamShareFor($product, $variant),
                 ];
             })
             ->filter()

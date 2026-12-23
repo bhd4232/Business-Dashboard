@@ -667,6 +667,12 @@ class Order extends Model
         return $this->hasOne(ResellerCommission::class);
     }
 
+    /** The team leader's share of this order, when its reseller is in a leader's team. */
+    public function teamCommission(): HasOne
+    {
+        return $this->hasOne(ResellerTeamCommission::class);
+    }
+
     /**
      * Owner rule: a reseller's customer never sees the store's price. On an
      * own-courier order the amounts on the order are what the reseller pays

@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-23 — Team leader program, step 1: the team price and the leader's share
+
+Reason: owner's design of 2026-12-18 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`). The program is off for every company (`storefront_settings.reseller_team_enabled`), so no price or balance changes until it is turned on.
+
+- A team member's cost = (wholesale rate + cost per unit) + team rate, rounded half up once per piece. The difference is the leader's, kept per piece in `order_items.reseller_team_share` and booked per order in `reseller_team_commissions` (waiting, payable on delivery, cancelled on return).
+- The leader's share can be withdrawn together with their own profit; Balance statement has a line for it. A block holds only what is still in the balance, newest orders first.
+- Two differences from the plan text, both simpler and written back into the plan: the share is stored per order line and per ledger row (no rate or leader columns on `orders`), and a product added to an old order uses today's team rate, as it uses today's wholesale price.
+- The ERP's own order profit and profit report are unchanged: as before they do not subtract what a reseller earns (it is booked when it is withdrawn), and the leader's share is treated the same way.
+
+Important files: `app/Support/ResellerBuyingRate.php`, `app/Services/{ResellerTeamService,ResellerPricing,ResellerCommissionService,ResellerOrderPlacementService,ResellerOrderAssignmentService}.php`, `app/Models/{Customer,OrderItem,ResellerTeamCommission}.php`, the migration.
+
+Verification: affected reseller, storefront, trash and translation tests pass (about 1700); the full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit leftovers: pixel events, price notice, old addresses
 
 - Reseller pixels were checked against Google's GA4 event reference and TikTok's help pages: GA4's purchase now carries `items` and a products-only value, TikTok's event is `Purchase`. Meta's page was not checked, and nothing was sent to the real platforms from here.

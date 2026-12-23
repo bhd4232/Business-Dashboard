@@ -2,6 +2,7 @@
 
 ### Added
 
+- **Team leader program, step 1 of 4: the money (switched off; nothing changes until a company turns it on).** A reseller in a leader's team pays the company's price plus the team rate (10% by default: 200 becomes 220) and the leader earns the difference once the order is delivered. The company gets exactly what it gets from any reseller. The share is kept on each order line, follows edits, returns and a change of delivery method, is added to the leader's withdrawable balance and statement, and is put on hold while a leader is blocked, never touching the leader's own profit. The Reseller sales report shows the leader's share when the program is used.
 - **`php artisan reseller:check-addresses`** lists open reseller orders whose typed delivery address is not the address the courier would get (left over from the wrong-address bug below). It changes nothing.
 - **Resellers can upload many orders from a CSV file** (Orders → Upload orders): a template, one product per row by SKU, rows with the same phone number make one order. Cash-on-delivery, store-delivered orders only, checked like the Create order page; one wrong row and nothing is created. At most 100 rows a file.
 - **Low stock mark and filter on portal Products**, from each product's reorder level.
@@ -42,6 +43,7 @@
 
 ### Technical Notes
 
+- Migration `2026_12_24_100000_create_reseller_team_program` (tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`; `order_items.reseller_team_share`; leader and referral columns on `customers`; `reseller_team_*` on `storefront_settings`). `App\Support\ResellerBuyingRate` replaces the plain "cost per unit" number everywhere a reseller's cost is worked out; `ResellerTeamService` keeps the ledger. `customers.referred_by_customer_id` can be written once only. Tests: `ResellerTeamMoneyTest`, `ResellerBuyingRateTest`, trait `BuildsResellerTeam`.
 - New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
 - Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent) and `storefront/partials/reseller-pixels`.
 - Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`; route `reseller.portal.orders.invoice` (`ResellerOrderInvoiceController`, reuses `orders.print`).

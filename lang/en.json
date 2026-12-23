@@ -11133,5 +11133,10 @@
     "The customer already has this order. Confirm that no money was collected from them.": "The customer already has this order. Confirm that no money was collected from them.",
     "No money was collected from the customer for this order": "No money was collected from the customer for this order",
     "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.",
-    "The reseller's profit of :amount on this order is removed.": "The reseller's profit of :amount on this order is removed."
+    "The reseller's profit of :amount on this order is removed.": "The reseller's profit of :amount on this order is removed.",
+    "Leader's share": "Leader's share",
+    "The leader's share is the part of what a reseller paid that goes to the team leader who brought them in. The company does not get it.": "The leader's share is the part of what a reseller paid that goes to the team leader who brought them in. The company does not get it.",
+    "Team share of a delivered member order": "Team share of a delivered member order",
+    "On hold": "On hold",
+    "Not paid (staff decision)": "Not paid (staff decision)"
 }

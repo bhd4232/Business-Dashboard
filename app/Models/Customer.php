@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
 use App\Support\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Also doubles as the storefront customer-login Authenticatable (guard
@@ -138,6 +139,13 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         self::RESELLER_COLOR_LOGO => 'Match my logo',
     ];
 
+    /** Whether this reseller leads a team (21_RESELLER_TEAM_REFERRAL_PLAN.md). */
+    public const LEADER_NONE = 'none';
+
+    public const LEADER_APPROVED = 'approved';
+
+    public const LEADER_BLOCKED = 'blocked';
+
     /**
      * The ready store colours a reseller can tap. Each one is checked for white text at a contrast of at least
      * 4.5:1 (LogoPaletteTest), so buttons and links stay readable.
@@ -167,12 +175,17 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_subdomain_live_at' => 'datetime',
         'reseller_guide_seen_at' => 'datetime',
         'reseller_logo_palette' => 'array',
+        'team_leader_approved_at' => 'datetime',
+        'team_leader_blocked_at' => 'datetime',
+        'referred_at' => 'datetime',
     ];
 
     protected static function booted(): void
     {
         static::saving(function (Customer $customer): void {
             static::validateEmailAttribute($customer);
+
+            $customer->keepReferrerLocked();
 
             // A rejection reason belongs to the rejection it was written for.
             if ($customer->isDirty('reseller_status') && $customer->reseller_status !== 'rejected') {
@@ -338,6 +351,62 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function resellerPayoutAccounts(): HasMany
     {
         return $this->hasMany(ResellerPayoutAccount::class);
+    }
+
+    /** The team leader who brought this reseller in (null: they came to the store directly). */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_customer_id')->withTrashed();
+    }
+
+    /** The resellers this leader brought in (applicants included). */
+    public function teamMembers(): HasMany
+    {
+        return $this->hasMany(self::class, 'referred_by_customer_id');
+    }
+
+    /** The leader's share booked for this leader, one row per delivered or running member order. */
+    public function teamCommissions(): HasMany
+    {
+        return $this->hasMany(ResellerTeamCommission::class, 'leader_id');
+    }
+
+    public function teamApplications(): HasMany
+    {
+        return $this->hasMany(ResellerTeamApplication::class);
+    }
+
+    /** A leader whose link brings people in. */
+    public function isTeamLeader(): bool
+    {
+        return $this->team_leader_status === self::LEADER_APPROVED && $this->isApprovedReseller();
+    }
+
+    public function isBlockedLeader(): bool
+    {
+        return $this->team_leader_status === self::LEADER_BLOCKED;
+    }
+
+    /** Buys at a leader's own rate: an approved leader, and a blocked one (the block stops the commission, not the price). */
+    public function hasLeaderRate(): bool
+    {
+        return in_array($this->team_leader_status, [self::LEADER_APPROVED, self::LEADER_BLOCKED], true);
+    }
+
+    /**
+     * Who brought a reseller in is written once, with their application, and never changes (owner rule 2026-12-18):
+     * no screen, import or staff action may move a member to another leader or put an existing reseller under one.
+     */
+    protected function keepReferrerLocked(): void
+    {
+        if (! $this->exists || ! $this->isDirty('referred_by_customer_id')) {
+            return;
+        }
+
+        if ($this->getRawOriginal('referred_by_customer_id') !== null
+            || in_array($this->getRawOriginal('reseller_status'), ['pending', 'approved'], true)) {
+            throw new LogicException('The team leader of a reseller is set once, when they apply, and cannot be changed.');
+        }
     }
 
     public function isApprovedReseller(): bool

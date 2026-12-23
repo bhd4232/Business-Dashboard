@@ -11133,5 +11133,10 @@
     "The customer already has this order. Confirm that no money was collected from them.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া হয়নি, তা নিশ্চিত করুন।",
     "No money was collected from the customer for this order": "এই অর্ডারের জন্য কাস্টমারের কাছ থেকে কোনো টাকা নেওয়া হয়নি",
     "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "কাস্টমার অর্ডারটি পেয়ে গেছেন। তাঁর কাছ থেকে কোনো টাকা নেওয়া না হয়ে থাকলে তবেই এটি ব্যবহার করুন, না হলে রিসেলারের দুবার টাকা যাবে।",
-    "The reseller's profit of :amount on this order is removed.": "এই অর্ডারে রিসেলারের :amount প্রফিট বাদ যাবে।"
+    "The reseller's profit of :amount on this order is removed.": "এই অর্ডারে রিসেলারের :amount প্রফিট বাদ যাবে।",
+    "Leader's share": "লিডারের ভাগ",
+    "The leader's share is the part of what a reseller paid that goes to the team leader who brought them in. The company does not get it.": "লিডারের ভাগ হলো রিসেলার যা দিয়েছেন তার সেই অংশ, যা তাকে আনা টিম লিডার পাবেন। কোম্পানি এই অংশ পায় না।",
+    "Team share of a delivered member order": "টিম মেম্বারের ডেলিভারি হওয়া অর্ডারের ভাগ",
+    "On hold": "আটকে রাখা",
+    "Not paid (staff decision)": "দেওয়া হবে না (স্টাফের সিদ্ধান্ত)"
 }

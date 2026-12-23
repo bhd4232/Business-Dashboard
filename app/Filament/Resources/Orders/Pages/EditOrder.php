@@ -93,7 +93,7 @@ class EditOrder extends EditRecord
             return;
         }
 
-        $newCost = app(ResellerOrderAssignmentService::class)->projectedStoreCost((array) ($this->data['items'] ?? []), (float) ($this->data['shipping_fee'] ?? 0));
+        $newCost = app(ResellerOrderAssignmentService::class)->projectedStoreCost((array) ($this->data['items'] ?? []), (float) ($this->data['shipping_fee'] ?? 0), (int) $order->reseller_customer_id);
         $short = $courier->heldCostShortfall($order, $newCost);
 
         if ($short === null) {

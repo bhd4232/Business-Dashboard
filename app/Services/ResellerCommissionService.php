@@ -35,6 +35,10 @@ class ResellerCommissionService
             return;
         }
 
+        $status = $this->statusFor($order);
+        // The team leader's share follows the same order, also when it earns the reseller no profit line (paid in advance).
+        app(ResellerTeamService::class)->sync($order, $status);
+
         $existing = ResellerCommission::withoutGlobalScopes()->where('order_id', $order->getKey())->first();
 
         $lines = $order->reseller_customer_id
@@ -51,7 +55,6 @@ class ResellerCommissionService
         // theirs -- so it comes off their sales, and with it their profit, never off what the store gets.
         $sales = round(max(0.0, (float) $lines->sum(fn ($line): float => (float) $line->unit_price * (int) $line->quantity) - (float) $order->discount), 2);
         $base = round((float) $lines->sum(fn ($line): float => (float) $line->reseller_base_price * (int) $line->quantity), 2);
-        $status = $this->statusFor($order);
 
         $commission = $existing ?? new ResellerCommission(['order_id' => $order->getKey()]);
         $commission->fill([
@@ -114,7 +117,10 @@ class ResellerCommissionService
      * `spent` is what staff took from the earnings to pay zero-condition orders
      * (ResellerOwnCourierService::payFromBalance(), less what a cancelled order gave back).
      *
-     * @return array{pending: float, earned: float, withdrawn: float, in_process: float, spent: float, available: float}
+     * `pending` and `earned` are the reseller's own profit; a team leader's share is in the `team_` figures. Both can
+     * be withdrawn, so `available` holds the two together (never what is on hold).
+     *
+     * @return array{pending: float, earned: float, withdrawn: float, in_process: float, spent: float, available: float, team_pending: float, team_earned: float, team_held: float}
      */
     public function balances(Customer $reseller): array
     {
@@ -139,6 +145,8 @@ class ResellerCommissionService
             ->selectRaw('COALESCE(SUM(from_earnings - earnings_returned), 0) as total')
             ->value('total');
 
+        $team = app(ResellerTeamService::class)->balances($reseller);
+
         return [
             'pending' => round($pending, 2),
             'earned' => round($earned, 2),
@@ -148,7 +156,10 @@ class ResellerCommissionService
             // Can go below zero if a delivered order is later returned
             // after its commission was withdrawn -- future earnings then
             // cover it before anything more can be withdrawn.
-            'available' => round($earned - $withdrawn - $inProcess - $spent, 2),
+            'available' => round($earned + $team['earned'] - $withdrawn - $inProcess - $spent, 2),
+            'team_pending' => $team['pending'],
+            'team_earned' => $team['earned'],
+            'team_held' => $team['held'],
         ];
     }
 }

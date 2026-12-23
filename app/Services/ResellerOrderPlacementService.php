@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -64,10 +65,16 @@ class ResellerOrderPlacementService
     public function basePrice(Customer $reseller, Product $product, ?ProductVariant $variant = null): ?float
     {
         if ($product->has_variants) {
-            return $variant?->resellerCost($this->costPerUnit($reseller));
+            return $variant?->resellerCost(ResellerBuyingRate::for($reseller));
         }
 
-        return ResellerPricing::basePrice($product, $this->costPerUnit($reseller));
+        return ResellerPricing::basePrice($product, ResellerBuyingRate::for($reseller));
+    }
+
+    /** Of basePrice(), the part that is the reseller's team leader's (null when there is none). Kept on the order line, never shown to the reseller. */
+    protected function teamShare(Customer $reseller, Product $product, ?ProductVariant $variant): ?float
+    {
+        return ResellerPricing::teamShare($product, $variant, ResellerBuyingRate::for($reseller));
     }
 
     /**
@@ -251,6 +258,7 @@ class ResellerOrderPlacementService
                     'unit_price' => $item['unit_price'],
                     'unit_cost' => ($item['variant']?->cost_price ?? $item['product']->cost_price) ?? 0,
                     'reseller_base_price' => $item['reseller_base_price'],
+                    'reseller_team_share' => $item['team_share'],
                     'reseller_retail_price' => $item['retail_price'] ?? null,
                 ]);
             }
@@ -477,7 +485,8 @@ class ResellerOrderPlacementService
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'reseller_retail_price' => $line['retail_price'],
-                ] + (array_key_exists('new_base', $line) ? ['reseller_base_price' => $line['new_base']] : []))->save();
+                ] + (array_key_exists('new_base', $line) ? ['reseller_base_price' => $line['new_base']] : [])
+                    + (array_key_exists('new_share', $line) ? ['reseller_team_share' => $line['new_share']] : []))->save();
             }
 
             foreach ($plan['new'] as $line) {
@@ -490,6 +499,7 @@ class ResellerOrderPlacementService
                     'unit_price' => $line['unit_price'],
                     'unit_cost' => ($line['variant']?->cost_price ?? $line['product']->cost_price) ?? 0,
                     'reseller_base_price' => $line['base_price'],
+                    'reseller_team_share' => $line['team_share'],
                     'reseller_retail_price' => $line['retail_price'],
                 ]);
             }
@@ -648,7 +658,7 @@ class ResellerOrderPlacementService
                     }
 
                     $retail = null;
-                    $baseOut = ['base' => $base];
+                    $baseOut = ['base' => $base, 'share' => $base === null ? null : $this->teamShare($reseller, $item->product, $item->productVariant)];
                 } else {
                     // The reseller's own price: never below the base price it was sold at. A product with no base price keeps its price.
                     $base = $item->reseller_base_price !== null ? (float) $item->reseller_base_price : null;
@@ -663,7 +673,8 @@ class ResellerOrderPlacementService
                     $retail = null;
                 }
 
-                $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'unit_price' => $unit, 'retail_price' => $retail, 'index' => $index] + ($baseOut !== false ? ['new_base' => $baseOut['base']] : []);
+                $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'unit_price' => $unit, 'retail_price' => $retail, 'index' => $index] + ($baseOut !== false ? ['new_base' => $baseOut['base']] : [])
+                    + ($baseOut !== false && array_key_exists('share', $baseOut) ? ['new_share' => $baseOut['share']] : []);
 
                 continue;
             }
@@ -731,7 +742,7 @@ class ResellerOrderPlacementService
                     continue;
                 }
 
-                $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'base_price' => null, 'retail_price' => $price, 'index' => $index];
+                $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'base_price' => null, 'team_share' => $this->teamShare($reseller, $product, $variant), 'retail_price' => $price, 'index' => $index];
 
                 continue;
             }
@@ -744,7 +755,7 @@ class ResellerOrderPlacementService
                 continue;
             }
 
-            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $price, 'base_price' => $base, 'retail_price' => null, 'index' => $index];
+            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $price, 'base_price' => $base, 'team_share' => $this->teamShare($reseller, $product, $variant), 'retail_price' => null, 'index' => $index];
         }
 
         $removed = $existing->except(collect($lines)->pluck('item_id')->filter()->map(fn ($id): int => (int) $id)->all());
@@ -937,6 +948,7 @@ class ResellerOrderPlacementService
                     'quantity' => $quantity,
                     'unit_price' => $storePrice,
                     'reseller_base_price' => null,
+                    'team_share' => $this->teamShare($reseller, $product, $variant),
                     'retail_price' => $retail,
                     'subtotal' => round($storePrice * $quantity, 2),
                 ]);
@@ -968,6 +980,7 @@ class ResellerOrderPlacementService
                 'quantity' => $quantity,
                 'unit_price' => $price,
                 'reseller_base_price' => $base,
+                'team_share' => $this->teamShare($reseller, $product, $variant),
                 'subtotal' => round($price * $quantity, 2),
             ]);
         }
@@ -981,11 +994,6 @@ class ResellerOrderPlacementService
         }
 
         return $items;
-    }
-
-    protected function costPerUnit(Customer $reseller): float
-    {
-        return (float) ($reseller->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerTeamCommission;
 use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -43,6 +44,14 @@ class ResellerBalanceStatementService
 
         foreach ($scope(ResellerCommission::withoutGlobalScopes())->where('status', ResellerCommission::STATUS_PAYABLE)->with(['order' => fn ($q) => $q->withoutGlobalScopes()])->get() as $commission) {
             $rows->push($this->row($commission->payable_at ?? $commission->updated_at, self::PART_EARNINGS, __('Profit of a delivered order'), $commission->order?->order_number, (float) $commission->amount, (int) $commission->getKey()));
+        }
+
+        // A team leader's share, as far as it is theirs now (what is on hold is not part of the balance).
+        foreach (app(ResellerTeamService::class)->rows($reseller)->where('status', ResellerCommission::STATUS_PAYABLE)->with(['order' => fn ($q) => $q->withoutGlobalScopes()])->get() as $share) {
+            /** @var ResellerTeamCommission $share */
+            if ($share->net() > 0) {
+                $rows->push($this->row($share->payable_at ?? $share->updated_at, self::PART_EARNINGS, __('Team share of a delivered member order'), $share->order?->order_number, $share->net(), (int) $share->getKey()));
+            }
         }
 
         $payouts = $scope(ResellerPayoutRequest::withoutGlobalScopes())

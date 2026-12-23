@@ -6,6 +6,7 @@ use App\Services\ResellerNotificationService;
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerPricing;
 use App\Support\Locale\TranslatedText;
+use App\Support\ResellerBuyingRate;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,7 +68,7 @@ class ProductVariant extends Model
         static::updated(function (ProductVariant $variant): void {
             if ($variant->wasChanged(['reseller_wholesale_rate', 'sale_price'])
                 && $variant->product
-                && (new static)->setRawAttributes($variant->getRawOriginal())->setRelation('product', $variant->product)->resellerCost() !== $variant->resellerCost()) {
+                && (new static)->setRawAttributes($variant->getRawOriginal())->setRelation('product', $variant->product)->resellerRate() !== $variant->resellerRate()) {
                 app(ResellerNotificationService::class)->priceChanged($variant->product);
             }
         });
@@ -134,17 +135,26 @@ class ProductVariant extends Model
     }
 
     /**
-     * What a reseller pays for this variation: its explicit reseller wholesale
-     * rate when one is set, else its own sale price, plus the company's
-     * reseller cost per unit (the same rule as a product's wholesale tier
-     * price plus that cost). Null when neither rate is set.
+     * The company's wholesale rate of this variation for resellers: its explicit reseller wholesale rate when one
+     * is set, else its own sale price. Null when neither is set.
      */
-    public function resellerCost(float $costPerUnit = 0.0): ?float
+    public function resellerRate(): ?float
     {
         $explicit = (float) ($this->reseller_wholesale_rate ?? 0);
         $rate = $explicit > 0 ? $explicit : $this->baseSalePrice();
 
-        return $rate > 0 ? round($rate + max(0, $costPerUnit), 2) : null;
+        return $rate > 0 ? round($rate, 2) : null;
+    }
+
+    /**
+     * What a reseller pays for this variation: its wholesale rate plus the company's reseller cost per unit and,
+     * in a leader's team, the leader's share (the same rule as a product's). Null when it has no rate.
+     */
+    public function resellerCost(ResellerBuyingRate $rate): ?float
+    {
+        $wholesale = $this->resellerRate();
+
+        return $wholesale === null ? null : $rate->price(round($wholesale + max(0, $rate->costPerUnit), 2));
     }
 
     /**
