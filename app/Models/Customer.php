@@ -80,6 +80,11 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain_verified_at',
         'reseller_store_name',
         'reseller_sms_off',
+        'reseller_meta_pixel_id',
+        'reseller_ga4_id',
+        'reseller_tiktok_pixel_id',
+        'reseller_share_text',
+        'reseller_share_image',
         'reseller_logo',
         'reseller_logo_dark',
         'reseller_banner_image',
@@ -381,6 +386,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     }
 
     /** Public URL of the banner shown above the store's product list. */
+    /** The picture of this reseller's store link when it is shared: their own choice, else their banner or logo. */
+    public function resellerShareImageUrl(): ?string
+    {
+        return $this->logoUrl($this->reseller_share_image) ?? $this->resellerBannerUrl() ?? $this->resellerLogoUrl();
+    }
+
     public function resellerBannerUrl(): ?string
     {
         return $this->logoUrl($this->reseller_banner_image);

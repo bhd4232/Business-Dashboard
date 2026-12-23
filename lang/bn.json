@@ -11095,5 +11095,14 @@
     "Filled from your earlier order": "আগের অর্ডার থেকে পূরণ করা হয়েছে",
     "Send me SMS about my orders and money": "আমার অর্ডার ও টাকার বিষয়ে SMS পাঠাও",
     "The bell here always shows these messages. Login codes are still sent by SMS.": "এখানকার বেল-এ মেসেজগুলো সবসময় দেখাবে। লগইন কোড আগের মতোই SMS-এ যাবে।",
-    "Your amounts": "আপনার জন্য নির্ধারিত পরিমাণ"
+    "Your amounts": "আপনার জন্য নির্ধারিত পরিমাণ",
+    "Link preview": "লিংক প্রিভিউ",
+    "What people see when your store link is shared on Facebook, WhatsApp or Messenger. A product link shows the product instead.": "আপনার স্টোর লিংক Facebook, WhatsApp বা Messenger-এ শেয়ার করলে মানুষ যা দেখবে। প্রোডাক্টের লিংকে সেই প্রোডাক্টটিই দেখাবে।",
+    "About 1200 x 630. Leave it empty to use your banner or logo.": "প্রায় ১২০০ x ৬৩০। খালি রাখলে আপনার ব্যানার বা লোগো ব্যবহার হবে।",
+    "Advertising pixels": "বিজ্ঞাপনের পিক্সেল",
+    "Your own ids, used only on your store: page views and completed orders are sent to them. Leave a box empty if you do not advertise there.": "আপনার নিজের আইডি, শুধু আপনার স্টোরে ব্যবহার হয়: পেজ ভিউ আর সম্পন্ন অর্ডার সেখানে পাঠানো হয়। যেখানে বিজ্ঞাপন দেন না সেই ঘর খালি রাখুন।",
+    "Meta Pixel ID": "Meta Pixel ID",
+    "Google Analytics 4 measurement ID": "Google Analytics 4 measurement ID",
+    "TikTok Pixel ID": "TikTok Pixel ID",
+    "This does not look like the right ID. Copy it exactly from the advertising account.": "আইডিটি ঠিক মনে হচ্ছে না। বিজ্ঞাপন অ্যাকাউন্ট থেকে হুবহু কপি করুন।"
 }

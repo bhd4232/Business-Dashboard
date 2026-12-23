@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Audit: reseller store pixels and link preview
+
+My Store has two new (closed) sections. Pixel ids are checked against the platform's shape before they are written into the store page. Company tracking is unchanged; events it already sends reach the reseller's Meta pixel too. Without company tracking the reseller's pixels get page views and purchases only.
+
+The Meta / Google / TikTok snippets were written from knowledge; the vendors' current documentation was not checked (the docs service refused), and nothing was sent to the real platforms from here. After release, check once with each platform's test tool.
+
+Important files: `app/Support/ResellerPixels.php`, `resources/views/storefront/partials/{meta-pixel,reseller-pixels}.blade.php`, `checkout/partials/success-meta-events.blade.php`, both storefront layouts, `app/Filament/Reseller/Pages/MyStore.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerStore|ResellerPortalAccount|MarketHub|Storefront|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany'` 911 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit: reseller self-service, and a wrong-address bug
 
 Added: invoice in the reseller's store name, buyer autofill from the reseller's own earlier orders, business name / amounts / SMS choice on Profile.

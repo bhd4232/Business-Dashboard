@@ -13,6 +13,7 @@ use App\Services\ResellerDomainDnsChecker;
 use App\Services\ResellerSubdomainProbe;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
+use App\Support\ResellerPixels;
 use App\Support\Lang;
 use App\Support\LogoPalette;
 use App\Support\QrCodeSvg;
@@ -106,6 +107,11 @@ class MyStore extends Page
             'reseller_whatsapp' => $reseller->reseller_whatsapp,
             'reseller_phone' => $reseller->reseller_phone,
             'reseller_facebook' => $reseller->reseller_facebook,
+            'reseller_meta_pixel_id' => $reseller->reseller_meta_pixel_id,
+            'reseller_ga4_id' => $reseller->reseller_ga4_id,
+            'reseller_tiktok_pixel_id' => $reseller->reseller_tiktok_pixel_id,
+            'reseller_share_text' => $reseller->reseller_share_text,
+            'reseller_share_image' => $reseller->reseller_share_image,
         ]);
     }
 
@@ -300,6 +306,37 @@ class MyStore extends Page
                             ->maxLength(120),
                     ]),
 
+                Section::make(__('Link preview'))
+                    ->infoTip(__('What people see when your store link is shared on Facebook, WhatsApp or Messenger. A product link shows the product instead.'))
+                    ->collapsed()
+                    ->schema([
+                        TextInput::make('reseller_share_text')
+                            ->label(__('Short description'))
+                            ->maxLength(200),
+
+                        $this->logoUpload('reseller_share_image')
+                            ->label(__('Picture'))
+                            ->maxSize(2048)
+                            ->infoTip(__('About 1200 x 630. Leave it empty to use your banner or logo.')),
+                    ]),
+
+                Section::make(__('Advertising pixels'))
+                    ->infoTip(__('Your own ids, used only on your store: page views and completed orders are sent to them. Leave a box empty if you do not advertise there.'))
+                    ->collapsed()
+                    ->schema([
+                        $this->pixelInput('reseller_meta_pixel_id', ResellerPixels::META)
+                            ->label(__('Meta Pixel ID'))
+                            ->placeholder('123456789012345'),
+
+                        $this->pixelInput('reseller_ga4_id', ResellerPixels::GA4)
+                            ->label(__('Google Analytics 4 measurement ID'))
+                            ->placeholder('G-XXXXXXXXXX'),
+
+                        $this->pixelInput('reseller_tiktok_pixel_id', ResellerPixels::TIKTOK)
+                            ->label(__('TikTok Pixel ID'))
+                            ->placeholder('CXXXXXXXXXXXXXXXXXXX'),
+                    ]),
+
                 Section::make(__('Logo'))
                     ->schema([
                         $this->logoUpload('reseller_logo')
@@ -348,6 +385,11 @@ class MyStore extends Page
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
             'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
             'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
+            'reseller_share_text' => $this->clean($data['reseller_share_text'] ?? null),
+            'reseller_share_image' => $this->uploadedPath($data['reseller_share_image'] ?? null),
+            'reseller_meta_pixel_id' => $this->clean($data['reseller_meta_pixel_id'] ?? null),
+            'reseller_ga4_id' => $this->clean($data['reseller_ga4_id'] ?? null),
+            'reseller_tiktok_pixel_id' => $this->clean($data['reseller_tiktok_pixel_id'] ?? null),
             'reseller_company_name' => $this->clean($data['reseller_company_name'] ?? null),
             'reseller_company_address' => $this->clean($data['reseller_company_address'] ?? null),
             'reseller_company_email' => $this->clean($data['reseller_company_email'] ?? null),
@@ -651,6 +693,19 @@ class MyStore extends Page
      * customer account) does not have, so this stores straight into the
      * portal company's public folder and records nothing in the Media Hub.
      */
+    /** One pixel id box: only the shape that platform gives out is accepted (it is written into a script). */
+    protected function pixelInput(string $name, string $shape): TextInput
+    {
+        return TextInput::make($name)
+            ->maxLength(40)
+            ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : null)
+            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($shape): void {
+                if (filled($value) && preg_match($shape, trim((string) $value)) !== 1) {
+                    $fail(__('This does not look like the right ID. Copy it exactly from the advertising account.'));
+                }
+            });
+    }
+
     protected function logoUpload(string $name): FileUpload
     {
         return FileUpload::make($name)

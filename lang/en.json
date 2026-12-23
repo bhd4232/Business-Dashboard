@@ -11095,5 +11095,14 @@
     "Filled from your earlier order": "Filled from your earlier order",
     "Send me SMS about my orders and money": "Send me SMS about my orders and money",
     "The bell here always shows these messages. Login codes are still sent by SMS.": "The bell here always shows these messages. Login codes are still sent by SMS.",
-    "Your amounts": "Your amounts"
+    "Your amounts": "Your amounts",
+    "Link preview": "Link preview",
+    "What people see when your store link is shared on Facebook, WhatsApp or Messenger. A product link shows the product instead.": "What people see when your store link is shared on Facebook, WhatsApp or Messenger. A product link shows the product instead.",
+    "About 1200 x 630. Leave it empty to use your banner or logo.": "About 1200 x 630. Leave it empty to use your banner or logo.",
+    "Advertising pixels": "Advertising pixels",
+    "Your own ids, used only on your store: page views and completed orders are sent to them. Leave a box empty if you do not advertise there.": "Your own ids, used only on your store: page views and completed orders are sent to them. Leave a box empty if you do not advertise there.",
+    "Meta Pixel ID": "Meta Pixel ID",
+    "Google Analytics 4 measurement ID": "Google Analytics 4 measurement ID",
+    "TikTok Pixel ID": "TikTok Pixel ID",
+    "This does not look like the right ID. Copy it exactly from the advertising account.": "This does not look like the right ID. Copy it exactly from the advertising account."
 }

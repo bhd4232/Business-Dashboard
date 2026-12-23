@@ -2,6 +2,7 @@
 
 ### Added
 
+- **Resellers can use their own advertising pixels and set their link preview** (My Store): Meta Pixel, Google Analytics 4 and TikTok Pixel ids, sent page views and completed orders from their store only (they wait for tracking consent where the company asks for it); a short description and picture for when the store link is shared.
 - **Reseller portal self-service:** print an order's invoice in the reseller's own store name (from the order's details); a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
 - **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
 - **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
@@ -28,12 +29,14 @@
 
 ### Changed
 
+- A reseller's store link is now shared with the reseller's picture, banner or logo, never the company's banner or logo.
 - **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
 - **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
 - **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
 
 ### Technical Notes
 
+- Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent) and `storefront/partials/reseller-pixels`.
 - Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`; route `reseller.portal.orders.invoice` (`ResellerOrderInvoiceController`, reuses `orders.print`).
 - Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.
 - Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
