@@ -8,7 +8,9 @@
 
 **To check after the deploy:** `php artisan backup:database --kind=manual --upload` without any `-d` option, the next hourly run on the Backups page, and the Sunday restore test.
 
-**Commit status:** committed and pushed to `ccr-4c1eb24d-2dzxxt`; not merged to `main` (the owner decides).
+**Server check before the deploy:** the owner set `memory_limit=512M` in the running container (lost at the next deploy) and the manual database backup reached R2 without any `-d` option. Full `php artisan test`: 6229 passed, 2 skipped.
+
+**Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
 
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
