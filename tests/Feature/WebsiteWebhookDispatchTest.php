@@ -234,4 +234,30 @@ class WebsiteWebhookDispatchTest extends TestCase
         app(WebsiteWebhookDispatcher::class)->dispatch($this->company->getKey(), 'ping', []);
         Queue::assertPushed(DispatchWebsiteWebhookJob::class, 2);
     }
+
+    /** The website refreshes one product page by its slug; a slug change also names the old address to drop. */
+    public function test_product_webhook_carries_the_slug_and_the_previous_slug_after_a_rename(): void
+    {
+        app(CompanyContext::class)->set($this->company);
+        $product = Product::query()->create([
+            'name' => 'Cotton Yarn', 'sku' => 'YARN-001', 'slug' => 'cotton-yarn', 'price' => 500,
+            'sale_price' => 480, 'cost_price' => 400, 'stock' => 0, 'unit' => 'kg',
+            'reorder_level' => 5, 'vat_rate' => 0, 'is_active' => true,
+            'status' => Product::STATUS_AVAILABLE,
+        ]);
+
+        Queue::fake();
+        $product->update(['price' => 550]);
+
+        Queue::assertPushed(DispatchWebsiteWebhookJob::class, fn (DispatchWebsiteWebhookJob $job): bool => $job->event === 'product.updated'
+            && $job->data['slug'] === 'cotton-yarn'
+            && ! array_key_exists('previous_slug', $job->data));
+
+        Queue::fake();
+        $product->update(['slug' => 'combed-cotton-yarn']);
+
+        Queue::assertPushed(DispatchWebsiteWebhookJob::class, fn (DispatchWebsiteWebhookJob $job): bool => $job->event === 'product.updated'
+            && $job->data['slug'] === 'combed-cotton-yarn'
+            && $job->data['previous_slug'] === 'cotton-yarn');
+    }
 }

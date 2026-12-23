@@ -566,6 +566,7 @@ Route::prefix('v1/storefront')
     ->group(function (): void {
         Route::get('site', [StorefrontController::class, 'site']);
         Route::get('categories', [StorefrontController::class, 'categories']);
+        Route::get('brands', [StorefrontController::class, 'brands']);
         Route::get('products', [StorefrontController::class, 'products']);
         Route::get('products/{slug}', [StorefrontController::class, 'product']);
         Route::get('slides', [StorefrontController::class, 'slides']);

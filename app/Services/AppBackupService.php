@@ -6,6 +6,7 @@ use App\Models\BackupRun;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\Finder\Finder;
 use Throwable;
 use ZipArchive;
 
@@ -145,7 +146,10 @@ class AppBackupService
             return;
         }
 
-        foreach (File::allFiles($absolutePath) as $file) {
+        // Walked one file at a time. File::allFiles() builds the whole list first, about 8 KB
+        // per file: with the 128 MB CLI default a few ten thousand uploads were enough for a
+        // fatal "memory exhausted" that no catch can see, and the daily archive never finished.
+        foreach (Finder::create()->files()->in($absolutePath) as $file) {
             $fileRelativePath = str_replace('\\', '/', $relativePath . '/' . $file->getRelativePathname());
 
             if (! $this->isExcluded($fileRelativePath)) {
@@ -177,7 +181,9 @@ class AppBackupService
             'size' => $size,
             'size_human' => $this->humanSize($size),
             'modified_at' => $modifiedAt,
-            'modified_label' => now()->createFromTimestamp($modifiedAt)->format('d M Y, h:i A'),
+            // setTimestamp keeps the app's timezone; createFromTimestamp() gave UTC, so the list ran
+            // hours behind the backup history, which is shown in the app's timezone.
+            'modified_label' => now()->setTimestamp($modifiedAt)->format('d M Y, h:i A'),
         ];
     }
 

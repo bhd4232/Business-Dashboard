@@ -241,31 +241,80 @@ class TasneemWebsiteAdminScreensTest extends TestCase
         $this->assertSame($category->getKey(), $project->category_id);
     }
 
-    public function test_a_category_goes_under_a_main_category_only_one_level_deep(): void
+    public function test_categories_go_at_most_three_levels_deep(): void
     {
-        $main = Category::query()->create(['name' => 'Circular knitting', 'slug' => 'circular-knitting', 'is_active' => true]);
-        $sub = Category::query()->create(['name' => 'Rib', 'slug' => 'rib', 'is_active' => true, 'parent_id' => $main->getKey()]);
+        $main = Category::query()->create(['name' => 'Gadgets', 'slug' => 'gadgets', 'is_active' => true]);
+        $sub = Category::query()->create(['name' => 'Fan', 'slug' => 'fan', 'is_active' => true, 'parent_id' => $main->getKey()]);
 
         Livewire::test(CreateCategory::class)
-            ->fillForm(['name' => 'Interlock', 'slug' => 'interlock', 'is_active' => true, 'parent_id' => $main->getKey(), 'key_fact' => '18G – 28G', 'tags' => 'T-shirts, Leggings'])
+            ->fillForm(['name' => 'Audio', 'slug' => 'audio', 'is_active' => true, 'parent_id' => $main->getKey(), 'key_fact' => '18G – 28G', 'tags' => 'T-shirts, Leggings'])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $interlock = Category::query()->where('slug', 'interlock')->sole();
-        $this->assertSame($main->getKey(), $interlock->parent_id);
-        $this->assertSame(['T-shirts', 'Leggings'], $interlock->tagList());
+        $audio = Category::query()->where('slug', 'audio')->sole();
+        $this->assertSame($main->getKey(), $audio->parent_id);
+        $this->assertSame(['T-shirts', 'Leggings'], $audio->tagList());
 
+        // The third level (Gadgets → Fan → Solar) is allowed.
         Livewire::test(CreateCategory::class)
-            ->fillForm(['name' => 'Too deep', 'slug' => 'too-deep', 'is_active' => true, 'parent_id' => $sub->getKey()])
+            ->fillForm(['name' => 'Solar', 'slug' => 'solar', 'is_active' => true, 'parent_id' => $sub->getKey()])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $solar = Category::query()->where('slug', 'solar')->sole();
+        $this->assertSame($sub->getKey(), $solar->parent_id);
+
+        // A fourth level is not.
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Too deep', 'slug' => 'too-deep', 'is_active' => true, 'parent_id' => $solar->getKey()])
             ->call('create')
             ->assertHasFormErrors(['parent_id']);
 
-        // A main category with categories under it cannot itself go under another one.
-        $other = Category::query()->create(['name' => 'Dyeing', 'slug' => 'dyeing', 'is_active' => true]);
+        // A category with two levels under it cannot go under another one (that would make four).
+        $other = Category::query()->create(['name' => 'Appearance', 'slug' => 'appearance', 'is_active' => true]);
         Livewire::test(EditCategory::class, ['record' => $main->getRouteKey()])
             ->fillForm(['parent_id' => $other->getKey()])
             ->call('save')
             ->assertHasFormErrors(['parent_id']);
+
+        // One with a single level under it can (Appearance → Fan → Solar), but never under its own sub-category.
+        Livewire::test(EditCategory::class, ['record' => $sub->getRouteKey()])
+            ->fillForm(['parent_id' => $solar->getKey()])
+            ->call('save')
+            ->assertHasFormErrors(['parent_id']);
+        Livewire::test(EditCategory::class, ['record' => $sub->getRouteKey()])
+            ->fillForm(['parent_id' => $other->getKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame($other->getKey(), $sub->fresh()->parent_id);
+
+        $this->assertSame('Appearance › Fan', Category::parentOptions()[$sub->getKey()]);
+        $this->assertArrayNotHasKey($solar->getKey(), Category::parentOptions(), 'A third-level category takes no sub-category.');
+    }
+
+    /** A category may store one of the Next.js website's own icons by name (ZamZam Gadget site, 2026-12-18). */
+    public function test_a_category_keeps_a_website_icon_name_and_drops_anything_else(): void
+    {
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Fan', 'slug' => 'fan', 'is_active' => true, 'icon' => 'sf-wind'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame('sf-wind', Category::query()->where('slug', 'fan')->value('icon'));
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Gifts', 'slug' => 'gifts', 'is_active' => true, 'icon' => 'heroicon-o-gift'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame('heroicon-o-gift', Category::query()->where('slug', 'gifts')->value('icon'));
+
+        Livewire::test(CreateCategory::class)
+            ->fillForm(['name' => 'Junk', 'slug' => 'junk', 'is_active' => true, 'icon' => '<script>'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertNull(Category::query()->where('slug', 'junk')->value('icon'));
+
+        // The Blade storefront cannot draw a website icon: it shows its default tag icon, never an error.
+        $html = view('storefront.partials.category-icon', ['icon' => 'sf-wind'])->render();
+        $this->assertStringContainsString('<svg', $html);
     }
 
     // ------------------------------------------------------------ permissions

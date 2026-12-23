@@ -12,6 +12,8 @@ use App\Models\StorefrontSetting;
 use App\Services\Crm\ContactSuppressionService;
 use App\Support\BulkSmsBdPolicy;
 use App\Support\MoneyFormatter;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -31,6 +33,10 @@ use Throwable;
  * twice for the same profit or withdrawal, and one failed send never stops
  * anything else. The messages about the orders a reseller placed are sent by
  * OrderStatusSmsService.
+ *
+ * The same five moments also go to the bell of the reseller portal (owner request 2026-12-17: nothing
+ * reached the reseller inside the app), with the same text as the SMS. The bell does not depend on an SMS
+ * gateway, an opt-out or an empty wording: it is the reseller's own page, so it always gets the message.
  */
 class ResellerNotificationService
 {
@@ -114,6 +120,82 @@ class ResellerNotificationService
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    /** The heading of a message in the portal's bell. */
+    public static function bellTitle(string $event, ?string $language = null): string
+    {
+        return match ($event) {
+            self::EVENT_APPROVED => __('Your reseller application is approved', [], $language),
+            self::EVENT_PROFIT_PAYABLE => __('A profit is now payable', [], $language),
+            self::EVENT_PAYOUT_PAID => __('Your withdrawal was paid', [], $language),
+            self::EVENT_BALANCE_TAKEN => __('Money was taken from your balance', [], $language),
+            self::EVENT_BALANCE_RETURNED => __('Money was given back to your balance', [], $language),
+            default => '',
+        };
+    }
+
+    /**
+     * Puts one message in the reseller's bell in the portal (the queued job calls this with the company already
+     * set). The text is the SMS text; the bell needs no gateway. Returns whether a message was added.
+     *
+     * @param  string|null  $once  when given, the same key is never added twice
+     */
+    public function sendInApp(int $companyId, string $event, int $resellerId, ?int $subjectId, ?string $once): bool
+    {
+        $company = Company::query()->find($companyId);
+        $reseller = Customer::query()->find($resellerId);
+
+        if (! $company || ! $reseller) {
+            return false;
+        }
+
+        $language = $this->templates->languageFor($this->templates->gatewayFor($companyId));
+        $wording = $this->wording($companyId, $event) ?: self::suggestedWording($event, $language);
+        $variables = $this->variables($event, $company, $reseller, $subjectId);
+
+        if ($wording === '' || $variables === null) {
+            return false;
+        }
+
+        $cacheKey = $once !== null ? "reseller-bell:{$event}:{$once}" : null;
+
+        if ($cacheKey !== null && ! Cache::add($cacheKey, true, now()->addDays(30))) {
+            return false;
+        }
+
+        try {
+            $notification = Notification::make()
+                ->success()
+                ->title(self::bellTitle($event, $language))
+                ->body(strtr($wording, $variables))
+                // The custom DatabaseNotification reads viewData.company_id, so the message stays in its own company.
+                ->viewData(['company_id' => $companyId, 'event' => $event]);
+
+            $storeUrl = $event === self::EVENT_APPROVED ? (string) $reseller->resellerStoreUrl() : '';
+
+            if ($storeUrl !== '') {
+                $notification->actions([
+                    Action::make('store')
+                        ->label(__('Open my store', [], $language))
+                        ->url($storeUrl, shouldOpenInNewTab: true)
+                        ->button()
+                        ->markAsRead(),
+                ]);
+            }
+
+            $notification->sendToDatabase($reseller);
+        } catch (Throwable $exception) {
+            if ($cacheKey !== null) {
+                Cache::forget($cacheKey);
+            }
+
+            report($exception);
+
+            return false;
+        }
+
+        return true;
     }
 
     /** Sends one message now (the queued job calls this with the company already set). Returns whether an SMS left. */

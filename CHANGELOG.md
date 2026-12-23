@@ -1,5 +1,94 @@
 ## [Unreleased]
 
+## [2.181.0] - 2026-12-23
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The disk no longer fills with cache and temporary files, and the Super Admins are told before it is full (owner request 2026-12-20).** A daily clean-up (`php artisan storage:tidy`, 04:20) removes cache entries that have expired, compiled views and leftover browser uploads older than 24 hours, file sessions past their lifetime and log files older than `LOG_DAILY_DAYS`; a log that is a single huge `laravel.log` is renamed first so it can age out. Cache entries are removed once expired, not merely for being a day old: the app keeps "already sent" markers for 2 to 30 days so a customer is never sent the same SMS or e-mail twice, and dropping them early would send those again. An hourly check (`storage:check`) alerts the Super Admins (bell and Deploy Error Logs) when less than 15% or 2 GB is free, with the largest folders named, once and then every 12 hours. `--dry-run` shows what a run would remove. Limits are settings (`config/housekeeping.php`: `HOUSEKEEPING_TIME`, `HOUSEKEEPING_VIEWS_HOURS`, `DISK_WARN_FREE_PERCENT`, `DISK_WARN_FREE_MB`).
+
+### Fixed
+
+- **The daily full-app backup could never finish once the site had many uploaded files.** Owner report 2026-12-20: the 02:00 full app backup stayed "Running" for hours with no file, the off-site copy had not been updated for days, and the history was full of "Interrupted before it finished". The archive step listed every file of `public/` and `storage/app/public` in memory first (about 8 KB per file, measured), so a few ten thousand files exhausted PHP's 128 MB command-line default: a fatal error that no `catch` sees, so the run was never closed. The folders are now walked one file at a time (60,000 files use 9 MB).
+- **A backup that dies from a PHP error now says so.** The backup history shows "Stopped by a PHP error: Allowed memory size … exhausted (file:line)" instead of waiting for the next run to call it "Interrupted"; a process stopped from outside (a restart) is closed with that reason when PHP can still run its shutdown handlers.
+- **The backup health alert was sent every 30 minutes (596 entries in Deploy Error Logs).** The "already alerted" memory lived in the cache, which a cleared or unshared cache forgets. It is kept in the database now (`app_settings`, `backup_health_alerted_at.{check}`): once, then a reminder every 12 hours, and it starts over after recovery as before.
+- **The time shown in the backup file lists ran hours behind the backup history** (UTC instead of the app's timezone). Both lists now use the app's timezone.
+
+### Technical Notes
+
+- New `App\Services\StorageTidy` (areas cache / views / sessions / livewire-tmp / logs, each independent; the file cache is read for the expiry time in the first 10 characters of each entry, the database cache is cleared with `expiration <= now`, other stores are left alone) and `App\Services\DiskSpace`; commands `TidyStorage` (`storage:tidy`) and `CheckDiskSpace` (`storage:check`, alert time kept in `app_settings` `storage_disk_alerted_at`); schedule in `bootstrap/app.php`; `config/housekeeping.php`; one new translation key in `lang/en.json` and `lang/bn.json`. Tests: `StorageTidyTest` (12). No migration.
+- `AppBackupService::addPath()` iterates `Symfony\Component\Finder\Finder` lazily instead of `File::allFiles()` (dot files are still left out); `modified_label` in `AppBackupService` and `DatabaseBackupService` uses `now()->setTimestamp()` (`createFromTimestamp()` always returned UTC). `BackupRunRecorder::record()` registers a shutdown function that calls the new public `closeAfterCrash(BackupRun, ?array $lastError)` when the run did not finish. `CheckBackupHealth` stores the alert time in `AppSetting` `backup_health_alerted_at.{key}` (the old cache key `backup-health-alerted:{key}` is no longer read). No migration. Tests: `BackupRunsTest` (crash closing, file-list timezone), `BackupHealthTest` (a cleared cache does not repeat the alert), `BackupSystemTest` (nested folders, dot files and excluded paths in the archive). `docs/backup-restore.md` has a new section for runs that never finish.
+- Not found from the code alone, and still to be checked on the server: why the hourly database run is recorded as interrupted after its dump exists, and why a manual backup did not reach R2. The commands are in `docs/backup-restore.md`.
+## [2.180.0] - 2026-12-20
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Count of distinct WhatsApp customer numbers (owner request 2026-12-20).** New read-only server command `php artisan crm:whatsapp-number-report --company=<id>` (or `--channel=<id>` for chosen channels): per WhatsApp channel and overall, the records checked, unique dialable numbers, duplicate records, numbers in more than one channel, `@lid` and other non-dialable IDs, and empty numbers. Spaces, dashes and a leading `+` are removed, `@c.us` is dropped, and a Bangladeshi `01XXXXXXXXX` counts as `8801XXXXXXXXX`. It shows counts only (no number, name or message) and changes nothing.
+
+### Changed
+
+- **Hero slide pictures: any size, any shape, shown whole and full width on the ZamZam websites (owner request 2026-12-20).** Site → Hero Slides no longer forces the banner's crop ratio in the image editor (a free crop is offered first, the theme's ratio is only a choice) and no longer shrinks every upload to the theme's banner size (it used to fit every picture inside 1920×640, so a square or tall picture came out small). A picture now keeps its own size and shape; only one larger than 4K (3840 px) on its longest edge is scaled down, keeping its shape. On the ZamZam International (zamzamint.com) and ZamZam Gadget (zamzamgadgetbd.com) websites a slide with no text on it is shown whole, across the full width of the banner, at the shape it was uploaded in (website changes in their own repositories). The Images section has an ⓘ saying so.
+
+### Technical Notes
+
+- `StorefrontSlideResource::SLIDE_IMAGE_MAX_EDGE` (3840) is passed to `browserImagePrecompression()` and `optimizeImageUpload()` for both slide pictures; `imageResizeTargetWidth/Height` removed; `imageEditorAspectRatios()` now `[null, <theme ratio>]`. Test: `StorefrontSlideTest::test_hero_slide_pictures_keep_their_own_size_and_shape`. No API change: `GET /slides` already sends everything; the display rule is written in `docs/api/storefront-api.md`. The Blade storefront (reseller stores) is unchanged.
+- `App\Console\Commands\WhatsAppNumberReport` (not scheduled): reads `conversations.contact_phone`, else `external_contact_id`, with `lazyById`; `classify()` does the normalising. Test: `WhatsAppNumberReportCommandTest`.
+## [2.179.0] - 2026-12-20
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Announcement bar for the Next.js website (request of 2026-12-19).** Storefront Settings → Next.js row has **Show the announcement bar** and an **Announcement message** (up to 160 characters, with a Bangla version). `GET /site` → `announcement` sends `enabled: true` only while it is on and the message is filled in. The Blade storefront keeps its utility bar; its old announcement columns stay unused.
+- **Deals banner can show chosen categories (request of 2026-12-19).** In the Home Page Builder, the Deals banner's *Products* now also offers *Chosen categories*, with a category picker (up to 8) like a product row. `GET /site` sends `category_slugs` / `category_slug` for it; a category banner whose categories are all gone is left out.
+
+### Technical Notes
+
+- `StorefrontSiteDesign::homeSectionData()` deals banner: `source` takes `category`, new `category_ids`; `StorefrontSiteConfigService::homeSections()` resolves them like `product_row`. `marketplace_announcement_text` is translatable (`StorefrontSetting::$translatable`). Contract: `docs/api/storefront-api.md`. Tests: `NextjsSiteDesignTest` (+2). The website (`bhd4232/zamzamgadgetbd-web`) must read `category_slugs` for a deals banner whose `source` is `category`.
+## [2.178.0] - 2026-12-19
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Staff now hear about a new reseller application and about an approval, in the ERP bell and in their phone apps.** Owner report 2026-12-17: nothing reached the apps when a reseller applied or was approved. A new application (someone applying, or a turned-down reseller applying again) and an approval now send an alert to the staff of that company who have the new permission **Notifications: Reseller Applications and Approvals**; the alert opens the pending applications (or the reseller). Managers and sales staff have the permission by default; add it to any custom role that should hear about resellers. Super Admins hear about every company, as for orders.
+- **Resellers have a notification bell in their own portal.** The approval of the application, a profit that became payable, a paid withdrawal, and balance taken for or given back from an order now also land in the bell at the top of the portal (the same text as the SMS, and it does not need an SMS gateway). Each message belongs to its company and is added once.
+- **The reseller portal installs as an app from the browser.** No store app and no Capacitor: on Android, Chrome offers **Install app** (a button on the dashboard card, under the sign-in card and on the landing page), and the portal then opens from the home screen like any other app, without the browser bar. The dashboard card **Use this portal as an app on your phone** has the steps in its ⓘ for the phone in use (Android Chrome button, iPhone Safari Share → Add to Home Screen, other browsers' menu) and can be hidden once; it is never shown inside the installed app. The app carries the company's name, store colour and logo (or a bag icon in the store colour when the logo cannot be read), and an installed app opened without internet says so instead of showing a browser error. It keeps nothing of the portal on the phone.
+- **iPhone / iPad (Safari) can add the portal to the home screen too.** Apple gives websites no install button (no "Install" popup exists in Safari), so the portal now makes the manual way as easy as it can be: the iPhone's own 180 px home-screen icon, the company's short name under it, a full-screen window with no browser bar, and a dashboard / sign-in ⓘ with the exact steps (Share, which on newer iPhones is under the three-dot menu → Add to Home Screen → keep Open as Web App on → Add, then sign in once more inside the app, because an iPhone app keeps its own sign-in). A page opened inside Facebook, Messenger or Instagram cannot add anything, so those visitors get a different ⓘ: open the page in Safari first.
+
+### Technical Notes
+
+- New `App\Services\ResellerStaffAlertService` (called from `Customer`'s created/updated hooks, never throws), permission `notifications.resellers` in `User::CUSTOM_PERMISSION_OPTIONS` and the manager / sales staff defaults. `Customer` now uses `Notifiable` with a company-scoped `notifications()` relation (`DatabaseNotification`), the reseller panel has `databaseNotifications()` (30 s polling), and `ResellerNotificationService::sendInApp()` (run by `SendResellerNotificationJob` before the SMS, in its own try/catch) writes the bell message.
+- Installable portal: `ResellerPwaController` (public panel routes `portal/manifest.webmanifest`, `portal/pwa/icon-{192|512|maskable}.png`, `portal/sw.js` with `Service-Worker-Allowed: /`), `App\Support\ResellerPwa` (manifest, service worker text, GD icon drawing, cached as text), shared partials `reseller/partials/pwa-head` / `pwa-script` (also used by the landing page) and `filament/reseller/pwa/*`. Manifest scope is the whole portal host (everything outside the portal already redirects into it); start page is the dashboard.
+- Not included: a push message to the phone while the app is closed (Web Push needs its own keys); the bell updates while the app is open.
+- Added the reseller team leader and referral design plan (`21_RESELLER_TEAM_REFERRAL_PLAN.md`, version 3), with the owner's answers of 2026-12-17/18: one level only; **price-markup model** -- the company keeps selling at its normal wholesale price and its profit does not change; a team member buys at the company price plus 10% (set in admin; 200 becomes 220) and the leader earns the difference (20 per piece, 10% of the company price) out of the member's own profit; a member never sees the leader's cost; a reseller becomes a leader by applying after 50 delivered orders of their own, accepting the rules, and staff approval; the leader is fixed by the referral at the moment of applying and nobody, staff included, can change it; staff can block a leader (the members' price stays, the leader's commission is frozen until the appeal is decided) while the reseller keeps selling normally (if an appeal is rejected, staff decide what happens to the frozen commission case by case); a team member who becomes a leader keeps earning from their own new team while the former leader keeps earning from that member's own purchases (never from the new leader's team, so it stays one level), with an admin setting for the premium on the new leader's own purchases; a separate team-commission ledger, exact decimal money with one half-up rounding per unit price so that what the member pays equals the company's share plus the leader's share to the paisa, a freeze when an order becomes payable, funnel tracking, anti-fraud checks, nightly reconciliation, and a switched-off-by-default rollout with an impact preview. It is documentation only; nothing changes in the app yet.
+- iPhone: `ResellerPwa::TOUCH_ICON` (`portal/pwa/icon-180.png`, linked as `apple-touch-icon`, not in the manifest), tip variants `ios` and `ios-app` (`inApp()` in the install script looks at the user agent: no `Safari/` token, or Facebook / Messenger / Instagram / Line / TikTok names).
+- 22 new bilingual keys; 18 tests in `ResellerAppAlertsTest` and `ResellerPwaTest`.
+
+## [2.177.0] - 2026-12-19
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Website API for the ZamZam Gadget Next.js site (requests of 2026-12-18).** Categories can now go three levels deep (Gadgets → Fan → Solar): the Parent category picker offers sub-categories too (shown as "Gadgets › Fan"), refuses a fourth level and a loop, and `GET /categories` says each category's `depth`; a category's product list includes every level under it. `GET /products?q=` also finds a product by its Bangla name. Product cards carry `updated_at` (for the website's sitemap). New **Share picture** (1200×630) in Storefront Settings → SEO on the Next.js row, sent as `seo.og_image_url`. `GET /site` → `tracking.meta` gives the website the Meta Pixel settings its browser code needs (pixel ids, events, consent; never a token), and the order summary gives the Purchase `event_id` the server event uses, so Meta counts an order once. The `product.updated` webhook carries the product `slug` (and `previous_slug` after a slug change).
+- **Bangla for the Next.js site's own texts (request of 2026-12-18).** Every text the owner writes for the website now has a *Bangla version* box with the AI translate icon under it: the header and footer menu labels, the top bar, header and floating help texts (Website Design), every text of the Home Page Builder sections (headings, sub-headings, button and link labels, banner descriptions, the mobile and text sections) and of the Footer Builder blocks (headings, about text, address, bottom-bar texts, link and badge labels). A Bangla visitor of the website sees the Bangla, an English visitor the English, and a text with no Bangla version stays in English. A product variation gets a *Bangla name of this variation* box ("Size: M / Colour: Red" in Bangla), shown on the product page, in the cart and on the order. The Home Page Builder's trust strip items also take a *Website icon name*.
+- **Brands, website icons and slugs for the Next.js site (requests of 2026-12-18).** New `GET /brands`: the brands of the visible products with the owner's **Top brands** first, in order, with logos (new *Brands* section in Storefront Settings → Next.js row → Website Content); `GET /products?brand=` also takes the brand's slug. A category icon can now be one of the website's own icons by name (`sf-wind`): typed in the icon picker, drawn by the website, shown as a tag icon in the reseller store. Trust strip items get an optional *Website icon name* and a Bangla version of their title and subtitle. The product form shows the product's **Web address (slug)** (editable, unique, with a warning that a change breaks old links); the category slug field gets the same warning.
+
+### Changed
+
+- **Logo help text** on Storefront Settings says which logo goes where: *Logo (light mode)* is the dark-text logo for a white header (`logo_url`), *Logo (dark mode)* the white one (`logo_dark_url`).
+
+### Fixed
+
+- **iPhone web app (ZamZam One): no more endless white screen when the app cannot start.** The start screen now says why, in the app's language (Bangla or English), with a "Try again" button: Lockdown Mode / WebAssembly turned off, an iOS older than 18.2 (the app needs WebAssembly with garbage collection), no internet, a start error, or "Still opening…" after 25 seconds on a slow first download (the app still replaces it when it finishes). A small grey line (reason, iOS version, error) helps the office read a screenshot. "Try again" after a start error also clears the phone's saved copy of the app. A `<noscript>` note covers JavaScript turned off.
+## [2.176.0] - 2026-12-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - Staff now get a "Payment received online" alert (bell and app push) when money arrives online: a website customer's advance or full payment through the gateway, or a reseller's online advance. It is sent only after the order is saved, never for a payment that is rolled back, and never for bookkeeping rows (a reseller's deposit or earnings used for an order, a payment typed by staff, an import).
@@ -21,7 +110,6 @@
 - A payment edited or removed right after the order's total changed could work out the due from the old total; the paid and due amounts are now always worked out from the order as it is saved (`OrderPayment::freshOrder()`).
 - Pathao and RedX bookings get the order's real weight (quantity × each product's or variation's weight) instead of a fixed 0.5 kg / 500 g; an order with no weights keeps 0.5 kg.
 - The suggested "confirmed" and "on its way" SMS wording shows paid and due, not only the grand total (the owner's saved wording is kept as it is: add `:due` to it).
-
 ## [2.175.0] - 2026-12-17
 
 **Release type:** Minor Feature Update

@@ -125,11 +125,67 @@ class StorefrontMetaTrackingService
             return false;
         }
 
+        return in_array($eventName, $this->browserEvents($setting), true);
+    }
+
+    /** @return list<string> The browser events the owner switched on (all of them while none is chosen). */
+    public function browserEvents(StorefrontSetting $setting): array
+    {
         $events = is_array($setting->meta_browser_events) && $setting->meta_browser_events !== []
             ? $setting->meta_browser_events
             : self::DEFAULT_BROWSER_EVENTS;
 
-        return array_key_exists($eventName, self::BROWSER_EVENTS) && in_array($eventName, $events, true);
+        return array_values(array_filter($events, static fn ($event): bool => is_string($event) && array_key_exists($event, self::BROWSER_EVENTS)));
+    }
+
+    /**
+     * What the headless website needs to run the Meta Pixel in the visitor's browser itself (`GET /site` →
+     * `tracking.meta`), from the website's own settings row. Pixel ids are public (the Blade storefront prints them
+     * in its pages); access tokens never leave the ERP. The website cannot be asked for a cookie here, so consent is
+     * the website's job: with `consent_required` it asks first and sends `meta.consent_granted` with the checkout.
+     *
+     * @return array<string, mixed>
+     */
+    public function websiteConfig(StorefrontSetting $setting): array
+    {
+        $browser = $this->browserConfigured($setting);
+
+        return [
+            'browser_enabled' => $browser,
+            'pixel_ids' => $browser ? $this->browserPixelIds($setting) : [],
+            'browser_events' => $browser ? $this->browserEvents($setting) : [],
+            'advanced_matching_enabled' => $browser && (bool) $setting->meta_advanced_matching_enabled,
+            'custom_events' => $browser ? $this->customEvents($setting) : [],
+            'server_events_enabled' => $this->capiEnabled($setting),
+            'consent_required' => (bool) $setting->meta_consent_required,
+            'consent_message' => filled($setting->meta_consent_message) ? (string) $setting->meta_consent_message : null,
+            'domain_verification_tags' => $this->domainVerificationTags($setting),
+        ];
+    }
+
+    /**
+     * For the headless success page: the Purchase event id (the same id the server-side event uses, so Meta counts
+     * the browser and the server event once) and whether the browser may fire Purchase now. It may not while the
+     * owner's purchase rule holds the event back until the order is confirmed or completed (the server sends it then).
+     *
+     * @return array{purchase_event_id: string, fire_browser_purchase: bool}
+     */
+    public function websitePurchase(StorefrontSetting $setting, Order $order): array
+    {
+        return [
+            'purchase_event_id' => $this->purchaseEventId($order),
+            'fire_browser_purchase' => $this->browserConfigured($setting)
+                && in_array('Purchase', $this->browserEvents($setting), true)
+                && $this->purchaseDueImmediately($order),
+        ];
+    }
+
+    /** The browser pixel is switched on and has a pixel id (consent aside). */
+    protected function browserConfigured(StorefrontSetting $setting): bool
+    {
+        return (bool) $setting->meta_tracking_enabled
+            && (bool) $setting->meta_browser_tracking_enabled
+            && $this->browserPixelIds($setting) !== [];
     }
 
     public function pixelConfigurations(StorefrontSetting $setting): array
@@ -269,6 +325,12 @@ class StorefrontMetaTrackingService
             return false;
         }
 
+        return $this->purchaseDueImmediately($order);
+    }
+
+    /** The owner's purchase rule lets Purchase go out at checkout (no attribution row = the old default, at once). */
+    protected function purchaseDueImmediately(Order $order): bool
+    {
         if (! Schema::hasTable('storefront_meta_attributions')) {
             return true;
         }

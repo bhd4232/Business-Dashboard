@@ -51,6 +51,8 @@
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         })();
     </script>
+    {{-- The portal can be installed as an app from here too (owner request 2026-12-17). --}}
+    @include('reseller.partials.pwa-head', ['company' => $company])
     @vite(['resources/css/reseller-landing.css'])
     <style>
         :root { --brand: {{ $brandColor }}; --on-brand: {{ $onBrandColor }}; }
@@ -104,6 +106,8 @@
                             {!! $arrow !!}
                         </a>
                         <a class="nb-btn nb-btn--light" href="#rules">{{ __('Read the rules') }}</a>
+                        {{-- Only where the browser can install the app right away; the portal's own pages explain the steps for the other phones. --}}
+                        <button type="button" class="nb-btn nb-btn--light" data-pwa-install hidden>{{ __('Install app') }}</button>
                     </div>
                     <nav class="mt-10 flex flex-wrap gap-2.5" aria-label="{{ __('On this page') }}">
                         @foreach (array_filter([
@@ -343,6 +347,8 @@
             </footer>
         @endif
     </div>
+
+    @include('reseller.partials.pwa-script')
 
     <script>
         (function () {

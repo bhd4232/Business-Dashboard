@@ -6,6 +6,8 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use App\Services\StorefrontMetaTrackingService;
+use App\Support\Locale\TranslatedText;
+use App\Support\StorefrontCategoryIcons;
 use App\Support\StorefrontListingCache;
 use App\Support\StorefrontSiteDesign;
 use App\Support\StorefrontThemeRegistry;
@@ -28,6 +30,7 @@ class StorefrontSetting extends Model
         'hero_subheading',
         'hero_cta_label',
         'marketplace_utility_bar_text',
+        'marketplace_announcement_text',
         'marketplace_campaign_badge',
         'marketplace_campaign_heading',
         'marketplace_campaign_subheading',
@@ -503,6 +506,8 @@ class StorefrontSetting extends Model
         'logo',
         'logo_dark',
         'favicon',
+        'og_image',
+        'brand_logos',
         'customer_accounts_enabled',
         'guest_reviews_enabled',
         'stock_out_on_request',
@@ -718,6 +723,7 @@ class StorefrontSetting extends Model
         'contact_lines' => 'array',
         'process_steps' => 'array',
         'business_photos' => 'array',
+        'brand_logos' => 'array',
         'offices' => 'array',
         'registration_details' => 'array',
         'contact_emails' => 'array',
@@ -1135,24 +1141,28 @@ class StorefrontSetting extends Model
      * the shared Trust Strip fields (titles only) for stores configured
      * before the dedicated repeater existed; never invents copy.
      *
-     * @return list<array{icon: string, title: string, subtitle: ?string}>
+     * @return list<array{icon: string, website_icon: ?string, title: string, subtitle: ?string}>
      */
     public function marketplaceTrustItems(): array
     {
         $items = collect($this->marketplace_trust_items ?? [])
-            ->map(fn ($item): array => [
+            ->filter(fn ($item): bool => is_array($item))
+            ->map(fn (array $item): array => [
                 'icon' => array_key_exists($item['icon'] ?? '', self::MARKETPLACE_TRUST_ICONS) ? $item['icon'] : 'shield',
-                'title' => trim((string) ($item['title'] ?? '')),
-                'subtitle' => filled($item['subtitle'] ?? null) ? trim((string) $item['subtitle']) : null,
+                // The Next.js website's own icon (sf-…), drawn there instead of `icon`; the Blade store ignores it (2026-12-18).
+                'website_icon' => StorefrontCategoryIcons::websiteIcon($item['website_icon'] ?? null),
+                // The visitor's language: the Bangla version under the English text (2026-12-18), else the text as typed.
+                'title' => (string) TranslatedText::of($item, 'title'),
+                'subtitle' => TranslatedText::of($item, 'subtitle'),
             ])
             ->filter(fn (array $item): bool => $item['title'] !== '')
             ->values();
 
         if ($items->isEmpty()) {
             $items = collect([
-                ['icon' => 'truck', 'title' => trim((string) $this->trust_strip_delivery), 'subtitle' => null],
-                ['icon' => 'refresh', 'title' => trim((string) $this->trust_strip_return), 'subtitle' => null],
-                ['icon' => 'lock', 'title' => trim((string) $this->trust_strip_payment), 'subtitle' => null],
+                ['icon' => 'truck', 'website_icon' => null, 'title' => trim((string) $this->trust_strip_delivery), 'subtitle' => null],
+                ['icon' => 'refresh', 'website_icon' => null, 'title' => trim((string) $this->trust_strip_return), 'subtitle' => null],
+                ['icon' => 'lock', 'website_icon' => null, 'title' => trim((string) $this->trust_strip_payment), 'subtitle' => null],
             ])->filter(fn (array $item): bool => $item['title'] !== '')->values();
         }
 

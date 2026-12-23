@@ -54,6 +54,12 @@ class StorefrontController extends Controller
         return response()->json(['data' => $this->catalog()->categories()]);
     }
 
+    /** The brands of the visible products with their logos; `?featured=1` = only the owner's top brands (2026-12-18). */
+    public function brands(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->catalog()->brands($request->boolean('featured'))]);
+    }
+
     /**
      * Query: category (slug), q, sort (latest|price_asc|price_desc|discount),
      * on_sale (1 = only products with a sale price below the regular price),
@@ -82,16 +88,19 @@ class StorefrontController extends Controller
                 return $this->error('category_not_found', 404);
             }
 
-            // A main category also lists the products of the categories under it (Tasneem move, step 2a).
-            $query->whereIn('category_id', Category::query()->where('is_active', true)
-                ->where(fn (Builder $inner) => $inner->whereKey($categoryModel->getKey())->orWhere('parent_id', $categoryModel->getKey()))
-                ->select('id'));
+            // A category also lists the products of every active category under it, down to the third level
+            // (Tasneem move, step 2a; three levels 2026-12-18). An inactive sub-category hides what sits under it.
+            $active = Category::query()->where('is_active', true)->get(['id', 'parent_id', 'name'])->keyBy('id');
+            $query->whereIn('category_id', [$categoryModel->getKey(), ...Category::descendantIdsIn($active, (int) $categoryModel->getKey())]);
         }
 
         // Tasneem move, step 2a: the machine list filters on the brand and on rows of the specification table
         // (`spec[Gauge]=28G&spec[Cylinder diameter]=34"`), each matched as typed, without regard to letter case.
+        // `brand` is a brand name or its slug from `GET /brands` (2026-12-18).
         if (filled($brand = $request->query('brand')) && is_string($brand)) {
-            $query->whereRaw('LOWER(TRIM(products.brand)) = ?', [mb_strtolower(trim(mb_substr($brand, 0, 120)))]);
+            $brand = trim(mb_substr($brand, 0, 120));
+            $names = array_values(array_unique([mb_strtolower($brand), ...$catalog->brandNamesForSlug($brand)]));
+            $query->where(fn (Builder $inner) => collect($names)->each(fn (string $name) => $inner->orWhereRaw('LOWER(TRIM(products.brand)) = ?', [$name])));
         }
 
         $specs = $request->query('spec');
@@ -121,8 +130,11 @@ class StorefrontController extends Controller
 
         if (($search = trim((string) $request->query('q'))) !== '') {
             $search = mb_substr($search, 0, 100);
+            $banglaName = $query->getQuery()->getGrammar()->wrap('translations->name->bn');
+            // The Bangla name too (the admin's Bangla version of the product name), so a Bangla search finds it.
             $query->where(fn (Builder $q) => $q
                 ->where('name', 'like', "%{$search}%")
+                ->orWhereRaw("{$banglaName} like ?", ["%{$search}%"])
                 ->orWhere('sku', 'like', "%{$search}%")
                 ->orWhere('model_number', 'like', "%{$search}%")
                 ->orWhere('brand', 'like', "%{$search}%"));
