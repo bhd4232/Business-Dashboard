@@ -12,6 +12,26 @@
 
 - `ResellerOwnCourierService::canPayFromBalance()` / `payFromBalance()`, new `amountFromBalance()` and `makeZeroCondition()` (inside the payment's transaction, so a refusal changes nothing). The action is shared: `Filament/Resources/Orders/Actions/PayFromResellerBalanceAction`. `Order::courierCodAmount()` adds no delivery fee for zero condition. No migration. Tests: `ResellerBalanceVoucherTest` (+5).
 
+## [2.181.0] - 2026-12-23
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The disk no longer fills with cache and temporary files, and the Super Admins are told before it is full (owner request 2026-12-20).** A daily clean-up (`php artisan storage:tidy`, 04:20) removes cache entries that have expired, compiled views and leftover browser uploads older than 24 hours, file sessions past their lifetime and log files older than `LOG_DAILY_DAYS`; a log that is a single huge `laravel.log` is renamed first so it can age out. Cache entries are removed once expired, not merely for being a day old: the app keeps "already sent" markers for 2 to 30 days so a customer is never sent the same SMS or e-mail twice, and dropping them early would send those again. An hourly check (`storage:check`) alerts the Super Admins (bell and Deploy Error Logs) when less than 15% or 2 GB is free, with the largest folders named, once and then every 12 hours. `--dry-run` shows what a run would remove. Limits are settings (`config/housekeeping.php`: `HOUSEKEEPING_TIME`, `HOUSEKEEPING_VIEWS_HOURS`, `DISK_WARN_FREE_PERCENT`, `DISK_WARN_FREE_MB`).
+
+### Fixed
+
+- **The daily full-app backup could never finish once the site had many uploaded files.** Owner report 2026-12-20: the 02:00 full app backup stayed "Running" for hours with no file, the off-site copy had not been updated for days, and the history was full of "Interrupted before it finished". The archive step listed every file of `public/` and `storage/app/public` in memory first (about 8 KB per file, measured), so a few ten thousand files exhausted PHP's 128 MB command-line default: a fatal error that no `catch` sees, so the run was never closed. The folders are now walked one file at a time (60,000 files use 9 MB).
+- **A backup that dies from a PHP error now says so.** The backup history shows "Stopped by a PHP error: Allowed memory size … exhausted (file:line)" instead of waiting for the next run to call it "Interrupted"; a process stopped from outside (a restart) is closed with that reason when PHP can still run its shutdown handlers.
+- **The backup health alert was sent every 30 minutes (596 entries in Deploy Error Logs).** The "already alerted" memory lived in the cache, which a cleared or unshared cache forgets. It is kept in the database now (`app_settings`, `backup_health_alerted_at.{check}`): once, then a reminder every 12 hours, and it starts over after recovery as before.
+- **The time shown in the backup file lists ran hours behind the backup history** (UTC instead of the app's timezone). Both lists now use the app's timezone.
+
+### Technical Notes
+
+- New `App\Services\StorageTidy` (areas cache / views / sessions / livewire-tmp / logs, each independent; the file cache is read for the expiry time in the first 10 characters of each entry, the database cache is cleared with `expiration <= now`, other stores are left alone) and `App\Services\DiskSpace`; commands `TidyStorage` (`storage:tidy`) and `CheckDiskSpace` (`storage:check`, alert time kept in `app_settings` `storage_disk_alerted_at`); schedule in `bootstrap/app.php`; `config/housekeeping.php`; one new translation key in `lang/en.json` and `lang/bn.json`. Tests: `StorageTidyTest` (12). No migration.
+- `AppBackupService::addPath()` iterates `Symfony\Component\Finder\Finder` lazily instead of `File::allFiles()` (dot files are still left out); `modified_label` in `AppBackupService` and `DatabaseBackupService` uses `now()->setTimestamp()` (`createFromTimestamp()` always returned UTC). `BackupRunRecorder::record()` registers a shutdown function that calls the new public `closeAfterCrash(BackupRun, ?array $lastError)` when the run did not finish. `CheckBackupHealth` stores the alert time in `AppSetting` `backup_health_alerted_at.{key}` (the old cache key `backup-health-alerted:{key}` is no longer read). No migration. Tests: `BackupRunsTest` (crash closing, file-list timezone), `BackupHealthTest` (a cleared cache does not repeat the alert), `BackupSystemTest` (nested folders, dot files and excluded paths in the archive). `docs/backup-restore.md` has a new section for runs that never finish.
+- Not found from the code alone, and still to be checked on the server: why the hourly database run is recorded as interrupted after its dump exists, and why a manual backup did not reach R2. The commands are in `docs/backup-restore.md`.
 ## [2.180.0] - 2026-12-20
 
 **Release type:** Minor Feature Update

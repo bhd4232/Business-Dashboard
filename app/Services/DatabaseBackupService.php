@@ -456,7 +456,7 @@ class DatabaseBackupService
             'size' => $disk->size($relativePath),
             'size_human' => $this->humanSize($disk->size($relativePath)),
             'modified_at' => $modifiedAt,
-            'modified_label' => now()->createFromTimestamp($modifiedAt)->format('d M Y, h:i A'),
+            'modified_label' => now()->setTimestamp($modifiedAt)->format('d M Y, h:i A'),
         ];
     }
 

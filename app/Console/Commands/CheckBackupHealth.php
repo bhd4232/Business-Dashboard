@@ -2,10 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AppSetting;
 use App\Services\BackupHealth;
 use App\Services\DeploymentErrorReporter;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 use Throwable;
 
@@ -24,21 +25,26 @@ class CheckBackupHealth extends Command
         $overdue = false;
 
         foreach ($checks as $check) {
-            $remembered = "backup-health-alerted:{$check['key']}";
+            // Remembered in the database, not the cache: a cache that is cleared (or not shared
+            // between processes) sent the same alert every 30 minutes, hundreds of them.
+            $remembered = "backup_health_alerted_at.{$check['key']}";
 
             if ($check['state'] === BackupHealth::DANGER) {
                 $overdue = true;
 
-                // Cache::add is false when the alert was already sent within the reminder window.
-                if (Cache::add($remembered, true, now()->addHours(self::REMIND_AFTER_HOURS))) {
+                $alertedAt = AppSetting::getValue($remembered);
+
+                if (blank($alertedAt) || now()->subHours(self::REMIND_AFTER_HOURS)->gte(Carbon::parse($alertedAt))) {
+                    AppSetting::setValue($remembered, now()->toDateTimeString());
+
                     try {
                         $reporter->report("backup:health:{$check['key']}", new RuntimeException("{$check['label']}: {$check['detail']}"), ['check' => $check['key']]);
                     } catch (Throwable) {
                         // Reporting is best effort; the exit code and the dashboard card still say it.
                     }
                 }
-            } elseif ($check['state'] === BackupHealth::OK) {
-                Cache::forget($remembered);
+            } elseif ($check['state'] === BackupHealth::OK && filled(AppSetting::getValue($remembered))) {
+                AppSetting::setValue($remembered, '');
             }
         }
 

@@ -262,6 +262,37 @@ class BackupSystemTest extends TestCase
         $zip->close();
     }
 
+    public function test_full_app_backup_walks_nested_folders_and_leaves_out_dot_files_and_excluded_paths(): void
+    {
+        Storage::fake('local');
+        $databasePath = storage_path('framework/testing/app-walk-test.sqlite');
+        $fixturePath = storage_path('framework/testing/app-walk-fixture');
+        File::deleteDirectory($fixturePath);
+        File::ensureDirectoryExists($fixturePath.'/uploads/2026/12');
+        File::ensureDirectoryExists($fixturePath.'/cache');
+        File::put($databasePath, 'sqlite database contents');
+        File::put($fixturePath.'/uploads/2026/12/photo.jpg', 'image');
+        File::put($fixturePath.'/uploads/.hidden', 'hidden');
+        File::put($fixturePath.'/cache/skip.txt', 'cache');
+
+        Config::set('database.connections.app_walk_test', ['driver' => 'sqlite', 'database' => $databasePath]);
+        Config::set('backup.app.database_connection', 'app_walk_test');
+        Config::set('backup.app.include_paths', ['storage/framework/testing/app-walk-fixture']);
+        Config::set('backup.app.exclude_paths', ['storage/framework/testing/app-walk-fixture/cache']);
+
+        $backup = app(AppBackupService::class)->create();
+
+        $zip = new ZipArchive;
+        $zip->open($backup['path']);
+
+        $this->assertNotFalse($zip->locateName('storage/framework/testing/app-walk-fixture/uploads/2026/12/photo.jpg'));
+        $this->assertFalse($zip->locateName('storage/framework/testing/app-walk-fixture/uploads/.hidden'));
+        $this->assertFalse($zip->locateName('storage/framework/testing/app-walk-fixture/cache/skip.txt'));
+
+        $zip->close();
+        File::deleteDirectory($fixturePath);
+    }
+
     public function test_google_drive_backup_service_uploads_file_with_service_account(): void
     {
         Storage::fake('local');
