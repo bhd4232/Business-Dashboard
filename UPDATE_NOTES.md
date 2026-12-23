@@ -9,7 +9,7 @@ Rules: a cash-on-delivery order becomes zero condition (store rate, no profit, n
 Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Resources/Orders/Actions/PayFromResellerBalanceAction.php`, `app/Filament/Resources/Orders/Pages/ViewOrder.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`, `app/Models/Order.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ResellerBalanceVoucherTest.php`.
 
 Verification: `ResellerBalanceVoucherTest` passes (27). `npm run build` passes. Full `php artisan test` after merging `origin/main`: 6220 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
-Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, goes to `main` once the owner approves the delivered-order rule.
+Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
 
 ## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert
 
