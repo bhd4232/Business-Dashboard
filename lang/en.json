@@ -11073,5 +11073,22 @@
     "What resellers say": "What resellers say",
     "Real words of your own resellers, shown on the guide with their name. Ask before you publish someone's name. With none, the part is left out.": "Real words of your own resellers, shown on the guide with their name. Ask before you publish someone's name. With none, the part is left out.",
     "Add review": "Add review",
-    "Shop or district (optional)": "Shop or district (optional)"
+    "Shop or district (optional)": "Shop or district (optional)",
+    "Hello :name, your reseller application was not approved. Reason: :reason. Sign in to apply again: :portal": "Hello :name, your reseller application was not approved. Reason: :reason. Sign in to apply again: :portal",
+    "Hello :name, your withdrawal of :amount was not approved. Reason: :reason. Your available balance is :balance.": "Hello :name, your withdrawal of :amount was not approved. Reason: :reason. Your available balance is :balance.",
+    "Hello :name, order :order was returned. Return charge: :charge. Your deposit is now :balance.": "Hello :name, order :order was returned. Return charge: :charge. Your deposit is now :balance.",
+    "Hello :name, order :order was returned. :credit was added to your deposit; the delivery charge is not given back. Your deposit is now :balance.": "Hello :name, order :order was returned. :credit was added to your deposit; the delivery charge is not given back. Your deposit is now :balance.",
+    "Hello :name, order :order was cancelled.": "Hello :name, order :order was cancelled.",
+    "Your reseller application was not approved": "Your reseller application was not approved",
+    "Your withdrawal was not approved": "Your withdrawal was not approved",
+    "An order was returned": "An order was returned",
+    "An order was cancelled": "An order was cancelled",
+    "not stated": "not stated",
+    "When an application is turned down": "When an application is turned down",
+    "When a withdrawal is turned down": "When a withdrawal is turned down",
+    "Hello :name, what you pay for :product has changed. Check the price you sell it at.": "Hello :name, what you pay for :product has changed. Check the price you sell it at.",
+    "A product in your store changed price": "A product in your store changed price",
+    "Out of stock in your store": "Out of stock in your store",
+    "Buyers cannot order these now. They come back by themselves when stock arrives.": "Buyers cannot order these now. They come back by themselves when stock arrives.",
+    ":count more": ":count more"
 }

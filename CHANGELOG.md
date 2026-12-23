@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
+- **The reseller dashboard names the products in their store that ran out of stock.**
 - **The reseller landing page can show what builds trust, all managed on Resellers → Reseller Settings and left out until filled:** a YouTube video, the company's own counted numbers (approved resellers and delivered reseller orders), resellers' reviews, how long a payout takes, and the reseller levels (amounts only while money figures are shown).
 - **WhatsApp and Call on the landing page** (from the company's own numbers) and a note that the portal can be added to a phone's home screen.
 - **The reseller landing page says clearly that the reseller bears the return cost (owner request 2026-12-23).** A block "If a parcel comes back, you bear the return cost" and its own question: the return charge per returned order (amount only while figures are shown), no profit on that order, the deposit can go below zero, a lower charge for some levels only when one exists, the delivery charge lost on a zero-condition order, and no charge on a cancelled order. The profit calculator now counts returned orders and their charge, and can show a loss.
@@ -29,6 +31,7 @@
 
 ### Technical Notes
 
+- Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.
 - Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
 - Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.

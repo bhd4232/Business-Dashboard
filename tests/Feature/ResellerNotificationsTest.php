@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerProduct;
 use App\Models\StockMovement;
 use App\Models\StorefrontSetting;
 use App\Models\User;
@@ -152,6 +153,85 @@ class ResellerNotificationsTest extends TestCase
         app(ResellerCommissionService::class)->sync($order->fresh());
 
         Http::assertNothingSent();
+    }
+
+    public function test_a_turned_down_application_and_withdrawal_are_told_with_the_reason(): void
+    {
+        $this->reseller->forceFill(['reseller_status' => 'rejected', 'reseller_rejection_reason' => 'NID photo is blurred.'])->save();
+
+        // The built-in text (Bangla for this masking sender ID); the reason's own full stop is not doubled.
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'কারণ: NID photo is blurred। আবার'));
+        Http::assertSentCount(1);
+        $this->assertSame(['application_rejected'], $this->bell($this->reseller));
+
+        // Switching off someone who was already approved is not a turned-down application.
+        $approved = $this->makeReseller($this->company, 'Approved Anna', 'approved');
+        $approved->forceFill(['reseller_status' => 'rejected'])->save();
+        Http::assertSentCount(1);
+
+        // The company's own wording is used when it wrote one.
+        $this->setting->update(['reseller_message_payout_rejected' => 'Hi :name, :amount refused: :reason']);
+        $payout = ResellerPayoutRequest::query()->create([
+            'company_id' => $this->company->getKey(), 'customer_id' => $approved->getKey(), 'amount' => 700, 'method' => 'bkash',
+            'account_details' => '01711111111', 'status' => ResellerPayoutRequest::STATUS_REQUESTED,
+        ]);
+        $payout->update(['status' => ResellerPayoutRequest::STATUS_REJECTED, 'admin_note' => 'Wrong bKash number']);
+
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'refused: Wrong bKash number'));
+        Http::assertSentCount(2);
+        $this->assertContains('payout_rejected', $this->bell($approved));
+    }
+
+    public function test_a_returned_or_cancelled_order_is_told_in_the_bell_only(): void
+    {
+        $this->setting->update(['reseller_return_charge' => 60]);
+        $approved = $this->makeReseller($this->company, 'Approved Anna', 'approved');
+        $returned = $this->sell($approved, 'N-7', Order::STATUS_CONFIRMED, 1);
+        $cancelled = $this->sell($approved, 'N-8', Order::STATUS_CONFIRMED, 1);
+        Http::assertNothingSent();
+
+        $returned->update(['status' => Order::STATUS_RETURNED]);
+        $returned->update(['note' => 'seen']);
+        $cancelled->update(['status' => Order::STATUS_CANCELLED]);
+
+        $bell = $approved->fresh()->notifications()->get()->pluck('data.body', 'data.viewData.event');
+        $this->assertStringContainsString('N-7', (string) $bell['order_returned']);
+        $this->assertStringContainsString('60', (string) $bell['order_returned']);
+        $this->assertStringContainsString('N-8', (string) $bell['order_cancelled']);
+        $this->assertCount(2, $bell);
+        // The order status SMS covers these two; this service sends none of its own.
+        $this->assertFalse(app(ResellerNotificationService::class)->send(
+            (int) $this->company->getKey(), ResellerNotificationService::EVENT_ORDER_RETURNED, (int) $approved->getKey(), (int) $returned->getKey(), null,
+        ));
+        Http::assertNotSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'রিটার্ন চার্জ'));
+    }
+
+    public function test_a_changed_cost_tells_only_the_resellers_who_have_the_product_in_their_store(): void
+    {
+        $mine = $this->makeReseller($this->company, 'Approved Anna', 'approved');
+        $other = $this->makeReseller($this->company, 'Other Reseller', 'approved');
+        ResellerProduct::query()->create(['customer_id' => $mine->getKey(), 'product_id' => $this->product->getKey(), 'is_active' => true]);
+        $mine->notifications()->delete();
+        $other->notifications()->delete();
+
+        $this->product->update(['name' => 'Renamed only']);
+        $this->assertSame([], $this->bell($mine));
+
+        $this->product->update(['reseller_wholesale_rate' => 120]);
+        $this->product->update(['reseller_wholesale_rate' => 130]);
+
+        // Once a day per product, in the bell only.
+        $this->assertSame(['price_changed'], $this->bell($mine));
+        $this->assertSame([], $this->bell($other));
+        $this->assertFalse(app(ResellerNotificationService::class)->send(
+            (int) $this->company->getKey(), ResellerNotificationService::EVENT_PRICE_CHANGED, (int) $mine->getKey(), (int) $this->product->getKey(), null,
+        ));
+    }
+
+    /** @return list<string> what a reseller's portal bell was told about */
+    protected function bell(Customer $reseller): array
+    {
+        return $reseller->fresh()->notifications()->get()->pluck('data.viewData.event')->all();
     }
 
     public function test_a_paid_withdrawal_sends_the_paid_sms_with_the_reference(): void

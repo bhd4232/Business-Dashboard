@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ResellerNotificationService;
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerPricing;
 use App\Support\Locale\TranslatedText;
@@ -59,6 +60,13 @@ class ProductVariant extends Model
                 $variant->company_id = Product::withoutGlobalScopes()
                     ->whereKey($variant->product_id)
                     ->value('company_id');
+            }
+        });
+
+        // A reseller who sells the product hears when what they pay for a variation changes.
+        static::updated(function (ProductVariant $variant): void {
+            if ($variant->wasChanged('reseller_wholesale_rate') && $variant->product) {
+                app(ResellerNotificationService::class)->priceChanged($variant->product);
             }
         });
 

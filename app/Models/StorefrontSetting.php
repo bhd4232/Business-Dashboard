@@ -624,6 +624,8 @@ class StorefrontSetting extends Model
         'reseller_announcement',
         'reseller_banner_image',
         'reseller_message_approved',
+        'reseller_message_application_rejected',
+        'reseller_message_payout_rejected',
         'reseller_message_profit_payable',
         'reseller_message_payout_paid',
         'reseller_message_balance_taken',

@@ -217,6 +217,11 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
                 app(ResellerStaffAlertService::class)->applied($customer);
             }
 
+            // A turned-down application (not an approved reseller being switched off) is told why.
+            if ($customer->reseller_status === 'rejected' && $customer->getOriginal('reseller_status') === 'pending') {
+                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPLICATION_REJECTED, $customer);
+            }
+
             if ($customer->reseller_status === 'approved') {
                 // The approval SMS (wording set in Reseller Settings; empty = not sent) and the bell in the portal.
                 app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);

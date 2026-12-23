@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-23 — Audit: reseller notifications and out-of-stock notice
+
+Owner request (Bangla): "do the audit tasks". The notification items of the audit.
+
+- Turned-down application or withdrawal: SMS (if the company's gateway works) and bell, with the reason staff wrote; "not stated" when they wrote none. Only a pending application counts; switching off an approved reseller sends nothing new.
+- Returned / cancelled order: bell only, after the money has moved, with the return charge or the credit and the deposit left. Orders staff cancel and orders the reseller's own buyer refuses read the same.
+- Changed wholesale rate: bell only to resellers who have the product in their store. Only the wholesale rate field (product or variation) triggers it, not wholesale tier prices.
+- Out of stock: a notice on the dashboard, not a message.
+
+Important files: `app/Services/ResellerNotificationService.php`, `app/Models/{Customer,Order,Product,ProductVariant,ResellerPayoutRequest}.php`, `app/Filament/Reseller/Pages/Dashboard.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerNotificationsTest|ResellerPortalDashboard|ResellerAppAlerts|ResellerReturnCharge|TranslationParity|InfoTip|LocalTime|MultiCompany'` 195 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit: trust and marketing parts of the landing page
 
 Owner request (Bangla): "do the audit tasks". This is the landing page part of the audit.

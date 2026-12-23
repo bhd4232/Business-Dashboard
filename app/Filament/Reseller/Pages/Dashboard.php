@@ -548,6 +548,39 @@ class Dashboard extends Page
             ->all();
     }
 
+    /**
+     * Products the reseller has in their store that a buyer cannot order right now because the stock ran out.
+     *
+     * @return list<string> their names
+     */
+    public function soldOutInStore(): array
+    {
+        $reseller = $this->reseller();
+        $company = $this->company();
+
+        if (! $company || ! $reseller->isApprovedReseller()) {
+            return [];
+        }
+
+        $mine = $reseller->resellerProducts()->where('is_active', true)->pluck('product_id');
+
+        if ($mine->isEmpty()) {
+            return [];
+        }
+
+        $products = fn () => Product::query()
+            ->where('company_id', $company->getKey())
+            ->whereIn('id', $mine)
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE);
+
+        return $products()
+            ->whereNotIn('id', $products()->availableToBuy()->select('products.id'))
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+    }
+
     public function hasStoreSlug(): bool
     {
         return filled($this->reseller()->reseller_slug);

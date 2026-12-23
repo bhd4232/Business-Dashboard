@@ -512,6 +512,8 @@ class ResellerSettings extends Page
     {
         return match ($event) {
             ResellerNotificationService::EVENT_APPROVED => __('When an application is approved'),
+            ResellerNotificationService::EVENT_APPLICATION_REJECTED => __('When an application is turned down'),
+            ResellerNotificationService::EVENT_PAYOUT_REJECTED => __('When a withdrawal is turned down'),
             ResellerNotificationService::EVENT_PROFIT_PAYABLE => __('When a profit becomes payable'),
             ResellerNotificationService::EVENT_BALANCE_TAKEN => __('When the cost of an order is taken from the balance'),
             ResellerNotificationService::EVENT_BALANCE_RETURNED => __('When the cost of an order is given back to the balance'),

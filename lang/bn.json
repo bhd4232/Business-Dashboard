@@ -11073,5 +11073,22 @@
     "What resellers say": "রিসেলাররা কী বলেন",
     "Real words of your own resellers, shown on the guide with their name. Ask before you publish someone's name. With none, the part is left out.": "আপনার রিসেলারদের আসল মতামত, নামসহ গাইডে দেখানো হয়। কারো নাম প্রকাশের আগে অনুমতি নিন। কিছু না থাকলে অংশটি দেখানো হয় না।",
     "Add review": "রিভিউ যোগ করুন",
-    "Shop or district (optional)": "দোকান বা জেলা (ঐচ্ছিক)"
+    "Shop or district (optional)": "দোকান বা জেলা (ঐচ্ছিক)",
+    "Hello :name, your reseller application was not approved. Reason: :reason. Sign in to apply again: :portal": "প্রিয় :name, আপনার রিসেলার আবেদন অনুমোদন হয়নি। কারণ: :reason। আবার আবেদন করতে সাইন ইন করুন: :portal",
+    "Hello :name, your withdrawal of :amount was not approved. Reason: :reason. Your available balance is :balance.": "প্রিয় :name, আপনার :amount উইথড্র অনুমোদন হয়নি। কারণ: :reason। আপনার উত্তোলনযোগ্য ব্যালেন্স :balance।",
+    "Hello :name, order :order was returned. Return charge: :charge. Your deposit is now :balance.": "প্রিয় :name, অর্ডার :order ফেরত এসেছে। রিটার্ন চার্জ: :charge। আপনার ডিপোজিট এখন :balance।",
+    "Hello :name, order :order was returned. :credit was added to your deposit; the delivery charge is not given back. Your deposit is now :balance.": "প্রিয় :name, অর্ডার :order ফেরত এসেছে। আপনার ডিপোজিটে :credit যোগ হয়েছে; ডেলিভারি চার্জ ফেরত দেওয়া হয় না। আপনার ডিপোজিট এখন :balance।",
+    "Hello :name, order :order was cancelled.": "প্রিয় :name, অর্ডার :order বাতিল হয়েছে।",
+    "Your reseller application was not approved": "আপনার রিসেলার আবেদন অনুমোদন হয়নি",
+    "Your withdrawal was not approved": "আপনার উইথড্র অনুমোদন হয়নি",
+    "An order was returned": "একটি অর্ডার ফেরত এসেছে",
+    "An order was cancelled": "একটি অর্ডার বাতিল হয়েছে",
+    "not stated": "উল্লেখ করা হয়নি",
+    "When an application is turned down": "আবেদন বাতিল হলে",
+    "When a withdrawal is turned down": "উইথড্র বাতিল হলে",
+    "Hello :name, what you pay for :product has changed. Check the price you sell it at.": "প্রিয় :name, :product প্রোডাক্টের আপনার কেনা দাম বদলেছে। আপনার বিক্রয় মূল্য দেখে নিন।",
+    "A product in your store changed price": "আপনার স্টোরের একটি প্রোডাক্টের দাম বদলেছে",
+    "Out of stock in your store": "আপনার স্টোরে স্টক শেষ",
+    "Buyers cannot order these now. They come back by themselves when stock arrives.": "ক্রেতা এখন এগুলো অর্ডার করতে পারবেন না। স্টক এলে আবার নিজে থেকেই চালু হবে।",
+    ":count more": "আরও :countটি"
 }

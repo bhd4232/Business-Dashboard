@@ -14,6 +14,7 @@ use App\Services\OrderStatusSmsService;
 use App\Services\OrderWhatsAppCardService;
 use App\Services\OrderWorkflowService;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShippingFeeService;
 use App\Services\WebsiteWebhookDispatcher;
@@ -465,6 +466,11 @@ class Order extends Model
             // A returned reseller order takes the return charge from the reseller's deposit (once).
             if ($order->reseller_customer_id && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->chargeReturn($order);
+            }
+            // After the money moved: the reseller's bell says their order came back or was cancelled.
+            if ($order->reseller_customer_id && $order->wasChanged('status')
+                && in_array($order->status, [self::STATUS_RETURNED, self::STATUS_CANCELLED], true)) {
+                app(ResellerNotificationService::class)->orderEnded($order);
             }
             app(OrderWorkflowService::class)->syncPreviousCustomerBalance($order);
             // An open order brought in from Nuport is checked when it moves on, not when it is imported.

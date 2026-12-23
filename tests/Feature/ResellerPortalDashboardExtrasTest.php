@@ -258,6 +258,24 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $this->assertSame([], $this->page($company, $reseller)->storeBestSellers());
     }
 
+    public function test_a_product_in_the_resellers_store_that_ran_out_is_named(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('store-stock.example.test');
+        $gone = $this->product($company, 'Finished Fan');
+        $here = $this->product($company, 'Plenty Fan');
+        $this->product($company, 'Not Picked');
+        foreach ([$gone, $here] as $product) {
+            ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true]);
+        }
+        $this->assertStringNotContainsString('data-reseller-sold-out', $this->html($company, $reseller));
+
+        app(CompanyContext::class)->set($company);
+        StockMovement::query()->create(['product_id' => $gone->getKey(), 'type' => 'sale', 'quantity' => -1000]);
+
+        $this->assertSame(['Finished Fan'], $this->page($company, $reseller)->soldOutInStore());
+        $this->assertStringContainsString('data-reseller-sold-out', $this->html($company, $reseller));
+    }
+
     public function test_a_link_to_one_product_opens_the_products_page_already_searched(): void
     {
         [$company, $reseller] = $this->setUpCompany('store-link.example.test');

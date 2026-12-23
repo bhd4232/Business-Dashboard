@@ -138,6 +138,20 @@
                 </div>
             @endif
 
+            {{-- Products in their store that ran out: buyers cannot order them now --}}
+            @php
+                $soldOut = $this->soldOutInStore();
+            @endphp
+            @if ($soldOut !== [])
+                <aside class="flex items-start gap-3 rounded-xl bg-warning-50 p-4 text-sm text-warning-900 ring-1 ring-warning-600/20 dark:bg-warning-500/10 dark:text-warning-100 dark:ring-warning-400/20" data-reseller-sold-out>
+                    <x-filament::icon icon="heroicon-o-archive-box-x-mark" class="mt-0.5 h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
+                    <div class="min-w-0 flex-1">
+                        <p class="flex items-center gap-1.5 font-semibold">{{ __('Out of stock in your store') }} <x-info-tip :text="__('Buyers cannot order these now. They come back by themselves when stock arrives.')" /></p>
+                        <p class="break-words">{{ implode(', ', array_slice($soldOut, 0, 5)) }}@if (count($soldOut) > 5), {{ __(':count more', ['count' => count($soldOut) - 5]) }}@endif</p>
+                    </div>
+                </aside>
+            @endif
+
             {{-- The first things to set up, until all are done --}}
             @if ($stepsDone < count($firstSteps))
                 <x-filament::section :heading="__('Get started')" :description="__(':done of :total steps done', ['done' => $stepsDone, 'total' => count($firstSteps)])" data-reseller-first-steps>
