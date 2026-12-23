@@ -2,6 +2,7 @@
 
 ### Added
 
+- **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
 - **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
 - **The reseller dashboard names the products in their store that ran out of stock.**
 - **The reseller landing page can show what builds trust, all managed on Resellers → Reseller Settings and left out until filled:** a YouTube video, the company's own counted numbers (approved resellers and delivered reseller orders), resellers' reviews, how long a payout takes, and the reseller levels (amounts only while money figures are shown).

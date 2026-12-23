@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-23 — Audit: statement filters and downloads
+
+Balance statement: From / Until / Type filters, "Download CSV" and "Download PDF" (Bangla font). The balance on each line stays the real balance, so a filtered list agrees with the full one. Earnings: "Download CSV" of the filtered list.
+
+Important files: `app/Filament/Reseller/Pages/Statement.php`, `Earnings.php`, `app/Services/ResellerBalanceStatementService.php`, `resources/views/reseller/statement-pdf.blade.php`.
+
+Verification: `php artisan test --filter='ResellerBalanceVoucherTest|ResellerPortalPagesRedesign|ResellerPortalAccount|TranslationParity|InfoTip|LocalTime'` 187 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit: reseller notifications and out-of-stock notice
 
 Owner request (Bangla): "do the audit tasks". The notification items of the audit.

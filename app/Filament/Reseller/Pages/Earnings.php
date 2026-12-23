@@ -5,6 +5,8 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
 use App\Models\ResellerCommission;
+use App\Support\CsvSafe;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
@@ -23,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 4): the
@@ -56,12 +59,45 @@ class Earnings extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('csv')
+                ->label(__('Download CSV'))
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->action(fn (): StreamedResponse => $this->downloadCsv()),
             Action::make('withdraw')
                 ->label(__('Withdraw'))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->extraAttributes(['data-header-pinned' => true])
                 ->url(fn (): string => Withdrawals::getUrl()),
         ];
+    }
+
+    /** The commissions the list shows (its status, dates and search), as a spreadsheet. */
+    protected function downloadCsv(): StreamedResponse
+    {
+        $records = $this->getFilteredSortedTableQuery()->get();
+        $day = fn ($value): string => $value ? Carbon::parse($value)->setTimezone(LocalTime::zone())->format('Y-m-d') : '';
+
+        return response()->streamDownload(function () use ($records, $day): void {
+            $handle = fopen('php://output', 'w');
+            // Byte-order mark: Excel then reads the file as UTF-8, so Bangla stays readable.
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [__('Order'), __('Date'), __('Sale amount'), __('Your cost'), __('My profit'), __('Status'), __('Payable since')]);
+
+            foreach ($records as $record) {
+                fputcsv($handle, CsvSafe::row([
+                    $record->order?->order_number,
+                    $day($record->created_at),
+                    number_format((float) $record->sales_amount, 2, '.', ''),
+                    number_format((float) $record->base_amount, 2, '.', ''),
+                    number_format((float) $record->amount, 2, '.', ''),
+                    ResellerCommission::portalLabel($record->status),
+                    $day($record->payable_at),
+                ]));
+            }
+
+            fclose($handle);
+        }, 'earnings-'.LocalTime::today().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

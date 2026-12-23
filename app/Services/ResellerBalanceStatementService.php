@@ -7,6 +7,7 @@ use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerPayoutRequest;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -79,6 +80,27 @@ class ResellerBalanceStatementService
         $earnings = round((float) $rows->where('part', self::PART_EARNINGS)->sum('amount'), 2);
 
         return ['rows' => $rows, 'deposit' => $deposit, 'earnings' => $earnings, 'balance' => round($deposit + $earnings, 2)];
+    }
+
+    /**
+     * Only the lines of a period and / or one part. The balance on each line stays the real balance at that moment,
+     * so a filtered list still agrees with the full one.
+     *
+     * @param  array{rows: Collection<int, array<string, mixed>>}  $statement  what build() returned
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function filtered(array $statement, ?string $from = null, ?string $until = null, ?string $part = null): Collection
+    {
+        $from = filled($from) ? substr($from, 0, 10) : null;
+        $until = filled($until) ? substr($until, 0, 10) : null;
+
+        return $statement['rows']->filter(function (array $row) use ($from, $until, $part): bool {
+            $day = $row['date']?->copy()->setTimezone(LocalTime::zone())->toDateString();
+
+            return (blank($part) || $row['part'] === $part)
+                && ($from === null || ($day !== null && $day >= $from))
+                && ($until === null || ($day !== null && $day <= $until));
+        })->values();
     }
 
     /** @return array{date: ?Carbon, part: string, description: string, order: ?string, amount: float, key: int} */
