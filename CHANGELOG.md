@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.181.2] - 2026-12-23
+
 **Release type:** Patch/Fix Update
 
 ### Fixed
@@ -10,7 +12,6 @@
 ### Technical Notes
 
 - New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
-
 ## [2.181.1] - 2026-12-23
 
 **Release type:** Patch/Fix Update
