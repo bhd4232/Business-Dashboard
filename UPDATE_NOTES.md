@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Free row space on `storefront_settings` (MySQL check green again)
+
+Reason: the GitHub check "MySQL migrations" failed on this branch, and on `main` since 2026-12-19 (SQLSTATE 1118, row size too large). The forward migrations worked; the check's step that takes `2026_12_11_200350` back needs about 13 KB of free row space and 9.4 KB were left.
+
+- New migration `2026_12_23_080000_free_more_row_space_on_storefront_settings`: `logo`, `logo_dark`, `favicon`, `og_image`, `banner_image_mobile` and `reseller_banner_image` become `text`. No index or default is involved.
+- This branch's own `reseller_guide_video_url` and `reseller_guide_payout_time` are `text` from the start (that migration has never been on `main`).
+- A new text column on this table should be `text`, not `string`.
+
+Verification: on a throwaway MySQL 8.0 the check's steps pass, and a database at `main`'s state with saved pictures gets the branch's nine migrations, back and forth, with the same values. `StorefrontMigrationsRerun|MigrationIdentifier|ResellerGuide|ResellerSettings` pass. GitHub runs the check on MySQL 8.4 after the push.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Team leader program, step 4: staff control, ledger page, nightly check
 
 Reason: the last step of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; its menu items, columns and tabs stay hidden until it is turned on or somebody has applied.

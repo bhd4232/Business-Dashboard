@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- **The storefront settings table was close to MySQL's row limit again,** so the "MySQL migrations" check had failed on every branch and on `main` since 2026-12-19, and a few more text columns would have stopped a deploy. Six picture-path columns are now stored outside the row (values unchanged); about 18 KB are free instead of 9 KB.
 - **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
 - **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
 - **A returning buyer's new delivery address was ignored on a reseller order:** every existing customer (status "none") was treated like a reseller account, so their record kept the old name and address and the courier booking used it. Only reseller accounts are left alone now. Orders already placed are not changed: compare the "Delivery address" line in the order note with the customer's address before booking open ones.
