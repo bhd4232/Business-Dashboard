@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added
+
+- **A turned-down reseller applicant can sign in, read why, and apply again (owner decision 2026-12-23).** The portal shows only the status page: the reason, "Apply again" (business name and note; the application goes back to pending and staff are told like for a new one), WhatsApp and Call. Every other page, the overview figures, voucher PDFs, the guide and the support chat stay closed to them; a disabled account still cannot sign in. Password reset by SMS works for them too.
+- **A separate "Rejection reason" (`customers.reseller_rejection_reason`).** The Reject action on Resellers (ERP table and staff app) and the status field on the reseller form write it, and it is the only text the applicant reads. The applicant's own note and staff notes (`reseller_note`, now labelled "Application note") are never shown to them and are no longer overwritten by a rejection. It is cleared when the status changes away from rejected. Resellers rejected earlier show no reason until staff write one.
+
 ### Fixed
 
 - **The reseller dashboard opens again with the quick fixes below.** The support-links change used two inline `@php(...)` lines before a later `@php ... @endphp` block, so Blade read everything between as PHP and the dashboard failed with a server error for every reseller (never released). Both are now block form.
@@ -11,11 +16,12 @@
 ### Changed
 
 - **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
-- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected branch also offers Apply again alongside support links. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
+- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
 - **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
 
 ### Technical Notes
 
+- Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
 

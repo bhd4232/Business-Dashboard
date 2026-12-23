@@ -22,6 +22,9 @@ use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -174,7 +177,7 @@ class Dashboard extends Page
     /**
      * Configured company contact links and portal routes shown on the pending / rejected screens.
      *
-     * @return array{phone: ?string, tel_url: ?string, whatsapp_url: ?string, guide_url: ?string, apply_url: string}
+     * @return array{phone: ?string, tel_url: ?string, whatsapp_url: ?string, guide_url: ?string}
      */
     public function supportLinks(): array
     {
@@ -189,7 +192,6 @@ class Dashboard extends Page
             'tel_url' => PhoneLinks::telUrl($phone),
             'whatsapp_url' => PhoneLinks::whatsappUrl($whatsapp),
             'guide_url' => ($setting?->reseller_guide_enabled ?? true) ? route('reseller.portal.guide') : null,
-            'apply_url' => Filament::getPanel('reseller')->getRegistrationUrl(),
         ];
     }
 
@@ -339,6 +341,41 @@ class Dashboard extends Page
             'image' => $product ? CompanyMedia::filamentPublicUrl($path, $product) : null,
             'more' => max(0, $order->items->count() - 1),
         ];
+    }
+
+    /**
+     * A turned-down applicant asks again, without leaving the portal (they are signed in, so the public application
+     * form would only send them back here). The application goes to pending and staff are told, like a new one.
+     */
+    public function reapplyAction(): Action
+    {
+        return Action::make('reapply')
+            ->label(__('Apply again'))
+            ->visible(fn (): bool => $this->reseller()->reseller_status === 'rejected')
+            ->modalHeading(__('Apply again'))
+            ->fillForm(fn (): array => ['business_name' => $this->reseller()->business_name])
+            ->schema([
+                TextInput::make('business_name')
+                    ->label(__('Business name'))
+                    ->required()
+                    ->maxLength(255),
+                Textarea::make('note')
+                    ->label(__('Note (optional)'))
+                    ->maxLength(1000),
+            ])
+            ->action(function (array $data): void {
+                $reseller = $this->reseller();
+
+                abort_unless($reseller->reseller_status === 'rejected' && $reseller->is_active, 403);
+
+                $reseller->update([
+                    'reseller_status' => 'pending',
+                    'business_name' => $data['business_name'],
+                    'reseller_note' => $data['note'] ?? null,
+                ]);
+
+                Notification::make()->success()->title(__('Your application has been sent again.'))->send();
+            });
     }
 
     /**

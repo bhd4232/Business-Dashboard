@@ -112,7 +112,7 @@ class ResellerPanelProvider extends PanelProvider
                 SupportChatController::routes(SupportSurface::RESELLER);
                 ResellerPortalGuideController::routes();
             })
-            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->supportChat())
             // Installable as an app: the tags in every page's head and the script that registers the service worker and offers Install.
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View|string => $this->pwaHead())
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->pwaScript())
@@ -190,6 +190,16 @@ class ResellerPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /** Not for a turned-down applicant, who signs in only to read why and apply again (the status page has the store's contacts). */
+    protected function supportChat(): View|string
+    {
+        $reseller = Filament::auth()->user();
+
+        return $reseller instanceof Customer && $reseller->reseller_status === 'rejected'
+            ? ''
+            : SupportChatWidget::forPanel(SupportSurface::RESELLER);
     }
 
     protected function pwaHead(): View|string

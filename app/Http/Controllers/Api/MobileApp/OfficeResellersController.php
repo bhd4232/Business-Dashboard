@@ -110,7 +110,8 @@ class OfficeResellersController extends Controller
 
             $record->update([
                 'reseller_status' => 'rejected',
-                'reseller_note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : $record->reseller_note,
+                // Shown to the applicant; their own application note is left as it was.
+                'reseller_rejection_reason' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
             ]);
 
             return response()->json(['ok' => true, 'message' => __('Reseller rejected.')]);

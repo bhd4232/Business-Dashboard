@@ -7077,7 +7077,6 @@
     "Review title": "Review title",
     "Active resellers": "Active resellers",
     "Applicant": "Applicant",
-    "Application / rejection note": "Application / rejection note",
     "Applied": "Applied",
     "Approve selected": "Approve selected",
     "Approved and active": "Approved and active",
@@ -11017,5 +11016,7 @@
     "Apply again": "Apply again",
     "Showing order :order": "Showing order :order",
     "The disk is nearly full: :free free of :total (:percent%). Largest folders: :folders": "The disk is nearly full: :free free of :total (:percent%). Largest folders: :folders",
-    "Any picture of any size or shape can be uploaded; there is no required ratio or pixel size. On the ZamZam websites (Next.js) a slide with no text on it (the small label above the heading, the heading and the subheading are empty) is always shown whole, across the full width of the banner, at the shape it was uploaded in. The sizes in the field tips are only a guide.": "Any picture of any size or shape can be uploaded; there is no required ratio or pixel size. On the ZamZam websites (Next.js) a slide with no text on it (the small label above the heading, the heading and the subheading are empty) is always shown whole, across the full width of the banner, at the shape it was uploaded in. The sizes in the field tips are only a guide."
+    "The applicant reads this after signing in to the portal. Leave it empty to show no reason.": "The applicant reads this after signing in to the portal. Leave it empty to show no reason.",
+    "Application note": "Application note",
+    "Your application has been sent again.": "Your application has been sent again."
 }

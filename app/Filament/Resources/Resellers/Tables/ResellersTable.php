@@ -111,14 +111,15 @@ class ResellersTable
                     ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected')
                     ->requiresConfirmation()
                     ->schema([
-                        Textarea::make('reseller_note')
+                        Textarea::make('reseller_rejection_reason')
                             ->label(__('Reason'))
-                            ->rows(2),
+                            ->infoTip(__('The applicant reads this after signing in to the portal. Leave it empty to show no reason.'))
+                            ->rows(2)
+                            ->maxLength(500),
                     ])
-                    ->fillForm(fn (Customer $record): array => ['reseller_note' => $record->reseller_note])
                     ->action(fn (Customer $record, array $data) => $record->update([
                         'reseller_status' => 'rejected',
-                        'reseller_note' => $data['reseller_note'] ?? $record->reseller_note,
+                        'reseller_rejection_reason' => filled($data['reseller_rejection_reason'] ?? null) ? trim($data['reseller_rejection_reason']) : null,
                     ])),
 
                 ViewAction::make()

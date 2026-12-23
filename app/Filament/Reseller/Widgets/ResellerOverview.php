@@ -3,6 +3,7 @@
 namespace App\Filament\Reseller\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
+use App\Filament\Reseller\Concerns\GuardsApprovedResellerWidget;
 use App\Filament\Reseller\Pages\Earnings;
 use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Withdrawals;
@@ -22,6 +23,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class ResellerOverview extends StatsOverviewWidget
 {
+    use GuardsApprovedResellerWidget;
     use GuardsWidgetRendering;
 
     /** Drawn at once: the page needs these cards in its first response. */

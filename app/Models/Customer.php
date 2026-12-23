@@ -71,6 +71,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_level_id',
         'business_name',
         'reseller_note',
+        'reseller_rejection_reason',
         'reseller_slug',
         'reseller_subdomain',
         'reseller_subdomain_changed_at',
@@ -166,6 +167,11 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     {
         static::saving(function (Customer $customer): void {
             static::validateEmailAttribute($customer);
+
+            // A rejection reason belongs to the rejection it was written for.
+            if ($customer->isDirty('reseller_status') && $customer->reseller_status !== 'rejected') {
+                $customer->reseller_rejection_reason = null;
+            }
         });
 
         static::saved(function (Customer $customer): void {
@@ -442,17 +448,13 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() !== 'reseller') {
+        if ($panel->getId() !== 'reseller' || ! $this->is_active) {
             return false;
         }
 
-        if ($this->reseller_status === 'rejected' || ! $this->is_active) {
-            return false;
-        }
-
-        // Pending/approved may both sign in -- the portal Dashboard shows a
-        // status screen while pending (rejected applicants are blocked above).
-        if (! in_array($this->reseller_status, ['pending', 'approved'], true)) {
+        // Anyone who has applied may sign in (rejected too, owner decision 2026-12-23): until approved, the portal
+        // Dashboard only shows their status, and every other page checks isApprovedReseller() itself.
+        if (! in_array($this->reseller_status, ['pending', 'approved', 'rejected'], true)) {
             return false;
         }
 

@@ -102,6 +102,24 @@ class MobileAppEmailResellersApiTest extends TestCase
         $this->getJson('/api/v1/app/office/email/threads', $this->bearer($this->tokenFor($inv)))->assertStatus(403);
     }
 
+    public function test_rejecting_a_reseller_in_the_app_keeps_the_note_as_the_reason_the_applicant_reads(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'manager'));
+        $reseller = app(CompanyContext::class)->within($company, fn (): Customer => Customer::query()->create([
+            'company_id' => $company->id, 'name' => 'Rafi', 'business_name' => 'Rafi Mart', 'phone' => '01788000222',
+            'reseller_status' => 'pending', 'reseller_note' => 'My own note', 'is_active' => true,
+        ]));
+
+        $this->postJson("/api/v1/app/office/resellers/{$company->id}/{$reseller->id}/reject", ['note' => 'Address missing'], $this->bearer($token))
+            ->assertOk();
+
+        $reseller = Customer::withoutGlobalScopes()->withoutTrashed()->findOrFail($reseller->id);
+        $this->assertSame('rejected', $reseller->reseller_status);
+        $this->assertSame('Address missing', $reseller->reseller_rejection_reason);
+        $this->assertSame('My own note', $reseller->reseller_note);
+    }
+
     public function test_manager_approves_reseller_and_payout_request(): void
     {
         $company = $this->company('ZamZam');

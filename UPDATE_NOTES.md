@@ -1,12 +1,27 @@
 # Update Notes
 
+## 2026-12-23 — A rejected reseller can sign in, see the reason and apply again
+
+Owner decision (Bangla, 2026-12-23): "yes, let a rejected reseller sign in".
+
+What changed:
+- `Customer::canAccessPanel()` admits `rejected` (still needs an active account, the right company and the reseller module). The Dashboard shows only the status page; "Apply again" is a page action there, because the public application form sends a signed-in person back to the portal.
+- The reason now has its own column, `customers.reseller_rejection_reason`. Before, the status page printed `reseller_note`, which also holds the applicant's own note and staff notes. Nothing was copied from it, so **resellers rejected before this release show no reason** unless staff add one (Resellers → Edit → Rejection reason).
+- Kept closed for a rejected applicant: every other portal page, the overview widgets, voucher PDFs, the guide, the bottom bar and the support chat (the status page has WhatsApp and Call).
+- Password reset by SMS now works for them (it follows who may sign in). Staff's "set password" / "send reset link" actions are unchanged (pending and approved only).
+
+Important files: `app/Models/Customer.php`, `app/Filament/Reseller/Pages/Dashboard.php`, `resources/views/filament/reseller/pages/dashboard.blade.php`, `app/Filament/Reseller/Concerns/GuardsApprovedResellerWidget.php`, `app/Filament/Resources/Resellers/*`, `app/Http/Controllers/Api/MobileApp/OfficeResellersController.php`, the migration `2026_12_23_090000_...`.
+
+Verification: `php artisan test --filter='ResellerPortalTest|ResellerResourceTest|ResellerPortalPasswordResetTest|MobileAppEmailResellersApiTest|TranslationParity|InfoTip|ResellerAppAlerts|ResellerPortalDashboard|ResellerSelfService|ResellerBalanceVoucher|LocalTime'` passed; the full suite is run after Step 2 (below).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+
 ## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
 
 Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
 
 Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
 
-Still open from the same Step 1 (not changed here): a **rejected** reseller cannot sign in (`Customer::canAccessPanel()`), so the dashboard's rejected screen with the reason, "Apply again" and support buttons is never reached; it needs the owner's decision.
+Found in the same Step 1: a **rejected** reseller could not sign in, so its rejected screen was never reached; the owner decided on it the same day (entry above).
 
 Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
 

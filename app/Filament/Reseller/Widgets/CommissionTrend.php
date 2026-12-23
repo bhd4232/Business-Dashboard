@@ -3,6 +3,7 @@
 namespace App\Filament\Reseller\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
+use App\Filament\Reseller\Concerns\GuardsApprovedResellerWidget;
 use App\Models\Customer;
 use App\Models\ResellerCommission;
 use App\Support\LocalTime;
@@ -21,6 +22,7 @@ use Filament\Widgets\ChartWidget;
  */
 class CommissionTrend extends ChartWidget
 {
+    use GuardsApprovedResellerWidget;
     use GuardsWidgetRendering;
 
     protected ?string $maxHeight = '330px';

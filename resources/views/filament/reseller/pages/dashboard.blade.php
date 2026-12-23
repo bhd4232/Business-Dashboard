@@ -54,13 +54,14 @@
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-x-circle" class="h-10 w-10 text-danger-500" />
                 <h2 class="text-lg font-semibold">{{ __('Your application was not approved') }}</h2>
-                @if ($reseller->reseller_note)
-                    <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ $reseller->reseller_note }}</p>
+                @if ($reseller->reseller_rejection_reason)
+                    <div class="max-w-md text-sm" data-rejection-reason>
+                        <p class="font-semibold">{{ __('Reason') }}</p>
+                        <p class="whitespace-pre-line text-gray-500 dark:text-gray-400">{{ $reseller->reseller_rejection_reason }}</p>
+                    </div>
                 @endif
                 <div class="mt-2 flex flex-wrap justify-center gap-2" data-rejected-support-links>
-                    <x-filament::button tag="a" size="sm" :href="$support['apply_url']">
-                        {{ __('Apply again') }}
-                    </x-filament::button>
+                    {{ $this->reapplyAction }}
                     @if ($support['whatsapp_url'])
                         <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" :href="$support['whatsapp_url']" target="_blank" rel="noopener">
                             {{ __('WhatsApp') }}
