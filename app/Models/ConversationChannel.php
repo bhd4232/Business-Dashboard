@@ -35,6 +35,13 @@ class ConversationChannel extends Model
         'web' => 'WhatsApp Web (QR login archive)',
     ];
 
+    /** Limits for replies on a QR-linked number: [lowest, highest, default]. The bridge holds them inside the same bounds. */
+    public const WEB_SEND_LIMITS = [
+        'gap_seconds' => [5, 120, 8],
+        'per_hour' => [1, 120, 60],
+        'per_day' => [1, 1000, 300],
+    ];
+
     // Lifecycle reported by the whatsapp-bridge service for 'web' channels.
     public const WEB_STATUSES = [
         'pending' => 'Waiting for QR scan',
@@ -50,6 +57,8 @@ class ConversationChannel extends Model
     protected $fillable = [
         'company_id', 'provider', 'connection_type',
         'web_status', 'web_phone', 'web_connected_at', 'web_disconnected_at', 'web_history_synced_at',
+        'web_send_enabled', 'web_ai_enabled', 'web_send_accepted_at', 'web_send_accepted_by',
+        'web_send_limits', 'web_send_paused_at', 'web_send_pause_reason',
         'external_id', 'waba_id', 'display_name',
         'access_token', 'app_secret', 'verify_token',
         'auto_create_leads', 'is_active',
@@ -79,6 +88,11 @@ class ConversationChannel extends Model
         'web_connected_at' => 'datetime',
         'web_disconnected_at' => 'datetime',
         'web_history_synced_at' => 'datetime',
+        'web_send_enabled' => 'boolean',
+        'web_ai_enabled' => 'boolean',
+        'web_send_accepted_at' => 'datetime',
+        'web_send_limits' => 'array',
+        'web_send_paused_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -114,10 +128,26 @@ class ConversationChannel extends Model
         return $this->connection_type === 'coexistence';
     }
 
-    /** Linked by WhatsApp Web QR login: a read-only archive of the phone app's chats. */
+    /**
+     * Linked by WhatsApp Web QR login: an archive of the phone app's chats.
+     * Read-only unless replies were turned on for the number (web_send_enabled).
+     */
     public function isWeb(): bool
     {
         return $this->connection_type === 'web';
+    }
+
+    /** @return array{gap_seconds: int, per_hour: int, per_day: int} */
+    public function webSendLimits(): array
+    {
+        $saved = (array) $this->web_send_limits;
+
+        return collect(self::WEB_SEND_LIMITS)->map(function (array $bounds, string $key) use ($saved): int {
+            [$lowest, $highest, $default] = $bounds;
+            $value = (int) ($saved[$key] ?? 0);
+
+            return $value > 0 ? max($lowest, min($highest, $value)) : $default;
+        })->all();
     }
 
     public function verifySignature(string $payload, ?string $signatureHeader): bool

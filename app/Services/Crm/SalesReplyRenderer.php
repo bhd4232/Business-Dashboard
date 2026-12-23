@@ -88,8 +88,9 @@ class SalesReplyRenderer
                 $parts[] = $this->line($rich, $variant->product->name.' / '.$variant->label(), $variant->effectiveSalePrice(), $variant->product->status === 'available' ? (int) $variant->stock : 0, $language, $detail);
             } elseif ($type === 'moq') {
                 $product = Product::query()->where('company_id', $conversation->company_id)->where('is_active', true)->findOrFail($id);
-                abort_unless($product->effectiveMoq() > 1, 422);
-                $parts[] = $this->minimumOrder($product->effectiveMoq(), $language);
+                $minimum = app(AiSettingsService::class)->minimumOrderFor($product);
+                abort_unless($minimum > 1, 422);
+                $parts[] = $this->minimumOrder($minimum, $language);
             } elseif ($type === 'faq') {
                 $parts[] = CompanyFaq::query()->where('company_id', $conversation->company_id)->where('is_active', true)->findOrFail($id)->answer;
             } elseif ($type === 'knowledge') {

@@ -32,7 +32,10 @@
     $conversationTimezone = $conversationCompany?->timezone ?: config('app.timezone', 'UTC');
     $conversationCurrency = $conversationCompany?->currency ?: 'BDT';
     $isExternalConversation = $conversation && in_array($conversation->provider, ['whatsapp', 'messenger'], true);
-    $replyWindowOpen = ! $isExternalConversation || $conversation->withinReplyWindow();
+    // A QR-linked number decides for itself whether a reply may go out, and says why not.
+    $webChannel = $conversation?->channel?->isWeb() ? $conversation->channel : null;
+    $webReplyProblem = $webChannel ? app(\App\Services\WhatsAppWeb\WhatsAppWebSendPolicy::class)->problem($conversation) : null;
+    $replyWindowOpen = ! $isExternalConversation || ($webChannel ? $webReplyProblem === null : $conversation->withinReplyWindow());
     $channelStatus = $conversation?->channel?->diagnosticStatus();
     $channelStatusLabel = $channelStatus ? __($channelStatus) : null;
     $healthColor = match ($channelStatus) {
@@ -65,6 +68,7 @@
         'delivered' => ['mark' => 'double', 'tone' => 'muted'],
         'read', 'played' => ['mark' => 'double', 'tone' => 'ok'],
         'failed' => ['mark' => 'alert', 'tone' => 'danger'],
+        'sending' => ['mark' => 'clock', 'tone' => 'muted'],
         default => ['mark' => null, 'tone' => 'muted'],
     };
 @endphp
@@ -550,7 +554,7 @@
                                 </x-filament::badge>
                                 @if ($isExternalConversation)
                                     <x-filament::badge :color="$replyWindowOpen ? 'success' : 'danger'">
-                                        {{ $replyWindowOpen ? __(':hours h reply window', ['hours' => $conversation->replyWindowHoursLeft()]) : __('Reply window closed') }}
+                                        {{ $replyWindowOpen ? __(':hours h reply window', ['hours' => $conversation->replyWindowHoursLeft()]) : ($webChannel ? __('Reply from the phone') : __('Reply window closed')) }}
                                     </x-filament::badge>
                                 @endif
                             </div>
@@ -881,6 +885,8 @@
                                                         <span class="zz-tick zz-tick-{{ $tick['tone'] }}" aria-hidden="true">
                                                             @if ($tick['mark'] === 'single')
                                                                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4 4L14 3"/></svg>
+                                                            @elseif ($tick['mark'] === 'clock')
+                                                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>
                                                             @elseif ($tick['mark'] === 'double')
                                                                 <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8l4 4L14 2"/><path d="M8 8l4 4L27 2"/></svg>
                                                             @else
@@ -930,7 +936,12 @@
 
                         @if ($canManage)
                             <div class="mt-[5px] space-y-[5px] border-t border-gray-200 pt-[5px] dark:border-white/10">
-                            @if ($isExternalConversation && ! $replyWindowOpen)
+                            @if ($webReplyProblem)
+                                <x-filament::callout color="warning" icon="heroicon-o-lock-closed" :heading="__('Replies from the ERP are not possible in this chat')" :description="$webReplyProblem" />
+                                @if ($conversation->opted_out_at)
+                                    <x-filament::button size="sm" color="gray" wire:click="allowMessagesAgain" wire:confirm="{{ __('Allow messages to this customer again? Do this only if they asked you to.') }}">{{ __('Allow messages again') }}</x-filament::button>
+                                @endif
+                            @elseif ($isExternalConversation && ! $replyWindowOpen)
                                 <x-filament::callout
                                     color="warning"
                                     icon="heroicon-o-clock"

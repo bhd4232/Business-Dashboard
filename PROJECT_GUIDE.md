@@ -1916,6 +1916,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - `WhatsAppWebLogin` adds a bilingual page heading and `zz-wa-web-page`; scoped `zz-wa-*` CSS lives in `theme.css`. Archive, QR linking, logout, bridge settings, polling and super-admin access are unchanged.
 - Tests: `WhatsAppWebArchiveTest`, `InfoTipGuardTest`, `TranslationParityTest`. Captures: `docs/design/whatsapp-web-login-pilot/`.
 
+### Replies from the ERP on a QR-linked number (2026-12-23)
+
+- Off for every number. **CRM → WhatsApp Web Login**, on the number's card: **Turn on replies from the ERP** (tick the risk box), then **Turn on AI auto-reply** if wanted, **Sending limits**, **Resume sending** after a pause.
+- Path: `ConversationMessengerService` → `WhatsAppWebSender` → bridge `POST /sessions/{id}/messages` → queue in `whatsapp-bridge/src/sender.js` → `send_status` / `send_paused` webhook. Who may be answered: `WhatsAppWebSendPolicy`. Rules: `docs/whatsapp-web-rules.md`.
+- Chat minimum order: **Integrations → Auto Messaging → Minimum order quantity in chats** (used when a product's own MOQ is 1 or blank).
+- Deploy: redeploy the **bridge app** as well as the ERP (the old bridge cannot send), then `php artisan migrate` (`2026_12_23_100000_add_whatsapp_web_sending`).
+- Verify: `php artisan test --filter=WhatsAppWeb` and `npm test` in `whatsapp-bridge/`; on a phone test with a chat marked as a staff test first.
+
 ### Email inbox pilot (2026-11-23)
 
 - CRM → Email inbox: bilingual page title/ⓘ summary; the existing full-screen mailbox keeps folders, list and conversation together on desktop and one pane on phones.

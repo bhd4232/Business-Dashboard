@@ -48,7 +48,7 @@ These rules are mandatory for any AI agent working in this repository.
 
 ## WhatsApp Web (QR) channel rule
 
-- Any work on WhatsApp channels with `connection_type = 'web'` (the `whatsapp-bridge` service) must follow `docs/whatsapp-web-rules.md`: the archive is never deleted; sending is off by default and only allowed as a staff reply to a customer who messaged first; no bulk, broadcast, follow-up or AI sending; honour opt-out; admin-set rate limits; stop on ban/logout; no SMS fallback.
+- Any work on WhatsApp channels with `connection_type = 'web'` (the `whatsapp-bridge` service) must follow `docs/whatsapp-web-rules.md`: the archive is never deleted; sending is off by default and only allowed as a staff reply, or (behind its own switch) the AI's answer, to a customer who messaged in the last 24 hours; no bulk, broadcast or follow-up sending; honour opt-out; the bridge paces and limits everything; stop on any warning, restriction or ban; no SMS fallback.
 
 ## Bilingual (Bangla + English) rule
 

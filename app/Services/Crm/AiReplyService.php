@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Quotation;
 use App\Services\CourierAlertService;
 use App\Services\ShippingFeeService;
+use App\Services\WhatsAppWeb\WhatsAppWebSendPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,14 @@ class AiReplyService
             || $conversation->status !== 'open' || $conversation->human_handled_until?->isFuture() || $conversation->hasHumanPresent()) {
             CrmAiRun::query()->create(['company_id' => $conversation->company_id, 'conversation_id' => $conversation->getKey(),
                 'source_message_id' => $sourceMessage?->getKey(), 'status' => 'skipped', 'reason' => 'AI disabled or conversation held by staff.', 'estimated_cost_usd' => 0]);
+
+            return;
+        }
+        // A QR-linked number answers only when its own AI switch is on and the chat may be answered.
+        $channel = $conversation->channel;
+        if ($channel?->isWeb() && (! $channel->web_ai_enabled || app(WhatsAppWebSendPolicy::class)->problem($conversation) !== null)) {
+            CrmAiRun::query()->create(['company_id' => $conversation->company_id, 'conversation_id' => $conversation->getKey(),
+                'source_message_id' => $sourceMessage?->getKey(), 'status' => 'skipped', 'reason' => 'This QR-linked number does not allow an automatic reply in this chat.', 'estimated_cost_usd' => 0]);
 
             return;
         }
@@ -674,20 +683,28 @@ class AiReplyService
             return;
         }
 
+        $channel = $conversation->channel;
+        if ($channel?->isWeb() && (! $channel->web_ai_enabled || app(WhatsAppWebSendPolicy::class)->problem($conversation) !== null)) {
+            return;
+        }
+
         $message = $this->messenger->send($conversation, $answer, null, 'text', null, [
             'confidence' => round($confidence, 3),
             'meta' => [
                 ...$meta,
                 'source_message_id' => $sourceMessage->getKey(),
+                'web_auto_reply' => true,
             ],
         ]);
+        // 'sending' is a reply waiting in the QR bridge's queue.
+        $accepted = in_array($message->delivery_status, ['sent', 'sending'], true);
 
         if ($message->delivery_status === 'failed') {
-            $this->escalate($conversation, 'AI reply could not be delivered through Meta.', 'ai_error', false);
+            $this->escalate($conversation, $channel?->isWeb() ? 'AI reply could not be sent on WhatsApp.' : 'AI reply could not be delivered through Meta.', 'ai_error', false);
         }
         $this->run?->update(['status' => $message->delivery_status === 'failed' ? 'failed' : 'sent',
             'response_seconds' => max(0, (int) $sourceMessage->sent_at?->diffInSeconds(now()))]);
-        if ($message->delivery_status === 'sent' && $cards !== []) {
+        if ($accepted && $cards !== []) {
             if ($conversation->provider === 'whatsapp') {
                 $this->sendWhatsAppPhotos($conversation, $cards, $sourceMessage);
             } else {
@@ -715,9 +732,13 @@ class AiReplyService
     protected function sendWhatsAppPhotos(Conversation $conversation, array $cards, ConversationMessage $sourceMessage): void
     {
         foreach (array_slice($cards, 0, self::WHATSAPP_MAX_PHOTOS) as $card) {
-            $photo = $this->messenger->send($conversation, $card['title']."\n".$card['subtitle'], null, 'image', $card['image_url'], [
-                'meta' => ['kind' => ConversationMessengerService::CARDS_KIND, 'source_message_id' => $sourceMessage->getKey()],
-            ]);
+            try {
+                $photo = $this->messenger->send($conversation, $card['title']."\n".$card['subtitle'], null, 'image', $card['image_url'], [
+                    'meta' => ['kind' => ConversationMessengerService::CARDS_KIND, 'source_message_id' => $sourceMessage->getKey(), 'web_auto_reply' => true],
+                ]);
+            } catch (ValidationException) {
+                return; // a QR-linked number stopped allowing messages; the written answer has gone
+            }
 
             if ($photo->delivery_status === 'failed') {
                 return; // the written answer is already delivered; do not keep trying
@@ -784,7 +805,7 @@ class AiReplyService
             }
             $this->messenger->send($conversation, app(SalesReplyRenderer::class)->handoverNotice($conversation), null, 'text', null, [
                 'confidence' => 1.0,
-                'meta' => ['source' => 'handover_notice', 'source_message_id' => $this->activeSource?->getKey()],
+                'meta' => ['source' => 'handover_notice', 'source_message_id' => $this->activeSource?->getKey(), 'web_auto_reply' => true],
             ]);
         } catch (\Throwable $exception) {
             Log::warning('AI handover notice failed.', ['conversation_id' => $conversation->getKey(), 'error' => $exception->getMessage()]);
@@ -843,7 +864,7 @@ class AiReplyService
         $count = 0;
 
         foreach ($conversation->messages()->where('type', '!=', 'note')
-            ->where(fn ($q) => $q->where('direction', 'incoming')->orWhereIn('delivery_status', ['sent', 'delivered', 'read']))
+            ->where(fn ($q) => $q->where('direction', 'incoming')->orWhereIn('delivery_status', ['sending', 'sent', 'delivered', 'read']))
             ->latest('sent_at')->latest('id')->limit(100)->get() as $message) {
             if ($message->direction === 'incoming') {
                 continue;
@@ -875,7 +896,7 @@ class AiReplyService
 
         return $conversation->messages()
             ->where('type', '!=', 'note')
-            ->where(fn ($q) => $q->where('direction', 'incoming')->orWhereIn('delivery_status', ['sent', 'delivered', 'read']))
+            ->where(fn ($q) => $q->where('direction', 'incoming')->orWhereIn('delivery_status', ['sending', 'sent', 'delivered', 'read']))
             ->latest('sent_at')->latest('id')
             ->limit(self::CONTEXT_MESSAGES)
             ->get()
@@ -1089,7 +1110,7 @@ PROMPT;
                     'price' => (float) $product->selling_price,
                     'stock' => (int) $product->stock,
                     'status' => $product->status,
-                    'moq' => $product->effectiveMoq(),
+                    'moq' => $this->settings->minimumOrderFor($product),
                     'variants' => $product->activeVariants->map(function ($variant): array {
                         $this->groundedAmounts[] = (float) $variant->effectiveSalePrice();
 
@@ -1241,7 +1262,7 @@ PROMPT;
         $belowMinimum = [];
         foreach ($requested as $index => $item) {
             $product = Product::query()->where('company_id', $conversation->company_id)->where('is_active', true)->find($item['product_id'] ?? null);
-            $moq = $product?->effectiveMoq() ?? 1;
+            $moq = $product ? $this->settings->minimumOrderFor($product) : 1;
             if (! isset($item['quantity'])) {
                 $requested[$index]['quantity'] = $moq;
             } elseif ((int) $item['quantity'] < $moq) {

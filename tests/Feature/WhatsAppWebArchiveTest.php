@@ -480,7 +480,7 @@ class WhatsAppWebArchiveTest extends TestCase
         $this->app->setLocale('bn');
         Livewire::test(WhatsAppWebLogin::class)
             ->assertOk()
-            ->assertSee(__('Read-only connection'))
+            ->assertSee(__('Unofficial WhatsApp connection'))
             ->assertSee(__('Bridge connection'))
             ->assertSee(__('Link a WhatsApp number'));
         $this->app->setLocale('en');

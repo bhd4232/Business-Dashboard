@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
+
+Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out in Meta's screen), keep the number on QR, make the bridge space out and filter messages so a mistake or a burst does not reach WhatsApp at once, keep to WhatsApp's rules, and need no manual entry work.
+
+- **Bridge (`whatsapp-bridge/`, must be redeployed):** new `src/sender.js` queue (pauses, hourly / daily / per-chat caps, duplicate guard, 30-minute expiry, no resend after a restart, stops on warning / restriction / rejection / ban / repeated failures; a photo link that does not open fails only that photo), `POST /sessions/{id}/messages` and `/resume`, events `send_status` and `send_paused`.
+- **ERP:** migration `2026_12_23_100000_add_whatsapp_web_sending`; `WhatsAppWebSendPolicy`, `WhatsAppWebSender`; `ConversationMessengerService`, webhook controller, archive service (phone takeover, "stop", AI dispatch), `AiReplyService`, `SalesFollowUpService`, `ChatOrderController`; the WhatsApp Web Login page and the Inbox (the chat's AI panel says **AI auto-reply off** on a number whose switch is off); setting `min_order_quantity`.
+- **Rules changed by the owner's request:** `docs/whatsapp-web-rules.md` (rules 2, 4, 6, 7, new 10) and `CLAUDE.md`: the AI may now answer the customer's own message, behind its own switch.
+- **Nothing can remove the ban risk.** The number is used through an unofficial client; pacing and stopping only lower the chance. Said to the owner; replies stay off until a super admin ticks the risk box.
+- **The owner does:** redeploy bridge and ERP; turn replies on per number; turn on the AI auto-reply; set the chat minimum order quantity (12) on the wholesale company; turn on proactive questions and WhatsApp photos; test with a staff test chat first (review mode is a safe start).
+- **Not built:** follow-up to silent customers and greetings to past buyers on the QR number (business-initiated, the highest ban risk), learning the writing style from past chats.
+- **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send.
+- **Before merging into `main`:** `main` has moved on since this branch started; `CHANGELOG.md`, `UPDATE_NOTES.md`, the CRM codebase map and both lang files conflict and need a normal merge first.
+Verification: bridge `npm test` 39 passed; `--filter='WhatsApp|InboxPage|InfoTip|TranslationParity|AiWholesale'` 246 passed; Pint passes on the new and changed files that had no earlier warnings; screens looked at in Bangla at 1366 px and 360 px against a stand-in bridge (no real number was used). The full suite was still running when this was committed.
+Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+
 ## 2026-12-23 — Inbox AI: wholesale flow (MOQ, which-and-how-many, WhatsApp product photos)
 
 Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number that talks briefly like the team does, sends a few product photos when a price is asked, asks which product and how many pieces, states the minimum order of 12 pieces, follows customers up, greets earlier buyers, and learns the team's way of writing from past chats.

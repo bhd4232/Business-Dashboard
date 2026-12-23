@@ -3,8 +3,9 @@
 These rules apply to every WhatsApp channel with `connection_type = 'web'`:
 numbers linked by QR code through the `whatsapp-bridge` service. Any agent or
 developer working on this channel must follow them. The owner asked for them
-on 2026-10-05, before sending from the ERP is built. The terms below were
-re-checked word for word on 2026-10-06.
+on 2026-10-05, before sending from the ERP was built. The terms below were
+re-checked word for word on 2026-10-06. Sending was built on 2026-12-23
+(owner decision below).
 
 ## What WhatsApp's terms say (checked 2026-10-06)
 
@@ -100,29 +101,48 @@ documents are at the links.
    that arrive in between are not saved. Owner decision 2026-11-03 (plan
    question 9: keep it as it is).
 2. **Sending is off by default.** It is enabled per channel by a super admin,
-   who first confirms they have read the risk above. Until enabled, the
-   channel is read-only (the current behaviour).
+   who first ticks that they accept the number can be restricted or
+   permanently banned (who and when is recorded). Until enabled, the channel
+   is read-only. The AI auto-reply has its own switch on top of it, also off.
 3. **Reply only to customers who messaged first.** The ERP may send only in a
    conversation that already has an incoming message from that customer.
    It may never start a chat with a new number.
-4. **No bulk or automated sending.** No broadcasts, campaigns, follow-up
-   reminders, abandoned-cart or order-status notifications, and no AI
-   auto-reply through a web channel. Only a staff member pressing **Send** on
-   one conversation sends a message. Broadcasts and automation stay on the
-   official Cloud API.
+4. **No bulk sending, and nothing the customer did not just ask for.** No
+   broadcasts, campaigns, follow-up reminders, abandoned-cart or order-status
+   notifications through a web channel. What may go out is: a staff member
+   pressing **Send** on one conversation, and, **only when the number's AI
+   switch is on**, the AI's answer to the customer's own message (with its
+   product photos and hand-over notice) and the confirmation of an order the
+   customer just placed from a chat link. All of them only within 24 hours of
+   the customer's last message. Broadcasts and reminders stay on the official
+   Cloud API. (The AI part is the owner's decision of 2026-12-23; before it
+   there was no AI auto-reply at all.)
 5. **Honour opt-out.** When a customer asks to stop, or the linked Lead or
    Customer is opted out (`opted_out_at`), the ERP must not send to them on
    this channel.
-6. **One message at a time, with a limit.** Outgoing messages are sent one
-   after another with a pause between them, and a per-channel limit on how
-   many can be sent per minute and per hour. The pause and limits are
-   admin-set values on the channel page; the owner chooses the numbers. They
-   are not hardcoded.
+6. **One message at a time, with a limit.** The bridge sends one message after
+   another with a pause between them (longer between different customers), and
+   a limit per hour, per day and per chat; the same text to the same chat goes
+   once a minute, and a message that waited over 30 minutes is not sent. The
+   pause, the hourly and the daily number are admin-set values on the **WhatsApp
+   Web Login** page (defaults 8 seconds, 60, 300), held inside fixed safe
+   bounds that the page cannot exceed.
 7. **Stop on trouble.** If the bridge reports `banned`, `logged_out` or
-   `replaced`, or WhatsApp rejects messages, sending stops at once and the
-   page shows why. It does not retry automatically.
+   `replaced`, WhatsApp warns that the account is messaging too much or
+   restricts it, messages are rejected, or three sends fail in a row, sending
+   stops at once and the page shows why. It stays stopped until a super admin
+   presses **Resume sending**. It does not retry automatically.
 8. **Everything sent is saved and attributed.** Every outgoing message,
    including media, is stored in the conversation with the staff member who
    sent it, exactly like received messages.
 9. **No SMS fallback.** A failed web-channel send stays failed. It is never
    silently sent as an SMS instead.
+10. **The phone comes first.** A message typed on the phone takes the chat from
+    the AI, as a staff reply in the Inbox does.
+
+## Keeping up with WhatsApp's changes
+
+No code can follow WhatsApp's policy changes on its own. The system reacts to
+what WhatsApp itself reports (warning, restriction, rejection, ban) by
+stopping. The terms quoted above should be re-read from time to time and this
+file and the limits updated when they change.
