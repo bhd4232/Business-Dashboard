@@ -469,16 +469,93 @@ class ResellerOwnCourierService
     }
 
     /**
-     * True when staff may pay $order from the reseller's balance: a
-     * zero-condition order that is still running and whose total is not yet
-     * covered by verified money.
+     * True when staff may pay $order from the reseller's balance (owner
+     * request 2026-12-23: on any reseller order, not only zero condition).
+     * A prepaid order (zero condition, own courier) qualifies while part of
+     * it is unpaid. A cash-on-delivery order qualifies unless the goods came
+     * back (wholly or partly) or its store cost is already held from the
+     * balance. A handed-over one also qualifies (the courier may have been
+     * told to collect nothing), but needs staff to confirm that: see
+     * needsNothingCollectedConfirmation().
      */
     public function canPayFromBalance(Order $order): bool
     {
-        return $order->reseller_zero_condition
-            && $order->reseller_customer_id !== null
-            && ! in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)
-            && $this->unpaidAmount($order) > 0;
+        if ($order->reseller_customer_id === null
+            || in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)) {
+            return false;
+        }
+
+        if ($order->isResellerPrepaid()) {
+            return $this->unpaidAmount($order) > 0;
+        }
+
+        return ! in_array($order->delivery_status, [
+            CourierBooking::STATUS_PARTIAL_DELIVERED,
+            CourierBooking::STATUS_RETURNED,
+        ], true)
+            && (float) $order->total_amount > 0
+            && ! $this->hasOpenCostVoucher($order);
+    }
+
+    /**
+     * True for a cash-on-delivery order the customer already has: its money
+     * may have been collected, so paying it from the balance too would charge
+     * the reseller twice unless staff confirm that nothing was collected.
+     */
+    public function needsNothingCollectedConfirmation(Order $order): bool
+    {
+        return ! $order->isResellerPrepaid()
+            && ($order->status === Order::STATUS_COMPLETED || $order->delivery_status === CourierBooking::STATUS_DELIVERED);
+    }
+
+    /**
+     * What paying $order from the balance takes: what is unpaid on a prepaid
+     * order; on a cash-on-delivery one the reseller's (store) price of the
+     * products plus the order's delivery charge, VAT and packaging charge.
+     */
+    public function amountFromBalance(Order $order): float
+    {
+        if ($order->isResellerPrepaid()) {
+            return $this->unpaidAmount($order);
+        }
+
+        return round($this->storeCost($order)['total'] + (float) $order->vat + (float) $order->packaging_fee, 2);
+    }
+
+    /**
+     * Turns a cash-on-delivery reseller order into a zero-condition one, so
+     * every zero-condition rule applies from here on: the lines are priced at
+     * the store rate (the reseller's own sale rate stays on the line for the
+     * customer's invoice), no profit is booked, nothing is collected on
+     * delivery, and cancel / return give the money back the same way. Only
+     * called inside payFromBalance()'s transaction, so a refusal there undoes it.
+     */
+    protected function makeZeroCondition(Order $order): void
+    {
+        if (OrderPayment::withoutGlobalScopes()->where('order_id', $order->getKey())->exists()) {
+            throw ValidationException::withMessages(['order' => __('Money is already recorded on this order, so it cannot be paid from the reseller\'s balance.')]);
+        }
+
+        $items = $order->items()->get();
+
+        if ($items->contains(fn ($item): bool => $item->reseller_base_price === null)) {
+            throw ValidationException::withMessages(['order' => __('A product on this order has no store rate, so the amount to take is not known.')]);
+        }
+
+        // A discount is the reseller's own (owner rule): it never comes off what the store gets.
+        $order->forceFill(['reseller_zero_condition' => true, 'discount' => 0])->save();
+
+        foreach ($items as $item) {
+            $item->setRelation('order', $order);
+            $item->forceFill([
+                'reseller_retail_price' => $item->reseller_retail_price ?? $item->unit_price,
+                'unit_price' => $item->reseller_base_price,
+            ])->save();
+        }
+
+        app(OrderWorkflowService::class)->sync($order);
+        $order->refresh();
+        app(ResellerCommissionService::class)->sync($order);
     }
 
     /** What of $order's total is not covered by verified payments (payments still waiting do not count). */
@@ -494,26 +571,42 @@ class ResellerOwnCourierService
     }
 
     /**
-     * Staff pays a reseller's zero-condition order from the reseller's own
-     * balance (owner request 2026-11-13): what the products and the delivery
+     * Staff pays a reseller's order from the reseller's own balance (owner
+     * request 2026-11-13; any reseller order since 2026-12-23 -- a
+     * cash-on-delivery one first becomes zero condition): what the products and the delivery
      * charge still cost is taken from the deposit first, then from the
      * earnings that can be withdrawn. A payment the reseller sent that is
      * still waiting is closed. The order shows as paid, and a voucher (the
      * reseller's payment receipt) is made for the reseller's portal. Nothing
      * is taken when the two balances together do not cover it.
      */
-    public function payFromBalance(Order $order, ?int $userId = null): ResellerBalanceVoucher
+    public function payFromBalance(Order $order, ?int $userId = null, bool $nothingCollected = false): ResellerBalanceVoucher
     {
-        if (! $order->reseller_zero_condition || ! $order->reseller_customer_id) {
-            throw ValidationException::withMessages(['order' => __('Only a zero-condition reseller order can be paid from the reseller\'s balance.')]);
+        if (! $order->reseller_customer_id) {
+            throw ValidationException::withMessages(['order' => __('Only a reseller order can be paid from the reseller\'s balance.')]);
         }
 
-        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId): ResellerBalanceVoucher {
+        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId, $nothingCollected): ResellerBalanceVoucher {
             $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
             $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->getKey());
 
             if (! $this->canPayFromBalance($order)) {
                 throw ValidationException::withMessages(['order' => __('This order has nothing left to pay from the balance.')]);
+            }
+
+            if (! $order->isResellerPrepaid()) {
+                $handedOver = $this->needsNothingCollectedConfirmation($order);
+
+                if ($handedOver && ! $nothingCollected) {
+                    throw ValidationException::withMessages(['nothing_collected' => __('The customer already has this order. Confirm that no money was collected from them.')]);
+                }
+
+                $this->makeZeroCondition($order);
+
+                // The delivered booking still says what it was booked to collect; record that nothing was.
+                if ($handedOver && ($booking = $order->latestCourierBooking) && $booking->status === CourierBooking::STATUS_DELIVERED) {
+                    app(CourierService::class)->recordCodChange($booking, 0);
+                }
             }
 
             $need = $this->unpaidAmount($order);

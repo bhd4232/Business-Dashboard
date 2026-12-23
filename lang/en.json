@@ -6798,7 +6798,6 @@
     "Could not pay from the reseller's balance": "Could not pay from the reseller's balance",
     "Paid from the reseller's balance": "Paid from the reseller's balance",
     "Voucher :number is now in the reseller's portal.": "Voucher :number is now in the reseller's portal.",
-    "Only a zero-condition reseller order can be paid from the reseller's balance.": "Only a zero-condition reseller order can be paid from the reseller's balance.",
     "This order has nothing left to pay from the balance.": "This order has nothing left to pay from the balance.",
     "The reseller's balance is not enough: :need needed, :have available (deposit and earnings together).": "The reseller's balance is not enough: :need needed, :have available (deposit and earnings together).",
     "Payment voucher": "Payment voucher",
@@ -11125,5 +11124,14 @@
     "The price is not a number.": "The price is not a number.",
     "Another row has this phone number with a different address.": "Another row has this phone number with a different address.",
     "Training and tips": "Training and tips",
-    "Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.": "Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out."
+    "Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.": "Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.",
+    "Only a reseller order can be paid from the reseller's balance.": "Only a reseller order can be paid from the reseller's balance.",
+    "Money is already recorded on this order, so it cannot be paid from the reseller's balance.": "Money is already recorded on this order, so it cannot be paid from the reseller's balance.",
+    "A product on this order has no store rate, so the amount to take is not known.": "A product on this order has no store rate, so the amount to take is not known.",
+    "This order becomes zero condition: it is priced at the store rate and nothing is collected from the customer. This cannot be undone here.": "This order becomes zero condition: it is priced at the store rate and nothing is collected from the customer. This cannot be undone here.",
+    "The courier was booked to collect :amount. Change it to 0 with the courier, or the customer pays too.": "The courier was booked to collect :amount. Change it to 0 with the courier, or the customer pays too.",
+    "The customer already has this order. Confirm that no money was collected from them.": "The customer already has this order. Confirm that no money was collected from them.",
+    "No money was collected from the customer for this order": "No money was collected from the customer for this order",
+    "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.",
+    "The reseller's profit of :amount on this order is removed.": "The reseller's profit of :amount on this order is removed."
 }

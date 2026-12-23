@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
 use App\Filament\Resources\Orders\Actions\DeliveryMethodActions;
 use App\Filament\Resources\Orders\Actions\EmailCustomerAction;
+use App\Filament\Resources\Orders\Actions\PayFromResellerBalanceAction;
 use App\Filament\Resources\Orders\Actions\PutReturnedGoodsBackInStockAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
@@ -660,45 +661,7 @@ class ViewOrder extends ViewRecord
                     }
                     $this->record->refresh();
                 }),
-            Action::make('payFromResellerBalance')
-                ->label(__('Pay from reseller balance'))
-                ->icon('heroicon-o-wallet')
-                ->color('success')
-                ->visible(fn (): bool => app(ResellerOwnCourierService::class)->canPayFromBalance($this->record))
-                ->requiresConfirmation()
-                ->modalHeading(__('Pay this order from the reseller\'s balance?'))
-                ->modalDescription(function (): string {
-                    $service = app(ResellerOwnCourierService::class);
-                    $reseller = $this->record->reseller;
-                    $need = $service->unpaidAmount($this->record);
-
-                    return __('Takes :need (products and delivery charge) from the reseller\'s deposit first, then from their earnings, and makes a voucher the reseller sees and can download in their portal. Deposit :deposit, earnings :earnings. A payment the reseller sent that is still waiting is closed.', [
-                        'need' => \App\Support\BanglaDigits::numberFormat($need, 2),
-                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
-                    ]);
-                })
-                ->action(function (Action $action): void {
-                    try {
-                        $voucher = app(ResellerOwnCourierService::class)->payFromBalance($this->record, auth()->id());
-                    } catch (ValidationException $exception) {
-                        Notification::make()
-                            ->title(__('Could not pay from the reseller\'s balance'))
-                            ->body(collect($exception->errors())->flatten()->implode(' '))
-                            ->danger()
-                            ->send();
-                        $action->halt();
-
-                        return;
-                    }
-
-                    Notification::make()
-                        ->title(__('Paid from the reseller\'s balance'))
-                        ->body(__('Voucher :number is now in the reseller\'s portal.', ['number' => $voucher->voucher_number]))
-                        ->success()
-                        ->send();
-                    $this->record->refresh();
-                }),
+            PayFromResellerBalanceAction::make(),
             Action::make('takeCostFromResellerBalance')
                 ->label(__('Take store cost from reseller balance'))
                 ->icon('heroicon-o-wallet')

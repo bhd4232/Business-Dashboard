@@ -1157,7 +1157,10 @@ class Order extends Model
             return 0.0;
         }
 
-        return round(max($this->courierInvoiceTotal() - (float) $this->paid_amount, 0), 2);
+        // Zero condition: the buyer paid the reseller, so no delivery charge is added for them to pay.
+        $invoice = $this->reseller_zero_condition ? (float) $this->total_amount : $this->courierInvoiceTotal();
+
+        return round(max($invoice - (float) $this->paid_amount, 0), 2);
     }
 
     /**
