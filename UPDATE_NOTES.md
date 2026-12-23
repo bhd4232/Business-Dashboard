@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
+
+Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
+
+Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
+
+Still open from the same Step 1 (not changed here): a **rejected** reseller cannot sign in (`Customer::canAccessPanel()`), so the dashboard's rejected screen with the reason, "Apply again" and support buttons is never reached; it needs the owner's decision.
+
+Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); not on `main` (waits for the owner's approval).
+
 ## 2026-12-22 — Reseller portal Step 1 quick fixes
 
 Owner request (Bangla, 2026-12-22): fix Step 1 from the reseller portal audit and push to a feature branch.

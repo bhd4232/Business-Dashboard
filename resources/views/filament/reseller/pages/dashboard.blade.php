@@ -14,7 +14,9 @@
     @endphp
 
     @if ($reseller->reseller_status === 'pending')
-        @php($support = $this->supportLinks())
+        @php
+            $support = $this->supportLinks();
+        @endphp
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-clock" class="h-10 w-10 text-warning-500" />
@@ -45,7 +47,9 @@
             </div>
         </x-filament::section>
     @elseif ($reseller->reseller_status === 'rejected')
-        @php($support = $this->supportLinks())
+        @php
+            $support = $this->supportLinks();
+        @endphp
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-x-circle" class="h-10 w-10 text-danger-500" />

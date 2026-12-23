@@ -2,6 +2,7 @@
 
 ### Fixed
 
+- **The reseller dashboard opens again with the quick fixes below.** The support-links change used two inline `@php(...)` lines before a later `@php ... @endphp` block, so Blade read everything between as PHP and the dashboard failed with a server error for every reseller (never released). Both are now block form.
 - **Reseller portal "No wholesale rate" filter now respects explicit wholesale rates.** On `Products`, simple products with `reseller_wholesale_rate` set (without tier prices) are no longer wrongly counted or listed under "No wholesale rate", and variable products are checked for active variants with a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback), matching `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()`.
 - **Reseller dashboard setup checklist now includes Company address.** Added the missing `company-address` step (`reseller_company_address`) to the "Get started" checklist so it matches `ResellerStoreSetup::mandatory()` and resellers are no longer surprised by a setup warning after completing all checklist steps.
 - **Unique reseller portal menu ordering and active mobile tab highlighting.** Assigned unique `$navigationSort` values (1–12) across all `/portal` pages (fixing collisions on `Withdrawals`/`Statement` and `PayoutAccounts`/`MyStore`), and added `Statement` and `Vouchers` to the `Earnings` tab's active routes in the mobile bottom bar.
