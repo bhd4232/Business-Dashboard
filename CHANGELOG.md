@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.181.0] - 2026-12-23
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -18,7 +20,6 @@
 - New `App\Services\StorageTidy` (areas cache / views / sessions / livewire-tmp / logs, each independent; the file cache is read for the expiry time in the first 10 characters of each entry, the database cache is cleared with `expiration <= now`, other stores are left alone) and `App\Services\DiskSpace`; commands `TidyStorage` (`storage:tidy`) and `CheckDiskSpace` (`storage:check`, alert time kept in `app_settings` `storage_disk_alerted_at`); schedule in `bootstrap/app.php`; `config/housekeeping.php`; one new translation key in `lang/en.json` and `lang/bn.json`. Tests: `StorageTidyTest` (12). No migration.
 - `AppBackupService::addPath()` iterates `Symfony\Component\Finder\Finder` lazily instead of `File::allFiles()` (dot files are still left out); `modified_label` in `AppBackupService` and `DatabaseBackupService` uses `now()->setTimestamp()` (`createFromTimestamp()` always returned UTC). `BackupRunRecorder::record()` registers a shutdown function that calls the new public `closeAfterCrash(BackupRun, ?array $lastError)` when the run did not finish. `CheckBackupHealth` stores the alert time in `AppSetting` `backup_health_alerted_at.{key}` (the old cache key `backup-health-alerted:{key}` is no longer read). No migration. Tests: `BackupRunsTest` (crash closing, file-list timezone), `BackupHealthTest` (a cleared cache does not repeat the alert), `BackupSystemTest` (nested folders, dot files and excluded paths in the archive). `docs/backup-restore.md` has a new section for runs that never finish.
 - Not found from the code alone, and still to be checked on the server: why the hourly database run is recorded as interrupted after its dump exists, and why a manual backup did not reach R2. The commands are in `docs/backup-restore.md`.
-
 ## [2.180.0] - 2026-12-20
 
 **Release type:** Minor Feature Update
