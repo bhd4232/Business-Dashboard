@@ -228,6 +228,32 @@ class ResellerNotificationsTest extends TestCase
         ));
     }
 
+    public function test_a_wholesale_tier_or_a_variation_price_that_changes_the_cost_is_told_too(): void
+    {
+        $reseller = $this->makeReseller($this->company, 'Tier Tina', 'approved');
+        $this->product->updateQuietly(['reseller_wholesale_rate' => null, 'tier_prices' => [['min_qty' => 1, 'max_qty' => 9, 'price' => 150], ['min_qty' => 10, 'max_qty' => null, 'price' => 100]]]);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $this->product->getKey(), 'is_active' => true]);
+        $reseller->notifications()->delete();
+
+        // What the reseller pays is the lowest tier: another tier changing is no news.
+        $this->product->fresh()->update(['tier_prices' => [['min_qty' => 1, 'max_qty' => 9, 'price' => 160], ['min_qty' => 10, 'max_qty' => null, 'price' => 100]]]);
+        $this->assertSame([], $this->bell($reseller));
+        $this->product->fresh()->update(['tier_prices' => [['min_qty' => 1, 'max_qty' => 9, 'price' => 160], ['min_qty' => 10, 'max_qty' => null, 'price' => 110]]]);
+        $this->assertSame(['price_changed'], $this->bell($reseller));
+
+        $product = $this->product->replicate(['slug', 'sku'])->fill(['name' => 'Varied', 'sku' => 'VAR-NOTICE', 'has_variants' => true]);
+        $product->save();
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true]);
+        $variant = $product->variants()->create(['options' => ['Colour' => 'Red'], 'sku' => 'VAR-NOTICE-R', 'sale_price' => 200, 'reseller_wholesale_rate' => 90, 'stock' => 5, 'is_active' => true]);
+        $reseller->notifications()->delete();
+
+        // With its own reseller rate, the variation's selling price is not what the reseller pays.
+        $variant->fresh()->update(['sale_price' => 210]);
+        $this->assertSame([], $this->bell($reseller));
+        $variant->fresh()->update(['reseller_wholesale_rate' => null]);
+        $this->assertSame(['price_changed'], $this->bell($reseller));
+    }
+
     /** @return list<string> what a reseller's portal bell was told about */
     protected function bell(Customer $reseller): array
     {

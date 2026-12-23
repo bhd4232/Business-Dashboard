@@ -6,18 +6,18 @@
     @php
         $companyPurchase = ! isset($previewSlug) && $metaTracking->shouldFireBrowserPurchase($setting, $order, request());
         $resellerPixels = isset($previewSlug) ? ['meta' => null, 'ga4' => null, 'tiktok' => null] : \App\Support\ResellerPixels::forRequest($setting, request());
-        $resellerSale = ['value' => (float) $order->total_amount, 'currency' => $order->company?->currency ?: 'BDT'];
+        $resellerSale = array_filter($resellerPixels) ? \App\Support\ResellerPixels::purchase($order) : [];
     @endphp
     @if (array_filter($resellerPixels))
         <script>
             @if ($resellerPixels['meta'] && ! $companyPurchase)
-                fbq('trackSingle', {{ Illuminate\Support\Js::from($resellerPixels['meta']) }}, 'Purchase', {{ Illuminate\Support\Js::from($resellerSale) }}, {eventID: {{ Illuminate\Support\Js::from('reseller-'.$order->order_number) }}});
+                fbq('trackSingle', {{ Illuminate\Support\Js::from($resellerPixels['meta']) }}, 'Purchase', {{ Illuminate\Support\Js::from($metaTracking->purchasePayload($order)) }}, {eventID: {{ Illuminate\Support\Js::from('reseller-'.$order->order_number) }}});
             @endif
             @if ($resellerPixels['ga4'])
-                gtag('event', 'purchase', {{ Illuminate\Support\Js::from(['transaction_id' => $order->order_number] + $resellerSale) }});
+                gtag('event', 'purchase', {{ Illuminate\Support\Js::from($resellerSale['ga4']) }});
             @endif
             @if ($resellerPixels['tiktok'])
-                ttq.track('CompletePayment', {{ Illuminate\Support\Js::from($resellerSale) }}, {event_id: {{ Illuminate\Support\Js::from('reseller-'.$order->order_number) }}});
+                ttq.track('Purchase', {{ Illuminate\Support\Js::from($resellerSale['tiktok']) }}, {event_id: {{ Illuminate\Support\Js::from('reseller-'.$order->order_number) }}});
             @endif
         </script>
     @endif

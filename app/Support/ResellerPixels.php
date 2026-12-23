@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\StorefrontSetting;
 use App\Services\StorefrontMetaTrackingService;
 use Illuminate\Http\Request;
@@ -33,6 +35,43 @@ final class ResellerPixels
             'meta' => self::valid($reseller->reseller_meta_pixel_id, self::META),
             'ga4' => self::valid($reseller->reseller_ga4_id, self::GA4),
             'tiktok' => self::valid($reseller->reseller_tiktok_pixel_id, self::TIKTOK),
+        ];
+    }
+
+    /**
+     * The sale as GA4 and TikTok want it. GA4 refuses a purchase without `items`, and wants its value to be the
+     * products alone (delivery and VAT have their own fields); TikTok's event is `Purchase` (once `CompletePayment`).
+     *
+     * @return array{ga4: array<string, mixed>, tiktok: array<string, mixed>}
+     */
+    public static function purchase(Order $order): array
+    {
+        $order->loadMissing(['items.product', 'company']);
+        $currency = $order->company?->currency ?: 'BDT';
+        $products = round($order->items->sum(fn (OrderItem $item): float => (int) $item->quantity * (float) $item->unit_price), 2);
+
+        return [
+            'ga4' => [
+                'transaction_id' => (string) $order->order_number,
+                'value' => $products,
+                'shipping' => round((float) $order->shipping_fee, 2),
+                'tax' => round((float) $order->vat, 2),
+                'currency' => $currency,
+                'items' => $order->items->map(fn (OrderItem $item): array => array_filter([
+                    'item_id' => (string) $item->product_id,
+                    'item_name' => (string) $item->product?->name,
+                    'item_variant' => $item->variant_label,
+                    'price' => (float) $item->unit_price,
+                    'quantity' => (int) $item->quantity,
+                ], fn ($value): bool => $value !== null && $value !== ''))->values()->all(),
+            ],
+            'tiktok' => [
+                'content_type' => 'product',
+                'content_ids' => $order->items->map(fn (OrderItem $item): string => (string) $item->product_id)->unique()->values()->all(),
+                'quantity' => (int) $order->items->sum('quantity'),
+                'value' => round((float) $order->total_amount, 2),
+                'currency' => $currency,
+            ],
         ];
     }
 

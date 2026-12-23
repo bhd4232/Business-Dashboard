@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-23 — Audit leftovers: pixel events, price notice, old addresses
+
+- Reseller pixels were checked against Google's GA4 event reference and TikTok's help pages: GA4's purchase now carries `items` and a products-only value, TikTok's event is `Purchase`. Meta's page was not checked, and nothing was sent to the real platforms from here.
+- "A product in your store changed price" now follows what the reseller really pays (rate field, lowest wholesale tier, or a variation's own price).
+- `php artisan reseller:check-addresses` lists the open reseller orders to correct after the wrong-address bug. Run it once on the server after the release, before booking those parcels.
+
+Important files: `app/Support/ResellerPixels.php`, `checkout/partials/success-meta-events.blade.php`, `app/Models/{Product,ProductVariant}.php`, `app/Console/Commands/ListStaleResellerAddresses.php`.
+
+Verification: the changed tests plus `LocalTime|InfoTip|ProductVariant|ResellerPortalProducts` pass (32 + 16 + 159).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — Audit work checked together with v2.181.1 from `main`
 
 `origin/main` (v2.181.1, "Pay from reseller balance" on every reseller order) was merged into the branch so both sets of reseller changes are tested together. Conflicts were only in the notes, the codebase map and the two translation files; both sides are kept.

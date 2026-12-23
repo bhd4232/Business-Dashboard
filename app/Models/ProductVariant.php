@@ -65,7 +65,9 @@ class ProductVariant extends Model
 
         // A reseller who sells the product hears when what they pay for a variation changes.
         static::updated(function (ProductVariant $variant): void {
-            if ($variant->wasChanged('reseller_wholesale_rate') && $variant->product) {
+            if ($variant->wasChanged(['reseller_wholesale_rate', 'sale_price'])
+                && $variant->product
+                && (new static)->setRawAttributes($variant->getRawOriginal())->setRelation('product', $variant->product)->resellerCost() !== $variant->resellerCost()) {
                 app(ResellerNotificationService::class)->priceChanged($variant->product);
             }
         });

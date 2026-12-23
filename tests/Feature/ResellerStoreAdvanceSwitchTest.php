@@ -13,6 +13,7 @@ use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Support\ResellerPixels;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,26 @@ class ResellerStoreAdvanceSwitchTest extends TestCase
 
         $this->assertSame(1, Order::withoutGlobalScopes()->count());
         $this->assertSame(0, StorefrontPayment::withoutGlobalScopes()->count());
+    }
+
+    public function test_the_resellers_pixels_get_the_sale_in_the_shape_the_platforms_ask_for(): void
+    {
+        $this->reseller->forceFill(['reseller_meta_pixel_id' => '123456789012345', 'reseller_ga4_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890'])->save();
+        $this->fillCart('alice.adv.example.test');
+
+        $page = $this->followingRedirects()->post('http://alice.adv.example.test/checkout', [
+            'name' => 'New Buyer', 'phone' => '01712340001', 'address' => 'Dhaka', 'payment_method' => 'cod',
+        ])->assertOk();
+        $order = Order::withoutGlobalScopes()->with('items')->sole();
+        $sale = ResellerPixels::purchase($order);
+
+        // GA4: items are required and the value is the products alone; delivery has its own field.
+        $this->assertSame(600.0, $sale['ga4']['value']);
+        $this->assertSame(round((float) $order->shipping_fee, 2), $sale['ga4']['shipping']);
+        $this->assertSame([['item_id' => (string) $this->product->getKey(), 'item_name' => 'Adv Item', 'price' => 600.0, 'quantity' => 1]], $sale['ga4']['items']);
+        $this->assertSame([(string) $this->product->getKey()], $sale['tiktok']['content_ids']);
+        $page->assertSee("gtag('event', 'purchase'", false)->assertSee("ttq.track('Purchase'", false)
+            ->assertSee('reseller-'.$order->order_number, false)->assertDontSee('CompletePayment', false);
     }
 
     public function test_the_companys_own_store_still_asks_for_the_advance(): void

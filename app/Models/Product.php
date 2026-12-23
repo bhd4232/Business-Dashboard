@@ -166,7 +166,8 @@ class Product extends Model
 
         // A reseller who sells this product hears when what they pay for it changes.
         static::updated(function (Product $product): void {
-            if ($product->wasChanged('reseller_wholesale_rate')) {
+            if ($product->wasChanged(['reseller_wholesale_rate', 'tier_prices'])
+                && (new static)->setRawAttributes($product->getRawOriginal())->resellerWholesaleRate() !== $product->resellerWholesaleRate()) {
                 app(ResellerNotificationService::class)->priceChanged($product);
             }
         });

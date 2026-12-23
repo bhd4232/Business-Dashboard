@@ -2,6 +2,7 @@
 
 ### Added
 
+- **`php artisan reseller:check-addresses`** lists open reseller orders whose typed delivery address is not the address the courier would get (left over from the wrong-address bug below). It changes nothing.
 - **Resellers can upload many orders from a CSV file** (Orders → Upload orders): a template, one product per row by SKU, rows with the same phone number make one order. Cash-on-delivery, store-delivered orders only, checked like the Create order page; one wrong row and nothing is created. At most 100 rows a file.
 - **Low stock mark and filter on portal Products**, from each product's reorder level.
 - **Training and tips links for resellers** (Reseller Settings → Training and tips), shown on the reseller dashboard.
@@ -23,6 +24,8 @@
 
 ### Fixed
 
+- **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
+- **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
 - **A returning buyer's new delivery address was ignored on a reseller order:** every existing customer (status "none") was treated like a reseller account, so their record kept the old name and address and the courier booking used it. Only reseller accounts are left alone now. Orders already placed are not changed: compare the "Delivery address" line in the order note with the customer's address before booking open ones.
 - **The reseller dashboard opens again with the quick fixes below.** The support-links change used two inline `@php(...)` lines before a later `@php ... @endphp` block, so Blade read everything between as PHP and the dashboard failed with a server error for every reseller (never released). Both are now block form.
 - **Reseller portal "No wholesale rate" filter now respects explicit wholesale rates.** On `Products`, simple products with `reseller_wholesale_rate` set (without tier prices) are no longer wrongly counted or listed under "No wholesale rate", and variable products are checked for active variants with a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback), matching `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()`.
