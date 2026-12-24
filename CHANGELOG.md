@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.184.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **The reseller application form asks for one tick on the terms, and there are two sets of terms (owner requests 2026-12-24).** Everyone agrees to the **reseller terms**. Someone applying through a team leader's link or code also agrees to the **reseller team terms** (the form then names both, each opening its own pop-up); nobody else sees them. Both have a standard text in Bangla and English that states what the system does, and both can be rewritten in Reseller Settings ("Edit the standard terms" puts the standard text into the empty list). The reseller guide shows the reseller terms under "Rules and regulations". Changing the referral code takes the tick off when it changes which terms apply. An application cannot be sent without the tick.
@@ -85,7 +89,6 @@
 - Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
-
 ## [2.183.1] - 2026-12-24
 
 **Release type:** Patch/Fix Update
