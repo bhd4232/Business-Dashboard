@@ -7,7 +7,7 @@ Found by the full test run before asking to push the lot work: `main` (`0b63d83a
 - `database/migrations/2026_12_22_190000_create_reseller_store_pages_table.php`: short index name; if the table is already there, only the missing index is added.
 - ⓘ icons and Bangla text for four hints in `app/Filament/Reseller/Pages/Coupons.php` and `StorePages.php`.
 - Test fixtures fixed in `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest` and `Storefront/MarketHubCheckoutTest` (no app behaviour changed for these three).
-- Verification: reseller, coupon, Market Hub, ⓘ, identifier-length and translation tests 235 passed; migrations run on a throwaway MariaDB both on an empty database and from the half-applied state. Full suite and the MySQL 8.4 check: see the next note.
+- Verification: reseller, coupon, Market Hub, ⓘ, identifier-length and translation tests 235 passed; migrations run on a throwaway MariaDB both on an empty database and from the half-applied state. Full `php artisan test` (plain, no `--env`): 6268 tests, 2 skipped, 0 failed; `npm run build` OK; MySQL 8.4 check green on `e17a05bf`.
 - **To check after the deploy:** the post-deploy `deploy:migrate` finishes, and `php artisan migrate:status | grep -i pending` prints nothing.
 - Commit status: on the feature branch, not on `main` yet.
 
