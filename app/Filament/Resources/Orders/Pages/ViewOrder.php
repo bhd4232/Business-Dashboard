@@ -267,6 +267,33 @@ class ViewOrder extends ViewRecord
                     $this->record->refresh();
                 }),
             $this->courierAmountAction(),
+            Action::make('courierLots')
+                ->label(__('Number of lots'))
+                ->icon('heroicon-o-squares-2x2')
+                ->color('gray')
+                ->visible(fn (): bool => $this->hasLiveBooking() && OrderResource::canEdit($this->record))
+                ->modalDescription(__('The courier is not told about this change: tell the courier yourself if the parcel is already booked with them.'))
+                ->schema([
+                    TextInput::make('total_lot')->label(__('Total lot'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1)
+                        ->maxValue(100)
+                        ->required(),
+                ])
+                ->fillForm(fn (): array => ['total_lot' => $this->record->latestCourierBooking->lotCount()])
+                ->action(function (array $data): void {
+                    app(CourierService::class)->changeLotCount($this->record->latestCourierBooking, (int) $data['total_lot']);
+                    $this->record->refresh();
+                    Notification::make()->title(__('Number of lots saved'))->success()->send();
+                }),
+            Action::make('lotStickers')
+                ->label(__('Lot stickers'))
+                ->icon('heroicon-o-tag')
+                ->color('gray')
+                ->visible(fn (): bool => $this->hasLiveBooking() && $this->record->latestCourierBooking->lotCount() > 1)
+                ->url(fn (): string => route('orders.lot-stickers', ['order' => $this->record, 'print' => 1]))
+                ->openUrlInNewTab(),
             $this->shortShipmentAction(),
             Action::make('orderSummaryCard')
                 ->label(__('Order summary card'))
@@ -294,6 +321,14 @@ class ViewOrder extends ViewRecord
                 ->openUrlInNewTab(),
             EditAction::make(),
         ];
+    }
+
+    /** A parcel that is booked with a courier and not cancelled or failed. */
+    protected function hasLiveBooking(): bool
+    {
+        $booking = $this->record->latestCourierBooking;
+
+        return $booking !== null && ! in_array($booking->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true);
     }
 
     /**
@@ -493,6 +528,12 @@ class ViewOrder extends ViewRecord
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($this->record)),
+            TextInput::make('total_lot')->label(__('Total lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->maxValue(100),
             Textarea::make('note')->label(__('Note'))
                 ->rows(2),
         ];
@@ -540,10 +581,6 @@ class ViewOrder extends ViewRecord
                 ->maxLength(255),
             TextInput::make('item_description')->label(__('Item description'))
                 ->maxLength(255),
-            TextInput::make('total_lot')->label(__('Total lot'))
-                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
-                ->numeric()
-                ->minValue(1),
             Select::make('delivery_type')->label(__('Delivery type'))
                 ->options([
                     0 => 'Home Delivery',

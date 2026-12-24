@@ -61,6 +61,7 @@ class CourierBooking extends Model
         'recipient_phone',
         'recipient_address',
         'cod_amount',
+        'lot_count',
         'delivery_fee_charged',
         'delivery_cost',
         'courier_charge',
@@ -77,6 +78,7 @@ class CourierBooking extends Model
 
     protected $casts = [
         'cod_amount' => 'decimal:2',
+        'lot_count' => 'integer',
         'delivery_fee_charged' => 'decimal:2',
         'delivery_cost' => 'decimal:2',
         'courier_charge' => 'decimal:2',
@@ -99,6 +101,12 @@ class CourierBooking extends Model
         static::deleted(function (CourierBooking $booking): void {
             app(\App\Services\CourierCostService::class)->forget($booking);
         });
+    }
+
+    /** Cartons this parcel went in; a booking saved before the column, or without a number, is one. */
+    public function lotCount(): int
+    {
+        return max(1, (int) $this->lot_count);
     }
 
     public function provider(): BelongsTo

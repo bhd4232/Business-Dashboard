@@ -1,4 +1,9 @@
 {
+    "This parcel is one lot, so it needs no extra sticker.": "This parcel is one lot, so it needs no extra sticker.",
+    "Number of lots": "Number of lots",
+    "Lot stickers": "Lot stickers",
+    "Number of lots saved": "Number of lots saved",
+    "The courier is not told about this change: tell the courier yourself if the parcel is already booked with them.": "The courier is not told about this change: tell the courier yourself if the parcel is already booked with them.",
     "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.": "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.",
     "Customer credit": "Customer credit",
     "Paid above order totals (credit)": "Paid above order totals (credit)",

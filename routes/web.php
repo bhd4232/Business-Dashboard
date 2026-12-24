@@ -686,6 +686,17 @@ Route::middleware('auth')->get('/admin/orders/{order}/print', function (Order $o
     ]);
 })->name('orders.print');
 
+// One sticker for every carton after the first of a booked parcel (the first carries the invoice slip).
+Route::middleware('auth')->get('/admin/orders/{order}/lot-stickers', function (Order $order, Request $request) {
+    abort_unless($request->user()?->canPerformModelAbility('view', Order::class), 403);
+
+    return view('orders.lot-stickers', [
+        'order' => $order->load(['company', 'customer', 'latestCourierBooking.provider']),
+        'company' => app(CompanySettingsService::class)->profile($order->company),
+        'invoice' => app(CompanySettingsService::class)->invoice($order->company),
+    ]);
+})->name('orders.lot-stickers');
+
 // Bulk invoice print for the Orders list's "Print invoices" bulk action —
 // takes a comma-separated list of order IDs (built from the selected
 // table rows) instead of a single {order} binding. `Order::query()` is

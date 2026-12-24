@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-24 — Lot count and lot stickers
+
+Owner: when booking, staff type how many lots (default 1); for 3 lots, carton 1 gets the invoice slip and cartons 2 and 3 need their own printed sticker with the courier ID and "2/3", "3/3".
+- Migration `2026_12_24_100000_add_lot_count_to_courier_bookings`; `CourierBooking::lotCount()`; all five create paths save it; `total_lot` field in the list, order page and manual forms; `CourierService::changeLotCount()` (order page "Number of lots", logged on the booking; the courier is not told).
+- Route `orders.lot-stickers` (`resources/views/orders/lot-stickers.blade.php`, A4, 190 mm wide cut-outs); "Lot: 1/N" on the invoice slip.
+- Bulk booking books 1 lot each; change it on the order afterwards.
+- Tests: `CourierLotStickerTest` (3); looked at the rendered sticker page.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-23 — MySQL migrations check green again
 
 Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step "Finish a half-applied deploy": it reached the 2026-12-12 state by `migrate:rollback`, which fails with SQLSTATE 1118 since later migrations added `storefront_settings` columns. It now migrates an empty database up to before 200350, adds the two half-applied columns, then migrates the rest.

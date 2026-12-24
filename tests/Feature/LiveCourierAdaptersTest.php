@@ -190,7 +190,7 @@ class LiveCourierAdaptersTest extends TestCase
         $order = $order->fresh();
         $provider = $this->provider($company, CourierProvider::DRIVER_STEADFAST, ['api_key' => 'k', 'secret_key' => 's']);
         $service = app(\App\Services\CourierService::class);
-        $this->assertSame(1, $service->bookingFormDefaults($order)['sf_total_lot']);
+        $this->assertSame(1, $service->bookingFormDefaults($order)['total_lot']);
         $this->assertSame(1, $service->bookingFormDefaults($order, 'steadfast')['total_lot']);
 
         $payload = new \ReflectionMethod($service, 'steadfastPayload');

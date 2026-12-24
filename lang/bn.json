@@ -1,4 +1,9 @@
 {
+    "This parcel is one lot, so it needs no extra sticker.": "এই পার্সেল একটাই লট, তাই আলাদা স্টিকার লাগবে না।",
+    "Number of lots": "লটের সংখ্যা",
+    "Lot stickers": "লট স্টিকার",
+    "Number of lots saved": "লটের সংখ্যা সেভ হয়েছে",
+    "The courier is not told about this change: tell the courier yourself if the parcel is already booked with them.": "এই পরিবর্তন কুরিয়ারকে জানানো হয় না: পার্সেল আগেই বুক করা থাকলে কুরিয়ারকে নিজে জানান।",
     "Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.": "পুরো অ্যাপের জন্য একবারই সার্ভারের কনফিগারেশনে (APP_TIMEZONE ও APP_DATE_FORMAT) ঠিক করা থাকে, যাতে প্রতিটি স্ক্রিন, রিপোর্ট ও মেসেজে একই স্থানীয় সময় ও তারিখের ধরন দেখায়।",
     "Customer credit": "কাস্টমার ক্রেডিট",
     "Paid above order totals (credit)": "অর্ডারের মোটের চেয়ে বেশি দেওয়া (ক্রেডিট)",

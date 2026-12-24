@@ -108,6 +108,23 @@ class CourierService
     }
 
     /**
+     * Staff say how many cartons a booked parcel went in (bulk booking books one; a parcel may be split later). The
+     * stickers and the invoice slip follow. The courier is not told: its API has no call for it.
+     */
+    public function changeLotCount(CourierBooking $booking, int $lots): CourierBooking
+    {
+        $lots = max(1, min($lots, 100));
+        $from = $booking->lotCount();
+
+        if ($from !== $lots) {
+            $booking->forceFill(['lot_count' => $lots])->save();
+            $this->logStatus($booking, $booking->status, $booking->status, "Number of lots changed from {$from} to {$lots}.");
+        }
+
+        return $booking;
+    }
+
+    /**
      * Writes down the amount the courier collects now: the booking's COD, its margin figures and one line in the
      * booking's history and the order's activity. It does not call the courier: either the booking is our own manual
      * delivery, or staff have just told the courier the new amount.
@@ -174,7 +191,7 @@ class CourierService
         ];
 
         return match ($shape) {
-            'manual' => $common,
+            'manual' => [...$common, 'total_lot' => 1],
             'steadfast' => [
                 ...$common,
                 'recipient_email' => $order->customer?->email,
@@ -186,7 +203,7 @@ class CourierService
                 'courier_provider_id' => $order->courier_provider_id
                     ?? CourierProvider::defaultForCompany($order->company_id)?->getKey(),
                 'sf_recipient_email' => $order->customer?->email,
-                'sf_total_lot' => 1,
+                'total_lot' => 1,
                 'sf_delivery_type' => 0,
                 'ph_delivery_type' => 48,
                 'ph_item_weight' => $order->courierWeightKg(),
@@ -242,6 +259,7 @@ class CourierService
             : CourierBooking::STATUS_BOOKING_PENDING;
 
         $booking = CourierBooking::query()->create([
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'company_id' => $order->company_id,
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
@@ -372,6 +390,7 @@ class CourierService
 
         $status = $this->normalizeSteadfastStatus((string) ($consignment['status'] ?? 'in_review')) ?? CourierBooking::STATUS_BOOKING_PENDING;
         $booking = CourierBooking::query()->create([
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'company_id' => $order->company_id,
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
@@ -498,6 +517,7 @@ class CourierService
         $status = $this->normalizePathaoStatus((string) ($consignment['order_status'] ?? 'Pending'));
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $consignment['consignment_id'],
             'provider_reference' => (string) $consignment['consignment_id'],
             'recipient_name' => $payload['recipient_name'] ?? 'Customer',
@@ -583,6 +603,7 @@ class CourierService
         }
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $trackingId,
             'provider_reference' => (string) $trackingId,
             'recipient_name' => $payload['customer_name'] ?? 'Customer',
@@ -670,6 +691,7 @@ class CourierService
         }
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $trackingId,
             'provider_reference' => (string) $trackingId,
             'recipient_name' => $payload['recipient_name'] ?? 'Customer',
