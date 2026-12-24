@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-24 — API for the StorX reseller panel
+
+Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the ERP: real products, prices, orders and money.
+- New: `app/Http/Controllers/Api/V1/Reseller/*`, `AuthenticateResellerPortal`, `ResellerCatalogService`, `docs/api/reseller-api.md`, `tests/Feature/ResellerApiTest.php`; routes in `routes/api.php`; key type in `CompanyApiKey`; limiter in `AppServiceProvider`.
+- Changed: `app/Filament/Reseller/Pages/Products.php` saves through `ResellerCatalogService` (same rules and messages).
+- No migration. Nothing answers until a "Reseller panel (StorX)" key is made.
+- Verification: `ResellerApiTest` 13 passed; full suite run in ten parts: 18 failures, all of which fail the same way on `main` without this change on the Windows PC used (no MySQL client, Imagick or working OpenSSL config; symlinks; Windows path in `LocalTimeGuardTest`), so run the suite on Linux before merging. Checked in a browser with the new panel on a throwaway database: sign-in (owner, staff, pending, wrong password), prices, all three order types, withdrawal, sign-out.
+- Commit status: on `feature/storx-reseller-api`, not merged.
+
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 
 Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.

@@ -5,6 +5,10 @@ use App\Http\Controllers\Api\ImsWebReleaseUploadController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
+use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
+use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
+use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
 use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
 use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontBlogArticleController;
@@ -59,6 +63,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeOutreachController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\ProfileController as MobileAppProfileController;
 use App\Http\Controllers\Api\MobileApp\PushController as MobileAppPushController;
 use App\Http\Controllers\SupportChatController;
+use App\Http\Middleware\AuthenticateResellerPortal;
 use App\Http\Middleware\AuthenticateMobileApp;
 use App\Http\Middleware\EnsureMobileImsOfficeAccess;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
@@ -671,4 +676,40 @@ Route::prefix('v1/blog')
     ->middleware(['throttle:30,1', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_BLOG_PUBLISH])
     ->group(function (): void {
         Route::post('articles', [StorefrontBlogArticleController::class, 'store']);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Reseller panel API (v1) — StorX (storx.cc)
+|--------------------------------------------------------------------------
+|
+| The StorX reseller panel's server calls these with a company API key of the type "Reseller panel (StorX)" and the
+| signed-in reseller's token in X-Customer-Token. The key is the switch: without one nothing here answers. Prices,
+| totals and balances come from the same services as the reseller portal. See docs/api/reseller-api.md.
+*/
+
+Route::prefix('v1/reseller')
+    ->middleware(['throttle:reseller-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL, SetStorefrontApiLocale::class])
+    ->group(function (): void {
+        Route::post('login', [ResellerAuthController::class, 'login'])->middleware('throttle:storefront-auth');
+
+        // The owner and their staff.
+        Route::middleware(AuthenticateResellerPortal::class)->group(function (): void {
+            Route::get('me', [ResellerAuthController::class, 'me']);
+            Route::post('logout', [ResellerAuthController::class, 'logout']);
+            Route::get('orders', [ResellerOrderController::class, 'index']);
+            Route::post('orders', [ResellerOrderController::class, 'store']);
+            Route::post('orders/quote', [ResellerOrderController::class, 'quote']);
+            Route::get('orders/{number}', [ResellerOrderController::class, 'show']);
+            Route::get('order-options', [ResellerOrderController::class, 'options']);
+        });
+
+        // Prices and money: the owner only.
+        Route::middleware(AuthenticateResellerPortal::class.':owner')->group(function (): void {
+            Route::get('dashboard', [ResellerMoneyController::class, 'dashboard']);
+            Route::get('money', [ResellerMoneyController::class, 'show']);
+            Route::post('withdrawals', [ResellerMoneyController::class, 'withdraw']);
+            Route::get('products', [ResellerProductController::class, 'index']);
+            Route::patch('products/{product}', [ResellerProductController::class, 'update'])->whereNumber('product');
+        });
     });

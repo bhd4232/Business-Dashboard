@@ -30,6 +30,9 @@ class CompanyApiKey extends Model
     /** Publishes blog articles and nothing else (the daily article automation, Noor Solar move step 5c). */
     public const SCOPE_BLOG_PUBLISH = 'blog_publish';
 
+    /** The StorX reseller panel's server: the reseller API (/api/v1/reseller/*) and nothing else. */
+    public const SCOPE_RESELLER_PORTAL = 'reseller_portal';
+
     /**
      * The old IMS data-sync keys (business feed, and the investor feed with NID,
      * phone and bank details). Their API was turned off on 2026-10-19 (see
@@ -44,12 +47,13 @@ class CompanyApiKey extends Model
     public const SCOPES = [
         self::SCOPE_WEBSITE => 'Website (products, orders, leads)',
         self::SCOPE_BLOG_PUBLISH => 'Blog publishing (articles only)',
+        self::SCOPE_RESELLER_PORTAL => 'Reseller panel (StorX)',
         self::SCOPE_SYNC => 'Data sync (old IMS, turned off)',
         self::SCOPE_INVESTOR_SYNC => 'Investor sync (old IMS, turned off)',
     ];
 
     /** The key types a new key can still be made for. */
-    public const CREATABLE_SCOPES = [self::SCOPE_WEBSITE, self::SCOPE_BLOG_PUBLISH];
+    public const CREATABLE_SCOPES = [self::SCOPE_WEBSITE, self::SCOPE_BLOG_PUBLISH, self::SCOPE_RESELLER_PORTAL];
 
     protected $fillable = [
         'company_id',

@@ -215,6 +215,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3000)->by('storefront-api:ip:'.$request->ip()),
         ]);
 
+        // The StorX reseller panel: one server speaks for every reseller, so each login has its own limit too.
+        RateLimiter::for('reseller-api', fn (Request $request): array => [
+            Limit::perMinute(3000)->by('reseller-api:token:'.sha1((string) $request->bearerToken())),
+            Limit::perMinute(240)->by('reseller-api:login:'.sha1($request->header('X-Customer-Token') ?: 'none:'.($request->input('client_ip') ?: $request->ip()))),
+        ]);
+
         // Sign-in, registration, one-time codes and password resets from the
         // Next.js site: every visitor reaches the ERP from the website's one
         // server address, so the limit is per VISITOR (the IP the website

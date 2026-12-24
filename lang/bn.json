@@ -10042,6 +10042,8 @@
     "SEO description": "SEO বিবরণ",
     "Search engines": "সার্চ ইঞ্জিন",
     "Publish date": "প্রকাশের তারিখ",
+    "Reseller panel (StorX)": "রিসেলার প্যানেল (StorX)",
+    "Choose where to send the money.": "টাকা কোথায় যাবে বাছুন।",
     "Blog publishing (articles only)": "ব্লগ প্রকাশ (শুধু লেখা)",
     "An article of the website's blog. The text is written in Markdown: ## for a heading, ** around bold words, - for a list, and a line of | for a table.": "ওয়েবসাইটের ব্লগের একটি লেখা। মূল অংশ Markdown-এ লিখতে হয়: শিরোনামের জন্য ##, গাঢ় শব্দের দুই পাশে **, তালিকার জন্য -, আর টেবিলের জন্য | দিয়ে সারি।",
     "The address of the article: /blog/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.": "লেখার ঠিকানা: /blog/your-slug। শুধু ইংরেজি অক্ষর, সংখ্যা ও হাইফেন চলবে। পরে বদলালে আগে শেয়ার করা লিংক কাজ করবে না।",

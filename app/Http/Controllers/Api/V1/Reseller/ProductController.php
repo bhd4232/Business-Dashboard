@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Reseller;
+
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\ResellerProduct;
+use App\Services\ResellerCatalogService;
+use App\Services\ResellerPricing;
+use App\Support\BanglishSearch;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The company's products as this reseller sees them: what they pay, the
+ * suggested price and their own price. The company's purchase cost and
+ * wholesale tiers are never sent.
+ */
+class ProductController extends ResellerApiController
+{
+    private const PER_PAGE = 24;
+
+    public function __construct(protected ResellerCatalogService $catalog) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'integer'],
+            'show' => ['nullable', 'in:all,mine,not_mine'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
+        ]);
+        $mine = ResellerProduct::query()->where('customer_id', $this->reseller($request)->getKey())->where('is_active', true)->select('product_id');
+
+        $matching = function () use ($data): Builder {
+            $query = $this->catalog->query();
+
+            if (filled($data['q'] ?? null)) {
+                BanglishSearch::apply($query, $data['q']);
+            }
+
+            return $query->when($data['category'] ?? null, fn (Builder $q, $id): Builder => $q->where('category_id', $id));
+        };
+
+        $all = $matching()->count();
+        $inStore = $matching()->whereIn('products.id', $mine)->count();
+        $page = $matching()
+            ->when(($data['show'] ?? null) === 'mine', fn (Builder $q): Builder => $q->whereIn('products.id', $mine))
+            ->when(($data['show'] ?? null) === 'not_mine', fn (Builder $q): Builder => $q->whereNotIn('products.id', $mine))
+            ->with(['category:id,name', 'variants'])
+            ->orderBy('name')->orderBy('id')
+            ->paginate(self::PER_PAGE, ['*'], 'page', $data['page'] ?? 1);
+
+        $picks = ResellerProduct::query()
+            ->where('customer_id', $this->reseller($request)->getKey())
+            ->whereIn('product_id', $page->pluck('id'))
+            ->get()->keyBy('product_id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Product $product): array => $this->row($request, $product, $picks->get($product->getKey())))->all(),
+            'counts' => ['all' => $all, 'mine' => $inStore, 'not_mine' => $all - $inStore],
+            'categories' => $this->catalog->query()->whereNotNull('category_id')->with('category:id,name')->select(['id', 'category_id'])->get()
+                ->pluck('category.name', 'category_id')->filter()->sort()
+                ->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
+            'page' => $page->currentPage(),
+            'pages' => $page->lastPage(),
+        ]);
+    }
+
+    /** Puts the product in or out of the reseller's store and sets their price ("price", or "option_prices" by variation). */
+    public function update(Request $request, int $product): JsonResponse
+    {
+        $data = $request->validate([
+            'in_store' => ['required', 'boolean'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'option_prices' => ['nullable', 'array', 'max:200'],
+            'option_prices.*' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+        ]);
+        $reseller = $this->reseller($request);
+        $record = $this->catalog->query()->with(['category:id,name', 'variants'])->findOrFail($product);
+
+        // A price that is refused leaves the store as it was.
+        DB::transaction(function () use ($data, $reseller, $record): void {
+            $this->catalog->setInStore($reseller, $record, (bool) $data['in_store']);
+
+            if (! $data['in_store']) {
+                return;
+            }
+
+            if ($record->has_variants && array_key_exists('option_prices', $data)) {
+                $this->catalog->setVariantPrices($reseller, $record, $data['option_prices'] ?? []);
+            } elseif (! $record->has_variants && array_key_exists('price', $data)) {
+                $this->catalog->setPrice($reseller, $record, $data['price'] === null ? null : (float) $data['price']);
+            }
+        });
+
+        return response()->json(['data' => $this->row($request, $record, $this->catalog->pick($reseller, $record))]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function row(Request $request, Product $product, ?ResellerProduct $pick): array
+    {
+        $perUnit = $this->catalog->costPerUnit($this->reseller($request));
+        $inStore = (bool) $pick?->is_active;
+        $saved = $inStore && is_array($pick?->variant_prices) ? $pick->variant_prices : [];
+        $suggested = round((float) $product->resellerSuggestedPrice(), 2);
+        $cost = $product->has_variants ? null : ResellerPricing::basePrice($product, $perUnit);
+
+        return [
+            'id' => (int) $product->getKey(),
+            'name' => $product->name,
+            'sku' => $product->sku,
+            'category' => $product->category?->name,
+            'image' => $this->photo($product),
+            'stock' => (int) $product->stock,
+            'preorder' => (bool) $product->is_preorder,
+            'in_store' => $inStore,
+            // Null = no wholesale rate: it sells at the normal price and the reseller cannot set one.
+            'cost' => $cost,
+            'suggested' => $product->has_variants ? null : $suggested,
+            // What the reseller's customer pays: never below the cost, as on their store.
+            'price' => $inStore && ! $product->has_variants ? round(max($cost === null ? $suggested : (float) ($pick->price ?? $suggested), $cost ?? 0), 2) : null,
+            'options' => $product->has_variants
+                ? $product->variants->where('is_active', true)->map(fn (ProductVariant $variant): array => [
+                    'id' => (int) $variant->getKey(),
+                    'name' => $variant->label() ?: ($variant->sku ?: '#'.$variant->getKey()),
+                    'stock' => (int) $variant->stock,
+                    'cost' => $variant->resellerCost($perUnit),
+                    'suggested' => $variant->resellerSuggestedPrice(),
+                    'price' => $inStore ? ResellerPricing::variantPrice($variant, isset($saved[$variant->getKey()]) ? (float) $saved[$variant->getKey()] : null, $perUnit) : null,
+                ])->values()->all()
+                : [],
+        ];
+    }
+}

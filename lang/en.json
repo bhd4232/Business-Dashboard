@@ -10042,6 +10042,8 @@
     "SEO description": "SEO description",
     "Search engines": "Search engines",
     "Publish date": "Publish date",
+    "Reseller panel (StorX)": "Reseller panel (StorX)",
+    "Choose where to send the money.": "Choose where to send the money.",
     "Blog publishing (articles only)": "Blog publishing (articles only)",
     "An article of the website's blog. The text is written in Markdown: ## for a heading, ** around bold words, - for a list, and a line of | for a table.": "An article of the website's blog. The text is written in Markdown: ## for a heading, ** around bold words, - for a list, and a line of | for a table.",
     "The address of the article: /blog/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.": "The address of the article: /blog/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.",

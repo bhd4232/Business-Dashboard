@@ -48,9 +48,9 @@ class SyncApiTurnedOffTest extends TestCase
             ->assertJsonPath('error', 'wrong_key_scope');
     }
 
-    public function test_only_website_and_blog_publishing_keys_can_be_made_now(): void
+    public function test_only_website_blog_publishing_and_reseller_panel_keys_can_be_made_now(): void
     {
-        $this->assertSame([CompanyApiKey::SCOPE_WEBSITE, CompanyApiKey::SCOPE_BLOG_PUBLISH], CompanyApiKey::CREATABLE_SCOPES);
+        $this->assertSame([CompanyApiKey::SCOPE_WEBSITE, CompanyApiKey::SCOPE_BLOG_PUBLISH, CompanyApiKey::SCOPE_RESELLER_PORTAL], CompanyApiKey::CREATABLE_SCOPES);
         $this->assertArrayHasKey(CompanyApiKey::SCOPE_SYNC, CompanyApiKey::SCOPES, 'old keys still show their type');
     }
 }
