@@ -1907,7 +1907,7 @@
     "Opened on another bridge": "Opened on another bridge",
     "Bridge error": "Bridge error",
     "Could not complete the connection": "Could not complete the connection",
-    "Meta did not send the WhatsApp Business Account ID and phone number ID back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.": "Meta did not send the WhatsApp Business Account ID and phone number ID back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.",
+    "Meta did not send the new WhatsApp account details back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.": "Meta did not send the new WhatsApp account details back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app's App Domains.",
     "Your store address :host is live.": "Your store address :host is live.",
     "Setting up :host (DNS and SSL)": "Setting up :host (DNS and SSL)",
     "Expected to be live in": "Expected to be live in",
@@ -11021,5 +11021,10 @@
     "The customer already has this order. Confirm that no money was collected from them.": "The customer already has this order. Confirm that no money was collected from them.",
     "No money was collected from the customer for this order": "No money was collected from the customer for this order",
     "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.": "The customer already has this order. Use this only if no money was collected from them, or the reseller pays twice.",
-    "The reseller's profit of :amount on this order is removed.": "The reseller's profit of :amount on this order is removed."
+    "The reseller's profit of :amount on this order is removed.": "The reseller's profit of :amount on this order is removed.",
+    "Meta lists no WhatsApp Business app number on this WhatsApp Business Account. Connect the number again from the start.": "Meta lists no WhatsApp Business app number on this WhatsApp Business Account. Connect the number again from the start.",
+    "Number linked (:id).": "Number linked (:id).",
+    "Number linked, but the history sync was not requested": "Number linked, but the history sync was not requested",
+    "To try again, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Meta accepts this request only within 24 hours of connecting. Error: :error": "To try again, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Meta accepts this request only within 24 hours of connecting. Error: :error",
+    "Before connecting: Meta offers this only to a Tech Provider or Solution Partner app; the phone needs WhatsApp Business app 2.24.17 or newer; and the Meta app's WhatsApp Business Account webhooks must include messages, history, smb_app_state_sync and smb_message_echoes. Connecting unlinks WhatsApp Web and other linked devices; link them again afterwards.": "Before connecting: Meta offers this only to a Tech Provider or Solution Partner app; the phone needs WhatsApp Business app 2.24.17 or newer; and the Meta app's WhatsApp Business Account webhooks must include messages, history, smb_app_state_sync and smb_message_echoes. Connecting unlinks WhatsApp Web and other linked devices; link them again afterwards."
 }

@@ -68,7 +68,9 @@ class ImportConversationHistoryJob implements ShouldQueue
             return;
         }
 
-        $businessNumber = substr(preg_replace('/\D/', '', (string) $channel->external_id), -10);
+        // Meta: "from" is the business's own number on a message the business
+        // sent. (The channel's external_id is the phone number ID, not that number.)
+        $businessNumber = substr(preg_replace('/\D/', '', (string) data_get($this->value, 'metadata.display_phone_number', '')), -10);
         $from = substr(preg_replace('/\D/', '', (string) ($message['from'] ?? '')), -10);
         $direction = ($from !== '' && $from === $businessNumber) ? 'outgoing' : 'incoming';
         $type = $this->normalizeType((string) ($message['type'] ?? 'text'));

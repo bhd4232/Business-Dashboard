@@ -131,6 +131,7 @@
                 'balances' => $this->balances(),
                 'kpis' => $this->kpis(),
                 'waiting' => $this->waitingForDeliveryCount(),
+                'pendingOrders' => $this->pendingOrdersCount(),
                 'currency' => $currency,
             ])
 

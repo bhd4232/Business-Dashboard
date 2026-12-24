@@ -252,6 +252,9 @@ class StorefrontCart
             $this->session->forget('storefront_cart_token');
         }
 
+        // contacted_at is deliberately not touched here: the reseller's
+        // "contacted" mark on an incomplete order must survive the
+        // customer coming back and updating their cart (Phase 1).
         $updates = [
             'items' => array_values($items),
             'status' => StorefrontCartRecord::STATUS_ACTIVE,
