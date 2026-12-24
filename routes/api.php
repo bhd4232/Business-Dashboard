@@ -7,8 +7,10 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\Reseller\AccountController as ResellerAccountController;
 use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
+use App\Http\Controllers\Api\V1\Reseller\FraudCheckController as ResellerFraudCheckController;
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
+use App\Http\Controllers\Api\V1\Reseller\OrderEditController as ResellerOrderEditController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
@@ -713,7 +715,12 @@ Route::prefix('v1/reseller')
             Route::post('orders', [ResellerOrderController::class, 'store']);
             Route::post('orders/quote', [ResellerOrderController::class, 'quote']);
             Route::get('orders/{number}', [ResellerOrderController::class, 'show']);
+            Route::get('orders/{number}/edit', [ResellerOrderEditController::class, 'edit']);
+            Route::patch('orders/{number}', [ResellerOrderEditController::class, 'update']);
+            Route::post('orders/{number}/quote', [ResellerOrderEditController::class, 'quoteEdit']);
+            Route::get('orders/{number}/invoice', [ResellerOrderEditController::class, 'invoice']);
             Route::get('order-options', [ResellerOrderController::class, 'options']);
+            Route::post('fraud-check', ResellerFraudCheckController::class);
         });
 
         // Prices and money: the owner only.

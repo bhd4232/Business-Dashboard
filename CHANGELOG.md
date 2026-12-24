@@ -6,14 +6,18 @@
 - **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
 - **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
 
+- **Changing an order, printing the invoice and the courier check in the StorX panel (owner request 2026-12-24).** A reseller or their staff can change a placed order until the courier is booked, print its invoice, and see what the couriers know about a customer's phone before taking an order. The same rules as the reseller portal.
+
 ### Fixed
 
+- **A reseller order for a known customer now saves the name and address the reseller typed.** The order kept the customer's old address, which is the one couriers and invoices use. This was also so on the reseller portal. A customer who is a reseller, or a reseller's staff, still keeps their own.
 - **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
 ### Technical Notes
 
 - `/api/v1/stores/{label}/*` (`docs/api/store-api.md`) and `/api/v1/reseller/store*`, middleware `ResolveStorxStore`, limiter `store-api`, env `STORX_DOMAIN` (default `storx.cc`). Migration `2026_12_24_200000_add_storx_label_to_customers` (one nullable unique column). `StorefrontCheckoutService` can be told the reseller instead of reading the web session.
 - `/api/v1/reseller/*` (`docs/api/reseller-api.md`), key scope `reseller_portal`, middleware `AuthenticateResellerPortal`, limiter `reseller-api`. Orders and withdrawals need an `Idempotency-Key`. No migration. The portal's Products page and the API share `ResellerCatalogService` for "in my store" and prices.
+- `ResellerOrderPlacementService::buyer()` asked whether `reseller_status` was filled, but an ordinary customer has `none` there; it now looks for a real reseller or reseller staff account.
 
 ## [2.182.0] - 2026-12-24
 

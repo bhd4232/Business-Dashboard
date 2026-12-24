@@ -1003,7 +1003,8 @@ class ResellerOrderPlacementService
             ->whereIn('phone', $this->checkoutPolicies->phoneVariants($phone))
             ->first() ?? new Customer(['phone' => $phone]);
 
-        if ($customer->exists && filled($customer->reseller_status)) {
+        // An ordinary customer's status is 'none', not empty.
+        if ($customer->exists && (! in_array($customer->reseller_status, [null, '', 'none'], true) || $customer->isResellerStaff())) {
             return $customer;
         }
 

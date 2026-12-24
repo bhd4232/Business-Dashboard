@@ -166,36 +166,14 @@ class OrderController extends ResellerApiController
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->lineRules() + [
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:40', function (string $attribute, mixed $value, Closure $fail): void {
-                if ($this->policies->normalizeLocalPhone((string) $value) === null) {
-                    $fail(__('Enter a valid phone number.'));
-                }
-            }],
-            'address' => ['required', 'string', 'max:1000'],
-            'note' => ['nullable', 'string', 'max:1000'],
-            'courier_name' => ['nullable', 'string', 'max:100'],
-            'parcel_id' => ['nullable', 'string', 'max:100'],
-            // A send-money method's id, or "balance". Paying online is not offered here yet: its return page is the old portal's.
-            'payment_method_id' => ['nullable', 'regex:/^(\d{1,18}|balance)$/'],
-            'sender' => ['nullable', 'string', 'max:40'],
-            'transaction_id' => ['nullable', 'string', 'max:100'],
-            'amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-        ]);
+        $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000']]);
         $reseller = $this->reseller($request);
 
         return $this->once($request, 'order', fn (): array => $this->apiErrors(function () use ($reseller, $data): array {
-            $payment = [
-                'payment_method_id' => $data['payment_method_id'] ?? null,
-                'sender' => (string) ($data['sender'] ?? ''),
-                'transaction_id' => (string) ($data['transaction_id'] ?? ''),
-                'amount' => $data['amount'] ?? null,
-            ];
+            $payment = $this->payment($data);
             $order = $this->placement->place(
                 $reseller,
-                // One line, so the address stays one line of the order's note.
-                ['name' => $data['name'], 'phone' => $data['phone'], 'address' => trim(preg_replace('/\s+/u', ' ', $data['address'])), 'note' => $data['note'] ?? null],
+                ['name' => $data['name'], 'phone' => $data['phone'], 'address' => $this->oneLine($data['address']), 'note' => $data['note'] ?? null],
                 $this->lines($data),
                 $data['method'] === 'own' ? $payment + ['courier_name' => $data['courier_name'] ?? null, 'parcel_id' => (string) ($data['parcel_id'] ?? '')] : null,
                 $data['method'] === 'zero' ? $payment : null,
@@ -254,6 +232,7 @@ class OrderController extends ResellerApiController
             'courier' => $order->reseller_own_courier ? $order->reseller_courier_name : $booking?->provider?->name,
             'parcel' => $order->reseller_own_courier ? $order->reseller_parcel_id : $booking?->tracking_id,
             'history' => $this->history($order),
+            'can_edit' => $this->courier->canEdit($order),
         ];
     }
 
@@ -330,6 +309,8 @@ class OrderController extends ResellerApiController
         return [
             'method' => ['required', 'in:store,own,zero'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
+            // Changing an order: a line that is already on it.
+            'items.*.item_id' => ['nullable', 'integer'],
             'items.*.product_id' => ['nullable', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['nullable', 'integer', 'max:99999'],
@@ -337,10 +318,56 @@ class OrderController extends ResellerApiController
         ];
     }
 
+    /** @return array<string, mixed> */
+    protected function buyerRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:40', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($this->policies->normalizeLocalPhone((string) $value) === null) {
+                    $fail(__('Enter a valid phone number.'));
+                }
+            }],
+            'address' => ['required', 'string', 'max:1000'],
+        ];
+    }
+
+    /** The parcel and the advance payment of an own-courier or zero condition order. @return array<string, mixed> */
+    protected function advanceRules(): array
+    {
+        return [
+            'courier_name' => ['nullable', 'string', 'max:100'],
+            'parcel_id' => ['nullable', 'string', 'max:100'],
+            // A send-money method's id, or "balance". Paying online is not offered here yet: its return page is the old portal's.
+            'payment_method_id' => ['nullable', 'regex:/^(\d{1,18}|balance)$/'],
+            'sender' => ['nullable', 'string', 'max:40'],
+            'transaction_id' => ['nullable', 'string', 'max:100'],
+            'amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+        ];
+    }
+
+    /** @param array<string, mixed> $data @return array<string, mixed> */
+    protected function payment(array $data): array
+    {
+        return [
+            'payment_method_id' => $data['payment_method_id'] ?? null,
+            'sender' => (string) ($data['sender'] ?? ''),
+            'transaction_id' => (string) ($data['transaction_id'] ?? ''),
+            'amount' => $data['amount'] ?? null,
+        ];
+    }
+
+    /** An address is kept as one line of the order's note. */
+    protected function oneLine(string $address): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $address));
+    }
+
     /** @param array<string, mixed> $data */
     protected function lines(array $data): array
     {
         return array_map(fn (array $line): array => [
+            'item_id' => $line['item_id'] ?? null,
             'product_id' => $line['product_id'] ?? null,
             'variant_id' => $line['variant_id'] ?? null,
             'quantity' => $line['quantity'] ?? null,

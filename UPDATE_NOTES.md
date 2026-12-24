@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-24 — Order editing, invoice and courier check for the StorX panel
+
+Owner: order editing, print and courier fraud check next, on the local PC only.
+- New: `Api\V1\Reseller\{OrderEditController,FraudCheckController}`, `tests/Feature/ResellerOrderEditApiTest.php`; routes in `routes/api.php`.
+- Changed: `Api\V1\Reseller\OrderController` shares its field rules with editing and sends `can_edit`; the Print button on `orders/print.blade.php` is translated.
+- Fixed: `ResellerOrderPlacementService::buyer()` never updated an existing customer's name and address (see CHANGELOG). This also changes the reseller portal.
+- No migration.
+- Verification: `ResellerOrderEditApiTest` 8 passed. Reseller, storefront, order, customer, courier, invoice, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest` as before, and `OrderSummaryCardPdfTest` and `OrderVariationsTest` one picture test each (no Imagick). The full suite still has to run on Linux before merging. Checked in a browser with made-up courier records: changing all three order types, paying the extra, a lowered total, a closed order, print, staff, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
 ## 2026-12-24 — Applying and password reset for the StorX panel
 
 Owner: application and password reset next, on the local PC only.

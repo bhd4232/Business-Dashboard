@@ -13,11 +13,11 @@ For the StorX reseller panel (`storx.cc`, a separate Next.js app). Its **server*
 | `Authorization: Bearer <key>` | always |
 | `X-Customer-Token: <token>` | everything except `login`, `apply` and `password/*` |
 | `X-Locale: bn` or `en` | the language of messages |
-| `Idempotency-Key: <uuid>` | `POST orders`, `POST withdrawals`, `POST apply` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
+| `Idempotency-Key: <uuid>` | `POST orders`, `PATCH orders/{number}`, `POST withdrawals`, `POST apply` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
 
 ## Who sees what
 
-The reseller behind the token is worked out on every request (`Customer::actingReseller()`), so a rejected reseller or a switched-off staff login is out at once. A **staff** login may list and place orders, and gets `profit: null` on placed orders; the rows marked *owner* answer 403 `owner_only`.
+The reseller behind the token is worked out on every request (`Customer::actingReseller()`), so a rejected reseller or a switched-off staff login is out at once. A **staff** login may list, place, change and print orders and check a phone at the couriers, and gets `profit: null` on placed orders; the rows marked *owner* answer 403 `owner_only`.
 
 ## Endpoints
 
@@ -36,7 +36,12 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST orders/quote` | `method` (`store`/`own`/`zero`), `address`, `items[]` (`product_id`, `variant_id`, `quantity`, `price`) → totals; saves nothing | |
 | `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`; `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount` → `number` | |
 | `GET orders` | `stage`, `q`, `page`; 20 a page, with `counts` per stage | |
-| `GET orders/{number}` | one order | |
+| `GET orders/{number}` | one order; `can_edit` says whether it may still be changed | |
+| `GET orders/{number}/edit` | the order for the edit form: method, buyer, courier, `items[]` with `item_id` and the lowest price per method (`least_store`, `least_advance`) | |
+| `POST orders/{number}/quote` | as `orders/quote`, for the changed order; saves nothing. See below | |
+| `PATCH orders/{number}` | the fields of `POST orders` without `note` → `number`. See below | |
+| `GET orders/{number}/invoice` | `html`: the whole invoice page, in the reseller's name with their customer's prices | |
+| `POST fraud-check` | `phone` → what the couriers know about it. See below | |
 | `GET money` | balances, saved accounts (numbers masked), latest 30 withdrawals and statement rows | owner |
 | `POST withdrawals` | `amount`, and `account_id` or `method` + `account_details` + `save_account` | owner |
 
@@ -44,23 +49,36 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 
 `cost` on a product is what the reseller pays the store. The company's purchase cost and wholesale tiers are never sent. **`cost` and `profit` must not reach the reseller's customers.**
 
+## Changing an order
+
+By the portal's own rules (`ResellerOwnCourierService::canEdit()`): only orders placed in the reseller panel or portal, until the courier is booked (own courier: until packed), never when closed. Otherwise 409 `order_locked`.
+
+- A line that stays carries its `item_id`; a new one carries `product_id` and `variant_id`. A line left out is removed. `least_store: null` means the line keeps its price.
+- The quote answers `subtotal`, `discount`, `delivery`, `packaging`, `vat`, `total`, `sent` (paid before, as far as it goes towards the new total, including money still waiting to be checked), `deposit` (taken from the deposit), `to_send` (what is left to send), `credit` (verified money above the new total, which goes to the deposit), `collect` and `profit`.
+- Payment fields are needed only when `to_send` is above 0. Money still waiting when the total goes down is credited once the store verifies it.
+- An ordinary customer's name and address are updated. A customer who is a reseller, or a reseller's staff, keeps their own.
+
+## Courier check
+
+`fraud-check` answers `verdict` (`safe`, `risky`, `none` = nothing known), `threshold` and `ratio` (percent delivered), `total`, `delivered`, `cancelled`, `reports`, and `couriers[]`. It asks the couriers the company has connected, and keeps an answer for 24 hours. The company's own orders and blacklist are never in it. At most 20 new numbers a minute per reseller, then 429 `too_many_attempts`.
+
 ## Applying
 
 By the portal's own rules (`CustomerAccountService::applicationVerification()`). A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. Staff approve applications in the ERP as before.
 
 ## Errors
 
-`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `owner_only`; 422 `invalid_credentials`, `idempotency_key_required`, `code_invalid` (wrong, used or expired), `verification_unavailable` and `sms_unavailable` (no SMS gateway), `sms_failed`; 429 `too_many_attempts` (`retry_after`, seconds). Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
+`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `owner_only`; 422 `invalid_credentials`, `idempotency_key_required`, `code_invalid` (wrong, used or expired), `verification_unavailable` and `sms_unavailable` (no SMS gateway), `sms_failed`; 429 `too_many_attempts` (`retry_after`, seconds); 409 `order_locked`. Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
 
 Limits: 3000 requests a minute per key, 240 per login, and the shared login limit.
 
 ## Not here yet
 
-Order editing, online payment of an advance, expenses, staff, coupons.
+Online payment of an advance, expenses, staff, coupons.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`.
 
 ## Store setup (owner only)
 
