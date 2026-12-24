@@ -1296,28 +1296,36 @@ Dashboard widget:
 - Low Stock Items
 - Coming Soon Products
 
-Reports page:
+Reports page (redesigned 2026-12-24):
 
 ```text
 app/Filament/Pages/Reports.php
 resources/views/filament/pages/reports.blade.php
-app/Reports/            (ReportDefinition, ReportColumn, ReportFilters, ReportFormatter, ReportRegistry, SupplierStatement, Definitions/*)
+app/Reports/            (ReportDefinition, ReportColumn, ReportMetric, ReportChart, ReportBreakdown, ReportFilters,
+                         DatePresets, ReportRegistry, Definitions/*, Figures/*)
+app/Livewire/Reports/ReportChartWidget.php
+app/Support/DivisionResolver.php       (division and district from the delivery address)
 app/Services/ReportService.php          (dashboard queries and the shared sales/purchase/expense queries)
-app/Services/ReportExportService.php   (CSV, Excel, print data)
+app/Services/ReportExportService.php   (CSV, Excel, PDF and print data)
+resources/views/reports/{pdf,print}.blade.php
 ```
 
-Each report is one `ReportDefinition` class (columns + rows) listed in `ReportRegistry`. The screen table, CSV (UTF-8 BOM), Excel (openspout), PDF and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json`. A definition can have an account block (`summary()`), an "as of" date (`usesAsOfDate()`) and require a supplier (`requiresSupplier()`).
+Each report is one `ReportDefinition` class listed in `ReportRegistry`. The screen, CSV (UTF-8 BOM), Excel (openspout, with a second sheet for the grouped tables), PDF (mPDF) and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json` (column and card names must be unique within a report).
 
-The Reports page uses native Filament filter inputs, date presets, tabs, metric sections, a totals strip and a dynamic Filament table. Export buttons (CSV, Excel, Print, PDF) are table header actions and need `reports.export`; the Blade view contains no page-local CSS.
-- Reports page KPIs now use a compact two-column grid on phones, and dense report tables scroll horizontally rather than clipping; the Blade view remains page-local-CSS-free.
+A definition gives columns and rows, and may add: `metrics()` (cards, one of them the lead figure), `charts()`, `breakdowns()` (grouped tables), `summary()` (profit and loss, or a supplier's account), `views()` (tabs over the list), a product or supplier that must be picked, or an "as of" date. A period is chosen with quick buttons (today, yesterday, last 3 / 7 / 30 days, this month, last month, this year) or two dates.
 
 Available reports (`report_type`):
 
-- Sales: `sales`, `profit`, `customer-dues`
+- Overview: `summary` (sales, costs, profit or loss, orders, purchases, money in and out, what is owed and in stock)
+- Sales: `sales`, `product` (one product: units, sales, profit, buyers), `product-sales`, `profit`, `customer-dues`
 - Purchasing: `purchases`, `supplier-dues`
 - Inventory: `stock`, `low-stock`
 - Accounts: `expenses`, `ledger`
 - Suppliers: `supplier-account` (one supplier, as of a date, with the account block), `supplier-accounts` (all suppliers)
+
+Who sees what: cost and profit figures need the "See cost price" permission (the `profit` report needs it to open), purchasing and supplier reports need the Purchasing permission, and the export buttons need `reports.export`. The Blade view keeps no page-local CSS; styling is in the Filament theme.
+
+How to verify: `php artisan test --filter='Report'`, then open Reports, pick a report and a quick date button, and press PDF.
 
 Purchase report special behavior:
 

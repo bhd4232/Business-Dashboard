@@ -9,7 +9,34 @@ Reason: with all companies shown, the "Inventory Value" account added a stock po
 - `PROJECT_GUIDE.md`: the Inventory Value formula.
 - Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
 - Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed.
-- Commit status: committed and pushed on `claude/blissful-rubin-i49bd0`; not on `main`.
+- This closes the known limit listed under the Reports module redesign below.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-24 — Reports module redesign
+
+Owner request: reports are hard to use and profit, cost and expenses hide in small text. Every report should show sales, cost, profit, loss, returns, pending and delivered; quick date filters; sales by division; purchases by status with cost and sales value; no single-product report and no one-click PDF for management.
+
+What changed:
+- One `ReportDefinition` per report still drives the screen and every file, now with cards (one lead figure), charts, grouped tables and tabs. New reports: Business summary, Product report, Product-wise sales. Sales and Purchase reports rebuilt; stock, dues, expenses, ledger and supplier reports brought to the same layout.
+- Quick date buttons, one-click PDF (mPDF, Bangla and ৳), Excel with a second sheet of grouped tables, print page, files in the panel's language.
+- Cost and profit hidden without "See cost price"; purchasing reports need Purchasing view; account balances in the summary need Accounts view.
+- Review findings fixed: money columns for drafts, cancelled and returned orders, the cost price showing through "damaged goods" in the loss, sorting by a hidden column, inactive variations in the product stock value, and a mistyped year building thousands of days.
+
+Important files: `app/Filament/Pages/Reports.php`, `app/Reports/`, `app/Livewire/Reports/`, `app/Services/ReportExportService.php`, `app/Http/Controllers/Admin/Report*Controller.php`, `app/Support/{DivisionResolver,BanglaPdf}.php`, `resources/views/filament/pages/reports.blade.php`, `resources/views/reports/{pdf,print}.blade.php`, `resources/css/filament/admin/theme.css`, `routes/web.php`, `lang/en.json`, `lang/bn.json`, tests `ReportsTest`, `BusinessSummaryReportTest`, `ProductReportTest`, `PurchaseReportTest`, `StockMoneyReportsTest`, `ReportLabelsTest`. No migration.
+
+To decide (not invented as rules, please confirm):
+- Customer dues ageing puts a payment that names no order against the oldest due first.
+- The single-product profit is its sales minus its cost: delivery charge, discount, courier cost and reseller commission belong to a whole order and are not split over products.
+
+Known limits:
+- A supplier-account payment does not mark its purchase paid, so the Purchase report's paid and due follow the purchase's own payments.
+- The accounts' Inventory Value counts a shared stock pool once per company, so it is larger than the Stock report when all companies are shown.
+- The PDF lists at most 500 rows; the Excel file has all of them.
+
+Verification:
+- Full `php artisan test` (plain, no `--env`): 6302 passed, 2 skipped, 1 failed. The failure was `ReportsPilotTest` expecting the filter box on the low stock report, which has nothing to choose; the test now checks it on the sales report and passes. After merging `origin/main` (release v2.182.0 cut) the release tests passed (89); `npm run build` OK.
+- Looked at the real pages with a throwaway database (desktop 1440 and 1280 px, phone 390 px, Bangla), and at the PDF, Excel and print files. A sales PDF for 1000 orders took about 3 s and used about 215 MB, so the PDF request raises PHP's memory limit to 512M.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 

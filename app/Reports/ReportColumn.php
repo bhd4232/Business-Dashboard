@@ -20,6 +20,10 @@ final class ReportColumn
 
     public const BADGE = 'badge';
 
+    public const PERCENT = 'percent';
+
+    public const MONTH = 'month';
+
     public bool $onScreen = true;
 
     public bool $inExport = true;
@@ -34,6 +38,9 @@ final class ReportColumn
     public array $colors = [];
 
     public string $badgeColor = 'success';
+
+    /** A gain / loss figure: shown green when positive and red when negative. */
+    public bool $signed = false;
 
     /** @var (Closure(array<string, mixed>, ReportFilters): ?string)|null where a click on the cell goes, on screen only */
     public ?Closure $link = null;
@@ -59,9 +66,20 @@ final class ReportColumn
         return new self($key, $label, self::NUMBER);
     }
 
+    public static function percent(string $key, string $label): self
+    {
+        return new self($key, $label, self::PERCENT);
+    }
+
     public static function date(string $key, string $label): self
     {
         return new self($key, $label, self::DATE);
+    }
+
+    /** A value "2026-06": "Jun 2026" for a person, unchanged in spreadsheets. */
+    public static function month(string $key, string $label): self
+    {
+        return new self($key, $label, self::MONTH);
     }
 
     public static function badge(string $key, string $label, string $color = 'success'): self
@@ -84,6 +102,13 @@ final class ReportColumn
     public function screenOnly(): self
     {
         $this->inExport = false;
+
+        return $this;
+    }
+
+    public function signed(): self
+    {
+        $this->signed = true;
 
         return $this;
     }
@@ -132,6 +157,6 @@ final class ReportColumn
 
     public function isNumeric(): bool
     {
-        return in_array($this->type, [self::MONEY, self::NUMBER], true);
+        return in_array($this->type, [self::MONEY, self::NUMBER, self::PERCENT], true);
     }
 }

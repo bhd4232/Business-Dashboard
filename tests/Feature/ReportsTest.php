@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Reports;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Category;
@@ -22,6 +23,7 @@ use App\Services\ReportExportService;
 use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
 use Tests\TestCase;
 use ZipArchive;
 use Tests\Concerns\InDefaultCompany;
@@ -95,10 +97,15 @@ class ReportsTest extends TestCase
         foreach (ReportRegistry::all() as $type => $report) {
             $query = 'date_from=2026-06-03&date_to=2026-06-03';
 
-            // A report about one supplier is refused without one, and works with one.
+            // A report about one supplier or one product is refused without it, and works with it.
             if ($report->requiresSupplier()) {
                 $this->actingAs($user)->get("/admin/reports/export/{$type}?{$query}")->assertStatus(422);
                 $query .= "&supplier_id={$supplier->id}";
+            }
+
+            if ($report->usesProduct()) {
+                $this->actingAs($user)->get("/admin/reports/export/{$type}?{$query}")->assertStatus(422);
+                $query .= '&product_id='.Product::query()->value('id');
             }
 
             $csv = $this->actingAs($user)->get("/admin/reports/export/{$type}?{$query}");
@@ -236,6 +243,45 @@ class ReportsTest extends TestCase
             ->streamedContent();
 
         $this->assertStringContainsString('INV-REPORT-1', $reversed);
+    }
+
+    public function test_a_hidden_column_cannot_be_sorted_on(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'sales_staff', 'is_active' => true]));
+        $this->seedReportData();
+
+        // Two more sales of the same total: only their hidden profit differs.
+        foreach (['INV-HIDDEN-1' => 90, 'INV-HIDDEN-2' => 10] as $number => $unitCost) {
+            $order = Order::query()->create([
+                'order_number' => $number, 'customer_id' => Customer::query()->value('id'), 'order_date' => '2026-06-03', 'status' => 'confirmed',
+            ]);
+            OrderItem::query()->create(['order_id' => $order->id, 'product_id' => Product::query()->value('id'), 'quantity' => 1, 'unit_price' => 100, 'unit_cost' => $unitCost]);
+        }
+
+        $page = Livewire::withQueryParams(['date_from' => '2026-06-03', 'date_to' => '2026-06-03'])->test(Reports::class);
+        $invoices = fn (): array => $page->instance()->getTableRecords()->pluck('invoice')->values()->all();
+        $before = $invoices();
+
+        $page->call('sortTable', 'profit', 'asc');
+        $this->assertSame($before, $invoices());
+
+        $page->call('sortTable', 'invoice', 'desc');
+        $this->assertSame(collect($before)->sortDesc()->values()->all(), $invoices(), 'A shown column still sorts.');
+    }
+
+    public function test_a_mistyped_year_does_not_build_a_report_of_thousands_of_days(): void
+    {
+        $this->travelTo('2026-12-24 10:00:00');
+
+        $filters = ReportFilters::make('0225-01-01', '9999-12-31');
+
+        $this->assertSame('2000-01-01', $filters->from->toDateString());
+        $this->assertSame('2027-12-24', $filters->to->toDateString());
+        $this->assertSame('2026-06-01', ReportFilters::make('2026-06-01', '2026-06-30')->from->toDateString());
+
+        $this->actingAs(User::factory()->create())
+            ->get('/admin/reports/export/summary?date_from=0225-01-01&date_to=2026-12-24')
+            ->assertOk();
     }
 
     public function test_sales_staff_cannot_export_xlsx_or_print(): void

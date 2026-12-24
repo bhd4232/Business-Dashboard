@@ -2,12 +2,17 @@
 
 namespace App\Reports;
 
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
+
 /**
  * A report is defined once: its columns and its rows. The Reports page, CSV,
  * XLSX, PDF and the printable page all read from here.
  */
 abstract class ReportDefinition
 {
+    public const GROUP_OVERVIEW = 'Overview';
+
     public const GROUP_SALES = 'Sales';
 
     public const GROUP_PURCHASING = 'Purchasing';
@@ -62,10 +67,88 @@ abstract class ReportDefinition
         return false;
     }
 
+    /** True when the report is about one product, picked in the filters. */
+    public function usesProduct(): bool
+    {
+        return false;
+    }
+
+    /** What this one report is about, e.g. the chosen product or supplier: shown in the heading and in the files. */
+    public function subject(ReportFilters $filters): ?string
+    {
+        return null;
+    }
+
     /** True when the report means nothing without a supplier picked. */
     public function requiresSupplier(): bool
     {
         return false;
+    }
+
+    /** The period in words: "Last 7 days · …", or "As of …" for a balance and for a report of the figures of now. */
+    public function periodLabel(ReportFilters $filters, bool $onScreen = true): ?string
+    {
+        if ($this->usesDateRange() && ! $this->usesAsOfDate()) {
+            return DatePresets::describe($filters->from, $filters->to, $onScreen);
+        }
+
+        $day = $this->usesAsOfDate() ? $filters->to : LocalTime::now();
+
+        return __('As of :date', ['date' => $onScreen
+            ? BanglaDigits::formatDate($day, LocalTime::dateFormat())
+            : $day->format(LocalTime::dateFormat())]);
+    }
+
+    /**
+     * Who may open this report, on top of "reports.view" (e.g. a report full of cost prices needs
+     * User::currentCanSeeCostPrice()). The page, its menu and every file check it.
+     */
+    public function canAccess(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The big numbers above the report.
+     *
+     * @return array<ReportMetric>
+     */
+    public function metrics(ReportFilters $filters): array
+    {
+        return [];
+    }
+
+    /** @return array<ReportChart> */
+    public function charts(ReportFilters $filters): array
+    {
+        return [];
+    }
+
+    /**
+     * Grouped tables under the numbers (by division, by product...).
+     *
+     * @return array<ReportBreakdown>
+     */
+    public function breakdowns(ReportFilters $filters): array
+    {
+        return [];
+    }
+
+    /**
+     * Choices that narrow the detail list, e.g. ['returned' => __('Returned')], besides defaultViewLabel().
+     * The chosen key is ReportFilters::$view; rows() and only rows() follow it.
+     *
+     * @return array<string, string>
+     */
+    public function views(): array
+    {
+        return [];
+    }
+
+    /** What the list shows when no view is picked. */
+    public function defaultViewLabel(): string
+    {
+        return __('All');
     }
 
     /**

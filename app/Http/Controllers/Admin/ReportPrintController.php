@@ -26,21 +26,20 @@ class ReportPrintController extends Controller
         $exports->definition($type);
         $exports->audit($request, 'print', $type);
 
-        $supplierId = $request->integer('supplier_id') ?: null;
-        $export = $exports->export($type, $request->query('date_from'), $request->query('date_to'), $supplierId);
-        $printable = $exports->printable($type, $request->query('date_from'), $request->query('date_to'), $supplierId);
+        $printable = $exports->printable(
+            $type,
+            $request->query('date_from'),
+            $request->query('date_to'),
+            $request->integer('supplier_id') ?: null,
+            $request->integer('product_id') ?: null,
+            $request->query('view'),
+        );
 
         return view('reports.print', [
-            'title' => $export['title'],
+            ...$printable,
+            'title' => implode(' — ', array_filter([$exports->definition($type)->title(), $printable['subject']])),
             'company' => $settings->profile(),
-            'dateFrom' => $export['uses_dates'] ? $export['date_from'] : null,
-            'dateTo' => $export['uses_dates'] ? $export['date_to'] : null,
-            'asOf' => $export['as_of'] ? $export['date_to'] : null,
-            'summary' => $printable['summary'],
             'summaryTitle' => $printable['summary_title'],
-            'columns' => $printable['columns'],
-            'rows' => $printable['rows'],
-            'totals' => $printable['totals'],
             'autoPrint' => $request->query('print') === '1',
         ]);
     }
