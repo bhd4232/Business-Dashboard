@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
+
+Owner: put the branch on `main`, then audit the reseller module again (money, company accounts, security).
+
+- Only the release notes and the two language files conflicted; every line and every translation of both sides is kept. `main` brought no migration; the branch adds ten.
+- The team leader program goes out switched off (Reseller Settings → Team).
+- Once on the server after the deploy: `php artisan reseller:check-addresses` (lists open orders to check, changes nothing).
+
+Verification: the full suite in four parts on the merged code: 6418 passed, 2 skipped, 0 failed. `npm run build`. The GitHub check "MySQL migrations" was green for the branch before this merge, and the merge adds no migration.
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-24 with the owner's approval.
+
 ## 2026-12-24 — `main` (v2.182.0) merged into the reseller branch
 
 Owner: merge `main` into the branch, do not push to `main` yet. Where both sides had built the same thing, `main`'s version is kept and the branch's extras sit on top (owner's answer).
@@ -14,7 +25,7 @@ Owner: merge `main` into the branch, do not push to `main` yet. Where both sides
 - Open: those three still delete for good (no Trash). Giving them Trash needs three migrations and Trash views; not done without the owner's word.
 
 Verification: the full suite in four parts on the merged code: 6379 passed, 2 skipped, 0 failed; after the last two dashboard card fixes the translation, ⓘ, time and module guards and the dashboard tests ran again (55 passed). `npm run build`. Migrations on a throwaway MySQL 8.0, first `main`'s set and then the branch's ten on top: none failed, none pending (CI uses 8.4). Dashboard, Products, Orders, Create order and My Store looked at in Bangla in a browser.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-24 — Two sets of terms: reseller and reseller team
 
@@ -26,7 +37,7 @@ Reason: the owner wants the team terms to appear only for someone registering th
 - Lines in the standard text that the system does not enforce by itself, for the owner to keep or drop: honest selling, use of customers' information, password care, that the store may change the terms.
 
 Verification: full suite in four parts: 6345 passed, 2 skipped, 0 failed. The form and both pop-ups were opened in a real browser in Bangla (360 px) and English (900 px). `npm run build`.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-24 — Application form: no notice box, one tick for the terms
 
@@ -39,7 +50,7 @@ Reason: the owner does not want the message box under the reseller application f
 Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `resources/views/filament/reseller/pages/partials/reseller-terms.blade.php`, `app/Models/StorefrontSetting.php` (`resellerRules()`), `lang/en.json`, `lang/bn.json`.
 
 Verification: full suite in four parts: 6339 passed, 2 skipped, 2 failed; both were older tests that looked for the old setting text or sent the form without the tick, and both pass after the update. The form and the pop-up were opened in a real browser in Bangla (360 px) and English (900 px): the words open the pop-up without ticking the box, Close closes it, the box ticks. `npm run build`.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — A leader's link or code joins the team without a question
 
@@ -52,14 +63,14 @@ Reason: the owner does not want two choices ("join this team" / "apply on my own
 Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `app/Services/ResellerReferralService.php`, `tests/Feature/ResellerTeamReferralTest.php`.
 
 Verification: the full suite: 6340 passed, 2 skipped, 0 failed. The form was looked at in Bangla and English at 360 and 900 px, with and without a link.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Reseller work checked together with v2.181.2 from `main`
 
 `origin/main` (nine commits: Steadfast carton count, courier rates per parcel, backup memory limit) was merged into the branch. Only `CHANGELOG.md` and `UPDATE_NOTES.md` conflicted; both sides' notes are kept.
 
 Verification: the full suite on the merged code: 6338 passed, 2 skipped, 1 failed by chance (`ResellerCommissionTest` looked for "550" anywhere on a page and found it in the random form token; 120 more loads showed it nowhere else, and the test now leaves the token out). `npm run build`.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Free row space on `storefront_settings` (MySQL check green again)
 
@@ -70,7 +81,7 @@ Reason: the GitHub check "MySQL migrations" failed on this branch, and on `main`
 - A new text column on this table should be `text`, not `string`.
 
 Verification: on a throwaway MySQL 8.0 the check's steps pass, and a database at `main`'s state with saved pictures gets the branch's nine migrations, back and forth, with the same values. `StorefrontMigrationsRerun|MigrationIdentifier|ResellerGuide|ResellerSettings` pass. GitHub runs the check on MySQL 8.4 after the push.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Team leader program, step 4: staff control, ledger page, nightly check
 
@@ -86,7 +97,7 @@ Reason: the last step of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is sti
 Important files: `app/Services/ResellerTeam{Review,Reconcile,Impact}Service.php`, `app/Console/Commands/ReconcileResellerTeams.php`, `app/Filament/Resources/ResellerTeamCommissions/`, `app/Filament/Resources/Resellers/{Actions/TeamLeaderActions,RelationManagers/TeamMembersRelationManager,RelationManagers/TeamSharesRelationManager,Support/ResellerTeamViewData}.php`, `app/Filament/Pages/ResellerSettings.php`, `bootstrap/app.php` (03:10 every night), the migration `2026_12_24_110000_*`.
 
 Verification: the full suite, run in four parallel parts: 6316 passed, 2 skipped, 15 failed only because the parts shared one fake storage folder; the nine files concerned pass in full with a separate folder per part (`TEST_TOKEN=<n> php artisan test --filter=...`). New: `ResellerTeamAdminTest`, `ResellerTeamReconcileTest`. `npm run build`; staff pages looked at in screenshots at 360 and 1280 px. Not tried on a real server or phone.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Team leader program, steps 2 and 3: applying, referral links, "My team"
 
@@ -102,7 +113,7 @@ Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is st
 Important files: `app/Services/{ResellerReferralService,ResellerTeamLeaderService,ResellerTeamOverviewService}.php`, `app/Http/Controllers/Reseller/ResellerJoinController.php`, `app/Filament/Reseller/Pages/{Team,Auth/Apply}.php`, `app/Filament/Resources/ResellerTeamApplications/`, `app/Filament/Pages/ResellerSettings.php`.
 
 Verification: `ResellerTeamReferralTest`, `ResellerTeamLeaderApplicationTest`, `ResellerTeamPortalTest` (the last one reads every portal page, both CSV files, product and order details and the bell of a member and finds no company price); the reseller portal, store, settings, report and guard tests; `npm run build`; screenshots at 360 and 1280 px. The full suite runs at the end of the last step.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Team leader program, step 1: the team price and the leader's share
 
@@ -116,7 +127,7 @@ Reason: owner's design of 2026-12-18 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`). The 
 Important files: `app/Support/ResellerBuyingRate.php`, `app/Services/{ResellerTeamService,ResellerPricing,ResellerCommissionService,ResellerOrderPlacementService,ResellerOrderAssignmentService}.php`, `app/Models/{Customer,OrderItem,ResellerTeamCommission}.php`, the migration.
 
 Verification: affected reseller, storefront, trash and translation tests pass (about 1700); the full suite runs at the end of the last step.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit leftovers: pixel events, price notice, old addresses
 
@@ -127,14 +138,14 @@ Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; n
 Important files: `app/Support/ResellerPixels.php`, `checkout/partials/success-meta-events.blade.php`, `app/Models/{Product,ProductVariant}.php`, `app/Console/Commands/ListStaleResellerAddresses.php`.
 
 Verification: the changed tests plus `LocalTime|InfoTip|ProductVariant|ResellerPortalProducts` pass (32 + 16 + 159).
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit work checked together with v2.181.1 from `main`
 
 `origin/main` (v2.181.1, "Pay from reseller balance" on every reseller order) was merged into the branch so both sets of reseller changes are tested together. Conflicts were only in the notes, the codebase map and the two translation files; both sides are kept.
 
 Verification: `npm run build` passes; full `php artisan test` on the merged code: 6259 passed, 2 skipped, 0 failed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: bulk order upload, low stock mark, training links
 
@@ -147,7 +158,7 @@ The last three items of the audit report (team leader / referral stays unbuilt u
 Important files: `app/Services/ResellerOrderImportService.php`, `app/Filament/Reseller/Pages/{Orders,Products,Dashboard}.php`, `app/Filament/Pages/ResellerSettings.php`, the migration, `resources/support-chat/reseller-portal.txt`.
 
 Verification: `ResellerOrderImport|ResellerPortal|ResellerOrder|TranslationParity|InfoTip|LocalTime|MultiCompany` 346 passed; `ResellerPortal|ResellerSettings|ResellerGuide|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany|CompanyClone|SiteType|NextjsSetting` 333 passed. The full suite runs next.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: reseller store pixels and link preview
 
@@ -158,7 +169,7 @@ The Meta / Google / TikTok snippets were written from knowledge; the vendors' cu
 Important files: `app/Support/ResellerPixels.php`, `resources/views/storefront/partials/{meta-pixel,reseller-pixels}.blade.php`, `checkout/partials/success-meta-events.blade.php`, both storefront layouts, `app/Filament/Reseller/Pages/MyStore.php`, the migration.
 
 Verification: `php artisan test --filter='ResellerStore|ResellerPortalAccount|MarketHub|Storefront|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany'` 911 passed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: reseller self-service, and a wrong-address bug
 
@@ -169,7 +180,7 @@ Added: invoice in the reseller's store name, buyer autofill from the reseller's 
 Important files: `app/Services/ResellerOrderPlacementService.php`, `app/Http/Controllers/Reseller/ResellerOrderInvoiceController.php`, `app/Filament/Reseller/Pages/{CreateOrder,Profile}.php`, `app/Services/{OrderStatusSmsService,ResellerNotificationService}.php`, the migration.
 
 Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|OrderStatusSms|MultiCompany|MigrationIdentifier|SupportChat|Trash'` 1166 passed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: statement filters and downloads
 
@@ -178,7 +189,7 @@ Balance statement: From / Until / Type filters, "Download CSV" and "Download PDF
 Important files: `app/Filament/Reseller/Pages/Statement.php`, `Earnings.php`, `app/Services/ResellerBalanceStatementService.php`, `resources/views/reseller/statement-pdf.blade.php`.
 
 Verification: `php artisan test --filter='ResellerBalanceVoucherTest|ResellerPortalPagesRedesign|ResellerPortalAccount|TranslationParity|InfoTip|LocalTime'` 187 passed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: reseller notifications and out-of-stock notice
 
@@ -192,7 +203,7 @@ Owner request (Bangla): "do the audit tasks". The notification items of the audi
 Important files: `app/Services/ResellerNotificationService.php`, `app/Models/{Customer,Order,Product,ProductVariant,ResellerPayoutRequest}.php`, `app/Filament/Reseller/Pages/Dashboard.php`, the migration.
 
 Verification: `php artisan test --filter='ResellerNotificationsTest|ResellerPortalDashboard|ResellerAppAlerts|ResellerReturnCharge|TranslationParity|InfoTip|LocalTime|MultiCompany'` 195 passed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Audit: trust and marketing parts of the landing page
 
@@ -203,7 +214,7 @@ Nothing shows until the owner adds it (Resellers → Reseller Settings → Resel
 Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `app/Filament/Pages/ResellerSettings.php`, `app/Models/StorefrontSetting.php`, the migration.
 
 Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|ResellerPortalDashboard|ResellerSettings|MultiCompany|MigrationIdentifier'` (one test had matched random digits on the page and was fixed; dashboard tests 35 passed, the rest passed); `npm run build`; phone width checked in Chromium.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Landing page: the return cost is the reseller's
 
@@ -216,7 +227,7 @@ For the owner to check: the amount appears only with "Show money figures on the 
 Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `resources/support-chat/reseller-portal.txt`.
 
 Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|SupportChat'` (172 passed); `npm run build`; block and calculator checked in Chromium at 1366 and 360.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — Reseller step 2: landing calculator, Zero condition, captions, sorting, popular products
 
@@ -231,7 +242,7 @@ What changed:
 Important files: `resources/views/reseller/guide.blade.php`, `resources/css/reseller-landing.css`, `app/Filament/Reseller/Pages/Products.php`, `.../Dashboard.php` and their views, `resources/support-chat/reseller-portal.txt`.
 
 Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|SupportChat|MultiCompany'` (845 passed, 2 failed: a test fixture that oversold its stock and one assertion that the new popular list changes on purpose; both fixed), then `--filter='ResellerPortalDashboard|TranslationParity|InfoTip'` (146 passed); `npm run build`; the landing calculator and the Products row checked in Chromium at phone width. The full suite was still running when this was committed; its result is added when it finishes.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
 
 ## 2026-12-23 — A rejected reseller can sign in, see the reason and apply again
 
@@ -246,7 +257,45 @@ What changed:
 Important files: `app/Models/Customer.php`, `app/Filament/Reseller/Pages/Dashboard.php`, `resources/views/filament/reseller/pages/dashboard.blade.php`, `app/Filament/Reseller/Concerns/GuardsApprovedResellerWidget.php`, `app/Filament/Resources/Resellers/*`, `app/Http/Controllers/Api/MobileApp/OfficeResellersController.php`, the migration `2026_12_23_090000_...`.
 
 Verification: `php artisan test --filter='ResellerPortalTest|ResellerResourceTest|ResellerPortalPasswordResetTest|MobileAppEmailResellersApiTest|TranslationParity|InfoTip|ResellerAppAlerts|ResellerPortalDashboard|ResellerSelfService|ResellerBalanceVoucher|LocalTime'` passed; the full suite is run after Step 2 (below).
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Inventory Value counted pooled stock more than once
+
+Reason: with all companies shown, the "Inventory Value" account added a stock pool's goods once for every member, because each member's `stock` column holds the pool-wide total.
+
+- `app/Services/AccountBalanceService.php`: in the all-companies view only, one simple product per pool is counted: the pool's source product, else its first member. Per-company figures are unchanged.
+- `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
+- `PROJECT_GUIDE.md`: the Inventory Value formula.
+- Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
+- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed. After merging `origin/main` (reports redesign and v2.183.0): full `php artisan test` 6305 passed, 2 skipped, 0 failed; `npm run build` passes.
+- This closes the known limit listed under the Reports module redesign below.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-24 — Reports module redesign
+
+Owner request: reports are hard to use and profit, cost and expenses hide in small text. Every report should show sales, cost, profit, loss, returns, pending and delivered; quick date filters; sales by division; purchases by status with cost and sales value; no single-product report and no one-click PDF for management.
+
+What changed:
+- One `ReportDefinition` per report still drives the screen and every file, now with cards (one lead figure), charts, grouped tables and tabs. New reports: Business summary, Product report, Product-wise sales. Sales and Purchase reports rebuilt; stock, dues, expenses, ledger and supplier reports brought to the same layout.
+- Quick date buttons, one-click PDF (mPDF, Bangla and ৳), Excel with a second sheet of grouped tables, print page, files in the panel's language.
+- Cost and profit hidden without "See cost price"; purchasing reports need Purchasing view; account balances in the summary need Accounts view.
+- Review findings fixed: money columns for drafts, cancelled and returned orders, the cost price showing through "damaged goods" in the loss, sorting by a hidden column, inactive variations in the product stock value, and a mistyped year building thousands of days.
+
+Important files: `app/Filament/Pages/Reports.php`, `app/Reports/`, `app/Livewire/Reports/`, `app/Services/ReportExportService.php`, `app/Http/Controllers/Admin/Report*Controller.php`, `app/Support/{DivisionResolver,BanglaPdf}.php`, `resources/views/filament/pages/reports.blade.php`, `resources/views/reports/{pdf,print}.blade.php`, `resources/css/filament/admin/theme.css`, `routes/web.php`, `lang/en.json`, `lang/bn.json`, tests `ReportsTest`, `BusinessSummaryReportTest`, `ProductReportTest`, `PurchaseReportTest`, `StockMoneyReportsTest`, `ReportLabelsTest`. No migration.
+
+To decide (not invented as rules, please confirm):
+- Customer dues ageing puts a payment that names no order against the oldest due first.
+- The single-product profit is its sales minus its cost: delivery charge, discount, courier cost and reseller commission belong to a whole order and are not split over products.
+
+Known limits:
+- A supplier-account payment does not mark its purchase paid, so the Purchase report's paid and due follow the purchase's own payments.
+- The accounts' Inventory Value counts a shared stock pool once per company, so it is larger than the Stock report when all companies are shown.
+- The PDF lists at most 500 rows; the Excel file has all of them.
+
+Verification:
+- Full `php artisan test` (plain, no `--env`): 6302 passed, 2 skipped, 1 failed. The failure was `ReportsPilotTest` expecting the filter box on the low stock report, which has nothing to choose; the test now checks it on the sales report and passes. After merging `origin/main` (release v2.182.0 cut) the release tests passed (89); `npm run build` OK.
+- Looked at the real pages with a throwaway database (desktop 1440 and 1280 px, phone 390 px, Bangla), and at the PDF, Excel and print files. A sales PDF for 1000 orders took about 3 s and used about 215 MB, so the PDF request raises PHP's memory limit to 512M.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 

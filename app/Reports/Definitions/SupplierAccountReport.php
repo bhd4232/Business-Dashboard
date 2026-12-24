@@ -7,12 +7,13 @@ use App\Models\Supplier;
 use App\Reports\ReportColumn;
 use App\Reports\ReportDefinition;
 use App\Reports\ReportFilters;
+use App\Reports\ReportMetric;
 use App\Reports\SupplierStatement;
 use App\Services\SupplierAccountService;
 
 class SupplierAccountReport extends ReportDefinition
 {
-    /** @var array<string, SupplierStatement|null> one statement per filter set, shared by summary() and rows() */
+    /** @var array<string, SupplierStatement|null> one statement per supplier and date, shared by the cards, summary() and rows() */
     private array $statements = [];
 
     public function key(): string
@@ -70,6 +71,17 @@ class SupplierAccountReport extends ReportDefinition
         return true;
     }
 
+    public function subject(ReportFilters $filters): ?string
+    {
+        return $filters->supplierId ? Supplier::query()->find($filters->supplierId)?->name : null;
+    }
+
+    /** The same people who see the supplier screens (purchasing permission). */
+    public function canAccess(): bool
+    {
+        return auth()->user()?->can('viewAny', Supplier::class) ?? false;
+    }
+
     public function summaryTitle(): string
     {
         return __('Account');
@@ -80,6 +92,57 @@ class SupplierAccountReport extends ReportDefinition
         return $this->statement($filters) === null
             ? __('Choose a supplier to see the account.')
             : null;
+    }
+
+    public function metrics(ReportFilters $filters): array
+    {
+        $statement = $this->statement($filters);
+
+        if ($statement === null) {
+            return [];
+        }
+
+        $balance = $statement->balance();
+
+        $owed = ReportMetric::money('balance', match (true) {
+            $balance > 0 => __('Supplier still gets from us'),
+            $balance < 0 => __('We have given more than the goods are worth'),
+            default => __('Settled'),
+        }, abs($balance))
+            ->icon('heroicon-o-scale')
+            ->tone(match (true) {
+                $balance > 0 => 'danger',
+                $balance < 0 => 'success',
+                default => 'gray',
+            })
+            ->lead()
+            ->hint(__('Value of goods received, less goods the supplier took, less customer advance the supplier collected, less what we gave.'));
+
+        if (! $statement->isFinal()) {
+            $owed->sub('NOT FINAL: buy price missing for :count products.', ['count' => $statement->productsWithoutBuyPrice]);
+        }
+
+        return [
+            $owed,
+            ReportMetric::money('value_received', __('Value received'), $statement->valueReceived)
+                ->icon('heroicon-o-archive-box-arrow-down')
+                ->tone('primary')
+                ->hint(__('Value of the goods received from the supplier, at the buy price on each receipt.')),
+            ReportMetric::money('goods_taken', __('Goods taken'), $statement->goodsTaken)
+                ->icon('heroicon-o-arrow-up-tray')
+                ->hint(__('Goods the supplier took from our stock, at the supplier\'s buy price.')),
+            ReportMetric::money('advance', __('Customer advance'), $statement->customerAdvance)
+                ->icon('heroicon-o-user-group')
+                ->hint(__('Advance the supplier collected from customers.')),
+            ReportMetric::money('total_given', __('Total we gave'), $statement->totalGiven())
+                ->icon('heroicon-o-banknotes')
+                ->tone('info')
+                ->sub('Cash :cash · shipping :shipping · ads :ads', [
+                    'cash' => ['money', $statement->cash],
+                    'shipping' => ['money', $statement->shipping],
+                    'ads' => ['money', $statement->adCost],
+                ]),
+        ];
     }
 
     public function summary(ReportFilters $filters): array
@@ -119,7 +182,13 @@ class SupplierAccountReport extends ReportDefinition
 
     private function statement(ReportFilters $filters): ?SupplierStatement
     {
-        return $this->statements[$filters->key()] ??= $this->build($filters);
+        $key = $filters->supplierId.'|'.$filters->to->toDateString();
+
+        if (! array_key_exists($key, $this->statements)) {
+            $this->statements[$key] = $this->build($filters);
+        }
+
+        return $this->statements[$key];
     }
 
     private function build(ReportFilters $filters): ?SupplierStatement

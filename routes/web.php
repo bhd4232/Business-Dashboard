@@ -84,6 +84,7 @@ use App\Http\Controllers\ZiniPayWebhookController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Http\Middleware\SetAdminLocale;
 use App\Models\Order;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
@@ -769,21 +770,13 @@ Route::middleware('auth')
     ->whereNumber('attachment')
     ->name('purchases.papers');
 
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}', ReportExportController::class)
-    ->name('reports.export');
-
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/pdf', ReportPdfController::class)
-    ->name('reports.export.pdf');
-
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)
-    ->name('reports.export.xlsx');
-
-Route::middleware('auth')
-    ->get('/admin/reports/print/{type}', ReportPrintController::class)
-    ->name('reports.print');
+// Report files speak the language the admin chose in the panel.
+Route::middleware(['auth', SetAdminLocale::class])->group(function (): void {
+    Route::get('/admin/reports/export/{type}', ReportExportController::class)->name('reports.export');
+    Route::get('/admin/reports/export/{type}/pdf', ReportPdfController::class)->name('reports.export.pdf');
+    Route::get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)->name('reports.export.xlsx');
+    Route::get('/admin/reports/print/{type}', ReportPrintController::class)->name('reports.print');
+});
 
 Route::middleware('auth')
     ->get('/admin/reports/supplier/{supplier}/pdf', SupplierReportPdfController::class)

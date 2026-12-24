@@ -65,6 +65,52 @@
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
 
+## [2.183.1] - 2026-12-24
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Inventory Value was too high with all companies shown.** Products in a shared stock pool each carry the whole pool's stock, so the same goods were added once for every product in the pool. Each pool is now counted once, at the cost price of its source product (or of its first product if the source is not there). A single company's Inventory Value is unchanged.
+
+### Technical Notes
+
+- `AccountBalanceService::inventoryValue(null)` picks one row per pool. No migration. Tests: `StockPoolTest` (+2).
+## [2.183.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The Reports module is redesigned (owner request 2026-12-24).** Every report now opens with its main figure in large type, then cards, charts, grouped tables and the full list, so profit, cost and expenses no longer hide in small text.
+- **Business summary report:** sales, product cost, courier and order costs, other expenses, return and cancel loss and net profit or loss, delivered, pending and returned orders, purchases, money in and out, and what is owed and in stock now.
+- **Sales report:** the profit and loss statement, sales by division (read from the delivery address) and district, channel, courier, payment method, top products and top customers, and the list in tabs (sold, delivered, pending, returned, cancelled, all).
+- **Product report and Product-wise sales:** pick a product to see units, sales, profit and who bought it, by division and channel; open it from the Products list or a product page.
+- **Purchase report:** purchases by stage (draft, in China, on the way, received, cancelled), purchases not received yet with their tracking and expected arrival, cost value, expected sales value and expected profit.
+- Quick date buttons on every dated report: Today, Yesterday, Last 3 days, Last 7 days, Last 30 days, This month, Last month, This year.
+- **One-click PDF** for management with the figures, profit and loss, tables with bars and the list; the Excel file gets a second sheet with the grouped tables.
+
+### Changed
+
+- Report files (CSV, Excel, PDF, print) are in the language chosen in the panel.
+- The product profit report now subtracts the reseller's commission, as the sales figures do.
+- Grouped tables show each cell's name when a phone stacks them, and two tables share a row only on screens wide enough for both.
+- Reports with nothing to choose (stock, low stock, customer and supplier dues) no longer show an empty filter box.
+
+### Fixed
+
+- **Report PDFs now show Bangla text and the ৳ sign** (they are drawn by mPDF; the old renderer showed empty boxes).
+- The low stock report no longer shows an empty box for stock 0, or drops the minus sign of a negative stock.
+
+### Security
+
+- **The product profit report now needs the "See cost price" permission**, and cost and profit columns, cards and charts in every report are hidden without it (screen, CSV, Excel, PDF and print).
+- **Purchasing and supplier reports now need the Purchasing permission** (purchases, supplier dues, supplier accounts).
+- The business summary shows cash and bank balances only to people who may open Accounts.
+
+### Technical Notes
+
+- Report figures are in `app/Reports/Figures/` (`SalesFigures`, `ProfitStatement`, `ProductFigures`, `PurchaseFigures`, `StockFigures`, `PeriodBuckets`, `SalesCharts`); a `ReportDefinition` may add `metrics()`, `charts()`, `breakdowns()` and `views()`, and the page and every file draw them. Divisions come from `App\Support\DivisionResolver` (district names in the address). Charts are `App\Livewire\Reports\ReportChartWidget`. The PDF lists at most 500 rows (Excel has all); the PDF request raises PHP's memory limit to 512M. No migration.
 ## [2.182.0] - 2026-12-24
 
 **Release type:** Minor Feature Update
