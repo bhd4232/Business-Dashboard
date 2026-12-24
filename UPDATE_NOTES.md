@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-24 — CRM → WhatsApp sales list
+
+Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with CSV download.
+
+- New page `app/Filament/Pages/WhatsAppSalesList.php` (`/admin/crm/whatsapp-sales-list`), service `app/Services/Crm/ChatSalesListService.php`, view `resources/views/filament/pages/whats-app-sales-list.blade.php`; strings in `lang/en.json` / `lang/bn.json`; no migration. `crm.view` opens it, `crm.manage` marks people and downloads.
+- Nothing is sent and the archive is only read (`docs/whatsapp-web-rules.md`).
+- Rules used: one row per number (last 10 digits) over all of the company's WhatsApp chats; "waiting" = the last message (notes aside) is the customer's; an order counts unless cancelled, returned or refunded (the To chase rule), matched by phone or by the chat's linked customer; opted-out people (also in Trash) and chats with no number are left out; old buyers default to 90 days; a contacted person comes back when they write again. Messenger chats are not included.
+- Not done: suppliers' and staff members' numbers are listed too if they chat on these channels; no automatic count of which product is asked about most (there is a word search instead).
+- Verification: `WhatsAppSalesListTest` (10) on SQLite and on MySQL 8.4; timed on MySQL with 30,000 chats and 300,000 messages (about 0.3 to 1 s a query); screen looked at in Bangla and English at 1366 and 360 px; full `php artisan test` (plain, no `--env`): 6313 passed, 2 skipped, 0 failed, and the translation, ⓘ, release-note and sales-list tests again on the final tree (after the v2.183.0 release commit). No frontend asset changed, so no `npm run build`.
+- Commit status: on branch `claude/inspiring-volta-pi4kz4`, not on `main` (waiting for the owner's approval).
+
 ## 2026-12-24 — Reports module redesign
 
 Owner request: reports are hard to use and profit, cost and expenses hide in small text. Every report should show sales, cost, profit, loss, returns, pending and delivered; quick date filters; sales by division; purchases by status with cost and sales value; no single-product report and no one-click PDF for management.

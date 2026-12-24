@@ -11341,5 +11341,21 @@
     "Sales, costs and profit": "Sales, costs and profit",
     "Sales and costs": "Sales and costs",
     "Orders by stage": "Orders by stage",
-    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "Costs of orders that were returned or cancelled, less return charges taken back from resellers."
+    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "Costs of orders that were returned or cancelled, less return charges taken back from resellers.",
+    "WhatsApp sales list": "WhatsApp sales list",
+    "One row for each customer number that has chatted on WhatsApp, from all WhatsApp channels. Nothing is sent from this page. \"Waiting for our reply\" means the last message is the customer's. Cancelled, returned and refunded orders do not count. A person marked as contacted comes back when they write again. Opted-out customers and chats without a phone number are left out. The CSV has the numbers with the country code, ready for a Custom Audience in Meta Ads (only if you may use them for advertising); upload it as downloaded, because saving it again in Excel can change the numbers.": "One row for each customer number that has chatted on WhatsApp, from all WhatsApp channels. Nothing is sent from this page. \"Waiting for our reply\" means the last message is the customer's. Cancelled, returned and refunded orders do not count. A person marked as contacted comes back when they write again. Opted-out customers and chats without a phone number are left out. The CSV has the numbers with the country code, ready for a Custom Audience in Meta Ads (only if you may use them for advertising); upload it as downloaded, because saving it again in Excel can change the numbers.",
+    "Nobody matches these filters.": "Nobody matches these filters.",
+    "Reply status": "Reply status",
+    "Waiting for our reply": "Waiting for our reply",
+    "We wrote last": "We wrote last",
+    "List": "List",
+    "Everyone": "Everyone",
+    "No order for": "No order for",
+    "Last message within": "Last message within",
+    "Any time": "Any time",
+    "Their messages mention": "Their messages mention",
+    "Hide people already contacted": "Hide people already contacted",
+    "Undo contacted": "Undo contacted",
+    "Never ordered": "Never ordered",
+    "Old buyers": "Old buyers"
 }
