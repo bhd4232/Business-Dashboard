@@ -51,6 +51,7 @@ use App\Http\Controllers\QuotationPublicController;
 use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
+use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
@@ -526,6 +527,11 @@ Route::get('/portal/products/{product}/photos', ResellerProductPhotosController:
 Route::get('/portal/vouchers/{voucher}/pdf', ResellerBalanceVoucherPdfController::class)
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
     ->name('reseller.portal.vouchers.pdf');
+
+// A reseller prints the invoice of one of their own orders (Phase 1).
+Route::get('/portal/orders/{order}/print', ResellerOrderPrintController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
+    ->name('reseller.portal.orders.print');
 
 // Where the online gateway sends a reseller back after paying an own-courier
 // advance. Signed, so no login is needed to land here; the page it ends on

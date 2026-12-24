@@ -49,6 +49,12 @@ class CreateOrder extends Page
 {
     use ForApprovedResellers;
 
+    /** Phase 3: staff may handle orders/customers for their owner. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return static::canAccessAsStaff();
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPlusCircle;
 
     /** In the menu right after the dashboard (owner-approved design, 2026-11-06), as well as the button on the Orders page. */

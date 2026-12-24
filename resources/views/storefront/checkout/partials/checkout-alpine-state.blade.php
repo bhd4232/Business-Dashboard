@@ -12,6 +12,7 @@
     method: {{ Illuminate\Support\Js::from($page->defaultPaymentMethod) }},
     subtotal: {{ $subtotal }},
     vat: {{ $vatAmount ?? 0 }},
+    couponDiscount: {{ $couponDiscount ?? 0 }},
     insideDeliveryTime: {{ Illuminate\Support\Js::from($setting->deliveryTimeFor('inside')) }},
     outsideDeliveryTime: {{ Illuminate\Support\Js::from($setting->deliveryTimeFor('outside')) }},
     insideCharge: {{ $page->insideCharge }},
@@ -24,5 +25,5 @@
     },
     get deliveryCharge() { return this.area === null ? 0 : (this.area === 'inside' ? this.insideCharge : this.outsideCharge); },
     get deliveryTime() { return this.area === null ? null : (this.area === 'inside' ? this.insideDeliveryTime : this.outsideDeliveryTime); },
-    get total() { return this.subtotal + this.vat + this.deliveryCharge; }
+    get total() { return Math.max(0, this.subtotal - this.couponDiscount + this.vat + this.deliveryCharge); }
 }

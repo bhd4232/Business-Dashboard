@@ -124,7 +124,17 @@ class Dashboard extends Page
         /** @var Customer $customer */
         $customer = Filament::auth()->user();
 
-        return $customer;
+        return $customer->actingReseller() ?? $customer;
+    }
+
+    /** Phase 3: staff land on Orders -- the dashboard shows money. */
+    public function mount(): void
+    {
+        $user = Filament::auth()->user();
+
+        if ($user instanceof Customer && $user->isResellerStaff()) {
+            $this->redirect(Orders::getUrl());
+        }
     }
 
     protected function company(): ?Company
@@ -156,6 +166,18 @@ class Dashboard extends Page
             ->count();
     }
 
+    /**
+     * Phase 1: orders still being worked on - confirmed or processing.
+     * Draft, completed, cancelled and returned orders are not pending.
+     * Scoped to this reseller's own orders only.
+     */
+    public function pendingOrdersCount(): int
+    {
+        return $this->reseller()->resellerOrders()
+            ->whereIn('status', [Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING])
+            ->count();
+    }
+
     /** "Good morning" / "Good afternoon" / "Good evening" by the company's local time. */
     public function greeting(): string
     {
@@ -173,7 +195,7 @@ class Dashboard extends Page
      * last month, with the last 14 days as a sparkline. Only this reseller's
      * own orders and commissions are read.
      *
-     * @return array<string, array{value: float|int, delta: int|null, spark: list<float|int>}>
+     * @return array<string, mixed>
      */
     public function kpis(): array
     {
@@ -251,10 +273,24 @@ class Dashboard extends Page
             ];
         };
 
+        $todayKey = $today->toDateString();
+        $last7 = array_slice($days, -7, 7, true);
+
         return [
             'orders' => $card('orders'),
             'sales' => $card('sales'),
             'commission' => $card('commission'),
+            // Phase 1: today's figures come from the same tally loop above
+            // (accounted statuses, order_date, buyerTotal) - no extra query.
+            'today' => [
+                'orders' => (int) ($days[$todayKey]['orders'] ?? 0),
+                'sales' => round((float) ($days[$todayKey]['sales'] ?? 0), 2),
+            ],
+            'last7' => [
+                'labels' => array_keys($last7),
+                'sales' => array_map(floatval(...), array_column($last7, 'sales')),
+                'total' => round(array_sum(array_column($last7, 'sales')), 2),
+            ],
         ];
     }
 

@@ -62,6 +62,9 @@
         <div class="mh-co-layout">
             <form id="checkout-form" class="mh-panel mh-co-flat-sm mh-co-stack" method="POST" action="{{ \App\Support\StorefrontUrl::route('checkout.store', [], $previewSlug ?? null) }}" @if ($errors->any()) aria-describedby="checkout-errors" @endif>
                 @csrf
+                @if (($couponAvailable ?? false) && filled($couponCode ?? null) && ($couponDiscount ?? 0) > 0)
+                    <input type="hidden" name="coupon_code" value="{{ $couponCode }}">
+                @endif
 
                 @if ($errors->any())
                     <div id="checkout-errors" class="mh-co-note is-danger" role="alert" tabindex="-1" data-checkout-errors>
@@ -253,8 +256,25 @@
                         <div class="is-small"><dt>{{ __('Parcel weight') }}</dt><dd>{{ __(':actualweight kg (charged as :billedweight kg)', ['actualweight' => number_format($actualWeight, 3), 'billedweight' => $billedWeight]) }}</dd></div>
                         <div><dt>{{ __('Delivery charge') }}</dt><dd x-text="area === null ? {{ Illuminate\Support\Js::from(__('Enter address')) }} : mhCoMoney(deliveryCharge)" aria-live="polite">{{ __('Enter address') }}</dd></div>
                         <div class="is-small" x-show="deliveryTime" x-cloak data-checkout-delivery-time><dt>{{ __('Delivery time') }}</dt><dd x-text="deliveryTime" aria-live="polite"></dd></div>
+                        @if (($couponDiscount ?? 0) > 0)
+                            <div data-checkout-coupon><dt>{{ __('Coupon :code', ['code' => $couponCode]) }}</dt><dd>- {{ $money((float) $couponDiscount) }}</dd></div>
+                        @endif
                         <div class="is-total"><dt>{{ __('Total') }}</dt><dd x-text="mhCoMoney(total)" aria-live="polite">{{ $money((float) $subtotal + $vatAmount) }}</dd></div>
                     </dl>
+
+                    @if ($couponAvailable ?? false)
+                        <form class="mt-4" method="GET" action="">
+                            <label class="mh-co-field">
+                                <span>{{ __('Coupon code') }} <span class="mh-co-optional">{{ __('(optional)') }}</span></span>
+                                <input id="checkout-coupon-code" class="mh-co-input" name="coupon_code" autocomplete="off" value="{{ $couponCode ?? '' }}">
+                            </label>
+                            @if ($couponError ?? null)
+                                <span class="mh-co-field-error">{{ $couponError }}</span>
+                            @endif
+                            @error('coupon_code') <span class="mh-co-field-error">{{ $message }}</span> @enderror
+                            <button class="mh-co-link mt-2" type="submit">{{ __('Apply coupon') }}</button>
+                        </form>
+                    @endif
 
                     @if ($advanceDue > 0)
                         <div class="mh-co-note is-brand mt-4" data-mh-advance-due>

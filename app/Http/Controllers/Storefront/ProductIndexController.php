@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ResellerProduct;
+use App\Support\BanglishSearch;
 use App\Support\CompanyMedia;
 use App\Support\StorefrontListingCache;
 use App\Support\StorefrontListingFilters;
@@ -66,7 +67,7 @@ class ProductIndexController extends Controller
                 ->withAvg(['reviews as reviews_avg_rating' => fn ($reviews) => $reviews->approved()], 'rating')
                 ->withCount(['reviews as reviews_count' => fn ($reviews) => $reviews->approved()]))
             ->when($category, fn ($query) => $query->whereBelongsTo($category))
-            ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($query) => BanglishSearch::apply($query, $search))
             ->tap(fn ($query) => $filters->apply($query))
             ->when($sort === 'price_asc', fn ($query) => $query->orderByRaw('COALESCE(sale_price, price) asc'))
             ->when($sort === 'price_desc', fn ($query) => $query->orderByRaw('COALESCE(sale_price, price) desc'))

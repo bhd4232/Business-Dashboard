@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\ResellerStorePage;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
@@ -47,9 +48,18 @@ class PageController extends Controller
         if ($reseller instanceof Customer) {
             $kind = ResellerStorePages::kindForSlug($slug);
 
-            abort_if($kind === null, 404);
+            if ($kind !== null) {
+                return ResellerStorePages::view($company, $setting, $reseller, $kind);
+            }
 
-            return ResellerStorePages::view($company, $setting, $reseller, $kind);
+            // Phase 3 CMS: a page this reseller wrote and published for
+            // their own store. Another reseller's page, a draft, or a
+            // company page at this address is not found here.
+            $page = ResellerStorePage::publishedFor($reseller, $slug);
+
+            abort_if($page === null, 404);
+
+            return ResellerStorePages::customView($company, $setting, $reseller, $page);
         }
 
         $page = StorefrontPage::query()

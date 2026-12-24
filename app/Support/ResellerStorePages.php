@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\ResellerStorePage;
 use App\Models\StorefrontSetting;
 use Illuminate\Contracts\View\View;
 
@@ -141,6 +142,23 @@ final class ResellerStorePages
         }
 
         return $paragraphs;
+    }
+
+    /** A page the reseller wrote themselves (Phase 3 CMS), in the same store layout. */
+    public static function customView(Company $company, StorefrontSetting $setting, Customer $reseller, ResellerStorePage $page): View
+    {
+        StorefrontSeo::current()->page($page->title)->index();
+
+        return StorefrontThemeRegistry::page('pages.reseller', [
+            'company' => $company,
+            'setting' => $setting,
+            'previewSlug' => null,
+            'reseller' => $reseller,
+            'kind' => 'custom',
+            'pageTitle' => $page->title,
+            'paragraphs' => $page->paragraphs(),
+            'details' => self::details($reseller),
+        ]);
     }
 
     /** The page itself, drawn inside the store's own layout. */
