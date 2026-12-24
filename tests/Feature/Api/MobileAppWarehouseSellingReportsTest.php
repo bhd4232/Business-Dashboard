@@ -246,6 +246,57 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
             ->assertJsonPath('can.customers', false);
     }
 
+    public function test_what_wants_the_bosss_eye_sorting_and_one_product_against_the_days_before(): void
+    {
+        $alpha = $this->company('Alpha');
+        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $today = LocalTime::today();
+        $yesterday = LocalTime::now()->subDay()->toDateString();
+
+        $fan = $this->order($alpha, 'Fan', 2, 1500, Order::STATUS_CONFIRMED, $today);
+        $this->order($alpha, 'Fan', 1, 1500, Order::STATUS_COMPLETED, $yesterday);
+        // Sold for less than it cost: 3 × (400 − 500).
+        $this->order($alpha, 'Lamp', 3, 400, Order::STATUS_CONFIRMED, $today);
+        $this->order($alpha, 'Bulb', 5, 550, Order::STATUS_CONFIRMED, $today);
+
+        [$fanId, $lampId] = app(CompanyContext::class)->within($alpha, function (): array {
+            // The lamp is at its low-stock level; the fan is not.
+            Product::query()->where('name', 'Lamp')->update(['reorder_level' => 100]);
+
+            return [(int) Product::query()->where('name', 'Fan')->value('id'), (int) Product::query()->where('name', 'Lamp')->value('id')];
+        });
+
+        $this->getJson("/api/v1/app/office/warehouse/selling?company_id={$alpha->id}&period=today", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(1, 'attention.loss')
+            ->assertJsonPath('attention.loss.0.product_id', $lampId)
+            ->assertJsonPath('attention.loss.0.profit', '-300.00')
+            ->assertJsonCount(1, 'attention.low_stock')
+            ->assertJsonPath('attention.low_stock.0.product_id', $lampId)
+            ->assertJsonPath('attention.low_stock.0.reorder_level', 100);
+
+        // Most pieces, most money, most profit.
+        $products = "/api/v1/app/office/warehouse/selling/products?company_id={$alpha->id}&period=today";
+        $this->getJson($products, $this->bearer($token))->assertJsonPath('sort', 'quantity')->assertJsonPath('items.0.name', 'Bulb');
+        $this->getJson($products.'&sort=revenue', $this->bearer($token))->assertJsonPath('items.0.name', 'Fan');
+        $this->getJson($products.'&sort=profit', $this->bearer($token))
+            ->assertJsonPath('items.0.name', 'Fan')
+            ->assertJsonPath('items.2.name', 'Lamp');
+        $this->getJson($products.'&sort=nonsense', $this->bearer($token))->assertJsonPath('sort', 'quantity');
+
+        $this->getJson("/api/v1/app/office/warehouse/selling/products/{$fanId}?company_id={$alpha->id}&period=today", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('product.low_stock', false)
+            ->assertJsonPath('previous.from', $yesterday)
+            ->assertJsonPath('previous.quantity', 1)
+            ->assertJsonPath('previous.revenue', '1500.00')
+            ->assertJsonPath('previous.change_percent', 100);
+        $this->getJson("/api/v1/app/office/warehouse/selling/products/{$lampId}?company_id={$alpha->id}&period=today", $this->bearer($token))
+            ->assertJsonPath('product.low_stock', true)
+            ->assertJsonPath('previous.change_percent', null);
+        $this->assertNotNull($fan);
+    }
+
     /** Every text of an .xlsx file (its shared strings and sheets). */
     private function sheetText(string $bytes): string
     {

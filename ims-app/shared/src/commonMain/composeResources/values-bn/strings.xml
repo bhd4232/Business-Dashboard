@@ -2430,4 +2430,16 @@
     <string name="sell_recent_line">%1$s · %2$d × %3$s</string>
     <string name="order_status_cancelled">বাতিল (%1$d)</string>
     <string name="order_status_returned">ফেরত (%1$d)</string>
+    <!-- Warehouse → Selling, needs a look / sort / product against the days before (owner 2026-12-24, SELLING-PLAN.md §8) -->
+    <string name="sell_attention">নজর দিন</string>
+    <string name="sell_attention_info">লোকসানে বিক্রি: এই সময়ে যে পণ্য কেনা দামের চেয়ে কমে বিক্রি হয়েছে (ERP-র Profit report-এর হিসাবে)। বিক্রি হচ্ছে, স্টক কম: এই সময়ে বিক্রি হয়েছে আর স্টক তার low-stock সীমায় বা তার নিচে (ERP-র Low Stock report-এর নিয়মে)। ছুঁলে পণ্যটার বিক্রি দেখাবে।</string>
+    <string name="sell_loss_title">লোকসানে বিক্রি</string>
+    <string name="sell_loss_line">%1$dটি · লোকসান %2$s</string>
+    <string name="sell_low_title">বিক্রি হচ্ছে, স্টক কম</string>
+    <string name="sell_low_line">%1$dটি বিক্রি · বাকি %2$dটি (সীমা %3$d)</string>
+    <string name="sell_sort_quantity">বেশি পিস</string>
+    <string name="sell_sort_revenue">বেশি টাকা</string>
+    <string name="sell_sort_profit">বেশি লাভ</string>
+    <string name="sell_product_low">স্টক কম: %1$dটি</string>
+    <string name="sell_product_vs_before_info">ঠিক আগের সমান দিনগুলোর সাথে তুলনা। আগে ছিল: %1$s পিস, %2$s।</string>
 </resources>

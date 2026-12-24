@@ -241,6 +241,35 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
             }
         }
 
+        // What wants a look: sold at a loss, and selling while stock is low (plan §8).
+        val att = data.attention
+        if (att.loss.isNotEmpty() || att.lowStock.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SoftSection(stringResource(R.string.sell_attention), Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.sell_attention_info), stringResource(R.string.sell_attention))
+                }
+            }
+            items(att.loss, key = { "loss-${it.productId}" }) { p ->
+                SoftListRow(
+                    icon = CeoIcons.WarningAmber, tone = Pastel.Rose,
+                    title = p.name,
+                    subtitle = stringResource(R.string.sell_loss_title) + " · " +
+                        stringResource(R.string.sell_loss_line, p.quantity, Money.full(p.profit.removePrefix("-"), cur)).let(Money::digits),
+                    onClick = { actions.openProduct(company, p.productId, period) },
+                )
+            }
+            items(att.lowStock, key = { "low-${it.productId}" }) { p ->
+                SoftListRow(
+                    icon = CeoIcons.Inventory2, tone = Pastel.Amber,
+                    title = p.name,
+                    subtitle = stringResource(R.string.sell_low_title) + " · " +
+                        stringResource(R.string.sell_low_line, p.quantity, p.stock, p.reorderLevel).let(Money::digits),
+                    onClick = { actions.openProduct(company, p.productId, period) },
+                )
+            }
+        }
+
         if (data.totals.orders == 0) {
             item { EmptyBento(stringResource(R.string.sell_empty), art = "ill_website_store", compact = true) }
         } else {
@@ -594,19 +623,29 @@ fun WarehouseSellingProductsScreen(
     session: Session,
     companyId: Long,
     initialPeriod: String,
-    load: suspend (companyId: Long, period: String, q: String) -> SellingProductList,
+    load: suspend (companyId: Long, period: String, q: String, sort: String) -> SellingProductList,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenProduct: (companyId: Long, productId: Long, period: String) -> Unit,
 ) {
     var period by rememberSaveable { mutableStateOf(initialPeriod) }
     var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf("quantity") }
 
     PageFrame(stringResource(R.string.sell_products_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
             PeriodChips(period) { period = it }
             SoftSearchField(query, { query = it }, stringResource(R.string.sell_products_search_hint))
-            Loadable(load = { load(companyId, period, query) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period|$query") { data ->
+            // Most pieces, most money or most profit first.
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SoftChip(stringResource(R.string.sell_sort_quantity), sort == "quantity", { sort = "quantity" })
+                SoftChip(stringResource(R.string.sell_sort_revenue), sort == "revenue", { sort = "revenue" })
+                SoftChip(stringResource(R.string.sell_sort_profit), sort == "profit", { sort = "profit" })
+            }
+            Loadable(load = { load(companyId, period, query, sort) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period|$query|$sort") { data ->
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -669,7 +708,11 @@ private fun ProductBody(d: SellingProductDetail, onOpenOrder: (companyId: Long, 
                         d.product.sku?.let { Text(it, color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1) }
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            StatusPill(stringResource(R.string.sell_product_stock, d.product.stock), if (d.product.stock > 0) PillTone.Lime else PillTone.Red, compact = true)
+                            if (d.product.lowStock) {
+                                StatusPill(stringResource(R.string.sell_product_low, d.product.stock), PillTone.Red, compact = true)
+                            } else {
+                                StatusPill(stringResource(R.string.sell_product_stock, d.product.stock), PillTone.Lime, compact = true)
+                            }
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -693,6 +736,19 @@ private fun ProductBody(d: SellingProductDetail, onOpenOrder: (companyId: Long, 
                     BentoStat(Money.short(d.totals.averagePrice, cur), stringResource(R.string.sell_product_avg), CeoIcons.Sell, Pastel.Lavender),
                 ),
             )
+        }
+        d.previous.changePercent?.let { change ->
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val text = percentText(kotlin.math.abs(change))
+                    StatusPill(
+                        if (change >= 0) "↑ " + stringResource(R.string.sell_vs_before_up, text) else "↓ " + stringResource(R.string.sell_vs_before_down, text),
+                        if (change >= 0) PillTone.Lime else PillTone.Red,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.sell_product_vs_before_info, d.previous.quantity.toString(), Money.full(d.previous.revenue, cur)).let(Money::digits))
+                }
+            }
         }
         val low = d.totals.lowestPrice
         val high = d.totals.highestPrice

@@ -12,6 +12,10 @@
   - **Customers and resellers:** the customers who bought most, and each reseller's sales and their own profit, as on the ERP's Reseller sales report.
   - **Reports:** the ERP's own Sales, Profit and Customer dues reports as PDF or Excel, shared from the phone. This needs the reports export permission.
 - The app's orders list has **Cancelled** and **Returned** chips when there are such orders.
+- **Selling: "Needs a look", sorting and product comparison** (owner 2026-12-24: "think how to upgrade it further and do it"):
+  - The new "Needs a look" part lists products sold at a loss, and products selling while their stock is at or below its low-stock level. Tap one to open that product.
+  - The products list sorts by most pieces, most money or most profit.
+  - A product's page shows whether it sold more or less than in the days just before, and shows "Stock low" by the product's own low-stock level.
 
 ### Technical Notes
 
@@ -26,6 +30,11 @@
   - `office/orders` counts `cancelled` and `returned` (returned + refunded) and filters `status=returned`.
   - How the figures are worked out: profit follows `ReportService::profitForExport()`; money collected is the `customer_payment` ledger (`ReportService::collectedBetween()`); customer dues come from `CustomerDueAlertService`; resellers from `ResellerSalesReportService`.
   - No migration. Tests: `MobileAppWarehouseSellingReportsTest` (4), app `ApiJsonWarehouseSellingTest` (+3).
+- Selling, "Needs a look":
+  - `office/warehouse/selling` adds `attention.loss` / `attention.low_stock` (`SellingFigures::attention()`: item profit below 0; `stock <= reorder_level` as in `LowStockAlertService`).
+  - `selling/products` takes `sort=quantity|revenue|profit`.
+  - `selling/products/{product}` adds `product.reorder_level` / `low_stock` and `previous` (`SellingFigures::productPrevious()`).
+  - Tests: `MobileAppWarehouseSellingReportsTest` (+1), app `ApiJsonWarehouseSellingTest` (+2).
 
 ## [2.181.4] - 2026-12-23
 

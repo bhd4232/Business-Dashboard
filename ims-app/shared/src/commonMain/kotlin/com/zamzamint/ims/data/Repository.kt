@@ -248,9 +248,9 @@ class Repository {
         if (session.sample) SampleData.warehouseSelling(companyId, period)
         else cached(session, "warehouseSelling:$companyId:$period") { call { it.warehouseSelling(companyId, period) } }
 
-    suspend fun warehouseSellingProducts(session: Session, companyId: Long, period: String, q: String): SellingProductList =
-        if (session.sample) SampleData.warehouseSellingProducts(companyId, period, q)
-        else call { it.warehouseSellingProducts(companyId, period, q.trim().ifBlank { null }) }
+    suspend fun warehouseSellingProducts(session: Session, companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList =
+        if (session.sample) SampleData.warehouseSellingProducts(companyId, period, q, sort)
+        else call { it.warehouseSellingProducts(companyId, period, q.trim().ifBlank { null }, sort) }
 
     suspend fun warehouseSellingProduct(session: Session, companyId: Long, productId: Long, period: String): SellingProductDetail =
         if (session.sample) SampleData.warehouseSellingProduct(companyId, productId, period)
@@ -2622,6 +2622,10 @@ object SampleData {
                 SellingReseller(11, "Dhaka Solar House", 3 * scale, 0, 0, money(22800.0 * scale), money(2300.0 * scale), money(1500.0 * scale)),
                 SellingReseller(12, "Chattogram Electric", 1 * scale, 1, 0, money(8400.0 * scale), money(900.0 * scale), "0.00"),
             ),
+            attention = SellingAttention(
+                loss = listOf(SellingAttentionRow(6, "Extension Board 4-way", "EB-4", null, 2 * scale, money(900.0 * scale), money(-180.0 * scale), 30, 5)),
+                lowStock = listOf(SellingAttentionRow(4, "Inverter 1000VA", "IV-1000", null, 3 * scale, money(54000.0 * scale), money(9000.0 * scale), 3, 5)),
+            ),
         ).let { c -> c.copy(totals = c.totals.copy(profit = money(total * 0.21), marginPercent = 21.0, collected = money(total * 0.55))) }
     }
 
@@ -2637,12 +2641,19 @@ object SampleData {
         )
     }
 
-    fun warehouseSellingProducts(companyId: Long, period: String, q: String): SellingProductList {
+    fun warehouseSellingProducts(companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList {
         val center = warehouseSelling(companyId, period)
         val sold = center.products.filter { q.isBlank() || it.name.contains(q, true) || (it.sku?.contains(q, true) == true) }
+            .sortedByDescending {
+                when (sort) {
+                    "revenue" -> it.revenue.toDouble()
+                    "profit" -> it.profit.toDouble()
+                    else -> it.quantity.toDouble()
+                }
+            }
         val unsold = listOf(SellingProduct(7, "Electric Kettle 1.8L", "EK-18", null, sold = false))
             .filter { q.isNotBlank() && (it.name.contains(q, true) || (it.sku?.contains(q, true) == true)) }
-        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sold + unsold)
+        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sort, sold + unsold)
     }
 
     fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail {
@@ -2657,7 +2668,8 @@ object SampleData {
         })
         return SellingProductDetail(
             center.companyId, center.currency, center.period, center.from, center.to,
-            product = SellingProductInfo(p.productId ?: 0, p.name, p.sku, null, stock = 42, lastSold = center.to),
+            product = SellingProductInfo(p.productId ?: 0, p.name, p.sku, null, stock = if (p.productId == 4L) 3 else 42, reorderLevel = 5, lowStock = p.productId == 4L, lastSold = center.to),
+            previous = SellingProductPrevious(center.previous.from, center.previous.to, (qty * 0.8).toInt(), money(revenue * 0.8), if ((qty * 0.8).toInt() > 0) 25.0 else null),
             totals = SellingProductTotals(p.quantity, p.orders, p.revenue, money(revenue - p.profit.toDouble()), p.profit, money(revenue / qty), money(revenue / qty * 0.9), money(revenue / qty * 1.1)),
             sources = listOf(
                 SellingProductSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", (qty * 0.6).toInt().coerceAtLeast(1), money(revenue * 0.6), 60.0),

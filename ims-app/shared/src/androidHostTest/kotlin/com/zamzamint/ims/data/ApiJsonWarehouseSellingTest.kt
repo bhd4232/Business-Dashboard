@@ -164,4 +164,37 @@ class ApiJsonWarehouseSellingTest {
         assertEquals("Solar Panel 200W", detail.product.name)
         assertEquals(100.0, detail.sources.sumOf { it.sharePercent }, 0.001)
     }
+
+    @Test
+    fun decodesWhatWantsALookTheSortAndOneProductAgainstTheDaysBefore() {
+        val center = json.decodeFromString<SellingCenter>(
+            """
+            {"ok": true, "company_id": 1, "attention": {
+              "loss": [{"product_id": 4, "name": "Lamp", "sku": null, "image_url": null, "quantity": 3, "revenue": "1200.00", "profit": "-300.00", "stock": 97, "reorder_level": 100}],
+              "low_stock": [{"product_id": 4, "name": "Lamp", "sku": null, "image_url": null, "quantity": 3, "revenue": "1200.00", "profit": "-300.00", "stock": 97, "reorder_level": 100}]}}
+            """.trimIndent(),
+        )
+        assertEquals("-300.00", center.attention.loss.first().profit)
+        assertEquals(100, center.attention.lowStock.first().reorderLevel)
+        assertTrue(json.decodeFromString<SellingCenter>("""{"ok": true, "company_id": 1}""").attention.loss.isEmpty())
+
+        assertEquals("profit", json.decodeFromString<SellingProductList>("""{"ok": true, "sort": "profit", "items": []}""").sort)
+
+        val detail = json.decodeFromString<SellingProductDetail>(
+            """
+            {"ok": true, "company_id": 1, "product": {"product_id": 4, "name": "Lamp", "stock": 97, "reorder_level": 100, "low_stock": true, "last_sold": null},
+             "previous": {"from": "2026-12-23", "to": "2026-12-23", "quantity": 1, "revenue": "1500.00", "change_percent": 100}}
+            """.trimIndent(),
+        )
+        assertTrue(detail.product.lowStock)
+        assertEquals(100.0, detail.previous.changePercent ?: 0.0, 0.001)
+        assertEquals(1, detail.previous.quantity)
+    }
+
+    @Test
+    fun sampleProductsSortByProfit() {
+        val byProfit = SampleData.warehouseSellingProducts(1, "today", "", "profit").items
+        assertEquals(byProfit.sortedByDescending { it.profit.toDouble() }, byProfit)
+        assertTrue(SampleData.warehouseSelling(1, "today").attention.loss.isNotEmpty())
+    }
 }

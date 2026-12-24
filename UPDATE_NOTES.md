@@ -1,5 +1,28 @@
 # Update Notes
 
+## 2026-12-24 (evening) — ZamZam One app: Selling "Needs a look", sorting, product comparison
+
+Owner request: "think yourself how it can be upgraded further, and do those". The question asked: where should a busy CEO look first? Where money is being lost, and where selling may stop. Plan: `docs/mobile-app/SELLING-PLAN.md` §8 (logged in CONTEXT).
+
+What changed:
+- **Needs a look** (only when there is something): products sold at a loss in these days, and products that sold while their stock is at or below their low-stock level. Tap → that product.
+- **Products list** sorts by most pieces / most money / most profit.
+- **One product** shows ↑ / ↓ % in pieces against the days just before, and "Stock low" by the product's own `reorder_level` (was: red only at 0).
+
+Rules: no new rule. A loss uses the Profit report's item rule (sales − pieces × cost). Low stock uses the Low Stock report's rule (`stock <= reorder_level`, `LowStockAlertService`). The days before use the same rule as the Selling Center. A new limit like "no sale in 30 days" was left out because the ERP has no such rule.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php` (`attention()`, `productPrevious()`, `products(..., $sort)`, product `reorder_level` / `low_stock`), `OfficeWarehouseController.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`; app `WarehouseSellingScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`; docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, CHANGELOG, codebase-map `catalog-inventory.md`.
+
+Needs Bangla review: the 11 new app strings (`sell_attention*`, `sell_loss_*`, `sell_low_*`, `sell_sort_*`, `sell_product_low`, `sell_product_vs_before_info`).
+
+Verification:
+- `php artisan test --filter="MobileApp|TranslationParity|LocalTimeGuard"`: 253 passed. It includes the new test: a loss of −300.00, low stock at `reorder_level`, the three sorts, and a product's change against the day before (+100%).
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (82 tests) passed.
+- Not run again: the full suite (the last full run, a few hours earlier on this branch, had only the 6 failures that main also has; this change only touches the Selling files).
+- Not verified: a look on a phone with real data (the server part is not deployed until `main`).
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
 ## 2026-12-24 (later) — ZamZam One app: Selling, second part (profit, products, reports)
 
 Owner request: "add all of them, but nothing unnecessary". The CEO wants to see, in a few taps, which product sold where, how much, when, at what price and whether it made a profit, plus the reports. Plan: `docs/mobile-app/SELLING-PLAN.md` §7 (logged in `docs/mobile-app/CONTEXT.md`).

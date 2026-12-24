@@ -322,6 +322,7 @@ class OfficeWarehouseController extends Controller
             $lost = $this->selling->lost($from, $to);
             $dues = $this->selling->dues(0);
             $canResellers = self::canResellers($user);
+            $attention = $this->selling->attention($from, $to);
 
             return [
                 'totals' => [
@@ -340,6 +341,11 @@ class OfficeWarehouseController extends Controller
                 ], $this->selling->sources($from, $to)),
                 'trend' => $this->sellingTrend($this->selling->trend($from, $to)),
                 'products' => array_map(fn (array $p): array => $this->sellingProductRow($p, $company), $this->selling->products($from, $to)),
+                // Sold at a loss, and selling while stock is low: shortcuts for the boss.
+                'attention' => [
+                    'loss' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['loss']),
+                    'low_stock' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['low_stock']),
+                ],
                 'customers' => array_map(fn (array $c): array => [
                     ...$c,
                     'sales' => $this->decimal($c['sales']),
@@ -387,15 +393,17 @@ class OfficeWarehouseController extends Controller
         }
         [, $company, $period, $from, $to] = $scope;
         $search = trim((string) $request->query('q', ''));
+        $sort = in_array($request->query('sort'), ['quantity', 'revenue', 'profit'], true) ? (string) $request->query('sort') : 'quantity';
 
         $items = $this->context->within($company, fn (): array => array_map(
             fn (array $p): array => $this->sellingProductRow($p, $company),
-            $this->selling->products($from, $to, $search !== '' ? 50 : 200, $search),
+            $this->selling->products($from, $to, $search !== '' ? 50 : 200, $search, $sort),
         ));
 
         return response()->json([
             'ok' => true,
             ...$this->sellingHead($company, $period, $from, $to),
+            'sort' => $sort,
             'items' => $items,
         ]);
     }
@@ -409,12 +417,13 @@ class OfficeWarehouseController extends Controller
         }
         [, $company, $period, $from, $to, $canOrders] = $scope;
 
-        $payload = $this->context->within($company, function () use ($product, $company, $from, $to): ?array {
+        $payload = $this->context->within($company, function () use ($product, $company, $period, $from, $to): ?array {
             $model = Product::query()->withTrashed()->find($product);
             if (! $model instanceof Product) {
                 return null;
             }
             $figures = $this->selling->product($model, $from, $to);
+            $previous = $this->selling->productPrevious($model, $period, $from, $to, $figures['quantity']);
             $money = fn (?float $v): ?string => $v === null ? null : $this->decimal($v);
 
             return [
@@ -424,8 +433,11 @@ class OfficeWarehouseController extends Controller
                     'sku' => $model->sku,
                     'image_url' => $this->productPicture($model->image, $company),
                     'stock' => $figures['stock'],
+                    'reorder_level' => $figures['reorder_level'],
+                    'low_stock' => $figures['low_stock'],
                     'last_sold' => $figures['last_sold'],
                 ],
+                'previous' => [...$previous, 'revenue' => $money($previous['revenue'])],
                 'totals' => [
                     'quantity' => $figures['quantity'],
                     'orders' => $figures['orders'],
@@ -615,6 +627,25 @@ class OfficeWarehouseController extends Controller
             'revenue' => $this->decimal($p['revenue']),
             'profit' => $this->decimal($p['profit'] ?? 0),
             'sold' => $p['sold'] ?? true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $p
+     * @return array<string, mixed>
+     */
+    protected function attentionRow(array $p, Company $company): array
+    {
+        return [
+            'product_id' => $p['product_id'],
+            'name' => $p['name'],
+            'sku' => $p['sku'] ?? null,
+            'image_url' => $this->productPicture($p['image'], $company),
+            'quantity' => $p['quantity'],
+            'revenue' => $this->decimal($p['revenue']),
+            'profit' => $this->decimal($p['profit']),
+            'stock' => $p['stock'],
+            'reorder_level' => $p['reorder_level'],
         ];
     }
 

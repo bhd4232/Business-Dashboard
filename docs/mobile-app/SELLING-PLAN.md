@@ -104,3 +104,25 @@ Warehouse Center
 | GET | `office/warehouse/selling/dues?company_id=` | বাকি থাকা ক্রেতা, বেশি বাকি আগে |
 | GET | `office/warehouse/selling/report/{sales\|profit\|customer-dues}?company_id=&period=&format=pdf\|xlsx` | ERP-র নিজের রিপোর্ট ফাইল |
 | GET | `office/orders` | `counts` এ `cancelled`, `returned` (refunded সহ) |
+
+## ৮. তৃতীয় ধাপ: নিজে থেকে আরও উন্নতি (মালিকের নির্দেশ 2026-12-24: "আরও কিভাবে upgrade করা যায়, নিজে ভাবো এবং করো")
+
+ভাবনা: সময় কম এমন CEO-র চোখ আগে কোথায় যাওয়া দরকার? যেখানে টাকা হারাচ্ছে, আর যেখানে বিক্রি আটকে যেতে পারে। নিয়ম আগের মতোই: সব ERP-র নিজের নিয়ম থেকে।
+
+1. **"নজর দিন" অংশ** (Selling Center-এ টাকার হিসাবের নিচে, কিছু থাকলে তবেই দেখায়):
+   - **লোকসানে বিক্রি:** এই সময়ে যে পণ্য কেনা দামের চেয়ে কমে বিক্রি হয়েছে (পণ্যের লাভ < ০; Profit report-এর item হিসাব)। সবচেয়ে বেশি লোকসান আগে, ৫টা পর্যন্ত।
+   - **বিক্রি হচ্ছে, স্টক কম:** এই সময়ে বিক্রি হয়েছে আর স্টক তার `reorder_level`-এ বা নিচে (ERP-র Low Stock report-এর নিয়ম, `LowStockAlertService`)। বেশি বিক্রি আগে, ৫টা পর্যন্ত।
+   - ছুঁলে পণ্যের পেজ খোলে।
+2. **পণ্যের তালিকা সাজানো:** বেশি পিস / বেশি টাকা / বেশি লাভ। কোন পণ্য সবচেয়ে বেশি লাভ দিচ্ছে তা এক চাপে দেখা যায়।
+3. **পণ্যের পেজে আগের সময়ের সাথে তুলনা:** আগের সমান দিনগুলোর চেয়ে কত % বেশি বা কম পিস বিক্রি হলো (Selling Center-এর মতো একই আগের সময়)।
+4. **স্টকের সতর্কতা ERP-র নিয়মে:** পণ্যের পেজে স্টক `reorder_level`-এ বা নিচে নামলে লাল "স্টক কম" দেখায়, শুধু ০ হলে না।
+
+যা করা হয়নি: নতুন কোনো সীমা বা লক্ষ্য (যেমন "৩০ দিন বিক্রি নেই"), কারণ ERP-তে এমন নিয়ম নেই।
+
+**API:**
+
+| Method | Path | কী দেয় |
+|---|---|---|
+| GET | `office/warehouse/selling` | `attention` {`loss`[], `low_stock`[]}: product_id, name, sku, image_url, quantity, revenue, profit, stock, reorder_level |
+| GET | `office/warehouse/selling/products?sort=quantity\|revenue\|profit` | সাজানো তালিকা; উত্তরে `sort` |
+| GET | `office/warehouse/selling/products/{product}` | `product.reorder_level`, `product.low_stock`, `previous` {from, to, quantity, revenue, change_percent} |

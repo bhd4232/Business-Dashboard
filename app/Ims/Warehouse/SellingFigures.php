@@ -266,16 +266,23 @@ class SellingFigures
      *
      * @return list<array{product_id: ?int, name: string, sku: ?string, image: ?string, quantity: int, orders: int, revenue: float, cost: float, profit: float, sold: bool}>
      */
-    public function products(CarbonInterface $from, CarbonInterface $to, int $limit = self::PRODUCT_LIMIT, ?string $search = null): array
+    public function products(CarbonInterface $from, CarbonInterface $to, int $limit = self::PRODUCT_LIMIT, ?string $search = null, string $sort = 'quantity'): array
     {
         $search = trim((string) $search);
+        // Most pieces first (default), or most money, or most profit (owner 2026-12-24, plan §8).
+        $order = match ($sort) {
+            'revenue' => 'revenue',
+            'profit' => 'profit',
+            default => 'qty_sold',
+        };
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $search).'%';
 
         $sold = $this->itemsQuery($from, $to)
             ->toBase()
-            ->selectRaw('order_items.product_id as product_id, coalesce(sum(order_items.quantity), 0) as qty_sold, count(distinct order_items.order_id) as orders, coalesce(sum(order_items.subtotal), 0) as revenue, coalesce(sum('.self::ITEM_COST.'), 0) as cost')
+            ->selectRaw('order_items.product_id as product_id, coalesce(sum(order_items.quantity), 0) as qty_sold, count(distinct order_items.order_id) as orders, coalesce(sum(order_items.subtotal), 0) as revenue, coalesce(sum('.self::ITEM_COST.'), 0) as cost, coalesce(sum(order_items.subtotal), 0) - coalesce(sum('.self::ITEM_COST.'), 0) as profit')
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('products.name', 'like', $like)->orWhere('products.sku', 'like', $like)))
             ->groupBy('order_items.product_id')
+            ->orderByDesc($order)
             ->orderByDesc('qty_sold')
             ->orderByDesc('revenue')
             ->limit(max(1, $limit))
@@ -412,6 +419,9 @@ class SellingFigures
             'highest_price' => $sum->high !== null ? round((float) $sum->high, 2) : null,
             'last_sold' => $lastSold ? substr((string) $lastSold, 0, 10) : null,
             'stock' => (int) ($product->stock ?? 0),
+            'reorder_level' => (int) ($product->reorder_level ?? 0),
+            // At or below its low-stock level: the ERP's Low Stock report rule (LowStockAlertService).
+            'low_stock' => (int) ($product->stock ?? 0) <= (int) ($product->reorder_level ?? 0),
             'sources' => $sources,
             'trend' => $this->fill($from, $to, $daily),
             'recent' => $recent,
@@ -449,6 +459,86 @@ class SellingFigures
     }
 
     /** Money customers paid in the range (ReportService's rule). */
+    /**
+     * One product's pieces and money in other days, against these days (owner 2026-12-24, plan §8).
+     *
+     * @return array{from: string, to: string, quantity: int, revenue: float, change_percent: float|null}
+     */
+    public function productPrevious(Product $product, string $period, CarbonInterface $from, CarbonInterface $to, int $quantity): array
+    {
+        [$pFrom, $pTo] = self::previousRange($period, $from, $to);
+        $row = $this->itemsQuery($pFrom, $pTo)
+            ->where('order_items.product_id', $product->getKey())
+            ->toBase()
+            ->selectRaw('coalesce(sum(order_items.quantity), 0) as qty, coalesce(sum(order_items.subtotal), 0) as revenue')
+            ->first();
+        $before = (int) ($row->qty ?? 0);
+
+        return [
+            'from' => $pFrom->toDateString(),
+            'to' => $pTo->toDateString(),
+            'quantity' => $before,
+            'revenue' => round((float) ($row->revenue ?? 0), 2),
+            'change_percent' => $before > 0 ? round(($quantity - $before) / $before * 100, 1) : null,
+        ];
+    }
+
+    /**
+     * What wants the boss's eye in these days (owner 2026-12-24, plan §8), from the ERP's own rules:
+     * products sold for less than they cost (the Profit report's item rule), and products that sold
+     * while their stock is at or below its low-stock level (the Low Stock report's rule).
+     *
+     * @return array{loss: list<array<string, mixed>>, low_stock: list<array<string, mixed>>}
+     */
+    public function attention(CarbonInterface $from, CarbonInterface $to, int $limit = 5): array
+    {
+        $loss = $this->itemsQuery($from, $to)
+            ->toBase()
+            ->selectRaw('order_items.product_id as product_id, coalesce(sum(order_items.quantity), 0) as qty_sold, coalesce(sum(order_items.subtotal), 0) as revenue, coalesce(sum('.self::ITEM_COST.'), 0) as cost')
+            ->whereNotNull('order_items.product_id')
+            ->groupBy('order_items.product_id')
+            ->havingRaw('coalesce(sum(order_items.subtotal), 0) - coalesce(sum('.self::ITEM_COST.'), 0) < -0.005')
+            ->orderByRaw('coalesce(sum(order_items.subtotal), 0) - coalesce(sum('.self::ITEM_COST.'), 0)')
+            ->limit($limit)
+            ->get();
+
+        $low = $this->itemsQuery($from, $to)
+            ->toBase()
+            ->selectRaw('order_items.product_id as product_id, coalesce(sum(order_items.quantity), 0) as qty_sold, coalesce(sum(order_items.subtotal), 0) as revenue, coalesce(sum('.self::ITEM_COST.'), 0) as cost')
+            ->whereNotNull('products.id')
+            ->whereColumn('products.stock', '<=', 'products.reorder_level')
+            ->groupBy('order_items.product_id')
+            ->orderByDesc('qty_sold')
+            ->limit($limit)
+            ->get();
+
+        $ids = $loss->pluck('product_id')->merge($low->pluck('product_id'))->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $products = $ids === [] ? collect() : Product::query()->withTrashed()->whereKey($ids)->get(['id', 'name', 'sku', 'image', 'stock', 'reorder_level'])->keyBy('id');
+
+        $row = function (object $r) use ($products): array {
+            $product = $products->get((int) $r->product_id);
+            $revenue = round((float) $r->revenue, 2);
+            $cost = round((float) $r->cost, 2);
+
+            return [
+                'product_id' => (int) $r->product_id,
+                'name' => (string) ($product?->name ?? __('Product')),
+                'sku' => $product?->sku,
+                'image' => filled($product?->image) ? (string) $product->image : null,
+                'quantity' => (int) $r->qty_sold,
+                'revenue' => $revenue,
+                'profit' => round($revenue - $cost, 2),
+                'stock' => (int) ($product?->stock ?? 0),
+                'reorder_level' => (int) ($product?->reorder_level ?? 0),
+            ];
+        };
+
+        return [
+            'loss' => $loss->map($row)->values()->all(),
+            'low_stock' => $low->map($row)->values()->all(),
+        ];
+    }
+
     public function collected(CarbonInterface $from, CarbonInterface $to): float
     {
         return $this->reports->collectedBetween($from, $to);

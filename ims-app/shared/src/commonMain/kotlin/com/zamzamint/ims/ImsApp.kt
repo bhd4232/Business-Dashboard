@@ -2245,7 +2245,7 @@ fun ImsApp() {
                 val cId = e.whCompanyId() ?: return@composable
                 WarehouseSellingProductsScreen(
                     s, cId, e.argString("period") ?: "today",
-                    load = { company, period, q -> repo.warehouseSellingProducts(s, company, period, q) },
+                    load = { company, period, q, sort -> repo.warehouseSellingProducts(s, company, period, q, sort) },
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenProduct = { company, id, period -> nav.navigate(Routes.warehouseSellingProduct(company, id, period)) },

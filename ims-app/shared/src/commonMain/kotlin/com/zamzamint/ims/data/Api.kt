@@ -2502,8 +2502,8 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun warehouseSelling(companyId: Long, period: String = "today"): SellingCenter =
         http.call<SellingCenter>("GET", "api/v1/app/office/warehouse/selling", query = listOf<Pair<String, Any?>>("company_id" to companyId) + periodQuery(period))
 
-    suspend fun warehouseSellingProducts(companyId: Long, period: String, q: String?): SellingProductList =
-        http.call<SellingProductList>("GET", "api/v1/app/office/warehouse/selling/products", query = listOf<Pair<String, Any?>>("company_id" to companyId, "q" to q) + periodQuery(period))
+    suspend fun warehouseSellingProducts(companyId: Long, period: String, q: String?, sort: String = "quantity"): SellingProductList =
+        http.call<SellingProductList>("GET", "api/v1/app/office/warehouse/selling/products", query = listOf<Pair<String, Any?>>("company_id" to companyId, "q" to q, "sort" to sort) + periodQuery(period))
 
     suspend fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail =
         http.call<SellingProductDetail>("GET", "api/v1/app/office/warehouse/selling/products/${http.path(productId)}", query = listOf<Pair<String, Any?>>("company_id" to companyId) + periodQuery(period))
@@ -4224,6 +4224,27 @@ data class SellingCenter(
     val customers: List<SellingCustomer> = emptyList(),
     /** Each reseller's selling; null for someone who may not see the reseller report. */
     val resellers: List<SellingReseller>? = null,
+    /** Sold at a loss, and selling while stock is low (plan §8). */
+    val attention: SellingAttention = SellingAttention(),
+)
+
+@Serializable
+data class SellingAttention(
+    val loss: List<SellingAttentionRow> = emptyList(),
+    @SerialName("low_stock") val lowStock: List<SellingAttentionRow> = emptyList(),
+)
+
+@Serializable
+data class SellingAttentionRow(
+    @SerialName("product_id") val productId: Long,
+    val name: String = "",
+    val sku: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val quantity: Int = 0,
+    val revenue: String = "0.00",
+    val profit: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
 )
 
 /** The same number of days just before, and how much this range is up or down on them. */
@@ -4273,6 +4294,8 @@ data class SellingProductList(
     val period: String = "today",
     val from: String = "",
     val to: String = "",
+    /** "quantity", "revenue" or "profit". */
+    val sort: String = "quantity",
     val items: List<SellingProduct> = emptyList(),
 )
 
@@ -4286,6 +4309,7 @@ data class SellingProductDetail(
     val to: String = "",
     val product: SellingProductInfo,
     val totals: SellingProductTotals = SellingProductTotals(),
+    val previous: SellingProductPrevious = SellingProductPrevious(),
     val sources: List<SellingProductSource> = emptyList(),
     val trend: SellingTrend = SellingTrend(),
     val recent: List<SellingRecentOrder> = emptyList(),
@@ -4299,8 +4323,22 @@ data class SellingProductInfo(
     val sku: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
     val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    /** At or below its low-stock level (the ERP's Low Stock report rule). */
+    @SerialName("low_stock") val lowStock: Boolean = false,
     /** When it last sold at all (any day), Y-m-d. */
     @SerialName("last_sold") val lastSold: String? = null,
+)
+
+/** One product in the same number of days just before. */
+@Serializable
+data class SellingProductPrevious(
+    val from: String = "",
+    val to: String = "",
+    val quantity: Int = 0,
+    val revenue: String = "0.00",
+    /** null when it did not sell before. */
+    @SerialName("change_percent") val changePercent: Double? = null,
 )
 
 @Serializable

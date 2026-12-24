@@ -2430,4 +2430,16 @@
     <string name="sell_recent_line">%1$s · %2$d × %3$s</string>
     <string name="order_status_cancelled">Cancelled (%1$d)</string>
     <string name="order_status_returned">Returned (%1$d)</string>
+    <!-- Warehouse → Selling, needs a look / sort / product against the days before (owner 2026-12-24, SELLING-PLAN.md §8) -->
+    <string name="sell_attention">Needs a look</string>
+    <string name="sell_attention_info">Sold at a loss: products that sold for less than they cost to buy in these days (as on the ERP\'s Profit report). Selling, stock low: products that sold in these days while their stock is at or below their low-stock level (as on the ERP\'s Low Stock report). Tap one to see its selling.</string>
+    <string name="sell_loss_title">Sold at a loss</string>
+    <string name="sell_loss_line">%1$d pieces · loss %2$s</string>
+    <string name="sell_low_title">Selling, stock low</string>
+    <string name="sell_low_line">%1$d sold · %2$d left (low at %3$d)</string>
+    <string name="sell_sort_quantity">Most pieces</string>
+    <string name="sell_sort_revenue">Most money</string>
+    <string name="sell_sort_profit">Most profit</string>
+    <string name="sell_product_low">Stock low: %1$d</string>
+    <string name="sell_product_vs_before_info">Compared with the same number of days just before. Before: %1$s pieces, %2$s.</string>
 </resources>
