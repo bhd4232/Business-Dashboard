@@ -8,7 +8,7 @@ Reason: with all companies shown, the "Inventory Value" account added a stock po
 - `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
 - `PROJECT_GUIDE.md`: the Inventory Value formula.
 - Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
-- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed.
+- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed. After merging `origin/main` (reports redesign and v2.183.0): full `php artisan test` 6305 passed, 2 skipped, 0 failed; `npm run build` passes.
 - This closes the known limit listed under the Reports module redesign below.
 - Commit status: on `main` (2026-12-24, with the owner's approval).
 
