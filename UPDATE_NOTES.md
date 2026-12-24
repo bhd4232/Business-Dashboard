@@ -9,7 +9,7 @@ Found by the full test run before asking to push the lot work: `main` (`0b63d83a
 - Test fixtures fixed in `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest` and `Storefront/MarketHubCheckoutTest` (no app behaviour changed for these three).
 - Verification: reseller, coupon, Market Hub, ⓘ, identifier-length and translation tests 235 passed; migrations run on a throwaway MariaDB both on an empty database and from the half-applied state. Full `php artisan test` (plain, no `--env`): 6268 tests, 2 skipped, 0 failed; `npm run build` OK; MySQL 8.4 check green on `e17a05bf`.
 - **To check after the deploy:** the post-deploy `deploy:migrate` finishes, and `php artisan migrate:status | grep -i pending` prints nothing.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-24 — Lot count and lot stickers
 
@@ -18,14 +18,14 @@ Owner: when booking, staff type how many lots (default 1); for 3 lots, carton 1 
 - Route `orders.lot-stickers` (`resources/views/orders/lot-stickers.blade.php`, A4, 190 mm wide cut-outs); "Lot: 1/N" on the invoice slip.
 - Bulk booking books 1 lot each; change it on the order afterwards.
 - Tests: `CourierLotStickerTest` (3); looked at the rendered sticker page.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-23 — MySQL migrations check green again
 
 Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step "Finish a half-applied deploy": it reached the 2026-12-12 state by `migrate:rollback`, which fails with SQLSTATE 1118 since later migrations added `storefront_settings` columns. It now migrates an empty database up to before 200350, adds the two half-applied columns, then migrates the rest.
 - Verified on MariaDB 10.11 locally: old step reproduces the same error, new step passes, and with 200400's `hasColumn` guard removed the new step fails (it still catches the original bug).
 - Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
 
