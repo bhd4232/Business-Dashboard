@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.183.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **The Reports module is redesigned (owner request 2026-12-24).** Every report now opens with its main figure in large type, then cards, charts, grouped tables and the full list, so profit, cost and expenses no longer hide in small text.
@@ -31,7 +35,6 @@
 ### Technical Notes
 
 - Report figures are in `app/Reports/Figures/` (`SalesFigures`, `ProfitStatement`, `ProductFigures`, `PurchaseFigures`, `StockFigures`, `PeriodBuckets`, `SalesCharts`); a `ReportDefinition` may add `metrics()`, `charts()`, `breakdowns()` and `views()`, and the page and every file draw them. Divisions come from `App\Support\DivisionResolver` (district names in the address). Charts are `App\Livewire\Reports\ReportChartWidget`. The PDF lists at most 500 rows (Excel has all); the PDF request raises PHP's memory limit to 512M. No migration.
-
 ## [2.182.0] - 2026-12-24
 
 **Release type:** Minor Feature Update
