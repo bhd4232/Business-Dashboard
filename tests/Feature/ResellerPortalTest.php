@@ -202,6 +202,7 @@ class ResellerPortalTest extends TestCase
                 'note' => 'Sells in Mirpur',
                 'password' => 'a-strong-password',
                 'passwordConfirmation' => 'a-strong-password',
+                'terms' => true,
             ])
             ->call('register')
             ->assertHasNoFormErrors();

@@ -80,10 +80,10 @@ class ResellerTeamReferralTest extends TestCase
     {
         $page = $this->form('lima-shop')
             ->assertFormSet(['referral_code' => 'lima-shop'])
-            ->assertSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']))
-            ->assertFormFieldDoesNotExist('joins_team');
-        // The notice says the price may be higher, never by how much.
-        $this->assertStringContainsString('may be higher than the company', $page->html());
+            ->assertFormFieldDoesNotExist('joins_team')
+            ->assertDontSee('Leader Lima Shop');
+        // What a team means for the price is a term, never a percentage.
+        $this->assertStringContainsString('may be higher than the company', $this->terms($page));
         $this->assertStringNotContainsString('10%', $page->html());
         $this->assertStringNotContainsString('type="radio"', $page->html());
 
@@ -102,8 +102,7 @@ class ResellerTeamReferralTest extends TestCase
     public function test_emptying_the_code_after_a_link_does_not_leave_the_team(): void
     {
         $page = $this->form('lima-shop')->fillForm(['referral_code' => ''])
-            ->assertFormSet(['referral_code' => 'lima-shop'])
-            ->assertSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']));
+            ->assertFormSet(['referral_code' => 'lima-shop']);
         $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $member = Customer::query()->where('phone', '01911112222')->sole();
@@ -111,9 +110,10 @@ class ResellerTeamReferralTest extends TestCase
         $this->assertSame('link', $member->referral_source);
     }
 
-    public function test_without_a_link_or_a_code_there_is_no_leader_and_no_team_notice(): void
+    public function test_without_a_link_or_a_code_there_is_no_leader_and_no_team_term(): void
     {
-        $page = $this->form()->assertDontSee('may be higher than the company');
+        $page = $this->form();
+        $this->assertStringNotContainsString('may be higher than the company', $this->terms($page));
         $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $applicant = Customer::query()->where('phone', '01911112222')->sole();
@@ -126,9 +126,7 @@ class ResellerTeamReferralTest extends TestCase
         $second = $this->makeReseller('Second Sumi', '01711000009', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'sumi-shop']);
 
         $page = $this->form('lima-shop')
-            ->fillForm(['referral_code' => 'https://reseller.team.example.test/portal/join/sumi-shop'])
-            ->assertSee(__('You are joining the team of :store', ['store' => 'Second Sumi Shop']))
-            ->assertDontSee(__('You are joining the team of :store', ['store' => 'Leader Lima Shop']));
+            ->fillForm(['referral_code' => 'https://reseller.team.example.test/portal/join/sumi-shop']);
         $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $member = Customer::query()->where('phone', '01911112222')->sole();
@@ -160,6 +158,30 @@ class ResellerTeamReferralTest extends TestCase
         $this->settings(['reseller_team_enabled' => false]);
 
         $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertDontSee('may be higher than the company');
+        $this->assertStringContainsString('data-terms-link', $this->form()->html());
+    }
+
+    public function test_the_terms_have_to_be_ticked_and_their_pop_up_shows_the_companys_own_rules(): void
+    {
+        // With no rules written, what the system itself enforces stands in.
+        $page = $this->form();
+        $this->assertStringContainsString('earn no profit', $this->terms($page));
+        $this->assertStringNotContainsString('return charge', $this->terms($page));
+
+        $this->settings(['reseller_return_charge' => 80]);
+        $this->assertStringContainsString('return charge', $this->terms($this->form()));
+
+        $this->settings(['reseller_guide_rules' => [['title' => 'No false promises', 'body' => 'Say only what is true.'], ['title' => '']]]);
+        $page = $this->form();
+        $terms = $this->terms($page);
+        $this->assertStringContainsString('No false promises', $terms);
+        $this->assertStringContainsString('Say only what is true.', $terms);
+        $this->assertStringNotContainsString('earn no profit', $terms);
+        $this->assertSame(1, substr_count($terms, '<li>'));
+
+        $this->submit($page, '01911112222', ['terms' => false])->assertHasFormErrors(['terms']);
+        $this->assertFalse(Customer::query()->where('phone', '01911112222')->exists());
+        $this->submit($page, '01911112222')->assertHasNoFormErrors();
     }
 
     public function test_only_a_new_applicant_can_be_put_in_a_team(): void
@@ -184,6 +206,15 @@ class ResellerTeamReferralTest extends TestCase
         $this->assertFalse($referrals->attach($top, $under, 'code'));
     }
 
+    /** The list inside the terms pop-up. */
+    protected function terms(Testable $page): string
+    {
+        preg_match('#<ol[^>]*data-reseller-terms[^>]*>(.*?)</ol>#s', $page->html(), $found);
+        $this->assertNotEmpty($found, 'the terms pop-up is on the page');
+
+        return $found[1];
+    }
+
     protected function openLink(string $code, string $agent = self::PHONE_BROWSER)
     {
         return $this->get('https://reseller.team.example.test/portal/join/'.$code, ['User-Agent' => $agent]);
@@ -202,7 +233,7 @@ class ResellerTeamReferralTest extends TestCase
     {
         return $page->fillForm($extra + [
             'name' => 'New Nila', 'business_name' => 'Nila Traders', 'phone' => $phone, 'email' => null, 'address' => 'Dhaka',
-            'password' => 'a-strong-password', 'passwordConfirmation' => 'a-strong-password',
+            'password' => 'a-strong-password', 'passwordConfirmation' => 'a-strong-password', 'terms' => true,
         ])->call('register');
     }
 }

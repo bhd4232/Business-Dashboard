@@ -59,9 +59,7 @@ class ResellerGuideController extends Controller
             'onBrandColor' => StorefrontSiteConfigService::isDarkColor($brandColor) ? '#FFFFFF' : '#111111',
             'currency' => $company->currency ?: 'BDT',
             'intro' => $setting?->reseller_guide_intro,
-            'rules' => collect($setting?->reseller_guide_rules ?? [])
-                ->filter(fn ($rule): bool => is_array($rule) && filled($rule['title'] ?? null))
-                ->values(),
+            'rules' => collect($setting?->resellerRules() ?? []),
             'showFigures' => $showFigures,
             'minWithdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
             'packagingCharge' => (float) ($setting?->reseller_packaging_cost_per_unit ?? 0),

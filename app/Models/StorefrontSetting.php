@@ -1643,4 +1643,18 @@ class StorefrontSetting extends Model
             + (0.7152 * $toLinearColor($channels[1]))
             + (0.0722 * $toLinearColor($channels[2]));
     }
+
+    /**
+     * The reseller rules the company wrote (Reseller Settings), those with a title: shown on the reseller guide and in
+     * the terms of the application form.
+     *
+     * @return list<array{title: string, body?: ?string}>
+     */
+    public function resellerRules(): array
+    {
+        return collect($this->reseller_guide_rules ?? [])
+            ->filter(fn ($rule): bool => is_array($rule) && filled($rule['title'] ?? null))
+            ->values()
+            ->all();
+    }
 }

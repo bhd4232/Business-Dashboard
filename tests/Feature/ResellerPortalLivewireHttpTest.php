@@ -54,7 +54,7 @@ class ResellerPortalLivewireHttpTest extends TestCase
     {
         $this->livewireCall('/portal/register', 'register', [
             'data.name' => 'Lina', 'data.phone' => '01711111111', 'data.business_name' => 'Lina Shop',
-            'data.password' => 'Passw0rd!xyz', 'data.passwordConfirmation' => 'Passw0rd!xyz',
+            'data.password' => 'Passw0rd!xyz', 'data.passwordConfirmation' => 'Passw0rd!xyz', 'data.terms' => true,
         ])->assertOk();
 
         $reseller = Customer::withoutGlobalScopes()->where('phone', '01711111111')->first();

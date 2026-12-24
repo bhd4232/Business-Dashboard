@@ -1285,7 +1285,6 @@
     "Show money figures on the guide": "গাইডে টাকার অঙ্ক দেখান",
     "Introduction": "ভূমিকা",
     "The text under the guide's heading. Leave blank for the standard introduction.": "গাইডের শিরোনামের নিচের লেখা। ফাঁকা রাখলে সাধারণ ভূমিকা দেখাবে।",
-    "Your own rules, shown in this order under \"Rules and regulations\". Applicants agree to them by applying.": "আপনার নিজের নিয়ম, \"নিয়ম ও শর্তাবলি\" অংশে এই ক্রমে দেখাবে। আবেদনকারীরা আবেদন করে এগুলো মানতে সম্মত হন।",
     "Add rule": "নিয়ম যোগ করুন",
     "Rule": "নিয়ম",
     "Details (optional)": "বিস্তারিত (ঐচ্ছিক)",
@@ -11298,6 +11297,10 @@
     "What a team member pays": "টিম মেম্বার যা দেয়",
     "Who brought this reseller in is written once, with their application, and cannot be changed.": "এই রিসেলারকে কে এনেছে তা আবেদনের সময় একবারই লেখা হয়, পরে বদলানো যায় না।",
     "Worth a look": "একটু দেখে নিন",
-    "You are joining the team of :store": "আপনি :store-এর টিমে যোগ দিচ্ছেন",
-    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "কোনো টিম লিডার আপনাকে কোড দিলে এখানে লিখুন। লিডারের লিংক দিয়ে এলে এটা নিজে থেকেই বসে যায়।"
+    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "কোনো টিম লিডার আপনাকে কোড দিলে এখানে লিখুন। লিডারের লিংক দিয়ে এলে এটা নিজে থেকেই বসে যায়।",
+    "I agree to the :terms": "আমি :terms মেনে নিচ্ছি",
+    "terms and conditions": "শর্তাবলি",
+    "Reseller terms and conditions": "রিসেলার শর্তাবলি",
+    "Agree to the terms and conditions to apply.": "আবেদন করতে শর্তাবলিতে টিক দিন।",
+    "Your reseller terms and conditions, in this order. They show on the reseller guide under \"Rules and regulations\" and in the pop-up of the application form, where an applicant ticks that they agree.": "আপনার রিসেলার শর্তাবলি, এই ক্রমে। রিসেলার গাইডে \"নিয়ম ও শর্তাবলি\" অংশে এবং আবেদন ফর্মের পপআপে দেখায়, যেখানে আবেদনকারী টিক দিয়ে সম্মতি দেন।"
 }

@@ -409,7 +409,7 @@ class ResellerSettings extends Page
                             ->columnSpanFull(),
                         Repeater::make('reseller_guide_rules')
                             ->label(__('Rules and regulations'))
-                            ->infoTip(__('Your own rules, shown in this order under "Rules and regulations". Applicants agree to them by applying.'))
+                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree.'))
                             ->addActionLabel(__('Add rule'))
                             ->reorderable()
                             ->collapsible()

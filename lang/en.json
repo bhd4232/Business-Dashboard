@@ -1285,7 +1285,6 @@
     "Show money figures on the guide": "Show money figures on the guide",
     "Introduction": "Introduction",
     "The text under the guide's heading. Leave blank for the standard introduction.": "The text under the guide's heading. Leave blank for the standard introduction.",
-    "Your own rules, shown in this order under \"Rules and regulations\". Applicants agree to them by applying.": "Your own rules, shown in this order under \"Rules and regulations\". Applicants agree to them by applying.",
     "Add rule": "Add rule",
     "Rule": "Rule",
     "Details (optional)": "Details (optional)",
@@ -11298,6 +11297,10 @@
     "What a team member pays": "What a team member pays",
     "Who brought this reseller in is written once, with their application, and cannot be changed.": "Who brought this reseller in is written once, with their application, and cannot be changed.",
     "Worth a look": "Worth a look",
-    "You are joining the team of :store": "You are joining the team of :store",
-    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "If a team leader gave you a code, write it here. A leader's link fills it in by itself."
+    "If a team leader gave you a code, write it here. A leader's link fills it in by itself.": "If a team leader gave you a code, write it here. A leader's link fills it in by itself.",
+    "I agree to the :terms": "I agree to the :terms",
+    "terms and conditions": "terms and conditions",
+    "Reseller terms and conditions": "Reseller terms and conditions",
+    "Agree to the terms and conditions to apply.": "Agree to the terms and conditions to apply.",
+    "Your reseller terms and conditions, in this order. They show on the reseller guide under \"Rules and regulations\" and in the pop-up of the application form, where an applicant ticks that they agree.": "Your reseller terms and conditions, in this order. They show on the reseller guide under \"Rules and regulations\" and in the pop-up of the application form, where an applicant ticks that they agree."
 }

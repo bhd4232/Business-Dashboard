@@ -16,18 +16,20 @@ use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -82,6 +84,7 @@ class Apply extends BaseRegister
                 $this->getPasswordFormComponent()->visible($detailsStep),
                 $this->getPasswordConfirmationFormComponent()->visible($detailsStep),
                 ...$this->teamFormComponents($detailsStep),
+                ...$this->termsFormComponents($detailsStep),
                 TextInput::make('code')
                     ->label(__('Verification code'))
                     // info-tip:keep (live status: confirms which phone the code went to)
@@ -96,15 +99,14 @@ class Apply extends BaseRegister
 
     /**
      * A team leader's referral (21_RESELLER_TEAM_REFERRAL_PLAN.md §4): whoever comes by a leader's link, or types a
-     * leader's code, joins that team. Nothing is asked (owner decision 2026-12-23); the form only says whose team it is
-     * and what that means for the price. Only shown while the company uses the program.
+     * leader's code, joins that team. Nothing is asked and no notice is shown (owner decisions 2026-12-23 and -24);
+     * what a team means for the price is one of the terms. Only shown while the company uses the program.
      *
      * @return list<Component>
      */
     protected function teamFormComponents(Closure $detailsStep): array
     {
         $programOn = fn (): bool => $detailsStep() && app(ResellerReferralService::class)->enabled($this->company()[0]);
-        $leader = fn (Get $get): ?Customer => $programOn() ? $this->referrer($get('referral_code')) : null;
 
         return [
             TextInput::make('referral_code')
@@ -121,11 +123,58 @@ class Apply extends BaseRegister
                     }
                 })
                 ->visible($programOn),
-            Callout::make(fn (Get $get): string => ($by = $leader($get)) ? __('You are joining the team of :store', ['store' => ResellerReferralService::storeName($by)]) : '')
-                ->description(__('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.'))
-                ->info()
-                ->visible(fn (Get $get): bool => $leader($get) !== null),
         ];
+    }
+
+    /**
+     * One tick for the company's reseller terms, with the terms in a pop-up behind the words (owner request 2026-12-24).
+     *
+     * @return list<Component>
+     */
+    protected function termsFormComponents(Closure $detailsStep): array
+    {
+        $link = '<button type="button" class="font-semibold text-primary-600 underline dark:text-primary-400" data-terms-link'
+            .' x-on:click.prevent.stop="$dispatch(\'open-modal\', { id: \'reseller-terms\' })">'.e(__('terms and conditions')).'</button>';
+
+        return [
+            Checkbox::make('terms')
+                ->label(new HtmlString(str_replace(':terms', $link, e(__('I agree to the :terms')))))
+                ->validationAttribute(__('terms and conditions'))
+                ->accepted()
+                ->validationMessages(['accepted' => __('Agree to the terms and conditions to apply.')])
+                ->visible($detailsStep),
+            View::make('filament.reseller.pages.partials.reseller-terms')
+                ->viewData(fn (Get $get): array => ['rules' => $this->terms($get('referral_code'))])
+                ->visible($detailsStep),
+        ];
+    }
+
+    /**
+     * The company's own rules; while it has written none, what the system itself enforces on every reseller. An
+     * applicant joining a team also reads what that means.
+     *
+     * @return list<array{title: string, body?: ?string}>
+     */
+    protected function terms(?string $code): array
+    {
+        [$company, $setting] = $this->company();
+        $rules = $setting->resellerRules();
+
+        if ($rules === []) {
+            $charged = (float) $setting->reseller_return_charge > 0;
+            $rules = array_map(fn (string $title): array => ['title' => $title], array_values(array_filter([
+                __('You earn the difference between your price and your cost on every delivered order.'),
+                __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.'),
+                $charged ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
+                $charged ? __('If your deposit does not hold enough, it goes below zero and your next credits make it up first.') : null,
+            ])));
+        }
+
+        if (app(ResellerReferralService::class)->enabled($company) && $this->referrer($code)) {
+            $rules[] = ['title' => __('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.')];
+        }
+
+        return $rules;
     }
 
     /** The code of the last leader's link opened, while that leader still leads (otherwise the form starts empty). */

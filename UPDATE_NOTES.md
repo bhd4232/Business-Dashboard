@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-24 — Application form: no notice box, one tick for the terms
+
+Reason: the owner does not want the message box under the reseller application form; only a tick for the terms and conditions, with the terms readable in a pop-up.
+
+- The box "You are joining the team of <store>" is gone. A link or a code still puts the applicant in that leader's team.
+- New tick "I agree to the terms and conditions", required. The words open a pop-up with the rules written in Reseller Settings (the list the reseller guide shows). While none are written, four lines that describe what the system enforces stand in (two of them only when a return charge is set). An applicant joining a team also reads that the team's price may be higher and the leader cannot be changed.
+- Not changed: the older short application form on a company storefront (`/reseller`) has no tick.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `resources/views/filament/reseller/pages/partials/reseller-terms.blade.php`, `app/Models/StorefrontSetting.php` (`resellerRules()`), `lang/en.json`, `lang/bn.json`.
+
+Verification: full suite in four parts: 6339 passed, 2 skipped, 2 failed; both were older tests that looked for the old setting text or sent the form without the tick, and both pass after the update. The form and the pop-up were opened in a real browser in Bangla (360 px) and English (900 px): the words open the pop-up without ticking the box, Close closes it, the box ticks. `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-23 — A leader's link or code joins the team without a question
 
 Reason: the owner does not want two choices ("join this team" / "apply on my own") on the reseller application form. Who opens a leader's link, or types a leader's code, belongs to that leader.
