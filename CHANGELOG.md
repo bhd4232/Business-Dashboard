@@ -1,5 +1,32 @@
 ## [Unreleased]
 
+### Security
+
+- **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
+- **Registering a customer account no longer keeps an e-mail that was on the record before,** and a piece of a phone number no longer finds somebody: numbers are compared on their last 10 digits, in any spelling.
+- **A reseller who is switched off ("Active" off) is really off:** their store, subdomain and own domain close, their portal files cannot be opened, and applying again or an order with their number does not switch them back on. What they earned stays theirs.
+- **Approving, rejecting and giving a level to resellers now needs the permission to change sales records,** as in the staff app. Staff who may only look no longer see these buttons.
+- **A reseller's staff login** needs a phone number no account has in any spelling, follows the store's password rule, and is signed out everywhere when its password changes. An owner can no longer set the password of a former staff member who has become a reseller.
+- **The open reseller application form and the withdrawal form take at most 10 tries a minute.**
+
+### Fixed
+
+- **A cancelled order that had been paid from the reseller's earnings and then lowered gave back more than it took.** Every part now comes back once.
+- **A reseller's profit was counted twice in the company's profit:** once with the order that earned it and again as an expense when the withdrawal was paid. The Sales, Profit and Business summary reports leave the withdrawal out of "Other expenses" and say so; the Expenses report shows it apart as "Paid to resellers". Accounts and the ledger are unchanged. **Net profit of earlier periods with paid withdrawals is therefore higher than it was shown before.**
+- **A team leader's share is a cost in the company's profit** (no effect while the team program is off).
+- **An order in Trash no longer leaves its profit in the reseller's withdrawable balance;** restoring the order brings it back.
+- **A running order paid from the reseller's balance cannot go to Trash before it is cancelled,** so the money is not lost. The reason is shown.
+- **A withdrawal of zero or a negative amount is refused** in the shared service too, and every change of a reseller's balance now waits for the one before it (two clicks or two tabs at once).
+- **A reseller can no longer lower a price below the discount staff gave on that order,** which made the store pay for the discount.
+- **The same CSV order file sent twice at once is imported once.**
+- **The reseller's Profit report and customer list count every delivered order** (also one the courier delivered that is not yet marked completed), and the report has a "Return cost" column that is taken off the net profit. "Waiting for delivery" on the dashboard no longer counts completed orders.
+- **Rejecting several resellers at once no longer shows them an old rejection reason.**
+- **A chat order link used the customer's old address** when a known customer typed a new one; the parcel now goes to the address typed on the form.
+
+### Technical Notes
+
+- Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
+
 ## [2.184.0] - 2026-12-24
 
 **Release type:** Minor Feature Update
@@ -44,28 +71,8 @@
 - **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
 - **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
 
-### Security
-
-- **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
-- **Registering a customer account no longer keeps an e-mail that was on the record before,** and a piece of a phone number no longer finds somebody: numbers are compared on their last 10 digits, in any spelling.
-- **A reseller who is switched off ("Active" off) is really off:** their store, subdomain and own domain close, their portal files cannot be opened, and applying again or an order with their number does not switch them back on. What they earned stays theirs.
-- **Approving, rejecting and giving a level to resellers now needs the permission to change sales records,** as in the staff app. Staff who may only look no longer see these buttons.
-- **A reseller's staff login** needs a phone number no account has in any spelling, follows the store's password rule, and is signed out everywhere when its password changes. An owner can no longer set the password of a former staff member who has become a reseller.
-- **The open reseller application form and the withdrawal form take at most 10 tries a minute.**
-
 ### Fixed
 
-- **A cancelled order that had been paid from the reseller's earnings and then lowered gave back more than it took.** Every part now comes back once.
-- **A reseller's profit was counted twice in the company's profit:** once with the order that earned it and again as an expense when the withdrawal was paid. The Sales, Profit and Business summary reports leave the withdrawal out of "Other expenses" and say so; the Expenses report shows it apart as "Paid to resellers". Accounts and the ledger are unchanged. **Net profit of earlier periods with paid withdrawals is therefore higher than it was shown before.**
-- **A team leader's share is a cost in the company's profit** (no effect while the team program is off).
-- **An order in Trash no longer leaves its profit in the reseller's withdrawable balance;** restoring the order brings it back.
-- **A running order paid from the reseller's balance cannot go to Trash before it is cancelled,** so the money is not lost. The reason is shown.
-- **A withdrawal of zero or a negative amount is refused** in the shared service too, and every change of a reseller's balance now waits for the one before it (two clicks or two tabs at once).
-- **A reseller can no longer lower a price below the discount staff gave on that order,** which made the store pay for the discount.
-- **The same CSV order file sent twice at once is imported once.**
-- **The reseller's Profit report and customer list count every delivered order** (also one the courier delivered that is not yet marked completed), and the report has a "Return cost" column that is taken off the net profit. "Waiting for delivery" on the dashboard no longer counts completed orders.
-- **Rejecting several resellers at once no longer shows them an old rejection reason.**
-- **A chat order link used the customer's old address** when a known customer typed a new one; the parcel now goes to the address typed on the form.
 - **The storefront settings table was close to MySQL's row limit again,** so the "MySQL migrations" check had failed on every branch and on `main` since 2026-12-19, and a few more text columns would have stopped a deploy. Six picture-path columns are now stored outside the row (values unchanged); about 18 KB are free instead of 9 KB.
 - **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
 - **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
@@ -78,7 +85,6 @@
 
 ### Technical Notes
 
-- Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
 - `ResellerCommissionTest` no longer fails by chance when a page's random form token holds the digits it looks for.
 - Migration `2026_12_24_100000_create_reseller_team_program` (tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`; `order_items.reseller_team_share`; leader and referral columns on `customers`; `reseller_team_*` on `storefront_settings`). `App\Support\ResellerBuyingRate` replaces the plain "cost per unit" number everywhere a reseller's cost is worked out; `ResellerTeamService` keeps the ledger. `customers.referred_by_customer_id` can be written once only. Tests: `ResellerTeamMoneyTest`, `ResellerBuyingRateTest`, trait `BuildsResellerTeam`.
 - New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
