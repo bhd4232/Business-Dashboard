@@ -94,7 +94,7 @@ class OfficeOrdersController extends Controller
         };
 
         $siteName = null;
-        $counts = ['all' => 0, 'waiting' => 0, 'confirmed' => 0, 'processing' => 0, 'shipping' => 0, 'completed' => 0];
+        $counts = ['all' => 0, 'waiting' => 0, 'confirmed' => 0, 'processing' => 0, 'shipping' => 0, 'completed' => 0, 'cancelled' => 0, 'returned' => 0];
         $items = [];
 
         foreach ($this->staffAccess->companiesFor($user) as $company) {
@@ -120,6 +120,8 @@ class OfficeOrdersController extends Controller
                     ->whereIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES)
                     ->count();
                 $counts['completed'] += $narrow(Order::query())->where('status', Order::STATUS_COMPLETED)->count();
+                $counts['cancelled'] += $narrow(Order::query())->where('status', Order::STATUS_CANCELLED)->count();
+                $counts['returned'] += $narrow(Order::query())->whereIn('status', [Order::STATUS_RETURNED, Order::STATUS_REFUNDED])->count();
 
                 $rows = $narrow(Order::query())
                     ->with(['customer:id,name,phone', 'courierBookings' => fn ($q) => $q->latest('id')->limit(1)])
@@ -127,6 +129,9 @@ class OfficeOrdersController extends Controller
                     ->when($status !== '' && $status !== 'all', function (Builder $query) use ($status): void {
                         if ($status === 'waiting') {
                             $query->where('status', Order::STATUS_DRAFT);
+                        } elseif ($status === Order::STATUS_RETURNED) {
+                            // Returned and refunded together, as Warehouse → Selling counts them.
+                            $query->whereIn('status', [Order::STATUS_RETURNED, Order::STATUS_REFUNDED]);
                         } elseif ($status === Order::STAGE_SHIPPING) {
                             $query->where('status', Order::STATUS_PROCESSING)
                                 ->whereIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES);

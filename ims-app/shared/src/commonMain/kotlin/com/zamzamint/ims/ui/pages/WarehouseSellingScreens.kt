@@ -53,6 +53,20 @@ import com.zamzamint.ims.data.SellingCenter
 import com.zamzamint.ims.data.SellingProduct
 import com.zamzamint.ims.data.SellingSource
 import com.zamzamint.ims.data.SellingTrend
+import com.zamzamint.ims.data.DocFile
+import com.zamzamint.ims.data.SellingCustomer
+import com.zamzamint.ims.data.SellingDues
+import com.zamzamint.ims.data.SellingProductDetail
+import com.zamzamint.ims.data.SellingProductList
+import com.zamzamint.ims.data.SellingReseller
+import com.zamzamint.ims.data.AppException
+import com.zamzamint.ims.data.AppError
+import com.zamzamint.ims.ui.components.AppToast
+import com.zamzamint.ims.ui.components.ImsAlertDialog
+import com.zamzamint.ims.ui.components.ImsTextButton
+import com.zamzamint.ims.ui.components.SoftSearchField
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.zamzamint.ims.platform.dayText
 import com.zamzamint.ims.platform.rangeOf
 import com.zamzamint.ims.platform.rangeText
@@ -81,11 +95,26 @@ import com.zamzamint.ims.ui.theme.Ims
 
 // ================================================================ W7: Selling (owner 2026-12-24)
 
+/** Where the Selling pages go. Kept together so each page takes one value. */
+class SellingActions(
+    /** The orders list narrowed by [OrderFilter], starting on a stage ("all", "waiting", "cancelled", …). */
+    val openOrders: (filter: OrderFilter, status: String) -> Unit,
+    val openCustomers: (companyId: Long) -> Unit,
+    val openCustomer: (companyId: Long, customerId: Long) -> Unit,
+    val newOrder: () -> Unit,
+    val openProducts: (companyId: Long, period: String) -> Unit,
+    val openProduct: (companyId: Long, productId: Long, period: String) -> Unit,
+    val openDues: (companyId: Long) -> Unit,
+    val openOrder: (companyId: Long, orderId: Long) -> Unit,
+    /** The ERP's report file: type "sales" / "profit" / "customer-dues", format "pdf" / "xlsx". */
+    val downloadReport: suspend (companyId: Long, type: String, period: String, format: String) -> DocFile,
+)
+
 /**
  * Warehouse → Selling: what the chosen company sold and where from, for the days picked.
  * Every figure is the server's (docs/mobile-app/SELLING-PLAN.md): sales are the ERP's counted
- * orders (confirmed, processing, completed) by order date, as on the ERP's sales report.
- * Tapping a figure opens the orders behind it.
+ * orders (confirmed, processing, completed) by order date, profit as the ERP's Profit report.
+ * Tapping a figure opens what is behind it.
  */
 @Composable
 fun WarehouseSellingScreen(
@@ -94,51 +123,55 @@ fun WarehouseSellingScreen(
     load: suspend (companyId: Long, period: String) -> SellingCenter,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
-    /** The orders list narrowed by [OrderFilter], starting on a stage ("all", "waiting", …). */
-    onOpenOrders: (filter: OrderFilter, status: String) -> Unit,
-    onOpenCustomers: (companyId: Long) -> Unit,
-    onNewOrder: () -> Unit,
+    actions: SellingActions,
 ) {
     var period by rememberSaveable { mutableStateOf("today") }
 
     PageFrame(stringResource(R.string.wh_door_selling), session, onBack) {
         Column(Modifier.fillMaxSize()) {
-            // The days: Today / 7 days / This month / any days on the calendar (as on Reports).
-            val chipScroll = rememberScrollState()
-            LaunchedEffect(period) { if (period.startsWith("range:")) chipScroll.animateScrollTo(chipScroll.maxValue) }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SoftChip(stringResource(R.string.report_today), period == "today", { period = "today" })
-                SoftChip(stringResource(R.string.report_week), period == "week", { period = "week" })
-                SoftChip(stringResource(R.string.report_month), period == "month", { period = "month" })
-                val range = rangeOf(period)
-                val pickRange = rememberDateRangePicker { from, to -> period = "range:$from:$to" }
-                SoftChip(range?.let { (f, t) -> rangeText(f, t) } ?: stringResource(R.string.cal_pick_dates), range != null, { pickRange(range?.first, range?.second) })
-            }
-
+            PeriodChips(period) { period = it }
             Loadable(load = { load(companyId, period) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period") { data ->
-                SellingBody(data, period, onOpenOrders, onOpenCustomers, onNewOrder)
+                SellingBody(data, period, actions, onSignedOut)
             }
         }
     }
 }
 
+/** The days: Today / 7 days / This month / any days on the calendar (as on Reports). */
 @Composable
-private fun SellingBody(
-    data: SellingCenter,
-    period: String,
-    onOpenOrders: (filter: OrderFilter, status: String) -> Unit,
-    onOpenCustomers: (companyId: Long) -> Unit,
-    onNewOrder: () -> Unit,
-) {
+private fun PeriodChips(period: String, onChange: (String) -> Unit) {
+    val chipScroll = rememberScrollState()
+    LaunchedEffect(period) { if (period.startsWith("range:")) chipScroll.animateScrollTo(chipScroll.maxValue) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SoftChip(stringResource(R.string.report_today), period == "today", { onChange("today") })
+        SoftChip(stringResource(R.string.report_week), period == "week", { onChange("week") })
+        SoftChip(stringResource(R.string.report_month), period == "month", { onChange("month") })
+        val range = rangeOf(period)
+        val pickRange = rememberDateRangePicker { from, to -> onChange("range:$from:$to") }
+        SoftChip(range?.let { (f, t) -> rangeText(f, t) } ?: stringResource(R.string.cal_pick_dates), range != null, { pickRange(range?.first, range?.second) })
+    }
+}
+
+/** "1 Dec – 24 Dec" from the server's from / to. */
+@Composable
+private fun daysText(from: String, to: String): String {
+    val f = runCatching { LocalDate.parse(from) }.getOrNull()
+    val t = runCatching { LocalDate.parse(to) }.getOrNull()
+    return if (f != null && t != null) rangeText(f, t) else ""
+}
+
+@Composable
+private fun SellingBody(data: SellingCenter, period: String, actions: SellingActions, onSignedOut: () -> Unit) {
     val cur = data.currency
     val canOrders = data.can.orders
+    val company = data.companyId
     // The orders the figures count: this company, these days, counted statuses only.
-    val sold = OrderFilter(companyId = data.companyId, period = period, counted = true)
-    val openSold: (() -> Unit)? = if (canOrders) { { onOpenOrders(sold, "all") } } else null
-    var allProducts by remember(data) { mutableStateOf(false) }
+    val sold = OrderFilter(companyId = company, period = period, counted = true)
+    val openSold: (() -> Unit)? = if (canOrders) { { actions.openOrders(sold, "all") } } else null
+    var allResellers by remember(data) { mutableStateOf(false) }
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -159,6 +192,54 @@ private fun SellingBody(
                 ),
             )
         }
+        // Up or down on the same number of days just before.
+        data.previous.changePercent?.let { change ->
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val text = percentText(kotlin.math.abs(change))
+                    StatusPill(
+                        if (change >= 0) "↑ " + stringResource(R.string.sell_vs_before_up, text) else "↓ " + stringResource(R.string.sell_vs_before_down, text),
+                        if (change >= 0) PillTone.Lime else PillTone.Red,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.sell_vs_before_info, Money.full(data.previous.sales, cur) + " (" + daysText(data.previous.from, data.previous.to) + ")"))
+                }
+            }
+        }
+
+        // Money: profit, collected, what customers owe, cancelled / returned.
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SoftSection(stringResource(R.string.sell_money), Modifier.weight(1f))
+                InfoTipButton(stringResource(R.string.sell_money_info), stringResource(R.string.sell_money))
+            }
+        }
+        item {
+            val lostOrders = data.cancelled.orders + data.returned.orders
+            val lostAmount = (data.cancelled.amount.toDoubleOrNull() ?: 0.0) + (data.returned.amount.toDoubleOrNull() ?: 0.0)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(
+                        Money.short(data.totals.profit, cur),
+                        stringResource(R.string.sell_profit_margin, percentText(data.totals.marginPercent)),
+                        CeoIcons.TrendingUp, if ((data.totals.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
+                    )
+                    MetricTile(Money.short(data.totals.collected, cur), stringResource(R.string.sell_collected), CeoIcons.Savings, Pastel.Mint, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(
+                        Money.short(data.customerDue.total, cur), stringResource(R.string.sell_customers_owe),
+                        CeoIcons.AccountBalanceWallet, Pastel.Peach, Modifier.weight(1f),
+                        onClick = { actions.openDues(company) },
+                    )
+                    MetricTile(
+                        stringResource(R.string.sell_lost_line, lostOrders, Money.short(lostAmount.toString(), cur)),
+                        stringResource(R.string.sell_cancelled_returned), CeoIcons.Cancel, Pastel.Rose, Modifier.weight(1f),
+                        onClick = if (canOrders) { { actions.openOrders(OrderFilter(companyId = company, period = period), if (data.cancelled.orders > 0 || data.returned.orders == 0) "cancelled" else "returned") } } else null,
+                    )
+                }
+            }
+        }
 
         if (data.totals.orders == 0) {
             item { EmptyBento(stringResource(R.string.sell_empty), art = "ill_website_store", compact = true) }
@@ -171,30 +252,72 @@ private fun SellingBody(
                 }
             }
             items(data.sources, key = { "src-${it.key}" }) { src ->
-                SourceRow(src, cur, onClick = if (canOrders) {
-                    { onOpenOrders(sold.copy(source = src.source, site = src.storefrontSettingId ?: 0L), "all") }
+                ShareRow(sourceIcon(src.source), src.source, src.label, listOfNotNull(src.site, stringResource(R.string.sell_orders_count, src.orders)).joinToString(" · "), Money.short(src.sales, cur), src.sharePercent, onClick = if (canOrders) {
+                    { actions.openOrders(sold.copy(source = src.source, site = src.storefrontSettingId ?: 0L), "all") }
                 } else null)
             }
 
             // Day by day (month by month for a long range): only worth a chart with two or more bars.
             if (data.trend.points.size > 1) {
-                item { TrendCard(data.trend, cur, data.totals.average) }
+                item { TrendCard(data.trend, cur, stringResource(R.string.sell_average, Money.full(data.totals.average, cur))) }
             }
 
+            // Products: the top five with their profit, then every product or a search.
             item { SoftSection(stringResource(R.string.sell_top_products)) }
             if (data.products.isEmpty()) {
                 item { EmptyBento(stringResource(R.string.sell_no_products), compact = true) }
             } else {
-                val shown = if (allProducts) data.products else data.products.take(5)
-                items(shown, key = { "p-${it.productId}-${it.name}" }) { p -> ProductRow(p, cur) }
-                if (data.products.size > 5) {
-                    item {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            TintPillButton(
-                                if (allProducts) stringResource(R.string.sell_show_less) else stringResource(R.string.sell_see_all, data.products.size),
-                                { allProducts = !allProducts },
-                            )
-                        }
+                items(data.products.take(5), key = { "p-${it.productId}-${it.name}" }) { p ->
+                    ProductRow(p, cur, onClick = p.productId?.let { id -> { actions.openProduct(company, id, period) } })
+                }
+            }
+            item {
+                SoftListRow(
+                    icon = CeoIcons.Search, tone = Pastel.Lime,
+                    title = stringResource(R.string.sell_products_all),
+                    onClick = { actions.openProducts(company, period) },
+                )
+            }
+
+            // Customers who bought most, and what customers owe.
+            if (data.customers.isNotEmpty()) {
+                item { SoftSection(stringResource(R.string.sell_top_customers)) }
+                items(data.customers, key = { "c-${it.customerId}" }) { c ->
+                    CustomerRow(c, cur, onClick = if (data.can.customers) { { actions.openCustomer(company, c.customerId) } } else null)
+                }
+            }
+        }
+
+        if (data.customerDue.count > 0) {
+            item {
+                SoftListRow(
+                    icon = CeoIcons.AccountBalanceWallet, tone = Pastel.Peach,
+                    title = stringResource(R.string.sell_dues_row),
+                    subtitle = stringResource(R.string.sell_dues_count, data.customerDue.count).let(Money::digits),
+                    onClick = { actions.openDues(company) },
+                    trailing = { StatusPill(Money.short(data.customerDue.total, cur), PillTone.Amber, compact = true) },
+                )
+            }
+        }
+
+        // Each reseller (where resellers are on and this person may see them).
+        val resellers = data.resellers.orEmpty()
+        if (resellers.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SoftSection(stringResource(R.string.sell_resellers), Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.sell_reseller_info), stringResource(R.string.sell_resellers))
+                }
+            }
+            val shown = if (allResellers) resellers else resellers.take(5)
+            items(shown, key = { "r-${it.id}" }) { r -> ResellerRow(r, cur) }
+            if (resellers.size > 5) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TintPillButton(
+                            if (allResellers) stringResource(R.string.sell_show_less) else stringResource(R.string.sell_see_all, resellers.size),
+                            { allResellers = !allResellers },
+                        )
                     }
                 }
             }
@@ -204,18 +327,26 @@ private fun SellingBody(
         data.stages?.let { st ->
             item { SoftSection(stringResource(R.string.sell_in_hand)) }
             item {
-                val inHand = OrderFilter(companyId = data.companyId)
+                val inHand = OrderFilter(companyId = company)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MetricTile(st.waiting.toString(), stringResource(R.string.sell_stage_waiting), CeoIcons.HourglassTop, Pastel.Amber, Modifier.weight(1f), onClick = { onOpenOrders(inHand, "waiting") })
-                        MetricTile(st.confirmed.toString(), stringResource(R.string.stat_confirmed), CeoIcons.CheckCircle, Pastel.Mint, Modifier.weight(1f), onClick = { onOpenOrders(inHand, "confirmed") })
+                        MetricTile(st.waiting.toString(), stringResource(R.string.sell_stage_waiting), CeoIcons.HourglassTop, Pastel.Amber, Modifier.weight(1f), onClick = { actions.openOrders(inHand, "waiting") })
+                        MetricTile(st.confirmed.toString(), stringResource(R.string.stat_confirmed), CeoIcons.CheckCircle, Pastel.Mint, Modifier.weight(1f), onClick = { actions.openOrders(inHand, "confirmed") })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MetricTile(st.processing.toString(), stringResource(R.string.sell_stage_processing), CeoIcons.Inventory2, Pastel.Lavender, Modifier.weight(1f), onClick = { onOpenOrders(inHand, "processing") })
-                        MetricTile(st.shipping.toString(), stringResource(R.string.stat_shipping), CeoIcons.LocalShipping, Pastel.Sky, Modifier.weight(1f), onClick = { onOpenOrders(inHand, "shipping") })
+                        MetricTile(st.processing.toString(), stringResource(R.string.sell_stage_processing), CeoIcons.Inventory2, Pastel.Lavender, Modifier.weight(1f), onClick = { actions.openOrders(inHand, "processing") })
+                        MetricTile(st.shipping.toString(), stringResource(R.string.stat_shipping), CeoIcons.LocalShipping, Pastel.Sky, Modifier.weight(1f), onClick = { actions.openOrders(inHand, "shipping") })
                     }
                 }
             }
+        }
+
+        // The ERP's own report files for these days.
+        if (data.can.export) {
+            item { SoftSection(stringResource(R.string.sell_reports)) }
+            item { ReportRow(R.string.sell_report_sales, R.string.sell_report_sub, CeoIcons.ReceiptLong, Pastel.Sky, onSignedOut) { f -> actions.downloadReport(company, "sales", period, f) } }
+            item { ReportRow(R.string.sell_report_profit, R.string.sell_report_sub, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) } }
+            item { ReportRow(R.string.sell_report_dues, R.string.sell_report_dues_sub, CeoIcons.AccountBalanceWallet, Pastel.Peach, onSignedOut) { f -> actions.downloadReport(company, "customer-dues", period, f) } }
         }
 
         // The sales work of this company.
@@ -228,7 +359,7 @@ private fun SellingBody(
                     icon = CeoIcons.ShoppingBag, tone = Pastel.Lime,
                     title = stringResource(R.string.orders_title),
                     subtitle = stringResource(R.string.sell_tool_orders_sub),
-                    onClick = { onOpenOrders(OrderFilter(companyId = data.companyId), "all") },
+                    onClick = { actions.openOrders(OrderFilter(companyId = company), "all") },
                 )
             }
         }
@@ -238,7 +369,7 @@ private fun SellingBody(
                     icon = CeoIcons.Groups, tone = Pastel.Sky,
                     title = stringResource(R.string.customers_title),
                     subtitle = stringResource(R.string.sell_tool_customers_sub),
-                    onClick = { onOpenCustomers(data.companyId) },
+                    onClick = { actions.openCustomers(company) },
                 )
             }
         }
@@ -247,11 +378,50 @@ private fun SellingBody(
                 SoftListRow(
                     icon = CeoIcons.Add, tone = Pastel.Mint,
                     title = stringResource(R.string.order_new).removePrefix("+ "),
-                    onClick = onNewOrder,
+                    onClick = actions.newOrder,
                 )
             }
         }
         item { Spacer(Modifier.height(pageBottom())) }
+    }
+}
+
+/** One report file: tap, choose PDF or Excel, and the phone's share sheet opens with it. */
+@Composable
+private fun ReportRow(
+    title: org.jetbrains.compose.resources.StringResource,
+    sub: org.jetbrains.compose.resources.StringResource,
+    icon: ImageVector,
+    tone: Pastel,
+    onSignedOut: () -> Unit,
+    download: suspend (format: String) -> DocFile,
+) {
+    var asking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val name = stringResource(title)
+    val busyText = stringResource(R.string.sell_report_busy)
+    fun fetch(format: String) {
+        asking = false
+        if (busy) return
+        busy = true
+        AppToast.info(busyText)
+        scope.launch {
+            runCatching { download(format) }
+                .onSuccess { file -> com.zamzamint.ims.platform.shareFile(file.bytes, file.name, file.mime, name) }
+                .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else AppToast.error(com.zamzamint.ims.ui.auth.errorMessage(e)) }
+            busy = false
+        }
+    }
+    SoftListRow(icon = icon, tone = tone, title = name, subtitle = stringResource(sub), onClick = { if (!busy) asking = true })
+    if (asking) {
+        ImsAlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(name) },
+            text = { Text(stringResource(R.string.sell_report_pick)) },
+            confirmButton = { ImsTextButton(onClick = { fetch("pdf") }) { Text(stringResource(R.string.sell_report_pdf)) } },
+            dismissButton = { ImsTextButton(onClick = { fetch("xlsx") }) { Text(stringResource(R.string.sell_report_excel)) } },
+        )
     }
 }
 
@@ -270,30 +440,27 @@ private fun sourceIcon(source: String): ImageVector = when (source) {
 
 private val sourceTones = listOf(Pastel.Lime, Pastel.Sky, Pastel.Lavender, Pastel.Peach, Pastel.Mint, Pastel.Amber, Pastel.Rose)
 
+/** A line with its share of the whole: where it sold, or where one product sold. */
 @Composable
-private fun SourceRow(src: SellingSource, currency: String, onClick: (() -> Unit)?) {
-    val tone = sourceTones[(src.source.hashCode() and Int.MAX_VALUE) % sourceTones.size]
+private fun ShareRow(icon: ImageVector, toneKey: String, title: String, subtitle: String, value: String, sharePercent: Double, onClick: (() -> Unit)?) {
+    val tone = sourceTones[(toneKey.hashCode() and Int.MAX_VALUE) % sourceTones.size]
     BentoCard(Modifier.fillMaxWidth(), onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PastelBadge(sourceIcon(src.source), tone, 44.dp)
+            PastelBadge(icon, tone, 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(src.label, color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(src.site, stringResource(R.string.sell_orders_count, src.orders)).joinToString(" · ").let(Money::digits),
-                    color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Text(title, color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Money.digits(subtitle), color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(Money.short(src.sales, currency), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
-                Text(Money.digits(percentText(src.sharePercent)), color = tone.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(value, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
+                Text(Money.digits(percentText(sharePercent)), color = tone.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-        // Its share of the sales.
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Pastel.Neutral.bg)) {
-            Box(Modifier.fillMaxWidth((src.sharePercent / 100.0).toFloat().coerceIn(0.02f, 1f)).height(6.dp).clip(CircleShape).background(tone.fg.copy(alpha = 0.75f)))
+            Box(Modifier.fillMaxWidth((sharePercent / 100.0).toFloat().coerceIn(0.02f, 1f)).height(6.dp).clip(CircleShape).background(tone.fg.copy(alpha = 0.75f)))
         }
     }
 }
@@ -303,8 +470,9 @@ private fun percentText(p: Double): String {
     return (if (r == kotlin.math.floor(r)) r.toLong().toString() else r.toString()) + "%"
 }
 
+/** Bars day by day (or month by month); tap a bar for its day. [pieces]: show pieces too (one product). */
 @Composable
-private fun TrendCard(trend: SellingTrend, currency: String, average: String) {
+private fun TrendCard(trend: SellingTrend, currency: String, subtitle: String, pieces: Boolean = false) {
     val points = trend.points
     val monthly = trend.unit == "month"
     var picked by remember(trend) { mutableIntStateOf(points.lastIndex) }
@@ -318,15 +486,17 @@ private fun TrendCard(trend: SellingTrend, currency: String, average: String) {
             stringResource(if (monthly) R.string.sell_by_month else R.string.sell_by_day),
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink,
         )
-        Text(stringResource(R.string.sell_average, Money.full(average, currency)), color = Ims.TextMuted, fontSize = 13.sp)
+        Text(subtitle, color = Ims.TextMuted, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
-        // The tapped bar's day, its sales and orders.
         points.getOrNull(picked)?.let { p ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label(p.date), color = Ims.TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text(Money.full(p.sales, currency), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                 Spacer(Modifier.width(8.dp))
-                StatusPill(stringResource(R.string.sell_orders_count, p.orders), PillTone.Neutral, compact = true)
+                StatusPill(
+                    if (pieces) stringResource(R.string.sell_pieces, p.quantity) else stringResource(R.string.sell_orders_count, p.orders),
+                    PillTone.Neutral, compact = true,
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -365,21 +535,244 @@ private fun TrendCard(trend: SellingTrend, currency: String, average: String) {
 }
 
 @Composable
-private fun ProductRow(p: SellingProduct, currency: String) {
-    BentoCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+private fun ProductPicture(url: String?, size: androidx.compose.ui.unit.Dp = 44.dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(Pastel.Neutral.bg), contentAlignment = Alignment.Center) {
+        RemoteImage(url, contentDescription = null, modifier = Modifier.size(size), side = 160) {
+            PastelBadge(CeoIcons.Inventory2, Pastel.Lime, size)
+        }
+    }
+}
+
+@Composable
+private fun ProductRow(p: SellingProduct, currency: String, onClick: (() -> Unit)?) {
+    BentoCard(Modifier.fillMaxWidth(), onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Pastel.Neutral.bg), contentAlignment = Alignment.Center) {
-                RemoteImage(p.imageUrl, contentDescription = null, modifier = Modifier.size(44.dp), side = 120) {
-                    PastelBadge(CeoIcons.Inventory2, Pastel.Lime, 44.dp)
-                }
-            }
+            ProductPicture(p.imageUrl)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.name, color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(Money.full(p.revenue, currency), color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1)
+                Text(
+                    if (p.sold) stringResource(R.string.sell_revenue_profit, Money.full(p.revenue, currency), Money.full(p.profit, currency))
+                    else listOfNotNull(p.sku, stringResource(R.string.sell_not_sold)).joinToString(" · "),
+                    color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
             Spacer(Modifier.width(8.dp))
-            StatusPill(stringResource(R.string.sell_pieces, p.quantity), PillTone.Lime, compact = true)
+            StatusPill(stringResource(R.string.sell_pieces, p.quantity), if (p.sold) PillTone.Lime else PillTone.Neutral, compact = true)
+        }
+    }
+}
+
+@Composable
+private fun CustomerRow(c: SellingCustomer, currency: String, onClick: (() -> Unit)?) {
+    SoftListRow(
+        icon = CeoIcons.Person, tone = Pastel.Sky,
+        title = c.name,
+        subtitle = stringResource(R.string.sell_customer_line, c.orders, Money.full(c.sales, currency)).let(Money::digits),
+        onClick = onClick,
+        trailing = if ((c.due.toDoubleOrNull() ?: 0.0) > 0) {
+            { StatusPill(stringResource(R.string.sell_owes, Money.short(c.due, currency)), PillTone.Amber, compact = true) }
+        } else null,
+    )
+}
+
+@Composable
+private fun ResellerRow(r: SellingReseller, currency: String) {
+    SoftListRow(
+        icon = CeoIcons.Handshake, tone = Pastel.Lavender,
+        title = r.name,
+        subtitle = stringResource(R.string.sell_reseller_line, r.orders, Money.full(r.profit, currency)).let(Money::digits),
+        trailing = { StatusPill(Money.short(r.sales, currency), PillTone.Lime, compact = true) },
+    )
+}
+
+// ---------------------------------------------------------------- All products, or find one
+
+/** Every product sold in the days picked, most pieces first; the search also finds one that did not sell. */
+@Composable
+fun WarehouseSellingProductsScreen(
+    session: Session,
+    companyId: Long,
+    initialPeriod: String,
+    load: suspend (companyId: Long, period: String, q: String) -> SellingProductList,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+    onOpenProduct: (companyId: Long, productId: Long, period: String) -> Unit,
+) {
+    var period by rememberSaveable { mutableStateOf(initialPeriod) }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    PageFrame(stringResource(R.string.sell_products_title), session, onBack) {
+        Column(Modifier.fillMaxSize()) {
+            PeriodChips(period) { period = it }
+            SoftSearchField(query, { query = it }, stringResource(R.string.sell_products_search_hint))
+            Loadable(load = { load(companyId, period, query) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period|$query") { data ->
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item { Spacer(Modifier.height(2.dp)) }
+                    if (data.items.isEmpty()) {
+                        item { EmptyBento(stringResource(R.string.sell_no_products), compact = true) }
+                    }
+                    items(data.items, key = { "p-${it.productId}-${it.name}" }) { p ->
+                        ProductRow(p, data.currency, onClick = p.productId?.let { id -> { onOpenProduct(companyId, id, period) } })
+                    }
+                    item { Spacer(Modifier.height(pageBottom())) }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- One product
+
+/** One product's selling: pieces, money, profit, the prices, where from, day by day, latest orders. */
+@Composable
+fun WarehouseSellingProductScreen(
+    session: Session,
+    companyId: Long,
+    productId: Long,
+    initialPeriod: String,
+    load: suspend (companyId: Long, productId: Long, period: String) -> SellingProductDetail,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+    onOpenOrder: (companyId: Long, orderId: Long) -> Unit,
+) {
+    var period by rememberSaveable { mutableStateOf(initialPeriod) }
+
+    PageFrame(stringResource(R.string.wh_door_selling), session, onBack) {
+        Column(Modifier.fillMaxSize()) {
+            PeriodChips(period) { period = it }
+            Loadable(load = { load(companyId, productId, period) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$productId|$period") { d ->
+                ProductBody(d, onOpenOrder)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductBody(d: SellingProductDetail, onOpenOrder: (companyId: Long, orderId: Long) -> Unit) {
+    val cur = d.currency
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // The product: picture, name, stock now, when it last sold.
+        item {
+            BentoCard(Modifier.fillMaxWidth().padding(top = 2.dp), padding = PaddingValues(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ProductPicture(d.product.imageUrl, 64.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(d.product.name, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        d.product.sku?.let { Text(it, color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1) }
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StatusPill(stringResource(R.string.sell_product_stock, d.product.stock), if (d.product.stock > 0) PillTone.Lime else PillTone.Red, compact = true)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            d.product.lastSold?.let { last -> stringResource(R.string.sell_product_last, runCatching { dayText(LocalDate.parse(last)) }.getOrDefault(last)) }
+                                ?: stringResource(R.string.sell_product_never),
+                            color = Ims.TextMuted, fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            BentoSummary(
+                value = d.totals.quantity.toString(),
+                label = stringResource(R.string.sell_product_sold),
+                icon = CeoIcons.Inventory2,
+                statsInside = true,
+                stats = listOf(
+                    BentoStat(Money.short(d.totals.revenue, cur), stringResource(R.string.sell_product_revenue), CeoIcons.Payments, Pastel.Sky),
+                    BentoStat(Money.short(d.totals.profit, cur), stringResource(R.string.sell_profit), CeoIcons.TrendingUp, if ((d.totals.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Mint),
+                    BentoStat(Money.short(d.totals.averagePrice, cur), stringResource(R.string.sell_product_avg), CeoIcons.Sell, Pastel.Lavender),
+                ),
+            )
+        }
+        val low = d.totals.lowestPrice
+        val high = d.totals.highestPrice
+        if (low != null && high != null && d.totals.quantity > 0) {
+            item {
+                StatusPill(stringResource(R.string.sell_product_range, Money.full(low, cur), Money.full(high, cur)), PillTone.Neutral)
+            }
+        }
+        if (d.totals.quantity == 0) {
+            item { EmptyBento(stringResource(R.string.sell_not_sold), compact = true) }
+        } else {
+            item { SoftSection(stringResource(R.string.sell_where)) }
+            items(d.sources, key = { "ps-${it.key}" }) { s ->
+                ShareRow(sourceIcon(s.source), s.source, s.label, listOfNotNull(s.site, stringResource(R.string.sell_pieces, s.quantity)).joinToString(" · "), Money.short(s.revenue, cur), s.sharePercent, onClick = null)
+            }
+            if (d.trend.points.size > 1) {
+                item { TrendCard(d.trend, cur, stringResource(R.string.sell_orders_count, d.totals.orders), pieces = true) }
+            }
+            if (d.recent.isNotEmpty()) {
+                item { SoftSection(stringResource(R.string.sell_product_recent)) }
+                items(d.recent, key = { "ro-${it.orderId}" }) { r ->
+                    SoftListRow(
+                        icon = CeoIcons.ReceiptLong, tone = Pastel.Sky,
+                        title = r.orderNumber,
+                        subtitle = listOfNotNull(
+                            r.orderDate?.let { runCatching { dayText(LocalDate.parse(it), "d MMM") }.getOrDefault(it) },
+                            stringResource(R.string.sell_recent_line, r.customerName, r.quantity, Money.full(r.unitPrice, cur)),
+                        ).joinToString(" · ").let(Money::digits),
+                        onClick = if (d.can.orders) { { onOpenOrder(r.companyId, r.orderId) } } else null,
+                        trailing = { StatusPill(Money.short(r.total, cur), PillTone.Lime, compact = true) },
+                    )
+                }
+            }
+        }
+        item { Spacer(Modifier.height(pageBottom())) }
+    }
+}
+
+// ---------------------------------------------------------------- What customers owe
+
+/** What customers owe now (the ERP's Customer dues report), biggest first. */
+@Composable
+fun WarehouseSellingDuesScreen(
+    session: Session,
+    companyId: Long,
+    load: suspend (companyId: Long) -> SellingDues,
+    onSignedOut: () -> Unit,
+    onBack: () -> Unit,
+    onOpenCustomer: (companyId: Long, customerId: Long) -> Unit,
+) {
+    PageFrame(stringResource(R.string.sell_customers_owe), session, onBack) {
+        Loadable(load = { load(companyId) }, onSignedOut = onSignedOut, reloadKey = companyId) { d ->
+            LazyColumn(
+                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    BentoSummary(
+                        value = Money.short(d.total, d.currency),
+                        label = stringResource(R.string.sell_customers_owe),
+                        icon = CeoIcons.AccountBalanceWallet,
+                        modifier = Modifier.padding(top = 2.dp),
+                        statsInside = true,
+                        stats = listOf(BentoStat(d.count.toString(), stringResource(R.string.customers_title), CeoIcons.Groups, Pastel.Sky)),
+                    )
+                }
+                if (d.items.isEmpty()) {
+                    item { EmptyBento(stringResource(R.string.sell_dues_empty), compact = true) }
+                }
+                items(d.items, key = { "d-${it.customerId}" }) { c ->
+                    SoftListRow(
+                        icon = CeoIcons.Person, tone = Pastel.Peach,
+                        title = c.name,
+                        subtitle = c.phone,
+                        onClick = if (d.can.customers) { { onOpenCustomer(c.companyId, c.customerId) } } else null,
+                        trailing = { StatusPill(Money.full(c.due, d.currency), PillTone.Amber, compact = true) },
+                    )
+                }
+                item { Spacer(Modifier.height(pageBottom())) }
+            }
         }
     }
 }

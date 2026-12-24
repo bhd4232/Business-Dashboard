@@ -175,6 +175,13 @@ fun OrdersScreen(
                         FilterChipPill(stringResource(R.string.order_status_processing, data.counts.processing), status == "processing") { status = "processing" }
                         FilterChipPill(stringResource(R.string.order_status_shipping, data.counts.shipping), status == "shipping") { status = "shipping" }
                         FilterChipPill(stringResource(R.string.order_status_completed, data.counts.completed), status == "completed") { status = "completed" }
+                        // Cancelled and returned (2026-12-24): shown when there are some, or when picked.
+                        if (data.counts.cancelled > 0 || status == "cancelled") {
+                            FilterChipPill(stringResource(R.string.order_status_cancelled, data.counts.cancelled), status == "cancelled") { status = "cancelled" }
+                        }
+                        if (data.counts.returned > 0 || status == "returned") {
+                            FilterChipPill(stringResource(R.string.order_status_returned, data.counts.returned), status == "returned") { status = "returned" }
+                        }
                     }
 
                     LazyColumn(

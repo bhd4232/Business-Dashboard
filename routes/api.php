@@ -302,6 +302,10 @@ Route::prefix('v1/app')
             Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);
             // Warehouse → Selling (owner 2026-12-24, docs/mobile-app/SELLING-PLAN.md).
             Route::get('warehouse/selling', [MobileAppOfficeWarehouseController::class, 'selling']);
+            Route::get('warehouse/selling/products', [MobileAppOfficeWarehouseController::class, 'sellingProducts']);
+            Route::get('warehouse/selling/products/{product}', [MobileAppOfficeWarehouseController::class, 'sellingProduct'])->whereNumber('product');
+            Route::get('warehouse/selling/dues', [MobileAppOfficeWarehouseController::class, 'sellingDues']);
+            Route::get('warehouse/selling/report/{type}', [MobileAppOfficeWarehouseController::class, 'sellingReport'])->where('type', 'sales|profit|customer-dues');
             Route::get('warehouse/imports', [MobileAppOfficeWarehouseController::class, 'imports']);
             Route::get('warehouse/imports/create-options', [MobileAppOfficeWarehouseController::class, 'importCreateOptions']);
             Route::post('warehouse/imports/{company}', [MobileAppOfficeWarehouseController::class, 'importStore'])->whereNumber('company')->middleware('throttle:20,1');

@@ -4,6 +4,14 @@
 
 - **ZamZam One app → Warehouse Center has a third door, Selling** (owner request 2026-12-24). It shows one company's sales for Today, 7 days, This month or any days picked on the calendar. It gives the total sold, the orders, what was received and what is still to get. "Where it sold" splits the sales by order source, with each website order shown under its own website. There is a day-by-day (or month-by-month) chart, the products sold most, and the orders in hand now (waiting, confirmed, processing, shipping). It also links to the company's orders, customers and a new order. Tapping a source or a figure opens the orders behind it, with a pill that can be cleared to show every order. Every figure comes from the ERP's own sales rule (confirmed, processing and completed orders by order date), the same as the ERP's sales report. People with the reports but not the orders see the figures only.
 - The app's orders list has a **Waiting** chip for orders still in draft.
+- **Selling, second part: profit, products and reports** (owner request 2026-12-24: "which product sold where, how much, when, at what price, was there a profit, with reports"). The Selling Center now shows:
+  - **Comparison:** whether sales are up or down against the same number of days just before.
+  - **Money:** profit and the margin, worked out as on the ERP's Profit report; the money customers paid in these days; what customers owe now (tap for the list, then a customer); and the cancelled and returned orders (tap for those orders).
+  - **Products:** each product sold, with its profit. **All products, or find one** lists every product sold, and a search also finds a product that did not sell ("Not sold in these days").
+  - **One product's page:** pieces sold, money, profit, average, lowest and highest price, when it last sold, stock now, where it sold, a day-by-day chart and the latest orders.
+  - **Customers and resellers:** the customers who bought most, and each reseller's sales and their own profit, as on the ERP's Reseller sales report.
+  - **Reports:** the ERP's own Sales, Profit and Customer dues reports as PDF or Excel, shared from the phone. This needs the reports export permission.
+- The app's orders list has **Cancelled** and **Returned** chips when there are such orders.
 
 ### Technical Notes
 
@@ -12,6 +20,12 @@
 - `office/orders` accepts `source`, `site`, `counted` and `period`/`from`/`to`, counts `waiting`, and sends `narrowed`. `office/customers` accepts `company_id`.
 - `ReportService::salesBetween()` exposes the existing sales query. No migration.
 - Tests: `MobileAppWarehouseSellingTest` (2), app `ApiJsonWarehouseSellingTest` (3).
+- Selling, second part:
+  - `office/warehouse/selling` adds `totals.profit` / `margin_percent` / `collected`, `previous`, `cancelled`, `returned`, `customer_due`, `customers`, `resellers` (null without the reseller report), `products[].profit` / `orders` / `sku` / `sold`, and `can.export` / `can.resellers`.
+  - New endpoints: `GET office/warehouse/selling/products` (with `q`), `selling/products/{product}`, `selling/dues` and `selling/report/{sales|profit|customer-dues}?format=pdf|xlsx`. The last needs `reports.export`, writes the same audit line as the web Reports page, and returns the same files.
+  - `office/orders` counts `cancelled` and `returned` (returned + refunded) and filters `status=returned`.
+  - How the figures are worked out: profit follows `ReportService::profitForExport()`; money collected is the `customer_payment` ledger (`ReportService::collectedBetween()`); customer dues come from `CustomerDueAlertService`; resellers from `ResellerSalesReportService`.
+  - No migration. Tests: `MobileAppWarehouseSellingReportsTest` (4), app `ApiJsonWarehouseSellingTest` (+3).
 
 ## [2.181.4] - 2026-12-23
 

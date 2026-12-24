@@ -1,5 +1,52 @@
 # Update Notes
 
+## 2026-12-24 (later) — ZamZam One app: Selling, second part (profit, products, reports)
+
+Owner request: "add all of them, but nothing unnecessary". The CEO wants to see, in a few taps, which product sold where, how much, when, at what price and whether it made a profit, plus the reports. Plan: `docs/mobile-app/SELLING-PLAN.md` §7 (logged in `docs/mobile-app/CONTEXT.md`).
+
+What the Selling Center adds:
+- A pill showing ↑ / ↓ % against the same number of days just before.
+- Four money tiles:
+  - Profit and margin.
+  - Collected.
+  - Customers owe → dues page → customer.
+  - Cancelled / returned → those orders, with new chips in the orders list.
+- The top 5 products with their profit, and "All products, or find one". The search also finds a product that did not sell.
+- One product's page: pieces, money, profit, average / lowest / highest price, last sold, stock now, sources, a chart in pieces, and the latest orders → order.
+- The top 5 customers.
+- Resellers (their sales and their own profit).
+- Reports: Sales, Profit and Customer dues, as PDF or Excel, through the phone's share sheet.
+
+Rules: no new business rule.
+- Profit is the ERP Profit report's own sum (`ReportService::profitForExport()`). The test checks it against that report.
+- Collected is the `customer_payment` ledger, as on the dashboard.
+- Dues come from `CustomerDueAlertService`, resellers from `ResellerSalesReportService`.
+- Cancelled / returned follows the reseller report (returned + refunded).
+- The report files are the web Reports page's own files, with the same `reports.export` check and audit line. The `customer-dues` key is the ERP's.
+
+Access:
+- Figures: as before.
+- The reseller part needs the reseller report and the company's reseller module.
+- Opening a customer or an order needs `sales.view`.
+- Files need `reports.export`.
+
+Left out on purpose (no ERP report behind them, so they would need new rules): sales per staff member, per category, and targets.
+
+Important files:
+- Server: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `OfficeOrdersController.php`, `app/Services/ReportService.php` (`collectedBetween()`), `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`.
+- App: `ui/pages/WarehouseSellingScreens.kt` (Selling Center, products, one product, dues), `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`.
+- Docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, codebase-map `catalog-inventory.md` + `sales-orders-couriers.md`.
+
+Needs Bangla review: the 47 new app strings (`sell_*` second part, `order_status_cancelled`, `order_status_returned`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSelling|MobileAppOrdersApiTest|MobileAppWarehouseTest"`: 16 passed. They include the profit check against the ERP Profit report (2470.00), the PDF and Excel files, and a check that another company's orders are never in the file.
+- Full `php artisan test` (plain, no `--env`): 6258 passed, 7 skipped, 6 failed. The 6 are the same ones that fail on `main` (0b63d83) without this work: `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (80 tests) passed.
+- Not verified here: the Wasm web build, `assembleDebug`, and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
 ## 2026-12-24 — ZamZam One app: Warehouse → Selling (third door)
 
 Owner request: on the CEO Warehouse Center, beside Stock and Purchasing, add a Selling door built the same way, showing what was sold and where from, with the ERP's data. Sales, products and orders come first, in detail; the owner will redesign each part afterwards. Plan: `docs/mobile-app/SELLING-PLAN.md` (owner said "make the plan and start", logged in `docs/mobile-app/CONTEXT.md`).
