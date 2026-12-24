@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-24 — Reports, notifications, staff and coupons for the StorX panel
+
+Owner: reports, notifications, staff, coupons and a help page next, on the local PC only.
+- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService`, `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
+- Changed: the portal's Profit report, Stock insight and My team pages use the two services; `StoreCheckoutController` takes a coupon; `me` sends `unread`; Bangla for eight messages.
+- No migration. The approval notification still names the old portal's address; it moves at the switch-over.
+- Verification: `ResellerPanelToolsApiTest` 6 passed. Reseller, storefront, coupon, order, customer, API, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest`, `OrderSummaryCardPdfTest` and `OrderVariationsTest` as before. One photo download test failed once while three groups ran side by side, and passed in four runs after that. The full suite still has to run on Linux before merging. Checked in a browser: expenses, stock, staff (add, new password, off while signed in), coupons, a coupon order at the store checkout with a double tap, a coupon turned off during checkout, notifications, staff access, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
 ## 2026-12-24 — Order editing, invoice and courier check for the StorX panel
 
 Owner: order editing, print and courier fraud check next, on the local PC only.

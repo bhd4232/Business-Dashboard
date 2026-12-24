@@ -11044,5 +11044,13 @@
     "The logo could not be saved. Please try again.": "লোগোটা সেভ করা যায়নি। আবার চেষ্টা করুন।",
     "The name is final because your store address was made from it. Contact us if it needs a correction.": "নামটা চূড়ান্ত, কারণ এই নাম থেকেই আপনার দোকানের ঠিকানা তৈরি হয়েছে। ঠিক করার দরকার হলে আমাদের জানান।",
     "StorX address": "StorX ঠিকানা",
-    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.": "রিসেলার দোকানের নাম ও ঠিকানা একবারই বেছেছেন, নিজে আর বদলাতে পারেন না। শুধু ভুল ঠিক করতে ঠিকানা বদলান: আগে শেয়ার করা লিংক আর কাজ করবে না।"
+    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.": "রিসেলার দোকানের নাম ও ঠিকানা একবারই বেছেছেন, নিজে আর বদলাতে পারেন না। শুধু ভুল ঠিক করতে ঠিকানা বদলান: আগে শেয়ার করা লিংক আর কাজ করবে না।",
+    "This phone or email already has an account.": "এই ফোন বা ইমেইল দিয়ে আগেই একটা অ্যাকাউন্ট আছে।",
+    "You already have a coupon with this code.": "এই কোডের একটা কুপন আপনার আগেই আছে।",
+    "A discount can be at most 100%.": "ছাড় সর্বোচ্চ ১০০% হতে পারে।",
+    "This amount is too large.": "টাকার অঙ্কটা বেশি বড়।",
+    "The last day cannot be before the first day.": "শেষ দিন শুরুর দিনের আগে হতে পারে না।",
+    "This coupon code is not valid in this store.": "এই কুপন কোডটা এই দোকানে চলে না।",
+    "This coupon gives no discount on this order.": "এই অর্ডারে এই কুপনে কোনো ছাড় নেই।",
+    "This coupon has already been used up.": "এই কুপন যতবার ব্যবহারের কথা, ততবার হয়ে গেছে।"
 }

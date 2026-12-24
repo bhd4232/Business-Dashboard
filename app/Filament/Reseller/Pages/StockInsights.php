@@ -3,10 +3,8 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
-use App\Models\ResellerProduct;
+use App\Services\ResellerShopReportService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -52,32 +50,13 @@ class StockInsights extends Page implements HasTable
         return __('Based on your own sales in the last 30 days.');
     }
 
-    /** Pieces this reseller sold of each product in the last 30 days. */
-    protected function soldLast30Days(): array
-    {
-        return OrderItem::query()
-            ->whereHas('order', fn (Builder $query): Builder => $query
-                ->where('reseller_customer_id', (int) $this->reseller()->getKey())
-                ->whereIn('status', Order::ACCOUNTED_STATUSES)
-                ->where('order_date', '>=', now()->subDays(30)->toDateString()))
-            ->selectRaw('product_id, SUM(quantity) as pieces')
-            ->groupBy('product_id')
-            ->pluck('pieces', 'product_id')
-            ->map(fn ($pieces): int => (int) $pieces)
-            ->all();
-    }
-
     public function table(Table $table): Table
     {
-        $resellerId = (int) $this->reseller()->getKey();
-        $sold = $this->soldLast30Days();
+        $report = app(ResellerShopReportService::class);
+        $sold = $report->soldLast30Days($this->reseller());
 
         return $table
-            ->query(fn (): Builder => Product::query()
-                ->whereIn('id', ResellerProduct::query()
-                    ->where('customer_id', $resellerId)
-                    ->where('is_active', true)
-                    ->select('product_id')))
+            ->query(fn (): Builder => $report->pickedProducts($this->reseller()))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('Product'))
@@ -96,7 +75,7 @@ class StockInsights extends Page implements HasTable
                 TextColumn::make('days_left')
                     ->label(__('Stock lasts about'))
                     ->alignEnd()
-                    ->state(function (Product $record) use ($sold): string {
+                    ->state(function (Product $record) use ($sold, $report): string {
                         $pieces = $sold[(int) $record->getKey()] ?? 0;
 
                         if ((int) $record->stock <= 0) {
@@ -107,9 +86,7 @@ class StockInsights extends Page implements HasTable
                             return __('No sale in 30 days');
                         }
 
-                        $days = (int) floor(((int) $record->stock) / ($pieces / 30));
-
-                        return $days.' '.__('days');
+                        return $report->daysLeft((int) $record->stock, $pieces).' '.__('days');
                     }),
             ])
             ->defaultSort('stock', 'asc')

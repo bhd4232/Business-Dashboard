@@ -11,6 +11,7 @@ use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Services\CheckoutOutcome;
 use App\Services\CompanyContext;
+use App\Services\ResellerCouponService;
 use App\Services\ResellerPricing;
 use App\Services\ResellerStoreCartResolver;
 use App\Services\StorefrontApiCartResolver;
@@ -43,21 +44,22 @@ class StoreCheckoutController extends Controller
         protected StorefrontCheckoutService $checkout,
         protected StorefrontDeliveryAreaResolver $areas,
         protected StorefrontPaymentService $payments,
+        protected ResellerCouponService $coupons,
     ) {}
 
     public function quote(Request $request): JsonResponse
     {
-        $data = $request->validate($this->itemRules() + ['address' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate($this->itemRules() + ['address' => ['nullable', 'string', 'max:1000'], 'coupon_code' => ['nullable', 'string', 'max:40']]);
         $resolved = $this->resolve($data['items']);
 
-        return response()->json(['data' => $this->quotePayload($request, $resolved, trim((string) ($data['address'] ?? '')))]);
+        return response()->json(['data' => $this->quotePayload($request, $resolved, trim((string) ($data['address'] ?? '')), $data['coupon_code'] ?? null)]);
     }
 
     public function place(Request $request): JsonResponse
     {
         [$company, $reseller, $setting] = $this->store($request);
         $data = $request->validate($this->itemRules()
-            + Arr::except($this->checkout->contactRules($this->checkout->activePaymentMethods($setting), (string) $request->input('payment_method')), ['coupon_code'])
+            + $this->checkout->contactRules($this->checkout->activePaymentMethods($setting), (string) $request->input('payment_method'))
             + [
                 'expected_total' => ['required', 'numeric', 'min:0'],
                 'return_url' => ['required', 'url', 'max:500'],
@@ -70,14 +72,18 @@ class StoreCheckoutController extends Controller
         return $this->once($request, function () use ($request, $company, $reseller, $setting, $data, $return, $cancel): CheckoutOutcome|JsonResponse {
             $resolved = $this->resolve($data['items']);
             $address = trim($data['address']);
+            $code = $data['coupon_code'] ?? null;
 
             // The customer agrees to a cart and a total; if either is different now, they see the new one first.
             if ($resolved['lines']->isEmpty() || $resolved['issues'] !== []) {
-                return $this->error('cart_changed', 409, ['quote' => $this->quotePayload($request, $resolved, $address)]);
+                return $this->error('cart_changed', 409, ['quote' => $this->quotePayload($request, $resolved, $address, $code)]);
             }
 
-            if (abs($this->checkout->totals($resolved['lines'], $address, $setting)['total'] - (float) $data['expected_total']) > 0.009) {
-                return $this->error('price_changed', 409, ['quote' => $this->quotePayload($request, $resolved, $address)]);
+            // A code that does not work here is a field error; the customer takes it off or corrects it.
+            $discount = $this->coupons->quote($company, (int) $reseller->getKey(), $code, $resolved['lines'])['amount'] ?? 0.0;
+
+            if (abs($this->checkout->totals($resolved['lines'], $address, $setting, $discount)['total'] - (float) $data['expected_total']) > 0.009) {
+                return $this->error('price_changed', 409, ['quote' => $this->quotePayload($request, $resolved, $address, $code)]);
             }
 
             try {
@@ -86,7 +92,7 @@ class StoreCheckoutController extends Controller
                     $setting,
                     $request,
                     $resolved['lines'],
-                    $this->checkout->normalizeContact(Arr::only($data, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id'])),
+                    $this->checkout->normalizeContact(Arr::only($data, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id', 'coupon_code'])),
                     fn (StorefrontPayment $payment): array => [
                         $return.(str_contains($return, '?') ? '&' : '?').http_build_query(['payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
                         $cancel,
@@ -224,12 +230,20 @@ class StoreCheckoutController extends Controller
      * @param  array{lines: Collection<int, array<string, mixed>>, issues: list<array<string, mixed>>}  $resolved
      * @return array<string, mixed>
      */
-    protected function quotePayload(Request $request, array $resolved, string $address): array
+    protected function quotePayload(Request $request, array $resolved, string $address, ?string $code = null): array
     {
         [$company, $reseller, $setting] = $this->store($request);
         $lines = $resolved['lines'];
+        $coupon = $problem = null;
+
+        try {
+            $coupon = $lines->isEmpty() ? null : $this->coupons->quote($company, (int) $reseller->getKey(), $code, $lines);
+        } catch (ValidationException $exception) {
+            $problem = $exception->validator->errors()->first();
+        }
+
         $area = $address === '' ? null : $this->areas->resolve($address, $setting);
-        $totals = $area && $lines->isNotEmpty() ? $this->checkout->totals($lines, $address, $setting) : null;
+        $totals = $area && $lines->isNotEmpty() ? $this->checkout->totals($lines, $address, $setting, $coupon['amount'] ?? 0.0) : null;
         $advance = $setting->new_customer_delivery_advance_enabled && $this->checkout->onlinePaymentAvailable($setting)
             && $this->checkout->advanceApplies($setting, (int) $reseller->getKey());
 
@@ -244,6 +258,8 @@ class StoreCheckoutController extends Controller
             'issues' => $resolved['issues'],
             'area' => $area,
             'subtotal' => round((float) $lines->sum('subtotal'), 2),
+            'coupon' => $coupon ? ['code' => $coupon['coupon']->code, 'discount' => $coupon['amount']] : null,
+            'coupon_problem' => $problem,
             'vat' => round($lines->isEmpty() ? 0.0 : $setting->vatAmountForItems($lines), 2),
             'delivery' => $totals ? (float) $totals['quote']['fee'] : null,
             'total' => $totals ? round($totals['total'], 2) : null,

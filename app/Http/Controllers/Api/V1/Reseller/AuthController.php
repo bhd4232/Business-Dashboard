@@ -53,6 +53,7 @@ class AuthController extends ResellerApiController
             'store_label' => $reseller->storx_label,
             'store_url' => $reseller->resellerStoreUrl(),
             'role' => $this->isStaff($request) ? 'staff' : 'owner',
+            'unread' => $login->unreadNotifications()->count(),
         ]]);
     }
 

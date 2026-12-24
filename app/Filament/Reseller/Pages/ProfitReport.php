@@ -3,15 +3,11 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
-use App\Models\Order;
-use App\Models\ResellerCommission;
-use App\Models\ResellerExpense;
+use App\Services\ResellerShopReportService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
-use Carbon\Carbon;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Phase 2: profit report for this reseller only — sales, profit
@@ -21,7 +17,8 @@ use Illuminate\Database\Eloquent\Builder;
  * commission rows; no cost or base price is shown. The Earnings page
  * already had the commission history and monthly totals; this adds the
  * sales and return picture next to the profit. Own expenses and net
- * profit live on the Expenses page.
+ * profit live on the Expenses page. The figures come from
+ * ResellerShopReportService, shared with the StorX panel.
  */
 class ProfitReport extends Page
 {
@@ -49,73 +46,23 @@ class ProfitReport extends Page
     public function periods(): array
     {
         $currency = $this->currency();
-        $now = now();
+        $report = app(ResellerShopReportService::class);
+        $labels = ['this_month' => __('This month'), 'last_month' => __('Last month'), 'last_30_days' => __('Last 30 days')];
 
-        $ranges = [
-            [__('This month'), $now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
-            [__('Last month'), $now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
-            [__('Last 30 days'), $now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
-        ];
-
-        return array_map(function (array $range) use ($currency): array {
-            [$label, $from, $to] = $range;
-            $figures = $this->figuresFor($from, $to);
-            $closed = $figures['delivered'] + $figures['returned'];
+        return collect($report->ranges())->map(function (array $range, string $key) use ($currency, $report, $labels): array {
+            $figures = $report->figures($this->reseller(), ...$range);
 
             return [
-                'label' => $label,
+                'label' => $labels[$key],
                 'orders' => $figures['orders'],
                 'sales' => MoneyFormatter::screenCurrency($figures['sales'], $currency),
                 'profit' => MoneyFormatter::screenCurrency($figures['profit'], $currency),
                 'expenses' => MoneyFormatter::screenCurrency($figures['expenses'], $currency),
-                'net_profit' => MoneyFormatter::screenCurrency($figures['profit'] - $figures['expenses'], $currency),
+                'net_profit' => MoneyFormatter::screenCurrency($figures['net_profit'], $currency),
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],
-                'return_rate' => $closed > 0
-                    ? round($figures['returned'] / $closed * 100).'%'
-                    : '—',
+                'return_rate' => $figures['return_rate'] === null ? '—' : $figures['return_rate'].'%',
             ];
-        }, $ranges);
-    }
-
-    /** @return array{orders: int, sales: float, profit: float, expenses: float, delivered: int, returned: int} */
-    protected function figuresFor(Carbon $from, Carbon $to): array
-    {
-        $resellerId = (int) $this->reseller()->getKey();
-        $fromDate = $from->toDateString();
-        $toDate = $to->toDateString();
-
-        $ownOrders = fn (): Builder => Order::query()
-            ->where('reseller_customer_id', $resellerId)
-            ->whereBetween('order_date', [$fromDate, $toDate]);
-
-        $accounted = $ownOrders()
-            ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->with('items')
-            ->get();
-
-        $profit = (float) ResellerCommission::query()
-            ->where('customer_id', $resellerId)
-            ->where('status', '!=', ResellerCommission::STATUS_CANCELLED)
-            ->whereHas('order', fn (Builder $query): Builder => $query
-                ->where('reseller_customer_id', $resellerId)
-                ->whereBetween('order_date', [$fromDate, $toDate]))
-            ->sum('amount');
-
-        // Own expenses in the same period, by the date the reseller
-        // recorded them; net profit = commission profit - expenses.
-        $expenses = (float) ResellerExpense::query()
-            ->where('customer_id', $resellerId)
-            ->whereBetween('expense_date', [$fromDate, $toDate])
-            ->sum('amount');
-
-        return [
-            'orders' => $accounted->count(),
-            'sales' => (float) $accounted->sum(fn (Order $order): float => $order->buyerTotal()),
-            'profit' => $profit,
-            'expenses' => $expenses,
-            'delivered' => $ownOrders()->where('status', Order::STATUS_COMPLETED)->count(),
-            'returned' => $ownOrders()->where('status', Order::STATUS_RETURNED)->count(),
-        ];
+        })->values()->all();
     }
 }

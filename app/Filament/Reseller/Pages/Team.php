@@ -3,9 +3,9 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
-use App\Models\Customer;
 use App\Models\ResellerStaff;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerTeamService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -18,8 +18,6 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Phase 3: the reseller's own team (staff logins). Owner only -- the
@@ -103,41 +101,7 @@ class Team extends Page implements HasTable
                             ->required(),
                     ])
                     ->action(function (array $data): void {
-                        $owner = $this->reseller();
-                        $phone = trim((string) $data['phone']);
-                        $email = filled($data['email'] ?? null) ? trim((string) $data['email']) : null;
-
-                        // Login matches by phone OR email, so both must be
-                        // unique in this company or the login is ambiguous.
-                        $taken = Customer::query()
-                            ->where('company_id', $owner->company_id)
-                            ->where(fn (Builder $query): Builder => $query
-                                ->where('phone', $phone)
-                                ->when($email !== null, fn (Builder $q): Builder => $q->orWhere('email', $email)))
-                            ->exists();
-
-                        if ($taken) {
-                            throw ValidationException::withMessages([
-                                'phone' => __('This phone or email already has an account.'),
-                            ]);
-                        }
-
-                        $staff = new Customer([
-                            'name' => trim((string) $data['name']),
-                            'phone' => $phone,
-                            'email' => $email,
-                            'reseller_status' => 'none',
-                            'is_active' => true,
-                        ]);
-                        $staff->company_id = $owner->company_id;
-                        $staff->forceFill(['password' => Hash::make((string) $data['password'])])->save();
-
-                        ResellerStaff::query()->create([
-                            'company_id' => $owner->company_id,
-                            'reseller_customer_id' => $owner->getKey(),
-                            'customer_id' => $staff->getKey(),
-                            'is_active' => true,
-                        ]);
+                        app(ResellerTeamService::class)->add($this->reseller(), $data);
 
                         Notification::make()
                             ->success()

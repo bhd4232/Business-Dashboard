@@ -6,13 +6,17 @@ use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\Reseller\AccountController as ResellerAccountController;
+use App\Http\Controllers\Api\V1\Reseller\AlertController as ResellerAlertController;
 use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
+use App\Http\Controllers\Api\V1\Reseller\CouponController as ResellerCouponController;
 use App\Http\Controllers\Api\V1\Reseller\FraudCheckController as ResellerFraudCheckController;
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
 use App\Http\Controllers\Api\V1\Reseller\OrderEditController as ResellerOrderEditController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
+use App\Http\Controllers\Api\V1\Reseller\ReportController as ResellerReportController;
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
+use App\Http\Controllers\Api\V1\Reseller\TeamController as ResellerTeamController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
 use App\Http\Controllers\Api\V1\Store\StoreController;
 use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
@@ -721,6 +725,8 @@ Route::prefix('v1/reseller')
             Route::get('orders/{number}/invoice', [ResellerOrderEditController::class, 'invoice']);
             Route::get('order-options', [ResellerOrderController::class, 'options']);
             Route::post('fraud-check', ResellerFraudCheckController::class);
+            Route::get('alerts', [ResellerAlertController::class, 'index']);
+            Route::post('alerts/read', [ResellerAlertController::class, 'read']);
         });
 
         // Prices and money: the owner only.
@@ -736,6 +742,19 @@ Route::prefix('v1/reseller')
             Route::post('store/name', [ResellerStoreSetupController::class, 'name']);
             Route::post('store/logo', [ResellerStoreSetupController::class, 'logo']);
             Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
+            Route::get('reports', [ResellerReportController::class, 'show']);
+            Route::get('stock', [ResellerReportController::class, 'stock']);
+            Route::get('expenses', [ResellerReportController::class, 'expenses']);
+            Route::post('expenses', [ResellerReportController::class, 'addExpense']);
+            Route::delete('expenses/{expense}', [ResellerReportController::class, 'deleteExpense'])->whereNumber('expense');
+            Route::get('team', [ResellerTeamController::class, 'index']);
+            Route::post('team', [ResellerTeamController::class, 'store']);
+            Route::patch('team/{member}', [ResellerTeamController::class, 'update'])->whereNumber('member');
+            Route::post('team/{member}/password', [ResellerTeamController::class, 'password'])->whereNumber('member');
+            Route::get('coupons', [ResellerCouponController::class, 'index']);
+            Route::post('coupons', [ResellerCouponController::class, 'store']);
+            Route::patch('coupons/{coupon}', [ResellerCouponController::class, 'update'])->whereNumber('coupon');
+            Route::delete('coupons/{coupon}', [ResellerCouponController::class, 'destroy'])->whereNumber('coupon');
         });
     });
 

@@ -11044,5 +11044,13 @@
     "The logo could not be saved. Please try again.": "The logo could not be saved. Please try again.",
     "The name is final because your store address was made from it. Contact us if it needs a correction.": "The name is final because your store address was made from it. Contact us if it needs a correction.",
     "StorX address": "StorX address",
-    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.": "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working."
+    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.": "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.",
+    "This phone or email already has an account.": "This phone or email already has an account.",
+    "You already have a coupon with this code.": "You already have a coupon with this code.",
+    "A discount can be at most 100%.": "A discount can be at most 100%.",
+    "This amount is too large.": "This amount is too large.",
+    "The last day cannot be before the first day.": "The last day cannot be before the first day.",
+    "This coupon code is not valid in this store.": "This coupon code is not valid in this store.",
+    "This coupon gives no discount on this order.": "This coupon gives no discount on this order.",
+    "This coupon has already been used up.": "This coupon has already been used up."
 }

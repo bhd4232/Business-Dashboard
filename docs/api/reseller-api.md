@@ -13,7 +13,7 @@ For the StorX reseller panel (`storx.cc`, a separate Next.js app). Its **server*
 | `Authorization: Bearer <key>` | always |
 | `X-Customer-Token: <token>` | everything except `login`, `apply` and `password/*` |
 | `X-Locale: bn` or `en` | the language of messages |
-| `Idempotency-Key: <uuid>` | `POST orders`, `PATCH orders/{number}`, `POST withdrawals`, `POST apply` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
+| `Idempotency-Key: <uuid>` | `POST orders`, `PATCH orders/{number}`, `POST withdrawals`, `POST apply`, `POST expenses`, `POST team`, `POST coupons` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
 
 ## Who sees what
 
@@ -28,7 +28,7 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
 | `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
 | `POST logout` | ends this login only | |
-| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`) | |
+| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications) | |
 | `GET dashboard` | balances, this year by month (sales, profit, expense), level, regular customers, latest 4 orders | owner |
 | `GET products` | `q`, `category`, `show` (`all`/`mine`/`not_mine`), `page`; 24 a page, with `counts` and `categories` | owner |
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |
@@ -44,6 +44,17 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST fraud-check` | `phone` → what the couriers know about it. See below | |
 | `GET money` | balances, saved accounts (numbers masked), latest 30 withdrawals and statement rows | owner |
 | `POST withdrawals` | `amount`, and `account_id` or `method` + `account_details` + `save_account` | owner |
+| `GET alerts?page=` | the signed-in person's own notifications: `data[{id, event, title, text, date, read}]`, `unread`, `page`, `pages`. `event`: `approved`, `profit_payable`, `payout_paid`, `balance_taken`, `balance_returned`. They are sent to the owner, so staff have none | |
+| `POST alerts/read` | marks all of them read | |
+| `GET reports` | `data[]` for `this_month`, `last_month`, `last_30_days`: `from, to, orders, sales, profit, expenses, net_profit, delivered, returned, return_rate` (percent, null while no order is finished) | owner |
+| `GET stock?page=` | the products in their store, lowest stock first, 20 a page: `id, name, image, stock, sold` (their own sales in 30 days), `days_left` (null when out of stock or nothing sold) | owner |
+| `GET expenses?page=`, `POST expenses`, `DELETE expenses/{id}` | the reseller's own costs: `title`, `amount`, `date` (`Y-m-d`), `note` | owner |
+| `GET team`, `POST team` | staff logins: `id, name, phone, email, is_active`. New: `name`, `phone`, `email`, `password` (8 or more). A phone or e-mail that has an account is refused on `phone` | owner |
+| `PATCH team/{id}`, `POST team/{id}/password` | `is_active` (off ends the login at once); a new `password` ends that person's logins | owner |
+| `GET coupons`, `POST coupons` | `id, code, type` (`percent`, `fixed`)`, value, is_active, state` (`on`, `off`, `waiting`, `expired`, `used_up`)`, used, usage_limit, starts_at, expires_at`. New: `code`, `type`, `value` (percent: at most 100), `starts_on`, `expires_on` (whole days, `Y-m-d`), `usage_limit` | owner |
+| `PATCH coupons/{id}`, `DELETE coupons/{id}` | `is_active`; delete | owner |
+
+An id of another reseller answers 404.
 
 `stage` is a workflow stage or `draft` (new, the store has not confirmed it). Amounts are numbers in the company's currency, times are ISO 8601.
 
@@ -74,11 +85,11 @@ Limits: 3000 requests a minute per key, 240 per login, and the shared login limi
 
 ## Not here yet
 
-Online payment of an advance, expenses, staff, coupons.
+Online payment of an advance.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerTeamService` (also the portal's pages). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`.
 
 ## Store setup (owner only)
 

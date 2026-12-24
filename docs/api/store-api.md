@@ -21,9 +21,11 @@ Card: `slug, name, category{slug,name}, image, price, from, old_price, off_perce
 
 ## Quote and checkout
 
-`items[{slug, quantity, variant_id}]` and `address`. The answer has `lines[{slug,variant_id,quantity,price,subtotal}]`, `issues[{slug,variant_id,code,quantity}]` (`unavailable`, `out_of_stock`, `quantity_adjusted`), `area, subtotal, vat, delivery, total, advance_note, methods[{value,type,name,number}]`. `delivery` and `total` are null without an address. The company's own offers do not apply: a reseller's price is a reseller's price.
+`items[{slug, quantity, variant_id}]`, `address` and `coupon_code` (optional). The answer has `lines[{slug,variant_id,quantity,price,subtotal}]`, `issues[{slug,variant_id,code,quantity}]` (`unavailable`, `out_of_stock`, `quantity_adjusted`), `area, subtotal, vat, delivery, total, advance_note, methods[{value,type,name,number}]`. `delivery` and `total` are null without an address. The company's own offers do not apply: a reseller's price is a reseller's price.
 
-Checkout takes the same plus `name, phone, email, address, note, payment_method, sender_number, trx_id, expected_total` (the total the customer saw), `return_url, cancel_url, client_ip` and the header `Idempotency-Key`.
+A coupon is the reseller's own. `coupon` is `{code, discount}` or null, and `total` has the discount taken off; `coupon_problem` says, for the customer, why the given code does not work. The discount is never more than the reseller's profit on the order. At checkout a code that does not work is a 422 on `coupon_code`.
+
+Checkout takes the same plus `name, phone, email, address, note, payment_method, coupon_code, sender_number, trx_id, expected_total` (the total the customer saw), `return_url, cancel_url, client_ip` and the header `Idempotency-Key`.
 
 | Status | Meaning |
 |---|---|
