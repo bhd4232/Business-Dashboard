@@ -3,10 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Reseller;
 
 use App\Models\Customer;
-use App\Models\StorefrontCustomerToken;
-use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
-use App\Services\LoginGate;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
 use App\Support\StorefrontApi\Phone;
@@ -16,7 +13,7 @@ use Illuminate\Http\Request;
 /** Reseller sign-in for the StorX panel: the same accounts, passwords and lockouts as the reseller portal. */
 class AuthController extends ResellerApiController
 {
-    public function login(Request $request, CustomerAccountService $accounts, CompanyContext $context, LoginGate $gate): JsonResponse
+    public function login(Request $request, CustomerAccountService $accounts): JsonResponse
     {
         $data = $request->validate([
             'identifier' => ['required', 'string', 'max:255'],
@@ -24,10 +21,6 @@ class AuthController extends ResellerApiController
             'remember' => ['nullable', 'boolean'],
             'device_token' => ['nullable', 'string', 'max:300'],
         ]);
-
-        if (! $context->company()?->reseller_module_enabled) {
-            return response()->json(['ok' => false, 'error' => 'reseller_module_disabled'], 403);
-        }
 
         try {
             $customer = $accounts->attemptLogin(Phone::identifier($data['identifier']), $data['password'], LoginClient::fromApiRequest($request));
@@ -45,17 +38,7 @@ class AuthController extends ResellerApiController
             return response()->json(['ok' => false, 'error' => 'invalid_credentials'], 422);
         }
 
-        [$row, $token] = StorefrontCustomerToken::issue(
-            $customer,
-            (bool) ($data['remember'] ?? false),
-            is_string($request->input('client_user_agent')) ? $request->input('client_user_agent') : null,
-        );
-
-        return response()->json(['data' => [
-            'token' => $token,
-            'expires_at' => $row->expires_at->toIso8601String(),
-            'device_token' => $gate->enabled() ? $gate->issueDeviceToken(LoginGate::SURFACE_CUSTOMER, $context->id(), $customer) : null,
-        ]]);
+        return $this->signedIn($request, $customer, (bool) ($data['remember'] ?? false));
     }
 
     public function me(Request $request): JsonResponse

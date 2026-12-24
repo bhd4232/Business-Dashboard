@@ -11,9 +11,9 @@ For the StorX reseller panel (`storx.cc`, a separate Next.js app). Its **server*
 | Header | When |
 |---|---|
 | `Authorization: Bearer <key>` | always |
-| `X-Customer-Token: <token>` | everything except `login` |
+| `X-Customer-Token: <token>` | everything except `login`, `apply` and `password/*` |
 | `X-Locale: bn` or `en` | the language of messages |
-| `Idempotency-Key: <uuid>` | `POST orders`, `POST withdrawals` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
+| `Idempotency-Key: <uuid>` | `POST orders`, `POST withdrawals`, `POST apply` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
 
 ## Who sees what
 
@@ -24,6 +24,9 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | Method and path | What | |
 |---|---|---|
 | `POST login` | `identifier` (phone or e-mail), `password`, `remember`, `device_token`, `client_ip`, `client_user_agent` → `token`, `expires_at`, `device_token` (send it back at the next login) | |
+| `POST apply` | `name`, `phone`, `business_name`, `note`, `password` (8 or more), `code`, `client_ip`. See below | |
+| `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
+| `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
 | `POST logout` | ends this login only | |
 | `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`) | |
 | `GET dashboard` | balances, this year by month (sales, profit, expense), level, regular customers, latest 4 orders | owner |
@@ -41,19 +44,23 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 
 `cost` on a product is what the reseller pays the store. The company's purchase cost and wholesale tiers are never sent. **`cost` and `profit` must not reach the reseller's customers.**
 
+## Applying
+
+By the portal's own rules (`CustomerAccountService::applicationVerification()`). A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. Staff approve applications in the ERP as before.
+
 ## Errors
 
-`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `owner_only`; 422 `invalid_credentials`, `idempotency_key_required`; 429 `too_many_attempts` (`retry_after`, seconds). Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
+`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `owner_only`; 422 `invalid_credentials`, `idempotency_key_required`, `code_invalid` (wrong, used or expired), `verification_unavailable` and `sms_unavailable` (no SMS gateway), `sms_failed`; 429 `too_many_attempts` (`retry_after`, seconds). Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
 
 Limits: 3000 requests a minute per key, 240 per login, and the shared login limit.
 
 ## Not here yet
 
-Store pages for the reseller's customers, order editing, online payment of an advance, registration and password reset, expenses, staff, coupons.
+Order editing, online payment of an advance, expenses, staff, coupons.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Tests: `tests/Feature/ResellerApiTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`.
 
 ## Store setup (owner only)
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\ImsWebReleaseUploadController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\Reseller\AccountController as ResellerAccountController;
 use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
@@ -74,6 +75,7 @@ use App\Http\Middleware\AuthenticateSupplierImportToken;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
 use App\Http\Middleware\EnsureStorefrontAccountsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RequireResellerModule;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
 use App\Http\Middleware\ResolveStorxStore;
 use App\Http\Middleware\SetStorefrontApiLocale;
@@ -695,7 +697,13 @@ Route::prefix('v1/blog')
 Route::prefix('v1/reseller')
     ->middleware(['throttle:reseller-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL, SetStorefrontApiLocale::class])
     ->group(function (): void {
-        Route::post('login', [ResellerAuthController::class, 'login'])->middleware('throttle:storefront-auth');
+        // Signed out: sign-in, applying, and a forgotten password.
+        Route::middleware(['throttle:storefront-auth', RequireResellerModule::class])->group(function (): void {
+            Route::post('login', [ResellerAuthController::class, 'login']);
+            Route::post('apply', [ResellerAccountController::class, 'apply']);
+            Route::post('password/forgot', [ResellerAccountController::class, 'forgotPassword']);
+            Route::post('password/reset', [ResellerAccountController::class, 'resetPassword']);
+        });
 
         // The owner and their staff.
         Route::middleware(AuthenticateResellerPortal::class)->group(function (): void {

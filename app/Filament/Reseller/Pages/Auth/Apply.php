@@ -3,10 +3,10 @@
 namespace App\Filament\Reseller\Pages\Auth;
 
 use App\Models\Company;
-use App\Models\Customer;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerApplicationService;
 use App\Support\StorefrontApi\Phone;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
@@ -22,7 +22,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
@@ -209,29 +208,7 @@ class Apply extends BaseRegister
 
     protected function handleRegistration(#[SensitiveParameter] array $data): Model
     {
-        $customer = app(CustomerAccountService::class)->findByPhone($data['phone']) ?? new Customer(['phone' => $data['phone']]);
-        $existing = $customer->exists;
-
-        $customer->fill([
-            'name' => $data['name'],
-            'business_name' => $data['business_name'],
-            'reseller_note' => $data['note'] ?? null,
-            'reseller_status' => $customer->reseller_status === 'approved' ? 'approved' : 'pending',
-            'customer_type' => $customer->customer_type ?: 'reseller',
-            'customer_source' => $customer->customer_source ?: 'website',
-            'opening_balance' => $customer->opening_balance ?? 0,
-            'is_active' => true,
-        ]);
-        $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
-
-        if ($existing) {
-            // A new password signs the other devices out (see CustomerAccountService::resetPassword()).
-            $customer->remember_token = Str::random(60);
-        }
-
-        $customer->save();
-
-        return $customer;
+        return app(ResellerApplicationService::class)->submit($data);
     }
 
     /** Sends the code again (at most once a minute, see sendRegistrationCode()). */

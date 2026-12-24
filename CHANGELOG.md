@@ -4,6 +4,11 @@
 
 - **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.
 - **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
+- **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
+
+### Fixed
+
+- **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
 ### Technical Notes
 

@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-24 — Applying and password reset for the StorX panel
+
+Owner: application and password reset next, on the local PC only.
+- New: `Api\V1\Reseller\AccountController` (`apply`, `password/forgot`, `password/reset`), `RequireResellerModule`, `ResellerApplicationService` (moved out of the portal's `Apply` page, which now uses it), `tests/Feature/ResellerAccountApiTest.php`.
+- Changed: `CustomerAccountService::resetPassword()` and `updatePassword()` delete the customer's `StorefrontCustomerToken`s (`updatePassword` can keep the one making the change); the portal's Team page resets a staff password through `setPasswordByStaff()`.
+- No migration. The approval SMS and the reset link staff e-mail still point to the old portal; they move at the switch-over.
+- Verification: `ResellerAccountApiTest` 9 passed; reseller, website account and guard groups pass (865 tests), except `LocalTimeGuardTest` on Windows as before. The full suite still has to run on Linux before merging. Checked in a browser with test SMS: new number, existing customer, wrong and expired codes, reset for an approved and a waiting reseller.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
 ## 2026-12-24 — StorX stores: setup, pages and checkout
 
 Owner: connect store setup, the store pages and checkout of the StorX app to the ERP, on the local PC first.

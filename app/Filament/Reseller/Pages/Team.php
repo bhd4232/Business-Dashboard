@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Customer;
 use App\Models\ResellerStaff;
+use App\Services\CustomerAccountService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -178,7 +179,9 @@ class Team extends Page implements HasTable
                     ->action(function (ResellerStaff $record, array $data): void {
                         abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
 
-                        $record->staff?->forceFill(['password' => Hash::make((string) $data['password'])])->save();
+                        if ($record->staff) {
+                            app(CustomerAccountService::class)->setPasswordByStaff($record->staff, (string) $data['password']);
+                        }
 
                         Notification::make()
                             ->success()
