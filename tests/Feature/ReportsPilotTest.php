@@ -19,8 +19,14 @@ class ReportsPilotTest extends TestCase
             ->assertOk()
             ->assertSee('zz-reports-page', false)
             ->assertSee('reports-kpis', false)
-            ->assertSee('Report Filters')
             ->assertSee('Low Stock Report')
-            ->assertSee('SKU');
+            ->assertSee('SKU')
+            // The figures of now: there is nothing to filter.
+            ->assertDontSee('Report Filters');
+
+        $this->actingAs($user)
+            ->get('/admin/reports/reports?report_type=sales')
+            ->assertOk()
+            ->assertSee('Report Filters');
     }
 }

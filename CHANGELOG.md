@@ -15,6 +15,7 @@
 - Report files (CSV, Excel, PDF, print) are in the language chosen in the panel.
 - The product profit report now subtracts the reseller's commission, as the sales figures do.
 - Grouped tables show each cell's name when a phone stacks them, and two tables share a row only on screens wide enough for both.
+- Reports with nothing to choose (stock, low stock, customer and supplier dues) no longer show an empty filter box.
 
 ### Fixed
 

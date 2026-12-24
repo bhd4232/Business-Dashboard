@@ -22,7 +22,7 @@ Known limits:
 - The PDF lists at most 500 rows; the Excel file has all of them.
 
 Verification:
-- Report, translation, ⓘ, date, isolation, voucher and navigation tests: 378 passed; `npm run build` OK. The full `php artisan test` (plain, no `--env`) was still running when this was committed (no failures so far); its result is added in a following commit.
+- Full `php artisan test` (plain, no `--env`): 6302 passed, 2 skipped, 1 failed. The failure was `ReportsPilotTest` expecting the filter box on the low stock report, which has nothing to choose; the test now checks it on the sales report and passes. After merging `origin/main` (release v2.182.0 cut) the release tests passed (89); `npm run build` OK.
 - Looked at the real pages with a throwaway database (desktop 1440 and 1280 px, phone 390 px, Bangla), and at the PDF, Excel and print files. A sales PDF for 1000 orders took about 3 s and used about 215 MB, so the PDF request raises PHP's memory limit to 512M.
 - Commit status: pushed to `feature/report-module-redesign`; not on `main`.
 
