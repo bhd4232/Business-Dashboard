@@ -72,9 +72,14 @@ final class SalesFigures
     /** @var array<int, float>|null */
     private ?array $damaged = null;
 
+    /**
+     * @param  int|null  $productId  only the orders with a line of this product. For the product reports, which
+     *                               read orders() alone: totals() still counts every expense of the period.
+     */
     public function __construct(
         public readonly CarbonInterface $from,
         public readonly CarbonInterface $to,
+        private readonly ?int $productId = null,
     ) {}
 
     /** @return array<string, string> bucket => label, in the order they are shown */
@@ -615,7 +620,11 @@ final class SalesFigures
     {
         return Order::query()
             ->whereDate('orders.order_date', '>=', $this->from->toDateString())
-            ->whereDate('orders.order_date', '<=', $this->to->toDateString());
+            ->whereDate('orders.order_date', '<=', $this->to->toDateString())
+            ->when($this->productId !== null, fn (Builder $query): Builder => $query->whereIn(
+                'orders.id',
+                OrderItem::query()->where('order_items.product_id', $this->productId)->select('order_items.order_id'),
+            ));
     }
 
     /** @return array{division: ?string, district: ?string} from the courier's address, the customer's, or the order note */

@@ -11341,5 +11341,16 @@
     "Sales, costs and profit": "বিক্রি, খরচ ও লাভ",
     "Sales and costs": "বিক্রি ও খরচ",
     "Orders by stage": "ধাপ অনুযায়ী অর্ডার",
-    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "রিটার্ন বা ক্যানসেল হওয়া অর্ডারের খরচ, রিসেলারের কাছ থেকে ফেরত নেওয়া রিটার্ন চার্জ বাদে।"
+    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "রিটার্ন বা ক্যানসেল হওয়া অর্ডারের খরচ, রিসেলারের কাছ থেকে ফেরত নেওয়া রিটার্ন চার্জ বাদে।",
+    "Pieces coming": "আসছে (পিস)",
+    "Pieces bought and not received yet. It does not depend on the chosen dates.": "কেনা হয়েছে কিন্তু এখনো হাতে আসেনি এমন পিস। বেছে নেওয়া তারিখের ওপর এটা নির্ভর করে না।",
+    "Latest 10 orders": "সর্বশেষ ১০টি অর্ডার",
+    "Coming": "আসছে",
+    "Buy price": "কেনা দাম",
+    "Landed cost per piece": "প্রতি পিসে মোট খরচসহ দাম",
+    "Sales summary": "বিক্রির সারাংশ",
+    "Sales over time": "সময় অনুযায়ী বিক্রি",
+    "No orders with this product yet.": "এই প্রোডাক্টে এখনো কোনো অর্ডার নেই।",
+    "No purchases of this product in this period.": "এই সময়ে এই প্রোডাক্টের কোনো ক্রয় নেই।",
+    "Other customers (:count)": "অন্য কাস্টমার (:count জন)"
 }

@@ -11341,5 +11341,16 @@
     "Sales, costs and profit": "Sales, costs and profit",
     "Sales and costs": "Sales and costs",
     "Orders by stage": "Orders by stage",
-    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "Costs of orders that were returned or cancelled, less return charges taken back from resellers."
+    "Costs of orders that were returned or cancelled, less return charges taken back from resellers.": "Costs of orders that were returned or cancelled, less return charges taken back from resellers.",
+    "Pieces coming": "Pieces coming",
+    "Pieces bought and not received yet. It does not depend on the chosen dates.": "Pieces bought and not received yet. It does not depend on the chosen dates.",
+    "Latest 10 orders": "Latest 10 orders",
+    "Coming": "Coming",
+    "Buy price": "Buy price",
+    "Landed cost per piece": "Landed cost per piece",
+    "Sales summary": "Sales summary",
+    "Sales over time": "Sales over time",
+    "No orders with this product yet.": "No orders with this product yet.",
+    "No purchases of this product in this period.": "No purchases of this product in this period.",
+    "Other customers (:count)": "Other customers (:count)"
 }

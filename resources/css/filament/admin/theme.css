@@ -10873,28 +10873,29 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     color: var(--pv-softink);
 }
 
-/* Reports page: compact phone KPIs and horizontally scrollable report tables. */
+/* Reports page and the product page's report (.zz-product-report): compact phone KPIs and horizontally
+   scrollable report tables. */
 @media (max-width: 767px) {
-    .zz-reports-page .reports-kpis .fi-wi-stats-overview-stat {
+    :is(.zz-reports-page, .zz-product-report) .reports-kpis .fi-wi-stats-overview-stat {
         padding: 0.75rem;
     }
 
-    .zz-reports-page .reports-kpis .fi-wi-stats-overview-stat-label {
+    :is(.zz-reports-page, .zz-product-report) .reports-kpis .fi-wi-stats-overview-stat-label {
         font-size: 0.75rem;
         line-height: 1.25;
     }
 
-    .zz-reports-page .reports-kpis .fi-wi-stats-overview-stat-value {
+    :is(.zz-reports-page, .zz-product-report) .reports-kpis .fi-wi-stats-overview-stat-value {
         font-size: 1.125rem;
         line-height: 1.3;
     }
 
-    .zz-reports-page .reports-kpis .fi-wi-stats-overview-stat-description {
+    :is(.zz-reports-page, .zz-product-report) .reports-kpis .fi-wi-stats-overview-stat-description {
         font-size: 0.75rem;
         line-height: 1.25;
     }
 
-    .zz-reports-page .fi-in-table-repeatable {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable {
         overflow-x: auto;
     }
 
@@ -10907,36 +10908,36 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     }
 }
 
-/* Reports page: where a breakdown table is too narrow for columns (under Filament's 36rem), one row is a small
+/* Report tables: where a breakdown table is too narrow for columns (under Filament's 36rem), one row is a small
    card with its name on top and two label-and-figure pairs a line. */
 @container (width < 36rem) {
-    .zz-reports-page .fi-in-table-repeatable > table > tbody > tr {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable > table > tbody > tr {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem 1rem;
         padding: 0.75rem 1rem;
     }
 
-    .zz-reports-page .fi-in-table-repeatable > table > tbody > tr > td:first-child {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable > table > tbody > tr > td:first-child {
         grid-column: 1 / -1;
     }
 
-    .zz-reports-page .fi-in-table-repeatable > table > tbody > tr > td:first-child .fi-in-entry-label-col {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable > table > tbody > tr > td:first-child .fi-in-entry-label-col {
         display: none;
     }
 
-    .zz-reports-page .fi-in-table-repeatable > table > tbody > tr > td:first-child .fi-in-text-item {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable > table > tbody > tr > td:first-child .fi-in-text-item {
         font-weight: 600;
     }
 
-    .zz-reports-page .fi-in-table-repeatable .fi-in-entry {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable .fi-in-entry {
         row-gap: 0;
     }
 
-    .zz-reports-page .fi-in-table-repeatable .fi-in-text.fi-align-end {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable .fi-in-text.fi-align-end {
         text-align: start;
     }
 
-    .zz-reports-page .fi-in-table-repeatable .fi-in-entry-label {
+    :is(.zz-reports-page, .zz-product-report) .fi-in-table-repeatable .fi-in-entry-label {
         color: var(--color-gray-500);
         font-size: 0.75rem;
         font-weight: 400;
