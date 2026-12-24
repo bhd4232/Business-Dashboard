@@ -300,6 +300,8 @@ Route::prefix('v1/app')
 
             // Warehouse (W1–W6): China imports, LC files, Shipments/Containers, Landed Cost, Suppliers.
             Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);
+            // Warehouse → Selling (owner 2026-12-24, docs/mobile-app/SELLING-PLAN.md).
+            Route::get('warehouse/selling', [MobileAppOfficeWarehouseController::class, 'selling']);
             Route::get('warehouse/imports', [MobileAppOfficeWarehouseController::class, 'imports']);
             Route::get('warehouse/imports/create-options', [MobileAppOfficeWarehouseController::class, 'importCreateOptions']);
             Route::post('warehouse/imports/{company}', [MobileAppOfficeWarehouseController::class, 'importStore'])->whereNumber('company')->middleware('throttle:20,1');

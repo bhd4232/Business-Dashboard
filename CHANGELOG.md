@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+### Added
+
+- **ZamZam One app → Warehouse Center has a third door, Selling** (owner request 2026-12-24). It shows one company's sales for Today, 7 days, This month or any days picked on the calendar. It gives the total sold, the orders, what was received and what is still to get. "Where it sold" splits the sales by order source, with each website order shown under its own website. There is a day-by-day (or month-by-month) chart, the products sold most, and the orders in hand now (waiting, confirmed, processing, shipping). It also links to the company's orders, customers and a new order. Tapping a source or a figure opens the orders behind it, with a pill that can be cleared to show every order. Every figure comes from the ERP's own sales rule (confirmed, processing and completed orders by order date), the same as the ERP's sales report. People with the reports but not the orders see the figures only.
+- The app's orders list has a **Waiting** chip for orders still in draft.
+
+### Technical Notes
+
+- New `GET /api/v1/app/office/warehouse/selling` (`OfficeWarehouseController::selling()`, `App\Ims\Warehouse\SellingFigures`). It needs `sales.view`, `reports.view` or `finance.dashboard`, works for one company the user may open (404 otherwise), and sends stages only with `sales.view`.
+- `warehouse/home` adds `can_selling`, `can_orders` and, with a `company_id`, the `selling` door figures.
+- `office/orders` accepts `source`, `site`, `counted` and `period`/`from`/`to`, counts `waiting`, and sends `narrowed`. `office/customers` accepts `company_id`.
+- `ReportService::salesBetween()` exposes the existing sales query. No migration.
+- Tests: `MobileAppWarehouseSellingTest` (2), app `ApiJsonWarehouseSellingTest` (3).
+
 ## [2.181.4] - 2026-12-23
 
 **Release type:** Patch/Fix Update

@@ -401,6 +401,15 @@ class ReportService
         };
     }
 
+    /**
+     * The counted sales between two days as a query, for callers that group them their own way
+     * (the app's Warehouse → Selling, docs/mobile-app/SELLING-PLAN.md). Same rule as every report here.
+     */
+    public function salesBetween(CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        return $this->salesQuery($from, $to);
+    }
+
     protected function salesQuery(CarbonInterface $from, CarbonInterface $to): Builder
     {
         return Order::query()

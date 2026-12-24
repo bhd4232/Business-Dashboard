@@ -5,6 +5,9 @@ import com.zamzamint.ims.platform.*
 import com.zamzamint.ims.*
 
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -119,8 +122,12 @@ fun OrdersScreen(
     onCustomers: () -> Unit,
     onNewOrder: () -> Unit,
     onOpenOrder: (OrderRow) -> Unit,
+    /** Opened from Warehouse → Selling: the stage to start on ("waiting", "confirmed", …). */
+    initialStatus: String = "all",
+    /** Opened narrowed (one source, some days): the ✕ on the filter pill shows every order again. */
+    onClearFilter: (() -> Unit)? = null,
 ) {
-    var status by remember { mutableStateOf("all") }
+    var status by remember { mutableStateOf(initialStatus) }
     var query by remember { mutableStateOf("") }
     var appliedQuery by remember { mutableStateOf("") }
 
@@ -149,6 +156,8 @@ fun OrdersScreen(
                 reloadKey = "$status|$appliedQuery",
             ) { data ->
                 Column(Modifier.fillMaxSize()) {
+                    // What Warehouse → Selling narrowed the list to, with a ✕ to see every order.
+                    data.narrowed?.let { n -> NarrowedPill(n, onClearFilter) }
                     // Status filter chips
                     Row(
                         Modifier
@@ -158,6 +167,10 @@ fun OrdersScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChipPill(stringResource(R.string.order_status_all, data.counts.all), status == "all") { status = "all" }
+                        // Draft orders waiting to be confirmed (2026-12-24): shown when there are some.
+                        if (data.counts.waiting > 0 || status == "waiting") {
+                            FilterChipPill(stringResource(R.string.order_status_waiting, data.counts.waiting), status == "waiting") { status = "waiting" }
+                        }
                         FilterChipPill(stringResource(R.string.order_status_confirmed, data.counts.confirmed), status == "confirmed") { status = "confirmed" }
                         FilterChipPill(stringResource(R.string.order_status_processing, data.counts.processing), status == "processing") { status = "processing" }
                         FilterChipPill(stringResource(R.string.order_status_shipping, data.counts.shipping), status == "shipping") { status = "shipping" }
@@ -1147,4 +1160,33 @@ private fun OrderPaymentDialog(
             TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) }
         },
     )
+}
+
+/** "Storefront · shop.com · 1 Dec – 24 Dec" over a list Warehouse → Selling opened narrowed. */
+@Composable
+private fun NarrowedPill(n: com.zamzamint.ims.data.OrderNarrowed, onClear: (() -> Unit)?) {
+    val from = n.from?.let { runCatching { com.zamzamint.ims.platform.time.LocalDate.parse(it) }.getOrNull() }
+    val to = n.to?.let { runCatching { com.zamzamint.ims.platform.time.LocalDate.parse(it) }.getOrNull() }
+    val days = if (from != null && to != null) com.zamzamint.ims.platform.rangeText(from, to) else null
+    val text = listOfNotNull(n.sourceLabel, n.site, days).joinToString(" · ")
+    if (text.isBlank()) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(Pastel.Lime.bg)
+                .then(if (onClear != null) Modifier.pressable(onClear) else Modifier)
+                .padding(start = 14.dp, end = if (onClear != null) 8.dp else 14.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, color = Pastel.Lime.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (onClear != null) {
+                Spacer(Modifier.width(6.dp))
+                Icon(CeoIcons.Close.ceoSized(16.dp), contentDescription = stringResource(R.string.orders_filter_clear), tint = Pastel.Lime.fg, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
 }

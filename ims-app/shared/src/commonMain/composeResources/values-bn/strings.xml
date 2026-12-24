@@ -2353,4 +2353,34 @@
     <string name="place_invited_for">%1$s-এর জন্য দাওয়াত</string>
     <string name="place_invited_add">দাওয়াতের লিংক দিয়ে যোগ দিয়েছেন। টাকা এলে এখান থেকে যোগ করুন।</string>
     <string name="invite_for">যার জন্য: %1$s</string>
+    <!-- Warehouse → Selling (owner 2026-12-24, docs/mobile-app/SELLING-PLAN.md) -->
+    <string name="wh_door_selling">বিক্রি</string>
+    <string name="wh_door_selling_sub">কী বিক্রি হলো, কোথা থেকে</string>
+    <string name="wh_door_sold_today">আজ %1$s বিক্রি</string>
+    <string name="wh_door_orders_today">আজ %1$dটি অর্ডার</string>
+    <string name="wh_door_waiting">%1$dটি নিশ্চিতের অপেক্ষায়</string>
+    <string name="sell_total">মোট বিক্রি</string>
+    <string name="sell_orders">অর্ডার</string>
+    <string name="sell_paid">পাওয়া গেছে</string>
+    <string name="sell_due">বাকি</string>
+    <string name="sell_average">গড়ে প্রতি অর্ডার: %1$s</string>
+    <string name="sell_where">কোথা থেকে বিক্রি</string>
+    <string name="sell_where_info">প্রতিটা লাইন হলো অর্ডারগুলো কোথা থেকে এসেছে, ERP অর্ডারে যেভাবে লিখে রাখে (অর্ডারের উৎস)। ওয়েবসাইটের অর্ডারে ওয়েবসাইটের নামও থাকে। ERP-র বিক্রির রিপোর্টের মতোই শুধু নিশ্চিত, চলছে আর শেষ হওয়া অর্ডার বিক্রি হিসেবে গোনা হয়।</string>
+    <string name="sell_orders_count">%1$dটি অর্ডার</string>
+    <string name="sell_by_day">দিন ধরে</string>
+    <string name="sell_by_month">মাস ধরে</string>
+    <string name="sell_top_products">বেশি বিক্রি হয়েছে</string>
+    <string name="sell_pieces">%1$dটি</string>
+    <string name="sell_see_all">সব দেখুন (%1$d)</string>
+    <string name="sell_show_less">কম দেখান</string>
+    <string name="sell_in_hand">এখন হাতে থাকা অর্ডার</string>
+    <string name="sell_stage_waiting">অপেক্ষায়</string>
+    <string name="sell_stage_processing">চলছে</string>
+    <string name="sell_tools">বিক্রির কাজ</string>
+    <string name="sell_tool_orders_sub">এই কোম্পানির সব অর্ডার</string>
+    <string name="sell_tool_customers_sub">ক্রেতা, তাদের অর্ডার আর বাকি</string>
+    <string name="sell_empty">এই সময়ে কিছু বিক্রি হয়নি</string>
+    <string name="sell_no_products">এই সময়ে কোনো পণ্য বিক্রি হয়নি</string>
+    <string name="order_status_waiting">অপেক্ষায় (%1$d)</string>
+    <string name="orders_filter_clear">সব অর্ডার দেখান</string>
 </resources>

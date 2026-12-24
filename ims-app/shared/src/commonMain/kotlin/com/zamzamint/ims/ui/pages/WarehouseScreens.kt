@@ -617,6 +617,7 @@ fun WarehouseCenterScreen(
     onBack: () -> Unit,
     onOpenStock: (companyId: Long?) -> Unit,
     onOpenPurchasing: (companyId: Long?) -> Unit,
+    onOpenSelling: (companyId: Long?) -> Unit = {},
 ) {
     // One company at a time (owner 2026-12-13: "All" is gone, the companies' figures cannot be added up).
     // Until a company is picked, the last one picked on this phone opens, else the first one.
@@ -683,7 +684,26 @@ fun WarehouseCenterScreen(
                         onOpen = { onOpenPurchasing(selectedCompanyId) },
                     )
                 }
-                if (!home.canStock && !canPurchasing) {
+                // Third door (owner 2026-12-24): what was sold and where from, for the same company.
+                if (home.canSelling) {
+                    val door = home.selling
+                    WarehouseDoorCard(
+                        title = stringResource(R.string.wh_door_selling),
+                        line = stringResource(R.string.wh_door_selling_sub),
+                        art = listOf("ill_selling", "ill_website_store"),
+                        icon = CeoIcons.Sell,
+                        glow = listOf(Color(0xFFFFF4E8), Color(0xFFFFFBF6)),
+                        pills = {
+                            if (door != null) {
+                                StatusPill(stringResource(R.string.wh_door_sold_today, Money.short(door.salesToday, door.currency)), PillTone.Lime, compact = true)
+                                if (door.ordersToday > 0) StatusPill(stringResource(R.string.wh_door_orders_today, door.ordersToday), PillTone.Neutral, compact = true)
+                                if (home.canOrders && door.waiting > 0) StatusPill(stringResource(R.string.wh_door_waiting, door.waiting), PillTone.Amber, dot = true, compact = true)
+                            }
+                        },
+                        onOpen = { onOpenSelling(selectedCompanyId) },
+                    )
+                }
+                if (!home.canStock && !canPurchasing && !home.canSelling) {
                     com.zamzamint.ims.ui.components.EmptyBento(stringResource(R.string.error_no_permission))
                 }
             }

@@ -2353,4 +2353,34 @@
     <string name="place_invited_for">Invited for %1$s</string>
     <string name="place_invited_add">Joined through the invite. Add the money here once it arrives.</string>
     <string name="invite_for">For: %1$s</string>
+    <!-- Warehouse → Selling (owner 2026-12-24, docs/mobile-app/SELLING-PLAN.md) -->
+    <string name="wh_door_selling">Selling</string>
+    <string name="wh_door_selling_sub">What was sold, and where from</string>
+    <string name="wh_door_sold_today">%1$s sold today</string>
+    <string name="wh_door_orders_today">%1$d orders today</string>
+    <string name="wh_door_waiting">%1$d waiting to confirm</string>
+    <string name="sell_total">Total sold</string>
+    <string name="sell_orders">Orders</string>
+    <string name="sell_paid">Received</string>
+    <string name="sell_due">Still to get</string>
+    <string name="sell_average">Average order: %1$s</string>
+    <string name="sell_where">Where it sold</string>
+    <string name="sell_where_info">Each line is where the orders came from, as the ERP records it on the order (its source). A website order also shows its website. Only confirmed, processing and completed orders count as sold, as in the ERP\'s sales report.</string>
+    <string name="sell_orders_count">%1$d orders</string>
+    <string name="sell_by_day">Day by day</string>
+    <string name="sell_by_month">Month by month</string>
+    <string name="sell_top_products">Sold most</string>
+    <string name="sell_pieces">%1$d pcs</string>
+    <string name="sell_see_all">See all (%1$d)</string>
+    <string name="sell_show_less">Show less</string>
+    <string name="sell_in_hand">Orders in hand now</string>
+    <string name="sell_stage_waiting">Waiting</string>
+    <string name="sell_stage_processing">Processing</string>
+    <string name="sell_tools">Sales work</string>
+    <string name="sell_tool_orders_sub">Every order of this company</string>
+    <string name="sell_tool_customers_sub">Buyers, their orders and dues</string>
+    <string name="sell_empty">Nothing was sold in these days</string>
+    <string name="sell_no_products">No products sold in these days</string>
+    <string name="order_status_waiting">Waiting (%1$d)</string>
+    <string name="orders_filter_clear">Show every order</string>
 </resources>

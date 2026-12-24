@@ -1,5 +1,30 @@
 # Update Notes
 
+## 2026-12-24 — ZamZam One app: Warehouse → Selling (third door)
+
+Owner request: on the CEO Warehouse Center, beside Stock and Purchasing, add a Selling door built the same way, showing what was sold and where from, with the ERP's data. Sales, products and orders come first, in detail; the owner will redesign each part afterwards. Plan: `docs/mobile-app/SELLING-PLAN.md` (owner said "make the plan and start", logged in `docs/mobile-app/CONTEXT.md`).
+
+What it shows: one company at a time (the one chosen on the Warehouse Center). The days are Today, 7 days, This month, or the calendar. It shows the total sold with orders / received / still to get, then "Where it sold" by order source with each website order under its own website. Then come a day-by-day chart (month by month over 62 days), the products sold most (5, up to 30 with "See all"), the orders in hand and the links (Orders, Customers, New order). Tapping a source, the orders count or a stage opens the app's orders list narrowed to it, with a pill and a ✕.
+
+Rules: no new business rule. A sale is what `ReportService` already counts (confirmed / processing / completed by order date); the sources and their labels are `Order::SOURCES`. Access: `sales.view`, or `reports.view` / `finance.dashboard` for the figures only (no stages, no order links). Another company returns 404.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php`, `app/Services/ReportService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingTest.php`. App files: `ims-app/shared/.../ui/pages/WarehouseSellingScreens.kt`, `WarehouseScreens.kt`, `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, and `androidHostTest/.../ApiJsonWarehouseSellingTest.kt`. Docs: `docs/mobile-app/SELLING-PLAN.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/catalog-inventory.md`, `sales-orders-couriers.md`.
+
+Also fixed: the Sample-data mode wrote "en" instead of a number for the Warehouse "money in imports" figure (`"%.2f".format(Locale, …)` took the locale as the number).
+
+Open for the owner: simpler grouped source names (e.g. Website = storefront + API + WooCommerce), and sales per reseller. Both are listed in the plan.
+
+Needs Bangla review: the 30 new app strings (`wh_door_selling*`, `sell_*`, `order_status_waiting`, `orders_filter_clear`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSellingTest|MobileAppOrdersApiTest"` passed (5 tests). The related app API suites passed: 21 tests, including `MobileAppWarehouseTest`, `TranslationParityTest` and `LocalTimeGuardTest`.
+- Full `php artisan test` (plain, no `--env`) in a fresh container: 5734 passed. 526 failed, and 515 of those only because `public/build` was not built yet. After `npm run build`, the failed classes were rerun: 1802 passed, 6 failed. The same 6 fail on `main` (0b63d83) without this work: `InfoTipGuardTest` (reseller Coupons / StorePages), `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`. No frontend assets changed.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed.
+- Not verified here: the Wasm web build and `assembleDebug` (this session's network could not download some packages), and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+
 ## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
 
 Owner request: fix the Coexistence flow, checked first against Meta's current docs (onboarding WhatsApp Business app users, versions, v4, implementation, and the `history` / `smb_app_state_sync` / `smb_message_echoes` webhook references, read 2026-12-23).

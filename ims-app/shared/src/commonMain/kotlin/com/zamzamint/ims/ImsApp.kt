@@ -52,6 +52,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zamzamint.ims.data.AppCache
+import com.zamzamint.ims.data.OrderFilter
 import com.zamzamint.ims.data.AppLanguage
 import com.zamzamint.ims.data.AppRole
 import com.zamzamint.ims.data.AppUser
@@ -98,6 +99,7 @@ import com.zamzamint.ims.ui.pages.WebStockScreen
 import com.zamzamint.ims.ui.pages.WebTool
 import com.zamzamint.ims.ui.pages.WebMoreToolsScreen
 import com.zamzamint.ims.ui.pages.WarehouseCenterScreen
+import com.zamzamint.ims.ui.pages.WarehouseSellingScreen
 import com.zamzamint.ims.ui.pages.WarehousePurchasingScreen
 import com.zamzamint.ims.ui.pages.WarehouseCreatePurchaseScreen
 import com.zamzamint.ims.ui.pages.WarehouseImportDetailScreen
@@ -401,6 +403,18 @@ private object Routes {
     const val WarehouseStock = "warehouse/stock?company={company}"
     fun warehouseStock(companyId: Long? = null) = "warehouse/stock?company=${companyId ?: 0L}"
     fun warehousePurchasing(companyId: Long? = null) = "warehouse/purchasing?company=${companyId ?: 0L}"
+    // Warehouse → Selling (W7, owner 2026-12-24): one company's sales, and the orders and customers behind them.
+    const val WarehouseSelling = "warehouse/selling?company={company}"
+    const val WarehouseSellingOrders = "warehouse/selling/orders?company={company}&status={status}&source={source}&site={site}&period={period}&counted={counted}"
+    const val WarehouseSellingCustomers = "warehouse/selling/customers?company={company}"
+    fun warehouseSelling(companyId: Long? = null) = "warehouse/selling?company=${companyId ?: 0L}"
+    fun warehouseSellingOrders(f: com.zamzamint.ims.data.OrderFilter, status: String) =
+        "warehouse/selling/orders?company=${f.companyId ?: 0L}&status=${uriEncode(status)}" +
+            (f.source?.let { "&source=" + uriEncode(it) } ?: "") +
+            (f.site?.let { "&site=$it" } ?: "") +
+            (f.period?.let { "&period=" + uriEncode(it) } ?: "") +
+            "&counted=${f.counted}"
+    fun warehouseSellingCustomers(companyId: Long) = "warehouse/selling/customers?company=$companyId"
     fun warehouseImports(companyId: Long? = null) = "warehouse/imports?company=${companyId ?: 0L}"
     fun warehouseImportNew(companyId: Long? = null) = "warehouse/imports/new?company=${companyId ?: 0L}"
     fun warehouseLcFiles(companyId: Long? = null) = "warehouse/lc-files?company=${companyId ?: 0L}"
@@ -2185,6 +2199,67 @@ fun ImsApp() {
                     onBack = back,
                     onOpenStock = { cId -> nav.navigate(Routes.warehouseStock(cId)) },
                     onOpenPurchasing = { cId -> nav.navigate(Routes.warehousePurchasing(cId)) },
+                    onOpenSelling = { cId -> nav.navigate(Routes.warehouseSelling(cId)) },
+                )
+            }
+            // Selling of the one company chosen on the Warehouse Center (owner 2026-12-24).
+            composable(Routes.WarehouseSelling, arguments = whCompanyArg) { e ->
+                val s = session ?: return@composable
+                val cId = e.whCompanyId() ?: return@composable
+                WarehouseSellingScreen(
+                    s,
+                    companyId = cId,
+                    load = { company, period -> repo.warehouseSelling(s, company, period) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenOrders = { f, status -> nav.navigate(Routes.warehouseSellingOrders(f, status)) },
+                    onOpenCustomers = { company -> nav.navigate(Routes.warehouseSellingCustomers(company)) },
+                    onNewOrder = { nav.navigate(Routes.OrderCreate) },
+                )
+            }
+            composable(
+                Routes.WarehouseSellingOrders,
+                arguments = whCompanyArg + listOf(
+                    navArgument("status") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("source") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    // -1 = any site; 0 = orders with no website.
+                    navArgument("site") { type = NavType.LongType; defaultValue = -1L },
+                    navArgument("period") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("counted") { type = NavType.BoolType; defaultValue = false },
+                ),
+            ) { e ->
+                val s = session ?: return@composable
+                val start = OrderFilter(
+                    companyId = e.whCompanyId(),
+                    source = e.argString("source"),
+                    site = e.arguments?.read { if (contains("site")) getLong("site") else -1L }?.takeIf { it >= 0L },
+                    period = e.argString("period"),
+                    counted = e.arguments?.read { if (contains("counted")) getBoolean("counted") else false } == true,
+                )
+                // The ✕ on the filter pill keeps the company and shows all its orders.
+                var filter by remember { mutableStateOf(start) }
+                val narrowed = filter.source != null || filter.period != null || filter.counted
+                OrdersScreen(
+                    s,
+                    load = { status, q -> repo.orders(s, status, q, filter) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onCustomers = { filter.companyId?.let { nav.navigate(Routes.warehouseSellingCustomers(it)) } ?: nav.navigate(Routes.Customers) },
+                    onNewOrder = { nav.navigate(Routes.OrderCreate) },
+                    onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                    initialStatus = e.argString("status") ?: "all",
+                    onClearFilter = if (narrowed) { { filter = OrderFilter(companyId = filter.companyId) } } else null,
+                )
+            }
+            composable(Routes.WarehouseSellingCustomers, arguments = whCompanyArg) { e ->
+                val s = session ?: return@composable
+                val cId = e.whCompanyId()
+                CustomersScreen(
+                    s,
+                    load = { q -> repo.customers(s, q, cId) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenCustomer = { c -> nav.navigate("customers/${c.companyId}/${c.id}") },
                 )
             }
             // Stock of the one company chosen on the Warehouse Center (owner 2026-12-13).

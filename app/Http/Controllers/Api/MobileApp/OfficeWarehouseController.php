@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Ims\Warehouse\ImportJourneyActions;
 use App\Ims\Warehouse\ImportPermissions;
 use App\Ims\Warehouse\LcFileActions;
+use App\Ims\Warehouse\SellingFigures;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\EmailAttachment;
@@ -32,6 +33,7 @@ use App\Services\MobileAppStaffAccess;
 use App\Services\PurchaseQuickCreate;
 use App\Services\PurchaseWorkflowService;
 use App\Services\TradePortalCompanies;
+use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,6 +87,7 @@ class OfficeWarehouseController extends Controller
         protected PurchaseQuickCreate $quickCreate,
         protected ImportJourneyActions $journey,
         protected LcFileActions $lcActions,
+        protected SellingFigures $selling,
     ) {}
 
     // ------------------------------------------------------------------ W1 Home
@@ -99,8 +102,11 @@ class OfficeWarehouseController extends Controller
         $canStock = $user->hasPermission('inventory.view');
         $canLc = $user->hasPermission('trade.lc');
         $canLandedCost = $user->hasPermission('trade.landed_cost');
+        // Selling door (owner 2026-12-24): the orders, or the sales figures of the reports.
+        $canOrders = $user->hasPermission('sales.view');
+        $canSelling = $canOrders || self::canSalesFigures($user);
 
-        if (! $canImports && ! $canStock && ! $canLc) {
+        if (! $canImports && ! $canStock && ! $canLc && ! $canSelling) {
             return $this->forbidden();
         }
 
@@ -130,6 +136,8 @@ class OfficeWarehouseController extends Controller
         $portOverdueCount = 0;
         /** @var array<string, float> $moneyInImports currency => total of the open imports */
         $moneyInImports = [];
+        /** The Selling door's numbers, for the one chosen company only (never added up). */
+        $sellingDoor = null;
 
         foreach ($staffCompanies as $company) {
             $companyId = (int) $company->getKey();
@@ -162,7 +170,17 @@ class OfficeWarehouseController extends Controller
                 &$lateCount,
                 &$portOverdueCount,
                 &$moneyInImports,
+                $canSelling,
+                $companyFilter,
+                &$sellingDoor,
             ): void {
+                if ($canSelling && $companyFilter > 0 && $matchesFilter) {
+                    $sellingDoor = [
+                        'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+                        ...collect($this->selling->door())->map(fn ($v) => is_float($v) ? $this->decimal($v) : $v)->all(),
+                    ];
+                }
+
                 if ($canImports) {
                     $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
                     $cDraft = Purchase::query()->where('status', Purchase::STATUS_DRAFT)->count();
@@ -268,9 +286,108 @@ class OfficeWarehouseController extends Controller
             'can_shipments' => $canImports,
             'can_stock' => $canStock,
             'can_suppliers' => $canImports,
+            'can_selling' => $canSelling,
+            'can_orders' => $canOrders,
+            'selling' => $sellingDoor,
             'companies' => $companyCards,
             'active_imports' => array_slice($activeImports, 0, 5),
         ]);
+    }
+
+    // ------------------------------------------------------------------ W7 Selling (owner 2026-12-24)
+
+    /**
+     * Warehouse → Selling: one company's sales for today, the last 7 days, this month or
+     * calendar days — totals, where they came from, day by day, the products sold most and the
+     * orders in hand (docs/mobile-app/SELLING-PLAN.md). Figures from SellingFigures only.
+     */
+    public function selling(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+
+        $canOrders = $user->hasPermission('sales.view');
+
+        if (! $canOrders && ! self::canSalesFigures($user)) {
+            return $this->forbidden();
+        }
+
+        $companyId = (int) $request->query('company_id', 0);
+        $company = $this->staffAccess->companiesFor($user)->first(fn (Company $c): bool => (int) $c->getKey() === $companyId);
+
+        if (! $company instanceof Company) {
+            return $this->notFound();
+        }
+
+        [$period, $from, $to] = SellingFigures::range(
+            (string) $request->query('period', 'today'),
+            $request->query('from'),
+            $request->query('to'),
+        );
+
+        $payload = $this->context->within($company, function () use ($company, $from, $to, $canOrders): array {
+            $totals = $this->selling->totals($from, $to);
+
+            return [
+                'totals' => collect($totals)->map(fn ($v, string $k) => $k === 'orders' ? $v : $this->decimal($v))->all(),
+                'sources' => array_map(fn (array $line): array => [
+                    ...$line,
+                    'sales' => $this->decimal($line['sales']),
+                ], $this->selling->sources($from, $to)),
+                'trend' => (function () use ($from, $to): array {
+                    $trend = $this->selling->trend($from, $to);
+
+                    return [
+                        'unit' => $trend['unit'],
+                        'points' => array_map(fn (array $p): array => [...$p, 'sales' => $this->decimal($p['sales'])], $trend['points']),
+                    ];
+                })(),
+                'products' => array_map(fn (array $p): array => [
+                    'product_id' => $p['product_id'],
+                    'name' => $p['name'],
+                    'image_url' => $this->productPicture($p['image'], $company),
+                    'quantity' => $p['quantity'],
+                    'revenue' => $this->decimal($p['revenue']),
+                ], $this->selling->products($from, $to)),
+                // The orders in hand are only for someone who may open the orders.
+                'stages' => $canOrders ? $this->selling->stages() : null,
+            ];
+        });
+
+        return response()->json([
+            'ok' => true,
+            'company_id' => (int) $company->getKey(),
+            'company_name' => (string) $company->name,
+            'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+            'period' => $period,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            ...$payload,
+            'can' => [
+                'orders' => $canOrders,
+                'customers' => $canOrders,
+                'create_order' => $user->hasPermission('sales.create'),
+            ],
+        ]);
+    }
+
+    /** May this person see sales figures without the orders (the app Reports' rule)? */
+    public static function canSalesFigures(User $user): bool
+    {
+        return $user->hasPermission('reports.view') || $user->hasPermission('finance.dashboard');
+    }
+
+    protected function productPicture(?string $path, Company $company): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        try {
+            return CompanyMedia::filamentPublicUrl($path, $company) ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ W2 Imports
