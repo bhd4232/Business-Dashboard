@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
+
+Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.
+
+- `database/migrations/2026_12_22_190000_create_reseller_store_pages_table.php`: short index name; if the table is already there, only the missing index is added.
+- ⓘ icons and Bangla text for four hints in `app/Filament/Reseller/Pages/Coupons.php` and `StorePages.php`.
+- Test fixtures fixed in `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest` and `Storefront/MarketHubCheckoutTest` (no app behaviour changed for these three).
+- Verification: reseller, coupon, Market Hub, ⓘ, identifier-length and translation tests 235 passed; migrations run on a throwaway MariaDB both on an empty database and from the half-applied state. Full suite and the MySQL 8.4 check: see the next note.
+- **To check after the deploy:** the post-deploy `deploy:migrate` finishes, and `php artisan migrate:status | grep -i pending` prints nothing.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-24 — Lot count and lot stickers
 
 Owner: when booking, staff type how many lots (default 1); for 3 lots, carton 1 gets the invoice slip and cartons 2 and 3 need their own printed sticker with the courier ID and "2/3", "3/3".

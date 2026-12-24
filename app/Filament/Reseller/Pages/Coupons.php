@@ -114,7 +114,7 @@ class Coupons extends Page implements HasTable
                             ->numeric()
                             ->minValue(0.01)
                             ->required()
-                            ->helperText(__('On each order the discount is capped at your profit on that order.')),
+                            ->infoTip(__('On each order the discount is capped at your profit on that order.')),
                         DateTimePicker::make('starts_at')
                             ->label(__('Starts'))
                             ->nullable(),
@@ -127,7 +127,7 @@ class Coupons extends Page implements HasTable
                             ->numeric()
                             ->minValue(1)
                             ->nullable()
-                            ->helperText(__('Leave empty for no limit.')),
+                            ->infoTip(__('Leave empty for no limit.')),
                     ])
                     ->action(function (array $data): void {
                         ResellerCoupon::query()->create([

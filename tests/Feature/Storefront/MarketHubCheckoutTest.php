@@ -114,7 +114,11 @@ class MarketHubCheckoutTest extends TestCase
         // Every field name and id of the default checkout view is present in the Market Hub checkout.
         $default = file_get_contents(resource_path('views/storefront/checkout/show.blade.php'));
         preg_match_all('/\bname="([a-z_]+)"/', $default, $names);
-        $names = array_values(array_unique($names[1]));
+        // The coupon box is only drawn where a coupon can be used (a reseller's
+        // store), so it is checked in the view's source, not on this page.
+        $names = array_values(array_diff(array_unique($names[1]), ['coupon_code']));
+        $this->assertStringContainsString('name="coupon_code"', file_get_contents(resource_path('views/storefront/themes/market-hub/checkout/show.blade.php')));
+        $this->assertStringContainsString('id="checkout-coupon-code"', file_get_contents(resource_path('views/storefront/themes/market-hub/checkout/show.blade.php')));
         $this->assertEqualsCanonicalizing(['name', 'phone', 'email', 'address', 'payment_method', 'sender_number', 'trx_id', 'note'], $names);
         foreach ($names as $name) {
             $this->assertStringContainsString('name="'.$name.'"', $html, "Missing field {$name}.");
@@ -122,9 +126,9 @@ class MarketHubCheckoutTest extends TestCase
 
         preg_match_all('/\bid="([a-z-]+)"/', $default, $ids);
         foreach (array_unique($ids[1]) as $id) {
-            if (in_array($id, ['checkout-errors', 'checkout-payment-unavailable', 'checkout-payment-errors', 'checkout-preorder-payment-unavailable', 'online-gateway-payment-instructions'], true)
+            if (in_array($id, ['checkout-errors', 'checkout-payment-unavailable', 'checkout-payment-errors', 'checkout-preorder-payment-unavailable', 'online-gateway-payment-instructions', 'checkout-coupon-code'], true)
                 || str_ends_with($id, '-error')) {
-                continue; // Only drawn on an error, a blocked checkout (covered below) or with an online gateway.
+                continue; // Only drawn on an error, a blocked checkout (covered below), with an online gateway or where a coupon can be used.
             }
             $this->assertStringContainsString('id="'.$id.'"', $html, "Missing id {$id}.");
         }

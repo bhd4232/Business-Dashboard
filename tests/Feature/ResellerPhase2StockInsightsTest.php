@@ -37,7 +37,8 @@ class ResellerPhase2StockInsightsTest extends TestCase
         $b = $this->makeReseller('b');
         $buyer = $this->makeBuyer();
 
-        $mine = $this->pickProduct($a, 'Alpha Fan', 60);
+        // 390 received, 330 sold below: 60 left.
+        $mine = $this->pickProduct($a, 'Alpha Fan', 390);
         $theirs = $this->pickProduct($b, 'Secret Gadget', 60);
 
         // A sold 30 pieces, B sold 300 of A's product too: A's rate must

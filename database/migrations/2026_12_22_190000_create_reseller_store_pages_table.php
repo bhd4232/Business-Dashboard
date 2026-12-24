@@ -13,8 +13,23 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /** Laravel's own name for this index is 71 characters; MySQL stops at 64. */
+    private const LIST_INDEX = 'reseller_store_pages_owner_list_index';
+
     public function up(): void
     {
+        if (Schema::hasTable('reseller_store_pages')) {
+            // A MySQL deploy stopped half way (error 1059): the table and its
+            // unique key were made, the long-named list index was not.
+            if (! Schema::hasIndex('reseller_store_pages', ['reseller_customer_id', 'is_published', 'sort_order'])) {
+                Schema::table('reseller_store_pages', function (Blueprint $table): void {
+                    $table->index(['reseller_customer_id', 'is_published', 'sort_order'], self::LIST_INDEX);
+                });
+            }
+
+            return;
+        }
+
         Schema::create('reseller_store_pages', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
@@ -27,7 +42,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['reseller_customer_id', 'slug']);
-            $table->index(['reseller_customer_id', 'is_published', 'sort_order']);
+            $table->index(['reseller_customer_id', 'is_published', 'sort_order'], self::LIST_INDEX);
         });
     }
 

@@ -4,6 +4,15 @@
 
 - **Lots (cartons) on courier bookings, with a sticker for each extra carton (owner request 2026-12-24).** Every booking form has Total lot (1 when left empty). The order page has Number of lots (change it after booking, e.g. after a bulk booking; the courier is not told) and Lot stickers, which prints a sticker for carton 2 onwards with LOT 2/3, the courier's parcel ID, the recipient and the invoice barcode, without any amount. The invoice's cut slip shows Lot 1/3.
 
+### Fixed
+
+- **The reseller portal (Phase 3) update can now finish on MySQL.** The `reseller_store_pages` migration asked for an index name of 71 characters and MySQL stops at 64, so the deploy stopped there and the migrations after it (reseller staff logins, and anything newer) never ran. The index has a short name now, and a half-made table from a failed deploy is completed instead of failing again with "table already exists".
+- **Four instruction texts in the reseller Coupons and Store pages moved into ⓘ icons** and got their Bangla translation.
+
+### Technical Notes
+
+- Reseller Phase 1/2 and Market Hub checkout tests now build their data the way the app does (order totals come from lines; enough stock for the sales they make; the coupon box is only drawn where a coupon can be used).
+
 ## [2.181.4] - 2026-12-23
 
 **Release type:** Patch/Fix Update

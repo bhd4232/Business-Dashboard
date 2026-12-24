@@ -98,7 +98,7 @@ class ResellerPhase1DashboardTest extends TestCase
     {
         app(CompanyContext::class)->set($company);
 
-        return Order::query()->create([
+        $order = Order::query()->create([
             'company_id' => $company->getKey(),
             'order_number' => $number,
             'customer_id' => $buyer->getKey(),
@@ -115,5 +115,11 @@ class ResellerPhase1DashboardTest extends TestCase
             'status' => $status,
             'source' => Order::SOURCE_STOREFRONT,
         ]);
+
+        // These orders have no lines, and saving recalculates the totals from
+        // the lines; put the wanted total back without firing that again.
+        $order->forceFill(['subtotal' => $total, 'total_amount' => $total, 'due_amount' => $total])->saveQuietly();
+
+        return $order;
     }
 }

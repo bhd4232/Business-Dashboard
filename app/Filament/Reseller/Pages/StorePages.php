@@ -173,7 +173,7 @@ class StorePages extends Page implements HasTable
                 ->label(__('Address'))
                 ->placeholder('delivery-information')
                 ->maxLength(120)
-                ->helperText(__('The page address on your store: /pages/this-address. Leave empty to use the title.'))
+                ->infoTip(__('The page address on your store: /pages/this-address. Leave empty to use the title.'))
                 ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
                     if (blank($value)) {
                         return;
@@ -201,7 +201,7 @@ class StorePages extends Page implements HasTable
                 ->label(__('Text'))
                 ->rows(10)
                 ->required()
-                ->helperText(__('Plain text. Leave an empty line between paragraphs.')),
+                ->infoTip(__('Plain text. Leave an empty line between paragraphs.')),
             Toggle::make('is_published')
                 ->label(__('Published'))
                 ->default(false),
