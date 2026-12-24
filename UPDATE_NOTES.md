@@ -1,5 +1,31 @@
 # Update Notes
 
+## 2026-12-24 — Reports module redesign
+
+Owner request: reports are hard to use and profit, cost and expenses hide in small text. Every report should show sales, cost, profit, loss, returns, pending and delivered; quick date filters; sales by division; purchases by status with cost and sales value; no single-product report and no one-click PDF for management.
+
+What changed:
+- One `ReportDefinition` per report still drives the screen and every file, now with cards (one lead figure), charts, grouped tables and tabs. New reports: Business summary, Product report, Product-wise sales. Sales and Purchase reports rebuilt; stock, dues, expenses, ledger and supplier reports brought to the same layout.
+- Quick date buttons, one-click PDF (mPDF, Bangla and ৳), Excel with a second sheet of grouped tables, print page, files in the panel's language.
+- Cost and profit hidden without "See cost price"; purchasing reports need Purchasing view; account balances in the summary need Accounts view.
+- Review findings fixed: money columns for drafts, cancelled and returned orders, the cost price showing through "damaged goods" in the loss, sorting by a hidden column, inactive variations in the product stock value, and a mistyped year building thousands of days.
+
+Important files: `app/Filament/Pages/Reports.php`, `app/Reports/`, `app/Livewire/Reports/`, `app/Services/ReportExportService.php`, `app/Http/Controllers/Admin/Report*Controller.php`, `app/Support/{DivisionResolver,BanglaPdf}.php`, `resources/views/filament/pages/reports.blade.php`, `resources/views/reports/{pdf,print}.blade.php`, `resources/css/filament/admin/theme.css`, `routes/web.php`, `lang/en.json`, `lang/bn.json`, tests `ReportsTest`, `BusinessSummaryReportTest`, `ProductReportTest`, `PurchaseReportTest`, `StockMoneyReportsTest`, `ReportLabelsTest`. No migration.
+
+To decide (not invented as rules, please confirm):
+- Customer dues ageing puts a payment that names no order against the oldest due first.
+- The single-product profit is its sales minus its cost: delivery charge, discount, courier cost and reseller commission belong to a whole order and are not split over products.
+
+Known limits:
+- A supplier-account payment does not mark its purchase paid, so the Purchase report's paid and due follow the purchase's own payments.
+- The accounts' Inventory Value counts a shared stock pool once per company, so it is larger than the Stock report when all companies are shown.
+- The PDF lists at most 500 rows; the Excel file has all of them.
+
+Verification:
+- Report, translation, ⓘ, date, isolation, voucher and navigation tests: 378 passed; `npm run build` OK. The full `php artisan test` (plain, no `--env`) was still running when this was committed (no failures so far); its result is added in a following commit.
+- Looked at the real pages with a throwaway database (desktop 1440 and 1280 px, phone 390 px, Bangla), and at the PDF, Excel and print files. A sales PDF for 1000 orders took about 3 s and used about 215 MB, so the PDF request raises PHP's memory limit to 512M.
+- Commit status: pushed to `feature/report-module-redesign`; not on `main`.
+
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 
 Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.
