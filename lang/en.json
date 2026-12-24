@@ -11037,5 +11037,12 @@
     "On each order the discount is capped at your profit on that order.": "On each order the discount is capped at your profit on that order.",
     "Leave empty for no limit.": "Leave empty for no limit.",
     "The page address on your store: /pages/this-address. Leave empty to use the title.": "The page address on your store: /pages/this-address. Leave empty to use the title.",
-    "Plain text. Leave an empty line between paragraphs.": "Plain text. Leave an empty line between paragraphs."
+    "Plain text. Leave an empty line between paragraphs.": "Plain text. Leave an empty line between paragraphs.",
+    "This address is reserved. Choose another one.": "This address is reserved. Choose another one.",
+    "Another store already uses this address. Choose another one.": "Another store already uses this address. Choose another one.",
+    "Use 3 to 40 lowercase letters, numbers and single dashes between them.": "Use 3 to 40 lowercase letters, numbers and single dashes between them.",
+    "The logo could not be saved. Please try again.": "The logo could not be saved. Please try again.",
+    "The name is final because your store address was made from it. Contact us if it needs a correction.": "The name is final because your store address was made from it. Contact us if it needs a correction.",
+    "StorX address": "StorX address",
+    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.": "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working."
 }

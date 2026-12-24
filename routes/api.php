@@ -9,6 +9,9 @@ use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthControlle
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
+use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
+use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
+use App\Http\Controllers\Api\V1\Store\StoreController;
 use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
 use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontBlogArticleController;
@@ -72,6 +75,7 @@ use App\Http\Middleware\EnsureNextjsSiteEnabled;
 use App\Http\Middleware\EnsureStorefrontAccountsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
+use App\Http\Middleware\ResolveStorxStore;
 use App\Http\Middleware\SetStorefrontApiLocale;
 use App\Models\CompanyApiKey;
 use App\Services\SupportChat\SupportSurface;
@@ -711,5 +715,31 @@ Route::prefix('v1/reseller')
             Route::post('withdrawals', [ResellerMoneyController::class, 'withdraw']);
             Route::get('products', [ResellerProductController::class, 'index']);
             Route::patch('products/{product}', [ResellerProductController::class, 'update'])->whereNumber('product');
+            Route::get('store', [ResellerStoreSetupController::class, 'show']);
+            Route::patch('store', [ResellerStoreSetupController::class, 'update']);
+            Route::get('store/label', [ResellerStoreSetupController::class, 'checkLabel']);
+            Route::post('store/name', [ResellerStoreSetupController::class, 'name']);
+            Route::post('store/logo', [ResellerStoreSetupController::class, 'logo']);
+            Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
         });
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Resellers' stores on StorX — the public store pages and their checkout
+|--------------------------------------------------------------------------
+| Called by the StorX server with the reseller panel's key, never by a
+| browser. See docs/api/store-api.md.
+*/
+Route::prefix('v1/stores/{label}')
+    ->middleware(['throttle:store-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL, SetStorefrontApiLocale::class, ResolveStorxStore::class])
+    ->group(function (): void {
+        Route::get('/', [StoreController::class, 'show']);
+        Route::get('products', [StoreController::class, 'products']);
+        Route::get('products/{slug}', [StoreController::class, 'product']);
+        Route::get('pages/{page}', [StoreController::class, 'page']);
+        Route::post('quote', [StoreCheckoutController::class, 'quote']);
+        Route::post('checkout', [StoreCheckoutController::class, 'place']);
+        Route::post('payments/{payment}/finalize', [StoreCheckoutController::class, 'finalizePayment']);
+        Route::get('orders/{number}', [StoreCheckoutController::class, 'order']);
     });

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-24 — StorX stores: setup, pages and checkout
+
+Owner: connect store setup, the store pages and checkout of the StorX app to the ERP, on the local PC first.
+- New: `Api\V1\Store\{StoreController,StoreCheckoutController}`, `Api\V1\Reseller\StoreController`, `ResolveStorxStore`, `ResellerStoreCatalog`, `ResellerStoreCartResolver`, `StorxStoreAddress`, `docs/api/store-api.md`, `tests/Feature/StorxStoreApiTest.php`.
+- Changed: `StorefrontApiCartResolver` has overridable steps (website behaviour unchanged); `StorefrontCheckoutService` takes an optional reseller; `MyStore` (old portal) keeps the store name fixed once a StorX address is chosen; staff can correct both in `ResellerForm`; `me` and `dashboard` send `store_label`.
+- Migration: `customers.storx_label`, nullable, unique.
+- Not built: coupons, tracking IDs and banner upload on StorX stores; a redirect from a corrected address; the old store links do not point to StorX yet.
+- Verification: `StorxStoreApiTest` 12 passed; website API, reseller API, reseller portal, Market Hub and checkout groups pass (649 tests). `LocalTimeGuardTest` fails on Windows for `InvestorImportService.php`, a file this change does not touch. The full suite still has to run on Linux before merging. Checked in a browser on a throwaway database: setup, store, options, stock limit, price change during checkout, double tap, order page, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
 ## 2026-12-24 — API for the StorX reseller panel
 
 Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the ERP: real products, prices, orders and money.

@@ -124,6 +124,7 @@ class MoneyController extends ResellerApiController
         return response()->json(['data' => [
             'name' => $reseller->name,
             'store_name' => $reseller->resellerStoreName(),
+            'store_label' => $reseller->storx_label,
             'store_url' => $reseller->resellerStoreUrl(),
             'member_since' => $reseller->created_at?->toIso8601String(),
             'level' => $reseller->resellerLevel?->name,

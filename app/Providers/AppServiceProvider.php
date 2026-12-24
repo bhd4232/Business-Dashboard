@@ -221,6 +221,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(240)->by('reseller-api:login:'.sha1($request->header('X-Customer-Token') ?: 'none:'.($request->input('client_ip') ?: $request->ip()))),
         ]);
 
+        // Resellers' stores on StorX. Pages are cached there, so only a visitor's own cart and checkout (which send
+        // client_ip) are counted per visitor.
+        RateLimiter::for('store-api', fn (Request $request): array => array_filter([
+            Limit::perMinute(6000)->by('store-api:token:'.sha1((string) $request->bearerToken())),
+            $request->isMethod('GET') ? null : Limit::perMinute(60)->by('store-api:visitor:'.($request->input('client_ip') ?: $request->ip())),
+        ]));
+
         // Sign-in, registration, one-time codes and password resets from the
         // Next.js site: every visitor reaches the ERP from the website's one
         // server address, so the limit is per VISITOR (the IP the website

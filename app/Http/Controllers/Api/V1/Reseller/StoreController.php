@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Reseller;
+
+use App\Models\Customer;
+use App\Services\CompanyStorageService;
+use App\Services\ImageOptimizerService;
+use App\Support\CompanyMedia;
+use App\Support\ResellerStoreSetup;
+use App\Support\StorefrontApi\Media;
+use App\Support\StorxStoreAddress;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Setting up the reseller's store. The same fields as the portal's My Store page, so both show the same; new here is
+ * the StorX address, which is chosen together with the store name, once. See docs/api/reseller-api.md.
+ */
+class StoreController extends ResellerApiController
+{
+    /** API field => customers column. */
+    private const FIELDS = [
+        'tagline' => 'reseller_welcome_text', 'about' => 'reseller_about', 'phone' => 'reseller_phone', 'whatsapp' => 'reseller_whatsapp',
+        'facebook' => 'reseller_facebook', 'email' => 'reseller_company_email', 'address' => 'reseller_company_address',
+    ];
+
+    public function show(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->payload($this->reseller($request))]);
+    }
+
+    public function checkLabel(Request $request): JsonResponse
+    {
+        $data = $request->validate(['label' => ['required', 'string', 'max:100']]);
+        $problem = StorxStoreAddress::problem($data['label'], $this->reseller($request));
+
+        return response()->json(['data' => ['free' => $problem === null, 'message' => $problem === null ? null : StorxStoreAddress::message($problem)]]);
+    }
+
+    /** The store name and address: once. */
+    public function name(Request $request): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60'], 'label' => ['required', 'string', 'max:100']]);
+        $reseller = $this->reseller($request);
+
+        if ($problem = StorxStoreAddress::problem($data['label'], $reseller)) {
+            throw ValidationException::withMessages(['label' => StorxStoreAddress::message($problem)]);
+        }
+
+        try {
+            // Only while there is none yet, checked by the database: two tabs cannot both choose.
+            $saved = Customer::query()->whereKey($reseller->getKey())->whereNull('storx_label')
+                ->update(['storx_label' => $data['label'], 'reseller_store_name' => trim($data['name'])]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['label' => StorxStoreAddress::message('taken')]);
+        }
+
+        return $saved
+            ? response()->json(['data' => $this->payload($reseller->fresh())])
+            : response()->json(['ok' => false, 'error' => 'name_already_set'], 409);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'brand' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'tagline' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'about' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'whatsapp' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'facebook' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ]);
+        $reseller = $this->reseller($request);
+        $save = [];
+
+        foreach (self::FIELDS as $field => $column) {
+            if (array_key_exists($field, $data)) {
+                $save[$column] = filled($data[$field]) ? trim((string) $data[$field]) : null;
+            }
+        }
+
+        if (array_key_exists('brand', $data)) {
+            $brand = ResellerStoreSetup::color($data['brand']);
+            // Left alone when it is the colour already in use, so the way it was chosen in the portal is kept.
+            if ($brand !== ResellerStoreSetup::color($reseller->reseller_brand_color)) {
+                $save += ['reseller_brand_color' => $brand, 'reseller_color_mode' => $brand ? Customer::RESELLER_COLOR_CUSTOM : Customer::RESELLER_COLOR_THEME];
+            }
+        }
+
+        $reseller->update($save);
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    public function logo(Request $request, ImageOptimizerService $images, CompanyStorageService $storage): JsonResponse
+    {
+        // A reseller is an outside account: no SVG (it can carry scripts) and no GIF.
+        $request->validate(['logo' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000']]);
+        $reseller = $this->reseller($request);
+        $path = $images->optimizeAndStore(
+            $request->file('logo'), $storage->publicDirectory($reseller->company, 'reseller-logos'), CompanyMedia::publicDiskName(), ImageOptimizerService::MAX_WIDTH_COMPACT, 85,
+        );
+
+        if ($path === null) {
+            throw ValidationException::withMessages(['logo' => __('The logo could not be saved. Please try again.')]);
+        }
+
+        // The saved palette belongs to the old logo.
+        $reseller->update(['reseller_logo' => $path, 'reseller_logo_palette' => null]);
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    public function removeLogo(Request $request): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+        // Both: with only the dark one left, that would be shown instead.
+        $reseller->update(['reseller_logo' => null, 'reseller_logo_dark' => null, 'reseller_logo_palette' => null]);
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function payload(Customer $reseller): array
+    {
+        return [
+            // Null until the name is chosen.
+            'label' => $reseller->storx_label,
+            'suggested_label' => $reseller->storx_label ? null : StorxStoreAddress::suggestion($reseller),
+            'name' => $reseller->resellerStoreName(),
+            'logo' => Media::url($reseller->reseller_logo ?: $reseller->reseller_logo_dark, $reseller->company),
+            'brand' => ResellerStoreSetup::color($reseller->reseller_brand_color),
+            ...array_map(fn (string $column): ?string => $reseller->{$column}, self::FIELDS),
+            'missing' => collect(ResellerStoreSetup::mandatory($reseller))->reject(fn (array $part): bool => $part['done'])->keys()->all(),
+        ];
+    }
+}

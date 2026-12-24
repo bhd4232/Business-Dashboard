@@ -164,6 +164,7 @@ class StorefrontCheckoutService
      * @param  array<string, mixed>  $data  contact + payment_method (+ sender_number/trx_id), validated and normalized
      * @param  Closure(StorefrontPayment): array{0: string, 1: string}  $paymentUrls  [return URL, cancel URL] for a hosted payment
      * @param  array<string, mixed>  $metaContext  Meta tracking context captured from the visitor (empty = none)
+     * @param  int|null  $resellerId  the reseller whose store this is, when no session cart says so (the StorX store API)
      * @param  string|null  $clientIp  the visitor's IP when the request comes from another server (the API), else request()->ip()
      *
      * @throws ValidationException when the checkout policy blocks the order, payment is unavailable or stock is short
@@ -178,14 +179,16 @@ class StorefrontCheckoutService
         ?StorefrontCart $cart = null,
         ?string $clientIp = null,
         array $metaContext = [],
+        ?int $resellerId = null,
     ): CheckoutOutcome {
+        $resellerId ??= $cart?->orderResellerId($company, $items);
         $data['meta_tracking_context'] = $metaContext;
         // Phase 2 reseller coupon: quoted against this store's reseller
         // and capped at their margin on the cart. An invalid code stops
         // the checkout here, before any payment or order exists.
         $couponQuote = app(ResellerCouponService::class)->quote(
             $company,
-            $cart?->orderResellerId($company, $items),
+            $resellerId,
             $data['coupon_code'] ?? null,
             $items,
         );
@@ -211,10 +214,10 @@ class StorefrontCheckoutService
             $decision = $this->fullOnlinePaymentDecision($totalAmount);
             $this->policies->recordPaymentDecision($attempt, $decision);
 
-            return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart);
+            return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart, $resellerId);
         }
 
-        if (! $this->advanceApplies($setting, $cart?->orderResellerId($company, $items))) {
+        if (! $this->advanceApplies($setting, $resellerId)) {
             // A reseller's store without the advance (owner request 2026-12-10): no advance, no courier lookup.
             $decision = [
                 'required_advance' => 0.0,
@@ -241,10 +244,10 @@ class StorefrontCheckoutService
         if ($decision['required_advance'] > 0) {
             $this->assertOnlinePaymentAvailable($setting, __('This order requires a verified online advance before it can be placed.'));
 
-            return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart);
+            return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart, $resellerId);
         }
 
-        $order = $this->createOrder($company, $data, $items, (float) $quote['fee'], $cart, $setting);
+        $order = $this->createOrder($company, $data, $items, (float) $quote['fee'], $cart, $setting, $resellerId);
         $this->policies->markAccepted($attempt, $order);
 
         return new CheckoutOutcome(order: $order, decision: $decision, attempt: $attempt);
@@ -291,7 +294,9 @@ class StorefrontCheckoutService
         Closure $paymentUrls,
         ?StorefrontCheckoutAttempt $attempt = null,
         ?StorefrontCart $cart = null,
+        ?int $resellerId = null,
     ): CheckoutOutcome {
+        $resellerId ??= $cart?->orderResellerId($company, $items);
         $cart?->rememberContact($company, $data['phone'], $data['name']);
         $this->assertStock($items);
 
@@ -311,7 +316,7 @@ class StorefrontCheckoutService
                 'billed_weight' => (int) $quote['billed_weight'],
                 'checkout_attempt_id' => $attempt?->getKey(),
                 'cart_record_id' => $cart?->recordId($company),
-                'reseller_customer_id' => $cart?->orderResellerId($company, $items),
+                'reseller_customer_id' => $resellerId,
                 'coupon_code' => $data['coupon_code'] ?? null,
                 'reseller_coupon_id' => $data['reseller_coupon_id'] ?? null,
                 'coupon_discount' => (float) ($data['coupon_discount'] ?? 0),
@@ -336,7 +341,7 @@ class StorefrontCheckoutService
         try {
             app(ResellerCouponService::class)->reserveForPayment(
                 $company,
-                $cart?->orderResellerId($company, $items),
+                $resellerId,
                 $data['coupon_code'] ?? null,
                 $items,
                 $payment,
@@ -408,15 +413,16 @@ class StorefrontCheckoutService
      * @param  StorefrontSetting|null  $setting  The site the order is placed on. Omitted
      *                                           for the Blade storefront, whose settings are the company's own.
      */
-    public function createOrder(Company $company, array $data, Collection $items, float $deliveryCharge, ?StorefrontCart $cart = null, ?StorefrontSetting $setting = null): Order
+    public function createOrder(Company $company, array $data, Collection $items, float $deliveryCharge, ?StorefrontCart $cart = null, ?StorefrontSetting $setting = null, ?int $resellerId = null): Order
     {
+        $resellerId ??= $cart?->orderResellerId($company, $items);
         $setting ??= $company->storefrontSetting;
 
         // Keep the contact on the persisted cart so abandoned-cart
         // reminders can reach the customer if this checkout fails.
         $cart?->rememberContact($company, $data['phone'], $data['name']);
 
-        return DB::transaction(function () use ($company, $data, $items, $deliveryCharge, $cart, $setting): Order {
+        return DB::transaction(function () use ($company, $data, $items, $deliveryCharge, $cart, $setting, $resellerId): Order {
             abort_if($items->isEmpty(), 422, __('Your cart is empty.'));
 
             $this->assertStock($items);
@@ -438,7 +444,7 @@ class StorefrontCheckoutService
             $order = Order::query()->create([
                 'storefront_setting_id' => $setting?->recordedSiteId(),
                 'customer_id' => $customer->getKey(),
-                'reseller_customer_id' => $cart?->orderResellerId($company, $items),
+                'reseller_customer_id' => $resellerId,
                 'customer_name' => $customer->name,
                 'order_date' => now()->toDateString(),
                 // Set from the coupon redemption below, once the items

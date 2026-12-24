@@ -33,6 +33,11 @@ return [
         'max_media_bytes' => (int) env('META_MAX_MEDIA_BYTES', 26214400),
     ],
 
+    // Resellers' stores open at "<label>.<this domain>" (App\Support\StorxStoreAddress).
+    'storx' => [
+        'domain' => env('STORX_DOMAIN', 'storx.cc'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

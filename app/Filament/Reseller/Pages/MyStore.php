@@ -224,7 +224,11 @@ class MyStore extends Page
                             ->label(__('Store name'))
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
-                            ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                            // The StorX address was made from this name, so the reseller chose it once (2026-12-24).
+                            ->disabled(filled($reseller->storx_label))
+                            ->infoTip(filled($reseller->storx_label)
+                                ? __('The name is final because your store address was made from it. Contact us if it needs a correction.')
+                                : __('Shown at the top of your store. Leave it empty to use your business name.')),
 
                         // Only while the company asks for an advance in reseller stores at all.
                         Toggle::make('reseller_advance_enabled')
@@ -359,7 +363,10 @@ class MyStore extends Page
             'reseller_subdomain_live_at' => $subdomainChanged ? null : $reseller->reseller_subdomain_live_at,
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
-            'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_store_name' => match (true) {
+                filled($reseller->storx_label) => $reseller->reseller_store_name,
+                default => $this->clean($data['reseller_store_name'] ?? null),
+            },
             'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),

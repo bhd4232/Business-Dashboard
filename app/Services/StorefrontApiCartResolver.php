@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,11 +33,8 @@ class StorefrontApiCartResolver
     public function resolve(array $requested): array
     {
         $wanted = $this->merge($requested);
-        $products = Product::query()
-            ->with(['category', 'activeVariants'])
+        $products = $this->products()
             ->whereIn('slug', collect($wanted)->pluck('slug')->unique()->all())
-            ->where('is_active', true)
-            ->where('status', Product::STATUS_AVAILABLE)
             ->get()
             ->keyBy('slug');
 
@@ -56,7 +54,7 @@ class StorefrontApiCartResolver
 
             // The website never shows this product's price (the owner turned it off), so it is not sold at that price:
             // the visitor asks for a quotation instead.
-            if (! $product->showsPriceOnWebsite()) {
+            if (! $this->hasPublicPrice($product)) {
                 $issues[] = $this->issue($line, 'quote_only');
 
                 continue;
@@ -71,6 +69,12 @@ class StorefrontApiCartResolver
                     continue;
                 }
             } elseif ($variantId) {
+                $issues[] = $this->issue($line, 'unavailable');
+
+                continue;
+            }
+
+            if (! $this->sellable($product, $variant)) {
                 $issues[] = $this->issue($line, 'unavailable');
 
                 continue;
@@ -91,7 +95,7 @@ class StorefrontApiCartResolver
                 $issues[] = $this->issue($line, 'quantity_adjusted') + ['quantity' => $quantity];
             }
 
-            $unitPrice = $this->catalog->unitPrice($product, $variant, $quantity);
+            $unitPrice = $this->unitPrice($product, $variant, $quantity);
 
             $lines->push([
                 'product' => $product,
@@ -99,11 +103,41 @@ class StorefrontApiCartResolver
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
                 'subtotal' => $unitPrice * $quantity,
-                'reseller_base_price' => null,
+                'reseller_base_price' => $this->basePrice($product, $variant),
             ]);
         }
 
         return ['lines' => $lines, 'issues' => $issues];
+    }
+
+    // What a reseller's own store does differently (ResellerStoreCartResolver).
+
+    protected function products(): Builder
+    {
+        return Product::query()
+            ->with(['category', 'activeVariants'])
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE);
+    }
+
+    protected function hasPublicPrice(Product $product): bool
+    {
+        return $product->showsPriceOnWebsite();
+    }
+
+    protected function sellable(Product $product, ?ProductVariant $variant): bool
+    {
+        return true;
+    }
+
+    protected function unitPrice(Product $product, ?ProductVariant $variant, int $quantity): float
+    {
+        return $this->catalog->unitPrice($product, $variant, $quantity);
+    }
+
+    protected function basePrice(Product $product, ?ProductVariant $variant): ?float
+    {
+        return null;
     }
 
     protected function availableStock(Product $product, ?ProductVariant $variant): int

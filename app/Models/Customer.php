@@ -72,6 +72,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'business_name',
         'reseller_note',
         'reseller_slug',
+        'storx_label',
         'reseller_subdomain',
         'reseller_subdomain_changed_at',
         'reseller_subdomain_live_at',

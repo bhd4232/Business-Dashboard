@@ -67,6 +67,7 @@ class AuthController extends ResellerApiController
         return response()->json(['data' => [
             'name' => $login->name,
             'store_name' => $reseller->resellerStoreName(),
+            'store_label' => $reseller->storx_label,
             'store_url' => $reseller->resellerStoreUrl(),
             'role' => $this->isStaff($request) ? 'staff' : 'owner',
         ]]);

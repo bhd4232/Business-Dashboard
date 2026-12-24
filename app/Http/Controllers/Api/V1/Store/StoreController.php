@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Store;
+
+use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\StorefrontPaymentMethod;
+use App\Services\CompanyContext;
+use App\Services\ResellerStoreCatalog;
+use App\Services\StorefrontCheckoutService;
+use App\Support\BanglishSearch;
+use App\Support\ResellerStorePages;
+use App\Support\ResellerStoreSetup;
+use App\Support\StorefrontApi\Media;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** A reseller's public store on StorX: its look, products and pages. See docs/api/store-api.md. */
+class StoreController extends Controller
+{
+    private const PER_PAGE = 24;
+
+    public function __construct(
+        protected CompanyContext $context,
+        protected ResellerStoreCatalog $catalog,
+        protected StorefrontCheckoutService $checkout,
+    ) {}
+
+    public function show(Request $request): JsonResponse
+    {
+        [$company, $reseller] = $this->store($request);
+        $details = ResellerStorePages::details($reseller);
+
+        return response()->json(['data' => [
+            'label' => $reseller->storx_label,
+            'name' => $details['store'],
+            'tagline' => trim((string) $reseller->reseller_welcome_text) ?: null,
+            'about' => trim((string) $reseller->reseller_about) ?: null,
+            'brand' => ResellerStoreSetup::color($reseller->reseller_brand_color),
+            'logo' => Media::url($reseller->reseller_logo ?: $reseller->reseller_logo_dark, $company),
+            'banner' => Media::url($reseller->reseller_banner_image, $company),
+            'phone' => $details['phone'] ?: null,
+            'whatsapp' => self::whatsapp($details['whatsapp']),
+            'email' => $details['email'] ?: null,
+            'address' => $details['address'] ?: null,
+            'facebook' => $details['facebook'] ?: null,
+            // False: the store works, but search engines should not list it yet.
+            'ready' => ResellerStoreSetup::ready($reseller),
+            'cash_on_delivery' => $this->checkout->activePaymentMethods($company->storefrontSetting)
+                ->contains(fn (StorefrontPaymentMethod $method): bool => $method->type === StorefrontPaymentMethod::TYPE_COD),
+            'categories' => $this->catalog->categories($reseller, $company),
+        ]]);
+    }
+
+    public function products(Request $request): JsonResponse
+    {
+        [$company, $reseller] = $this->store($request);
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:191'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
+        ]);
+        $query = $this->catalog->query($reseller)
+            ->when($data['category'] ?? null, fn (Builder $q, string $slug) => $q->whereHas('category', fn (Builder $c) => $c->where('slug', $slug)->where('is_active', true)));
+
+        if (filled($data['q'] ?? null)) {
+            BanglishSearch::apply($query, $data['q']);
+        }
+
+        $page = $query->latest()->latest('id')->paginate(self::PER_PAGE, ['*'], 'page', $data['page'] ?? 1);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Product $product): array => $this->catalog->card($product, $company))->all(),
+            'total' => $page->total(),
+            'page' => $page->currentPage(),
+            'pages' => $page->lastPage(),
+        ]);
+    }
+
+    public function product(Request $request, string $label, string $slug): JsonResponse
+    {
+        [$company, $reseller] = $this->store($request);
+        $product = $this->catalog->query($reseller)->with('specs')->where('slug', $slug)->first();
+
+        return $product
+            ? response()->json(['data' => $this->catalog->detail($product, $reseller, $company)])
+            : response()->json(['ok' => false, 'error' => 'product_not_found'], 404);
+    }
+
+    /** About, privacy and contact, in the reseller's own name. */
+    public function page(Request $request, string $label, string $page): JsonResponse
+    {
+        [$company, $reseller] = $this->store($request);
+        $kind = ResellerStorePages::kindForSlug($page);
+
+        if ($kind === null) {
+            return response()->json(['ok' => false, 'error' => 'page_not_found'], 404);
+        }
+
+        return response()->json(['data' => [
+            'title' => ResellerStorePages::title($kind),
+            'paragraphs' => $kind === ResellerStorePages::CONTACT ? [] : ResellerStorePages::paragraphs($kind, $reseller, $company->storefrontSetting),
+        ]]);
+    }
+
+    /** @return array{0: Company, 1: Customer} */
+    protected function store(Request $request): array
+    {
+        return [$this->context->company(), $request->attributes->get('store_reseller')];
+    }
+
+    /** The number as wa.me wants it, with the country code. */
+    protected static function whatsapp(string $digits): ?string
+    {
+        return $digits === '' ? null : (preg_match('/^01\d{9}$/', $digits) ? '88'.$digits : $digits);
+    }
+}

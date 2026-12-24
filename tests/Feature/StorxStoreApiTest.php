@@ -1,0 +1,360 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\CompanyApiKey;
+use App\Models\Customer;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\ResellerProduct;
+use App\Models\ResellerStaff;
+use App\Models\StockMovement;
+use App\Models\StorefrontCustomerToken;
+use App\Models\StorefrontPayment;
+use App\Models\StorefrontSetting;
+use App\Services\CompanyContext;
+use App\Support\StorefrontApi\Signing;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/** /api/v1/reseller/store* (setting a store up) and /api/v1/stores/{label}/* (the store itself). */
+class StorxStoreApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Company $company;
+
+    protected Customer $reseller;
+
+    protected string $key;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        [$this->company, $this->key] = $this->makeCompany('hidden-supplier');
+        $this->reseller = $this->makeReseller('01711000001');
+        Queue::fake();
+    }
+
+    // ------------------------------------------------------------------ setting up
+
+    public function test_the_name_and_address_are_chosen_once(): void
+    {
+        $token = $this->token();
+        $this->panel('GET', 'store', [], $token)->assertOk()->assertJsonPath('data.label', null)->assertJsonPath('data.missing', ['name', 'about', 'contact', 'address']);
+
+        foreach (['ab', 'Rahim', 'a--b', '-rahim', 'bkash', 'app', 'zamzam'] as $bad) {
+            $this->panel('GET', 'store/label?label='.$bad, [], $token)->assertOk()->assertJsonPath('data.free', false);
+            $this->panel('POST', 'store/name', ['name' => 'Rahim Store', 'label' => $bad], $token)->assertStatus(422)->assertJsonValidationErrors('label');
+        }
+
+        $this->panel('POST', 'store/name', ['name' => 'Rahim Store', 'label' => 'rahim-store'], $token)->assertOk()->assertJsonPath('data.label', 'rahim-store')->assertJsonPath('data.name', 'Rahim Store');
+        $this->panel('POST', 'store/name', ['name' => 'Other', 'label' => 'other'], $token)->assertStatus(409)->assertJsonPath('error', 'name_already_set');
+        $this->panel('GET', 'me', [], $token)->assertJsonPath('data.store_label', 'rahim-store');
+        $this->assertSame('Rahim Store', $this->reseller->fresh()->reseller_store_name);
+    }
+
+    public function test_an_address_is_unique_across_companies(): void
+    {
+        $this->open('rahim');
+        [$other, $otherKey] = $this->makeCompany('second-co');
+        $reseller = $this->makeReseller('01711000005', $other);
+
+        $this->json('POST', '/api/v1/reseller/store/name', ['name' => 'Rahim', 'label' => 'rahim'], [
+            'Authorization' => 'Bearer '.$otherKey, 'X-Customer-Token' => $this->token($reseller),
+        ])->assertStatus(422)->assertJsonValidationErrors('label');
+        $this->json('GET', '/api/v1/stores/rahim', [], ['Authorization' => 'Bearer '.$otherKey])->assertNotFound();
+    }
+
+    public function test_the_details_are_saved_and_only_the_owner_may(): void
+    {
+        $this->open();
+        $token = $this->token();
+        $this->panel('PATCH', 'store', ['brand' => '#0b8457', 'about' => ' Good things ', 'phone' => '01711000001', 'address' => 'Mirpur, Dhaka'], $token)->assertOk()
+            ->assertJsonPath('data.brand', '#0B8457')->assertJsonPath('data.about', 'Good things')->assertJsonPath('data.missing', []);
+        // What is not sent stays.
+        $this->panel('PATCH', 'store', ['tagline' => 'Every day'], $token)->assertOk()->assertJsonPath('data.about', 'Good things');
+        $this->panel('PATCH', 'store', ['brand' => 'red;}', 'facebook' => 'javascript:alert(1)'], $token)->assertStatus(422)->assertJsonValidationErrors(['brand', 'facebook']);
+
+        $staff = $this->makeReseller('01711000009', status: null);
+        (new ResellerStaff)->forceFill(['company_id' => $this->company->getKey(), 'reseller_customer_id' => $this->reseller->getKey(), 'customer_id' => $staff->getKey(), 'is_active' => true])->save();
+        $this->panel('PATCH', 'store', ['about' => 'x'], $this->token($staff))->assertForbidden();
+        $this->panel('GET', 'store', [], $this->token($staff))->assertForbidden();
+    }
+
+    public function test_a_logo_is_a_real_picture(): void
+    {
+        Storage::fake('public');
+        $token = $this->token();
+        $send = fn (UploadedFile $file): TestResponse => $this->post('/api/v1/reseller/store/logo', ['logo' => $file], ['Authorization' => 'Bearer '.$this->key, 'X-Customer-Token' => $token, 'Accept' => 'application/json']);
+
+        $send(UploadedFile::fake()->createWithContent('logo.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))->assertStatus(422);
+        // A full address: the store is on another host than the ERP.
+        $this->assertStringStartsWith('http', $send(UploadedFile::fake()->image('logo.png', 300, 100))->assertOk()->json('data.logo'));
+        $this->assertStringEndsWith('.webp', $this->reseller->fresh()->reseller_logo);
+        $this->panel('DELETE', 'store/logo', [], $token)->assertOk()->assertJsonPath('data.logo', null);
+    }
+
+    // ------------------------------------------------------------------ the store
+
+    public function test_a_store_shows_only_its_own_products_at_its_own_prices_and_nothing_of_the_company(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450, own: 520);
+        $this->product('Lamp', tier: 100, price: 200);
+        $lipstick = $this->lipstick();
+
+        $list = $this->store('GET', 'products')->assertOk()->assertJsonPath('total', 2);
+        $rows = collect($list->json('data'))->keyBy('name');
+        $this->assertEquals(520, $rows['Ring']['price']);
+        $this->assertNull($rows['Ring']['old_price']);
+        // The variation nobody set a price for is not sold at the wholesale rate; the others start at 120.
+        $this->assertEquals(120, $rows['Lipstick']['price']);
+        $detail = $this->store('GET', 'products/'.$lipstick->slug)->assertOk()->assertJsonCount(2, 'data.options')->assertJsonPath('data.related.0.name', 'Ring');
+
+        $all = $list->getContent().$detail->getContent()
+            .$this->store('GET', 'products/'.$ring->slug)->assertOk()->getContent()
+            .$this->store('GET', '')->assertOk()->assertJsonPath('data.ready', false)->getContent()
+            .$this->store('GET', 'pages/about')->assertOk()->getContent()
+            .$this->store('GET', 'pages/privacy')->assertOk()->getContent();
+        foreach (['hidden-supplier', 'Hidden', 'cost', 'tier', 'wholesale', 'base_price', 'profit', '310', '"stock"'] as $secret) {
+            $this->assertStringNotContainsString($secret, $all, $secret);
+        }
+
+        $this->store('GET', 'products/lamp')->assertNotFound();
+        $this->store('GET', 'pages/secret')->assertNotFound();
+    }
+
+    public function test_the_companys_own_offer_does_not_change_a_resellers_price(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450, own: 520);
+        $offer = Offer::query()->create(['company_id' => $this->company->getKey(), 'title' => 'Flash', 'slug' => 'flash', 'type' => Offer::TYPE_COLLECTION, 'collection_kind' => Offer::KIND_FLASH_SALE, 'status' => Offer::STATUS_PUBLISHED, 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay()]);
+        $offer->items()->create(['company_id' => $this->company->getKey(), 'product_id' => $ring->getKey(), 'deal_price' => 100]);
+        $ring->forceFill(['show_price' => false, 'moq' => 10])->save();
+
+        $this->store('POST', 'quote', ['items' => [['slug' => $ring->slug, 'quantity' => 1]]])->assertOk()
+            ->assertJsonPath('data.issues', [])->assertJsonPath('data.lines.0.price', 520)->assertJsonPath('data.total', null);
+    }
+
+    public function test_a_store_is_closed_when_the_reseller_or_the_module_is_switched_off(): void
+    {
+        $this->open();
+        $this->reseller->forceFill(['reseller_banner_image' => 'banners/a.webp'])->save();
+        $this->assertStringStartsWith('http', $this->store('GET', '')->assertOk()->json('data.banner'));
+        $this->json('GET', '/api/v1/stores/shop', [])->assertUnauthorized();
+        $this->store('GET', '', label: 'nobody')->assertNotFound();
+
+        $this->reseller->forceFill(['reseller_status' => 'rejected'])->save();
+        $this->store('GET', '')->assertNotFound()->assertJsonPath('error', 'store_not_found');
+        $this->reseller->forceFill(['reseller_status' => 'approved'])->save();
+        $this->company->forceFill(['reseller_module_enabled' => false])->save();
+        $this->store('GET', '')->assertNotFound();
+    }
+
+    // ------------------------------------------------------------------ checkout
+
+    public function test_an_order_is_the_quoted_total_goes_to_the_reseller_and_is_made_once(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450, own: 520);
+        $items = [['slug' => $ring->slug, 'quantity' => 2]];
+        $quote = $this->store('POST', 'quote', ['items' => $items, 'address' => 'House 1, Mirpur, Dhaka'])->assertOk()->json('data');
+        $this->assertEquals(['inside', 1040, 1040 + $quote['delivery']], [$quote['area'], $quote['subtotal'], $quote['total']]);
+
+        $body = $this->checkoutBody($items, $quote['total']);
+        $this->store('POST', 'checkout', $body)->assertStatus(422)->assertJsonPath('error', 'idempotency_key_required');
+        $key = (string) Str::uuid();
+        $placed = $this->store('POST', 'checkout', $body, $key)->assertCreated()->assertJsonPath('data.status', 'placed')->json('data');
+        $this->store('POST', 'checkout', $body, $key)->assertOk()->assertJsonPath('data.number', $placed['number']);
+
+        $this->assertSame(1, Order::query()->count());
+        $order = Order::query()->with('items')->sole();
+        $this->assertSame($this->reseller->getKey(), (int) $order->reseller_customer_id);
+        $this->assertEquals([310, 520], [(float) $order->items[0]->reseller_base_price, (float) $order->items[0]->unit_price]);
+        $this->assertEquals($quote['total'], (float) $order->total_amount);
+        $this->assertEquals(420, (float) $order->resellerCommission->amount);
+
+        $page = $this->store('GET', 'orders/'.$placed['number'].'?token='.$placed['token'])->assertOk();
+        $this->assertEquals($quote['total'], $page->json('data.total'));
+        $this->assertStringNotContainsString('310', $page->getContent());
+        $this->store('GET', 'orders/'.$placed['number'].'?token=wrong')->assertNotFound();
+
+        $this->makeReseller('01711000007')->forceFill(['storx_label' => 'other'])->save();
+        $this->store('GET', 'orders/'.$placed['number'].'?token='.$placed['token'], label: 'other')->assertNotFound();
+    }
+
+    public function test_a_changed_cart_or_total_is_shown_before_an_order_is_made(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+        $lamp = $this->product('Lamp', tier: 100, price: 200);
+        $items = [['slug' => $ring->slug, 'quantity' => 1]];
+
+        $this->store('POST', 'checkout', $this->checkoutBody($items, 1), (string) Str::uuid())->assertStatus(409)->assertJsonPath('error', 'price_changed')->assertJsonPath('quote.subtotal', 450);
+        $this->store('POST', 'checkout', $this->checkoutBody([...$items, ['slug' => $lamp->slug, 'quantity' => 1]], 1), (string) Str::uuid())
+            ->assertStatus(409)->assertJsonPath('error', 'cart_changed')->assertJsonPath('quote.issues.0.code', 'unavailable');
+        $this->store('POST', 'quote', ['items' => [['slug' => $ring->slug, 'quantity' => 99]]])->assertJsonPath('data.issues.0.code', 'quantity_adjusted')->assertJsonPath('data.issues.0.quantity', 20);
+        $lipstick = $this->lipstick();
+        $unpriced = $lipstick->variants()->where('sku', 'LIP-3')->sole();
+        $this->store('POST', 'quote', ['items' => [['slug' => $lipstick->slug, 'quantity' => 1, 'variant_id' => $unpriced->getKey()]]])->assertJsonPath('data.issues.0.code', 'unavailable');
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_the_payment_page_may_return_to_this_store_only(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+        $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520);
+
+        foreach (['https://evil.example/x', 'https://other.storx.cc/x', 'http://shop.storx.cc/x', 'https://shop.storx.cc.evil.example/x', 'https://shop.storx.cc@evil.example/x'] as $bad) {
+            $this->store('POST', 'checkout', ['return_url' => $bad] + $body, (string) Str::uuid())->assertStatus(422)->assertJsonValidationErrors('return_url');
+        }
+        $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertCreated();
+    }
+
+    public function test_a_refusal_does_not_give_the_companys_number(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+        $this->company->storefrontSetting->forceFill(['checkout_policy_mode' => StorefrontSetting::CHECKOUT_POLICY_ENFORCE, 'checkout_order_limit_enabled' => true, 'checkout_policy_contact_phone' => '01999999999'])->save();
+        $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520);
+        $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertCreated();
+
+        $answer = $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertStatus(422)->assertJsonPath('error', 'order_refused');
+        $this->assertStringNotContainsString('01999999999', $answer->getContent());
+        $this->assertSame(1, Order::query()->count());
+    }
+
+    public function test_an_order_paid_online_is_made_after_the_payment_and_goes_to_the_reseller(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+        $this->company->storefrontSetting->forceFill([
+            'online_payment_enabled' => true, 'online_payment_gateway' => 'paystation', 'payment_credentials' => ['paystation_merchant_id' => 'test-mid', 'paystation_password' => 'test-pass'],
+            'new_customer_delivery_advance_enabled' => true, 'reseller_store_advance_enabled' => true,
+        ])->save();
+        Http::fake([
+            'api.paystation.com.bd/grant-token' => Http::response(['status_code' => '200', 'status' => 'success', 'token' => 'tok-abc']),
+            'api.paystation.com.bd/create-payment' => Http::response(['status_code' => 200, 'status' => 'success', 'payment_url' => 'https://pay.paystation.com.bd/checkout/x']),
+            'api.paystation.com.bd/*transaction*' => Http::response(['status_code' => 200, 'status' => 'success', 'trx_status' => 'Success', 'payment_amount' => '70', 'trx_id' => 'PS-1', 'payment_method' => 'bkash']),
+        ]);
+
+        $this->store('POST', 'checkout', $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520), (string) Str::uuid())->assertOk()
+            ->assertJsonPath('data.status', 'payment_required')->assertJsonPath('data.amount', 70);
+        $this->assertSame(0, Order::query()->count());
+        Http::assertSent(fn ($request): bool => ! str_contains($request->url(), '/create-payment') || str_starts_with((string) $request['callback_url'], 'https://shop.storx.cc/order/payment?payment='));
+
+        $payment = StorefrontPayment::query()->sole();
+        $path = 'payments/'.$payment->getKey().'/finalize';
+        $ref = ['ref' => Signing::paymentRef($payment)];
+        $this->makeReseller('01711000007')->forceFill(['storx_label' => 'other'])->save();
+        $this->store('POST', $path, $ref, label: 'other')->assertNotFound();
+        $this->store('POST', $path, ['ref' => 'wrong'])->assertNotFound();
+        $number = $this->store('POST', $path, $ref)->assertOk()->json('data.number');
+        $this->store('POST', $path, $ref)->assertOk()->assertJsonPath('data.number', $number);
+
+        $order = Order::query()->with('items')->sole();
+        $this->assertSame($this->reseller->getKey(), (int) $order->reseller_customer_id);
+        $this->assertEquals([310, 70], [(float) $order->items[0]->reseller_base_price, (float) $order->paid_amount]);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** @return array<string, mixed> */
+    protected function checkoutBody(array $items, float $total): array
+    {
+        return ['items' => $items, 'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'House 1, Mirpur, Dhaka', 'payment_method' => 'cod',
+            'expected_total' => $total, 'return_url' => 'https://shop.storx.cc/order/payment', 'cancel_url' => 'https://shop.storx.cc/checkout', 'client_ip' => '203.0.113.5'];
+    }
+
+    protected function open(string $label = 'shop'): void
+    {
+        $this->reseller->forceFill(['storx_label' => $label, 'reseller_store_name' => 'Rahim Store'])->save();
+    }
+
+    protected function store(string $method, string $path, array $body = [], ?string $key = null, string $label = 'shop'): TestResponse
+    {
+        return $this->json($method, '/api/v1/stores/'.$label.($path === '' ? '' : '/'.$path), $body, array_filter(['Authorization' => 'Bearer '.$this->key, 'Idempotency-Key' => $key]));
+    }
+
+    protected function panel(string $method, string $path, array $body, string $token): TestResponse
+    {
+        return $this->json($method, '/api/v1/reseller/'.$path, $body, ['Authorization' => 'Bearer '.$this->key, 'X-Customer-Token' => $token]);
+    }
+
+    protected function token(?Customer $customer = null): string
+    {
+        return StorefrontCustomerToken::issue($customer ?? $this->reseller, false, null)[1];
+    }
+
+    /** @return array{0: Company, 1: string} */
+    protected function makeCompany(string $slug): array
+    {
+        $company = Company::query()->create([
+            'name' => 'Hidden '.$slug, 'slug' => $slug, 'domain' => $slug.'.example.test', 'domain_verified' => true, 'invoice_prefix' => strtoupper(substr($slug, 0, 3)),
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true, 'reseller_module_enabled' => true,
+        ])->fresh();
+        StorefrontSetting::query()->create([
+            'company_id' => $company->getKey(), 'theme_color' => '#0F766E', 'is_published' => true, 'new_customer_delivery_advance_enabled' => false,
+            'reseller_cost_per_unit' => 10, 'delivery_first_kg_inside' => 70, 'delivery_first_kg_outside' => 110, 'delivery_additional_per_kg' => 20,
+        ]);
+        app(CompanyContext::class)->set($company);
+
+        return [$company, CompanyApiKey::generate($company, 'StorX', null, CompanyApiKey::SCOPE_RESELLER_PORTAL)[1]];
+    }
+
+    protected function makeReseller(string $phone, ?Company $company = null, ?string $status = 'approved'): Customer
+    {
+        $customer = new Customer(['name' => 'Person', 'phone' => $phone, 'is_active' => true] + ($status ? ['reseller_status' => $status, 'reseller_slug' => 'r-'.Str::random(6), 'business_name' => 'Shop'] : []));
+        $customer->company_id = ($company ?? $this->company)->getKey();
+        $customer->forceFill(['password' => Hash::make('secret-password')])->save();
+
+        return $customer->fresh();
+    }
+
+    protected function product(string $name, float $tier, float $price): Product
+    {
+        $product = Product::query()->create([
+            'company_id' => $this->company->getKey(), 'name' => $name, 'sku' => 'S-'.Str::random(6), 'price' => $price, 'sale_price' => $price, 'cost_price' => 200,
+            'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 1, 'vat_rate' => 0, 'tier_prices' => [['min_qty' => 1, 'price' => $tier]], 'is_active' => true, 'status' => Product::STATUS_AVAILABLE,
+        ])->fresh();
+        StockMovement::query()->create(['product_id' => $product->getKey(), 'type' => 'opening', 'quantity' => 20]);
+
+        return $product->fresh();
+    }
+
+    protected function pick(string $name, float $tier, float $price, ?float $own = null): Product
+    {
+        $product = $this->product($name, $tier, $price);
+        ResellerProduct::query()->create(['customer_id' => $this->reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true, 'price' => $own]);
+
+        return $product;
+    }
+
+    /** Two variations with a suggested price and one without. */
+    protected function lipstick(): Product
+    {
+        $product = $this->pick('Lipstick', tier: 80, price: 95);
+        $product->forceFill(['has_variants' => true])->save();
+
+        foreach ([1 => 120, 2 => 130, 3 => null] as $n => $suggested) {
+            $variant = ProductVariant::query()->create(['company_id' => $this->company->getKey(), 'product_id' => $product->getKey(), 'sku' => 'LIP-'.$n, 'options' => ['Color' => 'C'.$n],
+                'sale_price' => 90, 'reseller_suggested_price' => $suggested, 'reseller_wholesale_rate' => 80, 'cost_price' => 40, 'stock' => 0, 'is_active' => true]);
+            StockMovement::query()->create(['product_id' => $product->getKey(), 'product_variant_id' => $variant->getKey(), 'type' => 'opening', 'quantity' => 5]);
+        }
+
+        return $product->fresh();
+    }
+}

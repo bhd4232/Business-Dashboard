@@ -1,0 +1,37 @@
+# StorX store API
+
+The public store of one reseller at `{label}.storx.cc`. The StorX app's **server** calls it; a browser never does. Base: `/api/v1/stores/{label}`. Key: *Reseller panel (StorX)*, as in [reseller-api.md](reseller-api.md). `X-Locale: bn|en` picks the language.
+
+Unknown label, reseller not approved, module off or another company's key: 404 `store_not_found`.
+
+**Never in an answer:** the reseller's cost, wholesale prices, stock numbers (except how many are left when a cart asks for more), the company's name or phone.
+
+| Call | Answer |
+|---|---|
+| `GET /` | `label, name, tagline, about, brand, logo, banner, phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}]`. `ready` false: open, but keep it out of search engines |
+| `GET products?q&category&page` | `data[card], total, page, pages`, 24 a page, newest first |
+| `GET products/{slug}` | A card plus `images, summary, description_html` (sanitised), `specs[{label,value}], options[{id,name,price,in_stock,image}], own_text, related[card]` |
+| `GET pages/{about,privacy,contact}` | `title, paragraphs[]` |
+| `POST quote` | See below |
+| `POST checkout` | See below |
+| `POST payments/{payment}/finalize` | `ref, trx_id` from the return address. `{status: placed, number, token}`, or 422 `payment_not_completed`. Safe to repeat |
+| `GET orders/{number}?token=` | The customer's own order |
+
+Card: `slug, name, category{slug,name}, image, price, from, old_price, off_percent, has_options, in_stock, preorder, is_new, rating{average,count}`.
+
+## Quote and checkout
+
+`items[{slug, quantity, variant_id}]` and `address`. The answer has `lines[{slug,variant_id,quantity,price,subtotal}]`, `issues[{slug,variant_id,code,quantity}]` (`unavailable`, `out_of_stock`, `quantity_adjusted`), `area, subtotal, vat, delivery, total, advance_note, methods[{value,type,name,number}]`. `delivery` and `total` are null without an address. The company's own offers do not apply: a reseller's price is a reseller's price.
+
+Checkout takes the same plus `name, phone, email, address, note, payment_method, sender_number, trx_id, expected_total` (the total the customer saw), `return_url, cancel_url, client_ip` and the header `Idempotency-Key`.
+
+| Status | Meaning |
+|---|---|
+| 201 `{status: placed, number, token}` | Made; the same key again answers 200 with the same order |
+| 200 `{status: payment_required, payment_url, amount}` | Send the customer there. The order is made by `finalize` (or the gateway's own notice) |
+| 409 `cart_changed`, `price_changed` | Nothing was made; `quote` has the new figures |
+| 422 | Field `errors`, `order_refused` (order limits or blocks, without the reason), `idempotency_key_required` |
+
+`return_url` and `cancel_url` must be on `https://{label}.{STORX_DOMAIN}` (`http://{label}.localhost` while developing). `payment` and `ref` are added to the return address.
+
+Limits (`store-api`): 6,000 a minute per key; 60 a minute per `client_ip` for calls that are not GET.

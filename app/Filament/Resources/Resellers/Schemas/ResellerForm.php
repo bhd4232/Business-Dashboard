@@ -15,6 +15,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rules\Unique;
 use App\Support\Lang;
+use App\Support\StorxStoreAddress;
+use Closure;
 
 class ResellerForm
 {
@@ -90,6 +92,22 @@ class ResellerForm
                                                 return $rule->where('company_id', $companyId);
                                             },
                                         ),
+                                    TextInput::make('reseller_store_name')
+                                        ->label(__('Store name'))
+                                        ->visible(fn (?Customer $record): bool => filled($record?->storx_label))
+                                        ->required()
+                                        ->maxLength(60),
+                                    TextInput::make('storx_label')
+                                        ->label(__('StorX address'))
+                                        ->visible(fn (?Customer $record): bool => filled($record?->storx_label))
+                                        ->suffix('.'.StorxStoreAddress::domain())
+                                        ->infoTip(__('The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.'))
+                                        ->required()
+                                        ->rule(fn (?Customer $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                                            if ($problem = StorxStoreAddress::problem((string) $value, $record)) {
+                                                $fail(StorxStoreAddress::message($problem));
+                                            }
+                                        }),
                                     Textarea::make('reseller_note')
                                         ->label(__('Application / rejection note'))
                                         ->rows(3)

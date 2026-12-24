@@ -54,3 +54,17 @@ Store pages for the reseller's customers, order editing, online payment of an ad
 ## Code
 
 `app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Tests: `tests/Feature/ResellerApiTest.php`.
+
+## Store setup (owner only)
+
+The public store itself is in [store-api.md](store-api.md). `me` and `dashboard` carry `store_label` (null until a name is chosen).
+
+| Call | What |
+|---|---|
+| `GET store` | `label, suggested_label, name, logo, brand, tagline, about, phone, whatsapp, facebook, email, address, missing[]` (`name`, `about`, `contact`, `address`). Every call below answers the same |
+| `PATCH store` | Any of `brand` (`#rrggbb`), `tagline`, `about`, `phone`, `whatsapp`, `facebook`, `email`, `address`. What is not sent stays; null empties |
+| `GET store/label?label=` | `free`, and `message` when it is not |
+| `POST store/name` | `name`, `label`. Once only: later 409 `name_already_set` |
+| `POST store/logo` | Multipart `logo`: JPEG, PNG or WebP, 2 MB, 4000 px. `DELETE store/logo` removes it |
+
+A label is 3 to 40 of `a-z 0-9`, single dashes between, not a reserved word, and unique over all companies.

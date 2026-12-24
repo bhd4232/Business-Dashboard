@@ -232,6 +232,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 
 ## Related docs
 - `docs/api/reseller-api.md` — the StorX reseller panel's API; `ResellerCatalogService` is the one place that puts a product in a reseller's store or saves their price.
+- `docs/api/store-api.md` — StorX stores. `StorxStoreAddress` holds the rules for `customers.storx_label`; `ResellerStoreCatalog` what a store shows; `ResellerStoreCartResolver` the prices of a cart; `ResellerPricing::activate()` is on for the whole request (`ResolveStorxStore`).
 - `13_RESELLER_PORTAL_PLAN.md` — Original architecture specification for the standalone reseller portal.
 - `docs/reseller-subdomain-setup.md` — DNS configuration guide for subdomains and custom domains.
 
