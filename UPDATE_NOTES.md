@@ -14,7 +14,7 @@ What changed:
 
 Important files: `app/Filament/Resources/Products/Widgets/ProductReportPanel.php`, `app/Reports/Figures/ProductHistory.php`, `app/Reports/ReportSections.php` (cards and grouped tables, moved out of `Reports.php` so both pages use them), `app/Reports/Definitions/ProductReport.php`, `app/Reports/Figures/{ProductFigures,SalesFigures}.php`, `app/Filament/Resources/Products/{ProductResource.php,Schemas/ProductInfolist.php}`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ProductPageReportTest.php`. No migration.
 
-Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. The full `php artisan test` run was still going when this was committed.
+Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. Full `php artisan test` (no `--env`) on the committed code: 6311 passed, 2 skipped, 0 failed.
 
 Commit status: on branch `feature/product-page-report`, not on `main`.
 
