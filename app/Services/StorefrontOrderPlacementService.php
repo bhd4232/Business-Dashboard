@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Jobs\CheckExternalCourierFraudJob;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
@@ -45,19 +44,8 @@ class StorefrontOrderPlacementService
                 throw new RuntimeException('The pending checkout data is incomplete.');
             }
 
-            $customer = Customer::query()
-                ->whereIn('phone', $this->checkoutPolicies->phoneVariants($data['phone']))
-                ->first() ?? new Customer(['phone' => $data['phone']]);
-            $customer->fill([
-                'name' => $data['name'],
-                'email' => $data['email'] ?: $customer->email,
-                'address' => $data['address'],
-                'customer_type' => $customer->customer_type ?: 'regular',
-                'customer_source' => 'website',
-                'opening_balance' => $customer->opening_balance ?? 0,
-                'is_active' => true,
-            ]);
-            $customer->save();
+            // A record somebody signs in with is never changed by what an order form typed (OrderBuyerService).
+            [$customer, $typed] = app(OrderBuyerService::class)->resolve($data, signedInId: $data['signed_in_customer_id'] ?? null);
 
             $advanceReasonKeys = array_keys($data['advance_reasons'] ?? []);
 
@@ -85,7 +73,7 @@ class StorefrontOrderPlacementService
                 'storefront_setting_id' => $payment->storefront_setting_id,
                 'customer_id' => $customer->getKey(),
                 'reseller_customer_id' => $data['reseller_customer_id'] ?? null,
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => now()->toDateString(),
                 // The coupon discount the customer already paid against;
                 // commission subtracts it from the reseller's profit.

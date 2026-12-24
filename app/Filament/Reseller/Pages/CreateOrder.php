@@ -579,7 +579,7 @@ class CreateOrder extends Page
 
         $filled = false;
 
-        foreach (['name' => $order->customer_name ?: $order->customer?->name, 'address' => $order->customer?->address] as $field => $value) {
+        foreach (['name' => $order->deliveryName(), 'address' => $order->deliveryAddress()] as $field => $value) {
             if (blank($this->data[$field] ?? null) && filled($value)) {
                 $this->data[$field] = $value;
                 $filled = true;

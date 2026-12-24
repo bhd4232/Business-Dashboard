@@ -137,7 +137,7 @@
                     <x-filament::icon icon="heroicon-o-user" class="h-5 w-5" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <div class="font-semibold">{{ $customer?->name ?? $order->customer_name }}</div>
+                    <div class="font-semibold">{{ $order->deliveryName() }}</div>
                     <div class="text-gray-500 dark:text-gray-400">{{ $customer?->phone ?? '—' }}</div>
                 </div>
                 @if ($customer?->phone)
@@ -149,7 +149,7 @@
             <hr class="border-gray-100 dark:border-white/10">
             <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Address') }}</div>
-                <div>{{ $customer?->address ?? '—' }}</div>
+                <div>{{ $order->deliveryAddress() ?? '—' }}</div>
             </div>
         </div>
     </section>

@@ -16,6 +16,7 @@ use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -273,6 +274,21 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return filled($this->password);
     }
 
+    /** A reseller, or somebody who applied to be one (also a rejected one: they can sign in and apply again). */
+    public function isReseller(): bool
+    {
+        return filled($this->reseller_status) && $this->reseller_status !== 'none';
+    }
+
+    /**
+     * Somebody signs in with this record. An order form that only holds its phone number may not change it:
+     * the e-mail and phone are where the sign-in codes go (App\Services\OrderBuyerService).
+     */
+    public function hasSignIn(): bool
+    {
+        return $this->isRegistered() || $this->isReseller();
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
@@ -421,9 +437,16 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         }
     }
 
+    /** Approved, and not switched off by staff ("Active" on the reseller's form): what the portal, the store and their orders ask. */
     public function isApprovedReseller(): bool
     {
-        return $this->reseller_status === 'approved';
+        return $this->reseller_status === 'approved' && $this->is_active !== false;
+    }
+
+    /** Resellers whose store is open to visitors: approved and not switched off by staff. */
+    public function scopeOpenStores(Builder $query): Builder
+    {
+        return $query->where('reseller_status', 'approved')->where('is_active', true);
     }
 
     /** Phase 3: this record's staff membership, if it is a reseller's staff login. */

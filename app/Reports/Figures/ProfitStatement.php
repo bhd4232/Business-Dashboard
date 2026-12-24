@@ -35,9 +35,14 @@ final class ProfitStatement
         }
 
         $lines[] = $line(__('Profit from sales'), $totals['gross_profit'], true);
-        $lines[] = $line(__('Less: other expenses'), $totals['expenses'], false, $totals['supplier_expenses'] > 0
-            ? __(':amount paid for suppliers is not counted here.', ['amount' => MoneyFormatter::currency($totals['supplier_expenses'])])
-            : null);
+        $lines[] = $line(__('Less: other expenses'), $totals['expenses'], false, implode(' ', array_filter([
+            $totals['supplier_expenses'] > 0
+                ? __(':amount paid for suppliers is not counted here.', ['amount' => MoneyFormatter::currency($totals['supplier_expenses'])])
+                : null,
+            $totals['reseller_payouts'] > 0
+                ? __(':amount paid to resellers is not counted here: their profit is already taken off above.', ['amount' => MoneyFormatter::currency($totals['reseller_payouts'])])
+                : null,
+        ])) ?: null);
         $lines[] = $line(__('Less: loss on returned and cancelled orders'), $totals['loss']);
         $lines[] = $line($totals['net_profit'] >= 0 ? __('Net profit') : __('Net loss'), abs($totals['net_profit']), true);
 

@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Order;
 use App\Models\ResellerCommission;
+use App\Models\ResellerDepositEntry;
 use App\Models\ResellerExpense;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -44,7 +45,7 @@ class ProfitReport extends Page
     }
 
     /**
-     * @return list<array{label: string, orders: int, sales: string, profit: string, expenses: string, net_profit: string, delivered: int, returned: int, return_rate: string}>
+     * @return list<array{label: string, orders: int, sales: string, profit: string, expenses: string, return_cost: string, net_profit: string, delivered: int, returned: int, return_rate: string}>
      */
     public function periods(): array
     {
@@ -68,7 +69,8 @@ class ProfitReport extends Page
                 'sales' => MoneyFormatter::screenCurrency($figures['sales'], $currency),
                 'profit' => MoneyFormatter::screenCurrency($figures['profit'], $currency),
                 'expenses' => MoneyFormatter::screenCurrency($figures['expenses'], $currency),
-                'net_profit' => MoneyFormatter::screenCurrency($figures['profit'] - $figures['expenses'], $currency),
+                'return_cost' => MoneyFormatter::screenCurrency($figures['return_cost'], $currency),
+                'net_profit' => MoneyFormatter::screenCurrency($figures['profit'] - $figures['return_cost'] - $figures['expenses'], $currency),
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],
                 'return_rate' => $closed > 0
@@ -78,7 +80,7 @@ class ProfitReport extends Page
         }, $ranges);
     }
 
-    /** @return array{orders: int, sales: float, profit: float, expenses: float, delivered: int, returned: int} */
+    /** @return array{orders: int, sales: float, profit: float, expenses: float, return_cost: float, delivered: int, returned: int} */
     protected function figuresFor(Carbon $from, Carbon $to): array
     {
         $resellerId = (int) $this->reseller()->getKey();
@@ -103,18 +105,32 @@ class ProfitReport extends Page
             ->sum('amount');
 
         // Own expenses in the same period, by the date the reseller
-        // recorded them; net profit = commission profit - expenses.
+        // recorded them; net profit = commission profit - return cost - expenses.
         $expenses = (float) ResellerExpense::query()
             ->where('customer_id', $resellerId)
             ->whereBetween('expense_date', [$fromDate, $toDate])
             ->sum('amount');
+
+        // What the reseller bore for these orders besides the products: the return charge, the delivery charge of an
+        // extra parcel, and the delivery charge a returned zero-condition order keeps (it is not credited back).
+        $returnCost = -(float) ResellerDepositEntry::query()
+            ->where('customer_id', $resellerId)
+            ->whereIn('type', [ResellerDepositEntry::TYPE_RETURN_CHARGE, ResellerDepositEntry::TYPE_EXTRA_SHIPMENT])
+            ->whereIn('order_id', $ownOrders()->select('id'))
+            ->sum('amount')
+            + (float) $ownOrders()
+                ->where('status', Order::STATUS_RETURNED)
+                ->where('reseller_zero_condition', true)
+                ->whereIn('id', ResellerDepositEntry::query()->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)->select('order_id'))
+                ->sum('shipping_fee');
 
         return [
             'orders' => $accounted->count(),
             'sales' => (float) $accounted->sum(fn (Order $order): float => $order->buyerTotal()),
             'profit' => $profit,
             'expenses' => $expenses,
-            'delivered' => $ownOrders()->where('status', Order::STATUS_COMPLETED)->count(),
+            'return_cost' => round($returnCost, 2),
+            'delivered' => $ownOrders()->delivered()->count(),
             'returned' => $ownOrders()->where('status', Order::STATUS_RETURNED)->count(),
         ];
     }

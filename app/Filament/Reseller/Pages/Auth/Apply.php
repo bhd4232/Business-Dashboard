@@ -314,6 +314,18 @@ class Apply extends BaseRegister
 
         session()->forget(self::PENDING_SESSION_KEY);
 
+        // Staff switched this reseller off: proving the phone does not switch them back on, set a password or sign them in.
+        $existing = app(CustomerAccountService::class)->findByPhone($pending['phone']);
+
+        if ($existing?->isReseller() && ! $existing->is_active) {
+            Notification::make()->danger()->persistent()
+                ->title(__('This reseller account is switched off. Please contact the store.'))
+                ->send();
+            $this->startOver();
+
+            return null;
+        }
+
         return $this->completeApplication($pending);
     }
 
@@ -337,6 +349,7 @@ class Apply extends BaseRegister
     {
         $customer = app(CustomerAccountService::class)->findByPhone($data['phone']) ?? new Customer(['phone' => $data['phone']]);
         $existing = $customer->exists;
+        $switchedOff = $existing && $customer->isReseller() && ! $customer->is_active;
 
         $customer->fill([
             'name' => $data['name'],
@@ -346,7 +359,8 @@ class Apply extends BaseRegister
             'customer_type' => $customer->customer_type ?: 'reseller',
             'customer_source' => $customer->customer_source ?: 'website',
             'opening_balance' => $customer->opening_balance ?? 0,
-            'is_active' => true,
+            // A reseller staff switched off stays off: applying again does not switch them back on.
+            'is_active' => ! $switchedOff,
         ]);
         $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
 

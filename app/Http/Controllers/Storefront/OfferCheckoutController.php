@@ -120,7 +120,12 @@ class OfferCheckoutController extends Controller
             $isNewAccount = $customer === null;
             $generatedPassword = $isNewAccount ? Str::password(12) : null;
 
-            if (! $isNewAccount && ! $customer->isRegistered()) {
+            // A record somebody signs in with is left alone: the name and address typed stay on the order.
+            $typed = [];
+
+            if (! $isNewAccount && $customer->hasSignIn()) {
+                $typed = ['customer_name' => $data['name'], 'delivery_address' => $data['address']];
+            } elseif (! $isNewAccount) {
                 $customer->fill(['name' => $data['name'], 'address' => $data['address']])->save();
             }
 
@@ -136,7 +141,7 @@ class OfferCheckoutController extends Controller
 
             $order = Order::query()->create([
                 'customer_id' => $customer->getKey(),
-                'customer_name' => $customer->name,
+                ...($typed ?: ['customer_name' => $customer->name]),
                 'order_date' => now()->toDateString(),
                 'discount' => 0,
                 'vat' => $vat,

@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
+
+Owner: audit the reseller module again in every detail: the company's own calculations, the reseller's, that both agree, and security.
+
+**What was wrong and is fixed**
+- Security: an order form could change the name, e-mail and address of an existing account by its phone number. Now it never does (`OrderBuyerService`; the typed name and address stay on the order). `register()` does not adopt an old e-mail; phone matching is on the last 10 digits.
+- Money: too much came back when an order paid from the earnings was lowered and then cancelled; a paid withdrawal was a second cost in the company's profit; Trash kept a reseller's profit and lost a balance payment; a negative withdrawal; a price lowered below the order's discount.
+- Access: a switched-off reseller's store and files, approving / rejecting without the permission, a reseller's staff logins, limits on two open forms.
+- Smaller: the CSV file imported twice, delivered orders and return cost in the reseller's Profit report, "Waiting for delivery", an old rejection reason, a new address typed on a chat order link.
+
+**Important files:** `app/Services/OrderBuyerService.php`, `app/Support/ResellerPayoutExpenses.php`, `app/Models/{Order,Customer}.php`, `app/Services/{ResellerOwnCourierService,ResellerCommissionService,ResellerOrderPlacementService,CustomerAccountService,ResellerOrderImportService,ProductTrashService}.php`, `app/Reports/Figures/{SalesFigures,ProfitStatement}.php`, `app/Reports/Definitions/ExpensesReport.php`, `app/Filament/Resources/Resellers/Tables/ResellersTable.php`, `app/Filament/Reseller/Pages/{Team,ProfitReport,Dashboard}.php`, `routes/web.php`. Migration: `orders.delivery_address` (nullable text).
+
+**To know after the deploy**
+- Net profit of earlier periods with paid reseller withdrawals is shown higher than before (the withdrawal is no longer taken off twice). No stored amount changes.
+- Resellers with "Active" off lose their public store from now on (before, only their portal was closed).
+
+**Waiting for the owner:** refunding a completed order paid in advance (nothing goes back and no charge is taken today); two orders of one plain customer share the address of the customer record; money from the withdrawable earnings that comes back when an order is lowered goes to the deposit, which cannot be withdrawn; a warning when the same transaction ID is used on two orders.
+
+Verification: the full suite in four parts: 6442 passed, 2 skipped, 0 failed (24 new tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`, one in `ChatOrderLinkTest`). `npm run build`.
+Commit status: committed on `claude/reseller-module-status-v9tobe`; not on `main` (the owner is asked).
+
 ## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
 
 Owner: put the branch on `main`, then audit the reseller module again (money, company accounts, security).
@@ -399,7 +420,7 @@ Found in the same Step 1: a **rejected** reseller could not sign in, so its reje
 Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
 
 Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); not on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); on `main` since 2026-12-24.
 
 ## 2026-12-22 — Reseller portal Step 1 quick fixes
 

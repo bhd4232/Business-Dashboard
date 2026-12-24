@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-24 (whose order it is: `OrderBuyerService`; column `orders.delivery_address`, `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`)
 > Last checked: 2026-12-24 (courier lot count and lot stickers)
 > Last checked: 2026-12-23 (courier cost zone from the address, rates kept per parcel, `couriers:sync-costs --refresh-rates`)
 > Last checked: 2026-12-17 (customer credit: table `customer_credit_entries`, `CustomerCreditEntry`, `CustomerCreditService`, `OrderPayment::METHOD_CUSTOMER_CREDIT` / `freshOrder()`, ViewOrder action `payFromCustomerCredit`; manual website payment Verify: `StorefrontPaymentService::verifyManual()`); 2026-12-17 (courier costs on orders: `CourierCostService`, `couriers:sync-costs`, columns `courier_bookings.courier_charge` / `order_costs.courier_booking_id`, provider setting "Courier charge to us" `settings.delivery_costs`, Sales / Profit report courier columns); 2026-12-17 (online money on website orders: `OnlinePaymentAlertService`, `orders:record-online-payments`, the paid checkout's Payments History row `StorefrontOrderPlacementService::onlinePaymentRow()`); 2026-12-12 (`app/Support/OrderItemGroups.php` groups an order's variation lines for the invoice and the summary card; the order form has an Add several variations action)
@@ -80,6 +81,7 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Services/ShippingFeeService.php` | Calculates inside/outside Dhaka shipping fees based on customer address and weight. |
 | `app/Services/CustomerRiskService.php` | Calculates risk scores from return ratios, duplicate orders, and blacklist hits. |
 | `app/Services/CustomerRiskSettingsService.php` | Manages risk factor thresholds and score deduction weights. |
+| `app/Services/OrderBuyerService.php` | Finds or makes the buyer of an order by phone for every order form; never changes a record somebody signs in with (the typed name and address go on the order). |
 | `app/Services/CustomerAccountService.php` | Calculates customer balance dues and payment summaries. |
 | `app/Services/CustomerOrderSummaryService.php` | The customer page's numbers: accounted orders (confirmed / processing / completed), total purchased, paid on orders + the customer's own payments, current due, first and last order date. |
 | `app/Services/CustomerCsvService.php` | Exports customer contact databases and processes CSV imports. |

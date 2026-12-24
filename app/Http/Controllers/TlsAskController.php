@@ -42,7 +42,7 @@ class TlsAskController extends Controller
             ->withoutTrashed()
             ->where('company_id', $company->getKey())
             ->where('reseller_subdomain', $label)
-            ->where('reseller_status', 'approved')
+            ->openStores()
             ->exists();
     }
 }

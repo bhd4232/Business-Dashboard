@@ -255,7 +255,7 @@ class ReportService
     public function profitForExport(CarbonInterface $from, CarbonInterface $to): LazyCollection
     {
         return $this->salesQuery($from, $to)
-            ->with(['items.product', 'costs', 'resellerCommission'])
+            ->with(['items.product', 'costs', 'resellerCommission', 'teamCommission'])
             ->lazyById()
             ->flatMap(function (Order $order): array {
                 $rows = $order->items->map(function ($item) use ($order): array {
@@ -282,6 +282,8 @@ class ReportService
                 // showed more profit than was earned. VAT is not income, so it stays out.
                 $commission = $order->resellerCommission;
                 $resellerShare = $commission && $commission->status !== ResellerCommission::STATUS_CANCELLED ? (float) $commission->amount : 0.0;
+                $team = $order->teamCommission;
+                $resellerShare += $team && $team->status !== ResellerCommission::STATUS_CANCELLED ? (float) $team->amount - (float) $team->forfeited_amount : 0.0;
                 $revenue = round((float) $order->shipping_fee + (float) $order->packaging_fee - (float) $order->discount, 2);
                 $cost = round((float) $order->costs->sum('amount') + $resellerShare, 2);
 

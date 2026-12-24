@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-24 (audit fixes: `isApprovedReseller()` also needs `is_active`, public stores use `Customer::openStores()`; `ResellerOwnCourierService::openBalance()` = what an order still holds of the balance; commission is cancelled while the order is in Trash; a reseller's buyer comes from `OrderBuyerService`; payout expenses are left out of the company's profit by `App\Support\ResellerPayoutExpenses`)
 > Last checked: 2026-12-24 (merged with `main` v2.182.0: the team leader's page is `Pages/ReferralTeam.php` ("Referral team"), `Pages/Team.php` is the reseller's staff logins ("My team"); reseller Meta / GA4 / TikTok pixels are one partial, `storefront/partials/reseller-analytics`, through `App\Support\ResellerPixels`; staff logins never see cost or profit on orders)
 > Last checked: 2026-12-24 (the application form's terms: `App\Support\ResellerTerms` = the reseller terms and the reseller team terms, standard text and the company's own; column `storefront_settings.reseller_team_member_rules`; pop-up `pages/partials/terms-popup.blade.php`)
 > Last checked: 2026-12-23 (team leader program, staff control: ledger page `Resources/ResellerTeamCommissions/`, reseller tabs `TeamMembersRelationManager` / `TeamSharesRelationManager`, `Actions/TeamLeaderActions`, `ResellerTeam{Review,Reconcile,Impact}Service`, command `reseller:team-reconcile` nightly 03:10, columns `customers.referral_ip_hash`, `reseller_team_applications.ip_hash`)
@@ -75,6 +76,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Console/Commands/ReconcileResellerTeams.php` | `reseller:team-reconcile {--company=} {--fix} {--alert}`: check of the leaders' ledger, every night with `--alert`. |
 | `app/Console/Commands/RepairResellerOrderCosts.php` | `reseller:repair-order-costs`: prices reseller-order lines that kept no store rate and books the profit again (dry run unless `--apply`). |
 | `app/Services/ResellerOwnCourierService.php` | Manages orders shipped under the reseller's own courier merchant account. |
+| `app/Support/ResellerPayoutExpenses.php` | Which expenses are only the payment of a reseller's withdrawal: left out of the company's profit, because the profit is already a cost of the order. |
 | `app/Services/ResellerPasswordResetService.php` | Generates secure password reset links and SMS OTP tokens for resellers. |
 | `app/Services/ResellerDomainDnsChecker.php` | Queries DNS records to verify CNAME/A records for custom reseller domains. |
 | `app/Services/ResellerSubdomainProbe.php` | Validates subdomain availability and checks for reserved system prefixes. |

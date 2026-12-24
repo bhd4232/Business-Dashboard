@@ -78,7 +78,7 @@ class ResellerPricing
             ? Customer::withoutGlobalScopes()
                 ->withoutTrashed()
                 ->where('company_id', $company->getKey())
-                ->where('reseller_status', 'approved')
+                ->openStores()
                 ->find($resellerId)
             : null;
 

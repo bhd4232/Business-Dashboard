@@ -103,6 +103,23 @@ class ChatOrderLinkTest extends TestCase
         return $link;
     }
 
+    public function test_a_new_address_typed_by_a_known_customer_is_where_the_parcel_goes(): void
+    {
+        $order = function (string $address): Order {
+            $link = $this->makeLink();
+            $this->post("/o/{$link->token}", ['name' => 'Chat Lead', 'phone' => '01898765432', 'address' => $address])->assertOk();
+            app(CompanyContext::class)->set($this->company);
+
+            return Order::query()->latest('id')->firstOrFail();
+        };
+
+        $first = $order('Mirpur, Dhaka');
+        $second = $order('Agrabad, Chattogram');
+
+        $this->assertSame($first->customer_id, $second->customer_id);
+        $this->assertSame(['Mirpur, Dhaka', 'Agrabad, Chattogram'], [$first->deliveryAddress(), $second->deliveryAddress()]);
+    }
+
     public function test_valid_token_shows_prefilled_form(): void
     {
         $link = $this->makeLink();
