@@ -24466,3 +24466,26 @@ a.zz-ai-tool-card:hover {
 @media (max-width: 767px) {
     .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
 }
+
+/* CRM → WhatsApp sales list (owner request 2026-12-24): the four row buttons, each with an icon, sit two by two, and in
+   one row only when the table is wide enough for it (about 1230px of table). In one row on a phone the shared list rules
+   above do not let them wrap, so the last button was cut off. */
+.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-items: stretch; gap: 0.375rem; }
+.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0; }
+.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn { justify-content: center; }
+
+@media (min-width: 48rem) {
+    .zz-sales-list-page .fi-ta-content-ctn { container: zz-sales-list / inline-size; }
+
+    @container zz-sales-list (min-width: 80rem) {
+        .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { display: flex; }
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn { min-height: 2.75rem; white-space: normal; }
+    /* The reply status wraps rather than being cut on a narrow phone. */
+    .zz-sales-list-page .fi-ta-cell .fi-badge,
+    .zz-sales-list-page .fi-ta-cell .fi-badge-label { overflow: visible; white-space: normal; }
+}

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-24 — WhatsApp sales list: button icons and phone layout
+
+Owner saw the screen: fix the phone layout, add an icon to each button and fit the four of them.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: an icon on each row button.
+- `resources/css/filament/admin/theme.css` (`.zz-sales-list-page`): the buttons sit two by two, in one row only when the table is at least 80rem wide; the reply status wraps instead of being cut on a narrow phone.
+- Cause of the cut button: the shared list style keeps a row's buttons on one line, and on a phone the fourth ran past the card. The earlier phone check only measured page overflow and missed it.
+- Verification: buttons measured in Bangla and English at 320, 360, 390, 768, 1024, 1280, 1366 and 1920 px (none cut; at 768 and 1024 the table scrolls sideways to reach them); `npm run build`; full `php artisan test`.
+- Commit status: on branch `claude/inspiring-volta-pi4kz4`, not on `main` (waiting for the owner's approval).
+
 ## 2026-12-24 — CRM → WhatsApp sales list
 
 Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with CSV download.

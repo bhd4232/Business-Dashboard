@@ -193,18 +193,22 @@ class WhatsAppSalesList extends Page implements HasTable
             ->recordActions([
                 Action::make('chat')
                     ->label(__('Open inbox'))
+                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
                     ->button()->color('gray')->outlined()
                     ->url(fn (Conversation $record): string => Inbox::getUrl(['conversation' => $record->getKey(), 'status' => 'all'])),
                 Action::make('call')
                     ->label(__('Call'))
+                    ->icon(Heroicon::OutlinedPhone)
                     ->button()->color('gray')->outlined()
                     ->url(fn (Conversation $record): string => 'tel:+'.$this->number($record)),
                 Action::make('whatsapp')
                     ->label(__('WhatsApp'))
+                    ->icon(Heroicon::OutlinedChatBubbleOvalLeftEllipsis)
                     ->button()->color('gray')->outlined()
                     ->url(fn (Conversation $record): string => 'https://wa.me/'.$this->number($record), shouldOpenInNewTab: true),
                 Action::make('markContacted')
                     ->label(__('Mark contacted'))
+                    ->icon(Heroicon::OutlinedCheckCircle)
                     ->button()
                     ->visible(fn (Conversation $record): bool => $this->canManage() && ! $this->wasContacted($record))
                     ->action(function (Conversation $record): void {
@@ -214,6 +218,7 @@ class WhatsAppSalesList extends Page implements HasTable
                     }),
                 Action::make('undoContacted')
                     ->label(__('Undo contacted'))
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
                     ->button()->color('gray')
                     ->visible(fn (Conversation $record): bool => $this->canManage() && $this->wasContacted($record))
                     ->action(function (Conversation $record): void {
