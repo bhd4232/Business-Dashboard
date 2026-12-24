@@ -14,6 +14,7 @@ use App\Services\ResellerOwnCourierService;
 use App\Services\StorefrontSiteConfigService;
 use App\Support\ModuleGuard;
 use App\Support\ResellerContact;
+use App\Support\ResellerTerms;
 use App\Support\YouTubeLink;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
@@ -59,7 +60,7 @@ class ResellerGuideController extends Controller
             'onBrandColor' => StorefrontSiteConfigService::isDarkColor($brandColor) ? '#FFFFFF' : '#111111',
             'currency' => $company->currency ?: 'BDT',
             'intro' => $setting?->reseller_guide_intro,
-            'rules' => collect($setting?->resellerRules() ?? []),
+            'rules' => collect(ResellerTerms::reseller($company, $setting)),
             'showFigures' => $showFigures,
             'minWithdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
             'packagingCharge' => (float) ($setting?->reseller_packaging_cost_per_unit ?? 0),

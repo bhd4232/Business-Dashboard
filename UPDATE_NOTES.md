@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-24 — Two sets of terms: reseller and reseller team
+
+Reason: the owner wants the team terms to appear only for someone registering through a team leader's link or code, and asked for both sets of terms to be written.
+
+- Reseller terms (everyone) and reseller team terms (team applicants only). One tick; for a team applicant its words name both, each opening its own pop-up.
+- Standard text for both in `App\Support\ResellerTerms`, used while Reseller Settings holds none. The return charge and the advance-paid orders are named only while the company uses them. The reseller guide shows the same reseller terms.
+- New column `storefront_settings.reseller_team_member_rules` (migration `2026_12_24_090000`), edited in Reseller Settings → Team; "Edit the standard terms" fills an empty list, for both sets.
+- Lines in the standard text that the system does not enforce by itself, for the owner to keep or drop: honest selling, use of customers' information, password care, that the store may change the terms.
+
+Verification: full suite in four parts: 6345 passed, 2 skipped, 0 failed. The form and both pop-ups were opened in a real browser in Bangla (360 px) and English (900 px). `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-24 — Application form: no notice box, one tick for the terms
 
 Reason: the owner does not want the message box under the reseller application form; only a tick for the terms and conditions, with the terms readable in a pop-up.

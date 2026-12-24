@@ -19,6 +19,7 @@ use App\Services\ResellerTeamLeaderService;
 use App\Services\SmsTemplateService;
 use App\Support\MoneyFormatter;
 use App\Support\ResellerStorePages;
+use App\Support\ResellerTerms;
 use App\Support\YouTubeLink;
 use BackedEnum;
 use Closure;
@@ -27,8 +28,8 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
@@ -39,6 +40,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -139,6 +141,7 @@ class ResellerSettings extends Page
             'reseller_guide_reviews' => $setting?->reseller_guide_reviews ?? [],
             'reseller_training_links' => $setting?->reseller_training_links ?? [],
             'reseller_guide_rules' => $setting?->reseller_guide_rules ?? [],
+            'reseller_team_member_rules' => $setting?->reseller_team_member_rules ?? [],
             'reseller_announcement_enabled' => (bool) ($setting?->reseller_announcement_enabled ?? false),
             'reseller_announcement' => $setting?->reseller_announcement,
             'reseller_banner_image' => $setting?->reseller_banner_image,
@@ -337,6 +340,10 @@ class ResellerSettings extends Page
                             ->placeholder(fn (Get $get): string => ResellerTeamLeaderService::suggestedRules((float) $get('reseller_team_rate')))
                             ->infoTip(__('Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.'))
                             ->columnSpanFull(),
+                        $this->termsRepeater('reseller_team_member_rules')
+                            ->label(__('Team terms a new member accepts'))
+                            ->infoTip(__('Shown to someone who applies through a leader\'s link or code, together with the reseller terms. Leave it empty to show the standard team terms.')),
+                        $this->standardTermsActions('reseller_team_member_rules', fn (Company $company): array => ResellerTerms::standardTeam()),
                     ])->columns(['default' => 1, 'md' => 2]),
 
                 Section::make(__('Storefront'))
@@ -407,24 +414,10 @@ class ResellerSettings extends Page
                             ->rows(3)
                             ->maxLength(1000)
                             ->columnSpanFull(),
-                        Repeater::make('reseller_guide_rules')
+                        $this->termsRepeater('reseller_guide_rules')
                             ->label(__('Rules and regulations'))
-                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree.'))
-                            ->addActionLabel(__('Add rule'))
-                            ->reorderable()
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
-                            ->schema([
-                                TextInput::make('title')
-                                    ->label(__('Rule'))
-                                    ->required()
-                                    ->maxLength(200),
-                                Textarea::make('body')
-                                    ->label(__('Details (optional)'))
-                                    ->rows(3)
-                                    ->maxLength(2000),
-                            ])
-                            ->columnSpanFull(),
+                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree. Leave it empty to show the standard terms.')),
+                        $this->standardTermsActions('reseller_guide_rules', fn (Company $company): array => ResellerTerms::standardReseller($company, $company->storefrontSetting)),
                         Repeater::make('reseller_guide_reviews')
                             ->label(__('What resellers say'))
                             ->infoTip(__('Real words of your own resellers, shown on the guide with their name. Ask before you publish someone\'s name. With none, the part is left out.'))
@@ -885,15 +878,74 @@ class ResellerSettings extends Page
             ...collect(ResellerNotificationService::COLUMNS)
                 ->mapWithKeys(fn (string $column): array => [$column => filled($data[$column] ?? null) ? trim($data[$column]) : null])
                 ->all(),
-            'reseller_guide_rules' => collect($data['reseller_guide_rules'] ?? [])
-                ->map(fn (array $rule): array => ['title' => trim((string) ($rule['title'] ?? '')), 'body' => filled($rule['body'] ?? null) ? trim($rule['body']) : null])
-                ->filter(fn (array $rule): bool => $rule['title'] !== '')
-                ->values()
-                ->all(),
+            'reseller_guide_rules' => $this->cleanTerms($data['reseller_guide_rules'] ?? []),
+            'reseller_team_member_rules' => $this->cleanTerms($data['reseller_team_member_rules'] ?? []),
         ])->save();
 
         $this->savePaymentMethods($setting, $data);
 
         Notification::make()->title(__('Reseller settings saved'))->success()->send();
+    }
+
+    /** A list of terms: a heading each, with its details. */
+    protected function termsRepeater(string $name): Repeater
+    {
+        return Repeater::make($name)
+            ->addActionLabel(__('Add rule'))
+            ->reorderable()
+            ->collapsible()
+            ->defaultItems(0)
+            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+            ->schema([
+                TextInput::make('title')
+                    ->label(__('Rule'))
+                    ->required()
+                    ->maxLength(200),
+                Textarea::make('body')
+                    ->label(__('Details (optional)'))
+                    ->rows(3)
+                    ->maxLength(2000),
+            ])
+            ->columnSpanFull();
+    }
+
+    /**
+     * Puts the standard terms into an empty list, so they can be changed instead of typed again.
+     *
+     * @param  Closure(Company): list<array{title: string, body: string}>  $standard
+     */
+    protected function standardTermsActions(string $name, Closure $standard): Actions
+    {
+        return Actions::make([
+            Action::make($name.'_standard')
+                ->label(__('Edit the standard terms'))
+                ->icon('heroicon-o-document-duplicate')
+                ->color('gray')
+                ->action(function (Set $set) use ($name, $standard): void {
+                    if (! $company = $this->company()) {
+                        return;
+                    }
+
+                    $set($name, collect($standard($company))
+                        ->mapWithKeys(fn (array $rule): array => [(string) Str::uuid() => $rule])
+                        ->all());
+                }),
+        ])
+            ->key($name.'Standard')
+            ->visible(fn (Get $get): bool => blank($get($name)))
+            ->columnSpanFull();
+    }
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $rules
+     * @return list<array{title: string, body: ?string}>
+     */
+    protected function cleanTerms(array $rules): array
+    {
+        return collect($rules)
+            ->map(fn (array $rule): array => ['title' => trim((string) ($rule['title'] ?? '')), 'body' => filled($rule['body'] ?? null) ? trim($rule['body']) : null])
+            ->filter(fn (array $rule): bool => $rule['title'] !== '')
+            ->values()
+            ->all();
     }
 }

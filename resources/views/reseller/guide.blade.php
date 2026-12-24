@@ -461,26 +461,22 @@
         <section id="rules" class="mx-auto max-w-4xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
             <h2 class="nb-h2">{{ __('Rules and regulations') }}</h2>
             <p class="mt-3 text-lg">{{ __('By applying you agree to follow these rules.') }}</p>
-            @if ($rules->isNotEmpty())
-                <div class="mt-10 space-y-5">
-                    @foreach ($rules as $i => $rule)
-                        <details class="nb-box nb-faq" @if ($i === 0) open @endif>
-                            <summary class="flex items-center gap-4 p-5">
-                                <span class="nb-num shrink-0" style="width: 2.5rem; height: 2.5rem; font-size: 1rem">{{ $i + 1 }}</span>
-                                <span class="flex-1 text-lg font-bold leading-snug">{{ $rule['title'] }}</span>
-                                <span class="nb-faq__icon nb-yellow nb-border inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style="color: #111111">
-                                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-                                </span>
-                            </summary>
-                            @if (filled($rule['body'] ?? null))
-                                <div class="whitespace-pre-line px-5 pb-6 ps-[4.75rem] text-base leading-7">{{ $rule['body'] }}</div>
-                            @endif
-                        </details>
-                    @endforeach
-                </div>
-            @else
-                <p class="nb-box mt-10 p-6 text-base">{{ __('The store has not published extra rules yet. The sections above describe how the program works.') }}</p>
-            @endif
+            <div class="mt-10 space-y-5">
+                @foreach ($rules as $i => $rule)
+                    <details class="nb-box nb-faq" @if ($i === 0) open @endif>
+                        <summary class="flex items-center gap-4 p-5">
+                            <span class="nb-num shrink-0" style="width: 2.5rem; height: 2.5rem; font-size: 1rem">{{ $i + 1 }}</span>
+                            <span class="flex-1 text-lg font-bold leading-snug">{{ $rule['title'] }}</span>
+                            <span class="nb-faq__icon nb-yellow nb-border inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style="color: #111111">
+                                <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                            </span>
+                        </summary>
+                        @if (filled($rule['body'] ?? null))
+                            <div class="whitespace-pre-line px-5 pb-6 ps-[4.75rem] text-base leading-7">{{ $rule['body'] }}</div>
+                        @endif
+                    </details>
+                @endforeach
+            </div>
         </section>
 
         <section class="mx-auto max-w-4xl px-4 pb-16 sm:px-6" data-guide-app>

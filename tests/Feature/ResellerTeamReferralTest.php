@@ -83,7 +83,7 @@ class ResellerTeamReferralTest extends TestCase
             ->assertFormFieldDoesNotExist('joins_team')
             ->assertDontSee('Leader Lima Shop');
         // What a team means for the price is a term, never a percentage.
-        $this->assertStringContainsString('may be higher than the company', $this->terms($page));
+        $this->assertStringContainsString('may be higher than the company', (string) $this->list($page, 'reseller-team-terms'));
         $this->assertStringNotContainsString('10%', $page->html());
         $this->assertStringNotContainsString('type="radio"', $page->html());
 
@@ -113,7 +113,9 @@ class ResellerTeamReferralTest extends TestCase
     public function test_without_a_link_or_a_code_there_is_no_leader_and_no_team_term(): void
     {
         $page = $this->form();
-        $this->assertStringNotContainsString('may be higher than the company', $this->terms($page));
+        $this->assertNull($this->list($page, 'reseller-team-terms'));
+        $this->assertStringNotContainsString('may be higher than the company', $page->html());
+        $this->assertStringNotContainsString('reseller-team-terms', $page->html());
         $this->submit($page, '01911112222')->assertHasNoFormErrors();
 
         $applicant = Customer::query()->where('phone', '01911112222')->sole();
@@ -157,31 +159,65 @@ class ResellerTeamReferralTest extends TestCase
     {
         $this->settings(['reseller_team_enabled' => false]);
 
-        $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertDontSee('may be higher than the company');
-        $this->assertStringContainsString('data-terms-link', $this->form()->html());
+        $page = $this->form('lima-shop')->assertFormFieldHidden('referral_code')->assertDontSee('may be higher than the company');
+        $this->assertStringContainsString('data-terms-link="reseller-terms"', $page->html());
+        $this->assertNull($this->list($page, 'reseller-team-terms'));
     }
 
     public function test_the_terms_have_to_be_ticked_and_their_pop_up_shows_the_companys_own_rules(): void
     {
         // With no rules written, what the system itself enforces stands in.
         $page = $this->form();
-        $this->assertStringContainsString('earn no profit', $this->terms($page));
-        $this->assertStringNotContainsString('return charge', $this->terms($page));
+        $this->assertStringContainsString('Only a delivered order earns profit', $this->terms($page));
+        $this->assertStringNotContainsString('Returned parcels', $this->terms($page));
 
         $this->settings(['reseller_return_charge' => 80]);
-        $this->assertStringContainsString('return charge', $this->terms($this->form()));
+        $this->assertStringContainsString('Returned parcels', $this->terms($this->form()));
 
         $this->settings(['reseller_guide_rules' => [['title' => 'No false promises', 'body' => 'Say only what is true.'], ['title' => '']]]);
         $page = $this->form();
         $terms = $this->terms($page);
         $this->assertStringContainsString('No false promises', $terms);
         $this->assertStringContainsString('Say only what is true.', $terms);
-        $this->assertStringNotContainsString('earn no profit', $terms);
+        $this->assertStringNotContainsString('Only a delivered order earns profit', $terms);
         $this->assertSame(1, substr_count($terms, '<li>'));
 
         $this->submit($page, '01911112222', ['terms' => false])->assertHasFormErrors(['terms']);
         $this->assertFalse(Customer::query()->where('phone', '01911112222')->exists());
         $this->submit($page, '01911112222')->assertHasNoFormErrors();
+    }
+
+    public function test_the_team_terms_come_only_with_a_leaders_link_or_code(): void
+    {
+        $alone = $this->form();
+        $this->assertStringNotContainsString('data-terms-link="reseller-team-terms"', $alone->html());
+
+        $joining = $this->form('lima-shop');
+        $this->assertStringContainsString('data-terms-link="reseller-terms"', $joining->html());
+        $this->assertStringContainsString('data-terms-link="reseller-team-terms"', $joining->html());
+        $team = $this->list($joining, 'reseller-team-terms');
+        $this->assertStringContainsString('may be higher than the company', $team);
+        $this->assertStringContainsString('never sees your customers', $team);
+        $this->assertStringNotContainsString('%', $team);
+        // The reseller terms are the same as for anyone: what a team means is only in the team terms.
+        $this->assertSame($this->terms($alone), $this->terms($joining));
+
+        $this->settings(['reseller_team_member_rules' => [['title' => 'Sell in your own name', 'body' => 'Not in your leader\'s.']]]);
+        $team = $this->list($this->form('lima-shop'), 'reseller-team-terms');
+        $this->assertStringContainsString('Sell in your own name', $team);
+        $this->assertSame(1, substr_count($team, '<li>'));
+    }
+
+    public function test_a_tick_does_not_carry_over_to_other_terms(): void
+    {
+        // Ticked for the reseller terms, then a leader's code is typed: the team terms have not been agreed to.
+        $page = $this->form()->fillForm(['terms' => true])->fillForm(['referral_code' => 'lima-shop'])->assertFormSet(['terms' => false]);
+        $this->assertStringContainsString('data-terms-link="reseller-team-terms"', $page->html());
+
+        $page->fillForm(['terms' => true])->fillForm(['referral_code' => ''])->assertFormSet(['terms' => false]);
+
+        // A code nobody has changes no terms, so the tick stays.
+        $this->form()->fillForm(['terms' => true])->fillForm(['referral_code' => 'nobody'])->assertFormSet(['terms' => true]);
     }
 
     public function test_only_a_new_applicant_can_be_put_in_a_team(): void
@@ -206,13 +242,19 @@ class ResellerTeamReferralTest extends TestCase
         $this->assertFalse($referrals->attach($top, $under, 'code'));
     }
 
-    /** The list inside the terms pop-up. */
+    /** The list inside the reseller terms pop-up. */
     protected function terms(Testable $page): string
     {
-        preg_match('#<ol[^>]*data-reseller-terms[^>]*>(.*?)</ol>#s', $page->html(), $found);
-        $this->assertNotEmpty($found, 'the terms pop-up is on the page');
+        $list = $this->list($page, 'reseller-terms');
+        $this->assertNotNull($list, 'the terms pop-up is on the page');
 
-        return $found[1];
+        return $list;
+    }
+
+    /** The list inside a terms pop-up, null when the page has no such pop-up. */
+    protected function list(Testable $page, string $popup): ?string
+    {
+        return preg_match('#<ol[^>]*data-terms="'.$popup.'"[^>]*>(.*?)</ol>#s', $page->html(), $found) ? $found[1] : null;
     }
 
     protected function openLink(string $code, string $agent = self::PHONE_BROWSER)

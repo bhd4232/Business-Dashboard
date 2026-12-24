@@ -112,6 +112,16 @@ class ResellerGuidePageTest extends TestCase
             ->assertDontSee('The return charge is');
     }
 
+    public function test_with_no_rules_written_the_guide_shows_the_standard_reseller_terms(): void
+    {
+        $this->setting->forceFill(['reseller_guide_rules' => null])->save();
+
+        $this->get($this->portal.'/portal/guide')->assertOk()
+            ->assertSee('Prices and your profit')
+            ->assertSee('If these terms are broken')
+            ->assertDontSee('Joining a team');
+    }
+
     public function test_the_guide_is_only_on_the_portal_host_and_can_be_turned_off(): void
     {
         $this->get('https://guide-co.example.test/portal/guide')->assertNotFound();

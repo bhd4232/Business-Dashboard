@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-24 (the application form's terms: `App\Support\ResellerTerms` = the reseller terms and the reseller team terms, standard text and the company's own; column `storefront_settings.reseller_team_member_rules`; pop-up `pages/partials/terms-popup.blade.php`)
 > Last checked: 2026-12-23 (team leader program, staff control: ledger page `Resources/ResellerTeamCommissions/`, reseller tabs `TeamMembersRelationManager` / `TeamSharesRelationManager`, `Actions/TeamLeaderActions`, `ResellerTeam{Review,Reconcile,Impact}Service`, command `reseller:team-reconcile` nightly 03:10, columns `customers.referral_ip_hash`, `reseller_team_applications.ip_hash`)
 > Last checked: 2026-12-23 (team leader program, applying and referral: route `/portal/join/{code}` = `ResellerJoinController`, `ResellerReferralService`, `ResellerTeamLeaderService`, `ResellerTeamOverviewService`, portal page `Pages/Team.php`, staff queue `Resources/ResellerTeamApplications/`, Reseller Settings → Team)
 > Last checked: 2026-12-23 (team leader program, money: `App\Support\ResellerBuyingRate` = a reseller's cost, `ResellerTeamService` = the leaders' ledger and block / unblock, tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`, `order_items.reseller_team_share`, `customers.referred_by_customer_id` / `referral_code` / `team_leader_*`, `storefront_settings.reseller_team_*`; plan `21_RESELLER_TEAM_REFERRAL_PLAN.md`)
@@ -59,6 +60,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerReferralService.php` | A leader's link and code: who is behind a code, the cookie, counted clicks, putting a new applicant in the team. |
 | `app/Services/ResellerTeamLeaderService.php` | Becoming a team leader: delivered orders needed, the rules, apply / approve / reject, the leader's code. |
 | `app/Services/ResellerTeamOverviewService.php` | A team's figures: members, purchases, share, the way from click to member. |
+| `app/Support/ResellerTerms.php` | The terms an applicant agrees to: reseller terms for everyone, team terms for a team applicant; the company's own, else the standard text. |
 | `app/Services/ResellerTeamReviewService.php` | Signs staff may want to look at: the same withdrawal account, address or internet address as another reseller. Refuses nothing. |
 | `app/Services/ResellerTeamReconcileService.php` | Compares the leaders' ledger with the orders; can book open rows again, only reports delivered ones. |
 | `app/Services/ResellerTeamImpactService.php` | What a team rate would do to real products and the last 30 days' delivered orders (reads only). |

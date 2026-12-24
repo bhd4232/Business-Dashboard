@@ -17,6 +17,7 @@ use App\Services\ResellerStaffAlertService;
 use App\Services\ResellerTeamLeaderService;
 use App\Support\ResellerBuyingRate;
 use App\Support\ResellerStaffPreview;
+use App\Support\ResellerTerms;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -222,6 +223,23 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         Livewire::test(ResellerSettings::class)->fillForm(['reseller_team_leader_own_premium' => null])->call('save')->assertHasNoFormErrors();
         $this->assertNull($setting->fresh()->reseller_team_leader_own_premium);
         $this->assertSame(2, (int) $setting->fresh()->reseller_team_rules_version);
+    }
+
+    public function test_the_standard_terms_can_be_put_into_the_settings_and_changed_there(): void
+    {
+        $this->asStaff('super_admin');
+        $page = Livewire::test(ResellerSettings::class);
+
+        // As the browser clicks it: the button leaves the page once its list is filled, so callAction() cannot follow it.
+        foreach (['reseller_team_member_rules', 'reseller_guide_rules'] as $list) {
+            $page->call('mountAction', $list.'_standard', [], ['schemaComponent' => 'form.'.$list.'Standard']);
+        }
+
+        $page->assertDontSee(__('Edit the standard terms'))->call('save')->assertHasNoFormErrors();
+
+        $setting = StorefrontSetting::query()->where('company_id', $this->company->getKey())->sole();
+        $this->assertSame(ResellerTerms::standardTeam(), $setting->resellerTeamMemberRules());
+        $this->assertSame(ResellerTerms::standardReseller($this->company, $setting), $setting->resellerRules());
     }
 
     /** Delivered orders counted by the program, written directly: what they contain does not matter here. */

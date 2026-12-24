@@ -8,6 +8,7 @@ use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
 use App\Services\ResellerReferralService;
+use App\Support\ResellerTerms;
 use App\Support\StorefrontApi\Phone;
 use Closure;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
@@ -100,7 +101,7 @@ class Apply extends BaseRegister
     /**
      * A team leader's referral (21_RESELLER_TEAM_REFERRAL_PLAN.md §4): whoever comes by a leader's link, or types a
      * leader's code, joins that team. Nothing is asked and no notice is shown (owner decisions 2026-12-23 and -24);
-     * what a team means for the price is one of the terms. Only shown while the company uses the program.
+     * what a team means for the price is in the team terms. Only shown while the company uses the program.
      *
      * @return list<Component>
      */
@@ -116,7 +117,16 @@ class Apply extends BaseRegister
                 ->maxLength(255)
                 ->live(onBlur: true)
                 // Another leader's code may replace the one from the link; an emptied box goes back to the link's.
-                ->afterStateUpdated(fn (Set $set, ?string $state) => blank($state) ? $set('referral_code', $this->rememberedCode()) : null)
+                ->afterStateUpdated(function (Set $set, ?string $state, ?string $old): void {
+                    if (blank($state)) {
+                        $set('referral_code', $state = $this->rememberedCode());
+                    }
+
+                    // A tick given for one set of terms never carries over to another.
+                    if ($this->inTeam($old) !== $this->inTeam($state)) {
+                        $set('terms', false);
+                    }
+                })
                 ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                     if (filled($value) && ! $this->referrer((string) $value)) {
                         $fail(__('This referral code was not found. Correct it or leave the box empty.'));
@@ -127,54 +137,48 @@ class Apply extends BaseRegister
     }
 
     /**
-     * One tick for the company's reseller terms, with the terms in a pop-up behind the words (owner request 2026-12-24).
+     * One tick for the terms, each set in a pop-up behind its words: the reseller terms for everyone, and the team
+     * terms too for someone applying through a leader's link or code (owner requests 2026-12-24).
      *
      * @return list<Component>
      */
     protected function termsFormComponents(Closure $detailsStep): array
     {
-        $link = '<button type="button" class="font-semibold text-primary-600 underline dark:text-primary-400" data-terms-link'
-            .' x-on:click.prevent.stop="$dispatch(\'open-modal\', { id: \'reseller-terms\' })">'.e(__('terms and conditions')).'</button>';
-
         return [
             Checkbox::make('terms')
-                ->label(new HtmlString(str_replace(':terms', $link, e(__('I agree to the :terms')))))
+                ->label(fn (Get $get): HtmlString => $this->termsLabel($this->inTeam($get('referral_code'))))
                 ->validationAttribute(__('terms and conditions'))
                 ->accepted()
                 ->validationMessages(['accepted' => __('Agree to the terms and conditions to apply.')])
                 ->visible($detailsStep),
-            View::make('filament.reseller.pages.partials.reseller-terms')
-                ->viewData(fn (Get $get): array => ['rules' => $this->terms($get('referral_code'))])
+            View::make('filament.reseller.pages.partials.terms-popup')
+                ->key('resellerTerms')
+                ->viewData(fn (): array => ['id' => 'reseller-terms', 'heading' => __('Reseller terms and conditions'), 'rules' => ResellerTerms::reseller(...$this->company())])
                 ->visible($detailsStep),
+            View::make('filament.reseller.pages.partials.terms-popup')
+                ->key('resellerTeamTerms')
+                ->viewData(fn (): array => ['id' => 'reseller-team-terms', 'heading' => __('Reseller team terms and conditions'), 'rules' => ResellerTerms::team($this->company()[1])])
+                ->visible(fn (Get $get): bool => $detailsStep() && $this->inTeam($get('referral_code'))),
         ];
     }
 
-    /**
-     * The company's own rules; while it has written none, what the system itself enforces on every reseller. An
-     * applicant joining a team also reads what that means.
-     *
-     * @return list<array{title: string, body?: ?string}>
-     */
-    protected function terms(?string $code): array
+    protected function termsLabel(bool $team): HtmlString
     {
-        [$company, $setting] = $this->company();
-        $rules = $setting->resellerRules();
+        $link = fn (string $modal, string $words): string => '<button type="button" class="font-semibold text-primary-600 underline dark:text-primary-400"'
+            .' data-terms-link="'.$modal.'" x-on:click.prevent.stop="$dispatch(\'open-modal\', { id: \''.$modal.'\' })">'.e($words).'</button>';
 
-        if ($rules === []) {
-            $charged = (float) $setting->reseller_return_charge > 0;
-            $rules = array_map(fn (string $title): array => ['title' => $title], array_values(array_filter([
-                __('You earn the difference between your price and your cost on every delivered order.'),
-                __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.'),
-                $charged ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
-                $charged ? __('If your deposit does not hold enough, it goes below zero and your next credits make it up first.') : null,
-            ])));
-        }
+        return new HtmlString($team
+            ? strtr(e(__('I agree to the :terms and the :team')), [
+                ':terms' => $link('reseller-terms', __('reseller terms and conditions')),
+                ':team' => $link('reseller-team-terms', __('reseller team terms and conditions')),
+            ])
+            : strtr(e(__('I agree to the :terms')), [':terms' => $link('reseller-terms', __('terms and conditions'))]));
+    }
 
-        if (app(ResellerReferralService::class)->enabled($company) && $this->referrer($code)) {
-            $rules[] = ['title' => __('In a team you buy products at the price set for that team, which may be higher than the company\'s direct price. Once you join, the team leader cannot be changed.')];
-        }
-
-        return $rules;
+    /** Whether this code puts the applicant in a leader's team. */
+    protected function inTeam(?string $code): bool
+    {
+        return app(ResellerReferralService::class)->enabled($this->company()[0]) && $this->referrer($code) !== null;
     }
 
     /** The code of the last leader's link opened, while that leader still leads (otherwise the form starts empty). */

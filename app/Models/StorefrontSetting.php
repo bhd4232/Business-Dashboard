@@ -628,6 +628,7 @@ class StorefrontSetting extends Model
         'reseller_team_cookie_days',
         'reseller_team_leader_own_premium',
         'reseller_team_rules',
+        'reseller_team_member_rules',
         'reseller_team_rules_version',
         'reseller_announcement_enabled',
         'reseller_announcement',
@@ -732,6 +733,7 @@ class StorefrontSetting extends Model
         'reseller_subdomain_setup_minutes' => 'integer',
         'reseller_guide_enabled' => 'boolean',
         'reseller_guide_rules' => 'array',
+        'reseller_team_member_rules' => 'array',
         'reseller_payment_method_ids' => 'array',
         'reseller_guide_show_figures' => 'boolean',
         'reseller_guide_show_counts' => 'boolean',
@@ -1645,14 +1647,30 @@ class StorefrontSetting extends Model
     }
 
     /**
-     * The reseller rules the company wrote (Reseller Settings), those with a title: shown on the reseller guide and in
-     * the terms of the application form.
+     * The reseller terms the company wrote (Reseller Settings), those with a title. ResellerTerms adds the standard
+     * ones when there are none.
      *
      * @return list<array{title: string, body?: ?string}>
      */
     public function resellerRules(): array
     {
-        return collect($this->reseller_guide_rules ?? [])
+        return self::titledRules($this->reseller_guide_rules);
+    }
+
+    /**
+     * The terms the company wrote for someone joining a leader's team.
+     *
+     * @return list<array{title: string, body?: ?string}>
+     */
+    public function resellerTeamMemberRules(): array
+    {
+        return self::titledRules($this->reseller_team_member_rules);
+    }
+
+    /** @return list<array{title: string, body?: ?string}> */
+    protected static function titledRules(mixed $rules): array
+    {
+        return collect(is_array($rules) ? $rules : [])
             ->filter(fn ($rule): bool => is_array($rule) && filled($rule['title'] ?? null))
             ->values()
             ->all();
