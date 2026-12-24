@@ -107,8 +107,8 @@ class MyStore extends Page
             'reseller_whatsapp' => $reseller->reseller_whatsapp,
             'reseller_phone' => $reseller->reseller_phone,
             'reseller_facebook' => $reseller->reseller_facebook,
+            'reseller_ga_measurement_id' => $reseller->reseller_ga_measurement_id,
             'reseller_meta_pixel_id' => $reseller->reseller_meta_pixel_id,
-            'reseller_ga4_id' => $reseller->reseller_ga4_id,
             'reseller_tiktok_pixel_id' => $reseller->reseller_tiktok_pixel_id,
             'reseller_share_text' => $reseller->reseller_share_text,
             'reseller_share_image' => $reseller->reseller_share_image,
@@ -282,6 +282,30 @@ class MyStore extends Page
                             ->placeholder('https://facebook.com/yourpage'),
                     ]),
 
+                Section::make(__('Tracking'))
+                    ->infoTip(__('Your own Google Analytics, Meta Pixel and TikTok Pixel for your store only: page views and completed orders are sent to them. Leave empty to use none.'))
+                    ->schema([
+                        TextInput::make('reseller_ga_measurement_id')
+                            ->label(__('Google Analytics measurement ID'))
+                            ->trim()
+                            ->maxLength(20)
+                            ->placeholder('G-XXXXXXXXXX')
+                            ->rule('regex:/^G-[A-Z0-9]{4,}$/i')
+                            ->infoTip(__('From your Google Analytics property, for example G-ABC123XYZ.')),
+
+                        TextInput::make('reseller_meta_pixel_id')
+                            ->label(__('Meta Pixel ID'))
+                            ->trim()
+                            ->maxLength(20)
+                            ->placeholder('123456789012345')
+                            ->rule('regex:/^\d{5,20}$/')
+                            ->infoTip(__('Only the number, from your Meta Events Manager. This is the browser Pixel only.')),
+
+                        $this->pixelInput('reseller_tiktok_pixel_id', ResellerPixels::TIKTOK)
+                            ->label(__('TikTok Pixel ID'))
+                            ->placeholder('CXXXXXXXXXXXXXXXXXXX'),
+                    ]),
+
                 Section::make(__('Company details'))
                     ->infoTip(__('Shown on your store\'s About us, Privacy policy and Contact us pages (the phone number comes from the Footer section above). Leave a box empty to leave that line out.'))
                     ->schema([
@@ -318,23 +342,6 @@ class MyStore extends Page
                             ->label(__('Picture'))
                             ->maxSize(2048)
                             ->infoTip(__('About 1200 x 630. Leave it empty to use your banner or logo.')),
-                    ]),
-
-                Section::make(__('Advertising pixels'))
-                    ->infoTip(__('Your own ids, used only on your store: page views and completed orders are sent to them. Leave a box empty if you do not advertise there.'))
-                    ->collapsed()
-                    ->schema([
-                        $this->pixelInput('reseller_meta_pixel_id', ResellerPixels::META)
-                            ->label(__('Meta Pixel ID'))
-                            ->placeholder('123456789012345'),
-
-                        $this->pixelInput('reseller_ga4_id', ResellerPixels::GA4)
-                            ->label(__('Google Analytics 4 measurement ID'))
-                            ->placeholder('G-XXXXXXXXXX'),
-
-                        $this->pixelInput('reseller_tiktok_pixel_id', ResellerPixels::TIKTOK)
-                            ->label(__('TikTok Pixel ID'))
-                            ->placeholder('CXXXXXXXXXXXXXXXXXXX'),
                     ]),
 
                 Section::make(__('Logo'))
@@ -385,11 +392,11 @@ class MyStore extends Page
             'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
             'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
             'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
+            'reseller_ga_measurement_id' => filled($data['reseller_ga_measurement_id'] ?? null) ? strtoupper(trim($data['reseller_ga_measurement_id'])) : null,
+            'reseller_meta_pixel_id' => $this->clean($data['reseller_meta_pixel_id'] ?? null),
+            'reseller_tiktok_pixel_id' => $this->clean($data['reseller_tiktok_pixel_id'] ?? null),
             'reseller_share_text' => $this->clean($data['reseller_share_text'] ?? null),
             'reseller_share_image' => $this->uploadedPath($data['reseller_share_image'] ?? null),
-            'reseller_meta_pixel_id' => $this->clean($data['reseller_meta_pixel_id'] ?? null),
-            'reseller_ga4_id' => $this->clean($data['reseller_ga4_id'] ?? null),
-            'reseller_tiktok_pixel_id' => $this->clean($data['reseller_tiktok_pixel_id'] ?? null),
             'reseller_company_name' => $this->clean($data['reseller_company_name'] ?? null),
             'reseller_company_address' => $this->clean($data['reseller_company_address'] ?? null),
             'reseller_company_email' => $this->clean($data['reseller_company_email'] ?? null),

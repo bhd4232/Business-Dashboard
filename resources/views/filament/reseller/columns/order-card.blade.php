@@ -14,6 +14,8 @@
         default => 'gray',
     };
     $commission = $record->resellerCommission;
+    // A reseller's staff handle the order but never see the money the reseller makes on it.
+    $showMoney = ! (auth('customer')->user()?->isResellerStaff() ?? false);
     $own = (bool) $record->reseller_own_courier;
     $closed = in_array($stage, [Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED], true);
     $paymentNote = null;
@@ -64,21 +66,23 @@
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</div>
                 <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</div>
             </div>
-            <div>
-                <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('My profit') }}
+            @if ($showMoney)
+                <div>
+                    <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('My profit') }}
+                        @if ($commission)
+                            <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
+                                {{ ResellerCommission::portalLabel($commission->status) }}
+                            </x-filament::badge>
+                        @endif
+                    </div>
                     @if ($commission)
-                        <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
-                            {{ ResellerCommission::portalLabel($commission->status) }}
-                        </x-filament::badge>
+                        <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}</div>
+                    @else
+                        <div class="font-semibold">{{ $own ? __('Own courier') : '—' }}</div>
                     @endif
                 </div>
-                @if ($commission)
-                    <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}</div>
-                @else
-                    <div class="font-semibold">{{ $own ? __('Own courier') : '—' }}</div>
-                @endif
-            </div>
+            @endif
         </div>
     @endunless
 </div>

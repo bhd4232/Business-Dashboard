@@ -878,6 +878,13 @@ class OrdersTable
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($record)),
+            TextInput::make('total_lot')
+                ->label(__('Total lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->maxValue(100),
             Textarea::make('note')->label(__('Note'))
                 ->rows(2),
 
@@ -895,12 +902,6 @@ class OrdersTable
             TextInput::make('sf_item_description')
                 ->label(__('Item Description'))
                 ->maxLength(255)
-                ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
-            TextInput::make('sf_total_lot')
-                ->label(__('Total Lot'))
-                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
-                ->numeric()
-                ->minValue(1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             Select::make('sf_delivery_type')
                 ->label(__('Delivery Type'))
@@ -993,6 +994,7 @@ class OrdersTable
             'recipient_address' => $data['recipient_address'] ?? null,
             'cod_amount' => $data['cod_amount'] ?? null,
             'note' => $data['note'] ?? null,
+            'total_lot' => $data['total_lot'] ?? null,
         ];
 
         return match ($provider->driver) {
@@ -1001,7 +1003,6 @@ class OrdersTable
                 'alternative_phone' => $data['sf_alternative_phone'] ?? null,
                 'recipient_email' => $data['sf_recipient_email'] ?? null,
                 'item_description' => $data['sf_item_description'] ?? null,
-                'total_lot' => $data['sf_total_lot'] ?? null,
                 'delivery_type' => $data['sf_delivery_type'] ?? 0,
             ],
             CourierProvider::DRIVER_PATHAO => [

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ResellerTeamLeaderService
 {
-    /** Where a reseller stands, for the portal's "My team" page. */
+    /** Where a reseller stands, for the portal's "Referral team" page. */
     public const STAGE_CLOSED = 'closed';
 
     public const STAGE_COUNTING = 'counting';

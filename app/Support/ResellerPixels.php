@@ -33,7 +33,7 @@ final class ResellerPixels
 
         return [
             'meta' => self::valid($reseller->reseller_meta_pixel_id, self::META),
-            'ga4' => self::valid($reseller->reseller_ga4_id, self::GA4),
+            'ga4' => self::valid(strtoupper((string) $reseller->reseller_ga_measurement_id), self::GA4),
             'tiktok' => self::valid($reseller->reseller_tiktok_pixel_id, self::TIKTOK),
         ];
     }
@@ -77,6 +77,8 @@ final class ResellerPixels
 
     private static function valid(?string $id, string $shape): ?string
     {
-        return $id !== null && preg_match($shape, $id) === 1 ? $id : null;
+        $id = trim((string) $id);
+
+        return preg_match($shape, $id) === 1 ? $id : null;
     }
 }

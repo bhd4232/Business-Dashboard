@@ -104,13 +104,17 @@ jobs:
       # Production, 2026-12-12: a deploy stopped half-way through 2026_12_11_200400, so the next run failed with
       # "Duplicate column portal_is_open" and 200400-200600 stayed pending (the admin stuck on "update in progress").
       # Rebuild that state and check that one more migrate finishes it.
+      # The state is built forwards, on an empty database (2026-12-23): rolling the newest migrations back to reach it
+      # stopped working once later migrations added columns to storefront_settings, which no longer fits MySQL's row
+      # limit with 200350's columns turned back into varchar. Production only ever migrates forwards.
       - name: Finish a half-applied deploy (2026-12-12 production state)
         run: |
-          php artisan migrate:rollback --force \
-            --path=database/migrations/2026_12_11_200600_add_request_details_and_testimonial_rating.php \
-            --path=database/migrations/2026_12_11_200500_add_company_profile_and_team_to_storefront.php \
-            --path=database/migrations/2026_12_11_200400_create_storefront_portal_tables.php \
-            --path=database/migrations/2026_12_11_200350_free_row_space_on_storefront_settings.php
+          mysql -h 127.0.0.1 -uroot -proot -e "DROP DATABASE business_dashboard; CREATE DATABASE business_dashboard;"
+          before="$(mktemp -d)"
+          for file in database/migrations/*.php; do
+            if [[ "$(basename "$file")" < "2026_12_11_200350" ]]; then cp "$file" "$before/"; fi
+          done
+          php artisan migrate --force --path="$before" --realpath
           mysql -h 127.0.0.1 -uroot -proot business_dashboard -e "
             ALTER TABLE storefront_settings ADD portal_is_open TINYINT(1) NOT NULL DEFAULT 0;
             ALTER TABLE leads ADD request_details JSON NULL;"

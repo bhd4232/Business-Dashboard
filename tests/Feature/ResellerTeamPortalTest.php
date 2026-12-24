@@ -9,7 +9,7 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Statement;
-use App\Filament\Reseller\Pages\Team;
+use App\Filament\Reseller\Pages\ReferralTeam;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Models\Customer;
 use App\Models\Order;
@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\Concerns\BuildsResellerTeam;
 use Tests\TestCase;
 
-/** "My team" in the portal, and who sees which price (plan §3.3 and §8). */
+/** "Referral team" in the portal, and who sees which price (plan §3.3 and §8). */
 class ResellerTeamPortalTest extends TestCase
 {
     use BuildsResellerTeam;
@@ -57,7 +57,7 @@ class ResellerTeamPortalTest extends TestCase
         $this->assertSame([1, 946.0, 86.0], [$rows[$this->member->getKey()]['orders'], $rows[$this->member->getKey()]['purchases'], $rows[$this->member->getKey()]['share']]);
 
         $this->asPortal($this->leader);
-        $page = Livewire::test(Team::class)
+        $page = Livewire::test(ReferralTeam::class)
             ->assertSee('https://reseller.team.example.test/portal/join/lima-shop')
             ->assertSee('Member Mitu')
             ->assertSee('Waiting Wasi')
@@ -66,11 +66,11 @@ class ResellerTeamPortalTest extends TestCase
         // Never a member's phone or their customer.
         $page->assertDontSee($this->member->phone)->assertDontSee('01877886233')->assertDontSee('Buyer');
 
-        Livewire::test(Team::class)->filterTable('state', 'payable')
+        Livewire::test(ReferralTeam::class)->filterTable('state', 'payable')
             ->assertCanSeeTableRecords(ResellerTeamCommission::query()->where('status', 'payable')->get())
             ->assertCanNotSeeTableRecords(ResellerTeamCommission::query()->where('status', 'pending')->get());
         Livewire::test(Dashboard::class)->assertSeeHtml('data-reseller-team-card')->assertSee(__('My share, ready'));
-        Livewire::test(Earnings::class)->assertSee(__('My team share'));
+        Livewire::test(Earnings::class)->assertSee(__('Referral team share'));
     }
 
     public function test_the_member_list_grows_step_by_step(): void
@@ -80,7 +80,7 @@ class ResellerTeamPortalTest extends TestCase
         }
 
         $this->asPortal($this->leader);
-        Livewire::test(Team::class)->assertDontSee('Member Mitu')->call('showMoreMembers')->assertSee('Member Mitu');
+        Livewire::test(ReferralTeam::class)->assertDontSee('Member Mitu')->call('showMoreMembers')->assertSee('Member Mitu');
     }
 
     public function test_the_leader_sees_the_team_price_of_a_product_and_others_do_not(): void
@@ -109,7 +109,7 @@ class ResellerTeamPortalTest extends TestCase
         app(ResellerTeamService::class)->block($this->leader, 'Promised fake income');
 
         $this->asPortal($this->leader);
-        Livewire::test(Team::class)
+        Livewire::test(ReferralTeam::class)
             ->assertSeeHtml('data-team-blocked')
             ->assertSee('Promised fake income')
             ->assertSee(__('On hold'))
@@ -118,7 +118,7 @@ class ResellerTeamPortalTest extends TestCase
 
         app(ResellerTeamService::class)->unblock($this->leader->fresh(), 'Cleared');
         $this->asPortal($this->leader);
-        Livewire::test(Team::class)->assertDontSeeHtml('data-team-blocked')->assertSee('/portal/join/lima-shop');
+        Livewire::test(ReferralTeam::class)->assertDontSeeHtml('data-team-blocked')->assertSee('/portal/join/lima-shop');
         $this->assertSame(2, $this->leader->fresh()->notifications()->withoutGlobalScopes()->count());
     }
 
@@ -147,7 +147,7 @@ class ResellerTeamPortalTest extends TestCase
 
         $texts = [];
 
-        foreach ([Dashboard::class, Products::class, Orders::class, CreateOrder::class, Earnings::class, Statement::class, Withdrawals::class, Profile::class, Team::class] as $page) {
+        foreach ([Dashboard::class, Products::class, Orders::class, CreateOrder::class, Earnings::class, Statement::class, Withdrawals::class, Profile::class, ReferralTeam::class] as $page) {
             $texts[class_basename($page)] = strip_tags(Livewire::test($page)->html());
         }
 
@@ -173,6 +173,6 @@ class ResellerTeamPortalTest extends TestCase
         }
 
         $this->assertStringContainsString('480.7', Livewire::test(Products::class)->html());
-        Livewire::test(Team::class)->assertSee(__('You are in the team of :store.', ['store' => 'Leader Lima Shop']));
+        Livewire::test(ReferralTeam::class)->assertSee(__('You are in the team of :store.', ['store' => 'Leader Lima Shop']));
     }
 }

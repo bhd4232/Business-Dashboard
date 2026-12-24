@@ -98,7 +98,7 @@ class ResellerStoreAdvanceSwitchTest extends TestCase
 
     public function test_the_resellers_pixels_get_the_sale_in_the_shape_the_platforms_ask_for(): void
     {
-        $this->reseller->forceFill(['reseller_meta_pixel_id' => '123456789012345', 'reseller_ga4_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890'])->save();
+        $this->reseller->forceFill(['reseller_meta_pixel_id' => '123456789012345', 'reseller_ga_measurement_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890'])->save();
         $this->fillCart('alice.adv.example.test');
 
         $page = $this->followingRedirects()->post('http://alice.adv.example.test/checkout', [

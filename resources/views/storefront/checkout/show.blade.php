@@ -44,6 +44,9 @@
     >
         <form id="checkout-form" class="rounded-lg border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-800 dark:bg-gray-900" method="POST" action="{{ \App\Support\StorefrontUrl::route('checkout.store', [], $previewSlug ?? null) }}" @if ($errors->any()) aria-describedby="checkout-errors" @endif>
             @csrf
+            @if (($couponAvailable ?? false) && filled($couponCode ?? null) && ($couponDiscount ?? 0) > 0)
+                <input type="hidden" name="coupon_code" value="{{ $couponCode }}">
+            @endif
 
             @if ($errors->any())
                 <div id="checkout-errors" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" role="alert" tabindex="-1" data-checkout-errors>
@@ -223,11 +226,31 @@
                     <span>{{ __('Delivery time') }}</span>
                     <span x-text="deliveryTime" aria-live="polite"></span>
                 </div>
+                @if (($couponDiscount ?? 0) > 0)
+                    <div class="flex justify-between text-gray-600 dark:text-gray-300" data-checkout-coupon>
+                        <span>{{ __('Coupon :code', ['code' => $couponCode]) }}</span>
+                        <span>- BDT {{ \App\Support\MoneyFormatter::number($couponDiscount) }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between border-t border-gray-200 pt-2 text-lg font-semibold text-gray-950 dark:border-white/10 dark:text-white">
                     <span>{{ __('Total') }}</span>
                     <span x-text="'BDT ' + total.toFixed(2)" aria-live="polite"></span>
                 </div>
             </div>
+            @if ($couponAvailable ?? false)
+                <form class="mt-4" method="GET" action="">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-200" for="checkout-coupon-code">{{ __('Coupon code') }} <span class="text-gray-400">{{ __('(optional)') }}</span></label>
+                    <div class="mt-2 flex gap-2">
+                        <input id="checkout-coupon-code" class="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-[var(--storefront-brand)] focus:ring-1 focus:ring-[var(--storefront-brand)] dark:border-white/15 dark:bg-white/10 dark:text-white" name="coupon_code" autocomplete="off" value="{{ $couponCode ?? '' }}">
+                        <button class="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-white/15" type="submit">{{ __('Apply') }}</button>
+                    </div>
+                    @if ($couponError ?? null)
+                        <span class="mt-1 block text-sm text-red-600">{{ $couponError }}</span>
+                    @endif
+                    @error('coupon_code') <span class="mt-1 block text-sm text-red-600">{{ $message }}</span> @enderror
+                </form>
+            @endif
+
             @if (($advanceDue ?? 0) > 0)
                 <div class="mt-4 rounded-lg border border-[var(--storefront-brand)]/30 bg-[var(--storefront-brand)]/5 px-4 py-3 text-sm leading-6 text-gray-700 dark:text-gray-200">
                     <div class="flex justify-between font-semibold">

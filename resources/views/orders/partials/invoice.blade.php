@@ -322,6 +322,9 @@
                             @if ($parcelId)
                                 <p>Parcel ID: <strong>{{ $parcelId }}</strong></p>
                             @endif
+                            @if (($order->latestCourierBooking?->lotCount() ?? 1) > 1)
+                                <p>Lot: <strong>1/{{ $order->latestCourierBooking->lotCount() }}</strong></p>
+                            @endif
                             @if (filled($invoiceDate))
                                 <p>Date: <strong>{{ $invoiceDate }}</strong></p>
                             @endif

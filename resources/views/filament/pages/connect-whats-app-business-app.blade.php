@@ -75,7 +75,7 @@
         <x-filament::section
             class="zz-connect-wa-card zz-connect-wa-number-card"
             icon="heroicon-o-device-phone-mobile"
-            :heading="\App\Support\InfoTip::heading(__('Connect a Number'), __('Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.'))"
+            :heading="\App\Support\InfoTip::heading(__('Connect a Number'), __('Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.').' '.__('Before connecting: Meta offers this only to a Tech Provider or Solution Partner app; the phone needs WhatsApp Business app 2.24.17 or newer; and the Meta app\'s WhatsApp Business Account webhooks must include messages, history, smb_app_state_sync and smb_message_echoes. Connecting unlinks WhatsApp Web and other linked devices; link them again afterwards.'))"
             compact
         >
             @if (! ($settings['ready'] ?? false))
@@ -134,13 +134,17 @@
                                     return;
                                 }
 
-                                if (payload.event === 'FINISH' || payload.event === 'FINISH_ONLY_WABA') {
+                                // A number already on the WhatsApp Business app finishes with
+                                // the last of these, which carries no phone_number_id.
+                                if (['FINISH', 'FINISH_ONLY_WABA', 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'].includes(payload.event)) {
                                     this._signupData = payload.data ?? {};
+                                    this._signupEvent = payload.event;
                                 }
                             });
                         },
                         launch() {
                             this._signupData = null;
+                            this._signupEvent = null;
 
                             FB.login((response) => {
                                 const code = response?.authResponse?.code;
@@ -149,24 +153,25 @@
                                     return;
                                 }
 
-                                // The popup's FINISH message can arrive just after
+                                // The popup's finish message can arrive just after
                                 // this callback; wait up to 5 seconds for it.
                                 let waited = 0;
                                 const submit = () => {
-                                    const data = this._signupData ?? {};
-
-                                    if ((! data.waba_id || ! data.phone_number_id) && waited < 5000) {
+                                    if (! this._signupData?.waba_id && waited < 5000) {
                                         waited += 250;
                                         setTimeout(submit, 250);
 
                                         return;
                                     }
 
+                                    const data = this._signupData ?? {};
+
                                     $wire.completeEmbeddedSignup(
                                         code,
                                         data.waba_id ?? '',
                                         data.phone_number_id ?? '',
                                         data.business_name ?? null,
+                                        this._signupEvent ?? null,
                                     );
                                 };
 

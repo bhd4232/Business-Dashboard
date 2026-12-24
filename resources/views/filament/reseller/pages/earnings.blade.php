@@ -11,7 +11,7 @@
         ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => $figures['pending_orders']])],
         ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => $figures['in_process_requests']])],
         ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::screenCurrency($figures['withdrawn'], $currency), 'note' => __('So far')],
-        $figures['team'] === null ? null : ['label' => __('My team share'), 'value' => MoneyFormatter::screenCurrency($figures['team'], $currency), 'note' => __('Earned so far, part of your balance')],
+        $figures['team'] === null ? null : ['label' => __('Referral team share'), 'value' => MoneyFormatter::screenCurrency($figures['team'], $currency), 'note' => __('Earned so far, part of your balance')],
     ]))])
 
     @if ($months !== [])

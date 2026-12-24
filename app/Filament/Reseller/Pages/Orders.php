@@ -10,11 +10,14 @@ use App\Models\Order;
 use App\Models\OrderExtraShipment;
 use App\Services\CompanyStorageService;
 use App\Services\CourierManager;
+use App\Services\ExternalCourierFraudService;
 use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderImportService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
+use App\Support\CsvSafe;
+use App\Support\FraudCheckReport;
 use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -48,6 +51,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reseller portal Phase 3 (13_RESELLER_PORTAL_PLAN.md §3 row 2): every order
@@ -82,9 +86,19 @@ class Orders extends Page implements HasTable
 
     public static function canAccess(array $parameters = []): bool
     {
-        $reseller = Filament::auth()->user();
+        // Phase 3: the owner, or an active staff login of an approved
+        // reseller (orders are the staff member's whole job).
+        $user = Filament::auth()->user();
 
-        return $reseller instanceof Customer && $reseller->isApprovedReseller();
+        return $user instanceof Customer && $user->actingReseller() !== null;
+    }
+
+    /** Signed in as staff rather than the owner (money stays hidden). */
+    public function isStaff(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof Customer && $user->isResellerStaff();
     }
 
     public function getTitle(): string
@@ -102,7 +116,54 @@ class Orders extends Page implements HasTable
                 ->extraAttributes(['data-header-pinned' => true])
                 ->url(CreateOrder::getUrl()),
             $this->importOrdersAction(),
+
+            Action::make('exportCsv')
+                ->visible(fn (): bool => ! $this->isStaff())
+                ->label(__('Export CSV'))
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->action(fn (): StreamedResponse => $this->exportCsv()),
         ];
+    }
+
+    /**
+     * The orders the table currently shows (stage, date range and search
+     * applied), as CSV (Phase 1). The query starts from this reseller's
+     * own orders only, and no cost/base-price column ever leaves here.
+     */
+    public function exportCsv(): StreamedResponse
+    {
+        // The CSV carries profit, so it stays owner-only for staff.
+        abort_unless(! $this->isStaff() && static::canAccess(), 403);
+
+        $query = $this->getFilteredSortedTableQuery()
+            ->with(['customer', 'items.product', 'resellerCommission'])
+            ->limit(5000);
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [__('Order'), __('Date'), __('Customer'), __('Phone'), __('Address'), __('Items'), __('Sale amount'), __('Status'), __('Parcel ID'), __('My profit')]);
+
+            $query->chunk(200, function ($orders) use ($out): void {
+                foreach ($orders as $order) {
+                    fputcsv($out, CsvSafe::row([
+                        $order->order_number,
+                        $order->order_date?->toDateString(),
+                        $order->customer?->name,
+                        $order->customer?->phone,
+                        $order->customer?->address,
+                        $order->items->map(fn ($item): string => trim(($item->product?->name ?? '').' x'.$item->quantity))->implode('; '),
+                        $order->buyerTotal(),
+                        $order->status,
+                        $order->reseller_parcel_id,
+                        $order->resellerCommission?->amount,
+                    ]));
+                }
+            });
+
+            fclose($out);
+        }, 'my-orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Many cash-on-delivery orders from one CSV file; every row is checked as on the Create order page. */
@@ -160,7 +221,8 @@ class Orders extends Page implements HasTable
         /** @var Customer $customer */
         $customer = Filament::auth()->user();
 
-        return $customer;
+        // Phase 3: staff work on their owner's orders only.
+        return $customer->actingReseller() ?? $customer;
     }
 
     /** The stage filter from the URL, or null when it is missing or not a real stage. */
@@ -252,7 +314,7 @@ class Orders extends Page implements HasTable
             'all' => $counts['all'],
             'shipping' => $counts[Order::STAGE_SHIPPING],
             'completed' => $counts[Order::STAGE_COMPLETED],
-            'pending_profit' => app(ResellerCommissionService::class)->balances($this->reseller())['pending'],
+            'pending_profit' => $this->isStaff() ? 0.0 : app(ResellerCommissionService::class)->balances($this->reseller())['pending'],
         ];
     }
 
@@ -354,6 +416,36 @@ class Orders extends Page implements HasTable
                     ->visibleFrom('md')
                     ->label(__('Phone')),
 
+                // Courier success rate, cache-only: rendering the list never
+                // calls a courier (Phase 1). "Check fraud" fills the cache.
+                TextColumn::make('fraud_score')
+                    ->visibleFrom('md')
+                    ->label(__('Fraud score'))
+                    ->badge()
+                    ->state(function (Order $record): string {
+                        $phone = (string) ($record->customer?->phone ?? '');
+                        $cached = app(ExternalCourierFraudService::class)->cachedByPhone($phone, (int) $record->company_id);
+                        $ratio = $cached['overall_success_ratio'] ?? null;
+
+                        if ($ratio === null) {
+                            return '—';
+                        }
+
+                        $verdict = (new FraudCheckReport($cached, $phone, (int) $record->company_id))->verdict();
+
+                        return rtrim(rtrim(number_format((float) $ratio, 2), '0'), '.').'% · '.$verdict['label'];
+                    })
+                    ->color(function (Order $record): string {
+                        $phone = (string) ($record->customer?->phone ?? '');
+                        $cached = app(ExternalCourierFraudService::class)->cachedByPhone($phone, (int) $record->company_id);
+
+                        if (($cached['overall_success_ratio'] ?? null) === null) {
+                            return 'gray';
+                        }
+
+                        return (new FraudCheckReport($cached, $phone, (int) $record->company_id))->verdict()['key'] === 'risky' ? 'danger' : 'success';
+                    }),
+
                 // The buyer's address stays on the table's data (the detail sheet shows it) but not as a column on the boards.
                 TextColumn::make('customer.address')
                     ->label(__('Address'))
@@ -385,6 +477,7 @@ class Orders extends Page implements HasTable
                     ->searchable(),
 
                 ViewColumn::make('commission')
+                    ->visible(fn (): bool => ! $this->isStaff())
                     ->visibleFrom('md')
                     ->label(__('My profit'))
                     ->alignEnd()
@@ -543,6 +636,43 @@ class Orders extends Page implements HasTable
 
                         Notification::make()->success()->title(__('Extra shipment changed'))->send();
                     }),
+
+                Action::make('checkFraud')
+                    ->label(__('Check fraud'))
+                    ->icon(Heroicon::OutlinedShieldCheck)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->visible(fn (Order $record): bool => app(ExternalCourierFraudService::class)
+                        ->cachedByPhone((string) ($record->customer?->phone ?? ''), (int) $record->company_id) === null)
+                    ->action(function (Order $record): void {
+                        abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
+
+                        // One phone, cache-respecting (never bypass): a reseller
+                        // cannot drive repeated merchant-panel logins.
+                        $result = app(ExternalCourierFraudService::class)->checkByPhone(
+                            (string) ($record->customer?->phone ?? ''),
+                            (int) $this->reseller()->company_id,
+                            $record->customer_id ? (int) $record->customer_id : null,
+                            (int) $record->getKey(),
+                        );
+
+                        $ratio = $result['overall_success_ratio'] ?? null;
+
+                        Notification::make()
+                            ->title($ratio === null ? __('No courier history for this number') : __('Courier success rate: :ratio%', ['ratio' => $ratio]))
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('printInvoice')
+                    ->label(__('Print invoice'))
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->url(fn (Order $record): string => route('reseller.portal.orders.print', ['order' => $record->getKey()]))
+                    ->openUrlInNewTab(),
 
                 Action::make('view')
                     ->label(__('View'))

@@ -3,11 +3,6 @@
     $metaProductionPage = ! isset($previewSlug);
     $metaEnabled = $metaProductionPage && $metaTracking->browserEnabled($setting, request());
     $metaPixelIds = $metaEnabled ? $metaTracking->browserPixelIds($setting) : [];
-    // Inside a reseller's store their own pixels join in (My Store), with or without the company's tracking.
-    $resellerPixels = $metaProductionPage
-        ? \App\Support\ResellerPixels::forRequest($setting, request())
-        : ['meta' => null, 'ga4' => null, 'tiktok' => null];
-    $resellerMetaPixel = in_array($resellerPixels['meta'], $metaPixelIds, true) ? null : $resellerPixels['meta'];
     $metaPageViewId = $metaEnabled && $metaTracking->browserEventEnabled($setting, 'PageView', request())
         ? $metaTracking->eventId('page-view')
         : null;
@@ -35,9 +30,7 @@
     @endforeach
 @endif
 
-@include('storefront.partials.reseller-pixels', ['resellerPixels' => $resellerPixels])
-
-@if ($metaEnabled || $resellerMetaPixel)
+@if ($metaEnabled)
     <script>
         !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
@@ -49,14 +42,8 @@
             fbq('init', {{ Illuminate\Support\Js::from($metaPixelId) }}@if ($metaAdvancedMatching !== []), {{ Illuminate\Support\Js::from($metaAdvancedMatching) }}@endif);
         @endforeach
 
-        @if ($resellerMetaPixel)
-            fbq('init', {{ Illuminate\Support\Js::from($resellerMetaPixel) }});
-        @endif
-
         @if ($metaPageViewId)
             fbq('track', 'PageView', {}, {eventID: {{ Illuminate\Support\Js::from($metaPageViewId) }}});
-        @elseif ($resellerMetaPixel)
-            fbq('trackSingle', {{ Illuminate\Support\Js::from($resellerMetaPixel) }}, 'PageView');
         @endif
 
         @foreach ($metaFlashedEvents as $metaFlashedEvent)

@@ -51,7 +51,7 @@ use App\Http\Controllers\QuotationPublicController;
 use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
-use App\Http\Controllers\Reseller\ResellerOrderInvoiceController;
+use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
@@ -528,11 +528,10 @@ Route::get('/portal/vouchers/{voucher}/pdf', ResellerBalanceVoucherPdfController
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
     ->name('reseller.portal.vouchers.pdf');
 
-// A reseller prints the invoice of one of their own orders, in their own store's name.
-Route::get('/portal/orders/{order}/invoice', ResellerOrderInvoiceController::class)
+// A reseller prints the invoice of one of their own orders (Phase 1).
+Route::get('/portal/orders/{order}/print', ResellerOrderPrintController::class)
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
-    ->whereNumber('order')
-    ->name('reseller.portal.orders.invoice');
+    ->name('reseller.portal.orders.print');
 
 // Where the online gateway sends a reseller back after paying an own-courier
 // advance. Signed, so no login is needed to land here; the page it ends on
@@ -686,6 +685,17 @@ Route::middleware('auth')->get('/admin/orders/{order}/print', function (Order $o
         'invoice' => app(CompanySettingsService::class)->invoice($order->company),
     ]);
 })->name('orders.print');
+
+// One sticker for every carton after the first of a booked parcel (the first carries the invoice slip).
+Route::middleware('auth')->get('/admin/orders/{order}/lot-stickers', function (Order $order, Request $request) {
+    abort_unless($request->user()?->canPerformModelAbility('view', Order::class), 403);
+
+    return view('orders.lot-stickers', [
+        'order' => $order->load(['company', 'customer', 'latestCourierBooking.provider']),
+        'company' => app(CompanySettingsService::class)->profile($order->company),
+        'invoice' => app(CompanySettingsService::class)->invoice($order->company),
+    ]);
+})->name('orders.lot-stickers');
 
 // Bulk invoice print for the Orders list's "Print invoices" bulk action —
 // takes a comma-separated list of order IDs (built from the selected

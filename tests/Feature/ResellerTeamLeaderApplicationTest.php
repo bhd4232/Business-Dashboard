@@ -3,7 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\ResellerSettings;
-use App\Filament\Reseller\Pages\Team;
+use App\Filament\Reseller\Pages\Dashboard;
+use App\Filament\Reseller\Pages\ReferralTeam;
 use App\Filament\Resources\ResellerTeamApplications\Pages\ListResellerTeamApplications;
 use App\Filament\Resources\ResellerTeamApplications\ResellerTeamApplicationResource;
 use App\Models\CourierBooking;
@@ -56,12 +57,12 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $this->assertSame(49, $leaders->delivered($this->candidate));
         $this->assertSame('counting', $leaders->stage($this->candidate));
         $this->asPortal($this->candidate);
-        Livewire::test(Team::class)->assertSee('49 / 50')->assertActionHidden('apply');
+        Livewire::test(ReferralTeam::class)->assertSee('49 / 50')->assertActionHidden('apply');
         $this->assertRefused(fn () => $leaders->apply($this->candidate, true, 1));
 
         $this->delivered($this->candidate, 1);
         $this->assertSame('ready', $leaders->stage($this->candidate));
-        Livewire::test(Team::class)->assertSee('50 / 50')->assertActionVisible('apply');
+        Livewire::test(ReferralTeam::class)->assertSee('50 / 50')->assertActionVisible('apply');
     }
 
     public function test_the_rules_have_to_be_accepted_and_are_kept_with_the_application(): void
@@ -70,20 +71,20 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $manager = $this->asStaff();
         $this->asPortal($this->candidate);
 
-        Livewire::test(Team::class)
+        Livewire::test(ReferralTeam::class)
             ->mountAction('apply')
             ->assertMountedActionModalSee(__('There is one level only: you get nothing from resellers that your members bring in.'))
             ->setActionData(['accepted' => false])->callMountedAction()->assertHasActionErrors(['accepted']);
         $this->assertSame(0, ResellerTeamApplication::query()->count());
 
-        Livewire::test(Team::class)->callAction('apply', ['accepted' => true])->assertHasNoActionErrors();
+        Livewire::test(ReferralTeam::class)->callAction('apply', ['accepted' => true])->assertHasNoActionErrors();
         $application = ResellerTeamApplication::query()->sole();
         $this->assertSame(['pending', 50, 1], [$application->status, $application->delivered_orders, $application->rules_version]);
         $this->assertStringContainsString('10%', $application->rules_text);
         $this->assertCount(1, $manager->fresh()->notifications()->withoutGlobalScopes()->get()->where('data.alert_kind', ResellerStaffAlertService::KIND_LEADER_APPLIED));
 
         // One application at a time.
-        Livewire::test(Team::class)->assertSee(__('Your application is being reviewed. The store will let you know.'))->assertActionHidden('apply');
+        Livewire::test(ReferralTeam::class)->assertSee(__('Your application is being reviewed. The store will let you know.'))->assertActionHidden('apply');
         $this->assertRefused(fn () => app(ResellerTeamLeaderService::class)->apply($this->candidate, true, 1));
     }
 
@@ -103,7 +104,7 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $this->asPortal($this->candidate);
         session()->put(ResellerStaffPreview::SESSION_KEY, ['reseller_id' => $this->candidate->getKey(), 'staff_user_id' => 1, 'staff_name' => 'Staff']);
 
-        Livewire::test(Team::class)->callAction('apply', ['accepted' => true])->assertNotified(__('Only the reseller can accept these rules.'));
+        Livewire::test(ReferralTeam::class)->callAction('apply', ['accepted' => true])->assertNotified(__('Only the reseller can accept these rules.'));
         $this->assertSame(0, ResellerTeamApplication::query()->count());
     }
 
@@ -131,7 +132,7 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $this->assertRefused(fn () => app(ResellerTeamLeaderService::class)->approve($application->fresh(), null));
 
         $this->asPortal($leader);
-        Livewire::test(Team::class)->assertSee('https://reseller.team.example.test/portal/join/candidate-kamal-2');
+        Livewire::test(ReferralTeam::class)->assertSee('https://reseller.team.example.test/portal/join/candidate-kamal-2');
     }
 
     public function test_a_turned_down_reseller_reads_why_and_can_apply_again_after_the_wait(): void
@@ -147,7 +148,7 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $this->assertFalse($this->candidate->fresh()->isTeamLeader());
 
         $this->asPortal($this->candidate);
-        Livewire::test(Team::class)->assertSee('Too many late payments')->assertActionHidden('apply');
+        Livewire::test(ReferralTeam::class)->assertSee('Too many late payments')->assertActionHidden('apply');
 
         $this->travel(29)->days();
         $this->assertSame('waiting', app(ResellerTeamLeaderService::class)->stage($this->candidate));
@@ -176,13 +177,15 @@ class ResellerTeamLeaderApplicationTest extends TestCase
         $this->settings(['reseller_team_enabled' => false]);
 
         $this->asPortal($this->candidate);
-        $this->assertFalse(Team::canAccess());
+        $this->assertFalse(ReferralTeam::canAccess());
+        // The dashboard's team card follows the referral team page, not the staff logins page ("My team").
+        $this->assertNull(Livewire::test(Dashboard::class)->instance()->teamCard());
         $this->assertRefused(fn () => app(ResellerTeamLeaderService::class)->apply($this->candidate->fresh(), true, 1));
 
         // Somebody who already leads a team still sees it, without a link to share.
         $this->asPortal($this->leader);
-        $this->assertTrue(Team::canAccess());
-        Livewire::test(Team::class)->assertDontSee('/portal/join/');
+        $this->assertTrue(ReferralTeam::canAccess());
+        Livewire::test(ReferralTeam::class)->assertDontSee('/portal/join/');
     }
 
     public function test_the_queue_needs_the_sales_permission(): void

@@ -3,17 +3,16 @@
 ### Added
 
 - **The reseller application form asks for one tick on the terms, and there are two sets of terms (owner requests 2026-12-24).** Everyone agrees to the **reseller terms**. Someone applying through a team leader's link or code also agrees to the **reseller team terms** (the form then names both, each opening its own pop-up); nobody else sees them. Both have a standard text in Bangla and English that states what the system does, and both can be rewritten in Reseller Settings ("Edit the standard terms" puts the standard text into the empty list). The reseller guide shows the reseller terms under "Rules and regulations". Changing the referral code takes the tick off when it changes which terms apply. An application cannot be sent without the tick.
-
 - **Team leader program, step 4 of 4: staff control (still switched off).** A reseller's page shows whose team they are in, their team, their members and every share; staff can block a team leader with a reason, unblock them, and decide on held shares one by one or together (give or refuse, always with a reason). New read-only page Resellers → Team commissions: filters, totals and CSV. The Resellers list has the team columns and a Team filter. "See what this rate does" in Reseller Settings shows what a rate means for real products and the last 30 days before the program is turned on. A leader or applicant who shares a withdrawal account, address or internet address with another reseller is marked "Worth a look"; nothing is refused by itself. The staff phone app's reseller list carries the leader and team size.
 - **`php artisan reseller:team-reconcile`** compares the leaders' shares with the orders and reports what does not match; `--fix` books the open ones again, a delivered share is only reported. It runs every night and tells Super Admins about a new mismatch.
-- **Team leader program, steps 2 and 3 of 4: applying, referral links and the leader's page (still switched off).** A reseller with enough delivered orders of their own (50 by default) reads the rules, accepts them and applies from the new "My team" page; staff approve or reject with a reason under Resellers → Team leader applications. An approved leader gets a link and a code that never change. Whoever applies after opening the link, or with the code, joins that leader's team without being asked (owner decision 2026-12-23); no notice is shown (owner decision 2026-12-24); what a team means for the price is one of the terms in the pop-up. The leader is kept for good. "My team" shows the leader their link with a QR code, the way from click to member, each member's delivered orders and purchases, and their share order by order; never a member's phone, customers, profit or balance. The dashboard, Earnings and a product's details show the leader's figures too. Everything (on/off, rate, orders needed, waiting days, what a leader pays on their own purchases, the rules) is set in Reseller Settings → Team.
+- **Team leader program, steps 2 and 3 of 4: applying, referral links and the leader's page (still switched off).** A reseller with enough delivered orders of their own (50 by default) reads the rules, accepts them and applies from the new "Referral team" page ("My team" stays the reseller's staff logins); staff approve or reject with a reason under Resellers → Team leader applications. An approved leader gets a link and a code that never change. Whoever applies after opening the link, or with the code, joins that leader's team without being asked (owner decision 2026-12-23); no notice is shown (owner decision 2026-12-24); what a team means for the price is one of the terms in the pop-up. The leader is kept for good. "Referral team" shows the leader their link with a QR code, the way from click to member, each member's delivered orders and purchases, and their share order by order; never a member's phone, customers, profit or balance. The dashboard, Earnings and a product's details show the leader's figures too. Everything (on/off, rate, orders needed, waiting days, what a leader pays on their own purchases, the rules) is set in Reseller Settings → Team.
 - **Team leader program, step 1 of 4: the money (switched off; nothing changes until a company turns it on).** A reseller in a leader's team pays the company's price plus the team rate (10% by default: 200 becomes 220) and the leader earns the difference once the order is delivered. The company gets exactly what it gets from any reseller. The share is kept on each order line, follows edits, returns and a change of delivery method, is added to the leader's withdrawable balance and statement, and is put on hold while a leader is blocked, never touching the leader's own profit. The Reseller sales report shows the leader's share when the program is used.
 - **`php artisan reseller:check-addresses`** lists open reseller orders whose typed delivery address is not the address the courier would get (left over from the wrong-address bug below). It changes nothing.
 - **Resellers can upload many orders from a CSV file** (Orders → Upload orders): a template, one product per row by SKU, rows with the same phone number make one order. Cash-on-delivery, store-delivered orders only, checked like the Create order page; one wrong row and nothing is created. At most 100 rows a file.
 - **Low stock mark and filter on portal Products**, from each product's reorder level.
 - **Training and tips links for resellers** (Reseller Settings → Training and tips), shown on the reseller dashboard.
-- **Resellers can use their own advertising pixels and set their link preview** (My Store): Meta Pixel, Google Analytics 4 and TikTok Pixel ids, sent page views and completed orders from their store only (they wait for tracking consent where the company asks for it); a short description and picture for when the store link is shared.
-- **Reseller portal self-service:** print an order's invoice in the reseller's own store name (from the order's details); a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
+- **A reseller's store also takes a TikTok Pixel, its pixels get completed orders, and the store link has its own preview** (My Store): the TikTok id joins the Google Analytics and Meta Pixel ids under Tracking; all three are told about page views and completed orders from that store only and wait for tracking consent where the company asks for it (now on the Market Hub theme too); a short description and picture for when the store link is shared.
+- **Reseller portal self-service:** a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
 - **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
 - **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
 - **The reseller dashboard names the products in their store that ran out of stock.**
@@ -28,12 +27,21 @@
 - **A turned-down reseller applicant can sign in, read why, and apply again (owner decision 2026-12-23).** The portal shows only the status page: the reason, "Apply again" (business name and note; the application goes back to pending and staff are told like for a new one), WhatsApp and Call. Every other page, the overview figures, voucher PDFs, the guide and the support chat stay closed to them; a disabled account still cannot sign in. Password reset by SMS works for them too.
 - **A separate "Rejection reason" (`customers.reseller_rejection_reason`).** The Reject action on Resellers (ERP table and staff app) and the status field on the reseller form write it, and it is the only text the applicant reads. The applicant's own note and staff notes (`reseller_note`, now labelled "Application note") are never shown to them and are no longer overwritten by a rejection. It is cleared when the status changes away from rejected. Resellers rejected earlier show no reason until staff write one.
 
+### Changed
+
+- **The team leader's page is now called "Referral team" (owner decision 2026-12-24).** "My team" is the page where a reseller manages their staff logins.
+- **Orders on a computer:** a row with more buttons than the others no longer covers the "My profit" column.
+- **Dashboard cards:** the last-7-days card shows its dates in the local style (not `2026-12-18`), and today's order count uses Bangla digits in Bangla.
+- **The reseller portal's newer pages are in Bangla too:** 80 strings of the Customers, Incomplete orders, Stock insight, Profit report, Expenses, Coupons, Store pages, staff and checkout coupon screens had no translation and showed English.
+- **Deleting a coupon, expense or store page now asks for its name first,** like every other delete (there is still no Trash for these three: the delete is final, and the pop-up says so).
+- **A reseller's staff no longer see cost or profit on orders:** the order's sheet, the phone order card, Create order and Edit order hide them, as the profit column already did.
+- A reseller's store link is now shared with the reseller's picture, banner or logo, never the company's banner or logo.
+- **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
+- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
+- **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
+
 ### Fixed
 
-- **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
-- **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
-- **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
-- **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
 - **The storefront settings table was close to MySQL's row limit again,** so the "MySQL migrations" check had failed on every branch and on `main` since 2026-12-19, and a few more text columns would have stopped a deploy. Six picture-path columns are now stored outside the row (values unchanged); about 18 KB are free instead of 9 KB.
 - **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
 - **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
@@ -44,25 +52,66 @@
 - **Unique reseller portal menu ordering and active mobile tab highlighting.** Assigned unique `$navigationSort` values (1–12) across all `/portal` pages (fixing collisions on `Withdrawals`/`Statement` and `PayoutAccounts`/`MyStore`), and added `Statement` and `Vouchers` to the `Earnings` tab's active routes in the mobile bottom bar.
 - **Local timezone and date-format consistency on reseller portal screens.** Replaced raw `now()` calls in `Dashboard` and `CommissionTrend` with `LocalTime::now()`, and replaced the hardcoded `d M Y, h:i A` format on `Vouchers` with `LocalTime::dateTimeFormat()`.
 
-### Changed
-
-- A reseller's store link is now shared with the reseller's picture, banner or logo, never the company's banner or logo.
-- **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
-- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
-- **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
-
 ### Technical Notes
 
 - `ResellerCommissionTest` no longer fails by chance when a page's random form token holds the digits it looks for.
 - Migration `2026_12_24_100000_create_reseller_team_program` (tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`; `order_items.reseller_team_share`; leader and referral columns on `customers`; `reseller_team_*` on `storefront_settings`). `App\Support\ResellerBuyingRate` replaces the plain "cost per unit" number everywhere a reseller's cost is worked out; `ResellerTeamService` keeps the ledger. `customers.referred_by_customer_id` can be written once only. Tests: `ResellerTeamMoneyTest`, `ResellerBuyingRateTest`, trait `BuildsResellerTeam`.
 - New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
-- Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent) and `storefront/partials/reseller-pixels`.
-- Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`; route `reseller.portal.orders.invoice` (`ResellerOrderInvoiceController`, reuses `orders.print`).
+- Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent), used by `storefront/partials/reseller-analytics` and the checkout success events.
+- Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`.
 - Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.
 - Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
 - Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
 - Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
 - Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
+
+## [2.182.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Lots (cartons) on courier bookings, with a sticker for each extra carton (owner request 2026-12-24).** Every booking form has Total lot (1 when left empty). The order page has Number of lots (change it after booking, e.g. after a bulk booking; the courier is not told) and Lot stickers, which prints a sticker for carton 2 onwards with LOT 2/3, the courier's parcel ID, the recipient and the invoice barcode, without any amount. The invoice's cut slip shows Lot 1/3.
+
+### Fixed
+
+- **The reseller portal (Phase 3) update can now finish on MySQL.** The `reseller_store_pages` migration asked for an index name of 71 characters and MySQL stops at 64, so the deploy stopped there and the migrations after it (reseller staff logins, and anything newer) never ran. The index has a short name now, and a half-made table from a failed deploy is completed instead of failing again with "table already exists".
+- **Four instruction texts in the reseller Coupons and Store pages moved into ⓘ icons** and got their Bangla translation.
+
+### Technical Notes
+
+- Reseller Phase 1/2 and Market Hub checkout tests now build their data the way the app does (order totals come from lines; enough stock for the sales they make; the coupon box is only drawn where a coupon can be used).
+## [2.181.4] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **CRM → Connect WhatsApp App says what Meta needs before connecting** (in the ⓘ next to "Connect a Number"): a Tech Provider or Solution Partner app, WhatsApp Business app 2.24.17 or newer, the webhook fields, and that linked devices are unlinked.
+
+### Fixed
+
+- **Connecting a number that is already on the WhatsApp Business app (Coexistence) can now finish.** Meta ends this flow with its own message and without a phone number ID, which the page did not handle. The number is now read from the new WhatsApp Business Account, and the contacts and chat history sync is requested at once (Meta allows it only within 24 hours). If Meta refuses that request, the number stays connected and a warning says how to try again.
+- **Synced chat history no longer shows the business's own messages as the customer's.** The sender was compared with the phone number ID instead of the business's number.
+
+### Technical Notes
+
+- `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING` is handled; `MetaGraphService::businessAppPhoneNumber()` (`GET /<WABA_ID>/phone_numbers`, `is_on_biz_app` only when the WABA holds several) and `requestBusinessAppData()` (`POST /<PHONE_NUMBER_ID>/smb_app_data`, `smb_app_state_sync` then `history`, through `EmbeddedSignupService::syncBusinessAppData()`). A Business app number is not sent to `/register`. The page sends no Embedded Signup `version`, so Meta serves v4 (v2 and v3 were retired on 2026-10-15). `ImportConversationHistoryJob` reads `value.metadata.display_phone_number`. No migration. Tests: `EmbeddedSignupTest` (+6), `CoexistenceSyncTest` (history fixture now matches Meta's payload).
+## [2.181.3] - 2026-12-23
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Steadfast is told the number of cartons, not the number of pieces.** Owner report 2026-12-23: Steadfast called about 24 lots for an order sent in one carton. When the Total lot box was empty (always, in bulk booking) the order's total pieces were sent as `total_lot`. It is now 1 unless staff type another number, and the box has an ⓘ saying what it means.
+- **A courier rate changed later no longer rewrites what past parcels cost.** The delivery rate, COD percent and return charge a parcel was first given now stay with it. `php artisan couriers:sync-costs --refresh-rates` recalculates with the current rates, for a rate that was typed wrong.
+- **An order with no delivery zone is no longer always charged the "Outside" courier rate.** The zone is now read from the delivery address (the company's Shipping Zones keywords); only when the address names no known area is "Outside" used, and the command says how many parcels that was.
+- **`couriers:sync-costs` counted bookings it would not write** (a cost staff typed by hand, or a cancelled parcel reported as a missing rate). It now also prints the total delivery and COD charges, so the money can be checked before `--apply`.
+
+### Technical Notes
+
+- The MySQL migrations check was red on every branch since 2026-12-19: its half-applied-deploy step rolled migrations back, and turning 200350's text columns into varchar no longer fits MySQL's row limit once later columns exist. The step now builds that state forwards on an empty database. No migration or app code changed; production only migrates forwards.
+
 
 ## [2.181.2] - 2026-12-23
 
@@ -76,7 +125,6 @@
 ### Technical Notes
 
 - New `App\Support\MemoryLimit::atLeast()` (raise only; `-1` is left alone), called by `artisan` before the app boots, `BackupRunRecorder::record()` and `R2BackupService::client()`. `record()` enlarges `HandleExceptions::$reservedMemory` while the work runs. Both failures were reproduced against a disposable SQLite database and checked after the fix. Tests: `MemoryLimitTest`, `BackupRunsTest`.
-
 ## [2.181.1] - 2026-12-23
 
 **Release type:** Patch/Fix Update

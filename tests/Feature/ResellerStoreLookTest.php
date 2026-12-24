@@ -154,13 +154,13 @@ class ResellerStoreLookTest extends TestCase
 
         // Only an id of the right shape is taken: it goes into a script.
         Livewire::test(MyStore::class)
-            ->fillForm(['reseller_meta_pixel_id' => "1');alert(1)//", 'reseller_ga4_id' => 'UA-12', 'reseller_tiktok_pixel_id' => 'x<y'])
+            ->fillForm(['reseller_meta_pixel_id' => "1');alert(1)//", 'reseller_ga_measurement_id' => 'UA-12', 'reseller_tiktok_pixel_id' => 'x<y'])
             ->call('save')
-            ->assertHasFormErrors(['reseller_meta_pixel_id', 'reseller_ga4_id', 'reseller_tiktok_pixel_id']);
+            ->assertHasFormErrors(['reseller_meta_pixel_id', 'reseller_ga_measurement_id', 'reseller_tiktok_pixel_id']);
 
         Livewire::test(MyStore::class)
             ->fillForm([
-                'reseller_meta_pixel_id' => ' 123456789012345 ', 'reseller_ga4_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890',
+                'reseller_meta_pixel_id' => ' 123456789012345 ', 'reseller_ga_measurement_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890',
                 'reseller_share_text' => 'Gadgets from Look Shop',
             ])
             ->call('save')

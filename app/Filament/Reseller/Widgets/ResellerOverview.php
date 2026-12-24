@@ -8,10 +8,13 @@ use App\Filament\Reseller\Pages\Earnings;
 use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Models\Order;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Carbon;
 
 /**
  * The reseller dashboard's stat cards, laid out like the ERP dashboard's
@@ -36,6 +39,8 @@ class ResellerOverview extends StatsOverviewWidget
     public array $kpis = [];
 
     public int $waiting = 0;
+
+    public int $pendingOrders = 0;
 
     public string $currency = 'BDT';
 
@@ -83,6 +88,32 @@ class ResellerOverview extends StatsOverviewWidget
                 ->color($this->waiting > 0 ? 'warning' : 'success')
                 ->url(Orders::getUrl(['stage' => Order::STAGE_SHIPPING])),
         ];
+
+        // Phase 1 cards: today, pending, and the last 7 days (from kpis()).
+        if (isset($this->kpis['today'])) {
+            $stats[] = Stat::make(__("Today's sales"), $money($this->kpis['today']['sales'] ?? 0))
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('primary')
+                ->description(__(':count orders today', ['count' => BanglaDigits::number($this->kpis['today']['orders'] ?? 0)]))
+                ->url(Orders::getUrl());
+        }
+
+        $stats[] = Stat::make(__('Pending orders'), $this->pendingOrders)
+            ->icon(Heroicon::OutlinedClipboardDocumentList)
+            ->color($this->pendingOrders > 0 ? 'warning' : 'success')
+            ->description(__('Confirmed or processing'))
+            ->url(Orders::getUrl());
+
+        if (isset($this->kpis['last7'])) {
+            $labels = $this->kpis['last7']['labels'] ?? [];
+            $stats[] = Stat::make(__('Last 7 days sales'), $money($this->kpis['last7']['total'] ?? 0))
+                ->icon(Heroicon::OutlinedChartBar)
+                ->color('info')
+                ->chart($this->kpis['last7']['sales'] ?? [])
+                ->description($labels !== []
+                    ? LocalTime::date(Carbon::parse($labels[0])).' - '.LocalTime::date(Carbon::parse(end($labels)))
+                    : __('Last 7 days'));
+        }
 
         foreach ([
             'orders' => [__('This month\'s orders'), Heroicon::OutlinedShoppingBag, 'primary', fn ($value): string => (string) $value],

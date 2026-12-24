@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-24 — `main` (v2.182.0) merged into the reseller branch
+
+Owner: merge `main` into the branch, do not push to `main` yet. Where both sides had built the same thing, `main`'s version is kept and the branch's extras sit on top (owner's answer).
+
+- Invoice print: `main`'s (**Print invoice** on the order row, `/portal/orders/{order}/print`, staff may use it; a cancelled order can be printed). The branch's second button, controller and route are gone.
+- Tracking: `main`'s Google Analytics and Meta Pixel fields; the TikTok Pixel, completed-order events, consent wait and link preview from the branch added to them. One partial (`storefront/partials/reseller-analytics`), so no pixel starts twice; it now runs on the Market Hub theme too. The branch's migration `2026_12_23_130000` adds only the TikTok and link preview columns.
+- The team leader's page is **Referral team** (`Pages/ReferralTeam.php`); `main`'s **My team** (staff logins) is unchanged.
+- Menu numbers made unique again across both sides' portal pages.
+- Found while merging: staff logins saw cost and profit on the order sheet, the phone order card, Create order and Edit order although only the desktop column hid them. Hidden now.
+- The repo's rules applied to what `main` brought (step 4 of the merge rule): 80 missing translations added to both language files; the coupon, expense and store page deletes ask for the name first.
+- Seen on screenshots of the merged pages and fixed: ISO dates and a Latin count on two dashboard cards; row buttons covering the profit column on Orders.
+- Open: those three still delete for good (no Trash). Giving them Trash needs three migrations and Trash views; not done without the owner's word.
+
+Verification: the full suite in four parts on the merged code: 6379 passed, 2 skipped, 0 failed; after the last two dashboard card fixes the translation, ⓘ, time and module guards and the dashboard tests ran again (55 passed). `npm run build`. Migrations on a throwaway MySQL 8.0, first `main`'s set and then the branch's ten on top: none failed, none pending (CI uses 8.4). Dashboard, Products, Orders, Create order and My Store looked at in Bangla in a browser.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-24 — Two sets of terms: reseller and reseller team
 
 Reason: the owner wants the team terms to appear only for someone registering through a team leader's link or code, and asked for both sets of terms to be written.
@@ -232,18 +248,51 @@ Important files: `app/Models/Customer.php`, `app/Filament/Reseller/Pages/Dashboa
 Verification: `php artisan test --filter='ResellerPortalTest|ResellerResourceTest|ResellerPortalPasswordResetTest|MobileAppEmailResellersApiTest|TranslationParity|InfoTip|ResellerAppAlerts|ResellerPortalDashboard|ResellerSelfService|ResellerBalanceVoucher|LocalTime'` passed; the full suite is run after Step 2 (below).
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main` (waits for the owner's approval).
 
-## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
+## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 
-Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
+Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.
 
-Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
+- `database/migrations/2026_12_22_190000_create_reseller_store_pages_table.php`: short index name; if the table is already there, only the missing index is added.
+- ⓘ icons and Bangla text for four hints in `app/Filament/Reseller/Pages/Coupons.php` and `StorePages.php`.
+- Test fixtures fixed in `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest` and `Storefront/MarketHubCheckoutTest` (no app behaviour changed for these three).
+- Verification: reseller, coupon, Market Hub, ⓘ, identifier-length and translation tests 235 passed; migrations run on a throwaway MariaDB both on an empty database and from the half-applied state. Full `php artisan test` (plain, no `--env`): 6268 tests, 2 skipped, 0 failed; `npm run build` OK; MySQL 8.4 check green on `e17a05bf`.
+- **To check after the deploy:** the post-deploy `deploy:migrate` finishes, and `php artisan migrate:status | grep -i pending` prints nothing.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
-Found in the same Step 1: a **rejected** reseller could not sign in, so its rejected screen was never reached; the owner decided on it the same day (entry above).
+## 2026-12-24 — Lot count and lot stickers
 
-Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+Owner: when booking, staff type how many lots (default 1); for 3 lots, carton 1 gets the invoice slip and cartons 2 and 3 need their own printed sticker with the courier ID and "2/3", "3/3".
+- Migration `2026_12_24_100000_add_lot_count_to_courier_bookings`; `CourierBooking::lotCount()`; all five create paths save it; `total_lot` field in the list, order page and manual forms; `CourierService::changeLotCount()` (order page "Number of lots", logged on the booking; the courier is not told).
+- Route `orders.lot-stickers` (`resources/views/orders/lot-stickers.blade.php`, A4, 190 mm wide cut-outs); "Lot: 1/N" on the invoice slip.
+- Bulk booking books 1 lot each; change it on the order afterwards.
+- Tests: `CourierLotStickerTest` (3); looked at the rendered sticker page.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
-Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
-Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); not on `main` (waits for the owner's approval).
+## 2026-12-23 — MySQL migrations check green again
+
+Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step "Finish a half-applied deploy": it reached the 2026-12-12 state by `migrate:rollback`, which fails with SQLSTATE 1118 since later migrations added `storefront_settings` columns. It now migrates an empty database up to before 200350, adds the two half-applied columns, then migrates the rest.
+- Verified on MariaDB 10.11 locally: old step reproduces the same error, new step passes, and with 200400's `hasColumn` guard removed the new step fails (it still catches the original bug).
+- Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
+- Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
+
+Owner request: fix the Coexistence flow, checked first against Meta's current docs (onboarding WhatsApp Business app users, versions, v4, implementation, and the `history` / `smb_app_state_sync` / `smb_message_echoes` webhook references, read 2026-12-23).
+
+Found: the popup listener ignored `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`; the page required a phone number ID, which this flow does not send; no `smb_app_data` sync was requested; history import marked the business's own messages as incoming. Already right: no `/register` call; no retired Embedded Signup version is requested (no `version` is sent, which Meta serves as v4).
+
+Important files: `resources/views/filament/pages/connect-whats-app-business-app.blade.php`, `app/Filament/Pages/ConnectWhatsAppBusinessApp.php`, `app/Services/Meta/EmbeddedSignupService.php`, `app/Services/Meta/MetaGraphService.php`, `app/Jobs/ImportConversationHistoryJob.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/EmbeddedSignupTest.php`, `tests/Feature/CoexistenceSyncTest.php`.
+
+Before connecting (Meta side, not fixable in code): the Meta app must belong to a Tech Provider (business verification, then App Review with Advanced access to `whatsapp_business_management` and `whatsapp_business_messaging`) or a Solution Partner; its WhatsApp Business Account webhooks need `messages`, `history`, `smb_app_state_sync`, `smb_message_echoes`. Meta documents no "greyed out" state in the popup, so the cause of the greyed-out numbers could not be determined from here.
+
+Not handled: photos and files inside synced history are not downloaded; Meta's disconnect notice (`account_update`) does not switch the channel off; contacts known only by a username (no phone number) are skipped.
+
+Needs Bangla review: the 6 new keys (one of them replaces the earlier "Meta did not send…" key).
+
+Verification: full `php artisan test` (plain, no `--env`): 6232 passed, 2 skipped. In a browser, on a throwaway database with a stubbed Meta SDK (nothing sent to Meta), the finish message reaches the server with an empty phone number ID in either order, also after in-app navigation. No frontend assets changed. Not verified: a real Meta popup, number and Graph API, which need the owner's Meta app and phone. After merging `origin/main` (v2.181.3): full `php artisan test` 6240 passed, 2 skipped; `npm run build` passes.
+
+Commit status: committed on `claude/inspiring-volta-pi4kz4`, `origin/main` (v2.181.3) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
+
 
 ## 2026-12-23 — Steadfast lot count
 
@@ -251,7 +300,7 @@ Owner: Steadfast called to say an order had 24 lots; it was one carton. `Courier
 - Parcels already booked keep the wrong count at Steadfast; they have to be corrected with Steadfast.
 - Not changed: Pathao `item_quantity` and eCourier `number_of_item` also send the pieces; their meaning is to be confirmed first.
 - Test: `LiveCourierAdaptersTest::test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces`.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-23, with the owner's approval; full suite 6236 tests, 2 skipped, 0 failed; build OK).
 
 ## 2026-12-23 — Courier costs: zone from the address, rates kept per parcel
 
@@ -262,7 +311,7 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 - Live check from the same run: Steadfast's reported charge does not include the COD charge (Tk 515 on a Tk 95,440 parcel), so the two are not counted twice.
 - After deploy: `php artisan couriers:sync-costs --refresh-rates`, check the totals, then add `--apply`.
 - Tests: `CourierCostTest` (11).
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2026-12-23, with the owner's approval; full suite 6236 tests, 2 skipped, 0 failed; build OK).
 
 ## 2026-12-23 - Off-site backups died of PHP's memory limit
 
@@ -276,6 +325,8 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 
 **Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
 
+
+
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
 
 
@@ -287,6 +338,19 @@ Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Res
 
 Verification: `ResellerBalanceVoucherTest` passes (27). `npm run build` passes. Full `php artisan test` after merging `origin/main`: 6220 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
 Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
+
+## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
+
+Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
+
+Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
+
+Found in the same Step 1: a **rejected** reseller could not sign in, so its rejected screen was never reached; the owner decided on it the same day (entry above).
+
+Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); not on `main` (waits for the owner's approval).
 
 ## 2026-12-22 — Reseller portal Step 1 quick fixes
 

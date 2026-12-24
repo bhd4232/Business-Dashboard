@@ -82,8 +82,6 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain_verified_at',
         'reseller_store_name',
         'reseller_sms_off',
-        'reseller_meta_pixel_id',
-        'reseller_ga4_id',
         'reseller_tiktok_pixel_id',
         'reseller_share_text',
         'reseller_share_image',
@@ -98,6 +96,8 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_whatsapp',
         'reseller_phone',
         'reseller_facebook',
+        'reseller_ga_measurement_id',
+        'reseller_meta_pixel_id',
         'reseller_setup_snoozed_until',
         'reseller_advance_enabled',
         'reseller_company_name',
@@ -426,6 +426,52 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->reseller_status === 'approved';
     }
 
+    /** Phase 3: this record's staff membership, if it is a reseller's staff login. */
+    public function resellerStaffMembership(): HasOne
+    {
+        return $this->hasOne(ResellerStaff::class, 'customer_id');
+    }
+
+    /** Phase 3: staff logins this reseller owns. */
+    public function resellerStaff(): HasMany
+    {
+        return $this->hasMany(ResellerStaff::class, 'reseller_customer_id');
+    }
+
+    /**
+     * Phase 3: the approved reseller this login works for -- itself when it
+     * is the owner, its owner when it is an active staff login of an
+     * approved reseller in the same company, otherwise null. A deactivated
+     * staff row, or an owner who is no longer approved, ends access.
+     */
+    public function actingReseller(): ?Customer
+    {
+        if ($this->isApprovedReseller()) {
+            return $this;
+        }
+
+        $membership = $this->resellerStaffMembership;
+
+        if (! $membership || ! $membership->is_active || ! $this->is_active) {
+            return null;
+        }
+
+        $owner = $membership->reseller;
+
+        return $owner instanceof Customer
+            && $owner->isApprovedReseller()
+            && $owner->is_active
+            && (int) $owner->company_id === (int) $this->company_id
+            ? $owner
+            : null;
+    }
+
+    /** Phase 3: signed in as a reseller's staff member, not the owner. */
+    public function isResellerStaff(): bool
+    {
+        return ! $this->isApprovedReseller() && $this->actingReseller() !== null;
+    }
+
     /**
      * The public address of this reseller's own store,
      * {company-domain}/store/{slug} -- null until they have a slug and the
@@ -551,8 +597,9 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         }
 
         // Anyone who has applied may sign in (rejected too, owner decision 2026-12-23): until approved, the portal
-        // Dashboard only shows their status, and every other page checks isApprovedReseller() itself.
-        if (! in_array($this->reseller_status, ['pending', 'approved', 'rejected'], true)) {
+        // Dashboard only shows their status, and every other page checks isApprovedReseller() itself. An active staff
+        // login of an approved reseller may sign in too; deactivating the staff row ends that at once.
+        if (! in_array($this->reseller_status, ['pending', 'approved', 'rejected'], true) && ! $this->isResellerStaff()) {
             return false;
         }
 

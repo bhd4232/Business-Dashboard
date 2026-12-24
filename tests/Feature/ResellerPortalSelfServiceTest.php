@@ -51,18 +51,16 @@ class ResellerPortalSelfServiceTest extends TestCase
         $this->portal = 'http://'.$this->company->resellerPortalHost().'/portal';
     }
 
-    public function test_the_invoice_is_in_the_resellers_name_and_only_for_their_own_live_order(): void
+    public function test_the_invoice_is_in_the_resellers_name_and_only_for_their_own_order(): void
     {
         $mine = $this->order($this->reseller, 'SLF-1', '01800000001', 'Karim', 'Mirpur, Dhaka');
         $other = $this->order($this->makeReseller('Other Shop', '01711000002'), 'SLF-2', '01800000002', 'Rahim', 'Uttara');
-        $cancelled = $this->order($this->reseller, 'SLF-3', '01800000003', 'Jamal', 'Bogura', Order::STATUS_CANCELLED);
         $this->actingAs($this->reseller, 'customer');
 
-        $this->get($this->portal.'/orders/'.$mine->getKey().'/invoice')->assertOk()
+        $this->get($this->portal.'/orders/'.$mine->getKey().'/print')->assertOk()
             ->assertSee('Anna Shop')->assertSee('SLF-1')->assertSee('Karim')
             ->assertDontSee('Parent Company')->assertDontSee('01999999999');
-        $this->get($this->portal.'/orders/'.$other->getKey().'/invoice')->assertNotFound();
-        $this->get($this->portal.'/orders/'.$cancelled->getKey().'/invoice')->assertNotFound();
+        $this->get($this->portal.'/orders/'.$other->getKey().'/print')->assertNotFound();
     }
 
     public function test_a_past_buyers_details_fill_the_empty_boxes_from_this_resellers_orders_only(): void

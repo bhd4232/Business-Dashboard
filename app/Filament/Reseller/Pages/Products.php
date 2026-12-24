@@ -11,6 +11,7 @@ use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
 use App\Services\ResellerTeamService;
+use App\Support\BanglishSearch;
 use App\Support\CompanyMedia;
 use App\Support\Locale\ContentLocale;
 use App\Support\MoneyFormatter;
@@ -206,9 +207,8 @@ class Products extends Page
     {
         $query = $this->catalogQuery();
 
-        if (($term = trim($this->search)) !== '') {
-            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
-            $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('sku', 'like', $like));
+        if (trim($this->search) !== '') {
+            BanglishSearch::apply($query, $this->search);
         }
 
         if ($this->categoryId) {

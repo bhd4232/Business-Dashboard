@@ -187,6 +187,7 @@
                 'balances' => $this->balances(),
                 'kpis' => $this->kpis(),
                 'waiting' => $this->waitingForDeliveryCount(),
+                'pendingOrders' => $this->pendingOrdersCount(),
                 'currency' => $currency,
             ])
 
@@ -298,9 +299,9 @@
 
             {{-- The team leader program: the leader's figures, or how far they are from applying --}}
             @if ($team = $this->teamCard())
-                <x-filament::section :heading="$team['leads'] ? __('My team') : \App\Support\InfoTip::heading(__('Become a team leader'), __('A team leader brings new resellers in and gets a share when their orders are delivered. You need enough delivered orders of your own, then you read the rules and apply; the store decides.'))" data-reseller-team-card>
+                <x-filament::section :heading="$team['leads'] ? __('Referral team') : \App\Support\InfoTip::heading(__('Become a team leader'), __('A team leader brings new resellers in and gets a share when their orders are delivered. You need enough delivered orders of your own, then you read the rules and apply; the store decides.'))" data-reseller-team-card>
                     <x-slot name="afterHeader">
-                        <a href="{{ \App\Filament\Reseller\Pages\Team::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View details') }}</a>
+                        <a href="{{ \App\Filament\Reseller\Pages\ReferralTeam::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View details') }}</a>
                     </x-slot>
 
                     @if ($team['leads'])
