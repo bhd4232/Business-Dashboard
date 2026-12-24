@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-24 — Inventory Value counted pooled stock more than once
+
+Reason: with all companies shown, the "Inventory Value" account added a stock pool's goods once for every member, because each member's `stock` column holds the pool-wide total.
+
+- `app/Services/AccountBalanceService.php`: in the all-companies view only, one simple product per pool is counted: the pool's source product, else its first member. Per-company figures are unchanged.
+- `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
+- `PROJECT_GUIDE.md`: the Inventory Value formula.
+- Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
+- Verification: `StockPoolTest` with the related pool, accounts, trash and isolation tests, 69 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). Full `php artisan test` (no `--env`): still running when this was committed.
+- Commit status: committed and pushed on `claude/blissful-rubin-i49bd0`; not on `main`.
+
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 
 Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.

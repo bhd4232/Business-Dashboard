@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Inventory Value was too high with all companies shown.** Products in a shared stock pool each carry the whole pool's stock, so the same goods were added once for every product in the pool. Each pool is now counted once, at the cost price of its source product (or of its first product if the source is not there). A single company's Inventory Value is unchanged.
+
+### Technical Notes
+
+- `AccountBalanceService::inventoryValue(null)` picks one row per pool. No migration. Tests: `StockPoolTest` (+2).
+
 ## [2.182.0] - 2026-12-24
 
 **Release type:** Minor Feature Update

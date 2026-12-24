@@ -1215,7 +1215,7 @@ Money behavior:
 
 - The Accounts UI no longer exposes Opening Balance. New manually created accounts start from the database default of zero, and `Current Balance` is presented simply as `Balance`.
 - Every company automatically owns three permanent, read-only system accounts:
-  - `Inventory Value` (`inventory`) = current non-variant product stock × cost price, plus active variant stock × variant cost price (falling back to the parent product cost).
+  - `Inventory Value` (`inventory`) = current non-variant product stock × cost price, plus active variant stock × variant cost price (falling back to the parent product cost). With all companies shown, a shared stock pool is counted once, at its source product's cost price (else its first member's); a single company's figure counts the full pool stock.
   - `Customer Due` (`customer_due`) = the total of all positive customer current balances for that company.
   - `New Shipment` (`shipment`) = the total value of distinct purchases linked to planned/booked/shipped/in-transit/customs shipments. Received and cancelled shipments are excluded.
 - System account balances are calculated live from company data; they are not ledger-operated cash/bank accounts.
@@ -1231,6 +1231,7 @@ app/Services/AccountBalanceService.php
 app/Filament/Resources/Accounts/
 database/migrations/2026_07_30_000000_add_permanent_system_accounts.php
 tests/Feature/PermanentSystemAccountsTest.php
+tests/Feature/StockPoolTest.php
 ```
 
 ### Vouchers and Fund Transfers
