@@ -8,7 +8,7 @@ Reason: with all companies shown, the "Inventory Value" account added a stock po
 - `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
 - `PROJECT_GUIDE.md`: the Inventory Value formula.
 - Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
-- Verification: `StockPoolTest` with the related pool, accounts, trash and isolation tests, 69 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). Full `php artisan test` (no `--env`): still running when this was committed.
+- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed.
 - Commit status: committed and pushed on `claude/blissful-rubin-i49bd0`; not on `main`.
 
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
