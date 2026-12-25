@@ -1,10 +1,13 @@
 ## [Unreleased]
 
+## [2.185.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
 - The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
-
 ## [2.184.2] - 2026-12-25
 
 **Release type:** Patch/Fix Update
